@@ -267,7 +267,13 @@ let apply_cont_eqb vm km ac ac' =
 (** val apply_eqb : name_map -> name_map -> apply_expr -> apply_expr -> bool **)
 
 let apply_eqb vm km ap ap' =
-  (((((((simple_eqb vm ap.ap_callee ap'.ap_callee
+  ((((((((match ap.ap_callee with
+           | Some callee -> (
+             match ap'.ap_callee with
+             | Some callee' -> simple_eqb vm callee callee'
+             | None -> false)
+           | None -> (
+             match ap'.ap_callee with Some _ -> false | None -> true))
         && call_kind_eqb ap.ap_call_kind ap'.ap_call_kind)
        && simples_eqb vm ap.ap_args ap'.ap_args)
       && names_match km ap.ap_continuation ap'.ap_continuation)

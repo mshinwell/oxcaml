@@ -11,7 +11,9 @@ open PeanoNat
     apply_expr -> bool **)
 
 let is_self_tail_call my_closure params_arity ret exn ap =
-  ((((match ap.ap_callee with Var x -> Pos.eqb x my_closure | _ -> false)
+  ((((match ap.ap_callee with
+       | Some s -> ( match s with Var x -> Pos.eqb x my_closure | _ -> false)
+       | None -> false)
     && Nat.eqb (length ap.ap_args_arity) (length params_arity))
    && Pos.eqb ap.ap_continuation ret)
   && Pos.eqb ap.ap_exn_continuation exn)
@@ -132,7 +134,8 @@ let loopable self c =
       (code_return_continuation c)
       (code_exn_continuation c) self (code_body c)
   in
-  (((((negb (among (code_my_closure c) (code_params c))
+  ((((((code_is_my_closure_used c
+       && negb (among (code_my_closure c) (code_params c)))
       && distinct (code_params c))
      && negb (Pos.eqb self (code_return_continuation c)))
     && negb (Pos.eqb self (code_exn_continuation c)))

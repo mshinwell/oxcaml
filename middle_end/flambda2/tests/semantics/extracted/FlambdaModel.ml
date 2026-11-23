@@ -385,7 +385,7 @@ type call_kind =
   | Indirect_known_arity of code_id list option
 
 type apply_expr =
-  { ap_callee : simple;
+  { ap_callee : simple option;
     ap_call_kind : call_kind;
     ap_args : simple list;
     ap_continuation : continuation;
@@ -394,6 +394,11 @@ type apply_expr =
     ap_args_arity : arity;
     ap_return_arity : arity
   }
+
+(** val callee_simples : apply_expr -> simple list **)
+
+let callee_simples ap =
+  match ap.ap_callee with Some callee -> callee :: [] | None -> []
 
 (** val exn_extra_simples : apply_expr -> simple list **)
 
@@ -580,6 +585,24 @@ let code_is_tupled = function
 
 let code_is_stub = function
   | Code (_, _, _, _, metadata, _) -> metadata.cm_is_stub
+
+(** val code_is_my_closure_used : code -> bool **)
+
+let code_is_my_closure_used = function
+  | Code (_, _, _, _, metadata, _) -> metadata.cm_is_my_closure_used
+
+(** val my_closure_bound : bool -> variable -> 'a1 -> (variable * 'a1) list **)
+
+let my_closure_bound used my_closure a =
+  if used then (my_closure, a) :: [] else []
+
+(** val code_bound_variables : code -> variable list **)
+
+let code_bound_variables c =
+  app
+    (map fst
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c) ()))
+    (code_params c)
 
 (** val code_params_kinds : code -> flambda_kind list **)
 

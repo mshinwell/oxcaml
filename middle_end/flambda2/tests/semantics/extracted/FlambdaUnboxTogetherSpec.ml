@@ -240,7 +240,10 @@ let rec together_ok boxed sites active unboxed known = function
          unboxed known body
   | Apply ap ->
     (none_in unboxed (fun p ->
-         (var_in_simple p ap.ap_callee || var_in_simples p ap.ap_args)
+         ((match ap.ap_callee with
+            | Some callee -> var_in_simple p callee
+            | None -> false)
+         || var_in_simples p ap.ap_args)
          || var_in_simples p (exn_extra_simples ap))
     && no_positions active ap.ap_continuation)
     && no_positions active ap.ap_exn_continuation
@@ -333,7 +336,10 @@ let rec together_blame boxed sites active origin known = function
   | Apply ap ->
     app
       (origins origin (fun y ->
-           (var_in_simple y ap.ap_callee || var_in_simples y ap.ap_args)
+           ((match ap.ap_callee with
+              | Some callee -> var_in_simple y callee
+              | None -> false)
+           || var_in_simples y ap.ap_args)
            || var_in_simples y (exn_extra_simples ap)))
       (app
          (all_of active ap.ap_continuation)

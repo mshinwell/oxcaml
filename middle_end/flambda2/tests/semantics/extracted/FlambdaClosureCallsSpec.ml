@@ -52,7 +52,11 @@ let made_callee_code known = function
 let call_made_closure known ap =
   match ap.ap_call_kind with
   | Indirect_unknown_arity -> (
-    match made_callee_code known ap.ap_callee with
+    match
+      match ap.ap_callee with
+      | Some callee -> made_callee_code known callee
+      | None -> None
+    with
     | Some code ->
       { ap_callee = ap.ap_callee;
         ap_call_kind = Direct code;

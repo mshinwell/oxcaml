@@ -126,9 +126,12 @@ let canonical_call_kind tenv callee kind =
 (** val canonical_apply : typing_env -> apply_expr -> apply_expr **)
 
 let canonical_apply tenv ap =
-  let callee = canonical_simple tenv ap.ap_callee in
+  let callee = option_map (canonical_simple tenv) ap.ap_callee in
   { ap_callee = callee;
-    ap_call_kind = canonical_call_kind tenv callee ap.ap_call_kind;
+    ap_call_kind =
+      (match callee with
+      | Some callee0 -> canonical_call_kind tenv callee0 ap.ap_call_kind
+      | None -> ap.ap_call_kind);
     ap_args = map (canonical_simple tenv) ap.ap_args;
     ap_continuation = ap.ap_continuation;
     ap_exn_continuation = ap.ap_exn_continuation;

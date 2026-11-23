@@ -122,11 +122,15 @@ let rec define_variables_carried fit tenv = function
 
 let code_env_in_carried fit tenv params my_closure metadata =
   let kinds = unarize metadata.cm_params_arity in
-  if Nat.eqb (length kinds) (length params)
+  if
+    Nat.eqb (length kinds) (length params)
+    && well_formed_or_known fit (Typing_env.closure_env tenv)
   then
     define_variables_carried fit
       (Typing_env.closure_env tenv)
-      ((my_closure, Value) :: combine params kinds)
+      (app
+         (my_closure_bound metadata.cm_is_my_closure_used my_closure Value)
+         (combine params kinds))
   else None
 
 (** val handler_env_carried : bool -> Typing_env.t -> variable list ->

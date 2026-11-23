@@ -136,7 +136,7 @@ type call_kind =
   | Indirect_known_arity of code_id list option
 
 type apply_expr =
-  { ap_callee : simple;
+  { ap_callee : simple option;
     ap_call_kind : call_kind;
     ap_args : simple list;
     ap_continuation : continuation;
@@ -145,6 +145,8 @@ type apply_expr =
     ap_args_arity : arity;
     ap_return_arity : arity
   }
+
+val callee_simples : apply_expr -> simple list
 
 val exn_extra_simples : apply_expr -> simple list
 
@@ -230,6 +232,12 @@ val code_result_arity : code -> arity
 val code_is_tupled : code -> bool
 
 val code_is_stub : code -> bool
+
+val code_is_my_closure_used : code -> bool
+
+val my_closure_bound : bool -> variable -> 'a1 -> (variable * 'a1) list
+
+val code_bound_variables : code -> variable list
 
 val code_params_kinds : code -> flambda_kind list
 

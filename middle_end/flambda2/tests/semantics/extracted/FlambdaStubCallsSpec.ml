@@ -17,20 +17,23 @@ let full_call_of_b ap c =
 let demote_full_call known ap =
   match ap.ap_call_kind with
   | Direct called -> (
-    match lookup called known with
-    | Some c ->
-      if full_call_of_b ap c
-      then
-        { ap_callee = ap.ap_callee;
-          ap_call_kind = Indirect_known_arity None;
-          ap_args = ap.ap_args;
-          ap_continuation = ap.ap_continuation;
-          ap_exn_continuation = ap.ap_exn_continuation;
-          ap_exn_extra_args = ap.ap_exn_extra_args;
-          ap_args_arity = ap.ap_args_arity;
-          ap_return_arity = ap.ap_return_arity
-        }
-      else ap
+    match ap.ap_callee with
+    | Some _ -> (
+      match lookup called known with
+      | Some c ->
+        if full_call_of_b ap c
+        then
+          { ap_callee = ap.ap_callee;
+            ap_call_kind = Indirect_known_arity None;
+            ap_args = ap.ap_args;
+            ap_continuation = ap.ap_continuation;
+            ap_exn_continuation = ap.ap_exn_continuation;
+            ap_exn_extra_args = ap.ap_exn_extra_args;
+            ap_args_arity = ap.ap_args_arity;
+            ap_return_arity = ap.ap_return_arity
+          }
+        else ap
+      | None -> ap)
     | None -> ap)
   | _ -> ap
 

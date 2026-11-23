@@ -53,7 +53,9 @@ let free_variables_of_apply_cont ac = free_variables_of_simples ac.ac_args
 
 let free_variables_of_apply ap =
   app
-    (free_variables_of_simple ap.ap_callee)
+    (match ap.ap_callee with
+    | Some callee -> free_variables_of_simple callee
+    | None -> [])
     (app
        (free_variables_of_simples ap.ap_args)
        (free_variables_of_simples (exn_extra_simples ap)))
@@ -234,6 +236,7 @@ and binding_code_closed = function
 and code_is_closed c =
   match c with
   | Code (_, _, _, _, _, body) ->
-    (Keyed.is_empty (free_variables_of_code c)
+    (Keyed.is_empty
+       (without (code_bound_variables c) (free_variables_of_expr body))
     && Keyed.is_empty (free_continuations_of_code c))
     && code_closed body

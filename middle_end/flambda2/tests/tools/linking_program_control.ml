@@ -276,10 +276,11 @@ let the_call (converted : S.converted) : Model.apply_expr =
 
 let callee_shown (apply : Model.apply_expr) =
   match apply.ap_callee with
-  | Const (Poison Value) -> "the poison constant of the kind of values"
-  | Const _ -> "another constant"
-  | Var _ -> "a variable"
-  | Symbol _ -> "a symbol"
+  | Some (Const (Poison Value)) -> "the poison constant of the kind of values"
+  | Some (Const _) -> "another constant"
+  | Some (Var _) -> "a variable"
+  | Some (Symbol _) -> "a symbol"
+  | None -> "no callee"
 
 let run_shown (converted : S.converted) =
   let outcome, _ = S.run ~statics:(S.Imports.imports_statics []) converted in

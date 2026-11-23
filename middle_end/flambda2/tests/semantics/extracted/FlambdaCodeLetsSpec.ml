@@ -10,7 +10,7 @@ open ListDef
 let code_in_scope params my_closure metadata =
   params_in_scope params
     (unarize metadata.cm_params_arity)
-    ((my_closure, Value) :: [])
+    (my_closure_bound metadata.cm_is_my_closure_used my_closure Value)
 
 (** val remove_unused_defined_lets_in_binding : static_binding -> static_binding
     **)

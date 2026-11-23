@@ -100,7 +100,7 @@ let rename_static_const r = function
 (** val rename_apply : renaming -> apply_expr -> apply_expr **)
 
 let rename_apply r ap =
-  { ap_callee = rename_simple r ap.ap_callee;
+  { ap_callee = option_map (rename_simple r) ap.ap_callee;
     ap_call_kind = ap.ap_call_kind;
     ap_args = map (rename_simple r) ap.ap_args;
     ap_continuation = rename_continuation r ap.ap_continuation;

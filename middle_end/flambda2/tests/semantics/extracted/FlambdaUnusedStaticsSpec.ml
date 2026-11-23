@@ -75,7 +75,9 @@ let apply_cont_avoids d ac = simples_avoid d ac.ac_args
 (** val apply_avoids : dropped -> apply_expr -> bool **)
 
 let apply_avoids d ap =
-  ((simple_avoids d ap.ap_callee
+  (((match ap.ap_callee with
+      | Some callee -> simple_avoids d callee
+      | None -> true)
    &&
    match ap.ap_call_kind with
    | Direct code0 -> code_kept d code0

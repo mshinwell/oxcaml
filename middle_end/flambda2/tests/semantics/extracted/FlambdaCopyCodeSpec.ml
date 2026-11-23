@@ -52,14 +52,17 @@ let copy_call ids symbols ap =
   match ap.ap_call_kind with
   | Direct id -> (
     match ap.ap_callee with
-    | Symbol s ->
-      if among s symbols
-      then with_call_kind (Direct (copy_of ids id)) ap
-      else ap
-    | _ -> (
-      match lookup id ids with
-      | Some _ -> with_call_kind Indirect_unknown_arity ap
-      | None -> ap))
+    | Some s0 -> (
+      match s0 with
+      | Symbol s ->
+        if among s symbols
+        then with_call_kind (Direct (copy_of ids id)) ap
+        else ap
+      | _ -> (
+        match lookup id ids with
+        | Some _ -> with_call_kind Indirect_unknown_arity ap
+        | None -> ap))
+    | None -> ap)
   | Indirect_unknown_arity -> ap
   | Indirect_known_arity code_ids0 -> (
     match code_ids0 with

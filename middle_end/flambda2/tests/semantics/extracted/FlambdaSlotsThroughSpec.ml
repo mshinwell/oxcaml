@@ -275,7 +275,9 @@ and know_through_in_handler sets codes seen known through = function
 let know_through_in_code sets codes seen id c =
   match c with
   | Code (params, my_closure, ret, exn, metadata, body) ->
-    if metadata.cm_is_stub || among my_closure params
+    if
+      (metadata.cm_is_stub || among my_closure params)
+      || negb metadata.cm_is_my_closure_used
     then c
     else
       Code

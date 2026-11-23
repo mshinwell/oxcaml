@@ -309,7 +309,10 @@ let rec untag_ok sites active untagged tagged = function
     && untag_ok sites (active_under sites handlers active) untagged tagged body
   | Apply ap ->
     (none_in untagged (fun p ->
-         (var_in_simple p ap.ap_callee || var_in_simples p ap.ap_args)
+         ((match ap.ap_callee with
+            | Some callee -> var_in_simple p callee
+            | None -> false)
+         || var_in_simples p ap.ap_args)
          || var_in_simples p (exn_extra_simples ap))
     && no_positions active ap.ap_continuation)
     && no_positions active ap.ap_exn_continuation
@@ -460,7 +463,10 @@ let rec blame sites active origin tagged = function
   | Apply ap ->
     app
       (origins origin (fun y ->
-           (var_in_simple y ap.ap_callee || var_in_simples y ap.ap_args)
+           ((match ap.ap_callee with
+              | Some callee -> var_in_simple y callee
+              | None -> false)
+           || var_in_simples y ap.ap_args)
            || var_in_simples y (exn_extra_simples ap)))
       (app
          (all_of active ap.ap_continuation)

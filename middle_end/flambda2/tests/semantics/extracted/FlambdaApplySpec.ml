@@ -22,9 +22,17 @@ let rec let_params params kinds args body =
 (** val inlined_body : code -> renaming -> apply_expr -> expr **)
 
 let inlined_body c r ap =
-  Let
-    ( code_my_closure c,
-      Value,
-      Simple ap.ap_callee,
-      let_params (code_params c) (code_params_kinds c) ap.ap_args
-        (rename_expr r (code_body c)) )
+  let body =
+    let_params (code_params c) (code_params_kinds c) ap.ap_args
+      (rename_expr r (code_body c))
+  in
+  match ap.ap_callee with
+  | Some callee -> Let (code_my_closure c, Value, Simple callee, body)
+  | None -> body
+
+(** val inlinable_variables : code -> apply_expr -> variable list **)
+
+let inlinable_variables c ap =
+  match ap.ap_callee with
+  | Some _ -> code_bound_variables c
+  | None -> code_params c

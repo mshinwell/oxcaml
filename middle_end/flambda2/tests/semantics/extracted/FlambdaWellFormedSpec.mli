@@ -170,6 +170,16 @@ val raises_of_code_one_value : code -> bool
 
 val unit_exits_one_value : continuation -> continuation -> expr -> bool
 
+val call_callee_well_formed : apply_expr -> bool
+
+val no_callee_calls_direct : expr -> bool
+
+val handler_no_callee_calls_direct : continuation_handler -> bool
+
+val binding_no_callee_calls_direct : static_binding -> bool
+
+val code_no_callee_calls_direct : code -> bool
+
 type unit_interface =
   { unit_return : continuation;
     unit_exn : continuation

@@ -24,14 +24,15 @@ let rec let_tuple_fields params size field tuple body =
 (** val inlined_tupled_body : code -> renaming -> apply_expr -> simple -> expr **)
 
 let inlined_tupled_body c r ap tuple =
-  Let
-    ( code_my_closure c,
-      Value,
-      Simple ap.ap_callee,
-      let_tuple_fields (code_params c)
-        (length (code_params c))
-        O tuple
-        (rename_expr r (code_body c)) )
+  let body =
+    let_tuple_fields (code_params c)
+      (length (code_params c))
+      O tuple
+      (rename_expr r (code_body c))
+  in
+  match ap.ap_callee with
+  | Some callee -> Let (code_my_closure c, Value, Simple callee, body)
+  | None -> body
 
 (** val inlined_tupled_call : code -> renaming -> apply_expr -> expr **)
 

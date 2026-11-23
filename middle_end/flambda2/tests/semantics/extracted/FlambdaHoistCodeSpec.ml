@@ -64,6 +64,14 @@ let const_closures_bound bound = function
   | Static_const_closure_of_set (_, _, decls, _) -> decls_bound bound decls
   | _ -> true
 
+(** val call_code_bound : (code_id -> bool) -> apply_expr -> bool **)
+
+let call_code_bound bound ap =
+  match ap.ap_callee with
+  | Some _ -> true
+  | None -> (
+    match ap.ap_call_kind with Direct code0 -> bound code0 | _ -> true)
+
 (** val bound_with : code_id list -> (code_id -> bool) -> code_id -> bool **)
 
 let bound_with ids bound id = among id ids || bound id
@@ -86,6 +94,7 @@ let rec closures_in_scope bound = function
         handler_closures_in_scope bound h)
       handlers
     && closures_in_scope bound body
+  | Apply ap -> call_code_bound bound ap
   | _ -> true
 
 (** val handler_closures_in_scope : (code_id -> bool) -> continuation_handler ->

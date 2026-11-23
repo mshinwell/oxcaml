@@ -1022,23 +1022,24 @@ let rec expr env (e : Model.expr) : F.expr =
     in
     let func, call_kind, without_arities =
       match c_function with
-      | None -> simple ap.ap_callee, F.Function call_kind, without_arities
+      | None ->
+        Option.map simple ap.ap_callee, F.Function call_kind, without_arities
       | Some { needs_caml_c_call; is_c_builtin; effects; coeffects } ->
         let callee : F.simple =
           match ap.ap_callee with
-          | Symbol s -> Symbol (external_symbol s)
-          | Var _ | Const _ ->
+          | Some (Symbol s) -> Symbol (external_symbol s)
+          | Some (Var _ | Const _) | None ->
             not_printable
               "a call of a C function whose callee is not a symbol, which the \
                conversion does not make"
         in
-        ( callee,
+        ( Some callee,
           F.C_call
             { alloc = needs_caml_c_call; is_c_builtin; effects; coeffects },
           false )
     in
     F.Apply
-      { func = Some func;
+      { func;
         continuation = Return (continuation env ap.ap_continuation);
         exn_continuation =
           ( continuation env ap.ap_exn_continuation,

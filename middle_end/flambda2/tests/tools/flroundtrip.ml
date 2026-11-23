@@ -216,7 +216,7 @@ let rec rename_expr r (e : Model.expr) : Model.expr =
     in
     Apply
       { ap with
-        ap_callee = rename_simple r ap.ap_callee;
+        ap_callee = Option.map (rename_simple r) ap.ap_callee;
         ap_call_kind = call_kind;
         ap_args = rename_simples r ap.ap_args;
         ap_exn_extra_args =

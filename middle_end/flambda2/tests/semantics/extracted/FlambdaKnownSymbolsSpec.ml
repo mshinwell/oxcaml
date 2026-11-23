@@ -219,21 +219,24 @@ let fold_known_apply sets ap =
   | Direct _ -> ap
   | _ -> (
     match ap.ap_callee with
-    | Symbol s -> (
-      match closure_of sets (Value_symbol s) with
-      | Some p ->
-        let code0, _ = p in
-        { ap_callee = ap.ap_callee;
-          ap_call_kind = Direct code0;
-          ap_args = ap.ap_args;
-          ap_continuation = ap.ap_continuation;
-          ap_exn_continuation = ap.ap_exn_continuation;
-          ap_exn_extra_args = ap.ap_exn_extra_args;
-          ap_args_arity = ap.ap_args_arity;
-          ap_return_arity = ap.ap_return_arity
-        }
-      | None -> ap)
-    | _ -> ap)
+    | Some s0 -> (
+      match s0 with
+      | Symbol s -> (
+        match closure_of sets (Value_symbol s) with
+        | Some p ->
+          let code0, _ = p in
+          { ap_callee = ap.ap_callee;
+            ap_call_kind = Direct code0;
+            ap_args = ap.ap_args;
+            ap_continuation = ap.ap_continuation;
+            ap_exn_continuation = ap.ap_exn_continuation;
+            ap_exn_extra_args = ap.ap_exn_extra_args;
+            ap_args_arity = ap.ap_args_arity;
+            ap_return_arity = ap.ap_return_arity
+          }
+        | None -> ap)
+      | _ -> ap)
+    | None -> ap)
 
 (** val fold_known : static_env -> static_env -> expr -> expr **)
 

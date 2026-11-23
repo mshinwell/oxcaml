@@ -158,7 +158,7 @@ let evaluated_simples = function
       | _ -> simples_of_named defining_expr)
     | _ -> simples_of_named defining_expr)
   | Let_static (bindings, _) -> flat_map simples_of_binding bindings
-  | Apply ap -> ap.ap_callee :: app ap.ap_args (exn_extra_simples ap)
+  | Apply ap -> app (callee_simples ap) (app ap.ap_args (exn_extra_simples ap))
   | Apply_cont ac -> ac.ac_args
   | Switch (scrutinee, _) -> scrutinee :: []
   | _ -> []
@@ -931,7 +931,7 @@ let rec expr_below base = function
     && expr_below base body
   | Apply ap ->
     forallb (simple_below base)
-      (ap.ap_callee :: app ap.ap_args (exn_extra_simples ap))
+      (app (callee_simples ap) (app ap.ap_args (exn_extra_simples ap)))
   | Apply_cont ac -> apply_cont_below base ac
   | Switch (scrutinee, arms) ->
     simple_below base scrutinee
@@ -1296,7 +1296,7 @@ let rec no_region_poison = function
     && no_region_poison body
   | Apply ap ->
     forallb simple_no_region_poison
-      (ap.ap_callee :: app ap.ap_args (exn_extra_simples ap))
+      (app (callee_simples ap) (app ap.ap_args (exn_extra_simples ap)))
   | Apply_cont ac -> apply_cont_no_region_poison ac
   | Switch (scrutinee, arms) ->
     simple_no_region_poison scrutinee

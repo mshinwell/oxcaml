@@ -164,7 +164,8 @@ let rec are_stated s args = function
     stated_in_scope **)
 
 let code_stated params my_closure metadata =
-  params_stated params metadata.cm_params_subkinds ((my_closure, not_null) :: [])
+  params_stated params metadata.cm_params_subkinds
+    (my_closure_bound metadata.cm_is_my_closure_used my_closure not_null)
 
 (** val is_stated_at : stated_in_scope -> param_subkind list -> nat -> simple ->
     bool **)

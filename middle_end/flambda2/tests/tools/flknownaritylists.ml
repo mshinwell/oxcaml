@@ -79,7 +79,7 @@ let call ?(callee : Model.simple = Var my_closure)
     ?(return_arity : Model.arity = one_value) (listed : Code_id.t list option) :
     Model.expr =
   Apply
-    { ap_callee = callee;
+    { ap_callee = Some callee;
       ap_call_kind = Indirect_known_arity (Option.map (List.map number) listed);
       ap_args = args;
       ap_continuation = k;
@@ -467,7 +467,7 @@ let () =
             ( closure_of_wrapper,
               Static_const_set_of_closures (number wrapper, []) ) ],
         Apply
-          { ap_callee = Symbol closure_of_wrapper;
+          { ap_callee = Some (Symbol closure_of_wrapper);
             ap_call_kind = Direct (number wrapper);
             ap_args = [Symbol symbol];
             ap_continuation = k;

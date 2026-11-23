@@ -20,6 +20,8 @@ val named_closures_bound : (code_id -> bool) -> named -> bool
 
 val const_closures_bound : (code_id -> bool) -> static_const -> bool
 
+val call_code_bound : (code_id -> bool) -> apply_expr -> bool
+
 val bound_with : code_id list -> (code_id -> bool) -> code_id -> bool
 
 val closures_in_scope : (code_id -> bool) -> expr -> bool

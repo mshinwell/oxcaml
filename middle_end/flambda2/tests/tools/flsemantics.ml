@@ -108,17 +108,20 @@
    called is bound in sight, its body does not mention its return continuation,
    and the other checks of that rewrite pass.
 
-   Calls with no callee. The call of the model has a callee, and the machine
-   takes the closure of a call from it
-   (FlambdaSemanticsSpec.shape_of_closure_call): a call to which the compiler's
-   term gives no callee is reported as unsupported ([convert_apply]). A program
-   that links this file may set [poison_missing_callee], which the command line
-   of this tool has no way to set: the conversion then gives a call of a
-   function that has no callee a poison constant for its callee. That is for a
-   program that compares the term with a term of the model in which such a call
-   has a poison callee. On the machine of the model the call is undefined, and a
-   check of terms so converted would say nothing of Simplify: [check],
-   [check_or_raise] and [check_regions] refuse to run while it is set.
+   Calls with no callee. The call of the model has a callee or none, and on the
+   machine a direct call with no callee runs the code that it names, where that
+   code says that [my_closure] is not used
+   (FlambdaSemanticsSpec.shape_of_no_callee_call). The conversion makes no such
+   call, and every code that it makes says that [my_closure] is used: a call to
+   which the compiler's term gives no callee is reported as unsupported
+   ([convert_apply]). A program that links this file may set
+   [poison_missing_callee], which the command line of this tool has no way to
+   set: the conversion then gives a call of a function that has no callee a
+   poison constant for its callee. That is for a program that compares the term
+   with a term of the model in which such a call has a poison callee. On the
+   machine of the model the call is undefined, and a check of terms so converted
+   would say nothing of Simplify: [check], [check_or_raise] and [check_regions]
+   refuse to run while it is set.
 
    What a text may lose of a call. The printer of texts writes the arities of a
    direct call and of a call of unknown arity, beside the callee or in its place
@@ -1181,16 +1184,16 @@ let code_regions : Variable.Set.t ref = ref Variable.Set.empty
 let regions_met : bool ref = ref false
 
 (* What the conversion makes of a call that has no callee. The call of the model
-   has one, and the machine takes the closure of a call from it
-   (FlambdaSemanticsSpec.shape_of_closure_call). Unset, as it is unless a
-   program that links this file sets it, the conversion refuses such a call.
-   Set, the conversion gives a call of a function that has no callee a poison
-   constant of the kind of values for its callee: that is for a program that
-   compares the term with a term of the model in which such a call has a poison
-   callee. The compiler makes a call with no callee of a function that is called
-   directly and of an operation of effects, and of nothing else
-   ([Apply_expr.invariant]). An operation of effects is refused all the same,
-   for its kind, and so is a call that is a probe.
+   may have none (FlambdaSemanticsSpec.shape_of_no_callee_call), but the
+   conversion makes no such call. Unset, as it is unless a program that links
+   this file sets it, the conversion refuses such a call. Set, the conversion
+   gives a call of a function that has no callee a poison constant of the kind
+   of values for its callee: that is for a program that compares the term with a
+   term of the model in which such a call has a poison callee. The compiler
+   makes a call with no callee of a function that is called directly and of an
+   operation of effects, and of nothing else ([Apply_expr.invariant]). An
+   operation of effects is refused all the same, for its kind, and so is a call
+   that is a probe.
 
    On the machine of the model a call whose callee is a poison constant is
    undefined. So a check of terms so converted would say nothing of Simplify: it
@@ -2635,7 +2638,11 @@ and convert_apply (apply : Apply_expr.t) : Model.expr =
     match Apply_expr.callee apply with
     | Some callee -> convert_simple callee
     | None ->
-      (* See [poison_missing_callee]. *)
+      (* See [poison_missing_callee]. Where the call is refused, [check] prints
+         the words below after "the model has not got". The model has such a
+         call (FlambdaSemanticsSpec.shape_of_no_callee_call), and it is the
+         conversion that makes none: the words are those of the stored results,
+         and they change when the conversion makes such a call. *)
       if !poison_missing_callee
       then Model.Const (Poison Value)
       else unsupported "a call with no callee"
@@ -2683,7 +2690,7 @@ and convert_apply (apply : Apply_expr.t) : Model.expr =
       "a call that returns or raises to a continuation with a parameter that \
        is a region";
   let returning_to continuation : Model.apply_expr =
-    { ap_callee = callee;
+    { ap_callee = Some callee;
       ap_call_kind = call_kind;
       ap_args = convert_simples (Apply_expr.args apply);
       ap_continuation = continuation;
@@ -3543,8 +3550,12 @@ let rec print_expr ppf (e : Model.expr) =
       | Indirect_known_arity (Some codes) ->
         Printf.sprintf " known_arity(%s)"
           (String.concat ", " (List.map shown_code_id codes)))
-      print_simple ap.ap_callee print_simples ap.ap_args print_cont
-      ap.ap_continuation print_cont ap.ap_exn_continuation
+      (fun ppf callee ->
+        match callee with
+        | Some callee -> print_simple ppf callee
+        | None -> Format.pp_print_string ppf "<no callee>")
+      ap.ap_callee print_simples ap.ap_args print_cont ap.ap_continuation
+      print_cont ap.ap_exn_continuation
       (fun ppf extra ->
         match extra with
         | [] -> ()
@@ -3678,7 +3689,7 @@ let static_names (e : Model.expr) :
         handlers;
       in_expr owner body
     | Apply ap -> (
-      in_simple owner ap.ap_callee;
+      Option.iter (in_simple owner) ap.ap_callee;
       in_simples owner ap.ap_args;
       in_simples owner (List.map fst ap.ap_exn_extra_args);
       match ap.ap_call_kind with
@@ -5892,7 +5903,7 @@ let make_prefix_refusing ~(refused : int list) ~(found : int list ref)
             handlers);
       in_expr body
     | Apply ap -> (
-      in_simple ap.ap_callee;
+      Option.iter in_simple ap.ap_callee;
       in_simples ap.ap_args;
       in_simples (List.map fst ap.ap_exn_extra_args);
       match ap.ap_call_kind with
@@ -6579,7 +6590,7 @@ let undefined_by_an_open_list (state : Semantics.state) :
   | Apply
       ({ ap_call_kind = Indirect_known_arity (Some (_ :: _ as listed)); _ } as
        ap) -> (
-    match Semantics.eval_simple state.state_vars ap.ap_callee with
+    match Option.bind ap.ap_callee (Semantics.eval_simple state.state_vars) with
     | None -> None
     | Some callee -> (
       match Values.closure_of state.state_statics callee with
@@ -6990,6 +7001,8 @@ let why_not_well_formed (unit : converted) =
      values than one; a call that returns to the return continuation of the \
      unit at a return arity of another number of values than one; or a call \
      that gives one of them extra arguments as its exception continuation"
+  else if not (Well_formed.no_callee_calls_direct unit.body)
+  then "a call with no callee that is not direct"
   else "a code id or a symbol bound twice"
 
 (* What a unit is given by where it is run: the continuation that it returns to
@@ -9840,7 +9853,9 @@ let drop_ghost_regions (e : Model.expr) : Model.expr =
             rewrite body )
       | Apply ap ->
         no_ghost
-          ((ap.ap_callee :: ap.ap_args) @ List.map fst ap.ap_exn_extra_args);
+          (Option.to_list ap.ap_callee
+          @ ap.ap_args
+          @ List.map fst ap.ap_exn_extra_args);
         e
       | Apply_cont ac -> Apply_cont (rewrite_apply_cont ac)
       | Switch (scrutinee, arms) ->

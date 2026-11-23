@@ -135,7 +135,9 @@ let apply_cont_well_kinded kinds conts ac =
 (** val apply_well_kinded : kind_env -> arity_env -> apply_expr -> bool **)
 
 let apply_well_kinded kinds conts ap =
-  (((is_some (kind_of_simple kinds ap.ap_callee)
+  ((((match ap.ap_callee with
+       | Some callee -> is_some (kind_of_simple kinds callee)
+       | None -> true)
     && is_some (kinds_of_simples kinds ap.ap_args))
    && has_arity
         (kinds_of_simples kinds (exn_extra_simples ap))
@@ -197,7 +199,7 @@ let well_kinded slots =
       match
         bind_param_kinds params
           (unarize metadata.cm_params_arity)
-          ((my_closure, Value) :: [])
+          (my_closure_bound metadata.cm_is_my_closure_used my_closure Value)
       with
       | Some body_kinds ->
         well_kinded0 body_kinds
@@ -274,7 +276,7 @@ and handler_returns_at_kinds ret result kinds = function
 let code_returns_at_kinds c =
   match
     bind_param_kinds (code_params c) (code_params_kinds c)
-      ((code_my_closure c, Value) :: [])
+      (my_closure_bound (code_is_my_closure_used c) (code_my_closure c) Value)
   with
   | Some kinds ->
     returns_at_kinds

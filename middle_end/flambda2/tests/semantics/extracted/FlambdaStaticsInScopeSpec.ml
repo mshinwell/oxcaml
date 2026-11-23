@@ -61,7 +61,9 @@ let static_const_statics_in_scope syms ids = function
     bool **)
 
 let apply_statics_in_scope syms ids ap =
-  ((simple_statics_in_scope syms ap.ap_callee
+  (((match ap.ap_callee with
+      | Some callee -> simple_statics_in_scope syms callee
+      | None -> true)
    &&
    match ap.ap_call_kind with
    | Direct code0 -> among code0 ids

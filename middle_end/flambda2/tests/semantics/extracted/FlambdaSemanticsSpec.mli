@@ -142,6 +142,11 @@ val shape_of_call :
   arity ->
   call_shape option
 
+val no_closure : value
+
+val shape_of_no_callee_call :
+  static_env -> call_kind -> value list -> arity -> call_shape option
+
 val run_call :
   (value -> step_result) ->
   call_shape option ->
@@ -167,6 +172,18 @@ val apply_continuation :
 
 val call_function :
   value ->
+  call_kind ->
+  value list ->
+  arity ->
+  arity ->
+  cont_value ->
+  cont_value ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val call_no_callee :
   call_kind ->
   value list ->
   arity ->

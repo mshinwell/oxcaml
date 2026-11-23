@@ -86,20 +86,23 @@ let call_code_closure known ap =
   match ap.ap_call_kind with
   | Indirect_unknown_arity -> (
     match ap.ap_callee with
-    | Var x -> (
-      match lookup x known with
-      | Some c ->
-        { ap_callee = ap.ap_callee;
-          ap_call_kind = Direct c;
-          ap_args = ap.ap_args;
-          ap_continuation = ap.ap_continuation;
-          ap_exn_continuation = ap.ap_exn_continuation;
-          ap_exn_extra_args = ap.ap_exn_extra_args;
-          ap_args_arity = ap.ap_args_arity;
-          ap_return_arity = ap.ap_return_arity
-        }
-      | None -> ap)
-    | _ -> ap)
+    | Some s -> (
+      match s with
+      | Var x -> (
+        match lookup x known with
+        | Some c ->
+          { ap_callee = ap.ap_callee;
+            ap_call_kind = Direct c;
+            ap_args = ap.ap_args;
+            ap_continuation = ap.ap_continuation;
+            ap_exn_continuation = ap.ap_exn_continuation;
+            ap_exn_extra_args = ap.ap_exn_extra_args;
+            ap_args_arity = ap.ap_args_arity;
+            ap_return_arity = ap.ap_return_arity
+          }
+        | None -> ap)
+      | _ -> ap)
+    | None -> ap)
   | _ -> ap
 
 (** val forget_code_vars : variable list -> closure_codes -> closure_codes **)
@@ -153,7 +156,9 @@ and know_in_body_handler sets syms known = function
 let know_in_code sets syms id c =
   match c with
   | Code (params, my_closure, ret, exn, metadata, body) ->
-    if metadata.cm_is_stub || among my_closure params
+    if
+      (metadata.cm_is_stub || among my_closure params)
+      || negb metadata.cm_is_my_closure_used
     then c
     else
       Code
@@ -293,7 +298,9 @@ and know_slots_in_handler sets seen known = function
 let know_slots_in_code sets seen id c =
   match c with
   | Code (params, my_closure, ret, exn, metadata, body) ->
-    if metadata.cm_is_stub || among my_closure params
+    if
+      (metadata.cm_is_stub || among my_closure params)
+      || negb metadata.cm_is_my_closure_used
     then c
     else
       Code

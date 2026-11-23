@@ -414,9 +414,12 @@ let canonical_call_kind known callee kind =
 (** val canonical_apply : Known.t -> apply_expr -> apply_expr **)
 
 let canonical_apply known ap =
-  let callee = Known.canonical_simple known ap.ap_callee in
+  let callee = option_map (Known.canonical_simple known) ap.ap_callee in
   { ap_callee = callee;
-    ap_call_kind = canonical_call_kind known callee ap.ap_call_kind;
+    ap_call_kind =
+      (match callee with
+      | Some callee0 -> canonical_call_kind known callee0 ap.ap_call_kind
+      | None -> ap.ap_call_kind);
     ap_args = map (Known.canonical_simple known) ap.ap_args;
     ap_continuation = ap.ap_continuation;
     ap_exn_continuation = ap.ap_exn_continuation;

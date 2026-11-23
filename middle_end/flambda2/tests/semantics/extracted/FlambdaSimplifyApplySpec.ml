@@ -26,7 +26,7 @@ let with_call_kind ap kind =
     **)
 
 let with_callee_and_args ap callee args =
-  { ap_callee = callee;
+  { ap_callee = Some callee;
     ap_call_kind = ap.ap_call_kind;
     ap_args = args;
     ap_continuation = ap.ap_continuation;
@@ -41,16 +41,19 @@ let with_callee_and_args ap callee args =
 let direct_call_kind tenv ap =
   match ap.ap_call_kind with
   | Indirect_unknown_arity -> (
-    match simplify_simple tenv ap.ap_callee with
-    | Some p -> (
-      let ty, _ = p in
-      match Provers.prove_single_closures_entry tenv ty with
-      | Some t0 -> (
-        match t0 with
-        | Proof_of_property.Proved a ->
-          let _, function_type = a in
-          Direct function_type.function_type_code_id
-        | Proof_of_property.Unknown -> Indirect_unknown_arity)
+    match ap.ap_callee with
+    | Some callee -> (
+      match simplify_simple tenv callee with
+      | Some p -> (
+        let ty, _ = p in
+        match Provers.prove_single_closures_entry tenv ty with
+        | Some t0 -> (
+          match t0 with
+          | Proof_of_property.Proved a ->
+            let _, function_type = a in
+            Direct function_type.function_type_code_id
+          | Proof_of_property.Unknown -> Indirect_unknown_arity)
+        | None -> Indirect_unknown_arity)
       | None -> Indirect_unknown_arity)
     | None -> Indirect_unknown_arity)
   | x -> x
@@ -58,11 +61,14 @@ let direct_call_kind tenv ap =
 (** val canonical_apply : Typing_env.t -> apply_expr -> apply_expr **)
 
 let canonical_apply tenv ap =
-  match simplify_simple tenv ap.ap_callee with
-  | Some p -> (
-    let _, callee = p in
-    match simplify_simples tenv ap.ap_args with
-    | Some answers -> with_callee_and_args ap callee (map snd answers)
+  match ap.ap_callee with
+  | Some callee -> (
+    match simplify_simple tenv callee with
+    | Some p -> (
+      let _, callee' = p in
+      match simplify_simples tenv ap.ap_args with
+      | Some answers -> with_callee_and_args ap callee' (map snd answers)
+      | None -> ap)
     | None -> ap)
   | None -> ap
 

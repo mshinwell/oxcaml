@@ -50,7 +50,7 @@ and bind_my_closure known id = function
     let body0 = bind_my_closures known body in
     match lookup id known with
     | Some s ->
-      if among my_closure params
+      if among my_closure params || negb metadata.cm_is_my_closure_used
       then Code (params, my_closure, ret, exn, metadata, body0)
       else
         Code

@@ -343,7 +343,10 @@ let apply_cont_in_range ac = forallb simple_in_range ac.ac_args
 (** val apply_in_range : apply_expr -> bool **)
 
 let apply_in_range ap =
-  (simple_in_range ap.ap_callee && forallb simple_in_range ap.ap_args)
+  ((match ap.ap_callee with
+     | Some callee -> simple_in_range callee
+     | None -> true)
+  && forallb simple_in_range ap.ap_args)
   && forallb simple_in_range (exn_extra_simples ap)
 
 (** val arm_in_range : (coq_Z * apply_cont) -> bool **)
@@ -811,6 +814,48 @@ let unit_exits_one_value unit_return0 unit_exn0 e =
   (gives_one_value unit_return0 e && gives_one_value unit_exn0 e)
   && code_raises_one_value e
 
+(** val call_callee_well_formed : apply_expr -> bool **)
+
+let call_callee_well_formed ap =
+  match ap.ap_callee with
+  | Some _ -> true
+  | None -> ( match ap.ap_call_kind with Direct _ -> true | _ -> false)
+
+(** val no_callee_calls_direct : expr -> bool **)
+
+let rec no_callee_calls_direct = function
+  | Let (_, _, _, body) -> no_callee_calls_direct body
+  | Let_static (bindings, body) ->
+    forallb binding_no_callee_calls_direct bindings
+    && no_callee_calls_direct body
+  | Let_cont_non_recursive (_, h, body) ->
+    handler_no_callee_calls_direct h && no_callee_calls_direct body
+  | Let_cont_recursive (handlers, body) ->
+    forallb
+      (fun pat ->
+        let _, h = pat in
+        handler_no_callee_calls_direct h)
+      handlers
+    && no_callee_calls_direct body
+  | Apply ap -> call_callee_well_formed ap
+  | _ -> true
+
+(** val handler_no_callee_calls_direct : continuation_handler -> bool **)
+
+and handler_no_callee_calls_direct = function
+  | Handler (_, _, handler) -> no_callee_calls_direct handler
+
+(** val binding_no_callee_calls_direct : static_binding -> bool **)
+
+and binding_no_callee_calls_direct = function
+  | Bind_code (_, c) -> code_no_callee_calls_direct c
+  | _ -> true
+
+(** val code_no_callee_calls_direct : code -> bool **)
+
+and code_no_callee_calls_direct = function
+  | Code (_, _, _, _, _, body) -> no_callee_calls_direct body
+
 type unit_interface =
   { unit_return : continuation;
     unit_exn : continuation
@@ -819,14 +864,15 @@ type unit_interface =
 (** val well_formed_unit : unit_interface -> expr -> bool **)
 
 let well_formed_unit u e =
-  (((((((((statics_outside_loops_and_code true e
-          && distinct (static_names code_ids_of_binding e))
-         && distinct (static_names symbols_of_binding e))
-        && names_in_scope u.unit_return u.unit_exn e)
-       && binders_distinct e)
-      && code_closed e)
-     && sets_well_formed e)
-    && numbers_in_range e)
-   && unit_exn_handlers_well_formed u.unit_exn e)
-  && traps_well_formed u.unit_exn e)
-  && unit_exits_one_value u.unit_return u.unit_exn e
+  ((((((((((statics_outside_loops_and_code true e
+           && distinct (static_names code_ids_of_binding e))
+          && distinct (static_names symbols_of_binding e))
+         && names_in_scope u.unit_return u.unit_exn e)
+        && binders_distinct e)
+       && code_closed e)
+      && sets_well_formed e)
+     && numbers_in_range e)
+    && unit_exn_handlers_well_formed u.unit_exn e)
+   && traps_well_formed u.unit_exn e)
+  && unit_exits_one_value u.unit_return u.unit_exn e)
+  && no_callee_calls_direct e

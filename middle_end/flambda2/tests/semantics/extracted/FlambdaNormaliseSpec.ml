@@ -81,7 +81,10 @@ let rec expr_in_scope vs ks = function
       handlers
     && expr_in_scope vs ks' body
   | Apply ap ->
-    (((simple_in_scope vs ap.ap_callee && simples_in_scope vs ap.ap_args)
+    ((((match ap.ap_callee with
+         | Some callee -> simple_in_scope vs callee
+         | None -> true)
+      && simples_in_scope vs ap.ap_args)
      && among ap.ap_continuation ks)
     && among ap.ap_exn_continuation ks)
     && simples_in_scope vs (exn_extra_simples ap)
@@ -114,8 +117,7 @@ let var_in_simples x args =
 
 let inlinable_b ap c =
   ((((((((negb (code_is_tupled c)
-         && expr_in_scope
-              (code_my_closure c :: code_params c)
+         && expr_in_scope (inlinable_variables c ap)
               [code_return_continuation c; code_exn_continuation c]
               (code_body c))
         && negb (Pos.eqb (code_return_continuation c) (code_exn_continuation c))
@@ -134,8 +136,7 @@ let inlinable_b ap c =
 
 let tupled_inlinable_b ap c =
   ((((((((((code_is_tupled c
-           && expr_in_scope
-                (code_my_closure c :: code_params c)
+           && expr_in_scope (inlinable_variables c ap)
                 [code_return_continuation c; code_exn_continuation c]
                 (code_body c))
           && negb
@@ -179,7 +180,7 @@ let split_over_application called c ap =
         ( p :: [],
           make_handler_metadata (Value :: []),
           Apply
-            { ap_callee = Var p;
+            { ap_callee = Some (Var p);
               ap_call_kind = Indirect_unknown_arity;
               ap_args = skipn size ap.ap_args;
               ap_continuation = ap.ap_continuation;
@@ -332,7 +333,10 @@ let rec var_free_b x = function
       handlers
     || var_free_b x body
   | Apply ap ->
-    (var_in_simple x ap.ap_callee || var_in_simples x ap.ap_args)
+    ((match ap.ap_callee with
+       | Some callee -> var_in_simple x callee
+       | None -> false)
+    || var_in_simples x ap.ap_args)
     || var_in_simples x (exn_extra_simples ap)
   | Apply_cont ac -> var_in_simples x ac.ac_args
   | Switch (scrutinee, arms) ->
@@ -662,33 +666,36 @@ let call_agrees_stated y s ap c =
 
 let inline_known_apply s kept known_code known_symbols y ap =
   match ap.ap_callee with
-  | Symbol s0 -> (
-    match ap.ap_call_kind with
-    | Direct called -> (
-      match lookup s0 known_symbols with
-      | Some o -> (
-        match o with
-        | Some code0 -> (
-          match lookup called known_code with
-          | Some c ->
-            if
-              negb (among called kept)
-              && ((Pos.eqb code0 called && inlinable_b ap c)
-                 && call_agrees_stated y s ap c)
-              && code_returns_at_kinds c
-            then
-              inlined_body c
-                (inline_renaming
-                   (code_return_continuation c)
-                   (code_exn_continuation c) ap.ap_continuation
-                   ap.ap_exn_continuation)
-                ap
-            else Apply ap
+  | Some s0 -> (
+    match s0 with
+    | Symbol s1 -> (
+      match ap.ap_call_kind with
+      | Direct called -> (
+        match lookup s1 known_symbols with
+        | Some o -> (
+          match o with
+          | Some code0 -> (
+            match lookup called known_code with
+            | Some c ->
+              if
+                negb (among called kept)
+                && ((Pos.eqb code0 called && inlinable_b ap c)
+                   && call_agrees_stated y s ap c)
+                && code_returns_at_kinds c
+              then
+                inlined_body c
+                  (inline_renaming
+                     (code_return_continuation c)
+                     (code_exn_continuation c) ap.ap_continuation
+                     ap.ap_exn_continuation)
+                  ap
+              else Apply ap
+            | None -> Apply ap)
           | None -> Apply ap)
         | None -> Apply ap)
-      | None -> Apply ap)
+      | _ -> Apply ap)
     | _ -> Apply ap)
-  | _ -> Apply ap
+  | None -> Apply ap
 
 (** val inline_known_calls_under : stated_in_scope -> code_id list -> (code_id *
     code) list -> (symbol * code_id option) list -> symbols_stated -> expr ->

@@ -286,7 +286,10 @@ let call_code closure c vs args_arity return_arity return_to exn_to statics hp
   then Undefined
   else
     match
-      bind_params (code_params c) vs ((code_my_closure c, closure) :: [])
+      bind_params (code_params c) vs
+        (my_closure_bound
+           (code_is_my_closure_used c)
+           (code_my_closure c) closure)
     with
     | Some callee_vars ->
       Step
@@ -463,6 +466,24 @@ let shape_of_call statics callee kind vs args_arity return_arity =
       shape_of_closure_call statics callee kind vs args_arity return_arity)
   | _ -> shape_of_closure_call statics callee kind vs args_arity return_arity
 
+(** val no_closure : value **)
+
+let no_closure = Value_const (Tagged_immediate Z0)
+
+(** val shape_of_no_callee_call : static_env -> call_kind -> value list -> arity
+    -> call_shape option **)
+
+let shape_of_no_callee_call statics kind vs args_arity =
+  match kind with
+  | Direct named0 -> (
+    match lookup named0 statics.static_code with
+    | Some c ->
+      if code_is_tupled c || code_is_my_closure_used c
+      then None
+      else Some (Full_call (no_closure, c, vs, args_arity))
+    | None -> None)
+  | _ -> None
+
 (** val run_call : (value -> step_result) -> call_shape option -> arity ->
     cont_value -> cont_value -> static_env -> heap -> read_record -> step_result
     **)
@@ -545,6 +566,16 @@ let call_function callee kind vs args_arity return_arity return_to exn_to
     (shape_of_call statics callee kind vs args_arity return_arity)
     return_arity return_to exn_to statics hp rd
 
+(** val call_no_callee : call_kind -> value list -> arity -> arity -> cont_value
+    -> cont_value -> static_env -> heap -> read_record -> step_result **)
+
+let call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd =
+  run_call
+    (fun _ -> Undefined)
+    (shape_of_no_callee_call statics kind vs args_arity)
+    return_arity return_to exn_to statics hp rd
+
 (** val step : state -> step_result **)
 
 let step s =
@@ -609,20 +640,33 @@ let step s =
           state_reads = rd
         }
   | Apply ap -> (
-    match eval_simple vars ap.ap_callee with
-    | Some callee -> (
+    match ap.ap_callee with
+    | Some callee_simple -> (
+      match eval_simple vars callee_simple with
+      | Some callee -> (
+        match eval_simples vars ap.ap_args with
+        | Some vs -> (
+          match eval_simples vars (exn_extra_simples ap) with
+          | Some extra ->
+            call_function callee ap.ap_call_kind vs ap.ap_args_arity
+              ap.ap_return_arity
+              (resolve ap.ap_continuation conts)
+              (with_extra_args (resolve ap.ap_exn_continuation conts) extra)
+              statics hp rd
+          | None -> Undefined)
+        | None -> Undefined)
+      | None -> Undefined)
+    | None -> (
       match eval_simples vars ap.ap_args with
       | Some vs -> (
         match eval_simples vars (exn_extra_simples ap) with
         | Some extra ->
-          call_function callee ap.ap_call_kind vs ap.ap_args_arity
-            ap.ap_return_arity
+          call_no_callee ap.ap_call_kind vs ap.ap_args_arity ap.ap_return_arity
             (resolve ap.ap_continuation conts)
             (with_extra_args (resolve ap.ap_exn_continuation conts) extra)
             statics hp rd
         | None -> Undefined)
-      | None -> Undefined)
-    | None -> Undefined)
+      | None -> Undefined))
   | Apply_cont ac -> (
     match eval_simples vars ac.ac_args with
     | Some vs -> apply_continuation ac.ac_continuation vs conts statics hp rd
