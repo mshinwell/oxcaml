@@ -102,7 +102,7 @@ Definition use_partial : expr :=
              (Prim (Binary (Array_load Array_values Load_values Mutable))
                 [Var a; Const (Tagged_immediate 0)])
              (Apply
-                (Apply_expr (Var loaded) Indirect_unknown_arity
+                (Apply_expr (Some (Var loaded)) Indirect_unknown_arity
                    [Const (Tagged_immediate 0)] done error [] one_value
                    one_value))))).
 
@@ -117,8 +117,8 @@ Definition program : expr :=
        (Let_cont_non_recursive after_partial
           (Handler [partial] (make_handler_metadata [Value]) use_partial)
           (Apply
-             (Apply_expr (Symbol get_symbol) Indirect_unknown_arity [Var r]
-                after_partial error [] one_value one_value)))).
+             (Apply_expr (Some (Symbol get_symbol)) Indirect_unknown_arity
+                [Var r] after_partial error [] one_value one_value)))).
 
 (* It returns 8: the array holds the partial application with the
    location of the cell, and the call completed reads the cell as it is
@@ -444,7 +444,10 @@ Proof.
   - intros _. auto.
   - intros _. destruct (handlers_bind_statics handlers); auto.
   - intros _.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; simpl; auto.
+    destruct (ap_callee ap) as [callee_simple | ];
+      [ | rewrite FlambdaSemanticsProofs.no_callee_arm_undefined; simpl;
+          auto ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; simpl; auto.
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; simpl; auto.
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]; simpl;
       auto.
@@ -4737,7 +4740,10 @@ Proof.
       apply Forall2_app; [ | exact Hconts ].
       exact (related_rec_closures _ _ _ _ _ _ Henv2 Hconts).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
+          exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
       [ | exact I ].
@@ -4745,9 +4751,9 @@ Proof.
       eqn:Hextra; [ | exact I ].
     assert (Hneeded1 :
               ∀ y : variable,
-                var_in_simple y (ap_callee ap) = true ->
+                var_in_simple y callee_simple = true ->
                 var_free_b y (Apply ap) = true).
-    { intros y Hy. simpl. rewrite Hy. reflexivity. }
+    { intros y Hy. simpl. rewrite Hcallee_simple, Hy. reflexivity. }
     assert (Hneeded2 :
               ∀ y : variable,
                 var_in_simples y (ap_args ap) = true ->
@@ -4761,6 +4767,7 @@ Proof.
     apply andb_true_iff in Hhead as [Hhead Havoid_extra].
     apply andb_true_iff in Hhead as [Hhead Havoid_args].
     apply andb_true_iff in Hhead as [Havoid_callee _].
+    rewrite Hcallee_simple in Havoid_callee.
     destruct
       (related_eval_simple D r st st' h h' Hmemories _ _ _ _ _ Henv Hneeded1
          Havoid_callee Hcallee)
@@ -4923,10 +4930,13 @@ Proof.
       try reflexivity.
     rewrite andb_true_r. apply andb_true_iff.
     split; apply forallb_forall; intros entry _; reflexivity.
-  - unfold apply_avoids.
-    rewrite simple_avoids_nothing, !simples_avoid_nothing.
-    destruct (ap_call_kind ap) as [code | | [code_ids | ]]; try reflexivity.
-    rewrite !andb_true_r. apply forallb_forall. intros id _. reflexivity.
+  - unfold apply_avoids. rewrite !simples_avoid_nothing.
+    destruct (ap_callee ap) as [callee_simple | ];
+      rewrite ?simple_avoids_nothing.
+    all: destruct (ap_call_kind ap) as [code | | [code_ids | ]];
+      try reflexivity.
+    all: rewrite !andb_true_r; apply forallb_forall; intros id _;
+      reflexivity.
   - apply simples_avoid_nothing.
   - apply simple_avoids_nothing.
 Qed.
@@ -5955,7 +5965,10 @@ Proof.
     intros [= <-]. split; [ exact Hmemory | split; [ exact Hvars | ] ].
     cbn [hs_conts hs_heap]. apply rec_closures_closed; assumption.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
+          discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
       [ | discriminate ].
@@ -6421,7 +6434,10 @@ Proof.
     simpl in Havoid_handlers, Hbinds_handlers. unfold handler_free_of.
     rewrite Havoid_handlers, Hbinds_handlers. reflexivity.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
+          discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

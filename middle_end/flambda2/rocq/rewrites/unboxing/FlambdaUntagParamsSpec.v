@@ -458,7 +458,11 @@ Fixpoint untag_ok (sites active : positions) (untagged : list variable)
   | Apply ap =>
     none_in untagged
       (fun p =>
-         var_in_simple p (ap_callee ap) || var_in_simples p (ap_args ap)
+         match ap_callee ap with
+         | Some callee => var_in_simple p callee
+         | None => false
+         end
+         || var_in_simples p (ap_args ap)
          || var_in_simples p (exn_extra_simples ap))
     && no_positions active (ap_continuation ap)
     && no_positions active (ap_exn_continuation ap)
@@ -595,7 +599,11 @@ Fixpoint blame (sites active : positions) (origin : origin_map)
   | Apply ap =>
     origins origin
       (fun y =>
-         var_in_simple y (ap_callee ap) || var_in_simples y (ap_args ap)
+         match ap_callee ap with
+         | Some callee => var_in_simple y callee
+         | None => false
+         end
+         || var_in_simples y (ap_args ap)
          || var_in_simples y (exn_extra_simples ap))
     ++ all_of active (ap_continuation ap)
     ++ all_of active (ap_exn_continuation ap)

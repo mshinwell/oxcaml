@@ -186,9 +186,10 @@ Lemma rename_apply_ext (ap : apply_expr) :
   rename_apply r ap = rename_apply r' ap.
 Proof.
   unfold rename_apply.
-  rewrite !same_continuations, rename_simple_ext,
-    (map_ext _ _ rename_simple_ext), rename_exn_extra_args_ext.
-  reflexivity.
+  rewrite !same_continuations, (map_ext _ _ rename_simple_ext),
+    rename_exn_extra_args_ext.
+  destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+  simpl. rewrite rename_simple_ext. reflexivity.
 Qed.
 
 Lemma rename_trap_action_ext (action : trap_action) :
@@ -320,9 +321,10 @@ Lemma rename_apply_compose (ap : apply_expr) :
   = rename_apply second (rename_apply first ap).
 Proof.
   unfold rename_apply. simpl.
-  rewrite !rename_continuation_compose, rename_simple_compose,
-    rename_simples_compose, rename_exn_extra_args_compose.
-  reflexivity.
+  rewrite !rename_continuation_compose, rename_simples_compose,
+    rename_exn_extra_args_compose.
+  destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+  simpl. rewrite rename_simple_compose. reflexivity.
 Qed.
 
 Lemma rename_trap_action_compose (action : option trap_action) :
@@ -529,7 +531,10 @@ Proof.
       apply or_iff;
         [ apply (var_free_in_handler_equivariant r x h) | exact IH ].
     + rewrite exn_extra_simples_rename.
-      apply or_iff; [ apply var_free_in_simple_equivariant | ].
+      apply or_iff;
+        [ destruct (ap_callee ap) as [callee | ];
+          [ apply var_free_in_simple_equivariant | reflexivity ]
+        | ].
       apply or_iff; apply var_free_in_simples_equivariant.
     + apply var_free_in_simples_equivariant.
     + apply or_iff; [ apply var_free_in_simple_equivariant | ].
@@ -747,9 +752,9 @@ Lemma free_variables_of_apply_renamed (ap : apply_expr) :
 Proof.
   unfold free_variables_of_apply. rewrite exn_extra_simples_rename.
   unfold rename_apply. simpl.
-  rewrite !map_app, free_variables_of_simple_renamed,
-    !free_variables_of_simples_renamed.
-  reflexivity.
+  rewrite !map_app, !free_variables_of_simples_renamed.
+  destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+  simpl. rewrite free_variables_of_simple_renamed. reflexivity.
 Qed.
 
 Fixpoint free_variables_of_expr_renamed (e : expr) {struct e} :

@@ -925,7 +925,9 @@ Proof.
     exact (rec_closures_known vars conts handlers handlers Hbinds C
              (fun k h H => H)).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1612,7 +1614,9 @@ Proof.
     apply andb_true_iff in Sc as [Sc _].
     apply andb_true_iff in Sc as [Sc Sargs].
     apply andb_true_iff in Sc as [Scallee _].
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | reflexivity ].

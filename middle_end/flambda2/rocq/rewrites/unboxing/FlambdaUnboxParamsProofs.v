@@ -1472,7 +1472,9 @@ Lemma apply_rel (ap : apply_expr) (vars : env) (conts conts' : cont_env)
     (step (State (Apply ap) vars conts' statics hp rd)).
 Proof.
   intros Hreturn Hraise. rewrite !step_apply.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | exact I ].

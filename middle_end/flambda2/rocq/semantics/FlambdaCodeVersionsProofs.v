@@ -77,9 +77,13 @@ Lemma step_aged_at (age_of age_of' : static_env -> Code_age_relation.t)
 Proof.
   destruct s as [e vars conts statics hp rd]. simpl_state. intros H.
   destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | unfold step_aged; rewrite Hcallee_simple; reflexivity ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
-    [ | unfold step_aged; rewrite Hkind; reflexivity .. ].
-  rewrite !(step_aged_apply_direct _ ap named vars conts statics hp rd Hkind),
+    [ | unfold step_aged; rewrite Hcallee_simple, Hkind; reflexivity .. ].
+  rewrite
+    !(step_aged_apply_direct _ ap callee_simple named vars conts statics hp
+        rd Hcallee_simple Hkind),
     H.
   reflexivity.
 Qed.
@@ -136,7 +140,9 @@ Proof.
   - injection Hstep as <-. left. reflexivity.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. left. reflexivity.
-  - destruct (eval_simple (state_vars s) (ap_callee ap)) as [callee | ];
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
       [ | discriminate ].
@@ -347,13 +353,18 @@ Proof.
   intros age_of age_of' [e vars conts statics hp rd] Hwithin Hdefined.
   simpl_state.
   destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | unfold step_aged; rewrite Hcallee_simple; reflexivity ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
-    [ | unfold step_aged; rewrite Hkind; reflexivity .. ].
-  rewrite (step_aged_apply_direct _ ap named vars conts statics hp rd Hkind)
+    [ | unfold step_aged; rewrite Hcallee_simple, Hkind; reflexivity .. ].
+  rewrite
+    (step_aged_apply_direct _ ap callee_simple named vars conts statics hp rd
+       Hcallee_simple Hkind)
     in Hdefined.
-  rewrite !(step_aged_apply_direct _ ap named vars conts statics hp rd Hkind).
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  rewrite
+    !(step_aged_apply_direct _ ap callee_simple named vars conts statics hp
+        rd Hcallee_simple Hkind).
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].

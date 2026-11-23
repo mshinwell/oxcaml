@@ -261,13 +261,16 @@ Proof using P_partial.
     split; [ exact Hvars | ].
     apply conts_values_all_app; [ | exact Hconts ].
     apply rec_closures_values_all; assumption.
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
       eqn:Hextra; [ | exact I ].
-    simpl in Hsimples.
+    simpl in Hsimples. unfold callee_simples in Hsimples.
+    rewrite Hcallee_simple in Hsimples. simpl in Hsimples.
     apply (call_function_values_all P P_partial vals_ok);
       [ exact Hfields
       | exact (Hsimples _ _ (or_introl eq_refl) Hcallee)
@@ -438,7 +441,9 @@ Proof.
     refine (conj Pbody (conj (conts_terms_ok_app Ph _ _ _ C) S)).
     exact (rec_closures_terms_ok Ph vars conts handlers handlers Phandlers C
              Phandlers).
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

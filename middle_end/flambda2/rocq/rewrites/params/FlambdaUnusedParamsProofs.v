@@ -1299,13 +1299,15 @@ Proof.
     + apply rec_conts_drop; [ exact Hhandlers | | exact Hconts ].
       intros y Hy. apply Hvars. left. exact Hy.
   - (* Apply: the same call, returning to related continuations *)
-    rewrite (eval_simple_agree vars vars' (ap_callee ap))
-      by (intros y Hy; apply Hvars; left; exact Hy).
     rewrite (eval_simples_agree vars vars' (ap_args ap))
       by (intros y Hy; apply Hvars; right; left; exact Hy).
     rewrite (eval_simples_agree vars vars' (exn_extra_simples ap))
       by (intros y Hy; apply Hvars; right; right; exact Hy).
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    rewrite (eval_simple_agree vars vars' callee_simple)
+      by (intros y Hy; apply Hvars; left; rewrite Hcallee_simple; exact Hy).
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].

@@ -374,14 +374,16 @@ Proof.
   intros Hhold. unfold call_known_closure.
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
     [ reflexivity | | reflexivity ].
-  destruct (callee_code known (ap_callee ap)) as [code | ] eqn:Hcode;
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | reflexivity ].
-  destruct (callee_code_sound known vars statics (ap_callee ap) code Hhold
+  destruct (callee_code known callee_simple) as [code | ] eqn:Hcode;
+    [ | reflexivity ].
+  destruct (callee_code_sound known vars statics callee_simple code Hhold
     Hcode) as (s & slots & Hcallee & Hclosure).
   rewrite !step_apply. unfold exn_extra_simples.
   cbn [ap_callee ap_call_kind ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity].
-  rewrite Hkind, Hcallee. cbn [eval_simple].
+  rewrite Hcallee_simple, Hkind, Hcallee. cbn [eval_simple].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (map fst (ap_exn_extra_args ap)))
     as [extra | ];

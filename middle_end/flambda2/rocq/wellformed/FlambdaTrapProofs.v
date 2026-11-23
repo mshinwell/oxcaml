@@ -87,7 +87,7 @@ Definition try_with (in_body : expr) : expr :=
 Definition call_with (exn : continuation)
     (extra : list (simple * flambda_kind)) : expr :=
   Apply
-    (Apply_expr (Var x) Indirect_unknown_arity
+    (Apply_expr (Some (Var x)) Indirect_unknown_arity
       [] leave exn extra [] [Singleton Value]).
 
 Definition call (exn : continuation) : expr :=
@@ -1828,7 +1828,9 @@ Proof.
     intros d Hd. apply (Hall n (le_n n)), Hsub, Hd.
   - (* Apply *)
     rewrite step_apply. unfold stack_call.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].
@@ -2062,7 +2064,7 @@ Definition over_application_unit : expr :=
           (Handler [x] (make_handler_metadata [Value])
              (Apply_cont (Apply_cont_expr leave [Var x] None)))
           (Apply
-             (Apply_expr (Var f) Indirect_unknown_arity
+             (Apply_expr (Some (Var f)) Indirect_unknown_arity
                 [Const (Tagged_immediate 1%Z); Const (Tagged_immediate 2%Z)]
                 after unit_exn [] (one ++ one) one)))).
 
@@ -2102,11 +2104,11 @@ Definition partial_application_unit : expr :=
           (Let_cont_non_recursive after
              (Handler [p] (make_handler_metadata [Value])
                 (Apply
-                   (Apply_expr (Var p) Indirect_unknown_arity
+                   (Apply_expr (Some (Var p)) Indirect_unknown_arity
                       [Const (Tagged_immediate 2%Z)] last unit_exn [] one
                       one)))
              (Apply
-                (Apply_expr (Var f) Indirect_unknown_arity
+                (Apply_expr (Some (Var f)) Indirect_unknown_arity
                    [Const (Tagged_immediate 1%Z)] after unit_exn [] one
                    one))))).
 
@@ -2549,9 +2551,9 @@ Lemma stack_call_equivariant (r : renaming) (ap : apply_expr) (vars : env)
   = rename_stack_result r (stack_call ap vars conts statics hp rd st).
 Proof.
   unfold stack_call. rewrite exn_extra_simples_rename. simpl.
+  destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ]. simpl.
   rewrite eval_simple_equivariant, !eval_simples_equivariant.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].

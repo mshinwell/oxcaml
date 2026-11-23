@@ -1379,7 +1379,9 @@ Proof.
     apply andb_true_iff in He as [He Hreturn].
     apply andb_true_iff in He as [He Hextra].
     clear He. apply has_arity_eq in Hreturn, Hexn.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite no_callee_arm_undefined in Hstep; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
       [ | discriminate ].
@@ -1587,13 +1589,20 @@ Proof.
     destruct (kinds_of_simples (kinds_of_env vars) (ap_args ap))
       as [ks | ] eqn:Hks;
       [ clear Hargs; rename Hks into Hargs | discriminate ].
-    destruct (kind_of_simple (kinds_of_env vars) (ap_callee ap))
-      as [k | ] eqn:Hk; [ | discriminate ].
-    simpl. rewrite (bound_of_kind vars _ k Hk), existsb_app.
-    rewrite
-      (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hargs))),
-      (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hextra))).
-    reflexivity.
+    simpl. unfold callee_simples.
+    destruct (ap_callee ap) as [callee_simple | ].
+    + destruct (kind_of_simple (kinds_of_env vars) callee_simple)
+        as [k | ] eqn:Hk; [ | discriminate ].
+      simpl. rewrite (bound_of_kind vars _ k Hk), existsb_app.
+      rewrite
+        (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hargs))),
+        (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hextra))).
+      reflexivity.
+    + simpl. rewrite existsb_app.
+      rewrite
+        (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hargs))),
+        (none_unbound vars _ (proj2 (kinds_of_simples_each _ _ _ Hextra))).
+      reflexivity.
   - (* Apply_cont *)
     unfold apply_cont_well_kinded in He.
     apply andb_true_iff in He as [_ He].
@@ -1647,7 +1656,9 @@ Proof.
     apply andb_true_iff in He as [He Hreturn].
     apply andb_true_iff in He as [He Hextra].
     clear He. apply has_arity_eq in Hreturn, Hexn.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite no_callee_arm_undefined in Hstep; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [args | ] eqn:Hargs;
       [ | discriminate ].
@@ -1713,7 +1724,7 @@ Theorem call_at_wrong_kinds_undefined :
 Proof.
   intros ap vars conts statics hp rd callee vs called value_slots c Hcallee Hvs
     Hclosure Hcode Hmismatch.
-  rewrite step_apply, Hcallee, Hvs.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hvs.
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
   unfold call_function.
@@ -2428,7 +2439,10 @@ Proof.
       simpl in Hcheck. apply andb_true_iff in Hcheck as [_ Hbody].
       exists kinds. auto.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *;
+          apply result_untested_undefined ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | apply result_untested_undefined ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ];
       [ | apply result_untested_undefined ].
@@ -2552,8 +2566,8 @@ Definition example_call (args_arity : arity) (arg : simple) : expr :=
     (Handler [5%positive] (make_handler_metadata [Value])
        (Apply_cont (Apply_cont_expr 1%positive [Var 5%positive] None)))
     (Apply
-       (Apply_expr (Symbol 1%positive) (Direct 1%positive) [arg] 5%positive
-          2%positive [] args_arity [Singleton Value])).
+       (Apply_expr (Some (Symbol 1%positive)) (Direct 1%positive) [arg]
+          5%positive 2%positive [] args_arity [Singleton Value])).
 
 Definition example_unit (call : expr) : expr :=
   Let_static
@@ -2660,7 +2674,7 @@ Proof. vm_compute. reflexivity. Qed.
 Definition example_call_of_number : expr :=
   Let 4%positive naked_immediate (Simple (Const (Naked_immediate 0)))
     (Apply
-       (Apply_expr (Var 4%positive) Indirect_unknown_arity [] 1%positive
+       (Apply_expr (Some (Var 4%positive)) Indirect_unknown_arity [] 1%positive
           2%positive [] [] [Singleton Value])).
 
 Example example_call_of_number_passes :
@@ -2730,7 +2744,7 @@ Definition product_unit (args_arity return_arity : arity) : expr :=
           (make_handler_metadata [Value; Value; Value])
           (Apply_cont (Apply_cont_expr 1%positive [Var 6%positive] None)))
        (Apply
-          (Apply_expr (Symbol 1%positive) (Direct 1%positive)
+          (Apply_expr (Some (Symbol 1%positive)) (Direct 1%positive)
              [Const (Tagged_immediate 1); Const (Tagged_immediate 2)]
              5%positive 2%positive [] args_arity return_arity))).
 
@@ -2800,8 +2814,8 @@ Definition two_parameter_code : code :=
 Definition partial_application_of (arg : simple) : state :=
   State
     (Apply
-       (Apply_expr (Symbol 1%positive) (Direct 1%positive) [arg] 1%positive
-          2%positive [] [Singleton Value] [Singleton Value]))
+       (Apply_expr (Some (Symbol 1%positive)) (Direct 1%positive) [arg]
+          1%positive 2%positive [] [Singleton Value] [Singleton Value]))
     [] []
     (Static_env [(1%positive, two_parameter_code)]
        [(1%positive, Static_closure 1%positive [])]) empty_heap no_reads.
@@ -2847,7 +2861,7 @@ Definition returning_code (returned : list simple) : code :=
 Definition call_of_returning_code (returned : list simple) : state :=
   State
     (Apply
-       (Apply_expr (Symbol 1%positive) (Direct 1%positive)
+       (Apply_expr (Some (Symbol 1%positive)) (Direct 1%positive)
           [Const (Naked_immediate 0)] 1%positive 2%positive []
           [Singleton naked_immediate] [Singleton Value]))
     [] []

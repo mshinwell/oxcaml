@@ -232,21 +232,22 @@ Proof.
   rewrite Hextras. simpl.
   rewrite (canonical_simples_sound tenv vars (ap_args ap) Hsat),
     (canonical_simples_sound tenv vars (exn_extra_simples ap) Hsat).
+  destruct (ap_callee ap) as [callee_simple | ]; simpl; [ | reflexivity ].
   unfold canonical_call_kind.
   destruct (ap_call_kind ap) as [code | | code_ids];
-    [ rewrite (canonical_simple_sound tenv vars (ap_callee ap) Hsat);
+    [ rewrite (canonical_simple_sound tenv vars callee_simple Hsat);
       reflexivity
     |
-    | rewrite (canonical_simple_sound tenv vars (ap_callee ap) Hsat);
+    | rewrite (canonical_simple_sound tenv vars callee_simple Hsat);
       reflexivity ].
-  destruct (closure_of_simple tenv (canonical_simple tenv (ap_callee ap)))
+  destruct (closure_of_simple tenv (canonical_simple tenv callee_simple))
     as [[code slots] | ] eqn:Hclosure;
-    [ | rewrite (canonical_simple_sound tenv vars (ap_callee ap) Hsat);
+    [ | rewrite (canonical_simple_sound tenv vars callee_simple Hsat);
         reflexivity ].
   destruct (closure_of_simple_sound tenv vars _ code slots Hsat Hclosure)
     as (slot_values & _ & Heval).
-  rewrite (canonical_simple_sound tenv vars (ap_callee ap) Hsat) in Heval.
-  rewrite (canonical_simple_sound tenv vars (ap_callee ap) Hsat), Heval.
+  rewrite (canonical_simple_sound tenv vars callee_simple Hsat) in Heval.
+  rewrite (canonical_simple_sound tenv vars callee_simple Hsat), Heval.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].

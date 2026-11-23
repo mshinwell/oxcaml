@@ -117,7 +117,7 @@ Definition pair_unit (second : named) (in_field : simple) : expr :=
            Bind_symbol block
              (Static_const_block 0 [in_field; Symbol closure])]
           (Apply
-             (Apply_expr (Symbol closure) (Direct reader)
+             (Apply_expr (Some (Symbol closure)) (Direct reader)
                 [Const (Tagged_immediate 0)] done failed []
                 [Singleton Value] [Singleton Value; Singleton Value])))).
 

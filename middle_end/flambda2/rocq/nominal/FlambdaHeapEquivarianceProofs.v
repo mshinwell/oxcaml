@@ -274,9 +274,9 @@ Proof.
     rewrite rec_closures_equivariant, <- rename_cont_env_app.
     reflexivity.
   - (* Apply *)
+    destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ]. simpl.
     rewrite eval_simple_equivariant, eval_simples_equivariant.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-      [ | reflexivity ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
     rewrite exn_extra_simples_rename, eval_simples_equivariant.
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

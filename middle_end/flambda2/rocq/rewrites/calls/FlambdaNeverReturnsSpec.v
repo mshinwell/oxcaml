@@ -289,7 +289,7 @@ Definition example_fail_code : code :=
           (Some (Pop example_exn (Some Regular))))).
 
 Definition example_call (callee : variable) : apply_expr :=
-  Apply_expr (Var callee) (Direct example_fail)
+  Apply_expr (Some (Var callee)) (Direct example_fail)
     [Const (Tagged_immediate 5)] example_return example_error []
     [Singleton Value] [Singleton Value].
 
@@ -343,7 +343,7 @@ Definition example_through_code (body : expr) : code :=
        body).
 
 Definition example_outer_call (callee : variable) : apply_expr :=
-  Apply_expr (Var callee) (Direct example_through)
+  Apply_expr (Some (Var callee)) (Direct example_through)
     [Const (Tagged_immediate 5)] example_outer_return example_outer_error
     [] [Singleton Value] [Singleton Value].
 

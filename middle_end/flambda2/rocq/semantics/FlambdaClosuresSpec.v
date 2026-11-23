@@ -250,13 +250,13 @@ Definition apply_sibling_statement : Prop :=
       (State
          (Let x kind (Project_function_slot move_from move_to closure)
             (Apply
-               (Apply_expr (Var x) Indirect_unknown_arity args k exn extra
-                  args_arity return_arity)))
+               (Apply_expr (Some (Var x)) Indirect_unknown_arity args k exn
+                  extra args_arity return_arity)))
          vars conts statics hp rd)
       (State
          (Let x kind (Project_function_slot move_from move_to closure)
             (Apply
-               (Apply_expr (Var x) (Direct code) args k exn extra
+               (Apply_expr (Some (Var x)) (Direct code) args k exn extra
                   args_arity return_arity)))
          vars conts statics hp rd).
 
@@ -720,7 +720,7 @@ Definition well_formed_call_binds_my_closure_statement : Prop :=
     well_formed_unit u e = true ->
     run n (State e [] [] empty_static_env empty_heap no_reads) = Step s ->
     state_expr s = Apply ap ->
-    eval_simple (state_vars s) (ap_callee ap) = Some callee ->
+    eval_callee (state_vars s) ap = Some callee ->
     closure_of (state_statics s) callee = Some (called, slot_values) ->
     lookup called (static_code (state_statics s)) = Some c ->
     length (code_params_arity c) <= length (ap_args_arity ap) ->
@@ -1066,7 +1066,7 @@ Definition parity_code (this other : function_slot)
           (Let other_closure Value
              (Project_function_slot this other (Var my_closure))
              (Apply
-                (Apply_expr (Var other_closure) Indirect_unknown_arity
+                (Apply_expr (Some (Var other_closure)) Indirect_unknown_arity
                    [Var predecessor] ret exn [] parity_arity parity_arity))))
        (Let_cont_non_recursive at_zero
           (Handler [] (make_handler_metadata [])
@@ -1111,7 +1111,7 @@ Definition parity_let (i : Z) : option expr :=
   option_map (Let_static parity_code_bindings)
     (let_closures [even; odd] parity_decls parity_value_slots
        (Apply
-          (Apply_expr (Var odd) Indirect_unknown_arity
+          (Apply_expr (Some (Var odd)) Indirect_unknown_arity
              [Const (Naked_immediate i)] done error [] parity_arity
              parity_arity))).
 
@@ -1125,7 +1125,7 @@ Definition parity_static (i : Z) : expr :=
      ++ bind_closures [(even_slot, even_symbol); (odd_slot, odd_symbol)]
           parity_decls parity_value_slots)
     (Apply
-       (Apply_expr (Symbol odd_symbol) (Direct odd_code)
+       (Apply_expr (Some (Symbol odd_symbol)) (Direct odd_code)
           [Const (Naked_immediate i)] done error [] parity_arity
           parity_arity)).
 

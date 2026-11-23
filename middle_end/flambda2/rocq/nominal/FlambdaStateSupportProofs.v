@@ -260,6 +260,14 @@ Proof.
              (supported_continuation k)).
 Qed.
 
+Lemma callee_supported (callee : option simple) :
+  supported (fun r => option_map (rename_simple r)) callee.
+Proof.
+  destruct callee as [callee | ]; [ | apply supported_none; reflexivity ].
+  exact (supported1 rename_simple (fun r => option_map (rename_simple r))
+           Some callee (fun r => eq_refl) (simple_supported callee)).
+Qed.
+
 Lemma apply_cont_supported (ac : apply_cont) :
   supported rename_apply_cont ac.
 Proof.
@@ -279,7 +287,7 @@ Proof.
                Apply_expr callee kind args k k_exn extra args_arity
                  return_arity)
             callee args k k_exn extra (fun r => eq_refl)
-            (simple_supported callee) (simples_supported args)
+            (callee_supported callee) (simples_supported args)
             (supported_continuation k) (supported_continuation k_exn) _).
   apply
     (supported_map (fun r arg => (rename_simple r (fst arg), snd arg))).

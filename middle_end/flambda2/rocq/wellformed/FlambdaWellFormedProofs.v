@@ -90,7 +90,9 @@ Proof.
   - injection Hstep as <-. apply statics_extend_refl.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. apply statics_extend_refl.
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -786,7 +788,9 @@ Proof.
       right. rewrite conts_names_app in Hn. apply in_app_or in Hn.
       destruct Hn as [Hn | Hn]; [ exact (Nrec n Hn) | exact Hn ].
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -859,16 +863,23 @@ Lemma inv_no_call_binding_statics (ap : apply_expr) (vars : env)
   calls_code_binding_statics ap vars statics = false.
 Proof.
   intros (_ & _ & _ & _ & _ & S). unfold calls_code_binding_statics.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
-  cbv zeta.
-  destruct (closure_of statics _) as [[called slots] | ];
-    [ | reflexivity ].
-  destruct (lookup called (static_code statics)) as [c | ] eqn:Hlookup;
-    [ | reflexivity ].
-  pose proof (S called c Hlookup) as Hc.
-  destruct c as [params my_closure ret exn metadata body]. simpl in Hc |- *.
-  apply (statics_nowhere body Hc).
+  destruct (ap_callee ap) as [callee_simple | ].
+  - destruct (eval_simple vars callee_simple) as [callee | ];
+      [ | reflexivity ].
+    cbv zeta.
+    destruct (closure_of statics _) as [[called slots] | ];
+      [ | reflexivity ].
+    destruct (lookup called (static_code statics)) as [c | ] eqn:Hlookup;
+      [ | reflexivity ].
+    pose proof (S called c Hlookup) as Hc.
+    destruct c as [params my_closure ret exn metadata body].
+    simpl in Hc |- *. apply (statics_nowhere body Hc).
+  - destruct (ap_call_kind ap) as [named | | code_ids]; try reflexivity.
+    destruct (lookup named (static_code statics)) as [c | ] eqn:Hlookup;
+      [ | reflexivity ].
+    pose proof (S named c Hlookup) as Hc.
+    destruct c as [params my_closure ret exn metadata body].
+    simpl in Hc |- *. apply (statics_nowhere body Hc).
 Qed.
 
 End Names.

@@ -203,7 +203,8 @@ Proof.
     Hcallee Hargs Hextra Hclosure Hkind Hcode Htupled Hparams Hsome Harity
     Hfields.
   destruct (params_are_values_cardinal c Hparams) as [Hcardinal Hcount].
-  rewrite step_apply, Hcallee, Hargs, Hextra. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra.
+  unfold call_function.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure)).
   rewrite Harity,
@@ -227,7 +228,8 @@ Proof.
   destruct (params_are_values_cardinal c Hparams) as [Hcardinal Hcount].
   pose proof (tuple_kind statics _ tuple fields (params_not_none c Hsome)
                 Hfields) as Htuple.
-  rewrite step_apply, Hcallee, Hargs, Hextra. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra.
+  unfold call_function.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure)).
   rewrite Harity,
@@ -269,7 +271,7 @@ Theorem apply_tupled_undefined : apply_tupled_undefined_statement.
 Proof.
   intros ap vars conts statics hp rd callee vs called slots c Hcallee Hargs
     Hclosure Hcode Htupled Hwrong.
-  rewrite step_apply, Hcallee, Hargs.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs.
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
   unfold call_function.
@@ -480,7 +482,7 @@ Lemma inlined_tupled_body_step (c : code) (r : renaming) (ap : apply_expr)
     (tuple : simple) (callee : value) (called : code_id)
     (slots : list (value_slot * value)) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) :
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   closure_of statics callee = Some (called, slots) ->
   step (State (inlined_tupled_body c r ap tuple) vars conts statics hp rd)
   = Step
@@ -489,8 +491,12 @@ Lemma inlined_tupled_body_step (c : code) (r : renaming) (ap : apply_expr)
             (rename_expr r (code_body c)))
          ((code_my_closure c, callee) :: vars) conts statics hp rd).
 Proof.
-  intros Hcallee Hclosure. unfold inlined_tupled_body. rewrite step_let_simple.
-  simpl. rewrite Hcallee, (closure_of_kind _ _ _ _ Hclosure). reflexivity.
+  intros Hcallee Hclosure.
+  destruct (eval_callee_some _ _ _ Hcallee)
+    as (callee_simple & Hcallee_simple & Hcallee_value).
+  unfold inlined_tupled_body. rewrite Hcallee_simple. cbv zeta.
+  rewrite step_let_simple. simpl.
+  rewrite Hcallee_value, (closure_of_kind _ _ _ _ Hclosure). reflexivity.
 Qed.
 
 (* Where the tuple has the fields and the call has stepped to the body
@@ -504,7 +510,7 @@ Lemma inline_tupled_meet (ap : apply_expr) (called : code_id) (c : code)
     (callee_vars vars : env) (conts : cont_env) (statics : static_env)
       (hp : heap) (rd : read_record) :
   tupled_inlinable ap c r tuple ->
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   closure_of statics callee = Some (called, slots) ->
   eval_simple vars tuple = Some tv ->
   tuple_fields statics (length (code_params c)) tv = Some fields ->
@@ -570,13 +576,18 @@ Proof.
     (step_undefined_refines (State (Apply ap) vars conts statics hp rd)
        (State (inlined_tupled_body c r ap tuple) vars conts statics hp rd))
     as Hwrong.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | apply Hwrong, step_no_callee_undefined; exact Hcallee_simple ].
+  assert (Hhas : ap_callee ap <> None)
+    by (rewrite Hcallee_simple; discriminate).
+  destruct (eval_callee vars ap) as [callee | ] eqn:Hcallee;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hhas Hextra),
+          Hcallee;
         reflexivity ].
   destruct (eval_simple vars tuple) as [tv | ] eqn:Htuple;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee,
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hhas Hextra), Hcallee,
           Hargs_eq;
         simpl; rewrite Htuple; reflexivity ].
   assert (Hargs : eval_simples vars (ap_args ap) = Some [tv])
@@ -585,14 +596,14 @@ Proof.
     by (unfold exn_extra_simples; rewrite Hextra; reflexivity).
   destruct (closure_of statics callee) as [[called' slots] | ] eqn:Hclosure;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs,
-          Hkind;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hhas Hextra), Hcallee,
+          Hargs, Hkind;
         unfold call_function; rewrite shape_of_call_direct;
         unfold shape_of_closure_call; rewrite Hclosure; reflexivity ].
   destruct (Pos.eqb_spec called' called) as [-> | Hother];
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs,
-          Hkind;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hhas Hextra), Hcallee,
+          Hargs, Hkind;
         unfold call_function; rewrite shape_of_call_direct;
         unfold shape_of_closure_call; rewrite Hclosure;
         destruct (Pos.eqb_spec called' called);
@@ -642,6 +653,7 @@ Theorem inline_tupled_equivalent : inline_tupled_equivalent_statement.
 Proof.
   intros ap called c r tuple callee slots vars conts statics hp rd Hkind
     Hcallee Hclosure Hcode Hinlinable Hreturn Hvalue Hnothing Hreturns.
+  pose proof (eval_callee_not_none _ _ _ Hcallee) as Hhas.
   pose proof Hinlinable as
     (_ & _ & _ & _ & _ & Hextra & Hargs_eq & Harity & Hmy_closure & Hparams
      & Htupled & Hvalues & Hsome & Hstatic).
@@ -653,7 +665,7 @@ Proof.
   destruct (eval_simple vars tuple) as [tv | ] eqn:Htuple.
   2: { apply both_wrong_equivalent.
        - apply step_undefined_wrong.
-         rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee,
+         rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hhas Hextra), Hcallee,
            Hargs_eq.
          simpl. rewrite Htuple. reflexivity.
        - apply (step_behaves _ Goes_wrong). rewrite Hfirst.

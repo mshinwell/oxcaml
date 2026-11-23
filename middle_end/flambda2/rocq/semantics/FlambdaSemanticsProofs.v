@@ -136,8 +136,70 @@ Proof. reflexivity. Qed.
 Lemma step_apply (ap : apply_expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) :
   step (State (Apply ap) vars conts statics hp rd)
+  = match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _, _ => Undefined
+      end
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _ => Undefined
+      end
+    end.
+Proof. reflexivity. Qed.
+
+(* The value of the callee of a call that names one. *)
+Lemma eval_callee_some (vars : env) (ap : apply_expr) (callee : value) :
+  eval_callee vars ap = Some callee ->
+  ∃ callee_simple : simple,
+    ap_callee ap = Some callee_simple
+    ∧ eval_simple vars callee_simple = Some callee.
+Proof.
+  unfold eval_callee. destruct (ap_callee ap) as [callee_simple | ];
+    [ | discriminate ].
+  intros Hcallee. exists callee_simple. split; [ reflexivity | exact Hcallee ].
+Qed.
+
+Lemma eval_callee_not_none (vars : env) (ap : apply_expr) (callee : value) :
+  eval_callee vars ap = Some callee -> ap_callee ap <> None.
+Proof.
+  unfold eval_callee. intros Hcallee Hnone. rewrite Hnone in Hcallee.
+  discriminate.
+Qed.
+
+Lemma eval_callee_of_simple (vars : env) (ap : apply_expr)
+    (callee_simple : simple) :
+  ap_callee ap = Some callee_simple ->
+  eval_callee vars ap = eval_simple vars callee_simple.
+Proof. intros Hcallee. unfold eval_callee. rewrite Hcallee. reflexivity. Qed.
+
+Lemma eval_callee_none (vars : env) (ap : apply_expr) :
+  ap_callee ap = None -> eval_callee vars ap = None.
+Proof. intros Hcallee. unfold eval_callee. rewrite Hcallee. reflexivity. Qed.
+
+(* The step of a call that has a callee, by the value of the callee. *)
+Lemma step_apply_callee (ap : apply_expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  ap_callee ap <> None ->
+  step (State (Apply ap) vars conts statics hp rd)
   = match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
+      eval_callee vars ap, eval_simples vars (ap_args ap),
       eval_simples vars (exn_extra_simples ap)
     with
     | Some callee, Some vs, Some extra =>
@@ -147,15 +209,83 @@ Lemma step_apply (ap : apply_expr) (vars : env) (conts : cont_env)
         statics hp rd
     | _, _, _ => Undefined
     end.
-Proof. reflexivity. Qed.
+Proof.
+  intros Hcallee. rewrite step_apply. unfold eval_callee.
+  destruct (ap_callee ap) as [callee_simple | ];
+    [ reflexivity | contradiction ].
+Qed.
+
+(* The step of a call whose callee has a value. *)
+Lemma step_apply_evaluated (ap : apply_expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) (callee : value) :
+  eval_callee vars ap = Some callee ->
+  step (State (Apply ap) vars conts statics hp rd)
+  = match
+      eval_simples vars (ap_args ap), eval_simples vars (exn_extra_simples ap)
+    with
+    | Some vs, Some extra =>
+      call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
+        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+        statics hp rd
+    | _, _ => Undefined
+    end.
+Proof.
+  intros Hcallee.
+  destruct (eval_callee_some vars ap callee Hcallee)
+    as (callee_simple & Hsimple & Heval).
+  rewrite step_apply, Hsimple, Heval. reflexivity.
+Qed.
+
+(* The step of a call with no callee. *)
+Lemma step_apply_no_callee (ap : apply_expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  ap_callee ap = None ->
+  step (State (Apply ap) vars conts statics hp rd)
+  = match
+      eval_simples vars (ap_args ap), eval_simples vars (exn_extra_simples ap)
+    with
+    | Some vs, Some extra =>
+      call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+        statics hp rd
+    | _, _ => Undefined
+    end.
+Proof. intros Hcallee. rewrite step_apply, Hcallee. reflexivity. Qed.
+
+(* What [step] does of a call with no callee is undefined, whatever the
+   arguments are. *)
+Lemma no_callee_arm_undefined (args extra_args : option (list value))
+    (kind : call_kind) (args_arity return_arity : arity)
+    (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  match args, extra_args with
+  | Some vs, Some extra =>
+    call_no_callee kind vs args_arity return_arity return_to
+      (with_extra_args exn_to extra) statics hp rd
+  | _, _ => Undefined
+  end
+  = Undefined.
+Proof. destruct args, extra_args; reflexivity. Qed.
+
+Lemma step_no_callee_undefined (ap : apply_expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record) :
+  ap_callee ap = None ->
+  step (State (Apply ap) vars conts statics hp rd) = Undefined.
+Proof.
+  intros Hcallee. rewrite (step_apply_no_callee _ _ _ _ _ _ Hcallee).
+  apply no_callee_arm_undefined.
+Qed.
 
 (* A call with no extra argument for its exception continuation gives its
    callee that continuation as it is. *)
 Lemma step_apply_no_extra_args (ap : apply_expr) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record) :
+  ap_callee ap <> None ->
   ap_exn_extra_args ap = [] ->
   step (State (Apply ap) vars conts statics hp rd)
-  = match eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap) with
+  = match eval_callee vars ap, eval_simples vars (ap_args ap) with
     | Some callee, Some vs =>
       call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
         (ap_return_arity ap) (resolve (ap_continuation ap) conts)
@@ -163,9 +293,10 @@ Lemma step_apply_no_extra_args (ap : apply_expr) (vars : env)
     | _, _ => Undefined
     end.
 Proof.
-  intros Hextra. rewrite step_apply. unfold exn_extra_simples.
+  intros Hcallee Hextra. rewrite (step_apply_callee _ _ _ _ _ _ Hcallee).
+  unfold exn_extra_simples.
   rewrite Hextra. simpl.
-  destruct (eval_simple vars (ap_callee ap)); [ | reflexivity ].
+  destruct (eval_callee vars ap); [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)); reflexivity.
 Qed.
 
@@ -581,7 +712,7 @@ Lemma step_apply_closure (ap : apply_expr) (vars : env) (conts : cont_env)
       (vs extra : list value)
     (called : code_id) (slots : list (value_slot * value)) (c : code)
     (callee_vars : env) :
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   eval_simples vars (ap_args ap) = Some vs ->
   eval_simples vars (exn_extra_simples ap) = Some extra ->
   closure_of statics callee = Some (called, slots) ->
@@ -609,7 +740,8 @@ Lemma step_apply_closure (ap : apply_expr) (vars : env) (conts : cont_env)
 Proof.
   intros Hcallee Hargs Hextra Hclosure Hkind Hcode Htupled Hbinds Hkinds
     Hparams Hresult Hsubkinds Hbind.
-  rewrite step_apply, Hcallee, Hargs, Hextra. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra.
+  unfold call_function.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure)).
   unfold shape_of_closure_call. rewrite Hclosure.
@@ -743,6 +875,24 @@ Proof.
   apply apply_cont_value_heap.
 Qed.
 
+(* A call with no callee is undefined. *)
+Lemma call_no_callee_undefined (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Undefined.
+Proof. reflexivity. Qed.
+
+Lemma call_no_callee_heap (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) (s' : state) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Step s' ->
+  state_heap s' = hp.
+Proof. rewrite call_no_callee_undefined. discriminate. Qed.
+
 (* The same of an exit: it leaves with the heap that it was given. *)
 Lemma call_code_exit_heap (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
@@ -823,6 +973,16 @@ Proof.
   unfold call_function. apply run_call_exit_heap.
   intros partial k1 vs1 hp1 rd1. apply apply_cont_value_exit_heap.
 Qed.
+
+Lemma call_no_callee_exit_heap (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
+    (k : continuation) (vs' : list value) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Exit k vs' hp' rd' ->
+  hp' = hp.
+Proof. rewrite call_no_callee_undefined. discriminate. Qed.
 
 (* The laws of [exec_named], from those of FlambdaHeapSpec.exec_prim. *)
 Lemma exec_named_prim (statics : static_env) (hp : heap) (rd : read_record)
@@ -1375,11 +1535,17 @@ Proof.
   - intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
-  - destruct (eval_simple vars (ap_callee ap)); [ | discriminate ].
-    destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
-    destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
-    intros Hstep. rewrite (call_function_heap _ _ _ _ _ _ _ _ _ rd_ _ Hstep).
-    apply FlambdaHeapProofs.heap_evolves_refl.
+  - destruct (ap_callee ap) as [callee_simple | ].
+    + destruct (eval_simple vars callee_simple); [ | discriminate ].
+      destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      intros Hstep.
+      rewrite (call_function_heap _ _ _ _ _ _ _ _ _ rd_ _ Hstep).
+      apply FlambdaHeapProofs.heap_evolves_refl.
+    + destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      intros Hstep. rewrite (call_no_callee_heap _ _ _ _ _ _ _ _ rd_ _ Hstep).
+      apply FlambdaHeapProofs.heap_evolves_refl.
   - destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | discriminate ].
     intros Hstep. unfold apply_continuation in Hstep.
     rewrite (apply_cont_value_heap _ _ _ _ rd_ _ Hstep).
@@ -1409,11 +1575,16 @@ Proof.
   - intros [= <-]. left. reflexivity.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     intros [= <-]. left. reflexivity.
-  - destruct (eval_simple vars (ap_callee ap)); [ | discriminate ].
-    destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
-    destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
-    intros Hstep. left. exact
-      (call_function_heap _ _ _ _ _ _ _ _ _ rd_ _ Hstep).
+  - destruct (ap_callee ap) as [callee_simple | ].
+    + destruct (eval_simple vars callee_simple); [ | discriminate ].
+      destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      intros Hstep. left. exact
+        (call_function_heap _ _ _ _ _ _ _ _ _ rd_ _ Hstep).
+    + destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      intros Hstep. left. exact
+        (call_no_callee_heap _ _ _ _ _ _ _ _ rd_ _ Hstep).
   - destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | discriminate ].
     intros Hstep. unfold apply_continuation in Hstep. left.
     exact (apply_cont_value_heap _ _ _ _ rd_ _ Hstep).
@@ -1437,10 +1608,14 @@ Proof.
   - destruct (eval_static_bindings vars bindings statics); discriminate.
   - discriminate.
   - destruct (handlers_bind_statics handlers); discriminate.
-  - destruct (eval_simple vars (ap_callee ap)); [ | discriminate ].
-    destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
-    destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
-    apply call_function_exit_heap.
+  - destruct (ap_callee ap) as [callee_simple | ].
+    + destruct (eval_simple vars callee_simple); [ | discriminate ].
+      destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      apply call_function_exit_heap.
+    + destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
+      apply call_no_callee_exit_heap.
   - destruct (eval_simples vars (ac_args ac)) as [vs0 | ]; [ | discriminate ].
     unfold apply_continuation. apply apply_cont_value_exit_heap.
   - destruct (eval_simple vars scrutinee) as [v | ]; [ | discriminate ].
@@ -1450,6 +1625,7 @@ Proof.
 Qed.
 
 #[global] Opaque step.
+#[global] Opaque call_no_callee.
 
 (* For a proof by cases on the construct of a state:
    [autorewrite with step] rewrites the step of each case. *)
@@ -4094,6 +4270,29 @@ Proof.
     apply Forall_cons; [ exact Hpartial | apply Forall_nil ].
 Qed.
 
+Lemma call_no_callee_values_all (Q : state -> Prop) (kind : call_kind)
+    (vs : list value) (args_arity return_arity : arity)
+    (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
+      (rd : read_record) :
+  P_fields statics ->
+  Forall P vs ->
+  cont_values_all P return_to ->
+  cont_values_all P exn_to ->
+  (∀ (e : expr) (vars : env) (conts : cont_env),
+    env_values_all P vars -> conts_values_all P conts ->
+    Q (State e vars conts statics hp rd)) ->
+  match
+    call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+      rd
+  with
+  | Step s' => Q s'
+  | Exit _ vs' _ _ => Forall P vs'
+  | Undefined => True
+  end.
+Proof.
+  intros _ _ _ _ _. rewrite call_no_callee_undefined. exact I.
+Qed.
+
 End Values_all.
 
 (* [P] of every value a continuation holds, for a weaker [P]. *)
@@ -4186,21 +4385,36 @@ Proof.
     apply conts_values_all_app; [ | exact Hconts ].
     apply rec_closures_values_all; assumption.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
-      [ | exact I ].
-    destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
-      [ | exact I ].
-    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
-      eqn:Hextra; [ | exact I ].
-    destruct (Happly ap callee vs extra eq_refl Hcallee Hargs Hextra)
-      as (Hcallee_ok & Hvs & Hextra_ok).
-    apply (call_function_values_all (P statics) (Hpartial statics)
-             (state_values_all P Q));
-      [ exact Hfields | exact Hcallee_ok | exact Hvs
-      | apply resolve_values_all, Hconts
-      | apply with_extra_args_values_all;
-        [ apply resolve_values_all, Hconts | exact Hextra_ok ]
-      | exact Hstate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    + destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
+        [ | exact I ].
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | exact I ].
+      destruct (Happly ap vs extra eq_refl Hargs Hextra)
+        as (Hcallee_ok & Hvs & Hextra_ok).
+      rewrite <- (eval_callee_of_simple vars ap callee_simple Hcallee_simple)
+        in Hcallee.
+      apply (call_function_values_all (P statics) (Hpartial statics)
+               (state_values_all P Q));
+        [ exact Hfields | exact (Hcallee_ok callee Hcallee) | exact Hvs
+        | apply resolve_values_all, Hconts
+        | apply with_extra_args_values_all;
+          [ apply resolve_values_all, Hconts | exact Hextra_ok ]
+        | exact Hstate ].
+    + destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | exact I ].
+      destruct (Happly ap vs extra eq_refl Hargs Hextra)
+        as (_ & Hvs & Hextra_ok).
+      apply (call_no_callee_values_all (P statics) (state_values_all P Q));
+        [ exact Hfields | exact Hvs
+        | apply resolve_values_all, Hconts
+        | apply with_extra_args_values_all;
+          [ apply resolve_values_all, Hconts | exact Hextra_ok ]
+        | exact Hstate ].
   - (* Apply_cont *)
     destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
       [ | exact I ].
@@ -4307,6 +4521,16 @@ Proof.
       [ apply IHreturn | reflexivity ].
 Qed.
 
+Lemma call_no_callee_with_reads (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd0 rd : read_record) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = result_with_reads rd
+      (call_no_callee kind vs args_arity return_arity return_to exn_to
+         statics hp rd0).
+Proof. rewrite !call_no_callee_undefined. reflexivity. Qed.
+
 Theorem step_ignores_reads : step_ignores_reads_statement.
 Proof.
   intros rd [e vars conts statics hp rd0]. unfold with_reads. simpl.
@@ -4321,11 +4545,15 @@ Proof.
   - destruct (eval_static_bindings vars bindings statics); reflexivity.
   - reflexivity.
   - destruct (handlers_bind_statics handlers); reflexivity.
-  - destruct (eval_simple vars (ap_callee ap)); [ | reflexivity ].
-    destruct (eval_simples vars (ap_args ap)); [ | reflexivity ].
-    destruct (eval_simples vars (exn_extra_simples ap)); [ | reflexivity ].
-    unfold call_function. apply run_call_with_reads.
-    intros partial. apply apply_cont_value_with_reads.
+  - destruct (ap_callee ap) as [callee_simple | ].
+    + destruct (eval_simple vars callee_simple); [ | reflexivity ].
+      destruct (eval_simples vars (ap_args ap)); [ | reflexivity ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | reflexivity ].
+      unfold call_function. apply run_call_with_reads.
+      intros partial. apply apply_cont_value_with_reads.
+    + destruct (eval_simples vars (ap_args ap)); [ | reflexivity ].
+      destruct (eval_simples vars (exn_extra_simples ap)); [ | reflexivity ].
+      apply call_no_callee_with_reads.
   - destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | reflexivity ].
     unfold apply_continuation. apply apply_cont_value_with_reads.
   - destruct (eval_simple vars scrutinee) as [v | ]; [ | reflexivity ].

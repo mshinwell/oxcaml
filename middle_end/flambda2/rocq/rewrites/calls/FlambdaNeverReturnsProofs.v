@@ -256,7 +256,9 @@ Proof.
     (State (Apply ap) vars
        ((ap_continuation ap, Closure h vars conts []) :: conts) statics hp rd)).
   - apply steps_alike_refines. rewrite !step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].

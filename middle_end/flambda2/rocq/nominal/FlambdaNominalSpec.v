@@ -197,7 +197,7 @@ Definition rename_static_const (r : renaming) (const : static_const)
   end.
 
 Definition rename_apply (r : renaming) (ap : apply_expr) : apply_expr :=
-  Apply_expr (rename_simple r (ap_callee ap)) (ap_call_kind ap)
+  Apply_expr (option_map (rename_simple r) (ap_callee ap)) (ap_call_kind ap)
     (map (rename_simple r) (ap_args ap))
     (rename_continuation r (ap_continuation ap))
     (rename_continuation r (ap_exn_continuation ap))
@@ -347,7 +347,11 @@ Fixpoint var_free_in_expr (x : variable) (e : expr) : Prop :=
   | Let_cont_recursive handlers body =>
     any_handler (var_free_in_handler x) handlers ∨ var_free_in_expr x body
   | Apply ap =>
-    var_free_in_simple x (ap_callee ap) ∨ var_free_in_simples x (ap_args ap)
+    match ap_callee ap with
+    | Some callee => var_free_in_simple x callee
+    | None => False
+    end
+    ∨ var_free_in_simples x (ap_args ap)
     ∨ var_free_in_simples x (exn_extra_simples ap)
   | Apply_cont ac => var_free_in_simples x (ac_args ac)
   | Switch scrutinee arms =>

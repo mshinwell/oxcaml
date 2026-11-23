@@ -566,9 +566,14 @@ Definition canonical_call_kind (known : Known.t) (callee : simple)
   | Direct _ | Indirect_known_arity _ => kind
   end.
 
+(* A call with no callee keeps its kind. *)
 Definition canonical_apply (known : Known.t) (ap : apply_expr) : apply_expr :=
-  let callee := Known.canonical_simple known (ap_callee ap) in
-  Apply_expr callee (canonical_call_kind known callee (ap_call_kind ap))
+  let callee := option_map (Known.canonical_simple known) (ap_callee ap) in
+  Apply_expr callee
+    match callee with
+    | Some callee => canonical_call_kind known callee (ap_call_kind ap)
+    | None => ap_call_kind ap
+    end
     (map (Known.canonical_simple known) (ap_args ap)) (ap_continuation ap)
     (ap_exn_continuation ap)
     (map (fun arg => (Known.canonical_simple known (fst arg), snd arg))

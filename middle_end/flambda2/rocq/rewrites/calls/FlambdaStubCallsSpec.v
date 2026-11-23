@@ -233,11 +233,11 @@ with handler_non_stub_code (h : continuation_handler) : list code_id :=
   | Handler _ _ handler => non_stub_code handler
   end.
 
-(* A direct call that names one of the code ids given is made
-   indirect; any other call is left. *)
+(* A direct call that names one of the code ids given, and that has a
+   callee, is made indirect; any other call is left. *)
 Definition demote_call (ids : list code_id) (ap : apply_expr) : apply_expr :=
-  match ap_call_kind ap with
-  | Direct code =>
+  match ap_call_kind ap, ap_callee ap with
+  | Direct code, Some _ =>
     if among code ids
     then
       Apply_expr (ap_callee ap) Indirect_unknown_arity (ap_args ap)
@@ -245,7 +245,8 @@ Definition demote_call (ids : list code_id) (ap : apply_expr) : apply_expr :=
         (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)
         (ap_return_arity ap)
     else ap
-  | Indirect_unknown_arity | Indirect_known_arity _ => ap
+  | Direct _, None | Indirect_unknown_arity, _ | Indirect_known_arity _, _ =>
+    ap
   end.
 
 (* Every call of an expression, in handlers too. Static bindings are
@@ -365,13 +366,13 @@ Definition full_call_of_b (ap : apply_expr) (c : code) : bool :=
   && match ap_args_arity ap with [] => false | _ :: _ => true end
   && Nat.eqb (length (ap_args_arity ap)) (length (code_params_arity c)).
 
-(* A direct call that names code which is known, and of which the call
-   passes that test, is made a call of known arity that lists no code;
-   any other call is left. *)
+(* A direct call that names code which is known, that has a callee, and
+   of which the call passes that test, is made a call of known arity
+   that lists no code; any other call is left. *)
 Definition demote_full_call (known : list (code_id * code))
     (ap : apply_expr) : apply_expr :=
-  match ap_call_kind ap with
-  | Direct called =>
+  match ap_call_kind ap, ap_callee ap with
+  | Direct called, Some _ =>
     match lookup called known with
     | Some c =>
       if full_call_of_b ap c
@@ -382,7 +383,8 @@ Definition demote_full_call (known : list (code_id * code))
       else ap
     | None => ap
     end
-  | Indirect_unknown_arity | Indirect_known_arity _ => ap
+  | Direct _, None | Indirect_unknown_arity, _ | Indirect_known_arity _, _ =>
+    ap
   end.
 
 (* Every call of an expression, in handlers too. Static bindings are
@@ -591,8 +593,8 @@ Definition stub_example_function : code :=
 
 (* The call of the wrapper, of the kind given. *)
 Definition stub_example_call (kind : call_kind) : apply_expr :=
-  Apply_expr (Var callee) kind [Const (Tagged_immediate 1); Var x] ret exn []
-    [Singleton Value; Singleton Value] [Singleton Value].
+  Apply_expr (Some (Var callee)) kind [Const (Tagged_immediate 1); Var x] ret
+    exn [] [Singleton Value; Singleton Value] [Singleton Value].
 
 (* The code of the wrapper, with the metadata and the kind of call
    given. *)
@@ -713,7 +715,7 @@ Definition demote_full_stub_calls_test_statement : Prop :=
       stub_example_end
   in
   let call (args : list simple) (args_arity : arity) :=
-    Apply_expr (Var callee) (Direct function) args ret exn [] args_arity
+    Apply_expr (Some (Var callee)) (Direct function) args ret exn [] args_arity
       [Singleton Value]
   in
   let full := call [Const (Tagged_immediate 1); Var x] two in

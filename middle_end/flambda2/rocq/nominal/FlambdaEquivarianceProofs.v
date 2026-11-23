@@ -813,8 +813,11 @@ Proof.
     rewrite rec_closures_equivariant, <- rename_cont_env_app.
     reflexivity.
   - (* Apply *)
-    simpl. rewrite eval_simple_equivariant, eval_simples_equivariant.
-    destruct (eval_simple (state_vars s) (ap_callee ap)) as [callee | ];
+    simpl.
+    destruct (ap_callee ap) as [callee_simple | ]; simpl;
+      [ | rewrite !no_callee_arm_undefined; reflexivity ].
+    rewrite eval_simple_equivariant, eval_simples_equivariant.
+    destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       [ | reflexivity ].
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
       [ | reflexivity ].
@@ -1158,9 +1161,10 @@ Proof.
       rewrite (expr_in_scope_equivariant r body vs ks'). f_equal.
       induction handlers as [ | [k h] handlers IH]; simpl; [ reflexivity | ].
       rewrite (handler_in_scope_equivariant r h vs ks'), IH. reflexivity.
-    + rewrite exn_extra_simples_rename, simple_in_scope_equivariant,
-        !simples_in_scope_equivariant, !among_rename_continuation.
-      reflexivity.
+    + rewrite exn_extra_simples_rename, !simples_in_scope_equivariant,
+        !among_rename_continuation.
+      destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+      simpl. rewrite simple_in_scope_equivariant. reflexivity.
     + apply apply_cont_in_scope_equivariant.
     + rewrite simple_in_scope_equivariant. f_equal.
       induction arms as [ | [i ac] arms IH]; simpl; [ reflexivity | ].
@@ -1197,19 +1201,27 @@ Lemma inlinable_b_equivariant (r : renaming) (ap : apply_expr) (c : code) :
   = inlinable_b ap c.
 Proof.
   destruct c as [params my_closure ret exn metadata body].
-  unfold inlinable_b. simpl.
-  pose proof
-    (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
-    as Hscope.
-  simpl in Hscope.
+  unfold inlinable_b, inlined_binders. simpl.
   assert (Hextra : no_exn_extra_args (rename_apply r ap)
                    = no_exn_extra_args ap).
   { unfold no_exn_extra_args. simpl.
     destruct (ap_exn_extra_args ap); reflexivity. }
-  rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
-    params_not_in_args_equivariant, !length_map,
-    rename_binds_statics, Hextra.
-  reflexivity.
+  destruct (ap_callee ap) as [callee | ]; simpl.
+  - pose proof
+      (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
+  - pose proof (expr_in_scope_equivariant r body params [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
 Qed.
 
 Lemma tupled_inlinable_b_equivariant (r : renaming) (ap : apply_expr)
@@ -1218,19 +1230,27 @@ Lemma tupled_inlinable_b_equivariant (r : renaming) (ap : apply_expr)
   = tupled_inlinable_b ap c.
 Proof.
   destruct c as [params my_closure ret exn metadata body].
-  unfold tupled_inlinable_b. simpl.
-  pose proof
-    (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
-    as Hscope.
-  simpl in Hscope.
+  unfold tupled_inlinable_b, inlined_binders. simpl.
   assert (Hextra : no_exn_extra_args (rename_apply r ap)
                    = no_exn_extra_args ap).
   { unfold no_exn_extra_args. simpl.
     destruct (ap_exn_extra_args ap); reflexivity. }
-  rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
-    params_not_in_args_equivariant, !length_map,
-    rename_binds_statics, Hextra.
-  reflexivity.
+  destruct (ap_callee ap) as [callee | ]; simpl.
+  - pose proof
+      (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
+  - pose proof (expr_in_scope_equivariant r body params [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
 Qed.
 
 (* The test that a direct call may be split, and the call split. *)
@@ -1322,11 +1342,16 @@ Lemma inlined_body_equivariant (r : renaming) (c : code) (ap : apply_expr) :
          ap).
 Proof.
   destruct c as [params my_closure ret exn metadata body]. unfold inlined_body.
-  simpl. rewrite let_params_equivariant. do 2 f_equal.
-  rewrite <- !rename_expr_compose. apply rename_expr_ext.
-  - intros x. rewrite !rename_variable_compose. reflexivity.
-  - intros j. rewrite !rename_continuation_compose.
-    apply inline_renaming_conjugate.
+  simpl.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    rewrite let_params_equivariant; [ do 2 f_equal | f_equal ];
+    rewrite <- !rename_expr_compose; apply rename_expr_ext;
+    [ intros x; rewrite !rename_variable_compose; reflexivity
+    | intros j; rewrite !rename_continuation_compose;
+      apply inline_renaming_conjugate
+    | intros x; rewrite !rename_variable_compose; reflexivity
+    | intros j; rewrite !rename_continuation_compose;
+      apply inline_renaming_conjugate ].
 Qed.
 
 Lemma let_tuple_fields_equivariant (r : renaming) (params : list variable) :
@@ -1361,11 +1386,16 @@ Proof.
     with (map (rename_simple r) (ap_args ap)) by reflexivity.
   destruct (ap_args ap) as [ | tuple [ | arg args]]; try reflexivity.
   cbn [map]. unfold inlined_tupled_body. simpl.
-  rewrite let_tuple_fields_equivariant, length_map. do 2 f_equal.
-  rewrite <- !rename_expr_compose. apply rename_expr_ext.
-  - intros x. rewrite !rename_variable_compose. reflexivity.
-  - intros j. rewrite !rename_continuation_compose.
-    apply inline_renaming_conjugate.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    rewrite let_tuple_fields_equivariant, length_map;
+    [ do 2 f_equal | f_equal ];
+    rewrite <- !rename_expr_compose; apply rename_expr_ext;
+    [ intros x; rewrite !rename_variable_compose; reflexivity
+    | intros j; rewrite !rename_continuation_compose;
+      apply inline_renaming_conjugate
+    | intros x; rewrite !rename_variable_compose; reflexivity
+    | intros j; rewrite !rename_continuation_compose;
+      apply inline_renaming_conjugate ].
 Qed.
 
 Lemma inline_apply_equivariant (r : renaming) (kept : list code_id)

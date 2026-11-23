@@ -42,7 +42,8 @@ Proof.
   intros ap vars conts statics hp rd callee vs extra called slots c Hcallee
     Hargs
     Hextra Hclosure Hkind Hcode Htupled Hcount Hkinds Htest.
-  rewrite step_apply, Hcallee, Hargs, Hextra. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra.
+  unfold call_function.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure)).
   rewrite (shape_of_closure_call_not_full statics callee _ vs _ _ called
@@ -60,7 +61,8 @@ Theorem apply_partial_application : apply_partial_application_statement.
 Proof.
   intros ap vars conts statics hp rd closure applied vs extra applied_arity
     Hcallee Hargs Hextra Hkind Hnonempty Hkinds Hclosure.
-  rewrite step_apply, Hcallee, Hargs, Hextra, Hkind. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra, Hkind.
+  unfold call_function.
   rewrite (shape_of_call_closure statics closure Indirect_unknown_arity _ _ _
     Hclosure).
   unfold shape_of_call. cbn [partial_application_of].
@@ -73,7 +75,7 @@ Theorem apply_partial_application_undefined :
   apply_partial_application_undefined_statement.
 Proof.
   intros ap vars conts statics hp rd closure applied applied_arity Hcallee Hbad.
-  rewrite step_apply, Hcallee.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee).
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -92,7 +94,7 @@ Proof.
   intros ap vars conts statics hp rd closure applied vs applied_arity Hcallee
     Hargs
     Hkinds.
-  rewrite step_apply, Hcallee, Hargs.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs.
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
   unfold call_function, shape_of_call.
@@ -118,7 +120,9 @@ Lemma step_apply_values (f : simple) (kind : call_kind) (args : list simple)
   eval_simples vars args = Some vs ->
   eval_simples vars (map fst extra) = Some extra_vs ->
   step
-    (State (Apply (Apply_expr f kind args k exn extra args_arity return_arity))
+    (State
+       (Apply
+          (Apply_expr (Some f) kind args k exn extra args_arity return_arity))
        vars conts statics hp rd)
   = call_function callee kind vs args_arity return_arity (resolve k conts)
       (with_extra_args (resolve exn conts) extra_vs) statics hp rd.
@@ -126,7 +130,7 @@ Proof.
   intros Hf Hargs Hextra. rewrite step_apply. cbn [ap_callee ap_args].
   change
     (exn_extra_simples
-       (Apply_expr f kind args k exn extra args_arity return_arity))
+       (Apply_expr (Some f) kind args k exn extra args_arity return_arity))
     with (map fst extra).
   rewrite Hf, Hargs, Hextra. reflexivity.
 Qed.
@@ -140,14 +144,16 @@ Lemma step_apply_no_value (f : simple) (kind : call_kind)
       (rd : read_record) :
   eval_simples vars args = None ∨ eval_simples vars (map fst extra) = None ->
   step
-    (State (Apply (Apply_expr f kind args k exn extra args_arity return_arity))
+    (State
+       (Apply
+          (Apply_expr (Some f) kind args k exn extra args_arity return_arity))
        vars conts statics hp rd)
   = Undefined.
 Proof.
   intros Hnone. rewrite step_apply. cbn [ap_callee ap_args].
   change
     (exn_extra_simples
-       (Apply_expr f kind args k exn extra args_arity return_arity))
+       (Apply_expr (Some f) kind args k exn extra args_arity return_arity))
     with (map fst extra).
   destruct (eval_simple vars f) as [callee | ]; [ | reflexivity ].
   destruct Hnone as [-> | ->]; [ reflexivity | ].
@@ -199,7 +205,7 @@ Proof.
   2: { apply Hwrong.
        rewrite
          (apply_partial
-            (Apply_expr f kind args k exn extra args_arity partial_arity)
+            (Apply_expr (Some f) kind args k exn extra args_arity partial_arity)
             vars _ statics _ rd_ callee vs extra_vs called slots c Hf Hargs
               Hextra
             Hclosure Hkind Hcode Htupled Hcount Hkinds Htest).
@@ -215,7 +221,7 @@ Proof.
   2: { apply Hwrong.
        rewrite
          (apply_partial
-            (Apply_expr f kind args k exn extra args_arity partial_arity)
+            (Apply_expr (Some f) kind args k exn extra args_arity partial_arity)
             vars _ statics _ rd_ callee vs extra_vs called slots c Hf Hargs
               Hextra
             Hclosure Hkind Hcode Htupled Hcount Hkinds Htest).
@@ -227,7 +233,8 @@ Proof.
   { apply equivalent_refines. eapply step_equivalent.
     rewrite
       (apply_partial
-         (Apply_expr f kind args k exn extra args_arity partial_arity) vars _
+         (Apply_expr (Some f) kind args k exn extra args_arity partial_arity)
+           vars _
          statics _ rd_ callee vs extra_vs called slots c Hf Hargs Hextra
            Hclosure
          Hkind Hcode Htupled Hcount Hkinds Htest).
@@ -295,7 +302,8 @@ Proof.
   intros ap vars conts statics hp rd callee vs extra called slots c Hcallee
     Hargs
     Hextra Hclosure Hkind Hcode Htupled Hcount Hkinds Htest.
-  rewrite step_apply, Hcallee, Hargs, Hextra. unfold call_function.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hcallee), Hargs, Hextra.
+  unfold call_function.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure)).
   rewrite (shape_of_closure_call_not_full statics callee _ vs _ _ called
@@ -469,8 +477,8 @@ Inductive cont_split : cont_value -> cont_value -> Prop :=
       (Closure
          (Handler [p] (make_handler_metadata [Value])
             (Apply
-               (Apply_expr (Var p) Indirect_unknown_arity args k exn extra
-                  remaining_arity return_arity)))
+               (Apply_expr (Some (Var p)) Indirect_unknown_arity args k exn
+                  extra remaining_arity return_arity)))
          vars conts [])
   | Split_return_at (kinds : list flambda_kind)
       (return_to return_to' : cont_value) :
@@ -517,8 +525,8 @@ Lemma cont_split_inv (c c' : cont_value) :
         = Closure
             (Handler [p] (make_handler_metadata [Value])
                (Apply
-                  (Apply_expr (Var p) Indirect_unknown_arity args k exn extra
-                     remaining_arity return_arity)))
+                  (Apply_expr (Some (Var p)) Indirect_unknown_arity args k exn
+                     extra remaining_arity return_arity)))
             vars conts []
         ∧ eval_simples vars args = Some remaining
         ∧ eval_simples vars (map fst extra) = Some extra_vs
@@ -767,7 +775,9 @@ Proof.
     eexists 0, _. split; [ reflexivity | ].
     apply States_split, Forall2_app; [ | exact Hconts ].
     apply rec_closures_split, Hconts.
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].
@@ -934,6 +944,8 @@ Proof. split; exists 20; eexists; vm_compute; reflexivity. Qed.
 Theorem apply_extra_undefined : apply_extra_undefined_statement.
 Proof.
   intros ap vars conts statics hp rd Hextra. rewrite step_apply, Hextra.
-  destruct (eval_simple vars (ap_callee ap)); [ | reflexivity ].
+  destruct (ap_callee ap) as [callee_simple | ];
+    [ | destruct (eval_simples vars (ap_args ap)); reflexivity ].
+  destruct (eval_simple vars callee_simple); [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)); reflexivity.
 Qed.

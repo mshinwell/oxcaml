@@ -819,7 +819,10 @@ Definition apply_cont_in_range (ac : apply_cont) : bool :=
   forallb simple_in_range (ac_args ac).
 
 Definition apply_in_range (ap : apply_expr) : bool :=
-  simple_in_range (ap_callee ap)
+  match ap_callee ap with
+  | Some callee => simple_in_range callee
+  | None => true
+  end
   && forallb simple_in_range (ap_args ap)
   && forallb simple_in_range (exn_extra_simples ap).
 
@@ -1518,8 +1521,8 @@ Definition exits_example_return_two : expr :=
 
 Definition exits_example_call_of_two : expr :=
   Apply
-    (Apply_expr (Const (Tagged_immediate 0)) Indirect_unknown_arity []
-       1%positive 2%positive [] [] [Singleton Value; Singleton Value]).
+    (Apply_expr (Some (Const (Tagged_immediate 0))) Indirect_unknown_arity
+       [] 1%positive 2%positive [] [] [Singleton Value; Singleton Value]).
 
 Definition exits_example_raise_two : expr :=
   Apply_cont
@@ -1608,29 +1611,43 @@ Definition rebinds (names_of : static_binding -> list positive)
   || existsb is_bound (flat_map names_of bindings).
 
 (* The callee is a closure of code whose body binds something static,
-   or a partial application of one. (The call is undefined where it runs
-   that code; with fewer arguments than the code has parameters it runs
-   none. A call made where a continuation is applied, of the result of
-   the full call inside an over-application, is not looked at here.) *)
+   or a partial application of one; or the call has no callee, and the
+   body of the code that it names binds something static. (The call is
+   undefined where it runs that code; with fewer arguments than the code
+   has parameters it runs none. A call made where a continuation is
+   applied, of the result of the full call inside an over-application,
+   is not looked at here.) *)
 Definition calls_code_binding_statics (ap : apply_expr) (vars : env)
     (statics : static_env) : bool :=
-  match eval_simple vars (ap_callee ap) with
-  | Some callee =>
-    let closure :=
-      match partial_application_of callee with
-      | Some (closure, _, _) => closure
-      | None => callee
-      end
-    in
-    match closure_of statics closure with
-    | Some (called, _) =>
-      match lookup called (static_code statics) with
-      | Some c => binds_statics (code_body c)
+  match ap_callee ap with
+  | Some callee_simple =>
+    match eval_simple vars callee_simple with
+    | Some callee =>
+      let closure :=
+        match partial_application_of callee with
+        | Some (closure, _, _) => closure
+        | None => callee
+        end
+      in
+      match closure_of statics closure with
+      | Some (called, _) =>
+        match lookup called (static_code statics) with
+        | Some c => binds_statics (code_body c)
+        | None => false
+        end
       | None => false
       end
     | None => false
     end
-  | None => false
+  | None =>
+    match ap_call_kind ap with
+    | Direct named =>
+      match lookup named (static_code statics) with
+      | Some c => binds_statics (code_body c)
+      | None => false
+      end
+    | Indirect_unknown_arity | Indirect_known_arity _ => false
+    end
   end.
 
 (* The state is one the machine makes undefined to keep static bindings

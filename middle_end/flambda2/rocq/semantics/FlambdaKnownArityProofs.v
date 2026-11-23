@@ -249,32 +249,51 @@ Lemma step_apply_with_kind (kind : call_kind) (ap : apply_expr)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
     (rd : read_record) :
   step (State (Apply (apply_with_kind kind ap)) vars conts statics hp rd)
-  = match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-      eval_simples vars (exn_extra_simples ap)
-    with
-    | Some callee, Some vs, Some extra =>
-      call_function callee kind vs (ap_args_arity ap) (ap_return_arity ap)
-        (resolve (ap_continuation ap) conts)
-        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-        statics hp rd
-    | _, _, _ => Undefined
+  = match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        call_function callee kind vs (ap_args_arity ap) (ap_return_arity ap)
+          (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _, _ => Undefined
+      end
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        call_no_callee kind vs (ap_args_arity ap) (ap_return_arity ap)
+          (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _ => Undefined
+      end
     end.
 Proof. reflexivity. Qed.
 
 Lemma heap_step_apply_with_kind (kind : call_kind) (ap : apply_expr)
     (vars : env) (conts : cont_env) (statics : static_env) (h : heap) :
   heap_step (Heap_state (Apply (apply_with_kind kind ap)) vars conts statics h)
-  = match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-      eval_simples vars (exn_extra_simples ap)
-    with
-    | Some callee, Some vs, Some extra =>
-      heap_call_function callee kind vs (ap_args_arity ap)
-        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
-        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-        statics h
-    | _, _, _ => Heap_undefined
+  = match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        heap_call_function callee kind vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics h
+      | _, _, _ => Heap_undefined
+      end
+    | None => Heap_undefined
     end.
 Proof. reflexivity. Qed.
 
@@ -283,20 +302,24 @@ Lemma stack_step_apply_with_kind (kind : call_kind) (ap : apply_expr)
     (rd : read_record) (st : stack) :
   stack_step
     (State (Apply (apply_with_kind kind ap)) vars conts statics hp rd) st
-  = match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-      eval_simples vars (exn_extra_simples ap)
-    with
-    | Some callee, Some vs, Some extra =>
-      stack_run_call
-        (fun partial =>
-           stack_enter (resolve (ap_continuation ap) conts) [partial] statics
-             hp rd st)
-        (shape_of_call statics callee kind vs (ap_args_arity ap)
-           (ap_return_arity ap))
-        (ap_return_arity ap) (resolve (ap_continuation ap) conts) extra
-        statics hp rd st
-    | _, _, _ => Stack_undefined
+  = match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        stack_run_call
+          (fun partial =>
+             stack_enter (resolve (ap_continuation ap) conts) [partial]
+               statics hp rd st)
+          (shape_of_call statics callee kind vs (ap_args_arity ap)
+             (ap_return_arity ap))
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts) extra
+          statics hp rd st
+      | _, _, _ => Stack_undefined
+      end
+    | None => Stack_undefined
     end.
 Proof. reflexivity. Qed.
 
@@ -310,8 +333,9 @@ Proof.
   intros ap code_ids vars conts statics hp rd Hkind.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !step_apply_with_kind.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -323,8 +347,9 @@ Proof.
   intros ap code_ids vars conts statics h Hkind.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !heap_step_apply_with_kind.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -341,8 +366,9 @@ Proof.
   intros ap code_ids vars conts statics hp rd st Hkind.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !stack_step_apply_with_kind.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].

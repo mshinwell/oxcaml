@@ -588,13 +588,16 @@ Proof using K_extra K_over K_return P_partial P_tuple Pe_P Pe_partial Q_code
   - exact (Hcont k h body eq_refl).
   - destruct (handlers_bind_statics handlers); [ exact I | ].
     exact (Hrec handlers body eq_refl).
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
       eqn:Hextra; [ | exact I ].
-    simpl in Hsimples.
+    simpl in Hsimples. unfold callee_simples in Hsimples.
+    rewrite Hcallee_simple in Hsimples. simpl in Hsimples.
     assert (Hextra_ok : Forall Pe extra).
     { apply (eval_simples_forall Pe vars (exn_extra_simples ap) extra);
         [ | exact Hextra ].

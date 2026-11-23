@@ -561,8 +561,10 @@ Proof.
     destruct (handlers_bind_statics handlers); [ reflexivity | ].
     rewrite rec_closures_permuted, <- permute_cont_env_app. reflexivity.
   - (* Apply *)
+    destruct (ap_callee ap) as [callee_simple | ];
+      [ | rewrite !no_callee_arm_undefined; reflexivity ].
     rewrite eval_simple_permuted, !eval_simples_permuted.
-    destruct (eval_simple (state_vars s) (ap_callee ap)) as [callee | ];
+    destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       simpl; [ | reflexivity ].
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ]; simpl;
       [ | reflexivity ].
@@ -751,7 +753,9 @@ Proof.
       [ reflexivity | exact I ].
   - reflexivity.
   - destruct (handlers_bind_statics handlers); [ exact I | reflexivity ].
-  - destruct (eval_simple (state_vars s) (ap_callee ap)) as [callee | ];
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       [ | exact I ].
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
       [ | exact I ].

@@ -433,15 +433,18 @@ Definition apply_cont_well_kinded (kinds : kind_env) (conts : arity_env)
      | None => false
      end.
 
-(* The callee and the arguments are in scope, whatever their kinds. The
-   extra arguments of the exception continuation are in scope and of the
-   kinds they are given with. The return continuation takes what the
-   call says it returns, and the exception continuation one [Value]
-   followed by the extra arguments
+(* The callee, where there is one, and the arguments are in scope,
+   whatever their kinds. The extra arguments of the exception
+   continuation are in scope and of the kinds they are given with. The
+   return continuation takes what the call says it returns, and the
+   exception continuation one [Value] followed by the extra arguments
    ([Exn_continuation.arity]). *)
 Definition apply_well_kinded (kinds : kind_env) (conts : arity_env)
     (ap : apply_expr) : bool :=
-  is_some (kind_of_simple kinds (ap_callee ap))
+  match ap_callee ap with
+  | Some callee => is_some (kind_of_simple kinds callee)
+  | None => true
+  end
   && is_some (kinds_of_simples kinds (ap_args ap))
   && has_arity (kinds_of_simples kinds (exn_extra_simples ap))
        (map snd (ap_exn_extra_args ap))
@@ -740,7 +743,7 @@ Definition simples_read (e : expr) : list simple :=
   | Let _ _ (Project_function_slot _ _ closure) _ =>
     [closure]
   | Let_static bindings _ => flat_map simples_of_binding bindings
-  | Apply ap => ap_callee ap :: ap_args ap ++ exn_extra_simples ap
+  | Apply ap => callee_simples ap ++ ap_args ap ++ exn_extra_simples ap
   | Apply_cont ac => ac_args ac
   | Switch scrutinee _ => [scrutinee]
   | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Invalid => []
@@ -858,7 +861,7 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
     (hp : heap) (rd : read_record)
     (callee : value) (vs : list value) (called : code_id)
     (value_slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some vs ->
     closure_of statics callee = Some (called, value_slots) ->
     lookup called (static_code statics) = Some c ->

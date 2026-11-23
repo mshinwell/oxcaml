@@ -188,14 +188,16 @@ Proof.
   intros Hhold. unfold call_made_closure.
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
     [ reflexivity | | reflexivity ].
-  destruct (made_callee_code known (ap_callee ap)) as [code | ] eqn:Hcode;
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | reflexivity ].
-  destruct (made_callee_code_sound known statics vars (ap_callee ap) code
+  destruct (made_callee_code known callee_simple) as [code | ] eqn:Hcode;
+    [ | reflexivity ].
+  destruct (made_callee_code_sound known statics vars callee_simple code
     Hhold Hcode) as (v & slots & Hcallee & Hclosure).
   rewrite !step_apply. unfold exn_extra_simples.
   cbn [ap_callee ap_call_kind ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity].
-  rewrite Hkind, Hcallee.
+  rewrite Hcallee_simple, Hkind, Hcallee.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (map fst (ap_exn_extra_args ap)))
     as [extra | ];
@@ -347,7 +349,12 @@ Lemma call_made_closure_free_variables (known : made_closures)
 Proof.
   unfold call_made_closure.
   destruct (ap_call_kind ap); [ reflexivity | | reflexivity ].
-  destruct (made_callee_code known (ap_callee ap)); reflexivity.
+  destruct
+    match ap_callee ap with
+    | Some callee => made_callee_code known callee
+    | None => None
+    end;
+    reflexivity.
 Qed.
 
 Lemma call_made_closure_continuation (known : made_closures)
@@ -356,7 +363,12 @@ Lemma call_made_closure_continuation (known : made_closures)
 Proof.
   unfold call_made_closure.
   destruct (ap_call_kind ap); [ reflexivity | | reflexivity ].
-  destruct (made_callee_code known (ap_callee ap)); reflexivity.
+  destruct
+    match ap_callee ap with
+    | Some callee => made_callee_code known callee
+    | None => None
+    end;
+    reflexivity.
 Qed.
 
 Lemma call_made_closure_exn_continuation (known : made_closures)
@@ -365,7 +377,12 @@ Lemma call_made_closure_exn_continuation (known : made_closures)
 Proof.
   unfold call_made_closure.
   destruct (ap_call_kind ap); [ reflexivity | | reflexivity ].
-  destruct (made_callee_code known (ap_callee ap)); reflexivity.
+  destruct
+    match ap_callee ap with
+    | Some callee => made_callee_code known callee
+    | None => None
+    end;
+    reflexivity.
 Qed.
 
 (* The names of the handlers of a recursive [Let_cont] are kept: the

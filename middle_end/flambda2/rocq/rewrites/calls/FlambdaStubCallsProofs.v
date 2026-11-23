@@ -131,14 +131,15 @@ Proof.
   unfold demote_call.
   destruct (ap_call_kind ap) as [code | | code_ids] eqn:Hkind;
     [ | reflexivity | reflexivity ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | reflexivity ].
   destruct (among code ids); [ | reflexivity ].
   rewrite step_apply in Hstep. rewrite !step_apply.
   unfold exn_extra_simples in *. cbn [ap_callee ap_args ap_exn_extra_args
     ap_call_kind ap_args_arity ap_return_arity ap_continuation
     ap_exn_continuation].
-  rewrite Hkind in *.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  rewrite Hcallee_simple, Hkind in *.
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (map fst (ap_exn_extra_args ap)))
     as [extra | ]; [ | reflexivity ].
@@ -558,6 +559,8 @@ Proof.
   unfold demote_full_call.
   destruct (ap_call_kind ap) as [called | | code_ids] eqn:Hkind;
     try reflexivity.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | reflexivity ].
   destruct (lookup called known) as [c | ] eqn:Hknown; [ | reflexivity ].
   destruct (full_call_of_b ap c) eqn:Hfull; [ | reflexivity ].
   unfold full_call_of_b in Hfull.
@@ -571,9 +574,8 @@ Proof.
   unfold exn_extra_simples in *. cbn [ap_callee ap_args ap_exn_extra_args
     ap_call_kind ap_args_arity ap_return_arity ap_continuation
     ap_exn_continuation].
-  rewrite Hkind in *.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  rewrite Hcallee_simple, Hkind in *.
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (map fst (ap_exn_extra_args ap)))
     as [extra | ]; [ | reflexivity ].

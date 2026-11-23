@@ -193,9 +193,14 @@ Definition canonical_call_kind (tenv : typing_env) (callee : simple)
     kind
   end.
 
+(* A call with no callee keeps its kind. *)
 Definition canonical_apply (tenv : typing_env) (ap : apply_expr) : apply_expr :=
-  let callee := canonical_simple tenv (ap_callee ap) in
-  Apply_expr callee (canonical_call_kind tenv callee (ap_call_kind ap))
+  let callee := option_map (canonical_simple tenv) (ap_callee ap) in
+  Apply_expr callee
+    match callee with
+    | Some callee => canonical_call_kind tenv callee (ap_call_kind ap)
+    | None => ap_call_kind ap
+    end
     (map (canonical_simple tenv) (ap_args ap)) (ap_continuation ap)
     (ap_exn_continuation ap)
     (map (fun arg => (canonical_simple tenv (fst arg), snd arg))

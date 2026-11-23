@@ -1109,9 +1109,13 @@ Proof.
     apply andb_true_iff in He as [He Hargs].
     apply andb_true_iff in He as [Hcallee Hkind].
     apply call_kind_eqb_eq in Hkind.
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple,
+      (ap_callee ap') as [callee_simple' | ]; try discriminate;
+      [ | rewrite !no_callee_arm_undefined; exact I ].
     assert (Hvars_callee :
-      envs_match (fun y => var_free_in_simple y (ap_callee ap)) vm vars vars')
-      by (fewer_variables Hvars; left; assumption).
+      envs_match (fun y => var_free_in_simple y callee_simple) vm vars vars')
+      by (fewer_variables Hvars; simpl; rewrite Hcallee_simple; left;
+          assumption).
     assert (Hvars_args :
       envs_match (fun y => var_free_in_simples y (ap_args ap)) vm vars vars')
       by (fewer_variables Hvars; right; left; assumption).
@@ -1123,8 +1127,7 @@ Proof.
       (eval_simples_match vm vars vars' _ Hvars_args _ Hargs),
       (eval_simples_match vm vars vars' _ Hvars_extra _ Hextra), <- Hkind,
       <- Hargs_arity, <- Hreturn_arity.
-    destruct (eval_simple vars' (ap_callee ap')) as [callee | ];
-      [ | exact I ].
+    destruct (eval_simple vars' callee_simple') as [callee | ]; [ | exact I ].
     destruct (eval_simples vars' (ap_args ap')) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars' (exn_extra_simples ap')) as [extra | ];
       [ | exact I ].

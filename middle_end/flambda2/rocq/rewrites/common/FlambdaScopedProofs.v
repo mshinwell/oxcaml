@@ -1067,7 +1067,12 @@ Proof.
   apply andb_true_iff in Heq. destruct Heq as [Hcallee _].
   split.
   - unfold free_variables_of_apply.
-    apply matched_app; [ apply simple_eqb_matched, Hcallee | ].
+    apply matched_app;
+      [ destruct (ap_callee ap) as [callee | ],
+          (ap_callee ap') as [callee' | ];
+        try discriminate Hcallee;
+        [ apply simple_eqb_matched, Hcallee | apply matched_nil ]
+      | ].
     apply matched_app; apply simples_eqb_matched; assumption.
   - apply matched_cons; [ exact Hk | apply matched_one, Hexn ].
 Qed.

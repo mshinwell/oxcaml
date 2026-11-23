@@ -160,7 +160,11 @@ Definition variables_in_apply_cont (ac : apply_cont) : list variable :=
   variables_in_simples (ac_args ac).
 
 Definition variables_in_apply (ap : apply_expr) : list variable :=
-  variables_in_simple (ap_callee ap) ++ variables_in_simples (ap_args ap)
+  match ap_callee ap with
+  | Some callee => variables_in_simple callee
+  | None => []
+  end
+  ++ variables_in_simples (ap_args ap)
   ++ variables_in_simples (exn_extra_simples ap).
 
 (* The variables of an expression, bound or not, in its code too. *)

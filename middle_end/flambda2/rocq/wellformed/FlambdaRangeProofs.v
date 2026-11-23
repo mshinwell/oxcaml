@@ -818,7 +818,9 @@ Proof.
          (handlers_in_range handlers Hhandlers) Hvars Hconts).
   - apply andb_true_iff in Hexpr as [Hexpr Hextra].
     apply andb_true_iff in Hexpr as [Hcallee Hargs].
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hc;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hc;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
       [ | exact I ].

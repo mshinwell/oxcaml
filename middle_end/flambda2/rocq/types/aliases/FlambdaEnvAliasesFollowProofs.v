@@ -691,17 +691,18 @@ Proof.
   rewrite Hextras. simpl.
   rewrite (canonical_simples_sound known vars (ap_args ap) Hrespected),
     (canonical_simples_sound known vars (exn_extra_simples ap) Hrespected).
-  rewrite (canonical_simple_sound known vars (ap_callee ap) Hrespected).
+  destruct (ap_callee ap) as [callee_simple | ]; simpl; [ | reflexivity ].
+  rewrite (canonical_simple_sound known vars callee_simple Hrespected).
   unfold canonical_call_kind.
   destruct (ap_call_kind ap) as [code | | code_ids];
     [ reflexivity | | reflexivity ].
   destruct (Known.find_closure known
-              (Known.canonical_simple known (ap_callee ap)))
+              (Known.canonical_simple known callee_simple))
     as [c | ] eqn:Hclosure; [ | reflexivity ].
   destruct (Known.closure_code c) as [code | ] eqn:Hcode; [ | reflexivity ].
   destruct (find_closure_sound known statics vars _ c Hrespected Hclosure)
     as [_ (v & slot_values & _ & Heval & Hclosure_of & _)].
-  rewrite (canonical_simple_sound known vars (ap_callee ap) Hrespected)
+  rewrite (canonical_simple_sound known vars callee_simple Hrespected)
     in Heval.
   rewrite Heval.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
@@ -1691,10 +1692,11 @@ Proof.
   unfold canonical_apply, rename_apply. cbv zeta.
   cbn [ap_callee ap_call_kind ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity].
-  rewrite canonical_simple_renamed, canonical_simples_renamed,
-    canonical_call_kind_renamed.
-  f_equal. rewrite !map_map. apply map_ext. intros [s kind]. cbn [fst snd].
-  rewrite canonical_simple_renamed. reflexivity.
+  rewrite canonical_simples_renamed.
+  destruct (ap_callee ap) as [callee | ]; cbn [option_map];
+    rewrite ?canonical_simple_renamed, ?canonical_call_kind_renamed;
+    f_equal; rewrite !map_map; apply map_ext; intros [s kind];
+    cbn [fst snd]; rewrite canonical_simple_renamed; reflexivity.
 Qed.
 
 Fixpoint follow_aliases_renamed (r : renaming) (e : expr) :
@@ -1810,7 +1812,7 @@ Definition two_closures (body : expr) : expr :=
 Definition call (callee : simple) (kind : call_kind) (args : list simple)
     : expr :=
   Apply
-    (Apply_expr callee kind args 1%positive 2%positive []
+    (Apply_expr (Some callee) kind args 1%positive 2%positive []
        (arity_of_kinds [Value]) (arity_of_kinds [Value])).
 
 (* A call of the second closure is a direct call of its code, and the

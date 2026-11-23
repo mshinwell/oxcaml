@@ -240,7 +240,11 @@ Definition apply_cont_eqb (vm km : name_map) (ac ac' : apply_cont) : bool :=
   && trap_action_eqb km (ac_trap_action ac) (ac_trap_action ac').
 
 Definition apply_eqb (vm km : name_map) (ap ap' : apply_expr) : bool :=
-  simple_eqb vm (ap_callee ap) (ap_callee ap')
+  match ap_callee ap, ap_callee ap' with
+  | Some callee, Some callee' => simple_eqb vm callee callee'
+  | None, None => true
+  | Some _, None | None, Some _ => false
+  end
   && call_kind_eqb (ap_call_kind ap) (ap_call_kind ap')
   && simples_eqb vm (ap_args ap) (ap_args ap')
   && names_match km (ap_continuation ap) (ap_continuation ap')

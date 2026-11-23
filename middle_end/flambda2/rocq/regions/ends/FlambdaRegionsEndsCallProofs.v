@@ -842,7 +842,9 @@ Proof.
   intros Hat Hlive Hform. unfold with_statics.
   destruct Hform as [[ap He] | [ac He]]; rewrite He;
     autorewrite with step.
-  - destruct (eval_simple (state_vars (rs_state rs)) (ap_callee ap))
+  - destruct (ap_callee ap) as [callee_simple | ];
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple (state_vars (rs_state rs)) callee_simple)
       as [callee | ]; [ | exact I ].
     destruct (eval_simples (state_vars (rs_state rs)) (ap_args ap))
       as [vs | ]; [ | exact I ].

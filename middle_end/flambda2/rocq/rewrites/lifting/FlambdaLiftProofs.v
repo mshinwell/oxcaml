@@ -2556,7 +2556,9 @@ Proof.
     apply rec_closures_lifted; assumption.
   - (* Apply *)
     simpl lift_expr in *. simpl bind_my_closures in *. rewrite step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
@@ -2570,7 +2572,7 @@ Proof.
     destruct (eval_simples_lifted statics' vars vars' _ Hvars extra Hextra)
       as (extra' & Hextra' & Hextras).
     apply result_lifted_answered. simpl state_statics.
-    rewrite step_apply, Hcallee', Hargs', Hextra'.
+    rewrite step_apply, Hcallee_simple, Hcallee', Hargs', Hextra'.
     apply call_function_lifted; try assumption.
     + exact (resolve_lifted statics' _ conts conts' Hconts).
     + exact (with_extra_args_lifted statics' _ _ extra extra'
@@ -3788,7 +3790,9 @@ Proof.
     exists (map fst handlers ++ scope), plain. simpl. auto.
   - (* Apply *)
     apply andb_true_iff in He as [Hret Hexn]. rewrite step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
       eqn:Hextra;

@@ -80,27 +80,28 @@ Proof. destruct ap. reflexivity. Qed.
 
 Theorem apply_direct_proved : apply_direct_proved_statement.
 Proof.
-  intros tenv ap ty slot alloc_mode entry function_type Hkind Hty Hproved
-    vars conts statics hp rd Hsat.
-  destruct (eval_simple vars (ap_callee ap)) as [v | ] eqn:Heval.
-  - destruct (callee_code_proved tenv statics vars (ap_callee ap) ty slot
+  intros tenv ap callee_simple ty slot alloc_mode entry function_type Hkind
+    Hsome Hty Hproved vars conts statics hp rd Hsat.
+  destruct (eval_simple vars callee_simple) as [v | ] eqn:Heval.
+  - destruct (callee_code_proved tenv statics vars callee_simple ty slot
                 alloc_mode entry function_type v Hsat Hty Hproved Heval)
       as [value_slots Hclosure].
     destruct ap as [callee kind args k exn extra args_arity return_arity].
-    simpl in Hkind, Heval. subst kind.
-    exact (apply_indirect_known callee args extra k exn args_arity
+    simpl in Hkind, Hsome. subst kind callee.
+    exact (apply_indirect_known callee_simple args extra k exn args_arity
              return_arity v (function_type_code_id function_type)
              value_slots vars conts statics _ rd_ Heval Hclosure).
-  - apply step_eq_equivalent. rewrite !step_apply. simpl. rewrite Heval.
-    reflexivity.
+  - apply step_eq_equivalent. rewrite !step_apply. simpl.
+    rewrite Hsome, Heval. reflexivity.
 Qed.
 
 Theorem apply_canonical : apply_canonical_statement.
 Proof.
-  intros tenv ap callee args Hcallee Hargs vars conts statics hp rd Hsat.
-  apply step_eq_equivalent. rewrite !step_apply. simpl.
-  rewrite (canonical_in_terms_sound tenv statics vars (ap_callee ap) callee
-             Hsat Hcallee).
+  intros tenv ap callee callee' args Hsome Hcallee Hargs vars conts statics hp
+    rd Hsat.
+  apply step_eq_equivalent. rewrite !step_apply. simpl. rewrite Hsome.
+  rewrite (canonical_in_terms_sound tenv statics vars callee callee' Hsat
+             Hcallee).
   rewrite (canonical_in_terms_simples tenv statics vars (ap_args ap) args
              Hsat Hargs).
   reflexivity.
@@ -119,15 +120,17 @@ Proof.
   1, 3:
     (rewrite <- Hkind, with_call_kind_same;
      intros vars conts statics hp rd _; apply equivalent_refl).
-  - destruct (simplify_simple tenv (ap_callee ap)) as [[ty canonical] | ]
+  - destruct (ap_callee ap) as [callee | ] eqn:Hsome.
+    2: { rewrite <- Hkind, with_call_kind_same.
+         intros vars conts statics hp rd _. apply equivalent_refl. }
+    destruct (simplify_simple tenv callee) as [[ty canonical] | ]
       eqn:Hcallee.
-    + destruct (simplify_simple_answer tenv (ap_callee ap) canonical ty
-                  Hcallee)
+    + destruct (simplify_simple_answer tenv callee canonical ty Hcallee)
         as [Hty _].
       destruct (Provers.prove_single_closures_entry tenv ty)
         as [[[[[slot alloc_mode] entry] function_type] | ] | ] eqn:Hproved.
-      * exact (apply_direct_proved tenv ap ty slot alloc_mode entry
-                 function_type Hkind Hty Hproved).
+      * exact (apply_direct_proved tenv ap callee ty slot alloc_mode entry
+                 function_type Hkind Hsome Hty Hproved).
       * rewrite <- Hkind, with_call_kind_same. intros vars conts statics hp rd
         _.
         apply equivalent_refl.
@@ -142,13 +145,15 @@ Lemma canonical_apply_equivalent (tenv : Typing_env.t) (ap : apply_expr) :
   expr_equivalent_under tenv (Apply ap) (Apply (canonical_apply tenv ap)).
 Proof.
   unfold canonical_apply.
-  destruct (simplify_simple tenv (ap_callee ap)) as [[ty callee] | ]
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hsome;
+    [ | intros vars conts statics hp rd _; apply equivalent_refl ].
+  destruct (simplify_simple tenv callee_simple) as [[ty callee] | ]
     eqn:Hcallee;
     [ | intros vars conts statics hp rd _; apply equivalent_refl ].
   destruct (simplify_simples tenv (ap_args ap)) as [answers | ] eqn:Hargs;
     [ | intros vars conts statics hp rd _; apply equivalent_refl ].
-  apply apply_canonical.
-  - exact (proj2 (simplify_simple_answer tenv (ap_callee ap) callee ty
+  apply (apply_canonical tenv ap callee_simple callee _ Hsome).
+  - exact (proj2 (simplify_simple_answer tenv callee_simple callee ty
                     Hcallee)).
   - exact (proj2 (simplify_simples_answers tenv (ap_args ap) answers Hargs)).
 Qed.
@@ -216,8 +221,9 @@ Proof.
   unfold direct_call_kind. simpl.
   destruct (ap_call_kind ap) as [code | | code_ids];
     [ reflexivity | | reflexivity ].
+  destruct (ap_callee ap) as [callee | ]; [ | reflexivity ]. simpl.
   rewrite simplify_simple_rename.
-  destruct (simplify_simple tenv (ap_callee ap)) as [[ty canonical] | ];
+  destruct (simplify_simple tenv callee) as [[ty canonical] | ];
     [ | reflexivity ].
   simpl. rewrite (prove_single_closures_entry_rename r tenv ty).
   destruct (Provers.prove_single_closures_entry tenv ty)
@@ -228,9 +234,10 @@ Theorem simplify_apply_rename : simplify_apply_rename_statement.
 Proof.
   intros r tenv ap. unfold simplify_apply. simpl. f_equal.
   unfold canonical_apply. simpl.
-  rewrite direct_call_kind_rename, simplify_simple_rename,
-    simplify_simples_rename.
-  destruct (simplify_simple tenv (ap_callee ap)) as [[ty callee] | ];
+  rewrite direct_call_kind_rename.
+  destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ]. simpl.
+  rewrite simplify_simple_rename, simplify_simples_rename.
+  destruct (simplify_simple tenv callee_simple) as [[ty callee] | ];
     [ | reflexivity ].
   destruct (simplify_simples tenv (ap_args ap)) as [answers | ];
     [ | reflexivity ].

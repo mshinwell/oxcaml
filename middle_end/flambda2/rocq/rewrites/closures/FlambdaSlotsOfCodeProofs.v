@@ -771,11 +771,14 @@ Proof.
     destruct Hvalid as (Hvars & _ & Hstatics & _).
     exact (eval_static_bindings_slots_give known (state_vars s) Hhold Hvars
              bindings (state_statics s) statics' Pbindings Hstatics Heval).
-  - intros ap callee vs extra _ Hcallee Hargs Hextra.
+  - intros ap vs extra _ Hargs Hextra.
     destruct Hvalid as (Hvars & _).
     split; [ | split ].
-    + exact (eval_simple_slots_give (state_vars s) (ap_callee ap) callee Hvars
-               Hcallee).
+    + intros callee Hcallee.
+      destruct (eval_callee_some _ _ _ Hcallee)
+        as (callee_simple & _ & Hcallee_value).
+      exact (eval_simple_slots_give (state_vars s) callee_simple callee Hvars
+               Hcallee_value).
     + exact (values_slots_give_Forall vs
                (eval_simples_slots_give (state_vars s) Hvars (ap_args ap) vs
                   Hargs)).
@@ -985,7 +988,9 @@ Proof.
     + exact (rec_closures_slots_give known vars conts handlers handlers Hhold
                Phandlers C Phandlers).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

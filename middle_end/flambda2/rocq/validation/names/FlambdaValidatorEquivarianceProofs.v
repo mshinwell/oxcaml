@@ -1223,7 +1223,10 @@ Lemma canonical_apply_equivariant (r : renaming) (tenv : typing_env)
     (ap : apply_expr) :
   canonical_apply (rename_naive_typing_env r tenv) (rename_apply r ap)
   = rename_apply r (canonical_apply tenv ap).
-Proof. equivariance. Qed.
+Proof.
+  destruct ap as [[callee | ] kind args k k_exn extra args_arity return_arity];
+    equivariance.
+Qed.
 #[local] Hint Rewrite canonical_apply_equivariant : equivariance.
 
 Lemma canonical_named_equivariant (r : renaming) (tenv : typing_env)
@@ -2174,10 +2177,18 @@ Lemma calls_code_binding_statics_equivariant (r : renaming) (ap : apply_expr)
     (rename_static_env r statics)
   = calls_code_binding_statics ap vars statics.
 Proof.
-  unfold calls_code_binding_statics, rename_apply. cbn [ap_callee].
+  unfold calls_code_binding_statics, rename_apply.
+  cbn [ap_callee ap_call_kind].
+  destruct (ap_callee ap) as [callee_simple | ]; cbn [option_map].
+  2: { (* no callee: the code that the call names *)
+       destruct (ap_call_kind ap) as [named | | code_ids]; try reflexivity.
+       rewrite lookup_rename_code.
+       destruct (lookup named (static_code statics)) as [c | ];
+         cbn [option_map]; [ | reflexivity ].
+       destruct c as [params my_closure ret exn metadata body]. simpl.
+       apply rename_binds_statics. }
   rewrite eval_simple_equivariant.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   (* the closure called, which a partial application keeps *)
   match goal with
   | |- context [closure_of statics ?called] => generalize called

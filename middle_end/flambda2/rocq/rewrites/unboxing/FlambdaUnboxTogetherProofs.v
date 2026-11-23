@@ -1123,8 +1123,9 @@ Proof using Type.
       destruct (handlers_bind_statics handlers); [ exact I | ].
       apply Rel_state_plain, rec_conts_plain, Hconts.
     + rewrite !step_apply.
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-        [ | exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         [ | exact I ].
@@ -1225,7 +1226,13 @@ Proof using Type.
     + apply andb_true_iff in Hok as [Hok Hraise].
       apply andb_true_iff in Hok as [Hargs Hreturn].
       assert (Hcallee :
-        none_in unboxed (fun p => var_in_simple p (ap_callee ap)) = true).
+        none_in unboxed
+          (fun p =>
+             match ap_callee ap with
+             | Some callee => var_in_simple p callee
+             | None => false
+             end)
+        = true).
       { unfold none_in in Hargs |- *. rewrite forallb_forall in Hargs.
         apply forallb_forall. intros p Hp. specialize (Hargs p Hp).
         apply negb_true_iff in Hargs. apply orb_false_iff in Hargs as
@@ -1249,11 +1256,12 @@ Proof using Type.
           [_ Hargs].
         rewrite Hargs. reflexivity. }
       rewrite !step_apply,
-        (eval_simple_plain statics unboxed vars vars' _ Hvars Hcallee),
         (eval_simples_plain statics unboxed vars vars' _ Hvars Hap_args),
         (eval_simples_plain statics unboxed vars vars' _ Hvars Hextra).
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-        [ | exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      rewrite (eval_simple_plain statics unboxed vars vars' _ Hvars Hcallee).
+      destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         [ | exact I ].

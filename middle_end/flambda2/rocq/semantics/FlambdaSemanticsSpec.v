@@ -50,9 +50,9 @@
    [eval_static_bindings], [call_code], [tuple_fields], [detuple],
    [arguments_for_code], [shape_of_code_call], [shape_of_closure_call],
    [shape_of_call], [run_call], [apply_cont_value], [with_extra_args],
-   [call_function] and the rules of [step], then [behaves],
-   [equivalent] and [refines]. The values, the static
-   environment and the reading of allocated values are in
+   [eval_callee], [call_function], [call_no_callee] and the rules of
+   [step], then [behaves], [equivalent] and [refines]. The values, the
+   static environment and the reading of allocated values are in
    FlambdaValueSpec.v, and what the primitives compute is in
    FlambdaPrimitiveSpec.v; this file exports both.
 
@@ -1287,6 +1287,13 @@ Definition apply_continuation (k : continuation) (vs : list value)
       (rd : read_record) : step_result :=
   apply_cont_value (resolve k conts) vs statics hp rd.
 
+(* The value of the callee of a call, where the call names one. *)
+Definition eval_callee (vars : env) (ap : apply_expr) : option value :=
+  match ap_callee ap with
+  | Some callee => eval_simple vars callee
+  | None => None
+  end.
+
 (* A call: what [shape_of_call] says it is runs, and a partial
    application is given to the return continuation of the call. *)
 Definition call_function (callee : value) (kind : call_kind)
@@ -1296,6 +1303,16 @@ Definition call_function (callee : value) (kind : call_kind)
   run_call (fun partial => apply_cont_value return_to [partial] statics hp rd)
     (shape_of_call statics callee kind vs args_arity return_arity)
     return_arity return_to exn_to statics hp rd.
+
+(* A call with no callee. [step] evaluates its arguments and the extra
+   arguments of its exception continuation, as it does of every call,
+   and resolves its continuations; the call is then this. The machine
+   gives such a call no meaning: it is undefined, whatever it is
+   given. *)
+Definition call_no_callee (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
+  Undefined.
 
 (* CR mshinwell: a [Let] of a value of another kind than the one it
    gives its variable is undefined, and so is a handler applied to
@@ -1346,16 +1363,31 @@ Definition step (s : state) : step_result :=
         (State body vars (rec_closures handlers vars conts ++ conts) statics hp
            rd)
   | State (Apply ap) vars conts statics hp rd =>
-    match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-      eval_simples vars (exn_extra_simples ap)
-    with
-    | Some callee, Some vs, Some extra =>
-      call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
-        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
-        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-        statics hp rd
-    | _, _, _ => Undefined
+    match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _, _ => Undefined
+      end
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics hp rd
+      | _, _ => Undefined
+      end
     end
   | State (Apply_cont ac) vars conts statics hp rd =>
     match eval_simples vars (ac_args ac) with
@@ -1765,12 +1797,12 @@ Definition state_values_all_empty_heap_statement : Prop :=
    - at a [Let_static] whose bindings evaluate, that [P] is kept by the
      static environment that results, and [Q] of everything bound in it;
    - at an [Apply] and at an [Apply_cont], [P] of the values of the
-     simples that the step reads and passes on: the callee, the
-     arguments, and the extra arguments of the exception continuation
-     of a call, which the continuation given to the callee keeps. The
-     value of a variable satisfies [P] already; this is for the
-     constants and the symbols among them, of which [P] need not hold
-     in general (a symbol that is not bound).
+     simples that the step reads and passes on: the callee, where the
+     call names one, the arguments, and the extra arguments of the
+     exception continuation of a call, which the continuation given to
+     the callee keeps. The value of a variable satisfies [P] already;
+     this is for the constants and the symbols among them, of which [P]
+     need not hold in general (a symbol that is not bound).
    What a call or the application of a continuation binds are those
    values, so nothing more is asked for them. A call may also make a
    partial application out of its callee and its arguments, or call one
@@ -1807,12 +1839,13 @@ Definition step_values_all_statement : Prop :=
       (∀ v : value, P (state_statics s) v -> P statics' v)
       ∧ Forall (fun binding => Q statics' (snd binding))
           (static_values statics')) ->
-    (∀ (ap : apply_expr) (callee : value) (vs extra : list value),
+    (∀ (ap : apply_expr) (vs extra : list value),
       state_expr s = Apply ap ->
-      eval_simple (state_vars s) (ap_callee ap) = Some callee ->
       eval_simples (state_vars s) (ap_args ap) = Some vs ->
       eval_simples (state_vars s) (exn_extra_simples ap) = Some extra ->
-      P (state_statics s) callee
+      (∀ callee : value,
+        eval_callee (state_vars s) ap = Some callee ->
+        P (state_statics s) callee)
       ∧ Forall (P (state_statics s)) vs
       ∧ Forall (P (state_statics s)) extra) ->
     (∀ (ac : apply_cont) (vs : list value),

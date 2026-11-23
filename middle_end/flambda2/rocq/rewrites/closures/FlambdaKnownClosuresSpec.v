@@ -233,10 +233,17 @@ Definition callee_code (known : known_closures) (callee : simple)
    the code of its callee has not as many parameters as the call has
    groups of arguments
    (FlambdaKnownAritySpec.known_arity_other_arity_statement), and
-   nothing here says that it is the direct call. *)
+   nothing here says that it is the direct call. A call with no callee
+   is left. *)
 Definition call_known_closure (known : known_closures) (ap : apply_expr)
     : apply_expr :=
-  match ap_call_kind ap, callee_code known (ap_callee ap) with
+  match
+    ap_call_kind ap,
+    match ap_callee ap with
+    | Some callee => callee_code known callee
+    | None => None
+    end
+  with
   | Indirect_unknown_arity, Some code =>
     Apply_expr (ap_callee ap) (Direct code) (ap_args ap) (ap_continuation ap)
       (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)

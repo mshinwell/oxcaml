@@ -225,20 +225,21 @@ Definition with_call_kind (ap : apply_expr) (kind : call_kind) : apply_expr :=
 (* A call with another callee and other arguments. *)
 Definition with_callee_and_args (ap : apply_expr) (callee : simple)
     (args : list simple) : apply_expr :=
-  Apply_expr callee (ap_call_kind ap) args (ap_continuation ap)
+  Apply_expr (Some callee) (ap_call_kind ap) args (ap_continuation ap)
     (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)
     (ap_return_arity ap).
 
 (* [Simplify_apply_expr.simplify_direct_function_call], the call kind:
    an indirect call of a callee of whose type the prover proves an
    entry is the direct call of the code of the function type
-   answered. *)
+   answered. The call has a callee. *)
 Definition apply_direct_proved_statement : Prop :=
-  ∀ (tenv : Typing_env.t) (ap : apply_expr) (ty : flambda_type)
-    (slot : function_slot) (alloc_mode : Alloc_mode.t)
+  ∀ (tenv : Typing_env.t) (ap : apply_expr) (callee : simple)
+    (ty : flambda_type) (slot : function_slot) (alloc_mode : Alloc_mode.t)
     (entry : closures_entry) (function_type : function_type),
     ap_call_kind ap = Indirect_unknown_arity ->
-    argument_type tenv (ap_callee ap) ty ->
+    ap_callee ap = Some callee ->
+    argument_type tenv callee ty ->
     Provers.prove_single_closures_entry tenv ty
     = Some
         (Proof_of_property.Proved (slot, alloc_mode, entry, function_type)) ->
@@ -247,21 +248,23 @@ Definition apply_direct_proved_statement : Prop :=
          (with_call_kind ap (Direct (function_type_code_id function_type)))).
 
 (* [Simplify_apply_expr.simplify_apply_shared]: the callee and the
-   arguments may be replaced by their canonical elements. *)
+   arguments may be replaced by their canonical elements. The call has
+   a callee. *)
 Definition apply_canonical_statement : Prop :=
-  ∀ (tenv : Typing_env.t) (ap : apply_expr) (callee : simple)
+  ∀ (tenv : Typing_env.t) (ap : apply_expr) (callee callee' : simple)
     (args : list simple),
-    canonical_in_terms tenv (ap_callee ap) callee ->
+    ap_callee ap = Some callee ->
+    canonical_in_terms tenv callee callee' ->
     Forall2 (canonical_in_terms tenv) (ap_args ap) args ->
     expr_equivalent_under tenv (Apply ap)
-      (Apply (with_callee_and_args ap callee args)).
+      (Apply (with_callee_and_args ap callee' args)).
 
 (* ======================================================================== *)
 (* The function                                                             *)
 (* ======================================================================== *)
 
 (* The call kind that the type of the callee gives a call. A direct
-   call keeps its code id. *)
+   call keeps its code id, and a call with no callee its kind. *)
 (* CR mshinwell: Simplify asks the meet shortcut
    [Provers.meet_single_closures_entry] here, and this asks
    [Provers.prove_single_closures_entry] ("The prover asked", in the
@@ -275,12 +278,16 @@ Definition direct_call_kind (tenv : Typing_env.t) (ap : apply_expr)
   match ap_call_kind ap with
   | Direct code => Direct code
   | Indirect_unknown_arity =>
-    match simplify_simple tenv (ap_callee ap) with
-    | Some (ty, _) =>
-      match Provers.prove_single_closures_entry tenv ty with
-      | Some (Proof_of_property.Proved (_, _, _, function_type)) =>
-        Direct (function_type_code_id function_type)
-      | Some Proof_of_property.Unknown | None => Indirect_unknown_arity
+    match ap_callee ap with
+    | Some callee =>
+      match simplify_simple tenv callee with
+      | Some (ty, _) =>
+        match Provers.prove_single_closures_entry tenv ty with
+        | Some (Proof_of_property.Proved (_, _, _, function_type)) =>
+          Direct (function_type_code_id function_type)
+        | Some Proof_of_property.Unknown | None => Indirect_unknown_arity
+        end
+      | None => Indirect_unknown_arity
       end
     | None => Indirect_unknown_arity
     end
@@ -288,15 +295,18 @@ Definition direct_call_kind (tenv : Typing_env.t) (ap : apply_expr)
   end.
 
 (* The callee and the arguments replaced by their canonical elements,
-   where the environment knows them all. *)
+   where the environment knows them all. A call with no callee is
+   left. *)
 Definition canonical_apply (tenv : Typing_env.t) (ap : apply_expr)
     : apply_expr :=
-  match
-    simplify_simple tenv (ap_callee ap), simplify_simples tenv (ap_args ap)
-  with
-  | Some (_, callee), Some answers =>
-    with_callee_and_args ap callee (map snd answers)
-  | _, _ => ap
+  match ap_callee ap with
+  | Some callee =>
+    match simplify_simple tenv callee, simplify_simples tenv (ap_args ap) with
+    | Some (_, callee'), Some answers =>
+      with_callee_and_args ap callee' (map snd answers)
+    | _, _ => ap
+    end
+  | None => ap
   end.
 
 (* A call, rewritten from the types. *)
@@ -442,7 +452,7 @@ Definition call_env : Typing_env.t :=
 Definition call_of (callee : simple) (kind : call_kind)
     (k exn : continuation) : expr :=
   Apply
-    (Apply_expr callee kind [Var call_x] k exn [] [Singleton Value]
+    (Apply_expr (Some callee) kind [Var call_x] k exn [] [Singleton Value]
        [Singleton Value]).
 
 (* A closure of the code, whose value slot holds [x]. *)

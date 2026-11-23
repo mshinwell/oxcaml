@@ -303,10 +303,12 @@ Qed.
 
 Lemma apply_avoids_nothing (ap : apply_expr) : apply_avoids nothing ap = true.
 Proof.
-  unfold apply_avoids.
-  rewrite simple_avoids_nothing, !simples_avoid_nothing.
-  destruct (ap_call_kind ap) as [code | | [code_ids | ]]; try reflexivity.
-  rewrite !andb_true_r. apply forallb_forall. intros id _. reflexivity.
+  unfold apply_avoids. rewrite !simples_avoid_nothing.
+  destruct (ap_callee ap) as [callee | ]; rewrite ?simple_avoids_nothing.
+  all: destruct (ap_call_kind ap) as [code | | [code_ids | ]];
+    try reflexivity.
+  all: rewrite !andb_true_r; apply forallb_forall; intros id _;
+    reflexivity.
 Qed.
 
 Fixpoint expr_avoids_nothing (e : expr) : expr_avoids nothing e = true

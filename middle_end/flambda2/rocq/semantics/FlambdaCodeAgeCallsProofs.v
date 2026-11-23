@@ -195,14 +195,15 @@ Qed.
 (* The machine that is given a code age relation                            *)
 (* ======================================================================== *)
 
-(* Its step at a direct call. *)
+(* Its step at a direct call that has a callee. *)
 Lemma step_aged_apply_direct (age_of : static_env -> Code_age_relation.t)
-    (ap : apply_expr) (named : code_id) (vars : env) (conts : cont_env)
-    (statics : static_env) (hp : heap) (rd : read_record) :
+    (ap : apply_expr) (callee_simple : simple) (named : code_id) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record) :
+  ap_callee ap = Some callee_simple ->
   ap_call_kind ap = Direct named ->
   step_aged age_of (State (Apply ap) vars conts statics hp rd)
   = match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
+      eval_simple vars callee_simple, eval_simples vars (ap_args ap),
       eval_simples vars (exn_extra_simples ap)
     with
     | Some callee, Some vs, Some extra =>
@@ -217,7 +218,34 @@ Lemma step_aged_apply_direct (age_of : static_env -> Code_age_relation.t)
         statics hp rd
     | _, _, _ => Undefined
     end.
-Proof. intros Hkind. unfold step_aged. rewrite Hkind. reflexivity. Qed.
+Proof.
+  intros Hcallee Hkind. unfold step_aged. rewrite Hcallee, Hkind.
+  reflexivity.
+Qed.
+
+(* At a call with no callee, and at a call that is not direct, it is
+   [step]. *)
+Lemma step_aged_apply_no_callee (age_of : static_env -> Code_age_relation.t)
+    (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
+    (hp : heap) (rd : read_record) :
+  ap_callee ap = None ->
+  step_aged age_of (State (Apply ap) vars conts statics hp rd)
+  = step (State (Apply ap) vars conts statics hp rd).
+Proof. intros Hcallee. unfold step_aged. rewrite Hcallee. reflexivity. Qed.
+
+Lemma step_aged_apply_not_direct
+    (age_of : static_env -> Code_age_relation.t) (ap : apply_expr)
+    (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  (∀ named : code_id, ap_call_kind ap <> Direct named) ->
+  step_aged age_of (State (Apply ap) vars conts statics hp rd)
+  = step (State (Apply ap) vars conts statics hp rd).
+Proof.
+  intros Hkind. unfold step_aged.
+  destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ].
+  destruct (ap_call_kind ap) as [named | | code_ids]; try reflexivity.
+  contradiction (Hkind named eq_refl).
+Qed.
 
 (* A direct call that [step] gives a shape has that shape on the
    machine: its callee is a closure of the code named. *)
@@ -246,13 +274,15 @@ Theorem step_aged_extends : step_aged_extends_statement.
 Proof.
   intros age_of [e vars conts statics hp rd] Hdefined.
   destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | apply step_aged_apply_no_callee; exact Hcallee_simple ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
-    [ | unfold step_aged; rewrite Hkind; reflexivity .. ].
-  rewrite (step_aged_apply_direct age_of ap named vars conts statics hp rd
-             Hkind).
-  rewrite step_apply in *. rewrite Hkind in *.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+    [ | apply step_aged_apply_not_direct; intros named; rewrite Hkind;
+        discriminate .. ].
+  rewrite (step_aged_apply_direct age_of ap callee_simple named vars conts
+             statics hp rd Hcallee_simple Hkind).
+  rewrite step_apply in *. rewrite Hcallee_simple, Hkind in *.
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -285,12 +315,15 @@ Theorem step_aged_empty : step_aged_empty_statement.
 Proof.
   intros [e vars conts statics hp rd].
   destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | apply step_aged_apply_no_callee; exact Hcallee_simple ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
-    [ | unfold step_aged; rewrite Hkind; reflexivity .. ].
-  rewrite (step_aged_apply_direct _ ap named vars conts statics hp rd Hkind).
-  cbv beta. rewrite step_apply, Hkind.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-    [ | reflexivity ].
+    [ | apply step_aged_apply_not_direct; intros named; rewrite Hkind;
+        discriminate .. ].
+  rewrite (step_aged_apply_direct _ ap callee_simple named vars conts statics
+             hp rd Hcallee_simple Hkind).
+  cbv beta. rewrite step_apply, Hcallee_simple, Hkind.
+  destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -463,14 +496,16 @@ Proof.
   intros age_of ap named newer vars conts statics hp rd callee Hkind Hcallee
     Hclosure Horder Hbound Hsound.
   apply result_refines_by_step.
-  rewrite (step_aged_apply_direct age_of ap named vars conts statics hp rd
-             Hkind).
+  destruct (eval_callee_some vars ap callee Hcallee)
+    as (callee_simple & Hsimple & Heval).
+  rewrite (step_aged_apply_direct age_of ap callee_simple named vars conts
+             statics hp rd Hsimple Hkind).
   rewrite (step_aged_apply_direct age_of (with_call_kind ap (Direct newer))
-             newer vars conts statics hp rd eq_refl).
+             callee_simple newer vars conts statics hp rd Hsimple eq_refl).
   unfold with_call_kind, exn_extra_simples. cbn [ap_callee ap_args
     ap_continuation ap_exn_continuation ap_exn_extra_args ap_args_arity
     ap_return_arity].
-  rewrite Hcallee.
+  rewrite Heval.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
   destruct (eval_simples vars (map fst (ap_exn_extra_args ap)))
     as [extra | ]; [ | exact I ].
@@ -497,9 +532,11 @@ Proof.
     apply set_allows_singleton, Hallows.
     split; apply set_allows_singleton; assumption.
   - apply result_refines_by_step.
-    rewrite (step_aged_apply_direct age_of ap named vars conts statics hp rd
-               Hkind).
-    rewrite Hcallee.
+    destruct (eval_callee_some vars ap callee Hcallee)
+      as (callee_simple & Hsimple & Heval).
+    rewrite (step_aged_apply_direct age_of ap callee_simple named vars conts
+               statics hp rd Hsimple Hkind).
+    rewrite Heval.
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].
@@ -510,9 +547,11 @@ Theorem direct_call_meet_set_bottom : direct_call_meet_set_bottom_statement.
 Proof.
   intros age_of steps ap named from_type vars conts statics hp rd callee Hlen
     Hmeet Hkind Hcallee [called [slots [Hcalled Hge]]].
-  rewrite (step_aged_apply_direct age_of ap named vars conts statics hp rd
-             Hkind).
-  rewrite Hcallee.
+  destruct (eval_callee_some vars ap callee Hcallee)
+    as (callee_simple & Hsimple & Heval).
+  rewrite (step_aged_apply_direct age_of ap callee_simple named vars conts
+             statics hp rd Hsimple Hkind).
+  rewrite Heval.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].

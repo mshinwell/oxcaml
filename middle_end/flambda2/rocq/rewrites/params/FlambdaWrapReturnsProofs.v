@@ -669,7 +669,9 @@ Proof.
       destruct (handlers_bind_statics handlers); [ exact I | ].
       apply lagged_step, Rel_state_plain, rec_conts_plain, Hconts.
     + rewrite !step_apply.
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         [ | exact I ].
@@ -728,7 +730,9 @@ Proof.
                 hp rd));
           [ apply step_let_cont_non_recursive | | ].
         -- intros k1 vs1 hp1. rewrite step_apply.
-           destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+             [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+           destruct (eval_simple vars callee_simple) as [callee | ];
              [ | discriminate ].
            destruct (eval_simples vars (ap_args ap)) as [vs | ];
              [ | discriminate ].
@@ -736,7 +740,9 @@ Proof.
              [ | discriminate ].
            rewrite Hreturn, Hk. apply call_to_closure_no_exit.
         -- rewrite !step_apply.
-           destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+             [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+           destruct (eval_simple vars callee_simple) as [callee | ];
              [ | exact I ].
            destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
            destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -747,8 +753,9 @@ Proof.
              [ apply Rel_wrapper, Hk'
              | apply with_extra_args_rel, Hconts, Hok ].
       * apply lagged_answers. rewrite !step_apply.
-        destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-          [ | exact I ].
+        destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+          [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+        destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
         destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
         destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
           [ | exact I ].

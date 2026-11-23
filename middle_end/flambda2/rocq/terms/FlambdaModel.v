@@ -238,8 +238,6 @@
      the closures of a static set, like every code id and symbol of the
      model: the compiler's [Bound_pattern.Static] does not permute the
      names it binds either.
-   - The callee of an [Apply] is always given, where the compiler may omit
-     it for a direct call.
    - The exception continuation of an [Apply] is two fields, the handler
      and the extra arguments with their kinds, where the compiler has an
      [Exn_continuation.t].
@@ -579,9 +577,14 @@ Inductive call_kind : Type :=
    arguments, each given with its kind ([Exn_continuation.t]). The
    arities are those the call is made at ([Apply_expr.args_arity],
    [return_arity]): the kinds of its arguments, which are unarized,
-   grouped by parameter, and those of the results it expects. *)
+   grouped by parameter, and those of the results it expects. The callee
+   may be omitted ([Apply_expr.callee] is a [Simple.t option]): the
+   compiler allows it for a direct call and for an effect operation,
+   which the model has not got ([Apply_expr.invariant]). The machine
+   gives a call with no callee no meaning: it is undefined
+   (FlambdaSemanticsSpec.call_no_callee). *)
 Record apply_expr : Type := Apply_expr {
-  ap_callee : simple;
+  ap_callee : option simple;
   ap_call_kind : call_kind;
   ap_args : list simple;
   ap_continuation : continuation;
@@ -590,6 +593,14 @@ Record apply_expr : Type := Apply_expr {
   ap_args_arity : arity;
   ap_return_arity : arity
 }.
+
+(* The simple that a call names for its callee, as a list: one, or none
+   where the call has no callee. *)
+Definition callee_simples (ap : apply_expr) : list simple :=
+  match ap_callee ap with
+  | Some callee => [callee]
+  | None => []
+  end.
 
 (* The extra arguments of the exception continuation of a call, without
    their kinds. *)

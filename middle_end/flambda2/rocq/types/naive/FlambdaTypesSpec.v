@@ -356,8 +356,8 @@ Definition inline_identity_statement : Prop :=
       (Let_static
          [Bind_code called (identity_code x my_closure ret exn metadata)]
          (Apply
-            (Apply_expr callee (Direct called) [arg] k k_exn [] args_arity
-               return_arity)))
+            (Apply_expr (Some callee) (Direct called) [arg] k k_exn []
+               args_arity return_arity)))
       (Let_static
          [Bind_code called (identity_code x my_closure ret exn metadata)]
          (Apply_cont (Apply_cont_expr k [arg] None))).

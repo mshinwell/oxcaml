@@ -158,10 +158,11 @@ Definition names_copied (ids : list (code_id * code_id))
 
 (* A direct call whose callee is one of the symbols names the copy of
    the code that it names; one that names copied code and whose callee
-   is no symbol is made a call of unknown arity. A call of known arity
-   whose list names copied code loses its list: the closure that it
-   calls may be one of the copy, which the list has not, and a call
-   with no list is defined wherever the call with the list is
+   is no symbol is made a call of unknown arity; one that has no callee
+   is left. A call of known arity whose list names copied code loses
+   its list: the closure that it calls may be one of the copy, which
+   the list has not, and a call with no list is defined wherever the
+   call with the list is
    (FlambdaKnownAritySpec.known_arity_forget_statement). Any other
    call of known arity is left. *)
 Definition copy_call (ids : list (code_id * code_id))
@@ -174,15 +175,16 @@ Definition copy_call (ids : list (code_id * code_id))
     else ap
   | Direct id =>
     match ap_callee ap with
-    | Symbol s =>
+    | Some (Symbol s) =>
       if among s symbols
       then with_call_kind (Direct (copy_of ids id)) ap
       else ap
-    | Var _ | Const _ =>
+    | Some (Var _ | Const _) =>
       match lookup id ids with
       | Some _ => with_call_kind Indirect_unknown_arity ap
       | None => ap
       end
+    | None => ap
     end
   end.
 
@@ -400,7 +402,7 @@ Definition copied_code (kind : call_kind) : code :=
   Code [x] my_closure ret exn
     (make_code_metadata copied_arity copied_arity)
     (Apply
-       (Apply_expr (Var my_closure) kind [Var x] ret exn [] copied_arity
+       (Apply_expr (Some (Var my_closure)) kind [Var x] ret exn [] copied_arity
           copied_arity)).
 
 (* The unit, with the code given for each of the two closures and for
@@ -412,7 +414,7 @@ Definition copied_unit (code_bindings : list static_binding)
      ++ [Bind_symbol first_closure (Static_const_set_of_closures first []);
          Bind_symbol second_closure (Static_const_set_of_closures second [])])
     (Apply
-       (Apply_expr (Symbol second_closure) (Direct second)
+       (Apply_expr (Some (Symbol second_closure)) (Direct second)
           [Const (Tagged_immediate 0)] done exn [] copied_arity
           copied_arity)).
 

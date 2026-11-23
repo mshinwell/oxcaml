@@ -1241,7 +1241,9 @@ Proof.
     apply andb_true_iff in He as [He Hextra].
     apply andb_true_iff in He as [He Hargs].
     apply andb_true_iff in He as [Hcallee _].
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Heval;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Heval;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hevals;
       [ | exact I ].

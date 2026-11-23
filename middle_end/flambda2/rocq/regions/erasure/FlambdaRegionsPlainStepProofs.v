@@ -1162,11 +1162,18 @@ Proof.
   - (* A call. *)
     cbn [erase]. rewrite !step_apply.
     simpl in Hbelow, Hreturns.
+    apply andb_true_iff in Hreturns as [Hreturn Hexn].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    assert (Hin_callee : In callee_simple (evaluated_simples (Apply ap)))
+      by (simpl; unfold callee_simples; rewrite Hcallee_simple; left;
+          reflexivity).
+    unfold callee_simples in Hbelow. rewrite Hcallee_simple in Hbelow.
+    cbn [app forallb] in Hbelow.
     apply andb_true_iff in Hbelow as [Hcallee_below Hbelow].
     rewrite forallb_app in Hbelow.
     apply andb_true_iff in Hbelow as [Hargs_below Hextra_below].
-    apply andb_true_iff in Hreturns as [Hreturn Hexn].
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
@@ -1174,21 +1181,25 @@ Proof.
       eqn:Hextra;
       [ | exact I ].
     destruct
-      (eval_simple_erased rs vars vars' (ap_callee ap) callee Hvars
+      (eval_simple_erased rs vars vars' callee_simple callee Hvars
          Hcallee_below Hcallee
-         (Husable (ap_callee ap) callee (or_introl eq_refl) Hcallee))
+         (Husable callee_simple callee Hin_callee Hcallee))
       as (callee' & -> & Hcallee').
     destruct
       (eval_simples_erased rs vars vars' (ap_args ap) Hvars Hargs_below
          (fun s v Hin =>
-            Husable s v (or_intror (in_or_app _ _ _ (or_introl Hin))))
+            Husable s v
+              (in_or_app _ _ _
+                 (or_intror (in_or_app _ _ _ (or_introl Hin)))))
          vs Hargs)
       as (vs' & -> & Hvs).
     destruct
       (eval_simples_erased rs vars vars' (exn_extra_simples ap) Hvars
          Hextra_below
          (fun s v Hin =>
-            Husable s v (or_intror (in_or_app _ _ _ (or_intror Hin))))
+            Husable s v
+              (in_or_app _ _ _
+                 (or_intror (in_or_app _ _ _ (or_intror Hin)))))
          extra Hextra)
       as (extra' & -> & Hextra').
     apply call_function_erased.

@@ -1371,7 +1371,10 @@ Proof.
         arm_answer (run_on m (step (State (Apply ap) vars conts statics hp rd)))
           (step (State (Apply ap) vars conts' statics hp rd))).
     { rewrite !step_apply.
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *;
+            exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
+      destruct (eval_simple vars callee_simple) as [callee | ];
         [ | exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ];
         [ | exists 0; rewrite run_on_zero; apply arm_answer_undefined ].

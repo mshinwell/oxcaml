@@ -172,7 +172,10 @@ Definition free_variables_of_apply_cont (ac : apply_cont) : list variable :=
   free_variables_of_simples (ac_args ac).
 
 Definition free_variables_of_apply (ap : apply_expr) : list variable :=
-  free_variables_of_simple (ap_callee ap)
+  match ap_callee ap with
+  | Some callee => free_variables_of_simple callee
+  | None => []
+  end
   ++ free_variables_of_simples (ap_args ap)
   ++ free_variables_of_simples (exn_extra_simples ap).
 

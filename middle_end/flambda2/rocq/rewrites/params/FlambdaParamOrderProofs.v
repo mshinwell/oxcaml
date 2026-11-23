@@ -934,12 +934,13 @@ Proof.
       simpl. apply Order_state_plain; [ exact Hvars | ].
       apply order_rec_conts_plain; assumption.
     + rewrite !step_apply,
-        (eval_simple_agree vars vars' (ap_callee ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (ap_args ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (exn_extra_simples ap)
            (fun z _ => Hvars z)).
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-        [ | exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      rewrite (eval_simple_agree vars vars' callee_simple (fun z _ => Hvars z)).
+      destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         [ | exact I ].
@@ -998,12 +999,13 @@ Proof.
     + apply andb_true_iff in Happly as [Hreturn Hraise].
       apply negb_true_iff, Pos.eqb_neq in Hreturn, Hraise.
       rewrite !step_apply,
-        (eval_simple_agree vars vars' (ap_callee ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (ap_args ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (exn_extra_simples ap)
            (fun z _ => Hvars z)).
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ];
-        [ | exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      rewrite (eval_simple_agree vars vars' callee_simple (fun z _ => Hvars z)).
+      destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         [ | exact I ].

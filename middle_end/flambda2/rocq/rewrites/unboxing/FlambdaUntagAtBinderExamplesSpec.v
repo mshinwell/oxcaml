@@ -114,7 +114,7 @@ Definition tag (x : variable) : named := Prim (Unary Tag_immediate) [Var x].
    and raises to the continuation 2. *)
 Definition call (k : continuation) : expr :=
   Apply
-    (Apply_expr (Var 1) Indirect_unknown_arity [Var 2] k 2 []
+    (Apply_expr (Some (Var 1)) Indirect_unknown_arity [Var 2] k 2 []
        (arity_of_kinds [Value]) (arity_of_kinds [Value])).
 
 (* What a parameter states: not null, a tagged immediate. *)

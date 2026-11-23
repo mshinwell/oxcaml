@@ -961,7 +961,9 @@ Proof.
     exact (rec_closures_in_scope _ vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1056,11 +1058,15 @@ Proof.
               allocated_closures_bound_le _ _ (snd binding) Hle0)
            Hstatics).
     + exact Heval.
-  - intros ap callee vs extra _ Hcallee Hargs Hextra.
+  - intros ap vs extra _ Hargs Hextra.
     destruct V as (Hvars & _).
-    exact (conj (eval_simple_ok _ _ _ callee Hvars Hcallee)
-             (conj (eval_simples_ok _ _ _ vs Hvars Hargs)
-                (eval_simples_ok _ _ _ extra Hvars Hextra))).
+    refine (conj _
+              (conj (eval_simples_ok _ _ _ vs Hvars Hargs)
+                 (eval_simples_ok _ _ _ extra Hvars Hextra))).
+    intros callee Hcallee.
+    destruct (eval_callee_some _ _ _ Hcallee)
+      as (callee_simple & _ & Hcallee_value).
+    exact (eval_simple_ok _ _ _ callee Hvars Hcallee_value).
   - intros ac vs _ Hargs. destruct V as (Hvars & _).
     exact (eval_simples_ok _ _ _ vs Hvars Hargs).
 Qed.
@@ -1534,7 +1540,9 @@ Proof.
     exact (rec_closures_known vars conts handlers handlers Hbinds C
              (fun k h H => H)).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1877,7 +1885,9 @@ Proof.
     rewrite (rec_closures_hoist handlers vars conts Hbinds).
     unfold hoist_conts. rewrite map_app. reflexivity.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | reflexivity ].

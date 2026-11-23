@@ -1030,9 +1030,9 @@ Proof.
   destruct ap as [callee kind args k exn extra args_arity return_arity].
   unfold copy_call. cbn [ap_call_kind ap_callee].
   destruct kind as [id | | [code_ids | ]]; [ | auto 8 | | auto 8 ].
-  - destruct callee as [x | s | c];
+  - destruct callee as [[x | s | c] | ];
       [ destruct (lookup id ids) | destruct (among s symbols)
-      | destruct (lookup id ids) ];
+      | destruct (lookup id ids) | ];
       auto 8.
   - destruct (names_copied ids code_ids); auto 8.
 Qed.
@@ -1051,11 +1051,11 @@ Qed.
 Lemma copy_call_kind_follows (statics : static_env) (vars : env)
     (ap : apply_expr) (callee : value) :
   no_new (static_code statics) ->
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   kind_follows statics callee (ap_call_kind ap)
     (ap_call_kind (copy_call ids symbols ap)).
 Proof.
-  intros Hno. unfold copy_call.
+  intros Hno. unfold copy_call, eval_callee.
   destruct (ap_call_kind ap) as [id | | [code_ids | ]] eqn:Hkind;
     [ | intros _; rewrite Hkind; apply kind_follows_indirect | | ].
   2: { (* A call of known arity with a list: the list is kept where
@@ -1096,7 +1096,7 @@ Proof.
     destruct (lookup id ids) eqn:Hid; [ reflexivity | ].
     apply Pos.eqb_eq in Hexpected as ->. simpl.
     rewrite (code_at_not_copied callee id Hid). apply Pos.eqb_refl. }
-  destruct (ap_callee ap) as [x | s | c].
+  destruct (ap_callee ap) as [[x | s | c] | ].
   - intros _. apply Hno_symbol.
     destruct (lookup id ids); [ reflexivity | exact Hkind ].
   - intros [= <-]. split; [ discriminate | ].
@@ -1107,6 +1107,7 @@ Proof.
     + rewrite Hkind. simpl. rewrite Hs. apply Pos.eqb_refl.
   - intros _. apply Hno_symbol.
     destruct (lookup id ids); [ reflexivity | exact Hkind ].
+  - discriminate.
 Qed.
 
 (* A result of the first run that is answered, where the first run
@@ -1183,7 +1184,9 @@ Proof.
   - (* Apply *)
     destruct (copy_call_parts ap)
       as (-> & -> & -> & -> & -> & -> & ->).
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1193,7 +1196,11 @@ Proof.
     + intros t Ht.
       exact (call_function_statics _ _ _ _ _ _ _ _ _ rd_ t Ht).
     + apply call_function_copy; [ exact Hno | ].
-      exact (copy_call_kind_follows statics vars ap callee Hno Hcallee).
+      exact (copy_call_kind_follows statics vars ap callee Hno
+               (eq_trans
+                  (eval_callee_of_simple vars ap callee_simple
+                     Hcallee_simple)
+                  Hcallee)).
   - (* Apply_cont *)
     destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | exact I ].
     unfold apply_continuation. rewrite resolve_copy.

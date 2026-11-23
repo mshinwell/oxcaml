@@ -342,11 +342,19 @@ Proof.
   - (* A call. *)
     cbn [erase]. rewrite !step_apply.
     simpl in Hbelow, Hreturns.
+    apply andb_true_iff in Hreturns as [Hreturn Hexn].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *;
+          intros H; contradiction (H eq_refl) ].
+    assert (Hin_callee : In callee_simple (evaluated_simples (Apply ap)))
+      by (simpl; unfold callee_simples; rewrite Hcallee_simple; left;
+          reflexivity).
+    unfold callee_simples in Hbelow. rewrite Hcallee_simple in Hbelow.
+    cbn [app forallb] in Hbelow.
     apply andb_true_iff in Hbelow as [Hcallee_below Hbelow].
     rewrite forallb_app in Hbelow.
     apply andb_true_iff in Hbelow as [Hargs_below Hextra_below].
-    apply andb_true_iff in Hreturns as [Hreturn Hexn].
-    destruct (eval_simple vars' (ap_callee ap)) as [callee' | ] eqn:Hcallee';
+    destruct (eval_simple vars' callee_simple) as [callee' | ] eqn:Hcallee';
       [ | intros H; contradiction (H eq_refl) ].
     destruct (eval_simples vars' (ap_args ap)) as [vs' | ] eqn:Hargs';
       [ | intros H; contradiction (H eq_refl) ].
@@ -354,18 +362,21 @@ Proof.
       eqn:Hextra';
       [ | intros H; contradiction (H eq_refl) ].
     destruct
-      (eval_simple_related_back rs vars vars' (ap_callee ap) callee' Hvars
-         Hcallee_below
-         (fun v => Husable (ap_callee ap) v (or_introl eq_refl))
-         (fun v => Hall (ap_callee ap) v (or_introl eq_refl)) Hcallee')
+      (eval_simple_related_back rs vars vars' callee_simple callee' Hvars
+         Hcallee_below (fun v => Husable callee_simple v Hin_callee)
+         (fun v => Hall callee_simple v Hin_callee) Hcallee')
       as (callee & -> & Hcallee).
     destruct
       (eval_simples_related_back rs vars vars' (ap_args ap) vs' Hvars
          Hargs_below
          (fun s v Hin =>
-            Husable s v (or_intror (in_or_app _ _ _ (or_introl Hin))))
+            Husable s v
+              (in_or_app _ _ _
+                 (or_intror (in_or_app _ _ _ (or_introl Hin)))))
          (fun s v Hin =>
-            Hall s v (or_intror (in_or_app _ _ _ (or_introl Hin))))
+            Hall s v
+              (in_or_app _ _ _
+                 (or_intror (in_or_app _ _ _ (or_introl Hin)))))
          Hargs')
       as (vs & -> & Hvs).
     destruct

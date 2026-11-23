@@ -451,13 +451,15 @@ Proof.
   intros Hv Hk. unfold rename_apply.
   rewrite (Hk (ap_continuation ap) (or_introl eq_refl)),
     (Hk (ap_exn_continuation ap) (or_intror (or_introl eq_refl))).
-  f_equal;
-    [ apply rename_simple_agree | apply rename_simples_agree
-    | apply rename_exn_extra_args_agree ];
-    intros x Hx; apply Hv, in_or_app;
-    [ left | right; apply in_or_app; left
-    | right; apply in_or_app; right ];
+  f_equal.
+  - destruct (ap_callee ap) as [callee | ] eqn:Hcallee; [ | reflexivity ].
+    simpl. f_equal. apply rename_simple_agree. intros x Hx. apply Hv.
+    unfold variables_in_apply. rewrite Hcallee. apply in_or_app. left.
     exact Hx.
+  - apply rename_simples_agree. intros x Hx. apply Hv, in_or_app. right.
+    apply in_or_app. left. exact Hx.
+  - apply rename_exn_extra_args_agree. intros x Hx. apply Hv, in_or_app.
+    right. apply in_or_app. right. exact Hx.
 Qed.
 
 Fixpoint rename_expr_agree (e : expr) :
@@ -1421,7 +1423,8 @@ Proof.
         | right; exact (IH Hx) ].
     + unfold variables_in_apply. apply in_or_app.
       destruct Hx as [Hx | [Hx | Hx]];
-        [ left; apply var_free_in_simple_variables, Hx
+        [ left; destruct (ap_callee ap) as [callee | ]; [ | destruct Hx ];
+          apply var_free_in_simple_variables, Hx
         | right; apply in_or_app; left;
           apply var_free_in_simples_variables, Hx
         | right; apply in_or_app; right;

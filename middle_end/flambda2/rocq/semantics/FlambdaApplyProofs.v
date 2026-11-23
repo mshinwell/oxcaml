@@ -130,7 +130,7 @@ Lemma step_apply_direct (ap : apply_expr) (callee : value) (called : code_id)
     (slots : list (value_slot * value)) (vs : list value) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record)
       (c : code) :
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   closure_of statics callee = Some (called, slots) ->
   eval_simples vars (ap_args ap) = Some vs ->
   ap_call_kind ap = Direct called ->
@@ -164,8 +164,10 @@ Lemma step_apply_direct (ap : apply_expr) (callee : value) (called : code_id)
       end.
 Proof.
   intros Hcallee Hclosure Hargs Hkind Hextra Hcode Htupled Hfull.
-  rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs,
-    Hkind.
+  rewrite
+    (step_apply_no_extra_args _ _ _ _ _ rd_
+       (eval_callee_not_none _ _ _ Hcallee) Hextra),
+    Hcallee, Hargs, Hkind.
   unfold call_function. rewrite shape_of_call_direct.
   unfold shape_of_closure_call.
   rewrite Hclosure, Pos.eqb_refl, Hcode,
@@ -194,24 +196,33 @@ Proof.
     (step_undefined_refines (State (Apply ap) vars conts statics hp rd)
        (State (inlined_body c r ap) vars conts statics hp rd))
     as Hwrong.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | apply Hwrong, step_no_callee_undefined; exact Hcallee_simple ].
+  assert (Hsome : ap_callee ap <> None)
+    by (rewrite Hcallee_simple; discriminate).
+  destruct (eval_callee vars ap) as [callee | ] eqn:Hcallee;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hsome Hextra),
+          Hcallee;
         reflexivity ].
+  pose proof Hcallee as Hcallee_value.
+  rewrite (eval_callee_of_simple vars ap callee_simple Hcallee_simple)
+    in Hcallee_value.
   destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hsome Hextra),
+          Hcallee, Hargs;
         reflexivity ].
   destruct (closure_of statics callee) as [[called' slots] | ] eqn:Hclosure;
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs,
-          Hkind;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hsome Hextra),
+          Hcallee, Hargs, Hkind;
         unfold call_function; rewrite shape_of_call_direct;
         unfold shape_of_closure_call; rewrite Hclosure; reflexivity ].
   destruct (Pos.eqb_spec called' called) as [-> | Hother];
     [ | apply Hwrong;
-        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs,
-          Hkind;
+        rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hsome Hextra),
+          Hcallee, Hargs, Hkind;
         unfold call_function; rewrite shape_of_call_direct;
         unfold shape_of_closure_call; rewrite Hclosure;
         destruct (Pos.eqb_spec called' called);
@@ -253,8 +264,9 @@ Proof.
   apply equivalent_sym.
   eapply equivalent_trans.
   { apply (equivalent_of_run (S n) 0). unfold inlined_body.
+    rewrite Hcallee_simple. cbv zeta.
     rewrite run_succ, step_let_simple. simpl.
-    rewrite Hcallee, (closure_of_kind _ _ _ _ Hclosure). exact Hrun. }
+    rewrite Hcallee_value, (closure_of_kind _ _ _ _ Hclosure). exact Hrun. }
   apply equivalent_sym, renamed_equivalent.
   - apply binds_statics_code_closed, Hstatic.
   - intros x Hx. rewrite Hvars, lookup_app.
@@ -429,7 +441,7 @@ Lemma inline_equivalent (ap : apply_expr) (called : code_id) (c : code)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record) :
   ap_call_kind ap = Direct called ->
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   closure_of statics callee = Some (called, slots) ->
   lookup called (static_code statics) = Some c ->
   inlinable ap c r ->
@@ -448,6 +460,8 @@ Proof.
     (Hclosed_vars & Hclosed_conts & Hvars & Hret & Hexn & Hextra
      & Hmy_closure & Hparams & Harity & Hfull & Hstatic & Htupled)
     Hargs_arity Hreturn_arity Hparams_kinds Hreturns Hstated.
+  destruct (eval_callee_some vars ap callee Hcallee)
+    as (callee_simple & Hcallee_simple & Hcallee_value).
   destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
     [ destruct
         (list_eq_dec kind_eq_dec (map kind_of_value vs)
@@ -493,8 +507,10 @@ Proof.
     apply equivalent_sym.
     eapply equivalent_trans.
     { apply (equivalent_of_run (S n) 0). unfold inlined_body.
+      rewrite Hcallee_simple. cbv zeta.
       rewrite run_succ, step_let_simple. simpl.
-      rewrite Hcallee, (closure_of_kind _ _ _ _ Hclosure). exact Hrun. }
+      rewrite Hcallee_value, (closure_of_kind _ _ _ _ Hclosure).
+      exact Hrun. }
     apply equivalent_sym, renamed_equivalent.
     + apply binds_statics_code_closed, Hstatic.
     + intros x Hx. rewrite Hvars, lookup_app.
@@ -523,8 +539,9 @@ Proof.
         eqn:Heq; [ | reflexivity ].
       apply kinds_eqb_eq in Heq. contradiction.
     + apply (step_behaves _ Goes_wrong). unfold inlined_body.
+      rewrite Hcallee_simple. cbv zeta.
       rewrite step_let_simple. simpl.
-      rewrite Hcallee, (closure_of_kind _ _ _ _ Hclosure).
+      rewrite Hcallee_value, (closure_of_kind _ _ _ _ Hclosure).
       apply (let_params_wrong_kinds _ _ _ vs);
         [ exact Harity | exact Hparams_kinds | | | exact Hparams ].
       * rewrite eval_simples_extend; assumption.
@@ -533,11 +550,15 @@ Proof.
         exact Hkinds.
   - apply both_wrong_equivalent.
     + apply step_undefined_wrong.
-      rewrite (step_apply_no_extra_args _ _ _ _ _ rd_ Hextra), Hcallee, Hargs.
+      rewrite
+        (step_apply_no_extra_args _ _ _ _ _ rd_
+           (eval_callee_not_none _ _ _ Hcallee) Hextra),
+        Hcallee, Hargs.
       reflexivity.
     + apply (step_behaves _ Goes_wrong). unfold inlined_body.
+      rewrite Hcallee_simple. cbv zeta.
       rewrite step_let_simple. simpl.
-      rewrite Hcallee, (closure_of_kind _ _ _ _ Hclosure).
+      rewrite Hcallee_value, (closure_of_kind _ _ _ _ Hclosure).
       apply let_params_wrong; [ exact Harity | | exact Hparams ].
       rewrite eval_simples_extend; assumption.
 Qed.

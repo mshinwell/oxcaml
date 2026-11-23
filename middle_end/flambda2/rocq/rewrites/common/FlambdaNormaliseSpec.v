@@ -246,7 +246,10 @@ Fixpoint expr_in_scope (vs : list variable) (ks : list continuation)
     forallb (fun '(_, h) => handler_in_scope vs ks' h) handlers
     && expr_in_scope vs ks' body
   | Apply ap =>
-    simple_in_scope vs (ap_callee ap)
+    match ap_callee ap with
+    | Some callee => simple_in_scope vs callee
+    | None => true
+    end
     && simples_in_scope vs (ap_args ap)
     && among (ap_continuation ap) ks
     && among (ap_exn_continuation ap) ks
@@ -283,10 +286,15 @@ Definition var_in_simples (x : variable) (args : list simple) : bool :=
 (* Enough for FlambdaApplySpec.inlinable at [inline_renaming]
    (FlambdaNormaliseProofs.inlinable_b_sound); the converse is not
    claimed. It asks more than the predicate: that the two continuations
-   of the code differ, and that those of the call differ. *)
+   of the code differ, and that those of the call differ; and, where the
+   call has no callee, that the body passes the check of scope that
+   starts with the parameters alone (FlambdaApplySpec.inlined_binders),
+   so that its free variables are among the parameters: the inlined
+   body adds no [Let] of [my_closure] to a callee there. A binder in
+   the body may bind the same name. *)
 Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_tupled c)
-  && expr_in_scope (code_my_closure c :: code_params c)
+  && expr_in_scope (inlined_binders c ap)
     [code_return_continuation c; code_exn_continuation c] (code_body c)
   && negb (Pos.eqb (code_return_continuation c) (code_exn_continuation c))
   && negb (Pos.eqb (ap_continuation ap) (ap_exn_continuation ap))
@@ -303,10 +311,13 @@ Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
    (FlambdaNormaliseProofs.tupled_inlinable_b_sound); the converse is
    not claimed. It asks more than the predicate: that the two
    continuations of the code differ, and that those of the call
-   differ. *)
+   differ; and, where the call has no callee, that the body passes
+   the check of scope that starts with the parameters alone, so that
+   its free variables are among the parameters, as [inlinable_b]
+   asks. *)
 Definition tupled_inlinable_b (ap : apply_expr) (c : code) : bool :=
   code_is_tupled c
-  && expr_in_scope (code_my_closure c :: code_params c)
+  && expr_in_scope (inlined_binders c ap)
     [code_return_continuation c; code_exn_continuation c] (code_body c)
   && negb (Pos.eqb (code_return_continuation c) (code_exn_continuation c))
   && negb (Pos.eqb (ap_continuation ap) (ap_exn_continuation ap))
@@ -361,9 +372,9 @@ Definition split_over_application (called : code_id) (c : code)
   Let_cont_non_recursive k
     (Handler [p] (make_handler_metadata [Value])
        (Apply
-          (Apply_expr (Var p) Indirect_unknown_arity (skipn size (ap_args ap))
-             (ap_continuation ap) (ap_exn_continuation ap)
-             (ap_exn_extra_args ap)
+          (Apply_expr (Some (Var p)) Indirect_unknown_arity
+             (skipn size (ap_args ap)) (ap_continuation ap)
+             (ap_exn_continuation ap) (ap_exn_extra_args ap)
              (skipn params (ap_args_arity ap)) (ap_return_arity ap))))
     (Apply
        (Apply_expr (ap_callee ap) (Direct called) (firstn size (ap_args ap))
@@ -518,7 +529,11 @@ Fixpoint var_free_b (x : variable) (e : expr) : bool :=
     existsb (fun '(_, h) => var_free_in_handler_b x h) handlers
     || var_free_b x body
   | Apply ap =>
-    var_in_simple x (ap_callee ap) || var_in_simples x (ap_args ap)
+    match ap_callee ap with
+    | Some callee => var_in_simple x callee
+    | None => false
+    end
+    || var_in_simples x (ap_args ap)
     || var_in_simples x (exn_extra_simples ap)
   | Apply_cont ac => var_in_simples x (ac_args ac)
   | Switch scrutinee arms =>
@@ -971,7 +986,7 @@ Definition inline_known_apply (S : stated_in_scope) (kept : list code_id)
     (known_symbols : list (symbol * option code_id)) (Y : symbols_stated)
     (ap : apply_expr) : expr :=
   match ap_callee ap, ap_call_kind ap with
-  | Symbol s, Direct called =>
+  | Some (Symbol s), Direct called =>
     match lookup s known_symbols, lookup called known_code with
     | Some (Some code), Some c =>
       if negb (among called kept)

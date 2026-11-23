@@ -355,7 +355,9 @@ Proof.
   - cbn [check_expr evaluated_simples]. intros H.
     apply andb_true_iff in H as [H _]. apply andb_true_iff in H as [H Hextra].
     apply andb_true_iff in H as [Hcallee Hargs].
-    cbn [forallb]. rewrite Hcallee, forallb_app, Hargs, Hextra. reflexivity.
+    unfold callee_simples.
+    destruct (ap_callee ap) as [callee | ]; cbn [app forallb];
+      rewrite ?Hcallee, forallb_app, Hargs, Hextra; reflexivity.
   - cbn [check_expr evaluated_simples forallb]. intros H.
     apply andb_true_iff in H as [H _]. rewrite H. reflexivity.
 Qed.

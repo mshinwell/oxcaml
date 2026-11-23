@@ -821,7 +821,9 @@ Proof.
     exact (rec_closures_sets_ok vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1361,11 +1363,14 @@ Proof.
     destruct Hvalid as (Hvars & _ & Hstatics & _).
     exact (eval_static_bindings_valid (state_vars s) bindings Hvars bindings
              (state_statics s) statics' Pwhole Hstatics Heval).
-  - intros ap callee vs extra _ Hcallee Hargs Hextra.
+  - intros ap vs extra _ Hargs Hextra.
     destruct Hvalid as (Hvars & _).
     split; [ | split ].
-    + exact (eval_simple_valid (state_vars s) (ap_callee ap) callee Hvars
-               Hcallee).
+    + intros callee Hcallee.
+      destruct (eval_callee_some _ _ _ Hcallee)
+        as (callee_simple & _ & Hcallee_value).
+      exact (eval_simple_valid (state_vars s) callee_simple callee Hvars
+               Hcallee_value).
     + exact (values_valid_Forall vs
                (eval_simples_valid (state_vars s) Hvars (ap_args ap) vs
                   Hargs)).
@@ -1709,7 +1714,9 @@ Proof.
     exact (rec_closures_terms_ok vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1797,7 +1804,8 @@ Proof.
     Hclosure Hcode Hcount Hstep.
   pose proof (well_formed_code_binders u e n s called c Hwf Hrun Hcode)
     as Hc.
-  rewrite (state_eta s), Hexpr, step_apply, Hcallee in Hstep.
+  rewrite (state_eta s), Hexpr, (step_apply_evaluated _ _ _ _ _ _ _ Hcallee)
+    in Hstep.
   destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
     [ | discriminate ].
   destruct (eval_simples (state_vars s) (exn_extra_simples ap))
@@ -2269,11 +2277,14 @@ Proof.
     destruct Hvalid as (Hvars & _ & Hstatics & _).
     exact (eval_static_bindings_sets_are (state_vars s) Hvars bindings
              (state_statics s) statics' Pbindings Hstatics Heval).
-  - intros ap callee vs extra _ Hcallee Hargs Hextra.
+  - intros ap vs extra _ Hargs Hextra.
     destruct Hvalid as (Hvars & _).
     split; [ | split ].
-    + exact (eval_simple_sets_are (state_vars s) (ap_callee ap) callee Hvars
-               Hcallee).
+    + intros callee Hcallee.
+      destruct (eval_callee_some _ _ _ Hcallee)
+        as (callee_simple & _ & Hcallee_value).
+      exact (eval_simple_sets_are (state_vars s) callee_simple callee Hvars
+               Hcallee_value).
     + exact (values_sets_are_Forall vs
                (eval_simples_sets_are (state_vars s) Hvars (ap_args ap) vs
                   Hargs)).

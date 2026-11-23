@@ -151,7 +151,10 @@ Definition apply_cont_avoids (D : dropped) (ac : apply_cont) : bool :=
   simples_avoid D (ac_args ac).
 
 Definition apply_avoids (D : dropped) (ap : apply_expr) : bool :=
-  simple_avoids D (ap_callee ap)
+  match ap_callee ap with
+  | Some callee => simple_avoids D callee
+  | None => true
+  end
   && match ap_call_kind ap with
      | Direct code => code_kept D code
      | Indirect_unknown_arity | Indirect_known_arity None => true

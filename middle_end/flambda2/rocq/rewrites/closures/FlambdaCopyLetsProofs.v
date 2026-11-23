@@ -1704,15 +1704,20 @@ Qed.
 (* ======================================================================== *)
 
 (* What is asked of the expression of the second state: if it is a
-   direct call, the callee is a symbol or the code named has no
-   copy; if it is a call of known arity with a list, the list names no
-   code that has a copy. *)
+   direct call that has a callee, the callee is a symbol or the code
+   named has no copy; if it is a call of known arity with a list, the
+   list names no code that has a copy. (A call with no callee is
+   undefined.) *)
 Definition apply_ok (e : expr) : Prop :=
   match e with
   | Apply ap =>
     match ap_call_kind ap with
     | Direct named =>
-      (∃ s : symbol, ap_callee ap = Symbol s) ∨ lookup named ids = None
+      match ap_callee ap with
+      | Some callee =>
+        (∃ s : symbol, callee = Symbol s) ∨ lookup named ids = None
+      | None => True
+      end
     | Indirect_unknown_arity | Indirect_known_arity None => True
     | Indirect_known_arity (Some code_ids) =>
       names_copied ids code_ids = false
@@ -1788,7 +1793,9 @@ Proof.
       [ exact Hvars | exact Hconts | apply rec_handlers_lets ].
   - (* Apply *)
     rewrite !step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
@@ -1808,6 +1815,7 @@ Proof.
     + cbn [apply_ok] in Hok. unfold kind_ok.
       destruct (ap_call_kind ap) as [named | | [code_ids | ]];
         [ | exact I | exact Hok | exact I ].
+      rewrite Hcallee_simple in Hok.
       destruct Hok as [[sym Hsym] | Hnone]; [ | right; exact Hnone ].
       left. exists sym. rewrite Hsym in Hcallee. simpl in Hcallee.
       injection Hcallee as <-. reflexivity.
@@ -1882,12 +1890,13 @@ Proof.
   destruct ap as [callee kind args k exn extra args_arity return_arity].
   cbn [copy_expr]. unfold copy_call. cbn [ap_call_kind ap_callee].
   destruct kind as [named | | [code_ids | ]]; [ | exact I | | exact I ].
-  1: destruct callee as [x | s | c].
+  1: destruct callee as [[x | s | c] | ].
   - destruct (lookup named ids) eqn:Hcopy; [ exact I | ].
     right. exact Hcopy.
   - destruct (among s symbols); left; exists s; reflexivity.
   - destruct (lookup named ids) eqn:Hcopy; [ exact I | ].
     right. exact Hcopy.
+  - exact I.
   - destruct (names_copied ids code_ids) eqn:Hcopied;
       [ exact I | exact Hcopied ].
 Qed.

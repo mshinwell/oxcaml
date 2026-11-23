@@ -521,7 +521,9 @@ Proof.
     destruct (handlers_bind_statics handlers); [ exact I | ].
     exists 0. apply Rel_state_plain, rec_conts_plain, Hconts.
   - rewrite !step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].
@@ -577,11 +579,13 @@ Proof.
     exists 0. apply Rel_state_shadow; [ exact Hagree | ].
     apply rec_conts_shadow; assumption.
   - rewrite !step_apply,
-      (eval_simple_agree vars vars' _ (fun x _ => Hagree x)),
       (eval_simples_agree vars vars' (ap_args ap) (fun x _ => Hagree x)),
       (eval_simples_agree vars vars' (exn_extra_simples ap)
          (fun x _ => Hagree x)).
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    rewrite (eval_simple_agree vars vars' callee_simple (fun x _ => Hagree x)).
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].

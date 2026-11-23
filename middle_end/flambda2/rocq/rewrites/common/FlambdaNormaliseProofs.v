@@ -201,7 +201,8 @@ Proof.
       apply andb_true_iff in Hscope as [Hcallee Hargs].
       split.
       * intros x [Hx | [Hx | Hx]];
-          [ exact (simple_in_scope_sound vs _ x Hcallee Hx)
+          [ destruct (ap_callee ap) as [callee | ]; [ | destruct Hx ];
+            exact (simple_in_scope_sound vs _ x Hcallee Hx)
           | exact (simples_in_scope_sound vs _ x Hargs Hx)
           | exact (simples_in_scope_sound vs _ x Hextra Hx) ].
       * intros k [-> | ->]; apply among_In; assumption.
@@ -305,7 +306,8 @@ Proof.
                       (conj _
                          (conj _
                             (conj _ (conj _ (conj Hstatic Htupled))))))))))).
-  - intros x Hx. destruct (Hvars x Hx) as [<- | Hin]; auto.
+  - intros x Hx. specialize (Hvars x Hx). unfold inlined_binders in Hvars.
+    destruct (ap_callee ap); [ destruct Hvars as [<- | Hin] | ]; auto.
   - intros k Hk. destruct (Hconts k Hk) as [<- | [<- | []]]; auto.
   - intros Hfree. apply var_in_simples_sound in Hfree.
     apply negb_true_iff in Hmy_closure. congruence.
@@ -362,7 +364,8 @@ Proof.
                                   (conj Htupled
                                      (conj Hvalues
                                         (conj _ Hstatic))))))))))))).
-  - intros x Hx. destruct (Hvars x Hx) as [<- | Hin]; auto.
+  - intros x Hx. specialize (Hvars x Hx). unfold inlined_binders in Hvars.
+    destruct (ap_callee ap); [ destruct Hvars as [<- | Hin] | ]; auto.
   - intros k Hk. destruct (Hconts k Hk) as [<- | [<- | []]]; auto.
   - intros Hfree.
     assert (Hin : var_free_in_simples (code_my_closure c) [tuple])
@@ -412,12 +415,13 @@ Lemma step_direct_not_closure (ap : apply_expr) (called : code_id)
       (rd : read_record)
     (callee : value) :
   ap_call_kind ap = Direct called ->
-  eval_simple vars (ap_callee ap) = Some callee ->
+  eval_callee vars ap = Some callee ->
   (∀ slots : list (value_slot * value),
     closure_of statics callee <> Some (called, slots)) ->
   step (State (Apply ap) vars conts statics hp rd) = Undefined.
 Proof.
-  intros Hkind Hf Hother. rewrite step_apply, Hf, Hkind.
+  intros Hkind Hf Hother.
+  rewrite (step_apply_evaluated _ _ _ _ _ _ _ Hf), Hkind.
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
     [ | reflexivity ].
@@ -452,9 +456,14 @@ Proof.
   apply negb_true_iff in Htupled, Hexn, Hrest, Hextra.
   apply Pos.eqb_neq in Hexn. apply Nat.ltb_lt in Hlonger.
   apply Nat.leb_le in Hsize.
-  (* the callee has no value, or is not a closure of the code called *)
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hf.
-  2: { apply step_undefined_refines. rewrite step_apply, Hf. reflexivity. }
+  (* the call has no callee, or the callee has no value, or is not a
+     closure of the code called *)
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+  2: { apply step_undefined_refines, step_no_callee_undefined.
+       exact Hcallee_simple. }
+  destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hf.
+  2: { apply step_undefined_refines.
+       rewrite step_apply, Hcallee_simple, Hf. reflexivity. }
   assert (Hclosure :
     (∃ slots : list (value_slot * value),
       closure_of statics callee = Some (called, slots))
@@ -468,17 +477,22 @@ Proof.
   destruct Hclosure as [[slots Hclosure] | Hother].
   2: { apply step_undefined_refines.
        exact (step_direct_not_closure ap called vars conts statics hp rd callee
-                Hkind Hf Hother). }
+                Hkind
+                (eq_trans
+                   (eval_callee_of_simple vars ap callee_simple
+                      Hcallee_simple)
+                   Hf)
+                Hother). }
   destruct ap as [f kind args k' exn' extra args_arity return_arity].
   unfold exn_extra_simples in Hextra.
   cbn [ap_callee ap_call_kind ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity]
     in *.
-  subst kind. unfold split_over_application.
+  subst kind f. unfold split_over_application.
   cbn [ap_callee ap_call_kind ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity].
   pose proof
-    (over_application_split f (Direct called)
+    (over_application_split callee_simple (Direct called)
        (firstn (cardinal_unarized (code_params_arity c)) args)
        (skipn (cardinal_unarized (code_params_arity c)) args)
        (code_return_continuation c) k' exn' extra (code_my_closure c)
@@ -565,8 +579,9 @@ Qed.
 Lemma inlined_body_binds_statics (c : code) (r : renaming) (ap : apply_expr) :
   binds_statics (inlined_body c r ap) = binds_statics (code_body c).
 Proof.
-  unfold inlined_body. simpl. rewrite let_params_binds_statics.
-  apply rename_binds_statics.
+  unfold inlined_body.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    rewrite let_params_binds_statics; apply rename_binds_statics.
 Qed.
 
 Lemma inlinable_b_binds_statics (ap : apply_expr) (c : code) :
@@ -592,9 +607,10 @@ Lemma inlined_tupled_call_binds_statics (c : code) (r : renaming)
 Proof.
   intros Hbody. unfold inlined_tupled_call.
   destruct (ap_args ap) as [ | tuple [ | arg args]]; try reflexivity.
-  unfold inlined_tupled_body. simpl.
-  rewrite let_tuple_fields_binds_statics, rename_binds_statics.
-  exact Hbody.
+  unfold inlined_tupled_body.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    rewrite let_tuple_fields_binds_statics, rename_binds_statics;
+    exact Hbody.
 Qed.
 
 Lemma tupled_inlinable_b_binds_statics (ap : apply_expr) (c : code) :
@@ -865,7 +881,8 @@ Proof.
         [ left; apply (var_free_in_handler_b_sound x h), Hx
         | right; exact (IH Hx) ].
     + intros [Hx | [Hx | Hx]]; rewrite !orb_true_iff;
-        [ left; left; apply var_in_simple_sound, Hx
+        [ left; left; destruct (ap_callee ap) as [callee | ];
+          [ apply var_in_simple_sound, Hx | destruct Hx ]
         | left; right; apply var_in_simples_sound, Hx
         | right; apply var_in_simples_sound, Hx ].
     + apply var_in_simples_sound.
@@ -1774,7 +1791,7 @@ Lemma inline_known_apply_equivalent (S : stated_in_scope)
        conts statics hp rd).
 Proof.
   intros Hcode Hsymbols HY Hhold. unfold inline_known_apply.
-  destruct (ap_callee ap) as [x | s | const] eqn:Hcallee;
+  destruct (ap_callee ap) as [[x | s | const] | ] eqn:Hcallee;
     try apply equivalent_refl.
   destruct (ap_call_kind ap) as [called | | code_ids] eqn:Hkind;
     [ | apply equivalent_refl | apply equivalent_refl ].
@@ -1802,7 +1819,8 @@ Proof.
   apply Nat.eqb_eq in Hparams_kinds.
   destruct (Hsymbols s called Hs) as [slots Hclosure].
   apply (inline_equivalent ap called c _ (Value_symbol s) slots);
-    [ exact Hkind | rewrite Hcallee; reflexivity
+    [ exact Hkind
+    | rewrite (eval_callee_of_simple _ _ _ Hcallee); reflexivity
     | exact Hclosure | exact (Hcode called c Hc)
     | exact (inlinable_b_sound ap c Hinlinable) | exact Hargs_arity
     | exact Hreturn_arity | exact Hparams_kinds | exact Hreturns | ].
@@ -1846,7 +1864,7 @@ Lemma inline_known_apply_binds_statics (S : stated_in_scope)
   = false.
 Proof.
   unfold inline_known_apply.
-  destruct (ap_callee ap) as [x | s | const]; try reflexivity.
+  destruct (ap_callee ap) as [[x | s | const] | ]; try reflexivity.
   destruct (ap_call_kind ap) as [called | | code_ids]; try reflexivity.
   destruct (lookup s known_symbols) as [[code | ] | ]; try reflexivity.
   destruct (lookup called known_code) as [c | ]; try reflexivity.

@@ -175,8 +175,8 @@ Import ListNotations.
 Definition is_self_tail_call (my_closure : variable) (params_arity : arity)
     (ret exn : continuation) (ap : apply_expr) : bool :=
   match ap_callee ap with
-  | Var x => Pos.eqb x my_closure
-  | Symbol _ | Const _ => false
+  | Some (Var x) => Pos.eqb x my_closure
+  | Some (Symbol _ | Const _) | None => false
   end
   && Nat.eqb (length (ap_args_arity ap)) (length params_arity)
   && Pos.eqb (ap_continuation ap) ret

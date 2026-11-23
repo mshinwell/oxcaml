@@ -749,7 +749,7 @@ Proof.
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
     [ destruct (ap_callee ap); reflexivity |
     | destruct (ap_callee ap); reflexivity ].
-  destruct (ap_callee ap) as [x | sym | k] eqn:Hcallee; try reflexivity.
+  destruct (ap_callee ap) as [[x | sym | k] | ] eqn:Hcallee; try reflexivity.
   destruct (lookup x known) as [c | ] eqn:Hx; [ | reflexivity ].
   destruct (Hhold x c Hx) as (v & slots & Hv & Hclosure).
   rewrite !step_apply. unfold exn_extra_simples.
@@ -2713,7 +2713,7 @@ Proof.
   destruct (ap_call_kind ap);
     [ left; destruct (ap_callee ap); reflexivity |
     | left; destruct (ap_callee ap); reflexivity ].
-  destruct (ap_callee ap) as [x | sym | k]; try (left; reflexivity).
+  destruct (ap_callee ap) as [[x | sym | k] | ]; try (left; reflexivity).
   destruct (lookup x known) as [c | ]; [ | left; reflexivity ].
   right. exists c. reflexivity.
 Qed.

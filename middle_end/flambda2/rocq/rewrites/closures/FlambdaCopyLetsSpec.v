@@ -387,7 +387,7 @@ Definition let_copied_unit (code_bindings : list static_binding)
              (Handler [result] (make_handler_metadata [Value])
                 (Apply_cont (Apply_cont_expr done [exits_with] None)))
              (Apply
-                (Apply_expr (Var first_made) kind
+                (Apply_expr (Some (Var first_made)) kind
                    [Const (Tagged_immediate 0)] returned failed []
                    let_copied_arity let_copied_arity))))).
 

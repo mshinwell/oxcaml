@@ -343,7 +343,7 @@ Definition example_load_in_code_statement : Prop :=
 Definition example_call (callee : simple) (kind : call_kind) (arg : simple)
     (k exn : continuation) : expr :=
   Apply
-    (Apply_expr callee kind [arg] k exn [] [Singleton Value]
+    (Apply_expr (Some callee) kind [arg] k exn [] [Singleton Value]
        [Singleton Value]).
 
 (* [let rec f x = f x] at toplevel, and a call of it:

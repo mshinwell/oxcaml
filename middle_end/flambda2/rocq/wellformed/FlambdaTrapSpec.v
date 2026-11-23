@@ -338,22 +338,27 @@ Definition stack_enter (c : cont_value) (vs : list value)
 
 (* A call: what FlambdaSemanticsSpec.shape_of_call says it is, made
    under the stack. A partial application is given to the return
-   continuation of the call, and nothing is put on the stack. *)
+   continuation of the call, and nothing is put on the stack. A call
+   with no callee is undefined, as it is for FlambdaSemanticsSpec.step. *)
 Definition stack_call (ap : apply_expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record)
       (st : stack) : stack_result :=
-  match
-    eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-    eval_simples vars (exn_extra_simples ap)
-  with
-  | Some callee, Some vs, Some extra =>
-    let return_to := resolve (ap_continuation ap) conts in
-    stack_run_call
-      (fun partial => stack_enter return_to [partial] statics hp rd st)
-      (shape_of_call statics callee (ap_call_kind ap) vs (ap_args_arity ap)
-         (ap_return_arity ap))
-      (ap_return_arity ap) return_to extra statics hp rd st
-  | _, _, _ => Stack_undefined
+  match ap_callee ap with
+  | Some callee_simple =>
+    match
+      eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+      eval_simples vars (exn_extra_simples ap)
+    with
+    | Some callee, Some vs, Some extra =>
+      let return_to := resolve (ap_continuation ap) conts in
+      stack_run_call
+        (fun partial => stack_enter return_to [partial] statics hp rd st)
+        (shape_of_call statics callee (ap_call_kind ap) vs
+           (ap_args_arity ap) (ap_return_arity ap))
+        (ap_return_arity ap) return_to extra statics hp rd st
+    | _, _, _ => Stack_undefined
+    end
+  | None => Stack_undefined
   end.
 
 (* An [Apply_cont]: its trap action is performed, and then it goes to
@@ -530,7 +535,7 @@ Definition raise_in_code_of_one_continuation : expr :=
              (Apply_cont
                 (Apply_cont_expr leave [Const (Tagged_immediate 1%Z)] None)))
           (Apply
-             (Apply_expr (Var f) (Direct id) [] after unit_exn [] []
+             (Apply_expr (Some (Var f)) (Direct id) [] after unit_exn [] []
                 [Singleton Value])))).
 
 (* The discipline alone is not enough: this unit follows it, its binders

@@ -171,13 +171,17 @@ Qed.
 Lemma apply_eqb_nil (ap ap' : apply_expr) :
   apply_eqb [] [] ap ap' = true -> ap = ap'.
 Proof.
-  destruct ap, ap'. unfold apply_eqb, exn_extra_simples. simpl. intros Heq.
-  tests_to_equations.
-  match goal with
-  | Hfst : map fst ?l = map fst ?l', Hsnd : map snd ?l = map snd ?l' |- _ =>
-    pose proof (pairs_eq l l' Hfst Hsnd)
-  end.
-  congruence.
+  destruct ap as [[callee | ] ? ? ? ? ? ? ?],
+    ap' as [[callee' | ] ? ? ? ? ? ? ?];
+    unfold apply_eqb, exn_extra_simples; simpl; intros Heq;
+    try discriminate Heq.
+  all: tests_to_equations.
+  all:
+    match goal with
+    | Hfst : map fst ?l = map fst ?l', Hsnd : map snd ?l = map snd ?l' |- _ =>
+      pose proof (pairs_eq l l' Hfst Hsnd)
+    end.
+  all: congruence.
 Qed.
 
 Lemma arms_eqb_nil (arms arms' : list (Z * apply_cont)) :

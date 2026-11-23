@@ -225,7 +225,20 @@ Proof.
       tauto.
     + (* Apply *)
       unfold free_variables_of_apply. rewrite !among_app, !orb_true_iff.
-      pose proof (var_free_in_simple_among x (ap_callee ap)) as Hcallee.
+      assert (Hcallee :
+        match ap_callee ap with
+        | Some callee => var_free_in_simple x callee
+        | None => False
+        end
+        <-> among x
+              match ap_callee ap with
+              | Some callee => free_variables_of_simple callee
+              | None => []
+              end
+            = true).
+      { destruct (ap_callee ap) as [callee | ].
+        - apply var_free_in_simple_among.
+        - simpl. split; [ intros [] | discriminate ]. }
       pose proof (var_free_in_simples_among x (ap_args ap)) as Hargs.
       pose proof (var_free_in_simples_among x (exn_extra_simples ap))
         as Hextra.
@@ -393,7 +406,20 @@ Proof.
       tauto.
     + (* Apply *)
       unfold free_variables_of_apply. rewrite !among_app, !orb_true_iff.
-      pose proof (var_free_in_simple_among x (ap_callee ap)) as Hcallee.
+      assert (Hcallee :
+        match ap_callee ap with
+        | Some callee => var_free_in_simple x callee
+        | None => False
+        end
+        <-> among x
+              match ap_callee ap with
+              | Some callee => free_variables_of_simple callee
+              | None => []
+              end
+            = true).
+      { destruct (ap_callee ap) as [callee | ].
+        - apply var_free_in_simple_among.
+        - simpl. split; [ intros [] | discriminate ]. }
       pose proof (var_free_in_simples_among x (ap_args ap)) as Hargs.
       pose proof (var_free_in_simples_among x (exn_extra_simples ap))
         as Hextra.
@@ -688,9 +714,24 @@ Proof.
     + (* Apply *)
       unfold free_variables_of_apply.
       rewrite !andb_true_iff, !all_among_app, !andb_true_iff.
-      rewrite simple_in_scope_among, !simples_in_scope_among.
+      rewrite !simples_in_scope_among.
       rewrite !all_among_cons, !andb_true_iff.
       assert (Hnil : all_among [] ks = true) by reflexivity.
+      assert (Hcallee :
+        match ap_callee ap with
+        | Some callee => simple_in_scope vs callee
+        | None => true
+        end
+        = true
+        <-> all_among
+              match ap_callee ap with
+              | Some callee => free_variables_of_simple callee
+              | None => []
+              end
+              vs
+            = true).
+      { destruct (ap_callee ap) as [callee | ];
+          [ rewrite simple_in_scope_among | simpl ]; tauto. }
       tauto.
     + (* Apply_cont *)
       unfold apply_cont_in_scope, free_variables_of_apply_cont.

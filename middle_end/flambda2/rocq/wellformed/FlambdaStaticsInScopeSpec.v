@@ -177,7 +177,10 @@ Definition static_const_statics_in_scope (syms : list symbol)
 
 Definition apply_statics_in_scope (syms : list symbol) (ids : list code_id)
     (ap : apply_expr) : bool :=
-  simple_statics_in_scope syms (ap_callee ap)
+  match ap_callee ap with
+  | Some callee => simple_statics_in_scope syms callee
+  | None => true
+  end
   && match ap_call_kind ap with
      | Direct code => among code ids
      | Indirect_unknown_arity | Indirect_known_arity None => true
@@ -460,7 +463,7 @@ Definition exits_group_statement : Prop :=
    handler of [4] is given nothing. *)
 Definition exits_example_call : expr :=
   Apply
-    (Apply_expr (Var 1%positive) Indirect_unknown_arity [] 3%positive
+    (Apply_expr (Some (Var 1%positive)) Indirect_unknown_arity [] 3%positive
        4%positive [] [] [Singleton Value]).
 
 Definition exits_call_returns : expr :=
@@ -833,7 +836,7 @@ Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
     | None => false
     end
   | Apply ap =>
-    match eval_simple (state_vars s) (ap_callee ap) with
+    match eval_callee (state_vars s) ap with
     | Some callee =>
       calls_unbound deleted (state_statics s) callee
       || match eval_simples (state_vars s) (ap_args ap) with

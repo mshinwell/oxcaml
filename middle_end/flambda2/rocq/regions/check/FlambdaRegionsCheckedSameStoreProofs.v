@@ -533,7 +533,11 @@ Lemma apply_entered (ap : apply_expr) (s' : state) :
   entered s'.
 Proof.
   intros He Hstep.
+  unfold with_statics in Hstep. rewrite He, step_apply in Hstep.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+    [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
   pose proof Hcheck as Hc. rewrite He in Hc. cbn [check_expr] in Hc.
+  rewrite Hcallee_simple in Hc.
   apply andb_true_iff in Hc as [Hc Hcall].
   apply andb_true_iff in Hc as [Hc Husable_extra].
   apply andb_true_iff in Hc as [Husable_callee Husable_args].
@@ -542,11 +546,11 @@ Proof.
   apply andb_true_iff in Hcall as [Hjump_ret Hjump_exn].
   assert (Hb :
     ∀ s : simple,
-      In s (ap_callee ap :: ap_args ap ++ exn_extra_simples ap) ->
+      In s (callee_simple :: ap_args ap ++ exn_extra_simples ap) ->
       simple_below (rs_base rs) s = true).
-  { intros s Hin. apply head_below. rewrite He. exact Hin. }
-  unfold with_statics in Hstep. rewrite He, step_apply in Hstep.
-  destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+  { intros s Hin. apply head_below. rewrite He. simpl.
+    unfold callee_simples. rewrite Hcallee_simple. exact Hin. }
+  destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
     [ | discriminate ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
     [ | discriminate ].
@@ -585,7 +589,7 @@ Proof.
   { apply with_extra_args_values_all;
       [ exact (resolve_values_all _ _ _ Hgood_conts)
       | exact (simples_good _ _ Hextra) ]. }
-  assert (Hcallee_below : simple_below (rs_base rs) (ap_callee ap) = true)
+  assert (Hcallee_below : simple_below (rs_base rs) callee_simple = true)
     by (apply Hb; left; reflexivity).
   assert (Hargs :
     Forall2 (caller_holds rs a) (map (lifetime_of cs) (ap_args ap)) vs).
@@ -602,7 +606,7 @@ Proof.
        Husable_callee Hcallee)
     as Hcallee_live.
   pose proof (Hret_all a result _ Hret Hcaller Hgood_ret) as Hreturns.
-  unfold call_result in Hresult.
+  unfold call_result in Hresult. rewrite Hcallee_simple in Hresult.
   destruct (ap_call_kind ap) as [id | | code_ids] eqn:Hkind.
   3: (* A call of known arity that has a step is the call of unknown
         arity. *)

@@ -396,8 +396,9 @@ Proof.
       rewrite !no_positions_renamed. do 2 f_equal.
       apply none_in_renamed. intros p.
       fold (rename_apply r ap). rewrite exn_extra_simples_renamed.
-      rewrite var_in_simple_equivariant, !var_in_simples_equivariant.
-      reflexivity.
+      rewrite !var_in_simples_equivariant.
+      destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+      simpl. rewrite var_in_simple_equivariant. reflexivity.
     + apply apply_cont_ok_renamed.
     + f_equal.
       * apply none_in_renamed. intros p. apply var_in_simple_equivariant.
@@ -595,8 +596,9 @@ Proof.
       rewrite !all_of_renamed, !rename_keyed_app. f_equal.
       apply origins_renamed. intros x.
       fold (rename_apply r ap). rewrite exn_extra_simples_renamed.
-      rewrite var_in_simple_equivariant, !var_in_simples_equivariant.
-      reflexivity.
+      rewrite !var_in_simples_equivariant.
+      destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+      simpl. rewrite var_in_simple_equivariant. reflexivity.
     + apply apply_cont_blame_renamed.
     + rewrite rename_keyed_app. f_equal.
       * apply origins_renamed. intros x. apply var_in_simple_equivariant.

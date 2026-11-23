@@ -1366,7 +1366,9 @@ Proof.
                  handlers Hvars' Hconts' Hvalid' Hok_handlers).
   - (* Apply *)
     cbn [lift_around]. rewrite step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | exact I ].
@@ -1380,7 +1382,7 @@ Proof.
     destruct (eval_simples_lifted statics' vars vars' _ Hvars extra Hextra)
       as (extra' & Hextra' & Hextras).
     apply result_around_answered. simpl state_statics.
-    rewrite step_apply, Hcallee', Hargs', Hextra'.
+    rewrite step_apply, Hcallee_simple, Hcallee', Hargs', Hextra'.
     apply call_function_around; try assumption.
     + exact (resolve_around statics' _ conts conts' Hconts).
     + exact (with_extra_args_around statics' _ _ extra extra'

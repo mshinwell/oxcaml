@@ -38,11 +38,11 @@
    FlambdaApplySpec.v says that a direct call refines the body of its
    code inlined ([inline_let_code_statement]), with [my_closure] and
    the parameters of the code as the variables of the [Let]s that bind
-   the closure and the arguments. Two of its premises
-   (FlambdaApplySpec.inlinable) say that those bindings capture nothing:
-   [my_closure] and the parameters are not free in the arguments. The
-   simplifier has no such condition, because it takes fresh names.
-   Here is that:
+   the closure, where the call has a callee, and the arguments. Two of
+   its premises (FlambdaApplySpec.inlinable) say that those bindings
+   capture nothing: [my_closure] and the parameters are not free in
+   the arguments. The simplifier has no such condition, because it
+   takes fresh names. Here is that:
 
    - [open_code fresh c] is [c] with [my_closure] and its parameters
      exchanged for the variables [fresh], in its body too. It is
@@ -61,16 +61,19 @@
      FlambdaFreshQuantifierSpec.fresh_names, and inlines at them. A
      call refines it when the names to avoid include the free
      variables of the arguments ([inline_fresh_statement]).
-   - The choice does not matter ([inline_at_choice_statement],
-     [inline_fresh_choice_statement]): two lists of fresh variables,
-     or two lists of names to avoid, give alpha-equivalent terms. The
-     variables made are bound in the result, by the [Let]s; so the two
-     results are related by alpha-equivalence, which the permutation
-     that exchanges the two lists gives
-     (FlambdaAlphaSpec.Alpha_rename), and not by equality of the
-     second with the first renamed: a fresh variable is outside the
-     free variables of the body and may be one that the body binds.
-     For this the fresh variables are also outside the callee.
+   - The choice does not matter where the call has a callee
+     ([inline_at_choice_statement], [inline_fresh_choice_statement]):
+     two lists of fresh variables, or two lists of names to avoid,
+     give alpha-equivalent terms. The variables made are then bound in
+     the result, by the [Let]s; so the two results are related by
+     alpha-equivalence, which the permutation that exchanges the two
+     lists gives (FlambdaAlphaSpec.Alpha_rename), and not by equality
+     of the second with the first renamed: a fresh variable is outside
+     the free variables of the body and may be one that the body
+     binds. For this the fresh variables are also outside the callee.
+     Where the call has no callee, no [Let] of a callee binds the
+     variable made for [my_closure], and the two statements say
+     nothing of such a call.
    - With the quantifier ([inline_at_fresh_statement]): for all but
      finitely many lists of variables the call refines the code
      inlined at them. It follows from the explicit form, and says
@@ -210,10 +213,16 @@ Definition inline_at_fresh_statement : Prop :=
 (* ======================================================================== *)
 
 (* Two lists of fresh variables, each outside the variables of the
-   code and the free variables of the call, the callee included. *)
+   code and the free variables of the call, the callee included. The
+   call has a callee. Where it has none, no [Let] of a callee binds
+   the fresh variable chosen for [my_closure]. If [my_closure] is free
+   in the body of the code and is not a parameter, that fresh variable
+   can be free in the result; choices of different variables for it
+   can then give terms that are not alpha-equivalent. *)
 Definition inline_at_choice_statement : Prop :=
   ∀ (ap : apply_expr) (c : code) (r : renaming)
     (fresh fresh' : list variable),
+    ap_callee ap <> None ->
     code_is_closed c = true ->
     distinct (code_variables c) = true ->
     (∀ x : variable, rename_variable r x = x) ->
@@ -226,9 +235,10 @@ Definition inline_at_choice_statement : Prop :=
     alpha_equivalent (inlined_at fresh c r ap) (inlined_at fresh' c r ap).
 
 (* Two lists of names to avoid, each with the free variables of the
-   call. *)
+   call, which has a callee as above. *)
 Definition inline_fresh_choice_statement : Prop :=
   ∀ (ap : apply_expr) (c : code) (r : renaming) (avoid avoid' : list variable),
+    ap_callee ap <> None ->
     code_is_closed c = true ->
     distinct (code_variables c) = true ->
     (∀ x : variable, rename_variable r x = x) ->

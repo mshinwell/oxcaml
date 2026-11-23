@@ -474,7 +474,10 @@ Lemma canonical_apply_free (ap : apply_expr) :
 Proof.
   unfold free_variables_of_apply. rewrite exn_extra_simples_canonical.
   unfold canonical_apply. cbn [ap_callee ap_args].
-  apply incl_app_under; [ apply canonical_simple_free | ].
+  apply incl_app_under;
+    [ destruct (ap_callee ap) as [callee | ]; cbn [option_map];
+      [ apply canonical_simple_free | apply incl_nil_l ]
+    | ].
   apply incl_app_under; apply canonical_simples_free.
 Qed.
 

@@ -441,8 +441,8 @@ Definition try_around_call (installed : bool) : expr :=
                          (Apply_cont_expr leave [Var x]
                             (action (Pop handler None)))))
                    (Apply
-                      (Apply_expr (Var f) (Direct id) [] after handler [] []
-                         [Singleton Value]))))
+                      (Apply_expr (Some (Var f)) (Direct id) [] after handler []
+                         [] [Singleton Value]))))
              (Apply_cont (Apply_cont_expr body [] (action (Push handler))))))).
 
 (* The condition is needed. The rewrite leaves the [try] around a call

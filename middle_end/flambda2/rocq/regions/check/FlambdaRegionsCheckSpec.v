@@ -675,10 +675,18 @@ Definition unknown_call (cert : certificate) (codes : list (code_id * code))
    not allow the call. Tupled code is given one tuple, and its
    parameters are the fields. A direct call with fewer arguments than
    a full call makes a partial application; with more, what the full
-   call returns is called with the rest. *)
+   call returns is called with the rest. Where the call has no callee
+   there is no closure whose lifetime counts, and [Forever] is written
+   for it; the machine makes such a call undefined
+   (FlambdaSemanticsSpec.call_no_callee). *)
 Definition call_result (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (ap : apply_expr) : option lifetime :=
-  let callee := lifetime_of cs (ap_callee ap) in
+  let callee :=
+    match ap_callee ap with
+    | Some callee => lifetime_of cs callee
+    | None => Forever
+    end
+  in
   let args := map (lifetime_of cs) (ap_args ap) in
   let count := length (ap_args_arity ap) in
   match ap_call_kind ap with
@@ -936,7 +944,10 @@ Fixpoint check_expr (cs : check_state) (e : expr) {struct e} : bool :=
     (* What the call returns goes to the return continuation; the
        exception continuation is given the exception, which lives for
        ever, and the extra arguments. *)
-    check_usable cs (ap_callee ap)
+    match ap_callee ap with
+    | Some callee => check_usable cs callee
+    | None => true
+    end
     && forallb (check_usable cs) (ap_args ap)
     && forallb (check_usable cs) (exn_extra_simples ap)
     && match call_result cert codes cs ap with

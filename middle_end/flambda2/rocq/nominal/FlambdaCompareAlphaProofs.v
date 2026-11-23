@@ -218,11 +218,12 @@ Proof.
   apply andb_true_iff in Heq as [Hcallee Hkind].
   apply call_kind_eqb_eq in Hkind. apply kinds_eqb_eq in Hkinds.
   apply arity_eqb_eq in Hargs_arity, Hreturn_arity.
-  rewrite !names_match_flip, Hexn, Hreturn, (simple_eqb_flip _ _ _ Hcallee),
-    (simples_eqb_flip _ _ _ Hargs), (simples_eqb_flip _ _ _ Hextra),
-    <- Hkind, call_kind_eqb_refl, <- Hkinds, kinds_eqb_refl,
-    <- Hargs_arity, <- Hreturn_arity, !arity_eqb_refl.
-  reflexivity.
+  rewrite !names_match_flip, Hexn, Hreturn, (simples_eqb_flip _ _ _ Hargs),
+    (simples_eqb_flip _ _ _ Hextra), <- Hkind, call_kind_eqb_refl, <- Hkinds,
+    kinds_eqb_refl, <- Hargs_arity, <- Hreturn_arity, !arity_eqb_refl.
+  destruct (ap_callee ap) as [callee | ], (ap_callee ap') as [callee' | ];
+    try discriminate; [ | reflexivity ].
+  rewrite (simple_eqb_flip _ _ _ Hcallee). reflexivity.
 Qed.
 
 Fixpoint expr_eqb_flip (e : expr) :
@@ -608,12 +609,14 @@ Proof.
   apply arity_eqb_eq in Hargs_arity1, Hargs_arity2, Hreturn_arity1,
     Hreturn_arity2.
   rewrite (Hkm _ _ _ Hexn1 Hexn2), (Hkm _ _ _ Hreturn1 Hreturn2),
-    (simple_eqb_trans _ _ _ Hcallee1 Hcallee2),
     (simples_eqb_trans _ _ _ Hargs1 Hargs2),
     (simples_eqb_trans _ _ _ Hextra1 Hextra2), Hkind1, Hkind2,
     call_kind_eqb_refl, Hkinds1, Hkinds2, kinds_eqb_refl, Hargs_arity1,
     Hargs_arity2, Hreturn_arity1, Hreturn_arity2, !arity_eqb_refl.
-  reflexivity.
+  destruct (ap_callee ap) as [callee | ], (ap_callee ap') as [callee' | ],
+    (ap_callee ap'') as [callee'' | ];
+    try discriminate; [ | reflexivity ].
+  rewrite (simple_eqb_trans _ _ _ Hcallee1 Hcallee2). reflexivity.
 Qed.
 
 End Composed.
@@ -1165,9 +1168,11 @@ Lemma apply_eqb_equivariant (vm km : name_map) (ap ap' : apply_expr) :
   = apply_eqb vm km ap ap'.
 Proof.
   unfold apply_eqb. rewrite !exn_extra_simples_rename. simpl.
-  rewrite simple_eqb_equivariant, !simples_eqb_equivariant.
+  rewrite !simples_eqb_equivariant.
   rewrite !(names_match_renamed kf (rename_continuation_eqb r)).
-  rewrite !map_map. reflexivity.
+  rewrite !map_map.
+  destruct (ap_callee ap) as [callee | ], (ap_callee ap') as [callee' | ];
+    simpl; rewrite ?simple_eqb_equivariant; reflexivity.
 Qed.
 
 Fixpoint expr_eqb_renamed (e : expr) {struct e} :

@@ -92,7 +92,8 @@ that it commutes up to the names that it makes (`equivariant_up_to`),
 and that it keeps scope (`keeps_scope`). Rewrites that have both
 compose, and the comparison answers the same on their results. Two
 are in the tree: inlining at fresh names (`FlambdaInlineFreshSpec.v`:
-two choices of names give alpha-equivalent terms) and giving every
+two choices of names give alpha-equivalent terms, of a call that has
+a callee) and giving every
 binder a name of its own (`FlambdaRenameApartSpec.v`: the result on a
 renamed term is the result under a renaming that agrees with the
 first on the names of the term). The validation applies the second
@@ -190,7 +191,7 @@ use the marks of the frames (section 9).
 | `FlambdaFreshBindersSpec.v`, `FlambdaAlphaFreshSpec.v`, `FlambdaAlphaGroupSpec.v` | For each binder, the rule that compares two binders at fresh names, and that it can be read both ways on terms with distinct binders and closed code; the recursive group as a name abstraction |
 | `FlambdaCompareConverseSpec.v` | What the comparison accepts is alpha-equivalent, on terms with distinct binders and closed code |
 | `FlambdaCompareOrderSpec.v`, `FlambdaCompareOrderLawsSpec.v` | The comparison `expr_says_at_least`: `expr_eqb` but for how it compares the metadata of two paired binders (section 5), of which the first term may state more of its parameters and, where they are code, of their results; asked with no names paired, it is sound for a refinement, the second term refining the first, and it is transitive; whatever names are paired, it accepts what `expr_eqb` accepts and does not depend on the names |
-| `FlambdaInlineFreshSpec.v` | Inlining a call with the binders of the code exchanged for fresh names; two choices give alpha-equivalent terms |
+| `FlambdaInlineFreshSpec.v` | Inlining a call with the binders of the code exchanged for fresh names; of a call that has a callee, two choices give alpha-equivalent terms |
 | `FlambdaValidatorEquivarianceSpec.v` | Each rewrite and each check of the validator commutes with renaming: the rewrites of the normalisation, the checks of well-formedness and of kinds; what a rewrite that makes names owes instead, and with it the normalisation of the term before and `validate_unit` |
 
 The four rows before the last are the second prover's files, and the
@@ -884,8 +885,10 @@ parameters is split where the test `over_applied_b` passes, the
 continuation and its parameter taking the names of the return
 continuation and of the closure variable of the code; no name is
 made); and, in the fourth form, inlining at fresh names
-(`FlambdaInlineFreshSpec.v`: the names made are bound in the result, so
-two choices give alpha-equivalent terms).
+(`FlambdaInlineFreshSpec.v`: where the call has a callee, the names
+made are bound in the result, so two choices give alpha-equivalent
+terms; where it has none, no `Let` of a callee binds the name made
+for `my_closure`, and the statements are not of such a call).
 
 Proved by the third prover, in `FlambdaValidatorEquivarianceSpec.v`:
 the other rewrites of `FlambdaNormaliseSpec.v`,
@@ -1650,7 +1653,8 @@ its variable is bound again; a round of the normalisation of a term in
 which something was lifted applies it, after the reading of known
 value slots, and so does a round of those that follow the last
 lifting), the
-direct calls in the code of a stub that are full calls of code which
+direct calls in the code of a stub that have a callee and are full
+calls of code which
 is not a stub and which the unit binds in the group of the stub or in
 a group around it (the code is not tupled and has as many parameters
 as the call has groups of arguments, one at least), made calls of
@@ -1662,8 +1666,9 @@ a renaming leaving what code says of itself as it is; that it keeps
 scope,
 `FlambdaStaticsScopeSpec.demote_full_stub_calls_keeps_scope_statement`;
 the first form, `demote_stub_calls`, which makes every direct call
-there of code that the unit binds and that is not a stub a call of
-unknown arity, and which no function of the validation applies now,
+there that has a callee, of code that the unit binds and that is not
+a stub, a call of unknown arity, and which no function of the
+validation applies now,
 has the same two laws,
 `demote_stub_calls_equivariant_statement` and
 `FlambdaStaticsScopeSpec.demote_stub_calls_keeps_scope_statement`),

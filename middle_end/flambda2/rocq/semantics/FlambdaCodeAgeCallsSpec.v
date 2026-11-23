@@ -415,10 +415,10 @@ Definition step_aged (age_of : static_env -> Code_age_relation.t)
     (s : state) : step_result :=
   match s with
   | State (Apply ap) vars conts statics hp rd =>
-    match ap_call_kind ap with
-    | Direct named =>
+    match ap_callee ap, ap_call_kind ap with
+    | Some callee_simple, Direct named =>
       match
-        eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
         eval_simples vars (exn_extra_simples ap)
       with
       | Some callee, Some vs, Some extra =>
@@ -432,7 +432,7 @@ Definition step_aged (age_of : static_env -> Code_age_relation.t)
           statics hp rd
       | _, _, _ => Undefined
       end
-    | Indirect_unknown_arity | Indirect_known_arity _ => step s
+    | None, _ | _, (Indirect_unknown_arity | Indirect_known_arity _) => step s
     end
   | _ => step s
   end.
@@ -549,7 +549,7 @@ Definition direct_call_newer_version_refines_statement : Prop :=
     (named newer : code_id) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) (callee : value),
     ap_call_kind ap = Direct named ->
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     closure_at_least (age_of statics) statics callee newer ->
     same_or_newer (age_of statics) newer named ->
     versions_bound (age_of statics) statics newer named ->
@@ -575,7 +575,7 @@ Definition direct_call_meet_set_refines_statement : Prop :=
     meet_set_in_unit steps (age_of statics) [named] [from_type]
     = Some (Or_bottom.Ok [met]) ->
     ap_call_kind ap = Direct named ->
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     closure_at_least (age_of statics) statics callee from_type ->
     versions_bound (age_of statics) statics met named ->
     sound_for age_of statics callee ->
@@ -594,7 +594,7 @@ Definition direct_call_meet_set_bottom_statement : Prop :=
     meet_set_in_unit steps (age_of statics) [named] [from_type]
     = Some Or_bottom.Bottom ->
     ap_call_kind ap = Direct named ->
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     closure_at_least (age_of statics) statics callee from_type ->
     step_aged age_of (State (Apply ap) vars conts statics hp rd) = Undefined.
 
@@ -622,7 +622,7 @@ Definition age_example_code (result : simple) : code :=
 (* A call of the variable [callee], of the kind given, with one
    argument. *)
 Definition age_example_call (kind : call_kind) : apply_expr :=
-  Apply_expr (Var callee) kind [Const (Tagged_immediate 5)] ret exn []
+  Apply_expr (Some (Var callee)) kind [Const (Tagged_immediate 5)] ret exn []
     [Singleton Value] [Singleton Value].
 
 (* The state in which that call is made, of a closure of [version_one],

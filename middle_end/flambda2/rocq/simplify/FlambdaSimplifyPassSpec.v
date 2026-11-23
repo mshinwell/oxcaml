@@ -1633,8 +1633,8 @@ Definition example_pass_call_statement : Prop :=
     let closure := Set_of_closures example_f [(example_w, Var example_x)] in
     let call (callee : simple) (kind : call_kind) : expr :=
       Apply
-        (Apply_expr callee kind [Var example_x] k exn [] [Singleton Value]
-           [Singleton Value])
+        (Apply_expr (Some callee) kind [Var example_x] k exn []
+           [Singleton Value] [Singleton Value])
     in
     simplify_by_types
       (unknown (Let example_c Value closure (call (Var example_c)
@@ -1665,8 +1665,8 @@ Definition example_pass_call_from_pair_statement : Prop :=
     in
     let call (callee : simple) (kind : call_kind) : expr :=
       Apply
-        (Apply_expr callee kind [Var example_x] k exn [] [Singleton Value]
-           [Singleton Value])
+        (Apply_expr (Some callee) kind [Var example_x] k exn []
+           [Singleton Value] [Singleton Value])
     in
     simplify_by_types
       (unknown
@@ -1807,7 +1807,7 @@ Definition example_pass_static_closure_statement : Prop :=
     let call (kind : call_kind) (arg : simple) (k exn : continuation)
         : expr :=
       Apply
-        (Apply_expr (Symbol example_s) kind [arg] k exn []
+        (Apply_expr (Some (Symbol example_s)) kind [arg] k exn []
            [Singleton Value] [Singleton Value])
     in
     let bindings (kind : call_kind) : list static_binding :=

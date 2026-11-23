@@ -264,9 +264,10 @@ Proof.
   apply andb_true_iff in H as [H Hextra].
   apply andb_true_iff in H as [H Hargs].
   apply andb_true_iff in H as [Hcallee Hkind].
-  rewrite (simple_nowhere_avoids _ Hcallee), (simples_nowhere_avoid _ Hargs),
-    (simples_nowhere_avoid _ Hextra).
-  destruct (ap_call_kind ap) as [code | | [[ | code_id code_ids] | ]];
+  rewrite (simples_nowhere_avoid _ Hargs), (simples_nowhere_avoid _ Hextra).
+  destruct (ap_callee ap) as [callee | ];
+    rewrite ?(simple_nowhere_avoids _ Hcallee).
+  all: destruct (ap_call_kind ap) as [code | | [[ | code_id code_ids] | ]];
     try reflexivity; simpl in Hkind; discriminate Hkind.
 Qed.
 

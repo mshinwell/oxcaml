@@ -366,7 +366,10 @@ Proof.
     exact (IH _ _ _ _ _ _ _ _ (rec_closures_alike _ _ _ _ Hrel) Hended).
   - (* Apply: the same call, returning to continuations that are alike *)
     eapply behaves_of_step; [ apply step_apply | ].
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ];
+      [ | rewrite no_callee_arm_undefined in Hended |- *;
+          apply ended_undefined, Hended ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | apply ended_undefined, Hended ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ];
       [ | apply ended_undefined, Hended ].

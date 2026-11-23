@@ -237,16 +237,20 @@ Definition heap_step (s : heap_state) : heap_step_result :=
         (Heap_state body vars (rec_closures handlers vars conts ++ conts)
            statics h)
   | Heap_state (Apply ap) vars conts statics h =>
-    match
-      eval_simple vars (ap_callee ap), eval_simples vars (ap_args ap),
-      eval_simples vars (exn_extra_simples ap)
-    with
-    | Some callee, Some vs, Some extra =>
-      heap_call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
-        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
-        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-        statics h
-    | _, _, _ => Heap_undefined
+    match ap_callee ap with
+    | Some callee_simple =>
+      match
+        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some callee, Some vs, Some extra =>
+        heap_call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics h
+      | _, _, _ => Heap_undefined
+      end
+    | None => Heap_undefined
     end
   | Heap_state (Apply_cont ac) vars conts statics h =>
     match eval_simples vars (ac_args ac) with

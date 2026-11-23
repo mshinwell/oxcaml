@@ -699,11 +699,14 @@ Proof.
     destruct Hvalid as (Hvars & _ & Hstatics & _).
     exact (eval_static_bindings_slots_known (state_vars s) Hvars bindings
              (state_statics s) statics' Pbindings Hstatics Heval).
-  - intros ap callee vs extra _ Hcallee Hargs Hextra.
+  - intros ap vs extra _ Hargs Hextra.
     destruct Hvalid as (Hvars & _).
     split; [ | split ].
-    + exact (eval_simple_slots_known (state_vars s) (ap_callee ap) callee
-               Hvars Hcallee).
+    + intros callee Hcallee.
+      destruct (eval_callee_some _ _ _ Hcallee)
+        as (callee_simple & _ & Hcallee_value).
+      exact (eval_simple_slots_known (state_vars s) callee_simple callee Hvars
+               Hcallee_value).
     + exact (values_slots_known_Forall vs
                (eval_simples_slots_known (state_vars s) Hvars (ap_args ap) vs
                   Hargs)).

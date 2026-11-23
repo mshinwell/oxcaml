@@ -404,7 +404,7 @@ Definition call_symbol (bindings : list static_binding) (s : symbol)
     : expr :=
   Let_static bindings
     (Apply
-       (Apply_expr (Symbol s) kind args done error [] args_arity
+       (Apply_expr (Some (Symbol s)) kind args done error [] args_arity
           return_arity)).
 
 Definition one_and_two : list simple :=
@@ -468,10 +468,10 @@ Definition call_partial (kind : call_kind) : expr :=
     (Let_cont_non_recursive apply_rest
        (Handler [partial] (make_handler_metadata [Value])
           (Apply
-             (Apply_expr (Var partial) kind [Const (Tagged_immediate 2)] done
-                error [] one_value one_value)))
+             (Apply_expr (Some (Var partial)) kind [Const (Tagged_immediate 2)]
+                done error [] one_value one_value)))
        (Apply
-          (Apply_expr (Symbol first_symbol) Indirect_unknown_arity
+          (Apply_expr (Some (Symbol first_symbol)) Indirect_unknown_arity
              [Const (Tagged_immediate 1)] apply_rest error [] one_value
              one_value))).
 

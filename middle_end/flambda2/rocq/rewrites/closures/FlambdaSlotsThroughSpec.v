@@ -1559,7 +1559,7 @@ Definition through_example_called (outer : code) : expr :=
     (through_example_let_seven u
        (through_example_pair (Var u) (Var u)
           (Apply
-             (Apply_expr (Var w) Indirect_unknown_arity
+             (Apply_expr (Some (Var w)) Indirect_unknown_arity
                 [through_example_eight] done exn [] through_example_arity
                 through_example_arity)))).
 
@@ -1604,7 +1604,7 @@ Definition read_slots_through_held_run_statement : Prop :=
          (through_example_pair (Var u) (Var u)
             (through_example_make_holder h (Var w)
                (Apply
-                  (Apply_expr (Var h) Indirect_unknown_arity
+                  (Apply_expr (Some (Var h)) Indirect_unknown_arity
                      [through_example_eight] done exn [] through_example_arity
                      through_example_arity)))))
   in

@@ -346,7 +346,7 @@ Proof.
   set (bindings :=
     [Bind_code called (identity_code x my_closure ret exn metadata)]).
   set (ap :=
-    Apply_expr callee (Direct called) [arg] k k_exn [] args_arity
+    Apply_expr (Some callee) (Direct called) [arg] k k_exn [] args_arity
       return_arity).
   set (kind := hd Value (unarize (cm_params_arity metadata))).
   destruct (inline_renaming_exists ret exn k k_exn Hcode_conts Hcall_conts)

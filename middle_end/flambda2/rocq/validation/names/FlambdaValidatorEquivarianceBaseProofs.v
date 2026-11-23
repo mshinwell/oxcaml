@@ -120,9 +120,9 @@ Proof.
     + rewrite var_free_b_equivariant_aux. f_equal.
       induction handlers as [ | [k h] handlers IH]; simpl; [ reflexivity | ].
       rewrite (var_free_in_handler_b_equivariant r x h), IH. reflexivity.
-    + rewrite exn_extra_simples_rename, var_in_simple_equivariant,
-        !var_in_simples_equivariant.
-      reflexivity.
+    + rewrite exn_extra_simples_rename, !var_in_simples_equivariant.
+      destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+      simpl. rewrite var_in_simple_equivariant. reflexivity.
     + apply var_in_simples_equivariant.
     + rewrite var_in_simple_equivariant. f_equal.
       apply existsb_map_with. intros arm. apply var_in_simples_equivariant.
@@ -314,11 +314,12 @@ Lemma inline_known_apply_equivariant (r : renaming) (S : stated_in_scope)
   = rename_expr r (inline_known_apply S kept known_code known_symbols Y ap).
 Proof.
   unfold inline_known_apply.
-  replace (ap_callee (rename_apply r ap)) with (rename_simple r (ap_callee ap))
+  replace (ap_callee (rename_apply r ap))
+    with (option_map (rename_simple r) (ap_callee ap))
     by reflexivity.
   replace (ap_call_kind (rename_apply r ap)) with (ap_call_kind ap)
     by reflexivity.
-  destruct (ap_callee ap) as [x | s | c]; cbn [rename_simple];
+  destruct (ap_callee ap) as [[x | s | c] | ]; cbn [option_map rename_simple];
     try reflexivity.
   destruct (ap_call_kind ap) as [called | | code_ids];
     [ | reflexivity | reflexivity ].

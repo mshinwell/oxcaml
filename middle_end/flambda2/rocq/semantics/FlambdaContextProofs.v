@@ -1039,7 +1039,11 @@ Proof.
     apply rec_closures_related; [ apply handlers_related_refl | exact Hrel ].
   - (* Apply: the same call of related code, returning to related
        continuations *)
-    destruct (eval_simple vars (ap_callee ap)) as [closure | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite no_callee_arm_undefined in Hended;
+          apply ended_undefined in Hended; subst b; apply carried_undefined;
+          apply step_no_callee_undefined; exact Hcallee_simple ].
+    destruct (eval_simple vars callee_simple) as [closure | ] eqn:Hcallee;
       simpl in Hended;
       [ destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
         simpl in Hended;
@@ -1054,7 +1058,8 @@ Proof.
           as [s' | | ] eqn:Hstep; simpl; [ | exact I | exact I ].
         exact (inv_step _ _ Hinv Hstep). }
       apply carried_of_result.
-      rewrite step_apply, Hcallee, Hargs, Hextra in Hinv' |- *.
+      rewrite step_apply, Hcallee_simple, Hcallee, Hargs, Hextra
+        in Hinv' |- *.
       exact (call_function_transfer n closure (ap_call_kind ap) vs _ _ _ _ _
                _ statics statics' _ rd_ b IH
                (resolve_related (ap_continuation ap) _ _ Hrel)
@@ -1063,11 +1068,14 @@ Proof.
                Hstatics Hinv' Hended).
     + apply ended_undefined in Hended. subst b.
       apply carried_undefined.
-      rewrite step_apply, Hcallee, Hargs, Hextra. reflexivity.
+      rewrite step_apply, Hcallee_simple, Hcallee, Hargs, Hextra.
+      reflexivity.
     + apply ended_undefined in Hended. subst b.
-      apply carried_undefined. rewrite step_apply, Hcallee, Hargs. reflexivity.
+      apply carried_undefined.
+      rewrite step_apply, Hcallee_simple, Hcallee, Hargs. reflexivity.
     + apply ended_undefined in Hended. subst b.
-      apply carried_undefined. rewrite step_apply, Hcallee. reflexivity.
+      apply carried_undefined.
+      rewrite step_apply, Hcallee_simple, Hcallee. reflexivity.
   - (* Apply_cont *)
     destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
       simpl in Hended.

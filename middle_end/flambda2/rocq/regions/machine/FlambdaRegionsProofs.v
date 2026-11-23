@@ -58,7 +58,9 @@ Proof.
     destruct (handlers_bind_statics handlers); [ discriminate | ].
     intros [= <-]. reflexivity.
   - rewrite step_apply.
-    destruct (eval_simple vars (ap_callee ap)); [ | discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple); [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
     apply call_function_statics.

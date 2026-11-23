@@ -129,7 +129,7 @@ Definition apply_partial_statement : Prop :=
     (hp : heap) (rd : read_record)
     (callee : value) (vs extra : list value) (called : code_id)
     (slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some vs ->
     eval_simples vars (exn_extra_simples ap) = Some extra ->
     closure_of statics callee = Some (called, slots) ->
@@ -158,7 +158,7 @@ Definition apply_partial_application_statement : Prop :=
     (hp : heap) (rd : read_record)
     (closure : value) (applied vs extra : list value)
     (applied_arity : arity),
-    eval_simple vars (ap_callee ap)
+    eval_callee vars ap
     = Some (Value_partial_application closure applied applied_arity) ->
     eval_simples vars (ap_args ap) = Some vs ->
     eval_simples vars (exn_extra_simples ap) = Some extra ->
@@ -179,7 +179,7 @@ Definition apply_partial_application_undefined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
     (closure : value) (applied : list value) (applied_arity : arity),
-    eval_simple vars (ap_callee ap)
+    eval_callee vars ap
     = Some (Value_partial_application closure applied applied_arity) ->
     ap_call_kind ap <> Indirect_unknown_arity ∨ ap_args_arity ap = [] ->
     step (State (Apply ap) vars conts statics hp rd) = Undefined.
@@ -197,7 +197,7 @@ Definition apply_partial_application_kinds_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
     (closure : value) (applied vs : list value) (applied_arity : arity),
-    eval_simple vars (ap_callee ap)
+    eval_callee vars ap
     = Some (Value_partial_application closure applied applied_arity) ->
     eval_simples vars (ap_args ap) = Some vs ->
     map kind_of_value vs <> unarize (ap_args_arity ap) ->
@@ -234,15 +234,15 @@ Definition partial_then_apply_statement : Prop :=
          (Let_cont_non_recursive k
             (Handler [p] metadata
                (Apply
-                  (Apply_expr (Var p) Indirect_unknown_arity args' k' exn'
-                     extra' args_arity' return_arity)))
+                  (Apply_expr (Some (Var p)) Indirect_unknown_arity args' k'
+                     exn' extra' args_arity' return_arity)))
             (Apply
-               (Apply_expr f kind args k exn extra args_arity
+               (Apply_expr (Some f) kind args k exn extra args_arity
                   partial_arity)))
          vars conts statics hp rd)
       (State
          (Apply
-            (Apply_expr f kind (args ++ args') k' exn' extra'
+            (Apply_expr (Some f) kind (args ++ args') k' exn' extra'
                (args_arity ++ args_arity') return_arity))
          vars conts statics hp rd).
 
@@ -264,7 +264,7 @@ Definition apply_over_statement : Prop :=
     (hp : heap) (rd : read_record)
     (callee : value) (vs extra : list value) (called : code_id)
     (slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some vs ->
     eval_simples vars (exn_extra_simples ap) = Some extra ->
     closure_of statics callee = Some (called, slots) ->
@@ -351,17 +351,17 @@ Definition over_application_split_statement : Prop :=
     refines
       (State
          (Apply
-            (Apply_expr f kind (args ++ args') k' exn' extra
+            (Apply_expr (Some f) kind (args ++ args') k' exn' extra
                (args_arity ++ args_arity') return_arity))
          vars conts statics hp rd)
       (State
          (Let_cont_non_recursive k
             (Handler [p] (make_handler_metadata [Value])
                (Apply
-                  (Apply_expr (Var p) Indirect_unknown_arity args' k' exn' extra
-                     args_arity' return_arity)))
+                  (Apply_expr (Some (Var p)) Indirect_unknown_arity args' k'
+                     exn' extra args_arity' return_arity)))
             (Apply
-               (Apply_expr f (Direct called) args k exn' extra
+               (Apply_expr (Some f) (Direct called) args k exn' extra
                   (code_params_arity c) (code_result_arity c))))
          vars conts statics hp rd).
 
@@ -412,11 +412,11 @@ Definition partial_example : expr :=
     (Let_cont_non_recursive apply_rest
        (Handler [partial] (make_handler_metadata [Value])
           (Apply
-             (Apply_expr (Var partial) Indirect_unknown_arity
+             (Apply_expr (Some (Var partial)) Indirect_unknown_arity
                 [Const (Tagged_immediate 2)] done error [] one_value
                 one_value)))
        (Apply
-          (Apply_expr (Symbol first_symbol) Indirect_unknown_arity
+          (Apply_expr (Some (Symbol first_symbol)) Indirect_unknown_arity
              [Const (Tagged_immediate 1)] apply_rest error [] one_value
              one_value))).
 
@@ -426,7 +426,7 @@ Definition partial_example : expr :=
 Definition over_example : expr :=
   Let_static example_bindings
     (Apply
-       (Apply_expr (Symbol identity_symbol) Indirect_unknown_arity
+       (Apply_expr (Some (Symbol identity_symbol)) Indirect_unknown_arity
           [Symbol first_symbol; Const (Tagged_immediate 1);
            Const (Tagged_immediate 2)]
           done error []
@@ -456,8 +456,8 @@ Definition malformed_partial_application_statement : Prop :=
   step
     (State
        (Apply
-          (Apply_expr (Var partial) Indirect_unknown_arity [] done error []
-             one_value one_value))
+          (Apply_expr (Some (Var partial)) Indirect_unknown_arity [] done error
+             [] one_value one_value))
        [(partial,
          Value_partial_application (Value_closure identity_code_id [])
            [Value_const (Tagged_immediate 5)] [])]
@@ -492,7 +492,7 @@ Definition raising_bindings : list static_binding :=
 Definition over_raising (callee : symbol) (first second : Z) : expr :=
   Let_static raising_bindings
     (Apply
-       (Apply_expr (Symbol callee) Indirect_unknown_arity
+       (Apply_expr (Some (Symbol callee)) Indirect_unknown_arity
           [Const (Tagged_immediate first); Const (Tagged_immediate second)]
           done error
           [(Const (Tagged_immediate 9), Value)]

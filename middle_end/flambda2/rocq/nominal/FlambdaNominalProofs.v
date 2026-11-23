@@ -148,9 +148,10 @@ Proof. unfold exn_extra_simples. simpl. rewrite !map_map. reflexivity. Qed.
 Lemma rename_apply_id (ap : apply_expr) :
   rename_apply identity_renaming ap = ap.
 Proof.
-  destruct ap. unfold rename_apply. simpl.
-  rewrite rename_simple_id, rename_simples_id, rename_exn_extra_args_id.
-  reflexivity.
+  destruct ap as [[callee | ] kind args k k_exn extra args_arity return_arity];
+    unfold rename_apply; simpl;
+    rewrite ?rename_simple_id, rename_simples_id, rename_exn_extra_args_id;
+    reflexivity.
 Qed.
 
 Lemma rename_trap_action_id (action : option trap_action) :
@@ -452,7 +453,10 @@ Qed.
 Lemma apply_eqb_renamed (km : name_map) (ap : apply_expr) :
   matched
     (fun x =>
-       var_free_in_simple x (ap_callee ap)
+       match ap_callee ap with
+       | Some callee => var_free_in_simple x callee
+       | None => False
+       end
        ∨ var_free_in_simples x (ap_args ap)
        ∨ var_free_in_simples x (exn_extra_simples ap)) ->
   names_match km (ap_continuation ap)
@@ -465,12 +469,14 @@ Lemma apply_eqb_renamed (km : name_map) (ap : apply_expr) :
 Proof.
   intros Hfree Hreturn Hexn. unfold apply_eqb.
   rewrite exn_extra_simples_rename. simpl.
-  rewrite Hreturn, Hexn, simple_eqb_renamed, !simples_eqb_renamed.
+  rewrite Hreturn, Hexn, !simples_eqb_renamed.
   - rewrite map_map. simpl. rewrite kinds_eqb_refl.
-    rewrite call_kind_eqb_refl, !arity_eqb_refl. reflexivity.
+    rewrite call_kind_eqb_refl, !arity_eqb_refl.
+    destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+    simpl. rewrite simple_eqb_renamed; [ reflexivity | ].
+    intros x Hx. apply Hfree. left. exact Hx.
   - intros x Hx. apply Hfree. right. right. exact Hx.
   - intros x Hx. apply Hfree. right. left. exact Hx.
-  - intros x Hx. apply Hfree. left. exact Hx.
 Qed.
 
 End Renamed.

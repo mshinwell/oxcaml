@@ -142,7 +142,7 @@ Definition apply_tupled_statement : Prop :=
     (hp : heap) (rd : read_record)
     (callee tuple : value) (fields extra : list value) (called : code_id)
     (slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some [tuple] ->
     eval_simples vars (exn_extra_simples ap) = Some extra ->
     closure_of statics callee = Some (called, slots) ->
@@ -172,7 +172,7 @@ Definition apply_tupled_over_statement : Prop :=
     (callee tuple : value) (fields rest extra : list value)
     (rest_arity : arity) (called : code_id)
     (slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some (tuple :: rest) ->
     eval_simples vars (exn_extra_simples ap) = Some extra ->
     closure_of statics callee = Some (called, slots) ->
@@ -206,7 +206,7 @@ Definition apply_tupled_undefined_statement : Prop :=
     (hp : heap) (rd : read_record)
     (callee : value) (vs : list value) (called : code_id)
     (slots : list (value_slot * value)) (c : code),
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     eval_simples vars (ap_args ap) = Some vs ->
     closure_of statics callee = Some (called, slots) ->
     lookup called (static_code statics) = Some c ->
@@ -287,7 +287,7 @@ Definition tupled_bindings : list static_binding :=
 Definition tupled_static_example : expr :=
   Let_static tupled_bindings
     (Apply
-       (Apply_expr (Symbol tupled_first_symbol) Indirect_unknown_arity
+       (Apply_expr (Some (Symbol tupled_first_symbol)) Indirect_unknown_arity
           [Symbol pair_symbol] done error [] a_value a_value)).
 
 (* [first (1, 2)], where a primitive makes the pair, and the call names
@@ -298,7 +298,7 @@ Definition tupled_made_example : expr :=
        (Prim (Variadic (Make_block (Block_kind_values 0)))
           [Const (Tagged_immediate 1); Const (Tagged_immediate 2)])
        (Apply
-          (Apply_expr (Symbol tupled_first_symbol)
+          (Apply_expr (Some (Symbol tupled_first_symbol))
              (Direct tupled_first_code_id) [Var pair] done error [] a_value
              a_value))).
 
@@ -307,7 +307,7 @@ Definition tupled_made_example : expr :=
 Definition tupled_over_example : expr :=
   Let_static tupled_bindings
     (Apply
-       (Apply_expr (Symbol tupled_first_symbol) Indirect_unknown_arity
+       (Apply_expr (Some (Symbol tupled_first_symbol)) Indirect_unknown_arity
           [Symbol pair_of_identity_symbol; Const (Tagged_immediate 1)] done
           error [] [Singleton Value; Singleton Value] a_value)).
 
@@ -332,7 +332,7 @@ Definition tupled_wrong_tuple (tag : Z) (fields : list simple) : expr :=
     (Let pair Value
        (Prim (Variadic (Make_block (Block_kind_values tag))) fields)
        (Apply
-          (Apply_expr (Symbol tupled_first_symbol) Indirect_unknown_arity
+          (Apply_expr (Some (Symbol tupled_first_symbol)) Indirect_unknown_arity
              [Var pair] done error [] a_value a_value))).
 
 Definition wrong_tuple_undefined_statement : Prop :=
@@ -369,12 +369,19 @@ Fixpoint let_tuple_fields (params : list variable) (size field : nat)
   end.
 
 (* A call that gives the tupled code [c] the tuple [tuple], inlined: [r]
-   renames the continuations of the code to those of the call. *)
+   renames the continuations of the code to those of the call. Where
+   the call has no callee, no [Let] of [my_closure] to a callee is
+   added. *)
 Definition inlined_tupled_body (c : code) (r : renaming) (ap : apply_expr)
     (tuple : simple) : expr :=
-  Let (code_my_closure c) Value (Simple (ap_callee ap))
-    (let_tuple_fields (code_params c) (length (code_params c)) 0 tuple
-       (rename_expr r (code_body c))).
+  let body :=
+    let_tuple_fields (code_params c) (length (code_params c)) 0 tuple
+      (rename_expr r (code_body c))
+  in
+  match ap_callee ap with
+  | Some callee => Let (code_my_closure c) Value (Simple callee) body
+  | None => body
+  end.
 
 (* The same for a call as it stands, whose one argument is the tuple. A
    call of another number of arguments is left as it is. *)
@@ -464,7 +471,7 @@ Definition inline_tupled_equivalent_statement : Prop :=
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record),
     ap_call_kind ap = Direct called ->
-    eval_simple vars (ap_callee ap) = Some callee ->
+    eval_callee vars ap = Some callee ->
     closure_of statics callee = Some (called, slots) ->
     lookup called (static_code statics) = Some c ->
     tupled_inlinable ap c r tuple ->

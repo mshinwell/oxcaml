@@ -265,7 +265,9 @@ Proof.
   - injection Hstep as <-. exact (fun H => H).
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. exact (fun H => H).
-  - destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

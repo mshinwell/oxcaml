@@ -1087,7 +1087,8 @@ Proof.
   intros Hs Hi. unfold apply_statics_in_scope. rewrite !andb_true_iff.
   intros [[[Hcallee Hkind] Hargs] Hextra].
   repeat split.
-  - exact (simple_scope_sub _ _ _ Hs Hcallee).
+  - destruct (ap_callee ap) as [callee | ]; [ | reflexivity ].
+    exact (simple_scope_sub _ _ _ Hs Hcallee).
   - destruct (ap_call_kind ap) as [code | | [code_ids | ]];
       [ exact (Hi code Hkind) | auto | | auto ].
     apply forallb_forall. intros id Hin. apply Hi.
@@ -1774,7 +1775,9 @@ Proof.
                   body k ids Hnot Hki) as (mi & Hmi & Hsubi).
       refine (cont_good_sub _ _ _ (K k ms mi Hms Hmi) _ _ _ _); sub_tac.
   - (* Apply *)
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ];
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -2461,13 +2464,17 @@ Proof.
               exact (sub_trans _ _ _ (closure_symbols_sub bindings)
                        (sub_app_l _ _)).
            ++ apply sub_app_l.
-  - intros ap callee vs extra He Hcallee Hvs Hextra. rewrite He in S.
+  - intros ap vs extra He Hvs Hextra. rewrite He in S.
     cbn [expr_statics_in_scope] in S. unfold apply_statics_in_scope in S.
     apply andb_true_iff in S as [S Sextra].
     apply andb_true_iff in S as [S Sargs].
     apply andb_true_iff in S as [Scallee _].
     refine (conj _ (conj _ _)).
-    + exact (eval_simple_among _ _ _ _ _ Hvars Scallee Hcallee).
+    + intros callee Hcallee.
+      destruct (eval_callee_some _ _ _ Hcallee)
+        as (callee_simple & Hcallee_simple & Hcallee_value).
+      rewrite Hcallee_simple in Scallee.
+      exact (eval_simple_among _ _ _ _ _ Hvars Scallee Hcallee_value).
     + apply forallb_Forall_among.
       exact (eval_simples_among _ _ _ _ Hvars vs Sargs Hvs).
     + apply forallb_Forall_among.
@@ -2617,9 +2624,13 @@ Proof.
     apply andb_true_iff in S as [S _].
     apply andb_true_iff in S as [S Sargs].
     apply andb_true_iff in S as [Scallee _].
-    destruct (eval_simple (state_vars s) (ap_callee ap)) as [callee | ]
-      eqn:Heval; [ | reflexivity ].
-    pose proof (eval_simple_among _ _ _ _ _ Hvars Scallee Heval) as Hcallee.
+    destruct (eval_callee (state_vars s) ap) as [callee | ] eqn:Heval;
+      [ | reflexivity ].
+    destruct (eval_callee_some _ _ _ Heval)
+      as (callee_simple & Hcallee_simple & Hcallee_value).
+    rewrite Hcallee_simple in Scallee.
+    pose proof (eval_simple_among _ _ _ _ _ Hvars Scallee Hcallee_value)
+      as Hcallee.
     rewrite (calls_bound deleted _ callee Hstatics Hcallee). simpl.
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | reflexivity ].

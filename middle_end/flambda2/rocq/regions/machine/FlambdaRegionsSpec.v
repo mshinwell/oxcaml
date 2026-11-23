@@ -691,7 +691,7 @@ Definition evaluated_simples (e : expr) : list simple :=
   | Let _ _ defining_expr _ => simples_of_named defining_expr
   | Let_static bindings _ => flat_map simples_of_binding bindings
   | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Invalid => []
-  | Apply ap => ap_callee ap :: ap_args ap ++ exn_extra_simples ap
+  | Apply ap => callee_simples ap ++ ap_args ap ++ exn_extra_simples ap
   | Apply_cont ac => ac_args ac
   | Switch scrutinee _ => [scrutinee]
   end.
@@ -1514,7 +1514,7 @@ Fixpoint expr_below (base : symbol) (e : expr) : bool :=
     && expr_below base body
   | Apply ap =>
     forallb (simple_below base)
-      (ap_callee ap :: ap_args ap ++ exn_extra_simples ap)
+      (callee_simples ap ++ ap_args ap ++ exn_extra_simples ap)
   | Apply_cont ac => apply_cont_below base ac
   | Switch scrutinee arms =>
     simple_below base scrutinee
@@ -1807,7 +1807,7 @@ Fixpoint no_region_poison (e : expr) : bool :=
     && no_region_poison body
   | Apply ap =>
     forallb simple_no_region_poison
-      (ap_callee ap :: ap_args ap ++ exn_extra_simples ap)
+      (callee_simples ap ++ ap_args ap ++ exn_extra_simples ap)
   | Apply_cont ac => apply_cont_no_region_poison ac
   | Switch scrutinee arms =>
     simple_no_region_poison scrutinee

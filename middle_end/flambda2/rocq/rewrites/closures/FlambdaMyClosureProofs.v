@@ -733,7 +733,9 @@ Proof.
     apply rec_closures_ok; assumption.
   - (* Apply *)
     rewrite step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
       [ | discriminate ].
@@ -816,11 +818,12 @@ Qed.
 Lemma ok_callee (st : state) (ap : apply_expr) (callee : value)
     (value_slots : list (value_slot * value)) :
   state_ok st ->
-  eval_simple (state_vars st) (ap_callee ap) = Some callee ->
+  eval_callee (state_vars st) ap = Some callee ->
   closure_of (state_statics st) callee = Some (id, value_slots) ->
   callee = Value_symbol s.
 Proof.
   intros (_ & Hvars & _ & Hstatics) Hcallee Hclosure.
+  apply eval_callee_some in Hcallee as (callee_simple & _ & Hcallee).
   exact (proj2
            (closure_of_free (state_statics st) callee id value_slots Hstatics
               (eval_simple_free _ _ callee Hvars Hcallee) Hclosure)

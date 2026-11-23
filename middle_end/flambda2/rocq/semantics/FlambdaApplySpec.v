@@ -94,13 +94,13 @@ Definition apply_indirect_known_statement : Prop :=
     equivalent
       (State
          (Apply
-            (Apply_expr callee Indirect_unknown_arity args k exn extra
-               args_arity return_arity))
+            (Apply_expr (Some callee) Indirect_unknown_arity args k exn
+               extra args_arity return_arity))
          vars conts statics hp rd)
       (State
          (Apply
-            (Apply_expr callee (Direct called) args k exn extra args_arity
-               return_arity))
+            (Apply_expr (Some callee) (Direct called) args k exn extra
+               args_arity return_arity))
          vars conts statics hp rd).
 
 (* ======================================================================== *)
@@ -123,11 +123,28 @@ Fixpoint let_params (params : list variable) (kinds : list flambda_kind)
 
 (* A call of code [c] inlined: [r] renames the continuations of the code
    to those of the call. The parameters have the kinds that the code
-   gives them, and [my_closure] the kind [Value]. *)
+   gives them. Where the call has a callee, one more [Let] binds
+   [my_closure] to it, at the kind [Value]. Where it has none, no
+   [Let] of [my_closure] to a callee is added; the parameters are
+   bound in both cases. The compiler does the same
+   ([Inlining_helpers.make_inlined_body]). *)
 Definition inlined_body (c : code) (r : renaming) (ap : apply_expr) : expr :=
-  Let (code_my_closure c) Value (Simple (ap_callee ap))
-    (let_params (code_params c) (code_params_kinds c) (ap_args ap)
-       (rename_expr r (code_body c))).
+  let body :=
+    let_params (code_params c) (code_params_kinds c) (ap_args ap)
+      (rename_expr r (code_body c))
+  in
+  match ap_callee ap with
+  | Some callee => Let (code_my_closure c) Value (Simple callee) body
+  | None => body
+  end.
+
+(* The variables of the code that the inlined body binds: the
+   parameters, and [my_closure] where the call has a callee. *)
+Definition inlined_binders (c : code) (ap : apply_expr) : list variable :=
+  match ap_callee ap with
+  | Some _ => code_my_closure c :: code_params c
+  | None => code_params c
+  end.
 
 (* What makes inlining a call [ap] of code [c] sound, [r] being the
    renaming of the code's continuations. *)

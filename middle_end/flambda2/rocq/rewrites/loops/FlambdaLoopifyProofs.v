@@ -1359,7 +1359,9 @@ Proof.
           [ apply Rel_out, Hconts | apply Hconts ].
     + (* Apply *)
       rewrite step_apply.
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
         [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
         [ | exact I ].
@@ -1380,9 +1382,12 @@ Proof.
         as [s1 | k1 vs1 | ]; cbn [result_loops] in Hcall.
       * destruct Hcall as (t1 & n & t2 & Hcall & Hrun & Hrel).
         exists n, t2. split; [ | exact Hrel ].
-        simpl. rewrite step_apply, Hcallee, Hargs, Hextra, Hcall. exact Hrun.
+        simpl.
+        rewrite step_apply, Hcallee_simple, Hcallee, Hargs, Hextra, Hcall.
+        exact Hrun.
       * exists vs1. split; [ | reflexivity ].
-        rewrite step_apply, Hcallee, Hargs, Hextra. exact Hcall.
+        rewrite step_apply, Hcallee_simple, Hcallee, Hargs, Hextra.
+        exact Hcall.
       * exact I.
     + (* Apply_cont *)
       rewrite step_apply_cont.
@@ -1494,7 +1499,9 @@ Proof.
       apply andb_true_iff in Hsafe as [Hk Hx].
       apply negb_true_iff in Hk, Hx. apply Pos.eqb_neq in Hk, Hx.
       rewrite step_apply.
-      destruct (eval_simple vars (ap_callee ap)) as [callee | ] eqn:Hcallee;
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
         [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
         [ | exact I ].
@@ -1511,7 +1518,8 @@ Proof.
         apply andb_true_iff in Htail as [Htail Hret].
         apply andb_true_iff in Htail as [Hvar Hfull].
         apply Pos.eqb_eq in Hret, Hexn. apply Nat.eqb_eq in Hfull.
-        destruct (ap_callee ap) as [y | sym | c]; try discriminate.
+        rewrite Hcallee_simple in Hvar.
+        destruct callee_simple as [y | sym | c]; try discriminate.
         apply Pos.eqb_eq in Hvar. subst y.
         simpl in Hcallee. rewrite Hmy in Hcallee. injection Hcallee as <-.
         unfold no_exn_extra_args in Hno_extra.
@@ -1555,7 +1563,7 @@ Proof.
         -- destruct Hcall as (t1 & n & t2 & Hcall & Hrun & Hrel).
            exists n, t2. split; [ | exact Hrel ].
            simpl.
-           rewrite step_apply,
+           rewrite step_apply, Hcallee_simple,
              (eval_simple_agree vars vars' _ (fun y _ => Hagree y)),
              (eval_simples_agree vars vars' (ap_args ap)
                 (fun y _ => Hagree y)),
@@ -1564,7 +1572,7 @@ Proof.
              Hcallee, Hargs, Hextra, Hcall.
            exact Hrun.
         -- exists vs1. split; [ | reflexivity ].
-           rewrite step_apply,
+           rewrite step_apply, Hcallee_simple,
              (eval_simple_agree vars vars' _ (fun y _ => Hagree y)),
              (eval_simples_agree vars vars' (ap_args ap)
                 (fun y _ => Hagree y)),

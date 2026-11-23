@@ -405,7 +405,7 @@ Proof.
   intros Hnot. unfold fold_known_apply.
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
     [ reflexivity | | destruct (Hnot code_ids eq_refl) ].
-  destruct (ap_callee ap) as [x | s | c] eqn:Hcallee; try reflexivity.
+  destruct (ap_callee ap) as [[x | s | c] | ] eqn:Hcallee; try reflexivity.
   destruct (closure_of sets (Value_symbol s)) as [[code slots] | ] eqn:Hknown;
     [ | reflexivity ].
   rewrite !step_apply. unfold exn_extra_simples.
@@ -446,7 +446,8 @@ Proof.
   unfold fold_known_apply, apply_with_kind.
   cbn [ap_call_kind ap_callee ap_args ap_continuation ap_exn_continuation
        ap_exn_extra_args ap_args_arity ap_return_arity].
-  destruct callee as [x | s | c]; [ right; reflexivity | | right; reflexivity ].
+  destruct callee as [[x | s | c] | ];
+    [ right; reflexivity | | right; reflexivity | right; reflexivity ].
   destruct (closure_of sets (Value_symbol s)) as [[code slots] | ];
     [ left; reflexivity | right; reflexivity ].
 Qed.
@@ -1631,7 +1632,9 @@ Proof.
       - intros Hexit. rewrite He' by (rewrite Hexit; discriminate).
         exact Hexit. }
     rewrite !step_apply.
-    destruct (eval_simple vars (ap_callee ap)) as [callee | ]; [ | exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
+      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
       [ | exact I ].

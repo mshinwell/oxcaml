@@ -486,6 +486,11 @@ Hypothesis Hvars : ∀ x : variable, rename_variable r x = x.
 
 Hypothesis Harity : length (code_params c) = length (ap_args ap).
 
+(* The call has a callee. *)
+Variable callee : simple.
+
+Hypothesis Hhas : ap_callee ap = Some callee.
+
 (* Variables that will do. *)
 Definition fresh_for_call (zs : list variable) : Prop :=
   length zs = length (code_variables c)
@@ -502,7 +507,7 @@ Lemma inline_at_shape (zs : list variable) :
     zs = z :: rest
     ∧ length rest = length (ap_args ap)
     ∧ inlined_at zs c r ap
-      = Let z Value (Simple (ap_callee ap))
+      = Let z Value (Simple callee)
           (let_params rest (code_params_kinds c) (ap_args ap)
              (opened_body zs)).
 Proof.
@@ -514,14 +519,14 @@ Proof.
   exists z, rest. split; [ reflexivity | ].
   split;
     [ injection Hlength as Hlength; exact (eq_trans Hlength Harity) | ].
-  unfold inlined_at, inlined_body, opened_body.
+  unfold inlined_at, inlined_body, opened_body. rewrite Hhas. cbv zeta.
   rewrite open_code_body, open_code_kinds.
   unfold code_variables in Hvariables at 1.
   injection Hvariables as Hmy_closure Hparams.
   exact
     (f_equal2
        (fun my_closure params =>
-          Let my_closure Value (Simple (ap_callee ap))
+          Let my_closure Value (Simple callee)
             (let_params params (code_params_kinds c) (ap_args ap)
                (rename_expr r
                   (rename_expr (swap_variables (code_variables c) (z :: rest))
@@ -628,7 +633,7 @@ Proof.
   destruct (inline_at_shape ws Hws) as (w & rest' & Hws_shape & Hcount' & ->).
   set (p := swap_variables zs ws).
   set (first :=
-    Let z Value (Simple (ap_callee ap))
+    Let z Value (Simple callee)
       (let_params rest (code_params_kinds c) (ap_args ap) (opened_body zs))).
   assert (Hclosed_first : code_closed first = true).
   { unfold first. cbn [code_closed].
@@ -641,7 +646,7 @@ Proof.
   { intros x Hx. apply (var_free_agrees x _ Hclosed_first) in Hx.
     unfold first in Hx.
     cbn [free_variables_of_expr free_variables_of_named] in Hx.
-    unfold free_variables_of_apply. rewrite !among_app.
+    unfold free_variables_of_apply. rewrite Hhas, !among_app.
     rewrite among_app, among_without in Hx.
     apply orb_true_iff in Hx as [Hx | Hx]; [ rewrite Hx; reflexivity | ].
     apply andb_true_iff in Hx as [Hx Hnot]. apply negb_true_iff in Hnot.
@@ -659,10 +664,11 @@ Proof.
     - intros x Hx. exact (swap_fixes_call zs ws x Hzs Hws (Hfree x Hx)).
     - intros k _. reflexivity. }
   (* The first term renamed is the second, up to the body. *)
-  assert (Hcallee : rename_simple p (ap_callee ap) = ap_callee ap).
+  assert (Hcallee : rename_simple p callee = callee).
   { apply rename_simple_fixes. intros x Hx.
     apply (swap_fixes_call zs ws x Hzs Hws).
-    unfold free_variables_of_apply. rewrite among_app, Hx. reflexivity. }
+    unfold free_variables_of_apply. rewrite Hhas, among_app, Hx.
+    reflexivity. }
   assert (Hargs : map (rename_simple p) (ap_args ap) = ap_args ap).
   { apply rename_simples_fixes. intros x Hx.
     apply (swap_fixes_call zs ws x Hzs Hws).
@@ -680,7 +686,7 @@ Proof.
   cbn [map] in Hmoved. injection Hmoved as Hfirst_moved Hrest_moved.
   assert (Hrenamed :
     rename_expr p first
-    = Let w Value (Simple (ap_callee ap))
+    = Let w Value (Simple callee)
         (let_params rest' (code_params_kinds c) (ap_args ap)
            (rename_expr p (opened_body zs)))).
   { unfold first. cbn [rename_expr rename_named].
@@ -688,7 +694,7 @@ Proof.
     exact
       (f_equal2
          (fun bound params =>
-            Let bound Value (Simple (ap_callee ap))
+            Let bound Value (Simple callee)
               (let_params params (code_params_kinds c) (ap_args ap)
                  (rename_expr p (opened_body zs))))
          Hfirst_moved Hrest_moved). }
@@ -707,7 +713,7 @@ Proof.
     - intros k _. rewrite !rename_continuation_compose. reflexivity. }
   pose proof
     (Alpha_context
-       (Let_body w Value (Simple (ap_callee ap))
+       (Let_body w Value (Simple callee)
           (let_params_context rest' (code_params_kinds c) (ap_args ap)))
        _ _ Hbodies)
     as Hcontext.
@@ -719,8 +725,10 @@ End Choice.
 
 Theorem inline_at_choice : inline_at_choice_statement.
 Proof.
-  intros ap c r fresh fresh' Hclosed Hdistinct Hvars Harity Hlength Hlength'
-    Houtside Houtside'.
+  intros ap c r fresh fresh' Hsome Hclosed Hdistinct Hvars Harity Hlength
+    Hlength' Houtside Houtside'.
+  destruct (ap_callee ap) as [callee | ] eqn:Hhas;
+    [ | contradiction Hsome; reflexivity ].
   set (avoid :=
     (code_variables c ++ free_variables_of_apply ap) ++ fresh ++ fresh').
   set (third := fresh_names (length (code_variables c)) avoid).
@@ -731,13 +739,17 @@ Proof.
   apply distinct_outside_app in Hthird as [Hthird Hdisjoint].
   apply distinct_outside_app in Hdisjoint as [Hdisjoint Hdisjoint'].
   apply Alpha_trans with (inlined_at third c r ap).
-  - apply inline_at_moved; try assumption; split; assumption.
-  - apply Alpha_sym, inline_at_moved; try assumption; split; assumption.
+  - apply (inline_at_moved ap c r Hclosed Hdistinct Hvars Harity callee Hhas);
+      try assumption; split; assumption.
+  - apply Alpha_sym,
+      (inline_at_moved ap c r Hclosed Hdistinct Hvars Harity callee Hhas);
+      try assumption; split; assumption.
 Qed.
 
 Theorem inline_fresh_choice : inline_fresh_choice_statement.
 Proof.
-  intros ap c r avoid avoid' Hclosed Hdistinct Hvars Harity Havoid Havoid'.
+  intros ap c r avoid avoid' Hsome Hclosed Hdistinct Hvars Harity Havoid
+    Havoid'.
   apply inline_at_choice; try assumption;
     solve [ apply fresh_names_length | apply fresh_for_code; assumption ].
 Qed.

@@ -894,9 +894,9 @@ Proof.
   unfold copy_call. cbn [ap_call_kind ap_callee].
   destruct kind as [id | | [code_ids | ]];
     [ | apply scoped_refl | | apply scoped_refl ].
-  - destruct callee as [x | s | c];
+  - destruct callee as [[x | s | c] | ];
       [ destruct (lookup id ids) | destruct (among s symbols)
-      | destruct (lookup id ids) ];
+      | destruct (lookup id ids) | ];
       try apply scoped_refl;
       intros Hclosed; split; try exact Hclosed; split; apply incl_refl.
   - destruct (names_copied ids code_ids); [ | apply scoped_refl ].
@@ -1083,7 +1083,7 @@ Proof.
   destruct ap as [callee call_kind args k exn extra args_arity return_arity].
   unfold fold_known_apply. cbn [ap_call_kind ap_callee].
   destruct call_kind as [code | | code_ids]; [ apply scoped_refl | | ];
-    (destruct callee as [x | s | c]; try apply scoped_refl;
+    (destruct callee as [[x | s | c] | ]; try apply scoped_refl;
      destruct (closure_of sets (Value_symbol s)) as [[code slots] | ];
      [ | apply scoped_refl ];
      intros Hclosed; split; [ exact Hclosed | split; apply incl_refl ]).
@@ -1253,9 +1253,10 @@ Lemma demote_call_scoped (ids : list code_id) (ap : apply_expr) :
   scoped (Apply ap) (Apply (demote_call ids ap)).
 Proof.
   destruct ap as [callee call_kind args k exn extra args_arity return_arity].
-  unfold demote_call. cbn [ap_call_kind].
+  unfold demote_call. cbn [ap_call_kind ap_callee].
   destruct call_kind as [code | | code_ids];
     [ | apply scoped_refl | apply scoped_refl ].
+  destruct callee as [callee | ]; [ | apply scoped_refl ].
   destruct (among code ids); [ | apply scoped_refl ].
   intros Hclosed. split; [ exact Hclosed | split; apply incl_refl ].
 Qed.
@@ -1341,9 +1342,10 @@ Lemma demote_full_call_scoped (known : list (code_id * code))
   scoped (Apply ap) (Apply (demote_full_call known ap)).
 Proof.
   destruct ap as [callee call_kind args k exn extra args_arity return_arity].
-  unfold demote_full_call. cbn [ap_call_kind].
+  unfold demote_full_call. cbn [ap_call_kind ap_callee].
   destruct call_kind as [code | | code_ids];
     [ | apply scoped_refl | apply scoped_refl ].
+  destruct callee as [callee | ]; [ | apply scoped_refl ].
   destruct (lookup code known) as [c | ]; [ | apply scoped_refl ].
   destruct (full_call_of_b _ c); [ | apply scoped_refl ].
   intros Hclosed. split; [ exact Hclosed | split; apply incl_refl ].
@@ -1636,7 +1638,11 @@ Proof.
       ∧ ap_exn_continuation (call_known_closure known ap)
         = ap_exn_continuation ap).
     { unfold call_known_closure.
-      destruct (ap_call_kind ap), (callee_code known (ap_callee ap));
+      destruct (ap_call_kind ap),
+        match ap_callee ap with
+        | Some callee => callee_code known callee
+        | None => None
+        end;
         repeat split; reflexivity. }
     destruct Hsame as (Hv & Hret & Hexn).
     intros _. scope. rewrite Hv, Hret, Hexn.
