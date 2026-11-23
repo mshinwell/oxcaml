@@ -61,7 +61,11 @@
    [e] a copy under a new id, for each pair of [ids], and gives the
    copies to the static sets of closures that [e] binds to [symbols]:
    - a binding of code whose id [ids] pairs with a new one is followed
-     by a binding of the same code under the new id;
+     by a binding of the same code under the new id. The copy has the
+     metadata of the code copied, so it states the older version that
+     the code copied states (FlambdaModel.cm_newer_version_of), where
+     the new code that Simplify makes states the old code. The
+     conversion of the test tool gives every code no older version;
    - in the static sets of closures bound to the symbols of [symbols],
      each code id that [ids] pairs with a new one is replaced by it;
    - a direct call whose callee is one of those symbols names the

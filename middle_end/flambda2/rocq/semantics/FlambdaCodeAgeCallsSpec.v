@@ -41,11 +41,12 @@
    uses are of [step]. The tree has other machines beside it, with
    statements of their own (FlambdaTrapSpec.stack_step,
    FlambdaHeapMachineSpec.heap_step); this is one more, and no statement
-   outside this file is of it. This file changes nothing of the tree,
-   and it does not say of any statement of the tree that it holds on
-   [step_aged]. Until the tree is moved to this machine, the statements
-   here compose with no statement of the validation: they say what
-   holds of a direct call on this machine, and no more.
+   outside this file and FlambdaCodeVersionsSpec.v is of it. This file
+   changes nothing of the tree, and it does not say of any statement
+   of the tree that it holds on [step_aged]. Until the tree is moved
+   to this machine, the statements here compose with no statement of
+   the validation: they say what holds of a direct call on this
+   machine, and no more.
 
    Why a second machine. On [step] a direct call that has a callee is
    undefined unless that callee is a closure of the code that the
@@ -68,12 +69,15 @@
 
    What the machine is given. [age_of] gives each static environment a
    code age relation. It is a parameter of the machine and of every
-   statement, which hold whatever it is. The terms of the model do not
-   say of which code their code is a newer version (the compiler's
-   [Code_metadata.newer_version_of] has no counterpart in
-   FlambdaModel.code_metadata), so no relation is read off a term or
-   off a static environment, and the conversion of the test tool makes
-   none.
+   statement, which hold whatever it is. The code of the model states
+   of which code it is a newer version
+   (FlambdaModel.cm_newer_version_of, the compiler's
+   [Code_metadata.newer_version_of]). FlambdaCodeVersionsSpec.v has
+   the relation that the code of a static environment states
+   ([code_age_of]) and this machine given that relation
+   ([step_versions]). The conversion of the test tool gives every
+   code no older version, so the relation of a unit that it converts
+   is empty.
 
    What the machine does. [step_aged age_of] is [step] but at a direct
    call that has a callee. A direct call with no callee takes the arm
@@ -190,9 +194,9 @@
 
    Not here: the lists of code ids of calls of known arity (decision
    D59) and the code ids of function types (discrepancy T4-4), which
-   mean "or a newer version" in the compiler too; a field of the code
-   of the model for the older version, and a relation read off a term;
-   a check of the links by the validation.
+   mean "or a newer version" in the compiler too; the relation that
+   the code of a term states, which FlambdaCodeVersionsSpec.v has; a
+   check of the links by the validation.
 
    THE STATEMENTS OF THE TREE, ON THE MACHINE. "On the machine" is:
    with [step_aged age_of] in the place of [step], for every [age_of].

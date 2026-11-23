@@ -43,11 +43,13 @@
    (tests/semantics/types/types_difftest.ml), and FlambdaExtract.v
    names [empty], [add], [get_older_version_of], [meet] and [meet_set]
    for it. Outside the
-   files FlambdaTypingEnv*, FlambdaMeet*, FlambdaCodeAgeRelation* and
-   FlambdaCodeAgeCalls*, no definition of the tree names these. The
-   terms of the model do not say of which code their code is a newer
-   version (FlambdaModel.code_metadata has no such field), so no
-   relation is read off a term.
+   files FlambdaTypingEnv*, FlambdaMeet*, FlambdaCodeVersions*,
+   FlambdaCodeAgeRelation* and FlambdaCodeAgeCalls*, no definition of
+   the tree names these. The code of the model states of which code
+   it is a newer version (FlambdaModel.cm_newer_version_of), and
+   FlambdaCodeVersionsSpec.code_age_of is the relation that the code
+   of a static environment states. The machine of the tree
+   (FlambdaSemanticsSpec.step) reads no relation.
    FlambdaCodeAgeRelationSpec.v has the order that a relation
    stands for and what these functions answer in terms of it, and
    FlambdaCodeAgeCallsSpec.v a machine that is given a relation.

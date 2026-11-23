@@ -147,10 +147,12 @@
    elsewhere. Where Simplify makes a call of known arity of such a
    call, the unit may not be validated.
 
-   The model has not got what code is a newer version of, so neither
-   form leaves that code out, as Simplify does (above): in a unit
-   written by hand that has it, the rewrite demotes a call that
-   Simplify leaves direct, and the unit may not be validated.
+   Neither form reads what code is a newer version of
+   (FlambdaModel.cm_newer_version_of), so neither leaves that code
+   out, as Simplify does (above): in a unit that has it, the rewrite
+   demotes a call that Simplify leaves direct, and the unit may not
+   be validated. The conversion of the test tool gives every code no
+   older version.
 
    It refines, under all environments
    ([demote_full_stub_calls_refines_statement]). Unlike the first form
