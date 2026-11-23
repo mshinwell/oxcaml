@@ -297,10 +297,19 @@ Lemma code_returns_at_kinds_renamed (r : renaming) (c : code) :
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   unfold code_returns_at_kinds. simpl.
-  change [(rename_variable r my_closure, Value)]
-    with (Keyed.map_keys (rename_variable r) [(my_closure, Value)]).
+  replace
+    (my_closure_bound (cm_is_my_closure_used metadata)
+       (rename_variable r my_closure) Value)
+    with
+      (Keyed.map_keys (rename_variable r)
+         (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+            Value))
+    by (destruct (cm_is_my_closure_used metadata); reflexivity).
   rewrite bind_param_kinds_renamed.
-  destruct (bind_param_kinds params _ [(my_closure, Value)]) as [kinds | ];
+  destruct
+    (bind_param_kinds params _
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure Value))
+    as [kinds | ];
     simpl; [ apply returns_at_kinds_renamed | reflexivity ].
 Qed.
 

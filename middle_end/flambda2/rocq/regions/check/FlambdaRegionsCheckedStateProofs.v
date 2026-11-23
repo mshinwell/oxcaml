@@ -363,10 +363,11 @@ Proof.
       intros x l v. unfold code_state. cbn [cs_env cs_open].
       rewrite lookup_cons. destruct (Pos.eqb x my_closure) eqn:Hx.
       * apply Pos.eqb_eq in Hx. subst x. intros [= <-].
-        rewrite (bind_params_lookup_other my_closure params vs
-                   [(my_closure, closure)] callee_vars Hclosure_fresh Hbind),
-          lookup_head.
-        intros [= <-].
+        rewrite (bind_params_lookup_other my_closure params vs _
+                   callee_vars Hclosure_fresh Hbind).
+        unfold my_closure_bound.
+        destruct (code_is_my_closure_used _); [ | simpl; discriminate ].
+        rewrite lookup_head. intros [= <-].
         destruct (ce_closure_local entry) eqn:Hlocal;
           [ exact Hlive_closure | exact (Hheap_closure eq_refl) ].
       * destruct (among x params) eqn:Hparam;
@@ -409,10 +410,12 @@ Proof.
     + intros k. rewrite !lookup_cons.
       destruct (Pos.eqb k ret); [ discriminate | ].
       destruct (Pos.eqb k exn); [ discriminate | reflexivity ].
-  - apply (bind_params_values_all good params vs [(my_closure, closure)]
-             callee_vars Hgood_vs);
-      [ | exact Hbind ].
-    apply Forall_cons; [ exact Hgood_closure | apply Forall_nil ].
+  - refine
+      (bind_params_values_all good params vs _ callee_vars Hgood_vs _ Hbind).
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used _);
+      [ apply Forall_cons; [ exact Hgood_closure | apply Forall_nil ]
+      | apply Forall_nil ].
   - split; [ exact Hgood_ret | ]. split; [ exact Hgood_exn | exact I ].
 Qed.
 

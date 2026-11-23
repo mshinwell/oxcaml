@@ -54,8 +54,9 @@
      the values are of the kinds that the handler gives its parameters
      (FlambdaSemanticsSpec.apply_cont_value), so that fact is given too
      ([handler_refines_from]);
-   - the body of code runs at a call, under its parameters and
-     [my_closure] alone, bound to the arguments and the callee, with its
+   - the body of code runs at a call, under its parameters and, where
+     the code says that [my_closure] is used, [my_closure], and no
+     other variable, bound to the arguments and the callee, with its
      two continuations bound and under any static environment. A call
      has no step unless the arguments are of the kinds of the arity of
      the code (FlambdaSemanticsSpec.call_function), and the callee is a
@@ -112,9 +113,10 @@
    - [let_static_code_refines_where_statement]: the last, for a
      condition [ok] on the static environment that extensions keep. The
      body need only refine at a call: under its parameters bound to
-     values of the kinds of its arity and [my_closure] to a value of
-     kind [Value], and a static environment of which [ok] holds. This
-     is FlambdaStaticSpec.let_static_code_refines_statement with the
+     values of the kinds of its arity and, where the code says that
+     [my_closure] is used, [my_closure] to a value of kind [Value], and
+     a static environment of which [ok] holds. This is
+     FlambdaStaticSpec.let_static_code_refines_statement with the
      premise weakened to where the code runs.
    - That the premises can be met: for the predicate that holds of
      every state they are a refinement in every state in which the
@@ -177,8 +179,9 @@ Definition handler_refines_from (inv : state -> Prop)
 (* The body of code with parameters [params], closure variable
    [my_closure], continuations [ret] and [exn] and metadata [metadata]
    runs at a call: under its parameters bound to the arguments, which
-   are of the kinds of its arity, and [my_closure] to the callee, which
-   is of kind [Value]; its two continuations are bound to what the call
+   are of the kinds of its arity, and, where the code says that
+   [my_closure] is used, [my_closure] to the callee, which is of kind
+   [Value]; its two continuations are bound to what the call
    returns and raises to. In every such state the two bodies have [inv]
    together, and the first, where it has [inv], refines the second. *)
 Definition code_refines_from (inv : state -> Prop) (params : list variable)
@@ -187,7 +190,9 @@ Definition code_refines_from (inv : state -> Prop) (params : list variable)
   ∀ (vs : list value) (callee : value) (callee_vars : env)
     (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
       (rd : read_record),
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     (inv
@@ -218,7 +223,9 @@ Definition code_refines_from_called (inv : state -> Prop) (id : code_id)
     (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
       (rd : read_record)
     (value_slots : list (value_slot * value)),
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     closure_of statics callee = Some (id, value_slots) ->
@@ -419,7 +426,9 @@ Definition let_static_code_refines_where_statement : Prop :=
       ok statics' ->
       map kind_of_value vs = unarize (cm_params_arity metadata) ->
       kind_of_value callee = Value ->
-      bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+      bind_params params vs
+        (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+      = Some callee_vars ->
       refines (State code_body callee_vars conts' statics' hp' rd')
         (State code_body' callee_vars conts' statics' hp' rd')) ->
     refines

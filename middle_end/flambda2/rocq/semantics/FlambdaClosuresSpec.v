@@ -130,13 +130,14 @@
      well-formed unit has it ([well_formed_sets_inv_statement]); and
      from a state that has it, a step keeps the values valid
      ([state_valid_step_statement]).
-   - A call binds [my_closure] to the closure called, where [my_closure]
-     is not also a parameter of the code
-     ([call_binds_my_closure_statement]). The code that the run of a
-     well-formed unit binds has distinct binders
+   - A call binds [my_closure] to the closure called, where the code
+     says that [my_closure] is used and [my_closure] is not also a
+     parameter of the code ([call_binds_my_closure_statement]). The
+     code that the run of a well-formed unit binds has distinct binders
      ([well_formed_code_binders_statement]), so in such a run a call of
      a closure that has a step, and is not a partial application, runs
-     the body of its code with [my_closure] bound to the closure called
+     the body of its code with [my_closure], where the code says that
+     it is used, bound to the closure called
      ([well_formed_call_binds_my_closure_statement]), which is at the
      slot of that code.
 
@@ -651,10 +652,11 @@ Definition well_formed_exit_valid_statement : Prop :=
    same code.
 
    It says nothing by itself of [my_closure] in the body of that code.
-   A call binds [my_closure] to the closure called and then the
-   parameters to the arguments (FlambdaSemanticsSpec.call_function), so
-   a parameter of the same name as [my_closure] would hide it. Where
-   [my_closure] is not a parameter, the body starts with it bound to the
+   A call binds [my_closure] to the closure called, where the code says
+   that [my_closure] is used (FlambdaSemanticsSpec.call_code), and then
+   the parameters to the arguments, so a parameter of the same name as
+   [my_closure] would hide it. Where the code says that [my_closure] is
+   used and it is not a parameter, the body starts with it bound to the
    closure called ([call_binds_my_closure_statement]), and then
    [my_closure] is at the slot of the code that runs. A well-formed
    unit has no such parameter
@@ -675,8 +677,9 @@ Definition well_formed_closure_slot_statement : Prop :=
 
 (* A call of a closure that has a step, and gives the code of the
    closure as many arguments as it has parameters or more, runs the body
-   of that code, and, where [my_closure] is not also a parameter of the
-   code, with [my_closure] bound to the closure called. With fewer
+   of that code, and, where the code says that [my_closure] is used and
+   [my_closure] is not also a parameter of the code, with [my_closure]
+   bound to the closure called. With fewer
    arguments the call is a partial application, and runs no code. (An
    indirect call of a partial application runs the code of the closure
    that it keeps, with [my_closure] bound to that closure; this is not
@@ -692,6 +695,7 @@ Definition call_binds_my_closure_statement : Prop :=
     = Step s ->
     closure_of statics callee = Some (called, slot_values) ->
     lookup called (static_code statics) = Some c ->
+    code_is_my_closure_used c = true ->
     among (code_my_closure c) (code_params c) = false ->
     length (code_params_arity c) <= length args_arity ->
     state_expr s = code_body c
@@ -712,7 +716,8 @@ Definition well_formed_code_binders_statement : Prop :=
 
 (* So in the run of a well-formed unit a call of a closure, if it has a
    step and is not a partial application, runs the body of the code of
-   the closure with [my_closure] bound to the closure called. *)
+   the closure, with [my_closure] bound to the closure called where the
+   code says that [my_closure] is used. *)
 Definition well_formed_call_binds_my_closure_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s s' : state)
     (ap : apply_expr) (callee : value) (called : code_id)
@@ -723,6 +728,7 @@ Definition well_formed_call_binds_my_closure_statement : Prop :=
     eval_callee (state_vars s) ap = Some callee ->
     closure_of (state_statics s) callee = Some (called, slot_values) ->
     lookup called (static_code (state_statics s)) = Some c ->
+    code_is_my_closure_used c = true ->
     length (code_params_arity c) <= length (ap_args_arity ap) ->
     step s = Step s' ->
     state_expr s' = code_body c

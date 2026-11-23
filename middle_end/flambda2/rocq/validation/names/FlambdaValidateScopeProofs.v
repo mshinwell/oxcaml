@@ -371,7 +371,7 @@ Proof.
     inline_renaming (code_return_continuation c) (code_exn_continuation c)
       (ap_continuation ap) (ap_exn_continuation ap))
     in *.
-  intros _. unfold inlined_tupled_body, inlined_binders in *.
+  intros _. unfold inlined_tupled_body, inlinable_variables in *.
   destruct (ap_callee ap) as [callee | ] eqn:Hcallee; scope;
     rewrite let_tuple_fields_code_closed, code_closed_renamed;
     (split; [ exact Hclosed | split ]).
@@ -384,7 +384,11 @@ Proof.
     destruct Hx as [Hx | [Hx Hparams]]; [ exact Hx | ].
     rewrite free_variables_of_expr_renamed in Hx. apply in_map_iff in Hx.
     destruct Hx as (y & Hy & Hin). rewrite Hfixes in Hy. subst y.
-    destruct (all_among_In _ _ x Hscope_v Hin) as [Heq | Hin'];
+    pose proof (all_among_In _ _ x Hscope_v Hin) as Hbound.
+    apply (proj2 (among_In _ _)) in Hbound.
+    apply (FlambdaBindersProofs.code_bound_variables_among c x) in Hbound.
+    apply (proj1 (among_In _ _)) in Hbound.
+    destruct Hbound as [Heq | Hin'];
       [ destruct Hclosure; left; exact Heq | contradiction ].
   - intros k Hk. rewrite let_tuple_fields_free_continuations in Hk.
     rewrite free_continuations_of_expr_renamed in Hk. apply in_map_iff in Hk.
@@ -495,7 +499,7 @@ Proof.
     inline_renaming (code_return_continuation c) (code_exn_continuation c)
       (ap_continuation ap) (ap_exn_continuation ap))
     in *.
-  intros _. unfold inlined_body, inlined_binders in *.
+  intros _. unfold inlined_body, inlinable_variables in *.
   destruct (ap_callee ap) as [callee | ] eqn:Hcallee; scope;
     rewrite let_params_code_closed, code_closed_renamed;
     (split; [ exact Hclosed | split ]).
@@ -508,7 +512,11 @@ Proof.
     destruct Hx as [Hx | [Hx Hparams]]; [ exact Hx | ].
     rewrite free_variables_of_expr_renamed in Hx. apply in_map_iff in Hx.
     destruct Hx as (y & Hy & Hin). rewrite Hfixes in Hy. subst y.
-    destruct (all_among_In _ _ x Hscope_v Hin) as [Heq | Hin'];
+    pose proof (all_among_In _ _ x Hscope_v Hin) as Hbound.
+    apply (proj2 (among_In _ _)) in Hbound.
+    apply (FlambdaBindersProofs.code_bound_variables_among c x) in Hbound.
+    apply (proj1 (among_In _ _)) in Hbound.
+    destruct Hbound as [Heq | Hin'];
       [ destruct Hclosure; left; exact Heq | contradiction ].
   - intros k Hk. rewrite let_params_free_continuations in Hk.
     rewrite free_continuations_of_expr_renamed in Hk. apply in_map_iff in Hk.

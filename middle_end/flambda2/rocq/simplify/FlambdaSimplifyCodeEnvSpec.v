@@ -46,15 +46,17 @@
    is a constant or a symbol say, can still be used. In that
    environment the parameters are defined at their kinds with no
    types, and [my_closure] at the kind value ([dacc_inside_function]).
+   Here [my_closure] is defined only where the code says that it is
+   used (FlambdaModel.cm_is_my_closure_used): see below.
 
    The function that puts the rewrites together
    (FlambdaSimplifyPassSpec.v) rewrites the body of code where a
    [Let_static] binds the code, under this environment
    ([code_env_in]): [Typing_env.closure_env] of the environment of the
    body of the [Let_static]
-   (FlambdaSimplifyStaticsSpec.add_static_bindings), then [my_closure]
-   and the parameters. So inside a function a load from a symbol bound
-   to a block is answered.
+   (FlambdaSimplifyStaticsSpec.add_static_bindings), then [my_closure],
+   where the code says that it is used, and the parameters. So inside
+   a function a load from a symbol bound to a block is answered.
 
    Where the model and the compiler part:
    - The compiler rewrites the body of code that is not a stub where
@@ -76,9 +78,21 @@
      after the code to constants that are not closures.
    - The compiler defines the parameters and then [my_closure]; here
      [my_closure] is first, as the machine binds it
-     (FlambdaSemanticsSpec.step, at an [Apply]). The compiler's code
-     has region and depth variables too, which it defines after; the
-     model's code has none.
+     (FlambdaSemanticsSpec.call_code). The compiler's code has region
+     and depth variables too, which it defines after; the model's code
+     has none.
+   - The compiler defines [my_closure] in every code. Here it is
+     defined only where the code says that it is used
+     (FlambdaModel.cm_is_my_closure_used): the machine binds it only
+     there, and the environment is to be satisfied by the variables
+     that the machine binds and no others
+     ([code_env_in_satisfied_statement]). Where the code says that it
+     is not used, nothing is tested of [my_closure]: the machine binds
+     the parameters alone (FlambdaSemanticsSpec.call_code), and this
+     environment defines them alone. The body then starts with
+     [my_closure] in scope, for the machine and for a rewrite, only if
+     it is also one of the parameters, which well-formedness refuses
+     (FlambdaBindersSpec.binders_distinct).
    - [my_closure] gets no type here. The compiler gives it the type of
      the closure; that is for the statements about the types of
      closures.
@@ -94,8 +108,9 @@
 
    The statements:
    - where [code_env_in] answers, the environment is
-     [Typing_env.closure_env] with [my_closure] and the parameters
-     defined ([code_env_in_statement]);
+     [Typing_env.closure_env] with [my_closure], where the code says
+     that it is used, and the parameters defined
+     ([code_env_in_statement]);
    - [Typing_env.closure_env] of an environment that a state satisfies
      is satisfied by the static environment of the state and no
      variables ([closure_env_env_satisfies_strictly_statement]);
@@ -177,22 +192,31 @@ Fixpoint define_variables_checked (tenv : Typing_env.t)
 (* The environment under which the body of code is rewritten, where
    the code is bound under [tenv]: the variables of [tenv] go out of
    scope ([Typing_env.closure_env]); then [my_closure] is defined, a
-   value, and the parameters, at the kinds of the arity of the code.
-   This is what the machine binds at a call (FlambdaSemanticsSpec.step,
-   at an [Apply]): the callee and the arguments, which a call that has
+   value, where the code says that it is used
+   (FlambdaModel.my_closure_bound), and the parameters, at the kinds of
+   the arity of the code. This is what the machine binds at a call
+   (FlambdaSemanticsSpec.call_code): the callee, where the code says
+   that [my_closure] is used, and the arguments, which a call that has
    a step gives the kinds of the arity. [None] where the arity has not
-   as many kinds as there are parameters, or a test of
-   [define_variables_checked] fails: [my_closure] and the parameters
-   are then not different variables that [tenv] does not have, or an
-   environment on the way is not well formed. *)
+   as many kinds as there are parameters, or the environment with the
+   variables out of scope is not well formed, or a test of
+   [define_variables_checked] fails: the variables to define are then
+   not different variables that [tenv] does not have, or an
+   environment on the way is not well formed. The test of the
+   environment with the variables out of scope is the first test of
+   [define_variables_checked] where a variable is defined; it is
+   written here for code that defines none. *)
 Definition code_env_in (tenv : Typing_env.t) (params : list variable)
     (my_closure : variable) (metadata : code_metadata)
     : option Typing_env.t :=
   let kinds := unarize (cm_params_arity metadata) in
-  if Nat.eqb (length kinds) (length params)
+  if
+    Nat.eqb (length kinds) (length params)
+    && typing_env_well_formed (Typing_env.closure_env tenv)
   then
     define_variables_checked (Typing_env.closure_env tenv)
-      ((my_closure, Value) :: combine params kinds)
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure Value
+       ++ combine params kinds)
   else None.
 
 (* Where it answers, the environment is this one. *)
@@ -202,8 +226,11 @@ Definition code_env_in_statement : Prop :=
     code_env_in tenv params my_closure metadata = Some tenv_code ->
     tenv_code
     = Typing_env.add_definitions_of_params
-        (Typing_env.add_variable_definition (Typing_env.closure_env tenv)
-           my_closure Value Name_mode.normal)
+        (if cm_is_my_closure_used metadata
+         then
+           Typing_env.add_variable_definition (Typing_env.closure_env tenv)
+             my_closure Value Name_mode.normal
+         else Typing_env.closure_env tenv)
         (combine params (unarize (cm_params_arity metadata))).
 
 (* ======================================================================== *)
@@ -213,7 +240,7 @@ Definition code_env_in_statement : Prop :=
 (* With the variables out of scope, the environment asks nothing of
    the variables of the machine: it is satisfied with none, by the
    static environment that satisfied it with some. The test is that
-   of [code_env_in] before it defines [my_closure]. *)
+   of [code_env_in] before it defines a variable. *)
 Definition closure_env_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env),
     typing_env_well_formed (Typing_env.closure_env tenv) = true ->
@@ -221,9 +248,10 @@ Definition closure_env_env_satisfies_strictly_statement : Prop :=
     env_satisfies_strictly (Typing_env.closure_env tenv) statics [].
 
 (* The environment of the code is satisfied at a call: under the
-   parameters bound to arguments of the kinds of the arity and
-   [my_closure] to a value of the kind value, in a static environment
-   that satisfies [tenv] with some variables. *)
+   parameters bound to arguments of the kinds of the arity and, where
+   the code says that [my_closure] is used, [my_closure] to a value of
+   the kind value, in a static environment that satisfies [tenv] with
+   some variables. *)
 Definition code_env_in_satisfied_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list variable) (my_closure : variable)
     (metadata : code_metadata) (tenv_code : Typing_env.t)
@@ -233,7 +261,9 @@ Definition code_env_in_satisfied_statement : Prop :=
     env_satisfies_strictly tenv statics vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     env_satisfies_strictly tenv_code statics callee_vars.
 
 (* ======================================================================== *)

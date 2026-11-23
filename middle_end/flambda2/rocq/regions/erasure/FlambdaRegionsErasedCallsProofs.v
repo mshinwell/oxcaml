@@ -339,10 +339,14 @@ Lemma call_code_back (closure closure' : value) (c : code)
 Proof.
   intros Hback. pose proof (back_values_usable rs vs' vs Hback) as Hvs.
   unfold call_code.
+  assert (Hused_eq :
+    code_is_my_closure_used (erase_code c) = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
   rewrite erase_code_body, erase_binds_statics, erase_code_params_arity,
     erase_code_result_arity, erase_code_params, erase_code_my_closure,
     erase_code_return_continuation, erase_code_exn_continuation,
-    erase_code_params_subkinds, (kinds_of_values_if_usable rs vs vs' Hvs).
+    erase_code_params_subkinds, Hused_eq,
+    (kinds_of_values_if_usable rs vs vs' Hvs).
   destruct (binds_statics (code_body c)); [ exact (fun H => H) | ].
   destruct
     (negb
@@ -358,12 +362,17 @@ Proof.
     (values_of_subkinds_back rs statics' Hfresh Hstatics Hlive vs' vs _ Hback
        Hstated).
   cbn [negb].
-  destruct (bind_params (code_params c) vs' [(code_my_closure c, closure')])
+  destruct
+    (bind_params (code_params c) vs'
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure'))
     as [bound' | ] eqn:Hbind';
     [ | intros H; contradiction (H eq_refl) ].
   destruct
-    (bind_params_back (code_params c) vs vs' [(code_my_closure c, closure)] _
-       bound' Hvs Hbind')
+    (bind_params_back (code_params c) vs vs'
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure)
+       _ bound' Hvs Hbind')
     as [bound ->].
   intros _. discriminate.
 Qed.

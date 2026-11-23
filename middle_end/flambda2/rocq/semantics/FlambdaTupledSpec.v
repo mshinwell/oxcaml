@@ -398,10 +398,10 @@ Definition inlined_tupled_call (c : code) (r : renaming) (ap : apply_expr)
    and its parameters are single values, at least one. *)
 Definition tupled_inlinable (ap : apply_expr) (c : code) (r : renaming)
     (tuple : simple) : Prop :=
-  (* the code is closed *)
+  (* the code is closed: its body has no free variable but those that
+     a call of it binds *)
   (∀ x : variable,
-    var_free_in_expr x (code_body c) ->
-    x = code_my_closure c ∨ x ∈ code_params c)
+    var_free_in_expr x (code_body c) -> x ∈ code_bound_variables c)
   ∧ (∀ k : continuation,
       cont_free_in_expr k (code_body c) ->
       k = code_return_continuation c ∨ k = code_exn_continuation c)

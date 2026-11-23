@@ -1048,12 +1048,21 @@ Proof.
   rewrite (values_of_subkinds_erased statics statics' vs _ Hstatics Hvs
     Hsubkinds).
   cbn [negb].
-  destruct (bind_params params vs [(my_closure, closure)]) as [bound | ]
-    eqn:Hbind; simpl; [ | exact I ].
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure))
+    as [bound | ] eqn:Hbind; simpl; [ | exact I ].
   apply State_erased.
   - exact Hc.
-  - apply (bind_params_avoids params vs [(my_closure, closure)] bound Hvs);
+  - apply
+      (bind_params_avoids params vs
+         (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+            closure)
+         bound Hvs);
       [ | exact Hbind ].
+    destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound];
+      [ | intros x v [=] ].
     apply env_avoids_cons; [ exact Hclosure | ]. intros x v [=].
   - apply Forall2_cons;
       [ split; [ reflexivity | apply Return_at_erased, Hreturn ] | ].

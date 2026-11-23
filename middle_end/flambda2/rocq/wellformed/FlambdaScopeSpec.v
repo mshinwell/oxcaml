@@ -57,8 +57,10 @@
    What follows of a state in scope:
    - its step reads no variable that has no value
      ([in_scope_reads_bound_statement]). This is where closed code is
-     needed: a call runs the body of code under its parameters and
-     [my_closure] and nothing of where the code was bound;
+     needed: a call runs the body of code under the variables that it
+     binds (FlambdaModel.code_bound_variables: the parameters, and
+     [my_closure] where the code says that it is used) and nothing of
+     where the code was bound;
    - if its step is an exit, the exit is by one of [outer]
      ([step_in_scope_statement]). A continuation that is not bound is a
      way out in the machine and not a fault, so this is what "no

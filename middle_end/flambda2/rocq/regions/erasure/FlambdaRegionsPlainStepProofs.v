@@ -784,10 +784,14 @@ Proof.
   intros Hclosure Hc Hvs Hreturn_takes Hexn_takes Hreturn Hexn Hstatics
     Hheaps.
   unfold step_result_erased, call_code.
+  assert (Hused_eq :
+    code_is_my_closure_used (erase_code c) = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
   rewrite erase_code_body, erase_binds_statics, erase_code_params_arity,
     erase_code_result_arity, erase_code_params, erase_code_my_closure,
     erase_code_return_continuation, erase_code_exn_continuation,
-    erase_code_params_subkinds, (kinds_of_values_if_usable rs vs vs' Hvs).
+    erase_code_params_subkinds, Hused_eq,
+    (kinds_of_values_if_usable rs vs vs' Hvs).
   destruct (binds_statics (code_body c)); [ exact I | ].
   destruct
     (negb
@@ -803,16 +807,24 @@ Proof.
     (values_of_subkinds_erased_if_usable rs statics'
        (proj1 (proj2 (proj2 Hstatics))) vs vs' Hvs _ Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [bound | ] eqn:Hbind;
     [ | exact I ].
   destruct
     (bind_params_erased rs (code_params c) vs vs'
-       [(code_my_closure c, closure)] [(code_my_closure c, closure')] bound
-       Hvs)
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure)
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure')
+       bound Hvs)
     as (bound' & -> & Hbound);
-    [ apply env_erased_cons;
-      [ intros _; exact Hclosure | apply env_erased_nil ]
+    [ unfold my_closure_bound; destruct (code_is_my_closure_used c);
+      [ apply env_erased_cons;
+        [ intros _; exact Hclosure | apply env_erased_nil ]
+      | apply env_erased_nil ]
     | exact Hbind | ].
   eexists. split; [ reflexivity | ].
   apply state_erased_plain_next.

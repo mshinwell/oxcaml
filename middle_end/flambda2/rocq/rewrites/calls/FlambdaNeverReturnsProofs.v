@@ -59,7 +59,10 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds _ vs _));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ]; [ | exact I ].
   apply
     (equivalent_trans _ _ _

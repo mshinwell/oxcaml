@@ -524,7 +524,8 @@ with code_well_kinded (c : code) : bool :=
     distinct (my_closure :: params)
     && match
          bind_param_kinds params (unarize (cm_params_arity metadata))
-           [(my_closure, Value)]
+           (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+              Value)
        with
        | Some body_kinds =>
          well_kinded body_kinds
@@ -888,12 +889,13 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
    parameters, the full call inside an over-application, and the call
    of a partial application): it runs with the parameters of the code
    bound to values of the kinds of its parameters
-   ([call_binds_at_kinds_statement]), and [my_closure] to the closure
-   called, which is of kind [Value]
-   ([called_closure_at_kind_statement], about the closure that a call
-   gives [call_code]: FlambdaSemanticsSpec.shape_of_call says what a
-   call is, and [call_function] and [apply_cont_value] run nothing
-   else). The third statement is about that place, and not about an
+   ([call_binds_at_kinds_statement]), and, where the code says that
+   [my_closure] is used, [my_closure] to the closure called, which is
+   of kind [Value] ([called_closure_at_kind_statement], about the
+   closure that a call gives [call_code]:
+   FlambdaSemanticsSpec.shape_of_call says what a call is, and
+   [call_function] and [apply_cont_value] run nothing else). The third
+   statement is about that place, and not about an
    [Apply], which may do more than enter a body, or less: a partial
    application enters none. *)
 Definition let_binds_at_kind_statement : Prop :=
@@ -933,7 +935,9 @@ Definition call_binds_at_kinds_statement : Prop :=
       rd
     = Step s ->
     map kind_of_value vs = code_params_kinds c
-    ∧ bind_params (code_params c) vs [(code_my_closure c, closure)]
+    ∧ bind_params (code_params c) vs
+        (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+           closure)
       = Some (state_vars s)
     ∧ state_expr s = code_body c.
 
@@ -1100,14 +1104,16 @@ with handler_returns_at_kinds (ret : continuation)
 
 (* The test of code: of its body, for its return continuation and the
    kinds of its result arity, unarized, under its parameters at the
-   kinds of its parameter arity, unarized, and [my_closure] at
-   [Value]. A call that has a step binds them to values of those kinds
+   kinds of its parameter arity, unarized, and, where the code says
+   that [my_closure] is used, [my_closure] at [Value]. A call that has
+   a step binds them to values of those kinds
    ([call_binds_at_kinds_statement],
    [called_closure_at_kind_statement]). *)
 Definition code_returns_at_kinds (c : code) : bool :=
   match
     bind_param_kinds (code_params c) (code_params_kinds c)
-      [(code_my_closure c, Value)]
+      (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+         Value)
   with
   | Some kinds =>
     returns_at_kinds (code_return_continuation c) (code_result_kinds c) kinds
@@ -1151,7 +1157,9 @@ Definition code_returns_at_kinds_equivalent_statement : Prop :=
     code_returns_at_kinds c = true ->
     kind_of_value closure = Value ->
     map kind_of_value vs = code_params_kinds c ->
-    bind_params (code_params c) vs [(code_my_closure c, closure)]
+    bind_params (code_params c) vs
+      (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+         closure)
     = Some callee_vars ->
     equivalent
       (State (code_body c) callee_vars

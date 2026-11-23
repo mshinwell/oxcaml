@@ -288,13 +288,14 @@ Definition var_in_simples (x : variable) (args : list simple) : bool :=
    claimed. It asks more than the predicate: that the two continuations
    of the code differ, and that those of the call differ; and, where the
    call has no callee, that the body passes the check of scope that
-   starts with the parameters alone (FlambdaApplySpec.inlined_binders),
-   so that its free variables are among the parameters: the inlined
-   body adds no [Let] of [my_closure] to a callee there. A binder in
-   the body may bind the same name. *)
+   starts with the parameters alone
+   (FlambdaApplySpec.inlinable_variables), so that its free variables
+   are among the parameters, whatever the code says of the use of
+   [my_closure]: the inlined body adds no [Let] of [my_closure] to a
+   callee there. A binder in the body may bind the same name. *)
 Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_tupled c)
-  && expr_in_scope (inlined_binders c ap)
+  && expr_in_scope (inlinable_variables c ap)
     [code_return_continuation c; code_exn_continuation c] (code_body c)
   && negb (Pos.eqb (code_return_continuation c) (code_exn_continuation c))
   && negb (Pos.eqb (ap_continuation ap) (ap_exn_continuation ap))
@@ -317,7 +318,7 @@ Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
    asks. *)
 Definition tupled_inlinable_b (ap : apply_expr) (c : code) : bool :=
   code_is_tupled c
-  && expr_in_scope (inlined_binders c ap)
+  && expr_in_scope (inlinable_variables c ap)
     [code_return_continuation c; code_exn_continuation c] (code_body c)
   && negb (Pos.eqb (code_return_continuation c) (code_exn_continuation c))
   && negb (Pos.eqb (ap_continuation ap) (ap_exn_continuation ap))

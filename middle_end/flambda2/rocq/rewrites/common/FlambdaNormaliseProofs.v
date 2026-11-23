@@ -306,8 +306,10 @@ Proof.
                       (conj _
                          (conj _
                             (conj _ (conj _ (conj Hstatic Htupled))))))))))).
-  - intros x Hx. specialize (Hvars x Hx). unfold inlined_binders in Hvars.
-    destruct (ap_callee ap); [ destruct Hvars as [<- | Hin] | ]; auto.
+  - intros x Hx. specialize (Hvars x Hx).
+    unfold inlinable_variables in Hvars.
+    destruct (ap_callee ap); [ exact Hvars | ].
+    unfold code_bound_variables. apply in_or_app. right. exact Hvars.
   - intros k Hk. destruct (Hconts k Hk) as [<- | [<- | []]]; auto.
   - intros Hfree. apply var_in_simples_sound in Hfree.
     apply negb_true_iff in Hmy_closure. congruence.
@@ -364,8 +366,10 @@ Proof.
                                   (conj Htupled
                                      (conj Hvalues
                                         (conj _ Hstatic))))))))))))).
-  - intros x Hx. specialize (Hvars x Hx). unfold inlined_binders in Hvars.
-    destruct (ap_callee ap); [ destruct Hvars as [<- | Hin] | ]; auto.
+  - intros x Hx. specialize (Hvars x Hx).
+    unfold inlinable_variables in Hvars.
+    destruct (ap_callee ap); [ exact Hvars | ].
+    unfold code_bound_variables. apply in_or_app. right. exact Hvars.
   - intros k Hk. destruct (Hconts k Hk) as [<- | [<- | []]]; auto.
   - intros Hfree.
     assert (Hin : var_free_in_simples (code_my_closure c) [tuple])

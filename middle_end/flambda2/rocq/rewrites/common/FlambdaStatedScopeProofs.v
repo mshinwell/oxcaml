@@ -826,14 +826,23 @@ Proof.
     | (if ?test then Undefined else _) = _ =>
       destruct test; [ discriminate Hcall | ]
     end.
-  cbn [code_params code_my_closure code_body] in Hcall.
-  destruct (bind_params params vs [(my_closure, closure)])
+  cbn [code_params code_my_closure code_is_my_closure_used code_body]
+    in Hcall.
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure))
     as [callee_vars | ] eqn:Hbind; [ | discriminate Hcall ].
   injection Hcall as <-. cbn [state_statics state_vars]. unfold code_stated.
   apply
-    (params_stated_bound statics params vs _ [(my_closure, not_null)]
-       [(my_closure, closure)] callee_vars);
+    (params_stated_bound statics params vs _
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          not_null)
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure closure)
+       callee_vars);
     [ | exact Hvs | exact Hbind ].
+  destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound];
+    [ | apply stated_hold_nil ].
   apply stated_hold_cons; [ apply stated_hold_nil | exact Hclosure ].
 Qed.
 
@@ -850,14 +859,21 @@ Lemma code_stated_bound (statics : static_env) (params : list variable)
     (callee : value) (callee_vars : env) :
   closure_of statics callee <> None ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+    (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+  = Some callee_vars ->
   stated_hold statics (code_stated params my_closure metadata) callee_vars.
 Proof.
   intros Hclosure Hvs Hbind. unfold code_stated.
   apply
-    (params_stated_bound statics params vs _ [(my_closure, not_null)]
-       [(my_closure, callee)] callee_vars);
+    (params_stated_bound statics params vs _
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          not_null)
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+       callee_vars);
     [ | exact Hvs | exact Hbind ].
+  destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound];
+    [ | apply stated_hold_nil ].
   apply stated_hold_cons;
     [ apply stated_hold_nil | apply closure_of_not_null, Hclosure ].
 Qed.

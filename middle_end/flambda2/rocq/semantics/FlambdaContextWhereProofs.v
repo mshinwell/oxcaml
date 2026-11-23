@@ -101,7 +101,9 @@ Lemma code_forwards (id : code_id) (params : list variable)
     (statics : static_env) (hp : heap) (rd : read_record)
       (slots : list (value_slot * value)) :
   code_refines_from inv params my_closure ret exn metadata source target ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->
@@ -123,7 +125,9 @@ Lemma code_backwards (id : code_id) (params : list variable)
     (statics : static_env) (hp : heap) (rd : read_record)
       (slots : list (value_slot * value)) :
   code_refined_from params my_closure ret exn metadata target source ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->
@@ -281,7 +285,9 @@ Lemma code_forwards_called (id : code_id) (params : list variable)
       (slots : list (value_slot * value)) :
   code_refines_from_called inv id params my_closure ret exn metadata source
     target ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->
@@ -304,7 +310,9 @@ Lemma code_backwards_called (id : code_id) (params : list variable)
       (slots : list (value_slot * value)) :
   code_refined_from_called id params my_closure ret exn metadata target
     source ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->

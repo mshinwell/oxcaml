@@ -66,9 +66,13 @@
    continuation name for [self], it replaces the code by
    [looped_code], if [loopable] holds of it, and leaves it alone
    otherwise. The conditions, all checked:
-   - [my_closure] is not a parameter, and no [Let] or handler of the
-     body binds it ([loop_safe]): then a callee that is [Var my_closure]
-     is the closure the code was called with;
+   - the code says that [my_closure] is used
+     (FlambdaModel.code_is_my_closure_used), [my_closure] is not a
+     parameter, and no [Let] or handler of the body binds it
+     ([loop_safe]): then a callee that is [Var my_closure] is the
+     closure the code was called with. Where the code says that
+     [my_closure] is not used, a call adds no binding of it to the
+     closure called (FlambdaSemanticsSpec.call_code);
    - no name is two of the parameters (FlambdaMapSpec.distinct): the
      loop is entered by a jump to [self] with the parameters as its
      arguments, and the handler of [self] has no step unless their
@@ -111,9 +115,9 @@
      which tests the kinds of its arguments against those of the
      parameters and their number, refines it; with the wrong number of
      arguments the jump is undefined as the call is;
-   - that the callee has been proved to be this code: the closure a
-     piece of code is called with is a closure of that code, by how a
-     call finds the code.
+   - that the callee has been proved to be this code: the closure that
+     a call of code binds [my_closure] to is a closure of that code, by
+     how a call finds the code.
 
    Why it is right: a self tail call runs the body again with the
    parameters bound to the arguments, [my_closure] to the same closure,
@@ -290,7 +294,8 @@ Definition loopable (self : continuation) (c : code) : bool :=
       (code_return_continuation c) (code_exn_continuation c) self
       (code_body c)
   in
-  negb (among (code_my_closure c) (code_params c))
+  code_is_my_closure_used c
+  && negb (among (code_my_closure c) (code_params c))
   && distinct (code_params c)
   && negb (Pos.eqb self (code_return_continuation c))
   && negb (Pos.eqb self (code_exn_continuation c))

@@ -151,7 +151,11 @@ Lemma step_apply_direct (ap : apply_expr) (callee : value) (called : code_id)
     else if negb (values_of_subkinds statics vs (code_params_subkinds c))
     then Undefined
     else
-      match bind_params (code_params c) vs [(code_my_closure c, callee)] with
+      match
+        bind_params (code_params c) vs
+          (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+             callee)
+      with
       | Some callee_vars =>
         Step (State (code_body c) callee_vars
           [(code_return_continuation c,
@@ -242,7 +246,10 @@ Proof.
     in Hper_parameter.
   destruct (values_of_subkinds statics vs (code_params_subkinds c));
     [ | exact (Hwrong Hstep) ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, callee)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          callee))
     as [callee_vars | ] eqn:Hbind; [ | exact (Hwrong Hstep) ].
   (* the call *)
   eapply refines_trans;
@@ -250,17 +257,31 @@ Proof.
   (* the test of what the code returns *)
   eapply refines_trans; [ apply return_at_refines | ].
   apply equivalent_refines.
-  (* the inlined body *)
+  (* the inlined body: its [Let]s bind [my_closure], whatever the code
+     says of its use, and then the parameters; the variables of the
+     call come first in what results *)
+  assert (Hinlined :
+    ∃ rest : env,
+      bind_params (code_params c) vs ((code_my_closure c, callee) :: vars)
+      = Some (callee_vars ++ rest)).
+  { unfold my_closure_bound in Hbind.
+    destruct (code_is_my_closure_used c).
+    - exists vars.
+      exact
+        (bind_params_app (code_params c) vs [(code_my_closure c, callee)]
+           callee_vars vars Hbind).
+    - exists ((code_my_closure c, callee) :: vars).
+      exact (bind_params_app (code_params c) vs [] callee_vars _ Hbind). }
+  destruct Hinlined as [rest Hinlined].
   destruct (let_params_run (code_params c) (code_params_kinds c)
               (ap_args ap) vs ((code_my_closure c, callee) :: vars)
-              (callee_vars ++ vars) (rename_expr r (code_body c)) conts
+              (callee_vars ++ rest) (rename_expr r (code_body c)) conts
               statics hp rd)
     as [n Hrun].
   { rewrite eval_simples_extend; assumption. }
   { unfold code_params_kinds. rewrite <- Hper_parameter. exact Hkinds. }
   { exact Hparams. }
-  { exact (bind_params_app (code_params c) vs
-      [(code_my_closure c, callee)] callee_vars vars Hbind). }
+  { exact Hinlined. }
   apply equivalent_sym.
   eapply equivalent_trans.
   { apply (equivalent_of_run (S n) 0). unfold inlined_body.
@@ -271,9 +292,16 @@ Proof.
   - apply binds_statics_code_closed, Hstatic.
   - intros x Hx. rewrite Hvars, lookup_app.
     destruct (bind_params_bound (code_params c) vs
-                [(code_my_closure c, callee)] callee_vars x Hbind)
+                (my_closure_bound (code_is_my_closure_used c)
+                   (code_my_closure c) callee)
+                callee_vars x Hbind)
       as [v Hlookup]; [ | rewrite Hlookup; reflexivity ].
-    destruct (Hclosed_vars x Hx) as [-> | Hin]; [ right | left; exact Hin ].
+    pose proof (Hclosed_vars x Hx) as Hbound.
+    unfold code_bound_variables in Hbound.
+    apply in_app_or in Hbound as [Hbound | Hin]; [ right | left; exact Hin ].
+    unfold my_closure_bound in Hbound |- *.
+    destruct (code_is_my_closure_used c); [ | destruct Hbound ].
+    destruct Hbound as [<- | []].
     exists callee. simpl. rewrite Pos.eqb_refl. reflexivity.
   - intros k Hk. unfold conts_agree_at.
     destruct (Hclosed_conts k Hk) as [-> | ->].
@@ -479,7 +507,8 @@ Proof.
     rewrite (Hstated vs eq_refl) in Hstep.
     cbn [negb] in Hstep.
     destruct (bind_params_some (code_params c) vs
-                [(code_my_closure c, callee)])
+                (my_closure_bound (code_is_my_closure_used c)
+                   (code_my_closure c) callee))
       as [callee_vars Hbind].
     { rewrite (eval_simples_length vars _ vs Hargs). exact Harity. }
     rewrite Hbind in Hstep.
@@ -492,9 +521,22 @@ Proof.
       unfold code_params_kinds.
       rewrite <- (unarize_per_parameter_eq _ _ Hargs_arity).
       exact Hkinds. }
+    assert (Hinlined :
+      ∃ rest : env,
+        bind_params (code_params c) vs ((code_my_closure c, callee) :: vars)
+        = Some (callee_vars ++ rest)).
+    { unfold my_closure_bound in Hbind.
+      destruct (code_is_my_closure_used c).
+      - exists vars.
+        exact
+          (bind_params_app (code_params c) vs [(code_my_closure c, callee)]
+             callee_vars vars Hbind).
+      - exists ((code_my_closure c, callee) :: vars).
+        exact (bind_params_app (code_params c) vs [] callee_vars _ Hbind). }
+    destruct Hinlined as [rest Hinlined].
     destruct (let_params_run (code_params c) (code_params_kinds c)
                 (ap_args ap) vs ((code_my_closure c, callee) :: vars)
-                (callee_vars ++ vars) (rename_expr r (code_body c)) conts
+                (callee_vars ++ rest) (rename_expr r (code_body c)) conts
                 statics hp rd)
       as [n Hrun].
     { rewrite eval_simples_extend; assumption. }
@@ -502,8 +544,7 @@ Proof.
       rewrite <- (unarize_per_parameter_eq _ _ Hargs_arity).
       exact Hkinds. }
     { exact Hparams. }
-    { exact (bind_params_app (code_params c) vs
-        [(code_my_closure c, callee)] callee_vars vars Hbind). }
+    { exact Hinlined. }
     apply equivalent_sym.
     eapply equivalent_trans.
     { apply (equivalent_of_run (S n) 0). unfold inlined_body.
@@ -515,9 +556,17 @@ Proof.
     + apply binds_statics_code_closed, Hstatic.
     + intros x Hx. rewrite Hvars, lookup_app.
       destruct (bind_params_bound (code_params c) vs
-                  [(code_my_closure c, callee)] callee_vars x Hbind)
+                  (my_closure_bound (code_is_my_closure_used c)
+                     (code_my_closure c) callee)
+                  callee_vars x Hbind)
         as [v Hlookup]; [ | rewrite Hlookup; reflexivity ].
-      destruct (Hclosed_vars x Hx) as [-> | Hin]; [ right | left; exact Hin ].
+      pose proof (Hclosed_vars x Hx) as Hbound.
+      unfold code_bound_variables in Hbound.
+      apply in_app_or in Hbound as [Hbound | Hin];
+        [ right | left; exact Hin ].
+      unfold my_closure_bound in Hbound |- *.
+      destruct (code_is_my_closure_used c); [ | destruct Hbound ].
+      destruct Hbound as [<- | []].
       exists callee. simpl. rewrite Pos.eqb_refl. reflexivity.
     + intros k Hk. unfold conts_agree_at.
       destruct (Hclosed_conts k Hk) as [-> | ->].

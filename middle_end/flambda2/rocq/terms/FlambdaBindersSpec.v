@@ -354,11 +354,24 @@ with code_binders_distinct (c : code) : bool :=
    claim of whoever creates the code. Discrepancies N1-4 and C0-5. *)
 
 (* Row 6 of well-formedness. Every piece of code bound in the
-   expression, at any depth, is closed: it has no free variable and no
-   free continuation, so its body mentions no variable but its
-   parameters and [my_closure], and no continuation but its return and
-   exception continuations ([closed_code_statement]). The code bound
-   inside the body of code is asked the same. *)
+   expression, at any depth, is closed: its body has no free variable
+   but those that a call of the code binds
+   (FlambdaModel.code_bound_variables: its parameters, and [my_closure]
+   where the code says that it is used), and no free continuation but
+   its return and exception continuations ([closed_code_statement]).
+   So the code has no free variable and no free continuation
+   ([closed_code_free_names_statement]). The code bound inside the body
+   of code is asked the same.
+
+   [my_closure] is a name of the binder of code whatever the code says
+   of its use ([free_variables_of_code], row 5, and the renaming of
+   bound names): with the distinct binders of row 5, what the code
+   says decides whether [my_closure] may be free in the body, not
+   whether the binder of code binds it. A binder in the body may bind
+   the same name. The compiler writes that [my_closure] is not used
+   where it is not among the free names of the body (FlambdaModel.v,
+   at [code_metadata]); a call then adds no binding of it to the
+   closure called (FlambdaSemanticsSpec.call_code). *)
 Fixpoint code_closed (e : expr) : bool :=
   match e with
   | Let _ _ _ body => code_closed body
@@ -383,7 +396,8 @@ with binding_code_closed (binding : static_binding) : bool :=
 with code_is_closed (c : code) : bool :=
   match c with
   | Code _ _ _ _ _ body =>
-    Keyed.is_empty (free_variables_of_code c)
+    Keyed.is_empty
+      (without (code_bound_variables c) (free_variables_of_expr body))
     && Keyed.is_empty (free_continuations_of_code c)
     && code_closed body
   end.
@@ -396,7 +410,7 @@ with code_is_closed (c : code) : bool :=
 Definition closed_code_statement : Prop :=
   ∀ c : code,
     code_is_closed c = true
-    <-> names_among (code_my_closure c :: code_params c)
+    <-> names_among (code_bound_variables c)
           [code_return_continuation c; code_exn_continuation c]
           (code_body c)
         = true

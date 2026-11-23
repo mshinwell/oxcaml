@@ -318,6 +318,14 @@ Proof.
   exact (IH params_kinds ((param, kind) :: kinds)).
 Qed.
 
+(* What a call binds [my_closure] to (FlambdaModel.my_closure_bound),
+   as a kind in scope. *)
+Lemma my_closure_bound_renamed (r : renaming) (used : bool)
+    (my_closure : variable) :
+  my_closure_bound used (rename_variable r my_closure) Value
+  = rename_kinds_in_scope r (my_closure_bound used my_closure Value).
+Proof. destruct used; reflexivity. Qed.
+
 #[local] Hint Rewrite named_defined_equivariant params_in_scope_equivariant
   : equivariance.
 
@@ -2642,7 +2650,8 @@ Lemma code_in_scope_renamed (r : renaming) (params : list variable)
     metadata
   = rename_kinds_in_scope r (code_in_scope params my_closure metadata).
 Proof.
-  exact (params_in_scope_equivariant r params _ [(my_closure, Value)]).
+  unfold code_in_scope. rewrite my_closure_bound_renamed.
+  apply params_in_scope_equivariant.
 Qed.
 #[local] Hint Rewrite code_in_scope_renamed
   remove_unused_defined_lets_in_loops_equivariant_aux : equivariance.
@@ -3303,13 +3312,13 @@ Proof.
     try reflexivity.
   cbn [rename_static_binding rename_code forward_kinded_in_binding].
   unfold code_in_scope.
-  change [(rename_variable r my_closure, Value)]
-    with (rename_kinds_in_scope r [(my_closure, Value)]).
-  rewrite params_in_scope_equivariant, code_stated_equivariant.
+  rewrite my_closure_bound_renamed, params_in_scope_equivariant,
+    code_stated_equivariant.
   pose proof
     (forward_kinded_under_equivariant r body Y
        (params_in_scope params (unarize (cm_params_arity metadata))
-          [(my_closure, Value)])
+          (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+             Value))
        (code_stated params my_closure metadata) [] [])
     as Hbody.
   cbn [rename_cont_kinds rename_forwards map] in Hbody.
@@ -3505,13 +3514,13 @@ Proof.
     try reflexivity.
   cbn [rename_static_binding rename_code forward_to_arms_in_binding].
   unfold code_in_scope.
-  change [(rename_variable r my_closure, Value)]
-    with (rename_kinds_in_scope r [(my_closure, Value)]).
-  rewrite params_in_scope_equivariant, code_stated_equivariant.
+  rewrite my_closure_bound_renamed, params_in_scope_equivariant,
+    code_stated_equivariant.
   pose proof
     (forward_to_arms_under_equivariant r body true
        (params_in_scope params (unarize (cm_params_arity metadata))
-          [(my_closure, Value)])
+          (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+             Value))
        (code_stated params my_closure metadata) [])
     as Hbody.
   cbn [rename_arm_forwards map] in Hbody.
@@ -4372,13 +4381,16 @@ Proof.
 Qed.
 
 Lemma bind_param_kinds_of_code (r : renaming) (params : list variable)
-    (params_kinds : list flambda_kind) (x : variable) (kind : flambda_kind) :
+    (params_kinds : list flambda_kind) (used : bool) (x : variable)
+    (kind : flambda_kind) :
   bind_param_kinds (map (rename_variable r) params) params_kinds
-    [(rename_variable r x, kind)]
+    (my_closure_bound used (rename_variable r x) kind)
   = option_map (rename_kind_env r)
-      (bind_param_kinds params params_kinds [(x, kind)]).
+      (bind_param_kinds params params_kinds (my_closure_bound used x kind)).
 Proof.
-  exact (bind_param_kinds_equivariant r params params_kinds [(x, kind)]).
+  destruct used;
+    [ exact (bind_param_kinds_equivariant r params params_kinds [(x, kind)])
+    | exact (bind_param_kinds_equivariant r params params_kinds []) ].
 Qed.
 #[local] Hint Rewrite distinct_rename_variables
   handler_arities_before_renamed bind_param_kinds_of_code : equivariance.

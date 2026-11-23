@@ -1376,12 +1376,19 @@ Proof.
   assert (Hsubkinds :
     code_params_subkinds (fold_known_code S T c) = code_params_subkinds c)
     by (destruct c; reflexivity).
-  rewrite Hsubkinds,
+  assert (Hused :
+    code_is_my_closure_used (fold_known_code S T c)
+    = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
+  rewrite Hsubkinds, Hused,
     <- (values_of_subkinds_same_values statics (fold_statics statics) vs _
           eq_refl).
   destruct (negb (kinds_eqb _ _ && _ && _)); [ exact I | ].
   destruct (negb (values_of_subkinds _ _ _)); [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ];
     [ | exact I ].
   eexists. split; [ reflexivity | ].

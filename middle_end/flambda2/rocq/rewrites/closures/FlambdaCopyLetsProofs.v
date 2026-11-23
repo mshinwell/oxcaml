@@ -1513,9 +1513,11 @@ Proof.
         & Hbody).
   assert (Hsubkinds_eq : code_params_subkinds c' = code_params_subkinds c)
     by (destruct Hc as [lets ->]; destruct c; reflexivity).
+  assert (Hused_eq : code_is_my_closure_used c' = code_is_my_closure_used c)
+    by (destruct Hc as [lets ->]; destruct c; reflexivity).
   unfold call_code.
   rewrite Hbinds, Hparams_arity, Hresult, Hparams, Hmy, Hret, Hexn_k,
-    Hsubkinds_eq, (kinds_of_values_copied vs vs' Hvs).
+    Hsubkinds_eq, Hused_eq, (kinds_of_values_copied vs vs' Hvs).
   destruct (binds_statics (code_body c)) eqn:Hb; [ exact I | ].
   destruct (negb _); [ exact I | ].
   destruct (values_of_subkinds statics vs (code_params_subkinds c))
@@ -1523,15 +1525,25 @@ Proof.
   rewrite (values_of_subkinds_copied statics statics'
     (proj1 (proj2 Hstatics)) vs vs' _ Hvs Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [bound | ] eqn:Hbind;
     [ | exact I ].
   destruct
     (bind_params_copied (code_params c) vs vs'
-       [(code_my_closure c, closure)] [(code_my_closure c, closure')] bound
-       Hvs
-       (env_copied_cons (code_my_closure c) closure closure' [] [] Hclosure
-          env_copied_nil)
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure)
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure')
+       bound Hvs
+       ltac:(unfold my_closure_bound;
+             destruct (code_is_my_closure_used c);
+             [ exact
+                 (env_copied_cons (code_my_closure c) closure closure' [] []
+                    Hclosure env_copied_nil)
+             | exact env_copied_nil ])
        Hbind)
     as (bound' & -> & Hbound).
   cbn [result_lets]. eexists. split; [ reflexivity | ].

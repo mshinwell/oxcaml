@@ -155,10 +155,20 @@ Proof.
   rewrite (values_of_subkinds_same_values (rename_static_env r statics)
     statics vs _ eq_refl).
   destruct (negb _); [ reflexivity | ].
-  change [(rename_variable r my_closure, closure)]
-    with (rename_env r [(my_closure, closure)]).
+  replace
+    (my_closure_bound (cm_is_my_closure_used metadata)
+       (rename_variable r my_closure) closure)
+    with
+      (rename_env r
+         (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+            closure))
+    by (destruct (cm_is_my_closure_used metadata); reflexivity).
   rewrite bind_params_equivariant.
-  destruct (bind_params params vs [(my_closure, closure)]); reflexivity.
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure));
+    reflexivity.
 Qed.
 
 (* A call by its shape: the shape of the renamed call is the shape with

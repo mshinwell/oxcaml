@@ -49,7 +49,8 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaBindersSpec
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaBindersSpec FlambdaBindersProofs
   FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaApplySpec
   FlambdaTupledSpec FlambdaCompareSpec FlambdaNormaliseSpec
   FlambdaNormaliseProofs
@@ -247,33 +248,43 @@ Proof.
   split; [ exact Hclosed' | split; [ apply incl_without, Hv | exact Hk ] ].
 Qed.
 
-Lemma scoped_code_intro (params : list variable) (my_closure : variable)
-    (ret exn : continuation) (metadata metadata' : code_metadata)
-    (body body' : expr) :
+(* The metadata may change, if it says the same of the use of
+   [my_closure]: the variables that may be free in the body of closed
+   code are then the same. *)
+Lemma scoped_code_intro_metadata (params : list variable)
+    (my_closure : variable) (ret exn : continuation)
+    (metadata metadata' : code_metadata) (body body' : expr) :
+  cm_is_my_closure_used metadata' = cm_is_my_closure_used metadata ->
   scoped body body' ->
   scoped_code (Code params my_closure ret exn metadata body)
     (Code params my_closure ret exn metadata' body').
 Proof.
-  intros Hbody Hclosed. scope_in Hclosed. scope.
+  intros Hused Hbody Hclosed.
+  rewrite code_is_closed_bound in Hclosed |- *. rewrite Hused.
   apply andb_true_iff in Hclosed. destruct Hclosed as [Hclosed Hrest].
   apply andb_true_iff in Hclosed. destruct Hclosed as [Hv Hk].
   destruct (Hbody Hrest) as (Hrest' & Hv' & Hk').
   apply andb_true_iff. split; [ apply andb_true_iff; split | exact Hrest' ].
-  - exact
-      (incl_is_empty _ _ (incl_without (my_closure :: params) _ _ Hv') Hv).
+  - exact (incl_is_empty _ _ (incl_without _ _ _ Hv') Hv).
   - exact (incl_is_empty _ _ (incl_without [ret; exn] _ _ Hk') Hk).
+Qed.
+
+Lemma scoped_code_intro (params : list variable) (my_closure : variable)
+    (ret exn : continuation) (metadata : code_metadata)
+    (body body' : expr) :
+  scoped body body' ->
+  scoped_code (Code params my_closure ret exn metadata body)
+    (Code params my_closure ret exn metadata body').
+Proof.
+  exact
+    (scoped_code_intro_metadata params my_closure ret exn metadata metadata
+       body body' eq_refl).
 Qed.
 
 Lemma code_is_closed_free (c : code) :
   code_is_closed c = true ->
   free_variables_of_code c = [] ∧ free_continuations_of_code c = [].
-Proof.
-  destruct c as [params my_closure ret exn metadata body].
-  cbn [code_is_closed]. intros Hclosed.
-  apply andb_true_iff in Hclosed. destruct Hclosed as [Hclosed _].
-  apply andb_true_iff in Hclosed. destruct Hclosed as [Hv Hk].
-  split; apply is_empty_nil; assumption.
-Qed.
+Proof. exact (code_is_closed_no_free_names c). Qed.
 
 (* Closed code has no free continuation, and neither have symbols. *)
 Lemma bindings_closed_no_continuations (bindings : list static_binding) :
@@ -1273,13 +1284,24 @@ Proof.
     scope_in Hclosed. scope.
     destruct (bind_names params params' [(my_closure, my_closure')])
       as [vm | ] eqn:Hbind; [ | discriminate Heq ].
-    apply andb_true_iff in Heq. destruct Heq as [_ Hbody].
+    apply andb_true_iff in Heq. destruct Heq as [Hmetadata Hbody].
+    apply code_metadata_eqb_eq in Hmetadata. subst metadata'.
     apply andb_true_iff in Hclosed. destruct Hclosed as [Hclosed Hcode].
     apply andb_true_iff in Hclosed. destruct Hclosed as [Hno_v Hno_k].
     destruct (expr_eqb_scope body vm _ body' Hbody Hcode)
       as (Hclosed' & Hv & Hk).
     apply andb_true_iff. split; [ apply andb_true_iff; split | exact Hclosed' ].
-    + refine (matched_is_empty [] _ _ _ Hno_v).
+    + rewrite code_bound_variables_eq in Hno_v |- *.
+      destruct (cm_is_my_closure_used metadata).
+      2: { (* [my_closure] is not used: the parameters alone. *)
+        refine (matched_is_empty [(my_closure, my_closure')] _ _ _ Hno_v).
+        apply (matched_without [(my_closure, my_closure')] vm);
+          [ | exact Hv ].
+        intros a a' Hmatch Hout.
+        exact
+          (bind_names_other params params' [(my_closure, my_closure')] vm a
+             a' Hbind Hmatch Hout). }
+      refine (matched_is_empty [] _ _ _ Hno_v).
       apply (matched_without [] vm); [ | exact Hv ].
       intros a a' Hmatch Hout.
       destruct

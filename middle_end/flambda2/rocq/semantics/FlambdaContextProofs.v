@@ -572,7 +572,9 @@ Hypothesis inv_code_related :
       (rd : read_record)
     (slots : list (value_slot * value)),
     code_related id params my_closure ret exn metadata e e' ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     closure_of statics callee = Some (id, slots) ->
@@ -590,7 +592,9 @@ Hypothesis carried_code_related :
     (slots : list (value_slot * value)) (b : behaviour),
     code_related id params my_closure ret exn metadata e e' ->
     inv (State e callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd) ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     closure_of statics callee = Some (id, slots) ->
@@ -699,7 +703,7 @@ Proof.
               (Code params my_closure ret exn metadata body)
               (Code params my_closure ret exn metadata body') vs args_arity
               return_arity statics statics' hp rd eq_refl eq_refl eq_refl
-                eq_refl
+                eq_refl eq_refl
               eq_refl eq_refl (eq_sym Hbinds) eq_refl
               (eq_sym
                  (values_of_subkinds_same_values statics statics' vs _
@@ -1337,7 +1341,9 @@ Hypothesis code_forwards_refines :
     (statics : static_env) (hp : heap) (rd : read_record)
       (slots : list (value_slot * value)),
     code_forwards id params my_closure ret exn metadata source target ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     closure_of statics callee = Some (id, slots) ->
@@ -1355,7 +1361,9 @@ Hypothesis code_backwards_refines :
     (statics : static_env) (hp : heap) (rd : read_record)
       (slots : list (value_slot * value)),
     code_backwards id params my_closure ret exn metadata target source ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
     closure_of statics callee = Some (id, slots) ->
@@ -1709,7 +1717,9 @@ Definition code_refines_where (ok : static_env -> Prop)
     ok statics ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     refines (State source callee_vars conts statics hp rd)
       (State target callee_vars conts statics hp rd).
 
@@ -1792,7 +1802,9 @@ Lemma code_refines_where_from (params : list variable)
     (callee_vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record) :
   code_refines_where ok params my_closure metadata source target ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   refines_from statics_ok (State source callee_vars conts statics hp rd)
@@ -2089,7 +2101,9 @@ Definition code_refines_stated (params : list variable)
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     closure_of statics callee <> None ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     refines (State source callee_vars conts statics hp rd)
       (State target callee_vars conts statics hp rd).
 

@@ -117,7 +117,9 @@ Lemma code_stated_equivariant (r : renaming) (params : list variable)
   = rename_stated_in_scope r (code_stated params my_closure metadata).
 Proof.
   unfold code_stated.
-  exact
-    (params_stated_equivariant r params (cm_params_subkinds metadata)
-       [(my_closure, not_null)]).
+  rewrite
+    <- (params_stated_equivariant r params (cm_params_subkinds metadata)
+          (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+             not_null)).
+  destruct (cm_is_my_closure_used metadata); reflexivity.
 Qed.

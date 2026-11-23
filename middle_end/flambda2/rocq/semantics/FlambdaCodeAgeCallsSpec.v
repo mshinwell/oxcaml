@@ -88,7 +88,8 @@
      [step] does, and the call is the generic application that a direct
      call is on [step] (FlambdaSemanticsSpec.shape_of_code_call;
      discrepancy C3-9), told by the code named. A full call runs the
-     body of the code named with the callee as [my_closure]
+     body of the code named with the callee as [my_closure], where
+     that code says that [my_closure] is used
      ([call_code], with its tests of the kinds, of the arities and of
      what the parameters state). An over-application is that full call
      with the first arguments, whose result is then called with the

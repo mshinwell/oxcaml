@@ -499,7 +499,8 @@ Proof.
   intros tenv fit params my_closure metadata tenv_code Hknown Henv Hfit.
   unfold code_env_in in Henv.
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
-              (length params));
+              (length params)
+            && typing_env_well_formed (Typing_env.closure_env tenv));
     [ | discriminate ].
   apply (define_variables_checked_carried _ _ tenv_code) in Henv;
     [ exact Henv | ].

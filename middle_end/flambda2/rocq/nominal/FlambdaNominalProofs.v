@@ -638,6 +638,10 @@ Proof.
     + apply static_const_eqb_renamed, Hvars.
   - intros Hclosed.
     destruct (proj1 (closed_code c) Hclosed) as [Hnames Hbody].
+    apply
+      (names_among_mono _ (code_my_closure c :: code_params c) _ _ _
+         (code_bound_variables_among c) (fun k Hk => Hk))
+      in Hnames.
     destruct c as [params my_closure ret exn metadata body].
     simpl in Hnames, Hbody.
     unfold names_among in Hnames. apply andb_true_iff in Hnames.

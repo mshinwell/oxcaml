@@ -514,7 +514,9 @@ Lemma inline_tupled_meet (ap : apply_expr) (called : code_id) (c : code)
   closure_of statics callee = Some (called, slots) ->
   eval_simple vars tuple = Some tv ->
   tuple_fields statics (length (code_params c)) tv = Some fields ->
-  bind_params (code_params c) fields [(code_my_closure c, callee)]
+  bind_params (code_params c) fields
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+       callee)
   = Some callee_vars ->
   equivalent
     (State (code_body c) callee_vars
@@ -528,16 +530,29 @@ Proof.
      & Harity & Hmy_closure & Hparams & Htupled & Hvalues & Hsome
      & Hstatic)
     Hcallee Hclosure Htuple Hfields Hbind.
+  assert (Hinlined :
+    ∃ rest : env,
+      bind_params (code_params c) fields
+        ((code_my_closure c, callee) :: vars)
+      = Some (callee_vars ++ rest)).
+  { unfold my_closure_bound in Hbind.
+    destruct (code_is_my_closure_used c).
+    - exists vars.
+      exact
+        (bind_params_app (code_params c) fields
+           [(code_my_closure c, callee)] callee_vars vars Hbind).
+    - exists ((code_my_closure c, callee) :: vars).
+      exact (bind_params_app (code_params c) fields [] callee_vars _ Hbind). }
+  destruct Hinlined as [rest Hinlined].
   destruct
     (let_tuple_fields_run statics hp rd (length (code_params c)) tuple tv
        (rename_expr r (code_body c)) conts (code_params c) 0 fields
-       ((code_my_closure c, callee) :: vars) (callee_vars ++ vars))
+       ((code_my_closure c, callee) :: vars) (callee_vars ++ rest))
     as [n Hrun].
   { rewrite eval_simple_extend; assumption. }
   { exact Hparams. }
   { exact Hfields. }
-  { exact (bind_params_app (code_params c) fields
-      [(code_my_closure c, callee)] callee_vars vars Hbind). }
+  { exact Hinlined. }
   apply equivalent_sym.
   eapply equivalent_trans.
   { apply (equivalent_of_run (S n) 0).
@@ -549,9 +564,16 @@ Proof.
   - apply binds_statics_code_closed, Hstatic.
   - intros x Hx. rewrite Hvars, lookup_app.
     destruct (bind_params_bound (code_params c) fields
-                [(code_my_closure c, callee)] callee_vars x Hbind)
+                (my_closure_bound (code_is_my_closure_used c)
+                   (code_my_closure c) callee)
+                callee_vars x Hbind)
       as [v Hlookup]; [ | rewrite Hlookup; reflexivity ].
-    destruct (Hclosed_vars x Hx) as [-> | Hin]; [ right | left; exact Hin ].
+    pose proof (Hclosed_vars x Hx) as Hbound.
+    unfold code_bound_variables in Hbound.
+    apply in_app_or in Hbound as [Hbound | Hin]; [ right | left; exact Hin ].
+    unfold my_closure_bound in Hbound |- *.
+    destruct (code_is_my_closure_used c); [ | destruct Hbound ].
+    destruct Hbound as [<- | []].
     exists callee. simpl. rewrite Pos.eqb_refl. reflexivity.
   - intros k Hk. unfold conts_agree_at.
     destruct (Hclosed_conts k Hk) as [-> | ->].
@@ -633,7 +655,9 @@ Proof.
     [ | exact (Hwrong Hstep) ].
   cbn [negb] in Hstep.
   destruct
-    (bind_params (code_params c) fields [(code_my_closure c, callee)])
+    (bind_params (code_params c) fields
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          callee))
     as [callee_vars | ] eqn:Hbind; [ | exact (Hwrong Hstep) ].
   eapply refines_trans;
     [ exact (equivalent_refines _ _ (step_equivalent _ _ Hstep)) | ].
@@ -709,7 +733,8 @@ Proof.
   rewrite (values_of_subkinds_nothing statics _ fields Hnothing) in Hstep.
   cbn [negb] in Hstep.
   destruct (bind_params_some (code_params c) fields
-              [(code_my_closure c, callee)])
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) callee))
     as [callee_vars Hbind].
   { rewrite (tuple_fields_length _ _ _ _ Hfields). reflexivity. }
   rewrite Hbind in Hstep.

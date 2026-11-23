@@ -218,7 +218,12 @@ commutes with it when the join that it is given does.
 | `Code params my_closure ret exn metadata body` | `params`, `my_closure`, `ret`, `exn` | `body` |
 
 A `Let_static` binds no variable and no continuation. Code is closed:
-its body has no free name but what the code binds (decision D31).
+its body has no free name but what a call of the code binds: its
+parameters, its two continuations and, where the code says that
+`my_closure` is used, `my_closure` (decision D31;
+`FlambdaBindersSpec.code_is_closed`). `my_closure` is a name that the
+code binds whatever the code says of its use: the action renames it,
+and it is to differ from the parameters.
 Kinds, arities and metadata have no names in them: a renaming leaves
 them as they are, and two terms that are the same up to bound names
 have the same ones.
@@ -537,17 +542,16 @@ after, the validator asks another comparison, `expr_says_at_least`
 (`FlambdaCompareOrderSpec.v`). It is `expr_eqb` but for the metadata
 of two paired binders. The kinds and the arities are to be the same,
 and so are whether a handler is an exception handler, whether code is
-tupled, whether it is a stub and the older version that it states, if
-it states one. Whether the body of code may use `my_closure`, which
-`expr_eqb` compares, is not compared. And the first term may state
-more of its parameters, and of the results of its code, than the
-second (decision D25, at parameters). It is not symmetric, and what
-it accepts need not be the same up to bound names: two terms that it
-accepts may differ in what their binders state. Asked with no names
-paired, it is sound for a refinement, the second term refining the
-first, and it is transitive. Whatever names are paired so far, it
-accepts what `expr_eqb` accepts, and its answer does not change when
-the two terms and those names are renamed
+tupled, whether it is a stub, whether its body may use `my_closure`
+and the older version that it states, if it states one. And the first
+term may state more of its parameters, and of the results of its
+code, than the second (decision D25, at parameters). It is not
+symmetric, and what it accepts need not be the same up to bound
+names: two terms that it accepts may differ in what their binders
+state. Asked with no names paired, it is sound for a refinement, the
+second term refining the first, and it is transitive. Whatever names
+are paired so far, it accepts what `expr_eqb` accepts, and its answer
+does not change when the two terms and those names are renamed
 (`expr_says_at_least_equivariant_statement`).
 
 At each binder alpha-equivalence can also be said as the papers on
@@ -1703,7 +1707,8 @@ rounds, continuations to avoid, code kept and term,
 `normalise_lifted_calling_unset_statement`), the use, in the body of
 code, of what `my_closure` is known to be from its code
 (`FlambdaClosureOfCodeSpec.know_own_closures`: in the body of code
-`my_closure` is known to be a closure of that code, the body running
+that says that `my_closure` is used, `my_closure` is known to be a
+closure of that code, such a body running
 only where it is one, and an indirect call of a variable known to be a
 closure of a code is made the direct call of that code; a variable
 bound to the projection of a function slot from such a variable is
@@ -1735,8 +1740,9 @@ has no free variable or continuation that the unit has not; it binds
 nothing and makes no name; what it keeps of a variable is a code id,
 which it forgets under a binder of the variable (the `Let` of it, and
 `forget_code_vars` for the parameters of a handler); it leaves the
-code alone where it is the code of a stub or `my_closure` is also a
-parameter; what it puts in the place of a projection is a symbol or a
+code alone where it is the code of a stub, where `my_closure` is also
+a parameter or where the code says that `my_closure` is not used;
+what it puts in the place of a projection is a symbol or a
 constant; it reads the sets of closures that the unit makes with what
 they put in their value slots, outside the scope of the variables
 there (`FlambdaSetsOfCodeSpec.sets_made`), and asks of them only that
@@ -1771,8 +1777,9 @@ the read, from a closure whose code the body of code knows, of a
 value slot that the body reads through a closure that the first
 holds in another of its value slots
 (`FlambdaSlotsThroughSpec.read_slots_through`: in the body of code
-that is no stub and whose `my_closure` is not also a parameter, a
-variable bound to the projection, naming its function slot, of a
+that is no stub, that says that `my_closure` is used and whose
+`my_closure` is not also a parameter, a variable bound to the
+projection, naming its function slot, of a
 value slot from another variable is remembered as that projection
 (`through_under_let`); the projection of a value slot from the
 variable so remembered becomes the projection from the first

@@ -231,7 +231,10 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds _ vs _));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind; [ | exact I ].
   destruct
     (proj1 (closed_code c) (lookup_code_closed statics called c Hstatics Hc))
@@ -239,9 +242,10 @@ Proof.
   apply state_in_scope_intro; [ | exact Hbody_closed | | exact Hstatics ].
   - refine (names_among_mono _ _ _ _ _ _ _ Hbody).
     + intros x Hx. apply (among_bind_params _ _ _ _ x Hbind).
-      rewrite among_app. rewrite among_cons in Hx. simpl.
-      destruct (Pos.eqb x (code_my_closure c));
-        destruct (among x (code_params c)); simpl in *; auto.
+      unfold code_bound_variables in Hx. rewrite among_app in Hx |- *.
+      rewrite
+        (my_closure_bound_names _ _ closure tt).
+      rewrite orb_comm. exact Hx.
     + intros k' Hk'. simpl in *.
       destruct (Pos.eqb k' (code_return_continuation c));
         destruct (Pos.eqb k' (code_exn_continuation c)); simpl in *;

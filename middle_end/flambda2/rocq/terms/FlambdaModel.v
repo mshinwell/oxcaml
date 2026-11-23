@@ -150,12 +150,14 @@
    code gives it one argument, a tuple, for all its parameters. It
    says whether it is a stub too ([cm_is_stub], the compiler's
    [Code.stub]), which is no kind and which execution does not read.
-   And it states two things more, which execution does not read
-   either: of which code it is a newer version, if of any
-   ([cm_newer_version_of], the compiler's
-   [Code_metadata.newer_version_of]), and whether its body may use the
-   closure that it is called with ([cm_is_my_closure_used], the
-   compiler's [Code_metadata.is_my_closure_used]). An
+   And it states two things more: of which code it is a newer
+   version, if of any ([cm_newer_version_of], the compiler's
+   [Code_metadata.newer_version_of]), which execution does not read
+   either; and whether its body may use the closure that it is called
+   with ([cm_is_my_closure_used], the compiler's
+   [Code_metadata.is_my_closure_used]), which execution reads where
+   it binds the variables of a call
+   (FlambdaSemanticsSpec.call_code). An
    arity ([arity]) is the compiler's [Flambda_arity.t]: it keeps how the
    parameters are grouped into unboxed products, which the compiler
    compares at a call, while the parameters and the arguments themselves
@@ -723,7 +725,32 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
 
    [cm_is_my_closure_used] is the compiler's
    [Code_metadata.is_my_closure_used]: whether the body of the code
-   may use [my_closure]. The comparison of two terms reads it
+   may use [my_closure]. The machine reads it: a call adds a binding
+   of [my_closure] to the closure called only where it is true
+   (FlambdaSemanticsSpec.call_code). The free variables of the body
+   of closed code are among its parameters and, where the field is
+   true, [my_closure] (FlambdaBindersSpec.code_is_closed, row 6 of
+   well-formedness); with the distinct binders of row 5, [my_closure]
+   is then not free in the body where the field is false.
+
+   The compiler has two flags. The body of code keeps one
+   ([Function_params_and_body.is_my_closure_used]): it is true where
+   [my_closure] is among the free names of the body that
+   [Function_params_and_body.create] is given, or where those are not
+   known. The metadata keeps the other, which is this field. Closure
+   conversion and Simplify copy it from the flag of the body or
+   compute it from the free names of the body, and closure conversion
+   writes true for some code that it makes; the reaper writes false
+   where it finds no use of [my_closure]. True may be said of a body
+   in which [my_closure] is not free. At a direct call the backend
+   passes the callee only where the flag of the metadata is true
+   (to_cmm/to_cmm_expr.ml). Where it makes the function of the code,
+   it adds the parameter for [my_closure] where the flag of the body
+   is true (to_cmm/to_cmm_set_of_closures.ml). The model has this one
+   field for both: that the two flags agree is supposed here, and no
+   check of it was found in the compiler.
+
+   The comparison of two terms reads the field
    ([code_metadata_eqb]). *)
 Record code_metadata : Type := Code_metadata {
   cm_params_arity : arity;
@@ -874,6 +901,29 @@ Definition code_is_stub (c : code) : bool :=
    states one. *)
 Definition code_newer_version_of (c : code) : option code_id :=
   match c with Code _ _ _ _ metadata _ => cm_newer_version_of metadata end.
+
+(* Whether the code says that its body may use [my_closure]. *)
+Definition code_is_my_closure_used (c : code) : bool :=
+  match c with
+  | Code _ _ _ _ metadata _ => cm_is_my_closure_used metadata
+  end.
+
+(* What [my_closure] is bound to where the body of code starts, as a
+   list of bindings: to [a] where the code says that [my_closure] is
+   used ([used]), and to nothing otherwise. With the closure called
+   for [a] it is the environment in which the machine binds the
+   parameters (FlambdaSemanticsSpec.call_code); a check of the body of
+   code starts from it with what it knows of [my_closure] for [a]. *)
+Definition my_closure_bound {A : Type} (used : bool) (my_closure : variable)
+    (a : A) : list (variable * A) :=
+  if used then [(my_closure, a)] else [].
+
+(* The variables that a call of code binds: [my_closure], where the
+   code says that it is used, and the parameters. *)
+Definition code_bound_variables (c : code) : list variable :=
+  map fst
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c) tt)
+  ++ code_params c.
 
 (* The kinds of the parameters of code, and of the parameters of its
    return continuation. *)

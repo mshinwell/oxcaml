@@ -628,7 +628,10 @@ Proof.
   destruct (binds_statics (code_body c)); [ exact I | ].
   destruct (negb _); [ exact I | ].
   destruct (negb _); [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ];
     [ | exact I ].
   eexists 0, _. split; [ reflexivity | ].
@@ -842,7 +845,10 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ];
     [ | exact I ].
   eexists 0, _. split; [ reflexivity | ].

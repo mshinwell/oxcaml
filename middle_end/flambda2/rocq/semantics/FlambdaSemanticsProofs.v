@@ -726,7 +726,9 @@ Lemma step_apply_closure (ap : apply_expr) (vars : env) (conts : cont_env)
   = true ->
   arity_eqb (ap_return_arity ap) (code_result_arity c) = true ->
   values_of_subkinds statics vs (code_params_subkinds c) = true ->
-  bind_params (code_params c) vs [(code_my_closure c, callee)]
+  bind_params (code_params c) vs
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+       callee)
   = Some callee_vars ->
   step (State (Apply ap) vars conts statics hp rd)
   = Step
@@ -2828,7 +2830,9 @@ Lemma call_code_step (closure : value) (c : code) (vs : list value)
     ∧ unarize_per_parameter args_arity
       = unarize_per_parameter (code_params_arity c)
     ∧ return_arity = code_result_arity c
-    ∧ bind_params (code_params c) vs [(code_my_closure c, closure)]
+    ∧ bind_params (code_params c) vs
+        (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+           closure)
       = Some callee_vars
     ∧ s
       = State (code_body c) callee_vars
@@ -2851,7 +2855,10 @@ Proof.
   apply arity_eqb_eq in Hreturn.
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ discriminate | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind; [ | discriminate ].
   intros [= <-]. exists callee_vars. auto 7.
 Qed.
@@ -2904,7 +2911,10 @@ Proof.
     [ left; reflexivity | ].
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ left; reflexivity | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ]; [ | left; reflexivity ].
   right. eauto.
 Qed.
@@ -3510,6 +3520,7 @@ Lemma call_code_alike (closure : value) (c c' : code) (vs : list value)
       (hp : heap) (rd : read_record) :
   code_params c' = code_params c ->
   code_my_closure c' = code_my_closure c ->
+  code_is_my_closure_used c' = code_is_my_closure_used c ->
   code_return_continuation c' = code_return_continuation c ->
   code_exn_continuation c' = code_exn_continuation c ->
   code_params_arity c' = code_params_arity c ->
@@ -3544,11 +3555,11 @@ Lemma call_code_alike (closure : value) (c c' : code) (vs : list value)
                   (code_exn_continuation c, exn_to')]
                  statics' hp rd)).
 Proof.
-  intros Hparams Hmy_closure Hret Hexn Hparams_arity Hresult_arity Hbinds
-    Hsubkinds Hsame.
+  intros Hparams Hmy_closure Hused Hret Hexn Hparams_arity Hresult_arity
+    Hbinds Hsubkinds Hsame.
   unfold call_code.
-  rewrite Hparams, Hmy_closure, Hret, Hexn, Hparams_arity, Hresult_arity,
-    Hbinds, Hsubkinds, Hsame.
+  rewrite Hparams, Hmy_closure, Hused, Hret, Hexn, Hparams_arity,
+    Hresult_arity, Hbinds, Hsubkinds, Hsame.
   destruct (binds_statics (code_body c)); [ left; split; reflexivity | ].
   destruct
     (negb
@@ -3559,7 +3570,10 @@ Proof.
     [ left; split; reflexivity | ].
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ left; split; reflexivity | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ]; [ | left; split; reflexivity ].
   right. exists callee_vars. split; reflexivity.
 Qed.
@@ -4126,13 +4140,21 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind; [ | exact I ].
   apply Hstate.
   - apply (bind_params_values_all (code_params c) vs
-             [(code_my_closure c, closure)] callee_vars Hvs);
+             (my_closure_bound (code_is_my_closure_used c)
+                (code_my_closure c) closure)
+             callee_vars Hvs);
       [ | exact Hbind ].
-    apply Forall_cons; [ exact Hclosure | apply Forall_nil ].
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used c);
+      [ apply Forall_cons; [ exact Hclosure | apply Forall_nil ]
+      | apply Forall_nil ].
   - split; [ exact Hreturn | ]. split; [ exact Hexn | exact I ].
 Qed.
 

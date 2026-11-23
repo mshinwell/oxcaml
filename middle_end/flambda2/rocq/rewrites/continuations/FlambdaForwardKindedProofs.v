@@ -399,7 +399,9 @@ Proof.
       map kind_of_value vs = unarize (cm_params_arity metadata) ->
       closure_of statics callee <> None ->
       values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
-      bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+      bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
       equivalent (State body callee_vars conts statics hp rd)
         (State
            (forward_kinded_under Y (code_in_scope params my_closure metadata)

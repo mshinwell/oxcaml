@@ -889,7 +889,7 @@ Qed.
 Lemma code_body_well_kinded (c : code) (kinds : kind_env) :
   code_well_kinded slots c = true ->
   bind_param_kinds (code_params c) (code_params_kinds c)
-    [(code_my_closure c, Value)]
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c) Value)
   = Some kinds ->
   well_kinded slots kinds
     [(code_return_continuation c, code_result_kinds c);
@@ -1062,8 +1062,15 @@ Proof.
   pose proof (bind_params_kinds _ vs _ callee_vars Hbind) as Hkinds_bound.
   rewrite Hkinds, (unarize_per_parameter_eq _ _ Hargs_arity)
     in Hkinds_bound.
-  change (kinds_of_env [(code_my_closure c, closure)])
-    with [(code_my_closure c, kind_of_value closure)] in Hkinds_bound.
+  replace
+    (kinds_of_env
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
+    with
+      (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+         (kind_of_value closure))
+    in Hkinds_bound
+    by (destruct (code_is_my_closure_used c); reflexivity).
   rewrite Hclosure_kind in Hkinds_bound.
   pose proof (code_body_well_kinded c _ Hc Hkinds_bound) as Hbody.
   apply state_well_kinded_intro; [ | | | exact Hstatics | exact Hheap ].
@@ -1078,7 +1085,9 @@ Proof.
   - refine
       (bind_params_well_kinded (code_params c) vs _ callee_vars Hvs_wk _
          Hbind).
-    simpl. rewrite Hclosure_wk. reflexivity.
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used c); simpl;
+      [ rewrite Hclosure_wk | ]; reflexivity.
   - unfold conts_well_kinded. simpl.
     rewrite Hreturn_wk, Hreturn_to, kinds_eqb_refl, Hexn_wk.
     reflexivity.
@@ -2240,7 +2249,10 @@ Proof.
     [ apply result_untested_undefined | ].
   destruct (negb (values_of_subkinds statics vs (code_params_subkinds c)));
     [ apply result_untested_undefined | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ]; [ | apply result_untested_undefined ].
   apply result_untested_step, State_untested. intros k. left.
   destruct (Pos.eqb_spec k (code_return_continuation c)) as [-> | Hreturn_ne].
@@ -2516,13 +2528,17 @@ Proof.
   unfold code_returns_at_kinds in Hcheck.
   destruct
     (bind_param_kinds (code_params c) (code_params_kinds c)
-       [(code_my_closure c, Value)])
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          Value))
     as [kinds | ] eqn:Hbound; [ | discriminate ].
   apply (returns_at_kinds_equivalent _ _ kinds); [ exact Hcheck | ].
   apply
     (bind_params_at_kinds (code_params c) vs _ _ kinds _ callee_vars Hbound
        Hbind Hkinds).
-  apply env_at_kinds_cons; [ apply env_at_kinds_nil | exact Hclosure ].
+  unfold my_closure_bound.
+  destruct (code_is_my_closure_used c);
+    [ apply env_at_kinds_cons; [ apply env_at_kinds_nil | exact Hclosure ]
+    | apply env_at_kinds_nil ].
 Qed.
 
 Theorem return_at_refines : return_at_refines_statement.

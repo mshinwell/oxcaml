@@ -1964,7 +1964,10 @@ Lemma bind_my_closure_params_arity (id : code_id) (c : code) :
   code_params_arity (bind_my_closure known id c) = code_params_arity c.
 Proof.
   destruct c as [params my_closure ret exn metadata body]. simpl.
-  destruct (lookup id known); [ destruct (among my_closure params) | ];
+  destruct (lookup id known);
+    [ destruct (among my_closure params
+                || negb (cm_is_my_closure_used metadata))
+    | ];
     reflexivity.
 Qed.
 
@@ -1972,7 +1975,10 @@ Lemma bind_my_closure_params_subkinds (id : code_id) (c : code) :
   code_params_subkinds (bind_my_closure known id c) = code_params_subkinds c.
 Proof.
   destruct c as [params my_closure ret exn metadata body]. simpl.
-  destruct (lookup id known); [ destruct (among my_closure params) | ];
+  destruct (lookup id known);
+    [ destruct (among my_closure params
+                || negb (cm_is_my_closure_used metadata))
+    | ];
     reflexivity.
 Qed.
 
@@ -1980,7 +1986,10 @@ Lemma bind_my_closure_result_arity (id : code_id) (c : code) :
   code_result_arity (bind_my_closure known id c) = code_result_arity c.
 Proof.
   destruct c as [params my_closure ret exn metadata body]. simpl.
-  destruct (lookup id known); [ destruct (among my_closure params) | ];
+  destruct (lookup id known);
+    [ destruct (among my_closure params
+                || negb (cm_is_my_closure_used metadata))
+    | ];
     reflexivity.
 Qed.
 
@@ -2015,7 +2024,10 @@ Proof.
       [ apply (proj1 Hstatics) | ].
     intros c _. split; [ | apply bind_my_closure_params_arity ].
     destruct c as [params my_closure ret exn metadata body]. simpl.
-    destruct (lookup called known); [ destruct (among my_closure params) | ];
+    destruct (lookup called known);
+      [ destruct (among my_closure params
+                  || negb (cm_is_my_closure_used metadata))
+      | ];
       reflexivity. }
   rewrite Hfull.
   destruct
@@ -2033,7 +2045,10 @@ Proof.
   assert (Htupled :
     code_is_tupled (bind_my_closure known called c) = code_is_tupled c).
   { destruct c as [params my_closure ret exn metadata body]. simpl.
-    destruct (lookup called known); [ destruct (among my_closure params) | ];
+    destruct (lookup called known);
+      [ destruct (among my_closure params
+                  || negb (cm_is_my_closure_used metadata))
+      | ];
       reflexivity. }
   destruct (arguments_for_code statics c vs args_arity)
     as [[ws args_arity'] | ] eqn:Hargs; [ | discriminate ].
@@ -2138,6 +2153,7 @@ Proof.
   destruct (bind_my_closure_code known called c)
     as (Hparams & Hmy_closure & Hret & Hexn_k & Hbody).
   rewrite Hparams, Hmy_closure, Hret, Hexn_k,
+    (bind_my_closure_used known called c),
     (bind_my_closure_params_arity called c),
     (bind_my_closure_result_arity called c),
     (bind_my_closure_params_subkinds called c),
@@ -2155,14 +2171,22 @@ Proof.
   rewrite (values_of_subkinds_lifted statics statics' (proj2 Hstatics) vs vs'
     _ Hvs Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [bound | ] eqn:Hbind;
     [ | exact I ].
   destruct (bind_params_lifted statics' (code_params c) vs vs'
-              [(code_my_closure c, closure)] [(code_my_closure c, closure')]
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure)
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure')
               bound Hvs)
     as (bound' & Hbind' & Hbound);
-    [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+    [ unfold my_closure_bound; destruct (code_is_my_closure_used c);
+      [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+      | intros x v [=] ]
     | exact Hbind | ].
   assert (Hconts :
     conts_lifted statics'
@@ -2176,7 +2200,8 @@ Proof.
       [ split; [ reflexivity | apply Return_at_lifted, Hreturn ] | ].
     constructor; [ split; [ reflexivity | exact Hexn ] | ].
     constructor. }
-  destruct Hbody as [Hbody | (sym & Hsym & Hparam & Hbody)]; rewrite Hbody.
+  destruct Hbody as [Hbody | (sym & Hsym & Hparam & Hused & Hbody)];
+    rewrite Hbody.
   - (* [my_closure] is not bound in this code. *)
     rewrite bind_my_closures_binds_statics, Hbinds, Hbind'.
     eexists 0, _, _. split; [ reflexivity | ]. split; [ reflexivity | ].
@@ -2211,7 +2236,8 @@ Proof.
     destruct (Pos.eqb_spec x (code_my_closure c)) as [-> | _];
       [ | exact (Hbound x v Hx) ].
     rewrite (bind_params_lookup_other (code_my_closure c) (code_params c) vs
-               _ bound Hparam Hbind), lookup_head in Hx.
+               _ bound Hparam Hbind), Hused in Hx.
+    cbn [my_closure_bound] in Hx. rewrite lookup_head in Hx.
     injection Hx as <-. exists (Value_symbol sym). split; [ reflexivity | ].
     rewrite (Hknown sym Hsym) in Hclosure. exact Hclosure.
 Qed.

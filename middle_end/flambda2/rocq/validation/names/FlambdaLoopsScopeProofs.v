@@ -2137,7 +2137,8 @@ Proof.
     intros y Hy. apply in_without in Hy. destruct Hy as [Hy Hbound].
     destruct Hbound. apply in_app_or in Hy. destruct Hy as [Hy | Hy].
     + apply in_without in Hy. apply Hvars, Hv, (proj1 Hy).
-    + right. exact Hy.
+    + unfold code_bound_variables. cbn [code_params]. apply in_or_app.
+      right. exact Hy.
   - apply (incl_is_empty _ []); [ | reflexivity ].
     intros j Hj. apply in_without in Hj. destruct Hj as [Hj Hbound].
     destruct Hbound. apply in_without in Hj. destruct Hj as [Hj Hself].

@@ -1662,19 +1662,7 @@ Lemma code_closed_no_free_name (c : code) :
   code_is_closed c = true ->
   free_variables_of_code c = [] ∧ free_continuations_of_code c = [].
 Proof.
-  destruct c as [params my_closure ret exn metadata body]. intros Hclosed.
-  cbn [code_is_closed] in Hclosed.
-  apply andb_true_iff in Hclosed as [Hclosed _].
-  apply andb_true_iff in Hclosed as [Hv Hk].
-  split.
-  - destruct
-      (free_variables_of_code
-         (Code params my_closure ret exn metadata body));
-      [ reflexivity | discriminate Hv ].
-  - destruct
-      (free_continuations_of_code
-         (Code params my_closure ret exn metadata body));
-      [ reflexivity | discriminate Hk ].
+  exact (FlambdaBindersProofs.code_is_closed_no_free_names c).
 Qed.
 
 Lemma code_renamed_apart (s : renaming) (before : list static_binding)
@@ -4093,14 +4081,138 @@ Proof.
   rewrite length_map in Hlength. exact Hlength.
 Qed.
 
+(* Closed code, from its parts: the body has no free variable but
+   those that a call binds, and no free continuation but the two of
+   the code. *)
 Lemma code_is_closed_parts (c : code) :
-  free_variables_of_code c = [] ->
+  without (code_bound_variables c) (free_variables_of_expr (code_body c))
+  = [] ->
   free_continuations_of_code c = [] ->
   code_closed (code_body c) = true ->
   code_is_closed c = true.
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [code_is_closed code_body]. intros -> -> ->. reflexivity.
+Qed.
+
+Lemma free_variables_of_code_eq (c : code) :
+  free_variables_of_code c
+  = without (code_my_closure c :: code_params c)
+      (free_variables_of_expr (code_body c)).
+Proof. destruct c; reflexivity. Qed.
+
+(* The code made apart says of the use of [my_closure] what the code
+   says. *)
+Lemma apart_code_used (r : renaming) (news : list positive) (c : code) :
+  code_is_my_closure_used (snd (apart_code r news c))
+  = code_is_my_closure_used c.
+Proof.
+  destruct c as [params my_closure ret exn metadata body].
+  cbn [apart_code].
+  destruct (bind_variables _ _ params) as [[rest params'] r'].
+  destruct (apart _ _ body) as [rest' body']. reflexivity.
+Qed.
+
+(* Where the body of code has no free variable but the parameters,
+   the body made apart has none but the new parameters: a free
+   variable of it is the new name of a free variable of the body,
+   which is a parameter. *)
+Lemma code_apart_params_closed (params : list variable)
+    (my_closure : variable) (ret exn : continuation)
+    (metadata : code_metadata) (body : expr) (r : renaming)
+    (news : list positive) :
+  supplied_names r news
+    (binders_in_code (Code params my_closure ret exn metadata body))
+    (free_variables_of_code (Code params my_closure ret exn metadata body))
+    (free_continuations_of_code
+       (Code params my_closure ret exn metadata body)) ->
+  without params (free_variables_of_expr body) = [] ->
+  without
+    (code_params
+       (snd (apart_code r news (Code params my_closure ret exn metadata body))))
+    (free_variables_of_expr
+       (code_body
+          (snd
+             (apart_code r news
+                (Code params my_closure ret exn metadata body)))))
+  = [].
+Proof.
+  intros Hsupplied Hexact.
+  pose proof Hsupplied as (Hnodup & _ & _).
+  cbn [binders_in_code free_variables_of_code free_continuations_of_code]
+    in Hsupplied.
+  destruct news as [ | n news];
+    [ destruct Hsupplied as (_ & Hcount & _); cbn [length] in Hcount; lia
+    | ].
+  pose proof
+    (supplied_bind_variable my_closure r n news _
+       (length params + S (S (binders body))) _
+       (my_closure
+        :: without (my_closure :: params) (free_variables_of_expr body))
+       _ Hsupplied (le_n _)
+       ltac:(intros y [Heq | Hin];
+             [ left; symmetry; exact Heq | right; exact Hin ]))
+    as H1.
+  assert (Hlength : length params <= length news)
+    by (destruct H1 as (_ & Hcount & _); lia).
+  pose proof
+    (supplied_bind_variables params _ news _ (S (S (binders body))) _
+       (free_variables_of_expr body) _ H1 (le_n _)
+       ltac:(intros y Hy;
+             destruct (in_without y (my_closure :: params) _ Hy)
+               as [[Heq | Hin] | Hin];
+             [ right; left; exact Heq | left; exact Hin
+             | right; right; exact Hin ]))
+    as H2.
+  cbn [apart_code new_variable hd tl].
+  rewrite
+    (bind_variables_eq params (bind_variable r my_closure n) news Hlength).
+  cbv beta iota.
+  destruct (skipn (length params) news) as [ | m1 [ | m2 rest]];
+    [ destruct H2 as (_ & Hcount & _); cbn [length] in Hcount; lia
+    | destruct H2 as (_ & Hcount & _); cbn [length] in Hcount; lia | ].
+  cbn [new_continuation hd tl].
+  pose proof
+    (supplied_bind_continuation ret _ m1 (m2 :: rest) _ (S (binders body))
+       _ _ (ret :: without [ret; exn] (free_continuations_of_expr body))
+       H2 (le_n _)
+       ltac:(intros j [Heq | Hin];
+             [ left; symmetry; exact Heq | right; exact Hin ]))
+    as H3.
+  pose proof
+    (supplied_bind_continuation exn _ m2 rest _ (binders body) _ _
+       (free_continuations_of_expr body) H3 (le_n _)
+       ltac:(intros j Hj;
+             destruct (in_without j [ret; exn] _ Hj)
+               as [[Heq | [Heq | []]] | Hin];
+             [ right; left; exact Heq | left; symmetry; exact Heq
+             | right; right; exact Hin ]))
+    as H4.
+  assert (Hnodup1 : NoDup news) by (inversion Hnodup; assumption).
+  destruct (proj1 apart_free_all body _ _ H4) as [IHv _].
+  match goal with
+  | |- context [apart ?r4 rest body] =>
+    destruct (apart r4 rest body) as [rest' body']
+  end.
+  cbn [snd code_params code_body] in IHv |- *.
+  destruct
+    (without (firstn (length params) news) (free_variables_of_expr body'))
+    as [ | y l] eqn:Hleft; [ reflexivity | exfalso ].
+  assert (Hy :
+    In y
+      (without (firstn (length params) news) (free_variables_of_expr body')))
+    by (rewrite Hleft; left; reflexivity).
+  apply in_without_elim in Hy as [Hy Hout].
+  apply IHv, in_map_iff in Hy as (z & <- & Hz).
+  apply Hout.
+  destruct (in_dec Pos.eq_dec z params) as [Hin | Hnotin].
+  - exact
+      (bind_variables_bound_in params (bind_variable r my_closure n) news z
+         Hnodup1 Hlength Hin).
+  - exfalso.
+    assert (Hz' : In z (without params (free_variables_of_expr body)))
+      by (apply in_without_intro; assumption).
+    rewrite Hexact in Hz'. exact Hz'.
 Qed.
 
 Lemma code_closed_apart (params : list variable) (my_closure : variable)
@@ -4115,16 +4227,28 @@ Proof.
     as [Hfree_v Hfree_k].
   destruct (code_closed_no_free_name _ Hclosed) as [Hv Hk].
   rewrite Hv in Hfree_v. rewrite Hk in Hfree_k.
-  cbn [code_is_closed] in Hclosed.
-  apply andb_true_iff in Hclosed as [_ Hclosed_body].
+  rewrite FlambdaBindersProofs.code_is_closed_bound in Hclosed.
+  apply andb_true_iff in Hclosed as [Hexact Hclosed_body].
+  apply andb_true_iff in Hexact as [Hexact _].
   apply code_is_closed_parts.
-  - destruct
-      (free_variables_of_code
-         (snd
-            (apart_code r news
-               (Code params my_closure ret exn metadata body))))
-      as [ | a l];
-      [ reflexivity | destruct (Hfree_v a (or_introl eq_refl)) ].
+  - pose proof
+      (apart_code_used r news (Code params my_closure ret exn metadata body))
+      as Hused'.
+    cbn [code_is_my_closure_used] in Hused'.
+    unfold code_bound_variables. rewrite Hused'.
+    destruct (cm_is_my_closure_used metadata);
+      cbn [my_closure_bound map fst app].
+    + rewrite <- free_variables_of_code_eq.
+      destruct
+        (free_variables_of_code
+           (snd
+              (apart_code r news
+                 (Code params my_closure ret exn metadata body))))
+        as [ | a l];
+        [ reflexivity | destruct (Hfree_v a (or_introl eq_refl)) ].
+    + apply (code_apart_params_closed _ _ _ _ _ _ _ _ Hsupplied).
+      destruct (without params (free_variables_of_expr body));
+        [ reflexivity | discriminate Hexact ].
   - destruct
       (free_continuations_of_code
          (snd

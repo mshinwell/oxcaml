@@ -296,10 +296,19 @@ Proof.
   rewrite kinds_permuted. destruct (negb _); [ reflexivity | ].
   rewrite values_of_subkinds_permuted.
   destruct (negb _); [ reflexivity | ].
-  change [(code_my_closure c, permute_value p closure)]
-    with (permute_env p [(code_my_closure c, closure)]).
+  replace
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+       (permute_value p closure))
+    with
+      (permute_env p
+         (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+            closure))
+    by (destruct (code_is_my_closure_used c); reflexivity).
   rewrite bind_params_permuted.
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)]);
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure));
     reflexivity.
 Qed.
 
@@ -691,7 +700,10 @@ Proof.
   unfold call_code. destruct (binds_statics (code_body c)); [ exact I | ].
   destruct (negb _); [ exact I | ].
   destruct (negb _); [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)]);
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure));
     [ reflexivity | exact I ].
 Qed.
 

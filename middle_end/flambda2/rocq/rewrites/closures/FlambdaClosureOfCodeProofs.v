@@ -155,7 +155,9 @@ Lemma know_in_code_sets_made (sets : list set_made) (syms : list symbol)
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [know_in_code].
-  destruct (cm_is_stub metadata || among my_closure params);
+  destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
     [ reflexivity | ].
   cbn [code_sets_made]. apply know_in_body_sets_made.
 Qed.
@@ -210,7 +212,9 @@ Lemma know_in_code_groups_whole (sets : list set_made) (syms : list symbol)
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [know_in_code].
-  destruct (cm_is_stub metadata || among my_closure params);
+  destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
     [ reflexivity | ].
   cbn [code_groups_whole]. apply know_in_body_groups_whole.
 Qed.
@@ -1019,7 +1023,9 @@ Proof.
                  bindings IH];
           intros done Hdone; cbn [map]; [ apply refines_refl | | | ].
         - cbn [know_code_in_binding know_in_code].
-          destruct (cm_is_stub metadata || among my_closure params)
+          destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata))
             eqn:Hleft.
           { (* The code is left. *)
             specialize
@@ -1028,6 +1034,8 @@ Proof.
                   ++ [Bind_code id
                         (Code params my_closure ret exn metadata code_body)])).
             rewrite <- !app_assoc in IH. cbn [app] in IH. exact (IH Hdone). }
+          apply orb_false_iff in Hleft as [Hleft Hused].
+          apply negb_false_iff in Hused.
           apply orb_false_iff in Hleft as [_ Hmine].
           set (code_body' :=
                  know_in_body sets all [(my_closure, id)] code_body).
@@ -1076,8 +1084,9 @@ Proof.
                  injection Hx as <-. exists callee, value_slots.
                  split; [ | exact Hclosure ].
                  rewrite (bind_params_lookup_other my_closure params vs _
-                            callee_vars Hmine Hbind).
-                 cbn [lookup]. rewrite Pos.eqb_refl. reflexivity.
+                            callee_vars Hmine Hbind), Hused.
+                 cbn [my_closure_bound lookup]. rewrite Pos.eqb_refl.
+                 reflexivity.
           + specialize
               (IH
                  (done
@@ -1580,7 +1589,9 @@ Lemma know_slots_in_code_sets_made (sets : list set_made)
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [know_slots_in_code].
-  destruct (cm_is_stub metadata || among my_closure params);
+  destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
     [ reflexivity | ].
   cbn [code_sets_made]. apply know_slots_in_body_sets_made.
 Qed.
@@ -1631,7 +1642,9 @@ Lemma know_slots_in_code_sets_seen (sets : list set_made)
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [know_slots_in_code].
-  destruct (cm_is_stub metadata || among my_closure params);
+  destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
     [ reflexivity | ].
   cbn [code_sets_seen]. apply know_slots_in_body_sets_seen.
 Qed.
@@ -1686,7 +1699,9 @@ Lemma know_slots_in_code_groups_whole (sets : list set_made)
 Proof.
   destruct c as [params my_closure ret exn metadata body].
   cbn [know_slots_in_code].
-  destruct (cm_is_stub metadata || among my_closure params);
+  destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
     [ reflexivity | ].
   cbn [code_groups_whole]. apply know_slots_in_body_groups_whole.
 Qed.
@@ -2214,7 +2229,9 @@ Proof.
                  bindings IH];
           intros done Hdone; cbn [map]; [ apply refines_refl | | | ].
         - cbn [know_slots_in_binding know_slots_in_code].
-          destruct (cm_is_stub metadata || among my_closure params)
+          destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata))
             eqn:Hleft.
           { (* The code is left. *)
             specialize
@@ -2223,6 +2240,8 @@ Proof.
                   ++ [Bind_code id
                         (Code params my_closure ret exn metadata code_body)])).
             rewrite <- !app_assoc in IH. cbn [app] in IH. exact (IH Hdone). }
+          apply orb_false_iff in Hleft as [Hleft Hused].
+          apply negb_false_iff in Hused.
           apply orb_false_iff in Hleft as [_ Hmine].
           set (code_body' :=
                  know_slots_in_body sets seen [(my_closure, id)] code_body).
@@ -2277,8 +2296,9 @@ Proof.
                  injection Hx as <-. exists callee, value_slots.
                  split; [ | exact Hclosure ].
                  rewrite (bind_params_lookup_other my_closure params vs _
-                            callee_vars Hmine Hbind).
-                 cbn [lookup]. rewrite Pos.eqb_refl. reflexivity.
+                            callee_vars Hmine Hbind), Hused.
+                 cbn [my_closure_bound lookup]. rewrite Pos.eqb_refl.
+                 reflexivity.
           + specialize
               (IH
                  (done
@@ -2771,7 +2791,9 @@ Proof.
                bindings IH];
         cbn [map]; [ apply scoped_bindings_nil | | | ].
       * cbn [know_code_in_binding know_in_code].
-        destruct (cm_is_stub metadata || among my_closure params);
+        destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
           [ apply scoped_bindings_cons_same, IH | ].
         apply scoped_bindings_cons_code; [ | exact IH ].
         apply scoped_code_intro, know_in_body_scoped.
@@ -2849,7 +2871,9 @@ Proof.
                bindings IH];
         cbn [map]; [ apply scoped_bindings_nil | | | ].
       * cbn [know_slots_in_binding know_slots_in_code].
-        destruct (cm_is_stub metadata || among my_closure params);
+        destruct
+    (cm_is_stub metadata || among my_closure params
+     || negb (cm_is_my_closure_used metadata));
           [ apply scoped_bindings_cons_same, IH | ].
         apply scoped_bindings_cons_code; [ | exact IH ].
         apply scoped_code_intro, know_slots_in_body_scoped.

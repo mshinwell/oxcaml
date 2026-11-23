@@ -223,7 +223,9 @@ Definition code_refines_stated_where (ok : static_env -> Prop)
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     closure_of statics callee <> None ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     refines (State source callee_vars conts statics hp rd)
       (State target callee_vars conts statics hp rd).
 
@@ -387,7 +389,9 @@ Lemma code_stated_where_forwards (id : code_id) (params : list variable)
     (statics : static_env) (hp : heap) (rd : read_record)
     (slots : list (value_slot * value)) :
   code_stated_where id params my_closure ret exn metadata source target ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->
@@ -411,7 +415,9 @@ Lemma code_stated_where_backwards (id : code_id) (params : list variable)
     (slots : list (value_slot * value)) :
   code_refined_stated_where id params my_closure ret exn metadata target
     source ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   closure_of statics callee = Some (id, slots) ->

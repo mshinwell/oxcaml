@@ -405,7 +405,9 @@ Hypothesis Q_code :
     Forall P vs ->
     K return_to ->
     K exn_to ->
-    bind_params (code_params c) vs [(code_my_closure c, closure)]
+    bind_params (code_params c) vs
+      (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+         closure)
     = Some callee_vars ->
     Q callee_vars
       [(code_return_continuation c, return_to);
@@ -451,7 +453,10 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds _ vs _));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind; [ | exact I ].
   exact
     (Q_code closure c vs callee_vars _ exn_to Hclosure Hvs
@@ -1246,7 +1251,9 @@ Lemma marks_code (frames : list frame) (closure : value) (c : code)
   Forall (no_mark frames) vs ->
   cont_no_mark frames return_to = true ->
   cont_no_mark frames exn_to = true ->
-  bind_params (code_params c) vs [(code_my_closure c, closure)]
+  bind_params (code_params c) vs
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+       closure)
   = Some callee_vars ->
   marks_held frames callee_vars
     [(code_return_continuation c, return_to);
@@ -1255,10 +1262,14 @@ Proof.
   intros Hclosure Hvs Hreturn Hexn Hbind. split.
   - apply
       (bind_params_marks frames (code_params c) vs
-         [(code_my_closure c, closure)] callee_vars);
+         (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+            closure)
+         callee_vars);
       [ | | exact Hbind ].
     + exact (Forall_impl _ (value_no_mark_variable frames) Hvs).
-    + simpl. rewrite (value_no_mark_variable frames closure Hclosure).
+    + unfold my_closure_bound.
+      destruct (code_is_my_closure_used c); simpl; [ | reflexivity ].
+      rewrite (value_no_mark_variable frames closure Hclosure).
       reflexivity.
   - simpl. rewrite Hreturn, Hexn. reflexivity.
 Qed.
@@ -2045,7 +2056,9 @@ Lemma calls_code (rs : region_state) (closure : value) (c : code)
   Forall (no_mark (rs_frames rs)) vs ->
   cont_calls rs return_to ->
   cont_calls rs exn_to ->
-  bind_params (code_params c) vs [(code_my_closure c, closure)]
+  bind_params (code_params c) vs
+    (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+       closure)
   = Some callee_vars ->
   calls_held rs callee_vars
     [(code_return_continuation c, return_to);
@@ -2055,11 +2068,18 @@ Proof.
   split; [ | split ].
   - simpl. rewrite app_nil_r, forallb_app, Hur, Hue. reflexivity.
   - apply (forallb_pairs_Forall (older (rs_frames rs) (rs_cells rs) _)).
-    refine
-      (Forall_impl _ _
-         (bind_params_values_all (no_mark (rs_frames rs)) _ _ _ _ Hvs
+    assert (Hmine :
+      env_values_all (no_mark (rs_frames rs))
+        (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+           closure)).
+    { unfold my_closure_bound. destruct (code_is_my_closure_used c);
+        [ exact
             (Forall_cons (code_my_closure c, closure) Hclosure
                (Forall_nil _))
+        | exact (Forall_nil _) ]. }
+    refine
+      (Forall_impl _ _
+         (bind_params_values_all (no_mark (rs_frames rs)) _ _ _ _ Hvs Hmine
             Hbind)).
     intros [x w]. exact (older_no_mark _ _ _ w).
   - simpl. rewrite Hor, Hoe. reflexivity.

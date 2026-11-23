@@ -1620,8 +1620,12 @@ Proof.
   assert (Hsubkinds_eq :
     code_params_subkinds (code_lifted_out called c) = code_params_subkinds c)
     by (destruct c; reflexivity).
+  assert (Hused_eq :
+    code_is_my_closure_used (code_lifted_out called c)
+    = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
   rewrite Hparams, Hmy_closure, Hret, Hexn_k, Hparams_arity, Hresult_arity,
-    Hbody, Hsubkinds_eq, lift_from_code_binds_statics,
+    Hbody, Hsubkinds_eq, Hused_eq, lift_from_code_binds_statics,
     (kinds_of_values_lifted statics' vs vs' Hvs).
   destruct (binds_statics (code_body c)); [ exact I | ].
   destruct
@@ -1636,14 +1640,22 @@ Proof.
   rewrite (values_of_subkinds_lifted statics statics'
     (proj1 (proj2 Hstatics)) vs vs' _ Hvs Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [bound | ] eqn:Hbind;
     [ | exact I ].
   destruct (bind_params_lifted statics' (code_params c) vs vs'
-              [(code_my_closure c, closure)] [(code_my_closure c, closure')]
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure)
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure')
               bound Hvs)
     as (bound' & Hbind' & Hbound_vars);
-    [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+    [ unfold my_closure_bound; destruct (code_is_my_closure_used c);
+      [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+      | intros x v [=] ]
     | exact Hbind | ].
   rewrite Hbind'. eexists. split; [ reflexivity | ].
   apply State_lifted_out;

@@ -59,7 +59,10 @@
    FlambdaNormaliseSpec.remove_unused_lets, taken into code by
    FlambdaNormaliseSpec.rewrite_code). Code one of whose parameters is
    named as its [my_closure] is left alone: the parameter is what the
-   name means there.
+   name means there. So is code that says that [my_closure] is not
+   used: a call adds no binding of [my_closure] to the closure called
+   there (FlambdaSemanticsSpec.call_code), and the [Let] would add
+   one.
 
    It is right only if the closure called is the symbol whenever that
    code runs. Nothing in the model makes that so: a code id may be the
@@ -131,7 +134,7 @@ with bind_my_closure (known : list (code_id * symbol)) (id : code_id)
     let body := bind_my_closures known body in
     match lookup id known with
     | Some s =>
-      if among my_closure params
+      if among my_closure params || negb (cm_is_my_closure_used metadata)
       then Code params my_closure ret exn metadata body
       else
         Code params my_closure ret exn metadata

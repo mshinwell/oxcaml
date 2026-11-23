@@ -76,14 +76,20 @@ Lemma code_in_scope_hold (params : list variable) (my_closure : variable)
     (callee_vars : env) :
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+    (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+  = Some callee_vars ->
   kinds_hold (code_in_scope params my_closure metadata) callee_vars.
 Proof.
   intros Hkinds Hvalue Hbind. unfold code_in_scope.
   rewrite <- Hkinds, <- Hvalue.
   apply
-    (params_in_scope_hold params vs _ [(my_closure, callee)] callee_vars);
+    (params_in_scope_hold params vs _
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+       callee_vars);
     [ | exact Hbind ].
+  destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound];
+    [ | intros x kind [=] ].
   apply (kinds_hold_cons [] [] my_closure callee).
   intros x kind [=].
 Qed.

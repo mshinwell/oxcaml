@@ -166,7 +166,8 @@
    value of its own: the set and the function slot the closure is at
    ([Value_closure_of_set]). The closures of one set differ in that slot
    only; a closure does not hold the others. Calling a closure runs the
-   code of its slot with [my_closure] bound to that closure, so the
+   code of its slot with [my_closure] bound to that closure, where the
+   code says that its body may use [my_closure] ([call_code]), so the
    functions of a set have each their own [my_closure], and reach one
    another by projecting a function slot from it
    ([project_function_slot]): that is how a set is recursive, and no value
@@ -684,12 +685,30 @@ Definition with_extra_args (c : cont_value) (extra : list value)
 
 (* A full call of a closure of the code [c] runs the body of the code.
    The only variables are the parameters, bound to the arguments, and
-   [my_closure], bound to the closure; the only continuations are the
+   [my_closure], bound to the closure where the code says that its body
+   may use it ([cm_is_my_closure_used]); the only continuations are the
    return and exception continuations of the code, which stand for what
    the caller's stand for. So there is no stack: to return is to apply
    the continuation the caller gave, which is done only to values of
    the kinds that the call expects (below). The body must bind nothing
    static: it would do so at each call.
+
+   Where the code says that [my_closure] is not used, the call adds no
+   binding of [my_closure] to the closure called; it still binds the
+   parameters. A step that reads a variable with no binding is
+   undefined. In a well-formed unit the binders of code are distinct,
+   so [my_closure] is not a parameter (row 5 of well-formedness), and
+   the free variables of the body of such code are among its
+   parameters (FlambdaBindersSpec.code_is_closed, row 6): so
+   [my_closure] is not free in the body. A binder in the body may
+   bind the same name, and a read of what it binds is no read of the
+   closure. No state of the run of a unit whose names are in scope
+   and whose code is closed reads a variable that has no value
+   (FlambdaScopeSpec.unit_run_statement, by
+   [in_scope_reads_bound_statement]). What the machine does with code
+   that the row refuses is chosen for the cost of the proofs: the call
+   itself is not made undefined, so that no fact about the free
+   variables of a body is needed where a call is made.
 
    The call must agree with the code, in three ways. Simplify assumes
    each: it replaces by [Invalid] a call that fails one
@@ -772,7 +791,11 @@ Definition call_code (closure : value) (c : code) (vs : list value)
   else if negb (values_of_subkinds statics vs (code_params_subkinds c))
   then Undefined
   else
-    match bind_params (code_params c) vs [(code_my_closure c, closure)] with
+    match
+      bind_params (code_params c) vs
+        (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+           closure)
+    with
     | Some callee_vars =>
       Step (State (code_body c) callee_vars
         [(code_return_continuation c,

@@ -4355,13 +4355,22 @@ Proof.
   rewrite (related_values_of_subkinds D r st st' h h' Hmemories vs vs' _ Hvs
     Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [env1 | ] eqn:Hbind; [ | exact I ].
   assert (Henv0 :
             env_related (value_related false r st st')
               (fun x => true && negb (among x (code_params c)))
-              [(code_my_closure c, closure)] [(code_my_closure c, closure')]).
-  { intros y w _. simpl.
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure)
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure')).
+  { unfold my_closure_bound.
+    destruct (code_is_my_closure_used c);
+      [ | intros y w _; simpl; discriminate ].
+    intros y w _. simpl.
     destruct (Pos.eqb y (code_my_closure c)); [ | discriminate ].
     intros [= <-]. exists closure'. auto. }
   destruct
@@ -5834,11 +5843,16 @@ Proof.
   destruct (binds_statics (code_body c)); [ discriminate | ].
   destruct (negb _); [ discriminate | ].
   destruct (negb _); [ discriminate | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [env1 | ] eqn:Hbind; [ | discriminate ].
   intros [= <-].
   split; [ exact Hmemory | split ]; cbn [hs_vars hs_conts hs_heap].
   - refine (bind_params_closed h _ vs _ env1 Hvs _ Hbind).
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used c); [ | intros y w [] ].
     intros y w [[= <- <-] | [ ]]. exact Hclosure.
   - intros k0 c0 [[= <- <-] | [[= <- <-] | [ ]]]; assumption.
 Qed.
@@ -6254,7 +6268,10 @@ Proof.
   destruct (binds_statics (code_body c)); [ discriminate | ].
   destruct (negb _); [ discriminate | ].
   destruct (negb _); [ discriminate | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ]; [ | discriminate ].
   intros [= <-].
   unfold code_free_of in Hc.

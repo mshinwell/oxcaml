@@ -241,19 +241,89 @@ Qed.
 (* The statements                                                           *)
 (* ======================================================================== *)
 
+(* The variables that a call of code binds: its parameters, with
+   [my_closure] in front where the code says that it is used. *)
+Lemma code_bound_variables_eq (params : list variable)
+    (my_closure : variable) (ret exn : continuation)
+    (metadata : code_metadata) (body : expr) :
+  code_bound_variables (Code params my_closure ret exn metadata body)
+  = if cm_is_my_closure_used metadata then my_closure :: params else params.
+Proof.
+  unfold code_bound_variables, my_closure_bound.
+  cbn [code_is_my_closure_used code_my_closure code_params].
+  destruct (cm_is_my_closure_used metadata); reflexivity.
+Qed.
+
+(* The name that [my_closure_bound] binds does not depend on what it
+   is bound to. *)
+Lemma my_closure_bound_names {A B : Type} (used : bool)
+    (my_closure : variable) (a : A) (b : B) :
+  map fst (my_closure_bound used my_closure a)
+  = map fst (my_closure_bound used my_closure b).
+Proof. destruct used; reflexivity. Qed.
+
+(* They are among [my_closure] and the parameters. *)
+Lemma code_bound_variables_among (c : code) (x : variable) :
+  among x (code_bound_variables c) = true ->
+  among x (code_my_closure c :: code_params c) = true.
+Proof.
+  destruct c as [params my_closure ret exn metadata body].
+  rewrite code_bound_variables_eq. cbn [code_my_closure code_params].
+  destruct (cm_is_my_closure_used metadata); [ intros H; exact H | ].
+  intros H. unfold among in *. cbn [existsb]. rewrite H.
+  apply orb_true_r.
+Qed.
+
+(* Nothing is left of names without [bound'] where nothing is left of
+   them without [bound] and [bound'] has every name of [bound]. *)
+Lemma without_more_nil (bound bound' names : list positive) :
+  (∀ name : positive, among name bound = true -> among name bound' = true) ->
+  Keyed.is_empty (without bound names) = true ->
+  without bound' names = [].
+Proof.
+  intros Hmore Hempty. apply is_empty_nil.
+  rewrite without_empty in Hempty |- *.
+  exact (all_among_mono names bound bound' Hmore Hempty).
+Qed.
+
 Theorem closed_code : closed_code_statement.
 Proof.
-  intros [params my_closure ret exn body]. unfold names_among. simpl.
+  intros [params my_closure ret exn metadata body]. unfold names_among.
+  cbn [code_is_closed code_body code_return_continuation
+       code_exn_continuation free_continuations_of_code].
   rewrite !without_empty, !andb_true_iff. tauto.
+Qed.
+
+(* Closed code, with the variables that may be free in the body
+   written out. *)
+Lemma code_is_closed_bound (params : list variable) (my_closure : variable)
+    (ret exn : continuation) (metadata : code_metadata) (body : expr) :
+  code_is_closed (Code params my_closure ret exn metadata body)
+  = Keyed.is_empty
+      (without
+         (if cm_is_my_closure_used metadata then my_closure :: params
+          else params)
+         (free_variables_of_expr body))
+    && Keyed.is_empty
+         (without [ret; exn] (free_continuations_of_expr body))
+    && code_closed body.
+Proof.
+  cbn [code_is_closed free_continuations_of_code].
+  rewrite code_bound_variables_eq. reflexivity.
 Qed.
 
 Lemma code_is_closed_no_free_names (c : code) :
   code_is_closed c = true ->
   free_variables_of_code c = [] ∧ free_continuations_of_code c = [].
 Proof.
-  destruct c as [params my_closure ret exn metadata body]. simpl.
+  destruct c as [params my_closure ret exn metadata body].
+  cbn [code_is_closed free_variables_of_code].
   rewrite !andb_true_iff. intros [[Hvars Hconts] _].
-  split; apply is_empty_nil; assumption.
+  split; [ | apply is_empty_nil; exact Hconts ].
+  refine (without_more_nil _ _ _ _ Hvars).
+  exact
+    (code_bound_variables_among
+       (Code params my_closure ret exn metadata body)).
 Qed.
 
 Theorem closed_code_free_names : closed_code_free_names_statement.

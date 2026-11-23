@@ -93,7 +93,9 @@ Definition code_refines_where_memory
     ok statics hp rd ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+    bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
     refines (State source callee_vars conts statics hp rd)
       (State target callee_vars conts statics hp rd).
 
@@ -167,7 +169,9 @@ Lemma code_refines_where_memory_from (params : list variable)
     (callee_vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record) :
   code_refines_where_memory ok params my_closure metadata source target ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+    = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
   refines_from memory_ok (State source callee_vars conts statics hp rd)

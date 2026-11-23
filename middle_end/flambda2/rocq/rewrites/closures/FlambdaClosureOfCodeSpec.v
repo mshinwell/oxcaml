@@ -54,11 +54,13 @@
    sets. So this goes by the code and the function slot, and asks that
    every set of the unit which has the code at that function slot
    agrees (FlambdaSetsOfCodeSpec.sets_made_have, which is checked;
-   nothing is guessed). In the body of code [id] that is no stub and
-   whose [my_closure] is not also a parameter, [my_closure] is known
-   to be a closure of the code [id]: a call finds the body that it
-   runs by the code of its callee, and binds [my_closure] to the
-   callee. Of a variable [x] known to be a closure of code [c]:
+   nothing is guessed). In the body of code [id] that is no stub, that
+   says that [my_closure] is used and whose [my_closure] is not also a
+   parameter, [my_closure] is known to be a closure of the code [id]:
+   a call finds the body that it runs by the code of its callee, and
+   binds [my_closure] to the callee where the code says that it is
+   used (FlambdaSemanticsSpec.call_code). Of a variable [x] known to
+   be a closure of code [c]:
 
    - an indirect call of [x] is the direct call of [c];
    - a variable bound to [Project_function_slot f g (Var x)] is known
@@ -300,13 +302,19 @@ with know_in_body_handler (sets : list set_made) (syms : list symbol)
   end.
 
 (* The code [id]: in its body, [my_closure] is a closure of [id],
-   unless the code is that of a stub or [my_closure] is also one of
-   its parameters. *)
+   unless the code is that of a stub, [my_closure] is also one of its
+   parameters, or the code says that [my_closure] is not used: in
+   that last case a call adds no binding of [my_closure] to the
+   closure called, and still binds the parameters
+   (FlambdaSemanticsSpec.call_code). *)
 Definition know_in_code (sets : list set_made) (syms : list symbol)
     (id : code_id) (c : code) : code :=
   match c with
   | Code params my_closure ret exn metadata body =>
-    if cm_is_stub metadata || among my_closure params then c
+    if
+      cm_is_stub metadata || among my_closure params
+      || negb (cm_is_my_closure_used metadata)
+    then c
     else
       Code params my_closure ret exn metadata
         (know_in_body sets syms [(my_closure, id)] body)
@@ -437,7 +445,10 @@ Definition know_slots_in_code (sets : list set_made) (seen : list set_seen)
     (id : code_id) (c : code) : code :=
   match c with
   | Code params my_closure ret exn metadata body =>
-    if cm_is_stub metadata || among my_closure params then c
+    if
+      cm_is_stub metadata || among my_closure params
+      || negb (cm_is_my_closure_used metadata)
+    then c
     else
       Code params my_closure ret exn metadata
         (know_slots_in_body sets seen [(my_closure, id)] body)

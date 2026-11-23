@@ -1465,7 +1465,7 @@ Qed.
 Theorem call_binds_my_closure : call_binds_my_closure_statement.
 Proof.
   intros callee kind vs args_arity return_arity return_to exn_to statics hp rd s
-    called slot_values c Hcall Hclosure Hcode Hfresh Hcount.
+    called slot_values c Hcall Hclosure Hcode Hused Hfresh Hcount.
   unfold call_function in Hcall.
   rewrite (shape_of_call_closure statics callee _ _ _ _
              (closure_not_partial statics callee _ Hclosure))
@@ -1489,7 +1489,7 @@ Proof.
       as (callee_vars & _ & _ & _ & _ & Hbind & ->).
     simpl. split; [ reflexivity | ].
     rewrite (bind_params_lookup_other _ _ args _ callee_vars Hfresh Hbind).
-    simpl. rewrite Pos.eqb_refl. reflexivity. }
+    rewrite Hused. simpl. rewrite Pos.eqb_refl. reflexivity. }
   apply shape_of_code_call_cases in Hshape
     as [[_ ->] | [(_ & _ & _ & ->) | (Hfewer & _ & _ & Htupled & ->)]];
     cbn [run_call] in Hcall.
@@ -1801,7 +1801,7 @@ Theorem well_formed_call_binds_my_closure :
   well_formed_call_binds_my_closure_statement.
 Proof.
   intros u e n s s' ap callee called slot_values c Hwf Hrun Hexpr Hcallee
-    Hclosure Hcode Hcount Hstep.
+    Hclosure Hcode Hused Hcount Hstep.
   pose proof (well_formed_code_binders u e n s called c Hwf Hrun Hcode)
     as Hc.
   rewrite (state_eta s), Hexpr, (step_apply_evaluated _ _ _ _ _ _ _ Hcallee)
@@ -1813,7 +1813,7 @@ Proof.
     [ | discriminate ].
   apply
     (call_binds_my_closure callee _ vs _ _ _ _ _ _ rd_ s' called slot_values c
-       Hstep Hclosure Hcode);
+       Hstep Hclosure Hcode Hused);
     [ | exact Hcount ].
   destruct c as [params my_closure ret exn metadata body].
   simpl in Hc |- *.

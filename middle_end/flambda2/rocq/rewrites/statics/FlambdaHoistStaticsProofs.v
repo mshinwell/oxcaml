@@ -1429,7 +1429,10 @@ Proof.
   rewrite (values_of_subkinds_hoist statics vs _ S Hfine Hvs).
   destruct (negb (kinds_eqb _ _ && _ && _)); [ reflexivity | ].
   destruct (negb (values_of_subkinds _ _ _)); [ reflexivity | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)]);
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure));
     [ | reflexivity ].
   unfold hoist_state. simpl_state.
   rewrite (proj1 (without_hoisted_nothing _ Hbinds)). reflexivity.

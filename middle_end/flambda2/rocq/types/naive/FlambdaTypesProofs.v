@@ -367,7 +367,8 @@ Proof.
     unfold inlinable. simpl. repeat split.
     - intros y Hy. unfold var_free_in_simples in Hy.
       inversion Hy as [? ? Hhead | ? ? Hrest]; [ | inversion Hrest ].
-      right. left. simpl in Hhead. symmetry. exact Hhead.
+      unfold code_bound_variables. apply in_or_app. right. left.
+      simpl in Hhead. symmetry. exact Hhead.
     - intros j [<- | []]. left. reflexivity.
     - exact Hvars.
     - exact Hret.

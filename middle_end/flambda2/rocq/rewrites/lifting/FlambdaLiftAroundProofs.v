@@ -950,14 +950,22 @@ Proof.
   rewrite (values_of_subkinds_lifted statics statics'
     (proj1 (proj2 Hstatics)) vs vs' _ Hvs Hsubkinds).
   cbn [negb].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [bound | ] eqn:Hbind;
     [ | exact I ].
   destruct (bind_params_lifted statics' (code_params c) vs vs'
-              [(code_my_closure c, closure)] [(code_my_closure c, closure')]
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure)
+              (my_closure_bound (code_is_my_closure_used c)
+                 (code_my_closure c) closure')
               bound Hvs)
     as (bound' & Hbind' & Hbound_vars);
-    [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+    [ unfold my_closure_bound; destruct (code_is_my_closure_used c);
+      [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+      | intros x v [=] ]
     | exact Hbind | ].
   rewrite Hbind'. eexists. split; [ reflexivity | ].
   apply state_around_same;

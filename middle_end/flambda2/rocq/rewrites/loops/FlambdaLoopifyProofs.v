@@ -529,7 +529,8 @@ Proof.
   apply andb_true_iff in Hloopable as [Hloopable Hsafe].
   apply andb_true_iff in Hloopable as [Hloopable Hexn].
   apply andb_true_iff in Hloopable as [Hloopable Hret].
-  apply andb_true_iff in Hloopable as [Hparams _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [_ Hparams].
   apply negb_true_iff in Hparams, Hret, Hexn.
   apply Pos.eqb_neq in Hret, Hexn.
   assert (Hnotin : frame_my_closure F ∉ frame_params F).
@@ -537,6 +538,21 @@ Proof.
     unfold frame_my_closure, frame_params in Hin. congruence. }
   repeat split; try assumption.
   rewrite (Hentry _ Hnotin). simpl. rewrite Pos.eqb_refl. reflexivity.
+Qed.
+
+(* Code that was fit to be made a loop says that [my_closure] is
+   used. *)
+Lemma loopable_used (self : continuation) (c : code) :
+  loopable self c = true -> code_is_my_closure_used c = true.
+Proof.
+  unfold loopable. intros Hloopable.
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hloopable _].
+  apply andb_true_iff in Hloopable as [Hused _]. exact Hused.
 Qed.
 
 (* Code that was fit to be made a loop has distinct parameters. *)
@@ -894,7 +910,10 @@ Proof.
       (proj2 Hstatics)).
     destruct (negb (kinds_eqb _ _ && _ && _)); [ exact I | ].
     destruct (negb (values_of_subkinds _ _ _)); [ exact I | ].
-    destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+    destruct
+      (bind_params (code_params c) vs
+         (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+            closure))
       as [entry | ]; [ | exact I ].
     cbn [result_loops]. eexists _, 0, _.
     split; [ reflexivity | ]. split; [ reflexivity | ].
@@ -906,11 +925,16 @@ Proof.
     assert (Hsame_subkinds :
       code_params_subkinds (looped_code self c) = code_params_subkinds c)
       by (destruct c; reflexivity).
+    assert (Hsame_used :
+      code_is_my_closure_used (looped_code self c)
+      = code_is_my_closure_used c)
+      by (destruct c; reflexivity).
     rewrite looped_code_binds_statics, Hsame_params_arity,
       Hsame_result_arity, Hsame_params, Hsame_closure, Hsame_ret, Hsame_exn,
-      Hsame_subkinds,
+      Hsame_subkinds, Hsame_used, (loopable_used self c Hloopable),
       <- (values_of_subkinds_same_values statics statics' vs _
             (proj2 Hstatics)).
+    cbn [my_closure_bound].
     destruct (binds_statics (code_body c)) eqn:Hbinds; [ exact I | ].
     destruct (negb (kinds_eqb _ _ && _ && _)) eqn:Hagrees; [ exact I | ].
     pose proof Hagrees as Hresult. apply negb_false_iff in Hresult.
@@ -1235,7 +1259,8 @@ Proof.
   rewrite (loopable_not_tupled _ _ Hloopable). cbv beta iota.
   unfold shape_of_code_call. cbv zeta.
   rewrite Hfull, Nat.eqb_refl. cbn [run_call].
-  unfold call_code. rewrite Hbinds.
+  unfold call_code.
+  rewrite Hbinds, (loopable_used _ _ Hloopable). cbn [my_closure_bound].
   destruct (negb (kinds_eqb _ _ && _ && _)) eqn:Hagrees; [ exact I | ].
   pose proof Hagrees as Hresult. apply negb_false_iff in Hresult.
   apply andb_true_iff in Hresult as [_ Hresult].

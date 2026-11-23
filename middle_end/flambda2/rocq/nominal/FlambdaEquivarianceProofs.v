@@ -582,10 +582,20 @@ Proof.
   rewrite (values_of_subkinds_same_values (rename_static_env r statics)
     statics vs _ eq_refl).
   destruct (negb _); [ reflexivity | ].
-  change [(rename_variable r my_closure, closure)]
-    with (rename_env r [(my_closure, closure)]).
+  replace
+    (my_closure_bound (cm_is_my_closure_used metadata)
+       (rename_variable r my_closure) closure)
+    with
+      (rename_env r
+         (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+            closure))
+    by (destruct (cm_is_my_closure_used metadata); reflexivity).
   rewrite bind_params_equivariant.
-  destruct (bind_params params vs [(my_closure, closure)]); reflexivity.
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure));
+    reflexivity.
 Qed.
 
 (* What a call is, under a renaming: the same, with its code renamed. *)
@@ -1201,14 +1211,24 @@ Lemma inlinable_b_equivariant (r : renaming) (ap : apply_expr) (c : code) :
   = inlinable_b ap c.
 Proof.
   destruct c as [params my_closure ret exn metadata body].
-  unfold inlinable_b, inlined_binders. simpl.
+  unfold inlinable_b, inlinable_variables, code_bound_variables,
+    my_closure_bound.
+  simpl.
   assert (Hextra : no_exn_extra_args (rename_apply r ap)
                    = no_exn_extra_args ap).
   { unfold no_exn_extra_args. simpl.
     destruct (ap_exn_extra_args ap); reflexivity. }
-  destruct (ap_callee ap) as [callee | ]; simpl.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    [ destruct (cm_is_my_closure_used metadata); simpl | ].
   - pose proof
       (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
+  - pose proof (expr_in_scope_equivariant r body params [ret; exn])
       as Hscope.
     simpl in Hscope.
     rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
@@ -1230,14 +1250,24 @@ Lemma tupled_inlinable_b_equivariant (r : renaming) (ap : apply_expr)
   = tupled_inlinable_b ap c.
 Proof.
   destruct c as [params my_closure ret exn metadata body].
-  unfold tupled_inlinable_b, inlined_binders. simpl.
+  unfold tupled_inlinable_b, inlinable_variables, code_bound_variables,
+    my_closure_bound.
+  simpl.
   assert (Hextra : no_exn_extra_args (rename_apply r ap)
                    = no_exn_extra_args ap).
   { unfold no_exn_extra_args. simpl.
     destruct (ap_exn_extra_args ap); reflexivity. }
-  destruct (ap_callee ap) as [callee | ]; simpl.
+  destruct (ap_callee ap) as [callee | ]; simpl;
+    [ destruct (cm_is_my_closure_used metadata); simpl | ].
   - pose proof
       (expr_in_scope_equivariant r body (my_closure :: params) [ret; exn])
+      as Hscope.
+    simpl in Hscope.
+    rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,
+      params_not_in_args_equivariant, !length_map,
+      rename_binds_statics, Hextra.
+    reflexivity.
+  - pose proof (expr_in_scope_equivariant r body params [ret; exn])
       as Hscope.
     simpl in Hscope.
     rewrite Hscope, !rename_continuation_eqb, var_in_simples_equivariant,

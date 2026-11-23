@@ -77,10 +77,12 @@ Proof.
   intros tenv params my_closure metadata tenv_code.
   unfold FlambdaSimplifyCodeEnvSpec.code_env_in.
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
-              (length params));
+              (length params)
+            && typing_env_well_formed (Typing_env.closure_env tenv));
     [ | discriminate ].
   intros Hdefined.
-  exact (define_variables_checked_is _ _ tenv_code Hdefined).
+  apply define_variables_checked_is in Hdefined. rewrite Hdefined.
+  destruct (cm_is_my_closure_used metadata); reflexivity.
 Qed.
 
 (* The first test of [code_env_in]. *)
@@ -94,8 +96,7 @@ Proof.
   unfold FlambdaSimplifyCodeEnvSpec.code_env_in.
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
               (length params));
-    [ | discriminate ].
-  cbn [define_variables_checked].
+    cbn [andb]; [ | discriminate ].
   destruct (typing_env_well_formed (Typing_env.closure_env tenv));
     [ reflexivity | discriminate ].
 Qed.
@@ -184,25 +185,42 @@ Lemma code_env_in_satisfied_from_closure (tenv : Typing_env.t)
   env_satisfies_strictly (Typing_env.closure_env tenv) statics [] ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  bind_params params vs [(my_closure, callee)] = Some callee_vars ->
+  bind_params params vs
+    (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
+  = Some callee_vars ->
   env_satisfies_strictly tenv_code statics callee_vars.
 Proof.
   unfold FlambdaSimplifyCodeEnvSpec.code_env_in.
   intros Henv Hsat Hkinds Hcallee Hbind.
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
               (length params)) eqn:Hlength;
-    [ | discriminate ].
+    cbn [andb] in Henv; [ | discriminate ].
   apply Nat.eqb_eq in Hlength.
-  apply (define_variables_checked_satisfied
-           ((my_closure, Value)
-            :: combine params (unarize (cm_params_arity metadata)))
-           (Typing_env.closure_env tenv) tenv_code statics [] callee_vars
-           (callee :: vs) Henv).
-  - apply Forall2_cons; [ exact Hcallee | ].
-    rewrite <- Hkinds. apply kinds_of_values.
-    exact (bind_params_length params vs _ callee_vars Hbind).
-  - cbn [map fst]. rewrite (map_fst_combine params _ Hlength). exact Hbind.
-  - exact Hsat.
+  destruct (typing_env_well_formed (Typing_env.closure_env tenv));
+    [ | discriminate ].
+  assert (Hparams :
+    Forall2 (fun definition v => kind_of_value v = snd definition)
+      (combine params (unarize (cm_params_arity metadata))) vs).
+  { rewrite <- Hkinds. apply kinds_of_values.
+    exact (bind_params_length params vs _ callee_vars Hbind). }
+  destruct (cm_is_my_closure_used metadata);
+    cbn [my_closure_bound app] in Henv, Hbind.
+  - apply (define_variables_checked_satisfied
+             ((my_closure, Value)
+              :: combine params (unarize (cm_params_arity metadata)))
+             (Typing_env.closure_env tenv) tenv_code statics [] callee_vars
+             (callee :: vs) Henv).
+    + apply Forall2_cons; [ exact Hcallee | exact Hparams ].
+    + cbn [map fst]. rewrite (map_fst_combine params _ Hlength).
+      exact Hbind.
+    + exact Hsat.
+  - apply (define_variables_checked_satisfied
+             (combine params (unarize (cm_params_arity metadata)))
+             (Typing_env.closure_env tenv) tenv_code statics [] callee_vars
+             vs Henv).
+    + exact Hparams.
+    + rewrite (map_fst_combine params _ Hlength). exact Hbind.
+    + exact Hsat.
 Qed.
 
 Theorem code_env_in_satisfied : code_env_in_satisfied_statement.
@@ -397,14 +415,21 @@ Proof.
   intros r tenv params my_closure metadata.
   unfold FlambdaSimplifyCodeEnvSpec.code_env_in.
   rewrite length_map.
+  rewrite (closure_env_equivariant r tenv),
+    (typing_env_well_formed_rename r (Typing_env.closure_env tenv)).
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
-              (length params));
+              (length params)
+            && typing_env_well_formed (Typing_env.closure_env tenv));
     [ | reflexivity ].
-  rewrite (closure_env_equivariant r tenv), combine_map_fst.
-  exact (define_variables_checked_renamed r
-           ((my_closure, Value)
-            :: combine params (unarize (cm_params_arity metadata)))
-           (Typing_env.closure_env tenv)).
+  rewrite combine_map_fst.
+  destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound app].
+  - exact (define_variables_checked_renamed r
+             ((my_closure, Value)
+              :: combine params (unarize (cm_params_arity metadata)))
+             (Typing_env.closure_env tenv)).
+  - exact (define_variables_checked_renamed r
+             (combine params (unarize (cm_params_arity metadata)))
+             (Typing_env.closure_env tenv)).
 Qed.
 
 (* ======================================================================== *)

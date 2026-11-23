@@ -231,10 +231,13 @@ Definition code_env_in_carried (fit : bool) (tenv : Typing_env.t)
     (params : list variable) (my_closure : variable)
     (metadata : code_metadata) : option Typing_env.t :=
   let kinds := unarize (cm_params_arity metadata) in
-  if Nat.eqb (length kinds) (length params)
+  if
+    Nat.eqb (length kinds) (length params)
+    && well_formed_or_known fit (Typing_env.closure_env tenv)
   then
     define_variables_carried fit (Typing_env.closure_env tenv)
-      ((my_closure, Value) :: combine params kinds)
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure Value
+       ++ combine params kinds)
   else None.
 
 (* FlambdaSimplifyHandlersSpec.handler_env. *)

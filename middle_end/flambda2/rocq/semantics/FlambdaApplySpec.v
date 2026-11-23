@@ -138,21 +138,26 @@ Definition inlined_body (c : code) (r : renaming) (ap : apply_expr) : expr :=
   | None => body
   end.
 
-(* The variables of the code that the inlined body binds: the
-   parameters, and [my_closure] where the call has a callee. *)
-Definition inlined_binders (c : code) (ap : apply_expr) : list variable :=
+(* The variables that may be free in the body of code for a call of
+   it to be inlined: those that a call binds
+   (FlambdaModel.code_bound_variables: the parameters, and
+   [my_closure] where the code says that it is used); and the
+   parameters alone where the call has no callee, since the inlined
+   body adds no [Let] of [my_closure] to a callee there. *)
+Definition inlinable_variables (c : code) (ap : apply_expr)
+    : list variable :=
   match ap_callee ap with
-  | Some _ => code_my_closure c :: code_params c
+  | Some _ => code_bound_variables c
   | None => code_params c
   end.
 
 (* What makes inlining a call [ap] of code [c] sound, [r] being the
    renaming of the code's continuations. *)
 Definition inlinable (ap : apply_expr) (c : code) (r : renaming) : Prop :=
-  (* the code is closed *)
+  (* the code is closed: its body has no free variable but those that
+     a call of it binds *)
   (∀ x : variable,
-    var_free_in_expr x (code_body c) ->
-    x = code_my_closure c ∨ x ∈ code_params c)
+    var_free_in_expr x (code_body c) -> x ∈ code_bound_variables c)
   ∧ (∀ k : continuation,
       cont_free_in_expr k (code_body c) ->
       k = code_return_continuation c ∨ k = code_exn_continuation c)

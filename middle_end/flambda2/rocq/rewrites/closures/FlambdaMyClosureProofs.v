@@ -580,8 +580,12 @@ Proof.
   split; [ | split; [ | split; [ | exact Hstatics ] ] ]; simpl.
   - pose proof (proj1 Hstatics called c Hcode) as Hc. destruct c. exact Hc.
   - apply (bind_params_free (code_params c) vs
-             [(code_my_closure c, closure)] bound);
+             (my_closure_bound (code_is_my_closure_used c)
+                (code_my_closure c) closure)
+             bound);
       [ exact Hvs | | exact Hbind ].
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used c); [ | intros y w [=] ].
     apply env_free_cons; [ exact Hclosure | intros y w [=] ].
   - constructor; [ apply Return_at_ok, Hreturn | ].
     constructor; [ exact Hexn | constructor ].
@@ -885,7 +889,9 @@ Proof.
     apply bind_my_closures_only_closure_code.
   - destruct c as [params my_closure ret exn metadata body]. simpl.
     destruct (lookup id' known) as [sym | ];
-      [ destruct (among my_closure params) | ];
+      [ destruct
+          (among my_closure params || negb (cm_is_my_closure_used metadata))
+      | ];
       simpl; apply bind_my_closures_only_closure_expr.
 Qed.
 
@@ -959,6 +965,7 @@ Lemma bind_my_closure_code (known : list (code_id * symbol)) (id : code_id)
      ∨ ∃ s : symbol,
          lookup id known = Some s
          ∧ among (code_my_closure c) (code_params c) = false
+         ∧ code_is_my_closure_used c = true
          ∧ code_body (bind_my_closure known id c)
            = Let (code_my_closure c) Value (Simple (Symbol s))
                (bind_my_closures known (code_body c))).
@@ -966,7 +973,20 @@ Proof.
   destruct c as [params my_closure ret exn metadata body]. simpl.
   destruct (lookup id known) as [s | ]; [ | simpl; auto 6 ].
   destruct (among my_closure params) eqn:Hparam; simpl; [ auto 6 | ].
+  destruct (cm_is_my_closure_used metadata) eqn:Hused; simpl; [ | auto 6 ].
   repeat (split; [ reflexivity | ]). right. exists s. auto.
+Qed.
+
+(* It keeps what the code says of its use of [my_closure]. *)
+Lemma bind_my_closure_used (known : list (code_id * symbol)) (id : code_id)
+    (c : code) :
+  code_is_my_closure_used (bind_my_closure known id c)
+  = code_is_my_closure_used c.
+Proof.
+  destruct c as [params my_closure ret exn metadata body]. simpl.
+  destruct (lookup id known) as [s | ]; [ | reflexivity ].
+  destruct (among my_closure params || negb (cm_is_my_closure_used metadata));
+    reflexivity.
 Qed.
 
 (* It commutes with renaming, and so does the check: proved from the

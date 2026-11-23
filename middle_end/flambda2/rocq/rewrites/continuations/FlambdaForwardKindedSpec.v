@@ -244,12 +244,13 @@
    FlambdaNormaliseSpec.rewrite_code does, started with the kinds of
    the variables that a call binds
    (FlambdaCodeLetsSpec.code_in_scope, whose header says why those
-   kinds): [my_closure] at the kind [Value], and the parameters at
-   the kinds of the arity of the code, unarized; and with what the
-   code states of them (FlambdaStatedScopeSpec.code_stated), which
-   the machine tests where the body is entered. So an application in
-   the body of a function that gives a continuation a parameter of
-   the function goes on:
+   kinds): [my_closure] at the kind [Value] where the code says that
+   it is used, and the parameters at the kinds of the arity of the
+   code, unarized; and with what the code states of them
+   (FlambdaStatedScopeSpec.code_stated), which the machine tests
+   where the body is entered. So an application in the body of a
+   function that gives a continuation a parameter of the function
+   goes on:
 
      let or_itself x =
        match (try Some (check x) with _ -> None) with

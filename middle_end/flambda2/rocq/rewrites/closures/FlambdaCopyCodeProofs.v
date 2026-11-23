@@ -894,12 +894,19 @@ Proof.
   assert (Hsubkinds :
     code_params_subkinds (copy_code ids symbols c) = code_params_subkinds c)
     by (destruct c; reflexivity).
-  rewrite Hsubkinds,
+  assert (Hused :
+    code_is_my_closure_used (copy_code ids symbols c)
+    = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
+  rewrite Hsubkinds, Hused,
     (values_of_subkinds_same_observations statics (copy_statics statics) vs _
        (block_of_copy statics) (boxed_number_of_copy statics)).
   destruct (negb (kinds_eqb _ _ && _ && _)); [ exact I | ].
   destruct (negb (values_of_subkinds _ _ _)); [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)]);
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure));
     [ | exact I ].
   reflexivity.
 Qed.

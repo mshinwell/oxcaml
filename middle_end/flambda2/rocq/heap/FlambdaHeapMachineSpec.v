@@ -131,7 +131,11 @@ Definition heap_call_code (closure : value) (c : code) (vs : list value)
   else if negb (values_of_subkinds statics vs (code_params_subkinds c))
   then Heap_undefined
   else
-    match bind_params (code_params c) vs [(code_my_closure c, closure)] with
+    match
+      bind_params (code_params c) vs
+        (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+           closure)
+    with
     | Some callee_vars =>
       Heap_step
         (Heap_state (code_body c) callee_vars

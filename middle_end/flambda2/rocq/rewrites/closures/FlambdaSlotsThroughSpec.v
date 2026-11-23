@@ -104,8 +104,9 @@
    continuation runs under the variables of the place where it is
    defined, so what is in sight there, less its parameters and what
    they make forgotten, is in sight in it; the body of code runs under
-   its parameters and [my_closure] alone, so nothing is in sight where
-   it starts.
+   the variables that a call binds alone (its parameters, and
+   [my_closure] where the code says that it is used), so nothing is in
+   sight where it starts.
 
    What the test gives of a run ([state_slots_through]). Every closure
    of a state that is of a set with [c] at [f] holds in its value slot
@@ -132,8 +133,9 @@
    name a slot once.
 
    The rewrite ([read_through], in [know_through_in_body]). In the
-   body of code that is no stub and whose [my_closure] is not also a
-   parameter, of a variable [x] known to be a closure of a code [c]
+   body of code that is no stub, that says that [my_closure] is used
+   and whose [my_closure] is not also a parameter, of a variable [x]
+   known to be a closure of a code [c]
    (as the second pass of FlambdaClosureOfCodeSpec.know_own_closures
    knows it, FlambdaClosureOfCodeSpec.codes_under_read:
    [my_closure]; a function slot projected from a variable that is
@@ -188,7 +190,8 @@
    FlambdaObserversSpec.v run from the imports (the three statements
    of [read_slots_through]). What makes it right is that every closure
    of the run of a unit is of a set that the unit makes, and that the
-   body of code runs only where [my_closure] is a closure of that code
+   body of code that says that [my_closure] is used runs only where
+   [my_closure] is a closure of that code
    (FlambdaContextWhereSpec.let_static_code_refines_from_called_statement).
    A variable that is known by a value slot is bound to a closure of
    its code in the same runs
@@ -786,14 +789,18 @@ with know_through_in_handler (sets : list set_made) (codes : list set_seen)
 
 (* The code [id], as FlambdaClosureOfCodeSpec.know_slots_in_code: in
    its body, [my_closure] is a closure of [id], unless the code is that
-   of a stub or [my_closure] is also one of its parameters. Nothing is
-   remembered where the body starts. *)
+   of a stub, [my_closure] is also one of its parameters, or the code
+   says that [my_closure] is not used. Nothing is remembered where the
+   body starts. *)
 Definition know_through_in_code (sets : list set_made)
     (codes : list set_seen) (seen : list set_through) (id : code_id)
     (c : code) : code :=
   match c with
   | Code params my_closure ret exn metadata body =>
-    if cm_is_stub metadata || among my_closure params then c
+    if
+      cm_is_stub metadata || among my_closure params
+      || negb (cm_is_my_closure_used metadata)
+    then c
     else
       Code params my_closure ret exn metadata
         (know_through_in_body sets codes seen [(my_closure, id)] [] body)

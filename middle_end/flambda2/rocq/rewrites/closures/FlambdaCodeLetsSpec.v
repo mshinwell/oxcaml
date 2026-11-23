@@ -54,16 +54,18 @@
    code that a term binds, wherever the binding is, as
    FlambdaNormaliseSpec.rewrite_code does, with the variables that a
    call binds in scope ([code_in_scope]): [my_closure] at the kind
-   [Value], and the parameters at the kinds of the arity of the code,
-   unarized.
+   [Value], where the code says that [my_closure] is used
+   (FlambdaModel.my_closure_bound), and the parameters at the kinds of
+   the arity of the code, unarized.
 
    Why those kinds: the body of code runs at a call only
-   (FlambdaSemanticsSpec.call_code), under [my_closure] bound to what is
-   called, a closure, which is a value of kind [Value], and the
-   parameters bound to the arguments; and a call is undefined unless
-   the values of its arguments have the kinds of the arity of the code,
-   unarized. The body of code that binds something static does not run
-   at all; the pass does not change whether a body does.
+   (FlambdaSemanticsSpec.call_code), under [my_closure], where the code
+   says that it is used, bound to what is called, a closure, which is a
+   value of kind [Value], and the parameters bound to the arguments;
+   and a call is undefined unless the values of its arguments have the
+   kinds of the arity of the code, unarized. The body of code that
+   binds something static does not run at all; the pass does not
+   change whether a body does.
 
    Renaming: the pass compares names by equality only and binds none; it
    commutes with a renaming as [remove_unused_defined_lets_in_loops]
@@ -78,11 +80,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
 Import ListNotations.
 
 (* The variables in scope at the start of the body of code, each with
-   the kind of the value that a call binds it to. *)
+   the kind of the value that a call binds it to: the parameters, and
+   [my_closure] where the code says that it is used. *)
 Definition code_in_scope (params : list variable) (my_closure : variable)
     (metadata : code_metadata) : kinds_in_scope :=
   params_in_scope params (unarize (cm_params_arity metadata))
-    [(my_closure, Value)].
+    (my_closure_bound (cm_is_my_closure_used metadata) my_closure Value).
 
 Definition remove_unused_defined_lets_in_binding (binding : static_binding)
     : static_binding :=

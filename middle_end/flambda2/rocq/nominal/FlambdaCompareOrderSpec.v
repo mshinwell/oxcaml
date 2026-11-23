@@ -109,9 +109,10 @@ Definition handler_metadata_says_at_least (m m' : handler_metadata) : bool :=
   && params_say_at_least (hm_params_subkinds m) (hm_params_subkinds m')
   && Bool.eqb (hm_is_exn_handler m) (hm_is_exn_handler m').
 
-(* The same arities, the same [cm_is_tupled], the same [cm_is_stub]
-   and the same older version, and [m] states of the parameters, and
-   of the results, at least as much as [m']. *)
+(* The same arities, the same [cm_is_tupled], the same [cm_is_stub],
+   the same older version and the same [cm_is_my_closure_used], and
+   [m] states of the parameters, and of the results, at least as much
+   as [m']. *)
 Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
   arity_eqb (cm_params_arity m) (cm_params_arity m')
   && params_say_at_least (cm_params_subkinds m) (cm_params_subkinds m')
@@ -119,7 +120,8 @@ Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
   && params_say_at_least (cm_result_subkinds m) (cm_result_subkinds m')
   && Bool.eqb (cm_is_tupled m) (cm_is_tupled m')
   && Bool.eqb (cm_is_stub m) (cm_is_stub m')
-  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m').
+  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m')
+  && Bool.eqb (cm_is_my_closure_used m) (cm_is_my_closure_used m').
 
 (* ======================================================================== *)
 (* The comparison                                                           *)

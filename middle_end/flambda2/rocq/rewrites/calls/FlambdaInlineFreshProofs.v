@@ -118,7 +118,8 @@ Proof.
   destruct (proj1 (closed_code c) Hclosed) as [Hamong _].
   unfold names_among in Hamong.
   apply andb_true_iff in Hamong as [Hamong _].
-  exact (proj1 (all_among _ _) Hamong x Hx).
+  exact
+    (code_bound_variables_among c x (proj1 (all_among _ _) Hamong x Hx)).
 Qed.
 
 Lemma opened_inlinable (ap : apply_expr) (c : code) (r : renaming)
@@ -140,7 +141,7 @@ Proof.
     by exact (eq_trans (code_is_closed_renamed _ c) Hclosed).
   destruct (proj1 (closed_code _) Hclosed') as [Hamong Hclosed_body].
   unfold names_among in Hamong.
-  apply andb_true_iff in Hamong as [_ Hamong_continuations].
+  apply andb_true_iff in Hamong as [Hamong_variables Hamong_continuations].
   (* A variable of the opened code is fresh, so it is not free in the
      arguments. *)
   assert (Hnot_free :
@@ -153,10 +154,8 @@ Proof.
     pose proof (Hargs x Hfresh) as Hnot. congruence. }
   split.
   { intros x Hx. apply (var_free_agrees x _ Hclosed_body) in Hx.
-    apply (closed_code_variables _ x Hclosed') in Hx.
-    unfold code_variables in Hx. rewrite among_cons in Hx.
-    apply orb_true_iff in Hx as [Hx | Hx];
-      [ left; apply Pos.eqb_eq, Hx | right; apply among_In, Hx ]. }
+    apply among_In.
+    exact (proj1 (all_among _ _) Hamong_variables x Hx). }
   split.
   { intros k Hk. apply (cont_free_agrees k _ Hclosed_body) in Hk.
     apply (proj1 (all_among _ _) Hamong_continuations) in Hk.

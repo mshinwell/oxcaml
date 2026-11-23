@@ -199,8 +199,11 @@ Lemma code_env_in_carried_eq (fit : bool) (tenv : Typing_env.t)
   = code_env_in tenv params my_closure metadata.
 Proof.
   intros Hknown. unfold code_env_in_carried, code_env_in. cbv zeta.
+  rewrite (well_formed_or_known_eq fit _
+             (known_to_fit_closure_env fit tenv Hknown)).
   destruct (Nat.eqb (length (unarize (cm_params_arity metadata)))
-              (length params));
+              (length params)
+            && typing_env_well_formed (Typing_env.closure_env tenv));
     [ | reflexivity ].
   exact (define_variables_carried_eq fit _ _
            (known_to_fit_closure_env fit tenv Hknown)).

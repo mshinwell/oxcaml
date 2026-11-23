@@ -636,13 +636,18 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds _ vs _));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind;
     [ | exact I ].
   pose proof (proj1 Hstatics called c (lookup_in _ _ _ Hcode)) as Hc.
   repeat split; simpl.
   - destruct c. exact Hc.
   - apply (bind_params_in_range _ _ _ _ Hvs) in Hbind; [ exact Hbind | ].
+    unfold my_closure_bound.
+    destruct (code_is_my_closure_used c); [ | intros y w [] ].
     intros y w [[= <- <-] | []]. exact Hclosure.
   - intros k c' [[= <- <-] | [[= <- <-] | []]];
       [ apply Return_at_in_range | ]; assumption.

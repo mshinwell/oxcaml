@@ -554,7 +554,10 @@ Proof.
     [ exact I | ].
   destruct (negb (values_of_subkinds _ vs _));
     [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)])
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure))
     as [callee_vars | ] eqn:Hbind;
     [ | exact I ].
   pose proof (Hcode called c (lookup_in _ _ _ Hlookup)) as Hc.
@@ -562,7 +565,9 @@ Proof.
   - destruct c. exact Hc.
   - apply (bind_params_no_array_value _ _ _ _ Hvs) in Hbind;
       [ exact Hbind | ].
-    intros y w [[= <- <-] | []]. exact Hclosure.
+    unfold my_closure_bound. destruct (code_is_my_closure_used c);
+      intros y w Hin; [ | destruct Hin ].
+    destruct Hin as [[= <- <-] | []]. exact Hclosure.
   - intros k c' [[= <- <-] | [[= <- <-] | []]];
       [ apply Return_at_free_of_arrays | ]; assumption.
   - exact Hcode.

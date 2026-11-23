@@ -646,12 +646,19 @@ Proof.
   assert (Hsubkinds :
     code_params_subkinds (drop_slots_code D c) = code_params_subkinds c)
     by (destruct c; reflexivity).
-  rewrite Hsubkinds,
+  assert (Hused :
+    code_is_my_closure_used (drop_slots_code D c)
+    = code_is_my_closure_used c)
+    by (destruct c; reflexivity).
+  rewrite Hsubkinds, Hused,
     (values_of_subkinds_same_observations statics (trim_statics statics) vs _
        (block_of_drop statics) (boxed_number_of_drop statics)).
   destruct (negb (kinds_eqb _ _ && _ && _)); [ exact I | ].
   destruct (negb (values_of_subkinds _ _ _)); [ exact I | ].
-  destruct (bind_params (code_params c) vs [(code_my_closure c, closure)]);
+  destruct
+    (bind_params (code_params c) vs
+       (my_closure_bound (code_is_my_closure_used c) (code_my_closure c)
+          closure));
     [ | exact I ].
   reflexivity.
 Qed.

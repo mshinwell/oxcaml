@@ -1008,15 +1008,28 @@ Proof.
   rewrite <- (values_of_subkinds_same_values statics statics' vs _
     (proj2 Hstatics)).
   destruct (negb (values_of_subkinds statics vs _)); [ exact I | ].
-  pose proof (bind_params_match params params' vs _ vm
-    [(my_closure, closure)] [(my_closure', closure)] (fun _ => True)
+  assert (Hstart :
+    envs_match (fun _ => True) [(my_closure, my_closure')]
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure closure)
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure'
+         closure)).
+  { destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound].
+    - exact
+        (envs_match_cons (fun _ => True) (fun _ => True) [] [] []
+           my_closure my_closure' closure (fun x _ => or_intror I)
+           (envs_match_same _ [])).
+    - intros x x' _ _. reflexivity. }
+  pose proof (bind_params_match params params' vs _ vm _ _ (fun _ => True)
     (fun x => var_free_in_expr x body) (fun x _ => or_intror I) Hbind
-    (envs_match_cons (fun _ => True) (fun _ => True) [] [] [] my_closure
-       my_closure' closure (fun x _ => or_intror I)
-       (envs_match_same _ [])))
+    Hstart)
     as Hbound.
-  destruct (bind_params params vs [(my_closure, closure)]),
-    (bind_params params' vs [(my_closure', closure)]);
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure)),
+    (bind_params params' vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure'
+          closure));
     try contradiction; simpl; [ | exact I ].
   apply (State_matches vm [(ret, ret'); (exn, exn')]);
     [ exact Hc | exact Hbound | | exact Hstatics ].

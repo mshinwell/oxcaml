@@ -287,11 +287,12 @@ Fixpoint are_stated (S : stated_in_scope) (args : list simple)
 (* What a call binds, with what the code states of its parameters: the
    machine tests them where the body is entered
    (FlambdaSemanticsSpec.call_code). The closure called is no null and
-   no poison. *)
+   no poison; [my_closure] is bound to it where the code says that
+   [my_closure] is used. *)
 Definition code_stated (params : list variable) (my_closure : variable)
     (metadata : code_metadata) : stated_in_scope :=
   params_stated params (cm_params_subkinds metadata)
-    [(my_closure, not_null)].
+    (my_closure_bound (cm_is_my_closure_used metadata) my_closure not_null).
 
 (* Whether a [Simple] is known to be of what the list states at a
    position; nothing is asked where the list has no entry there. *)

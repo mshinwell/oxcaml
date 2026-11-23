@@ -81,7 +81,7 @@ Lemma code_metadata_eqb_says_at_least (m m' : code_metadata) :
   code_metadata_eqb m m' = true -> code_metadata_says_at_least m m' = true.
 Proof.
   unfold code_metadata_eqb, code_metadata_says_at_least. intros H.
-  apply andb_true_iff in H as [H _].
+  apply andb_true_iff in H as [H Hused].
   apply andb_true_iff in H as [H Holder].
   apply andb_true_iff in H as [H Hstub].
   apply andb_true_iff in H as [H Htupled].
@@ -90,7 +90,8 @@ Proof.
   apply andb_true_iff in H as [Hparams Hsubkinds].
   apply param_subkinds_eqb_eq in Hsubkinds.
   apply param_subkinds_eqb_eq in Hresults.
-  rewrite Hparams, Hresult, Htupled, Hstub, Holder, Hsubkinds, Hresults,
+  rewrite Hparams, Hresult, Htupled, Hstub, Holder, Hused, Hsubkinds,
+    Hresults,
     (params_say_at_least_refl (cm_params_subkinds m')),
     (params_say_at_least_refl (cm_result_subkinds m')).
   reflexivity.
@@ -205,6 +206,16 @@ Proof.
   repeat split; [ symmetry; exact Hkinds | symmetry; exact Hexn | exact Hsay ].
 Qed.
 
+(* What the two say of the use of [my_closure] is the same. *)
+Lemma code_metadata_says_at_least_used (m m' : code_metadata) :
+  code_metadata_says_at_least m m' = true ->
+  cm_is_my_closure_used m' = cm_is_my_closure_used m.
+Proof.
+  unfold code_metadata_says_at_least. intros H.
+  apply andb_true_iff in H as [_ Hused].
+  apply Bool.eqb_prop in Hused. symmetry. exact Hused.
+Qed.
+
 Lemma code_metadata_says_at_least_inv (m m' : code_metadata) :
   code_metadata_says_at_least m m' = true ->
   cm_params_arity m' = cm_params_arity m
@@ -215,6 +226,7 @@ Lemma code_metadata_says_at_least_inv (m m' : code_metadata) :
     = true.
 Proof.
   unfold code_metadata_says_at_least. intros H.
+  apply andb_true_iff in H as [H _].
   apply andb_true_iff in H as [H _].
   apply andb_true_iff in H as [H Hstub].
   apply andb_true_iff in H as [H Htupled].
@@ -781,7 +793,7 @@ Proof.
   destruct (code_metadata_says_at_least_inv _ _ Hmetadata)
     as (Hparams & Hresult & _ & _ & Hsay).
   rewrite <- (expr_says_at_least_binds_statics body _ _ _ Hc), Hparams,
-    Hresult.
+    Hresult, (code_metadata_says_at_least_used _ _ Hmetadata).
   destruct (binds_statics body); [ exact I | ].
   destruct
     (negb
@@ -795,15 +807,28 @@ Proof.
   destruct (values_of_subkinds statics vs (cm_params_subkinds metadata))
     eqn:Hsubkinds; simpl; [ | exact I ].
   rewrite (values_of_subkinds_weaken statics vs _ _ Hsay Hsubkinds). simpl.
-  pose proof (bind_params_match params params' vs _ vm
-    [(my_closure, closure)] [(my_closure', closure)] (fun _ => True)
+  assert (Hstart :
+    envs_match (fun _ => True) [(my_closure, my_closure')]
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure closure)
+      (my_closure_bound (cm_is_my_closure_used metadata) my_closure'
+         closure)).
+  { destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound].
+    - exact
+        (envs_match_cons (fun _ => True) (fun _ => True) [] [] []
+           my_closure my_closure' closure (fun x _ => or_intror I)
+           (envs_match_same _ [])).
+    - intros x x' _ _. reflexivity. }
+  pose proof (bind_params_match params params' vs _ vm _ _ (fun _ => True)
     (fun x => var_free_in_expr x body) (fun x _ => or_intror I) Hbind
-    (envs_match_cons (fun _ => True) (fun _ => True) [] [] [] my_closure
-       my_closure' closure (fun x _ => or_intror I)
-       (envs_match_same _ [])))
+    Hstart)
     as Hbound.
-  destruct (bind_params params vs [(my_closure, closure)]),
-    (bind_params params' vs [(my_closure', closure)]);
+  destruct
+    (bind_params params vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure
+          closure)),
+    (bind_params params' vs
+       (my_closure_bound (cm_is_my_closure_used metadata) my_closure'
+          closure));
     try contradiction; simpl; [ | exact I ].
   apply (State_ordered vm [(ret, ret'); (exn, exn')]);
     [ exact Hc | exact Hbound | | exact Hstatics ].

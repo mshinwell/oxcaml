@@ -76,6 +76,9 @@ Lemma code_metadata_says_at_least_trans (m m' m'' : code_metadata) :
   code_metadata_says_at_least m m'' = true.
 Proof.
   unfold code_metadata_says_at_least. intros H1 H2.
+  apply andb_true_iff in H1 as [H1 Hused1].
+  apply andb_true_iff in H2 as [H2 Hused2].
+  apply Bool.eqb_prop in Hused1, Hused2.
   apply andb_true_iff in H1 as [H1 Holder1].
   apply andb_true_iff in H1 as [H1 Hstub1].
   apply andb_true_iff in H1 as [H1 Htupled1].
@@ -92,8 +95,8 @@ Proof.
   apply Bool.eqb_prop in Hstub1, Hstub2, Htupled1, Htupled2.
   apply older_version_eqb_eq in Holder1, Holder2.
   rewrite Hparams1, Hparams2, Hresult1, Hresult2, Hstub1, Hstub2, Htupled1,
-    Htupled2, Holder1, Holder2, !arity_eqb_refl, !Bool.eqb_reflx,
-    (proj2 (older_version_eqb_eq _ _) eq_refl),
+    Htupled2, Holder1, Holder2, Hused1, Hused2, !arity_eqb_refl,
+    !Bool.eqb_reflx, (proj2 (older_version_eqb_eq _ _) eq_refl),
     (params_say_at_least_trans _ _ _ Hsay1 Hsay2),
     (params_say_at_least_trans _ _ _ Hresults1 Hresults2).
   reflexivity.

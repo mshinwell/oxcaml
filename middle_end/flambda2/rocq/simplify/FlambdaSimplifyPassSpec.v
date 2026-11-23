@@ -98,8 +98,9 @@
      of each piece of code that it binds is rewritten too
      ([simplify_code]), under the environment of the body of the
      [Let_static] with its variables out of scope, [my_closure]
-     defined at the kind value and the parameters at the kinds of the
-     arity of the code ([code_env_in], FlambdaSimplifyCodeEnvSpec.v).
+     defined at the kind value where the code says that it is used,
+     and the parameters at the kinds of the arity of the code
+     ([code_env_in], FlambdaSimplifyCodeEnvSpec.v).
      The symbols keep their types there, those of the group included;
      a variable of the place where the code is bound stays known to
      the types and is not put into the body. The body is rewritten
@@ -237,9 +238,11 @@
      they are the premises of the statements, tested so that the
      function needs none. The same of the tests of [code_env_in]:
      the arity of the code has as many kinds as the code has
-     parameters, and [my_closure] and the parameters are different
-     variables that the environment does not have, each defined in
-     an environment that is well formed; and of those of
+     parameters, the environment with its variables out of scope is
+     well formed, and the variables that it defines ([my_closure],
+     where the code says that it is used, and the parameters) are
+     different variables that the environment does not have, each
+     defined in an environment that is well formed; and of those of
      [handler_env], which are the same for the parameters of a
      handler. Where a test fails the
      rewrite that it guards is

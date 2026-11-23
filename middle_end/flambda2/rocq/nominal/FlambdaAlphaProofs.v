@@ -915,12 +915,21 @@ Proof.
   - destruct binding as [id c | id | sym const];
       cbn [rename_static_binding binding_code_closed];
       [ apply code_is_closed_renamed | reflexivity | reflexivity ].
-  - pose proof (free_variables_of_code_renamed c) as Hvars.
-    pose proof (free_continuations_of_code_renamed c) as Hconts.
+  - pose proof (free_continuations_of_code_renamed c) as Hconts.
     destruct c as [params my_closure ret exn metadata body].
-    cbn [rename_code code_is_closed] in *.
-    rewrite Hvars, Hconts, !is_empty_map, (code_closed_renamed body).
-    reflexivity.
+    cbn [rename_code] in *. rewrite !code_is_closed_bound.
+    cbn [free_continuations_of_code] in Hconts.
+    rewrite Hconts, (free_variables_of_expr_renamed body),
+      (code_closed_renamed body).
+    destruct (cm_is_my_closure_used metadata);
+      [ change
+          (rename_variable r my_closure :: map (rename_variable r) params)
+          with (map (rename_variable r) (my_closure :: params))
+      | ];
+      rewrite
+        (without_map_injective (rename_variable r) (rename_variable_eqb r)),
+        !is_empty_map;
+      reflexivity.
 Qed.
 
 Fixpoint binders_distinct_renamed (e : expr) {struct e} :
@@ -2005,12 +2014,12 @@ Proof.
          rewrite ?among_without, ?among_app, ?IHv, ?IHk; reflexivity);
     simpl; rewrite ?forallb_app; simpl; rewrite ?IHc; try reflexivity.
   assert (Hv :
-    @Keyed.is_empty variable
-      (without (my_closure :: params) (free_variables_of_expr (plug c e)))
-    = @Keyed.is_empty variable
-        (without (my_closure :: params)
-           (free_variables_of_expr (plug c e'))))
-    by exact (is_empty_same _ _ (without_same _ _ _ IHv)).
+    ∀ bound : list variable,
+      @Keyed.is_empty variable
+        (without bound (free_variables_of_expr (plug c e)))
+      = @Keyed.is_empty variable
+          (without bound (free_variables_of_expr (plug c e'))))
+    by (intros bound; exact (is_empty_same _ _ (without_same _ _ _ IHv))).
   assert (Hk :
     @Keyed.is_empty continuation
       (without [ret; exn] (free_continuations_of_expr (plug c e)))
@@ -2144,10 +2153,7 @@ Proof.
               code_is_closed c' = true ->
               free_variables_of_code c' = []
               ∧ free_continuations_of_code c' = []).
-    { intros [params my_closure ret exn code_body] Hc'.
-      simpl in Hc'. apply andb_true_iff in Hc'. destruct Hc' as [Hc' _].
-      apply andb_true_iff in Hc'. destruct Hc' as [Hv Hk].
-      split; apply is_empty_nil; assumption. }
+    { exact code_is_closed_no_free_names. }
     destruct (Hempty c Hclosed) as [Hv Hk].
     destruct (Hempty _ Hrenamed) as [Hv' Hk'].
     split; [ | split ].

@@ -382,7 +382,7 @@ Proof.
     cbn [bind_my_closure].
     destruct (lookup id known) as [s | ];
       [ | apply scoped_code_intro, bind_my_closures_scoped ].
-    destruct (among my_closure params);
+    destruct (among my_closure params || negb (cm_is_my_closure_used metadata));
       [ apply scoped_code_intro, bind_my_closures_scoped | ].
     apply scoped_code_intro.
     eapply scoped_trans;
