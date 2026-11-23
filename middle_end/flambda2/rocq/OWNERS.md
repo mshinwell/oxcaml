@@ -244,6 +244,15 @@ design out; that is the request, not the change.
     where the relation is sound for the closure called; C0's
     `FlambdaCodeVersions*` has statements of that machine too; S4's
     once it is staffed)
+  - `middle_end/flambda2/rocq/semantics/FlambdaNoCallee*` (a call
+    with no callee: what its step is, that it has a step only as the
+    full call of the code that it names, and that a direct call is
+    refined by the same call with its callee taken away where the
+    code that it names is bound, is not tupled and says that
+    `my_closure` is not used, and the arities of the arguments and of
+    the parameters have as many components
+    (`erase_callee_refines_statement`); the arm of the machine is
+    `FlambdaSemanticsSpec.call_no_callee`, in C0's file)
   - `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsErasedProofs.v` and
     `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsPlainStepProofs.v` (for
     C2's erasure of regions: the relation between a state of the

@@ -693,9 +693,11 @@ continuation reach the handler after the exception, and the handler
 tests them with it.
 
 Nothing more is needed. A call tests its arguments already (step B),
-and `my_closure` is bound to a closure, which is a `Value`. What is
-read from a value slot or from a field is tested by the `Let` that
-binds it. Poison of the right kind passes, as at a call.
+and `my_closure` is bound to a closure, which is a `Value` (since
+decision D83 a call adds that binding only where the code says that
+`my_closure` is used). What is read from a value slot or from a
+field is tested by the `Let` that binds it. Poison of the right kind
+passes, as at a call.
 
 What the tests do not reach:
 
@@ -727,7 +729,7 @@ term or on the state. Each is about the step that binds:
 |---|---|
 | `let_binds_at_kind` | A `Let` that has a step binds its variable to the value of its defining expression, which is of the kind of the `Let`. |
 | `handler_binds_at_kinds` | A handler that runs has its parameters bound to values of the kinds it gives them, one kind for each value. |
-| `call_binds_at_kinds` | Where `call_code` has a step, the body of the code called runs with its parameters bound to values of their kinds, over an environment that binds `my_closure` to the closure called. (That `my_closure` stands for the closure in the body needs that no parameter has its name: `call_binds_my_closure`, C3's.) |
+| `call_binds_at_kinds` | Where `call_code` has a step, the body of the code called runs with its parameters bound to values of their kinds, over an environment that binds `my_closure` to the closure called where the code says that `my_closure` is used, and binds nothing otherwise (decision D83; `FlambdaModel.my_closure_bound`). (That `my_closure` stands for the closure in the body needs that no parameter has its name: `call_binds_my_closure`, C3's.) |
 | `called_closure_at_kind` | The closure that a call gives `call_code` is of kind `Value`. |
 
 The third is about `call_code`, the one place where the body of code
