@@ -832,6 +832,12 @@ Definition unit_exits_one_value_equivariant_statement : Prop :=
       (rename_continuation r unit_exn) (rename_expr r e)
     = unit_exits_one_value unit_return unit_exn e.
 
+(* A call with no callee is direct: the check reads whether a call has
+   a callee and its call kind, and a renaming changes neither. *)
+Definition no_callee_calls_direct_equivariant_statement : Prop :=
+  ∀ (r : renaming) (e : expr),
+    no_callee_calls_direct (rename_expr r e) = no_callee_calls_direct e.
+
 (* The action on what a unit is given by where it is run: its two
    continuations are renamed. *)
 Definition rename_unit_interface (r : renaming) (u : unit_interface)

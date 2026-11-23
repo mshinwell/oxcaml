@@ -803,6 +803,28 @@ a `CR` at the place in the `Spec` file.
   of a call against the kinds that the call gives them. Both are asked
   of the human, each with a review comment in
   `FlambdaSemanticsSpec.v`.
+- **D83.** Whether the body of code may use `my_closure` is in its
+  metadata (`cm_is_my_closure_used`, the compiler's
+  `Code_metadata.is_my_closure_used`), and the machine reads it. A
+  call adds a binding of `my_closure` to the closure called only where
+  the field is true (`FlambdaSemanticsSpec.call_code`); it binds the
+  parameters in both cases. Where the field is false, rows 5 and 6 of
+  `requests/C0-well-formed.md` exclude `my_closure` from the free
+  variables of the body of well-formed code (row 6 made exact,
+  `FlambdaBindersSpec.code_is_closed`); they do not forbid a binder
+  in the body that binds the same name. A step that reads a variable
+  with no binding is undefined. On a well-formed unit no state of the
+  run reads such a variable, so whether code that the rows refuse is
+  undefined at the call or where the run reads `my_closure` is no
+  question of meaning: the machine takes the second, for the cost of
+  the proofs. A direct call
+  with no callee runs the code that it names with no closure, where
+  that code is bound, is not tupled and its field is false; where the
+  field is true the call is undefined, as the compiler stops there
+  (`FlambdaSemanticsSpec.shape_of_no_callee_call`; C3-12). The
+  conversion of the test tool gives true for every code and refuses a
+  call with no callee: the field filled from the compiler, and such
+  calls converted, are a later stage. Ruled (23 November 2026).
 
 ## Discrepancies with the compiler
 
@@ -987,6 +1009,18 @@ says so. Only the labels that this tree cites are listed.
   only where it is bound, knowing nothing of its own closure: a
   projection of a value slot from `my_closure` stays, and a direct call
   in the code may become indirect.
+- **C3-12.** Among function calls, the compiler allows no callee for a
+  direct call only (`Apply_expr.invariant`; an effect operation, which
+  the model has not, has no callee either). It makes a direct function
+  call with no callee in closure conversion in classic mode and in the
+  reaper, and the backend compiles one only where the metadata of the
+  code named says that `my_closure` is not used. The model gives it a
+  meaning only where, besides, the code is not tupled and the call has
+  the arity of the code: where Simplify finds the metadata of the
+  code, it takes such a call for a full application, and closure
+  conversion omits the callee only of a full call of code that is not
+  tupled. Whether the reaper makes a call with no callee of tupled
+  code, or one that is not a full call, is not known.
 - **C4-1.** Simplify lifts an `Immutable_unique` block out of a function
   to one symbol.
 - **C4-2.** Nothing checks that a field loaded as immutable is never

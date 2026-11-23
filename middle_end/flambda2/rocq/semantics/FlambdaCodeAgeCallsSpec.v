@@ -47,9 +47,11 @@
    here compose with no statement of the validation: they say what
    holds of a direct call on this machine, and no more.
 
-   Why a second machine. On [step] a direct call is undefined unless
-   its callee is a closure of the code that the call names
-   (FlambdaSemanticsSpec.shape_of_closure_call; discrepancy C0-1). So
+   Why a second machine. On [step] a direct call that has a callee is
+   undefined unless that callee is a closure of the code that the
+   call names (FlambdaSemanticsSpec.shape_of_closure_call;
+   discrepancy C0-1). (A direct call with no callee reads no closure,
+   and this machine leaves it as [step] has it.) So
    on [step], where the callee is a closure of a newer version of the
    code that a direct call names, and that is another code, the call
    is undefined. Anything refines it there, and that the call naming
@@ -74,7 +76,9 @@
    none.
 
    What the machine does. [step_aged age_of] is [step] but at a direct
-   call. There:
+   call that has a callee. A direct call with no callee takes the arm
+   of [step] for it (FlambdaSemanticsSpec.call_no_callee), which reads
+   no relation. At a direct call that has a callee:
    - The callee must be a closure of the code named or of a newer
      version of it, in the relation of the static environment
      (FlambdaCodeAgeRelationSpec.same_or_newer_b), and the code NAMED
@@ -237,8 +241,12 @@
      nothing in common. No such invariant is stated or shown here.
    - By an argument from the heads of their files, not checked by Rocq:
      the statements that rest on "the body of code runs only for
-     closures of that code". On the machine it also runs for a closure
-     of a newer version, at a direct call that names it. They are
+     closures of that code". [step] gives that of the code that says
+     that [my_closure] is used, which is the code that their rewrites
+     change; other code also runs with no closure, at a call with no
+     callee (FlambdaSemanticsSpec.shape_of_no_callee_call). On the
+     machine the body of code also runs for a closure of a newer
+     version, at a direct call that names it. They are
      FlambdaClosureOfCodeSpec.know_code_closures_program_refines_statement,
      know_code_slots_program_refines_statement and the three statements
      of [know_own_closures] ("[my_closure] is known to be a closure of
@@ -256,9 +264,10 @@
      hold in its slots what the sets of this code were found to hold,
      nor be the one closure of this code. Where no direct call names
      an older version of the code of its callee, as with the empty
-     relation, the body of code runs only for closures of that code,
-     as on [step]; that is a condition on every call of a run, and no
-     invariant that gives it is stated or shown here.
+     relation, the body of code that says that [my_closure] is used
+     runs only for closures of that code, as on [step]; that is a
+     condition on every call of a run, and no invariant that gives it
+     is stated or shown here.
    - The proofs of validation/checks/ that use these statements would
      have to be gone through again. That a statement which another
      rests on does not hold does not show that the other does not:
@@ -407,11 +416,14 @@ Definition shape_of_aged_direct_call (rel : Code_age_relation.t)
   end.
 
 (* The step of the machine that is given, for each static environment,
-   a code age relation. It is [step] but at a direct call. There the
-   callee, the arguments and the extra arguments of the exception
-   continuation are evaluated, and the continuations are resolved, as
-   [step] does; the call is what [shape_of_aged_direct_call] says, and
-   it runs as every call does ([run_call]). *)
+   a code age relation. It is [step] but at a direct call that has a
+   callee. There the callee, the arguments and the extra arguments of
+   the exception continuation are evaluated, and the continuations are
+   resolved, as [step] does; the call is what
+   [shape_of_aged_direct_call] says, and it runs as every call does
+   ([run_call]). A direct call with no callee has no closure whose
+   code could be a newer version: the code named runs, as [step] has
+   it (FlambdaSemanticsSpec.call_no_callee). *)
 Definition step_aged (age_of : static_env -> Code_age_relation.t)
     (s : state) : step_result :=
   match s with

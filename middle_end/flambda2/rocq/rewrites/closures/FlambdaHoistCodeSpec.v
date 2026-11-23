@@ -76,7 +76,10 @@
      ([closures_in_scope]): a [Let] or a static binding that makes a
      closure is under the binding of the code of each function of its
      set, or in the same group. Then no closure of code that is not yet
-     bound exists, and none is called.
+     bound exists, and none is called. A call with no callee, which
+     runs the code that it names with no closure in between
+     (FlambdaSemanticsSpec.call_no_callee), is under the binding of
+     that code too.
 
    A unit that passes is equivalent, run on its own, to the unit with
    its code first ([hoist_code_program_equivalent_statement]): the two
@@ -164,9 +167,10 @@ with handler_without_code (h : continuation_handler)
    declared deleted is then not bound by the unit); this check stays
    until both are there. The check is not
    that condition for code ids. It asks less: of the closures that are
-   made, and not of a direct call, which names a code id too (the
-   machine has no step for a direct call unless its callee is a closure
-   of the code named, so closures are enough here). And it asks more in
+   made and of the direct calls with no callee, and not of a direct
+   call that has a callee, which names a code id too (the machine has
+   no step for such a call unless its callee is a closure of the code
+   named, so closures are enough for it). And it asks more in
    two places: a handler is given only the code that is bound where its
    [Let_cont] is, where that condition also gives a handler the code
    that the body of its [Let_cont] binds on every way to it; and the
@@ -200,6 +204,18 @@ Definition const_closures_bound (bound : code_id -> bool)
     true
   end.
 
+(* A direct call with no callee names code that [bound] has. Nothing
+   is asked of another call: one that has a callee runs the code of a
+   closure, and one that has none and is not direct is undefined
+   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
+Definition call_code_bound (bound : code_id -> bool) (ap : apply_expr)
+    : bool :=
+  match ap_callee ap, ap_call_kind ap with
+  | None, Direct code => bound code
+  | None, (Indirect_unknown_arity | Indirect_known_arity _) | Some _, _ =>
+    true
+  end.
+
 (* The code ids given are bound as well. *)
 Definition bound_with (ids : list code_id) (bound : code_id -> bool)
     : code_id -> bool :=
@@ -208,8 +224,9 @@ Definition bound_with (ids : list code_id) (bound : code_id -> bool)
 (* Every closure that the expression makes, by a [Let] or by a static
    binding, in handlers and in code too, is of code that [bound] has, or
    that a group of static bindings around it binds, or the group that it
-   is in. A handler is asked for no more than is bound where its
-   [Let_cont] is. *)
+   is in; and so is the code that a direct call with no callee names. A
+   handler is asked for no more than is bound where its [Let_cont]
+   is. *)
 Fixpoint closures_in_scope (bound : code_id -> bool) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
@@ -223,7 +240,8 @@ Fixpoint closures_in_scope (bound : code_id -> bool) (e : expr) : bool :=
   | Let_cont_recursive handlers body =>
     forallb (fun '(_, h) => handler_closures_in_scope bound h) handlers
     && closures_in_scope bound body
-  | Apply _ | Apply_cont _ | Switch _ _ | Invalid => true
+  | Apply ap => call_code_bound bound ap
+  | Apply_cont _ | Switch _ _ | Invalid => true
   end
 with handler_closures_in_scope (bound : code_id -> bool)
     (h : continuation_handler) : bool :=

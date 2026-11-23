@@ -1123,8 +1123,22 @@ Proof using Type.
       destruct (handlers_bind_statics handlers); [ exact I | ].
       apply Rel_state_plain, rec_conts_plain, Hconts.
     + rewrite !step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply simulated_of_related, call_code_rel;
+          [ apply Hconts | apply with_extra_args_rel, Hconts ].
+      }
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1258,8 +1272,29 @@ Proof using Type.
       rewrite !step_apply,
         (eval_simples_plain statics unboxed vars vars' _ Hvars Hap_args),
         (eval_simples_plain statics unboxed vars vars' _ Hvars Hextra).
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        pose proof (Hconts (ap_continuation ap)) as Hto.
+        pose proof (Hconts (ap_exn_continuation ap)) as Hexn.
+        unfold no_positions in Hreturn, Hraise.
+        destruct (positions_of active (ap_continuation ap));
+          [ | discriminate Hreturn ].
+        destruct (positions_of active (ap_exn_continuation ap));
+          [ | discriminate Hraise ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply simulated_of_related, call_code_rel;
+          [ exact Hto | apply with_extra_args_rel, Hexn ].
+      }
       rewrite (eval_simple_plain statics unboxed vars vars' _ Hvars Hcallee).
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].

@@ -417,8 +417,20 @@ Proof.
     + apply conts_in_scope_app; [ | exact Hconts ].
       apply rec_closures_in_scope; assumption.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is closed. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      destruct (names_among_apply _ _ _ Hnames) as [Hreturn Hexn].
+      apply call_no_callee_cases; [ exact I | ].
+      intros named c _ Hc _ _.
+      apply (call_code_in_scope outer no_closure named c vs _ _ _ _ statics _
+               rd_ Hstatics Hc);
+        [ exact (resolve_in_scope _ _ _ Hconts Hreturn)
+        | apply with_extra_args_in_scope;
+          exact (resolve_in_scope _ _ _ Hconts Hexn) ]. }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

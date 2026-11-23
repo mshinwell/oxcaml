@@ -823,8 +823,20 @@ Proof.
          (handlers_in_range handlers Hhandlers) Hvars Hconts).
   - apply andb_true_iff in Hexpr as [Hexpr Hextra].
     apply andb_true_iff in Hexpr as [Hcallee Hargs].
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is bound. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextras; [ | exact I ].
+      apply call_no_callee_cases; [ exact I | ].
+      intros named c _ Hcode _ _.
+      apply (call_code_in_range no_closure named c); try assumption.
+      + exact (eval_simples_in_range vars Hvars _ vs Hargs Hvs).
+      + apply resolve_in_range, Hconts.
+      + apply with_extra_args_in_range; [ apply resolve_in_range, Hconts | ].
+        exact (eval_simples_in_range vars Hvars _ extra Hextra Hextras). }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hc;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;

@@ -737,8 +737,24 @@ Proof.
     apply rec_closures_ok; assumption.
   - (* Apply *)
     rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | discriminate ].
+      intros Hstep.
+      apply call_no_callee_step in Hstep
+        as (named & c & _ & Hcode & _ & _ & Hstep).
+      refine
+        (call_code_ok no_closure named c vs _ _ _ _ statics hp rd st Hstatics
+           Hcode eq_refl (eval_simples_free vars _ Hvars vs Hargs)
+           (resolve_ok (ap_continuation ap) conts Hconts) _ Hstep).
+      apply with_extra_args_ok;
+        [ exact (resolve_ok (ap_exn_continuation ap) conts Hconts) | ].
+      exact (eval_simples_free vars _ Hvars extra Hextra).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

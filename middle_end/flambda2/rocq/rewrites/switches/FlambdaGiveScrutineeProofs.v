@@ -716,8 +716,24 @@ Proof.
             [ intros k2; reflexivity | exact Hdead ]).
       subst dead.
       rewrite !step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply call_code_rel;
+          [ apply Hconts | apply with_extra_args_rel, Hconts ];
+          try (intros []); cbn [cont_free_b]; rewrite Pos.eqb_refl;
+          [ reflexivity | apply orb_true_r ].
+      }
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -790,8 +806,24 @@ Proof.
       * intros _. apply Hconts. cbn [cont_free_b]. rewrite Hk3.
         apply orb_true_r.
     + rewrite !step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply call_code_rel;
+          [ apply Hconts | apply with_extra_args_rel, Hconts ];
+          cbn [cont_free_b]; rewrite Pos.eqb_refl;
+          [ reflexivity | apply orb_true_r ].
+      }
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

@@ -598,8 +598,16 @@ Proof.
     (step_undefined_refines (State (Apply ap) vars conts statics hp rd)
        (State (inlined_tupled_body c r ap tuple) vars conts statics hp rd))
     as Hwrong.
-  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | apply Hwrong, step_no_callee_undefined; exact Hcallee_simple ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+  2: {
+    (* No callee: undefined, as the code is tupled. *)
+    apply Hwrong.
+    rewrite (step_apply_no_callee _ _ _ _ _ _ Hcallee_simple), Hkind.
+    destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
+    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+      [ | reflexivity ].
+    rewrite call_no_callee_eq. unfold shape_of_no_callee_call.
+    rewrite Hcode, Htupled. reflexivity. }
   assert (Hhas : ap_callee ap <> None)
     by (rewrite Hcallee_simple; discriminate).
   destruct (eval_callee vars ap) as [callee | ] eqn:Hcallee;

@@ -93,7 +93,7 @@ Lemma code_body_stated_refines (g : stated_in_scope -> expr -> expr)
   code_refines_stated_where always params my_closure metadata body
     (rewrite_code_body (g (code_stated params my_closure metadata)) body).
 Proof.
-  intros vs callee callee_vars conts statics hp rd _ Hkinds Hclosure Hstated
+  intros vs callee callee_vars conts statics hp rd _ Hkinds _ Hclosure Hstated
     Hbind.
   unfold rewrite_code_body.
   destruct
@@ -117,7 +117,7 @@ Lemma code_body_stated_refined (g : stated_in_scope -> expr -> expr)
     (rewrite_code_body (g (code_stated params my_closure metadata)) body)
     body.
 Proof.
-  intros vs callee callee_vars conts statics hp rd _ Hkinds Hclosure Hstated
+  intros vs callee callee_vars conts statics hp rd _ Hkinds _ Hclosure Hstated
     Hbind.
   unfold rewrite_code_body.
   destruct

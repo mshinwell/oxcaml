@@ -293,7 +293,19 @@ Lemma heap_step_apply_with_kind (kind : call_kind) (ap : apply_expr)
           statics h
       | _, _, _ => Heap_undefined
       end
-    | None => Heap_undefined
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        heap_run_call (fun _ => Heap_undefined)
+          (shape_of_no_callee_call statics kind vs (ap_args_arity ap))
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics h
+      | _, _ => Heap_undefined
+      end
     end.
 Proof. reflexivity. Qed.
 
@@ -319,7 +331,18 @@ Lemma stack_step_apply_with_kind (kind : call_kind) (ap : apply_expr)
           statics hp rd st
       | _, _, _ => Stack_undefined
       end
-    | None => Stack_undefined
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        stack_run_call (fun _ => Stack_undefined)
+          (shape_of_no_callee_call statics kind vs (ap_args_arity ap))
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts) extra
+          statics hp rd st
+      | _, _ => Stack_undefined
+      end
     end.
 Proof. reflexivity. Qed.
 
@@ -334,7 +357,9 @@ Proof.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !step_apply_with_kind.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    [ | destruct (eval_simples vars (ap_args ap)),
+          (eval_simples vars (exn_extra_simples ap));
+        rewrite ?call_no_callee_eq; reflexivity ].
   destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -348,7 +373,7 @@ Proof.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !heap_step_apply_with_kind.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    [ | reflexivity ].
   destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -367,7 +392,7 @@ Proof.
   rewrite <- (apply_with_own_kind ap) at 1 3. rewrite Hkind.
   rewrite !stack_step_apply_with_kind.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    [ | reflexivity ].
   destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
   destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

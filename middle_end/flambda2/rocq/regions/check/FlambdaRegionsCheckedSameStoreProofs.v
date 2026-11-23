@@ -534,10 +534,7 @@ Lemma apply_entered (ap : apply_expr) (s' : state) :
 Proof.
   intros He Hstep.
   unfold with_statics in Hstep. rewrite He, step_apply in Hstep.
-  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
   pose proof Hcheck as Hc. rewrite He in Hc. cbn [check_expr] in Hc.
-  rewrite Hcallee_simple in Hc.
   apply andb_true_iff in Hc as [Hc Hcall].
   apply andb_true_iff in Hc as [Hc Husable_extra].
   apply andb_true_iff in Hc as [Husable_callee Husable_args].
@@ -546,16 +543,9 @@ Proof.
   apply andb_true_iff in Hcall as [Hjump_ret Hjump_exn].
   assert (Hb :
     ∀ s : simple,
-      In s (callee_simple :: ap_args ap ++ exn_extra_simples ap) ->
+      In s (callee_simples ap ++ ap_args ap ++ exn_extra_simples ap) ->
       simple_below (rs_base rs) s = true).
-  { intros s Hin. apply head_below. rewrite He. simpl.
-    unfold callee_simples. rewrite Hcallee_simple. exact Hin. }
-  destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
-    [ | discriminate ].
-  destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
-    [ | discriminate ].
-  destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
-    eqn:Hextra; [ | discriminate ].
+  { intros s Hin. apply head_below. rewrite He. exact Hin. }
   set (a := running_caller).
   pose proof running_caller_ok as Hcaller.
   destruct Hconts as [Hsome Hnone].
@@ -569,33 +559,75 @@ Proof.
     - exact Hjump_ret.
     - intros ce Hk. exact (Hsome _ ce Hk).
     - intros Hk. unfold resolve. rewrite (Hnone _ Hk). reflexivity. }
-  assert (Hraise :
-    raise_ok cert codes rs a
-      (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)).
-  { apply (Raise_to cert codes rs a (ap_exn_continuation ap)
-             (exn_extra_simples ap) extra).
-    - exact Hextra.
-    - apply simples_caller_hold; [ | exact Husable_extra | exact Hextra ].
-      intros s Hin. apply Hb. right. apply in_or_app. right. exact Hin.
-    - exact Hjump_exn.
-    - intros ce Hk. exact (Hsome _ ce Hk).
-    - intros Hk. unfold resolve. rewrite (Hnone _ Hk). reflexivity. }
   assert (Hgood_ret :
     cont_values_all good (resolve (ap_continuation ap) conts))
     by exact (resolve_values_all _ _ _ Hgood_conts).
-  assert (Hgood_exn :
-    cont_values_all good
-      (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)).
-  { apply with_extra_args_values_all;
-      [ exact (resolve_values_all _ _ _ Hgood_conts)
-      | exact (simples_good _ _ Hextra) ]. }
-  assert (Hcallee_below : simple_below (rs_base rs) callee_simple = true)
-    by (apply Hb; left; reflexivity).
-  assert (Hargs :
-    Forall2 (caller_holds rs a) (map (lifetime_of cs) (ap_args ap)) vs).
-  { apply Forall2_of_map.
-    apply simples_caller_hold; [ | exact Husable_args | exact Hvs ].
-    intros s Hin. apply Hb. right. apply in_or_app. left. exact Hin. }
+  pose proof (Hret_all a result _ Hret Hcaller Hgood_ret) as Hreturns.
+  (* What does not depend on the callee: the exception continuation and
+     the arguments. *)
+  assert (Hrest :
+    ∀ vs extra : list value,
+      eval_simples vars (ap_args ap) = Some vs ->
+      eval_simples vars (exn_extra_simples ap) = Some extra ->
+      raise_ok cert codes rs a
+        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+      ∧ cont_values_all good
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+      ∧ Forall good vs
+      ∧ Forall2 (caller_holds rs a) (map (lifetime_of cs) (ap_args ap)) vs).
+  { intros vs extra Hvs Hextra. split; [ | split; [ | split ] ].
+    - apply (Raise_to cert codes rs a (ap_exn_continuation ap)
+               (exn_extra_simples ap) extra).
+      + exact Hextra.
+      + apply simples_caller_hold; [ | exact Husable_extra | exact Hextra ].
+        intros s Hin. apply Hb. apply in_or_app. right. apply in_or_app.
+        right. exact Hin.
+      + exact Hjump_exn.
+      + intros ce Hk. exact (Hsome _ ce Hk).
+      + intros Hk. unfold resolve. rewrite (Hnone _ Hk). reflexivity.
+    - apply with_extra_args_values_all;
+        [ exact (resolve_values_all _ _ _ Hgood_conts)
+        | exact (simples_good _ _ Hextra) ].
+    - exact (simples_good _ _ Hvs).
+    - apply Forall2_of_map.
+      apply simples_caller_hold; [ | exact Husable_args | exact Hvs ].
+      intros s Hin. apply Hb. apply in_or_app. right. apply in_or_app.
+      left. exact Hin. }
+  unfold call_result in Hresult.
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+  2: {
+    (* No callee: the lifetime written for the closure is [Forever], and
+       the call is the full call of the code named, or nothing. *)
+    destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+      [ | discriminate ].
+    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+      eqn:Hextra; [ | discriminate ].
+    destruct (Hrest vs extra eq_refl eq_refl)
+      as (Hraise & Hgood_exn & Hgood_vs & Hargs).
+    assert (Hdirect :
+      ∀ id : code_id,
+        ap_call_kind ap = Direct id ->
+        direct_result cert codes (caller_check a) id Forever
+          (map (lifetime_of cs) (ap_args ap)) (length (ap_args_arity ap))
+        = Some result).
+    { intros id Hkind. rewrite Hkind in Hresult. exact Hresult. }
+    exact
+      (call_no_callee_entered cert codes rs Hfresh Hcode Hlocal Hdeep
+         Hstatics Hordered Hcells Hgood_statics _ _ a (ap_call_kind ap)
+         Forever _ vs _ _ _ _ result s' Hcaller Hgood_vs Hargs Hdirect Hret
+         Hraise Hgood_ret Hgood_exn Hstep).
+  }
+  assert (Hcallee_below : simple_below (rs_base rs) callee_simple = true).
+  { apply Hb. unfold callee_simples. rewrite Hcallee_simple. left.
+    reflexivity. }
+  destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
+    [ | discriminate ].
+  destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+    [ | discriminate ].
+  destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+    eqn:Hextra; [ | discriminate ].
+  destruct (Hrest vs extra eq_refl eq_refl)
+    as (Hraise & Hgood_exn & Hgood_vs & Hargs).
   pose proof
     (simple_holds rs vars cs ms Hrun _ callee Hcallee_below Hcallee)
     as Hcallee_holds.
@@ -605,8 +637,6 @@ Proof.
     (running_usable_within rs cs ms _ callee Hrun Hcallee_below
        Husable_callee Hcallee)
     as Hcallee_live.
-  pose proof (Hret_all a result _ Hret Hcaller Hgood_ret) as Hreturns.
-  unfold call_result in Hresult. rewrite Hcallee_simple in Hresult.
   destruct (ap_call_kind ap) as [id | | code_ids] eqn:Hkind.
   3: (* A call of known arity that has a step is the call of unknown
         arity. *)
@@ -615,20 +645,18 @@ Proof.
   - exact
       (call_direct cert codes rs Hfresh Hcode Hlocal Hdeep Hstatics
          Hordered Hcells Hgood_statics _ _ a id callee _ _ vs _ _ _ _ result
-         s' Hcaller Hcallee_good Hcallee_holds (simples_good _ _ Hvs) Hargs
+         s' Hcaller Hcallee_good Hcallee_holds Hgood_vs Hargs Hresult Hret
+         Hraise Hreturns Hgood_ret Hgood_exn Hstep).
+  - exact
+      (call_unknown cert codes rs Hfresh Hcode Hlocal Hdeep Hstatics
+         Hordered Hcells Hgood_statics _ _ a callee _ _ vs _ _ _ _ result s'
+         Hcaller Hcallee_good Hcallee_live Hcallee_holds Hgood_vs Hargs
          Hresult Hret Hraise Hreturns Hgood_ret Hgood_exn Hstep).
   - exact
       (call_unknown cert codes rs Hfresh Hcode Hlocal Hdeep Hstatics
          Hordered Hcells Hgood_statics _ _ a callee _ _ vs _ _ _ _ result s'
-         Hcaller Hcallee_good Hcallee_live Hcallee_holds
-         (simples_good _ _ Hvs) Hargs Hresult Hret Hraise Hreturns Hgood_ret
-         Hgood_exn Hstep).
-  - exact
-      (call_unknown cert codes rs Hfresh Hcode Hlocal Hdeep Hstatics
-         Hordered Hcells Hgood_statics _ _ a callee _ _ vs _ _ _ _ result s'
-         Hcaller Hcallee_good Hcallee_live Hcallee_holds
-         (simples_good _ _ Hvs) Hargs Hresult Hret Hraise Hreturns Hgood_ret
-         Hgood_exn Hstep).
+         Hcaller Hcallee_good Hcallee_live Hcallee_holds Hgood_vs Hargs
+         Hresult Hret Hraise Hreturns Hgood_ret Hgood_exn Hstep).
 Qed.
 
 (* ======================================================================== *)

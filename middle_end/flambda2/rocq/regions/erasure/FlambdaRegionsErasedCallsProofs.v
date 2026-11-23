@@ -513,4 +513,41 @@ Proof.
   constructor; [ exact Hpartial | constructor ].
 Qed.
 
+(* A call with no callee that has a step in the second state has one
+   under the static environment of the frames: the second static
+   environment binds a code id to the code erased. *)
+Lemma call_no_callee_back (kind : call_kind) (vs' vs : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value) (hp hp' : heap)
+    (rd : read_record) :
+  Forall2 (erased_back rs) vs' vs ->
+  call_no_callee kind vs' args_arity return_arity return_to' exn_to' statics'
+    hp' rd
+  <> Undefined ->
+  call_no_callee kind vs args_arity return_arity return_to exn_to
+    (live_statics rs) hp rd
+  <> Undefined.
+Proof.
+  intros Hvs Hdefined.
+  destruct
+    (call_no_callee_defined kind vs' args_arity return_arity return_to'
+       exn_to' statics' hp' rd Hdefined)
+    as (named & c' & -> & Hcode' & Htupled' & Hused' & Heq).
+  rewrite Heq in Hdefined.
+  rewrite (proj1 Hstatics named) in Hcode'.
+  destruct (lookup named (static_code (state_statics (rs_state rs))))
+    as [c | ] eqn:Hcode;
+    [ | discriminate ].
+  cbn [option_map] in Hcode'. injection Hcode' as <-.
+  rewrite
+    (call_no_callee_direct named c vs args_arity return_arity return_to
+       exn_to (live_statics rs) hp rd).
+  - exact
+      (call_code_back no_closure no_closure c vs vs' args_arity return_arity
+         return_to return_to' exn_to exn_to' hp hp' rd Hvs Hdefined).
+  - rewrite live_statics_code. exact Hcode.
+  - rewrite erase_code_is_tupled in Htupled'. exact Htupled'.
+  - destruct c. exact Hused'.
+Qed.
+
 End Calls.

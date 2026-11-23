@@ -1303,8 +1303,25 @@ Proof.
       by (intros y Hy; apply Hvars; right; left; exact Hy).
     rewrite (eval_simples_agree vars vars' (exn_extra_simples ap))
       by (intros y Hy; apply Hvars; right; right; exact Hy).
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      pose proof (Hconts (ap_continuation ap)) as Hreturn.
+      pose proof (Hconts (ap_exn_continuation ap)) as Hraise.
+      rewrite Hret in Hreturn. rewrite Hexn in Hraise.
+      rewrite !call_no_callee_eq.
+      destruct
+        (shape_of_no_callee_call statics (ap_call_kind ap) vs
+           (ap_args_arity ap))
+        as [shape | ] eqn:Hshape; [ | exact I ].
+      destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c & _ & _ & _ & _ & ->).
+      cbn [run_call].
+      apply call_code_drops;
+        [ exact Hreturn | apply with_extra_args_drops, Hraise ].
+    }
     rewrite (eval_simple_agree vars vars' callee_simple)
       by (intros y Hy; apply Hvars; left; rewrite Hcallee_simple; exact Hy).
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].

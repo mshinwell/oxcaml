@@ -123,7 +123,7 @@ Proof.
         [ apply inline_known_calls_binds_statics
         | symmetry; apply inline_known_calls_binds_statics
         | intros vs callee callee_vars conts' statics' hp' rd'
-            [Hcode' [Hsymbols' HY']] _ Hclosure Hvs Hbind;
+            [Hcode' [Hsymbols' HY']] _ _ Hclosure Hvs Hbind;
           pose proof
             (FlambdaStatedScopeProofs.code_stated_bound statics' params
                my_closure metadata vs callee callee_vars Hclosure Hvs Hbind)

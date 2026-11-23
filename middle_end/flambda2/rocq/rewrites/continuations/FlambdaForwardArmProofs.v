@@ -1371,9 +1371,26 @@ Proof.
         arm_answer (run_on m (step (State (Apply ap) vars conts statics hp rd)))
           (step (State (Apply ap) vars conts' statics hp rd))).
     { rewrite !step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *;
-            exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        (* no callee: the full call of the code named, or nothing *)
+        destruct (eval_simples vars (ap_args ap)) as [vs | ];
+          [ | exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
+        exists 0. rewrite run_on_zero, !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape;
+          [ | cbn [run_call]; apply arm_answer_undefined ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply arm_call_code_fwd; [ apply Hconts | ].
+        destruct extra as [ | v extra]; simpl;
+          [ apply Hconts | apply Arm_extra_args_fwd, Hconts ].
+      }
       destruct (eval_simple vars callee_simple) as [callee | ];
         [ | exists 0; rewrite run_on_zero; apply arm_answer_undefined ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ];
@@ -1883,7 +1900,7 @@ Qed.
 (* The body of code and the body as rewritten refine each other where
    the code runs: the values that a call binds have the kinds of the
    parameters and are of what the code states of them, and the closure
-   called is one. *)
+   called is one where the code says that [my_closure] is used. *)
 Lemma code_body_to_arms_refines (params : list variable)
     (my_closure : variable) (metadata : code_metadata) (body : expr) :
   code_refines_stated params my_closure metadata body
@@ -1895,14 +1912,13 @@ Lemma code_body_to_arms_refines (params : list variable)
       body.
 Proof.
   split;
-    intros vs callee callee_vars conts statics hp rd Hkinds Hclosure Hvs Hbind;
+    intros vs callee callee_vars conts statics hp rd Hkinds Hvalue Hclosure
+      Hvs Hbind;
     apply equivalent_refines; [ | apply equivalent_sym ];
     (apply forward_to_arms_kinded_under_equivalent_bound;
-     [ destruct (closure_of statics callee) as [[id slots] | ] eqn:Hof;
-         [ | contradiction ];
-       exact
+     [ exact
          (code_in_scope_hold params my_closure metadata vs callee callee_vars
-            Hkinds (closure_of_kind _ _ _ _ Hof) Hbind)
+            Hkinds Hvalue Hbind)
      | exact
          (code_stated_bound statics params my_closure metadata vs callee
             callee_vars Hclosure Hvs Hbind) ]).

@@ -1476,10 +1476,10 @@ Lemma run_call_related (statics : static_env) (hp : heap) (rd : read_record)
     (f : frame_kind)
     (bottom conts_n conts_s : cont_env) (k_ret k_exn : continuation)
     (ts : trap_stack) (extra : list value) (rest : stack)
-    (kind : call_kind) (shape : option call_shape) (return_arity : arity)
+    (shape : option call_shape) (return_arity : arity)
     (partial_n : value -> step_result) (partial_s : value -> stack_result) :
   code_ok statics ->
-  shape_calls statics kind shape ->
+  shape_code_bound statics shape ->
   target_ok n f conts_s k_ret (k_exn :: ts) ->
   target_ok n f conts_s k_exn ts ->
   map (fun k => resolve k conts_s) (k_exn :: ts) = handlers_of rest ->
@@ -1498,7 +1498,7 @@ Proof.
         | closure c vs remaining args_arity remaining_arity | partial] | ];
     simpl in Hcalls; [ | | apply Hpartial | exact I ].
   - (* A full call. *)
-    destruct Hcalls as (called & slots & _ & Hlookup & _).
+    destruct Hcalls as (called & Hlookup).
     unfold run_call, stack_run_call. cbv zeta.
     destruct
       (call_code_cases closure c vs args_arity return_arity statics hp rd)
@@ -1519,7 +1519,7 @@ Proof.
                  k_exn ts Hret Hexn Hcorr Henv Hsim)
       | apply handlers_of_call_entry ].
   - (* The first call of an over-application. *)
-    destruct Hcalls as (called & slots & _ & Hlookup & _).
+    destruct Hcalls as (called & Hlookup).
     unfold run_call, stack_run_call. cbv zeta.
     destruct (call_code_cases closure c vs args_arity (code_result_arity c)
                 statics hp rd)
@@ -1648,10 +1648,11 @@ Proof.
               is called with the arguments that remain. *)
            destruct vs as [ | v [ | v' vs]]; [ exact I | | exact I ].
            apply (run_call_related statics _ rd_ n f bottom' conts_n' conts_s'
-                    k_ret k_exn ts extra rest Indirect_unknown_arity);
+                    k_ret k_exn ts extra rest);
              [ exact Hcode
-             | exact (shape_of_call_calls statics v Indirect_unknown_arity
-                        remaining remaining_arity return_arity)
+             | exact (shape_calls_code_bound _ _ _
+                        (shape_of_call_calls statics v Indirect_unknown_arity
+                           remaining remaining_arity return_arity))
              | apply target_ok_weaken; exact Hret
              | apply target_ok_weaken; exact Hexn | exact Hcorr'
              | exact Henv' | apply stack_sim_weaken; exact Hsim' | ].
@@ -1828,8 +1829,28 @@ Proof.
     intros d Hd. apply (Hall n (le_n n)), Hsub, Hd.
   - (* Apply *)
     rewrite step_apply. unfold stack_call.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is bound. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      simpl in Hdemands. unfold apply_demands in Hdemands. revert Hdemands.
+      destruct ts as [ | top rest_ts]; [ discriminate | ].
+      destruct (Pos.eqb_spec top (ap_exn_continuation ap)) as [-> | _];
+        [ | discriminate ].
+      intros [= <-]. rewrite call_no_callee_eq.
+      apply (run_call_related statics _ rd_ n f bottom conts_n conts_s
+               (ap_continuation ap) (ap_exn_continuation ap) rest_ts extra
+               st);
+        [ exact Hcode | apply shape_of_no_callee_call_code_bound
+        | apply (Hweak (ap_continuation ap,
+                        ap_exn_continuation ap :: rest_ts));
+          left; reflexivity
+        | apply (Hweak (ap_exn_continuation ap, rest_ts));
+          right; left; reflexivity
+        | exact Hcorr | exact Henv | exact Hsim_n | ].
+      intros partial. exact I. }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -1840,9 +1861,10 @@ Proof.
       [ | discriminate ].
     intros [= <-]. unfold call_function. cbv zeta.
     apply (run_call_related statics _ rd_ n f bottom conts_n conts_s
-             (ap_continuation ap) (ap_exn_continuation ap) rest_ts extra st
-             (ap_call_kind ap));
-      [ exact Hcode | apply shape_of_call_calls
+             (ap_continuation ap) (ap_exn_continuation ap) rest_ts extra st);
+      [ exact Hcode
+      | apply (shape_calls_code_bound _ (ap_call_kind ap)),
+          shape_of_call_calls
       | apply (Hweak (ap_continuation ap,
                       ap_exn_continuation ap :: rest_ts));
         left; reflexivity
@@ -2551,7 +2573,15 @@ Lemma stack_call_equivariant (r : renaming) (ap : apply_expr) (vars : env)
   = rename_stack_result r (stack_call ap vars conts statics hp rd st).
 Proof.
   unfold stack_call. rewrite exn_extra_simples_rename. simpl.
-  destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ]. simpl.
+  destruct (ap_callee ap) as [callee_simple | ]; simpl.
+  2: {
+    rewrite !eval_simples_equivariant.
+    destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
+    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+      [ | reflexivity ].
+    rewrite shape_of_no_callee_call_equivariant, resolve_equivariant.
+    apply stack_run_call_equivariant. intros partial. reflexivity.
+  }
   rewrite eval_simple_equivariant, !eval_simples_equivariant.
   destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
   destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].

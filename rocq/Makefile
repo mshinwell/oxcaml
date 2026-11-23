@@ -305,6 +305,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   heap/FlambdaNoArrayValueObserversSpec.v \
   heap/FlambdaNoArrayValueProofs.v \
   heap/FlambdaNoArrayValueSpec.v \
+  semantics/FlambdaNoCalleeProofs.v \
+  semantics/FlambdaNoCalleeSpec.v \
   nominal/FlambdaNominalInstancesProofs.v \
   nominal/FlambdaNominalInstancesSpec.v \
   nominal/FlambdaNominalProofs.v \

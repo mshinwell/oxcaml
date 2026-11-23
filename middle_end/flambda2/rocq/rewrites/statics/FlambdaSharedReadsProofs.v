@@ -422,8 +422,14 @@ Proof.
     destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. left. reflexivity.
   - rewrite step_apply in Hstep.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      left. exact (call_no_callee_statics _ _ _ _ _ _ _ _ rd_ _ Hstep).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].

@@ -1161,8 +1161,54 @@ Proof.
       * rewrite fate_of_other, !resolve_other by exact Hne. apply Hconts.
   - (* Apply: the same call, returning to related continuations *)
     rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the full call of the code named, or nothing *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | exact I ].
+      assert (Hraise :
+        cont_aliased vars (fate_of K (ap_exn_continuation ap))
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts') extra)).
+      { destruct extra as [ | v extra]; simpl; [ apply Hconts | ].
+        apply Extra_args_aliased; [ exact Hexn | apply Hconts ]. }
+      assert (Hstep' :
+        step (State (Apply ap) vars' conts' statics hp rd)
+        = call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+            (ap_return_arity ap) (resolve (ap_continuation ap) conts')
+            (with_extra_args (resolve (ap_exn_continuation ap) conts') extra)
+            statics hp rd).
+      { rewrite step_apply, Hcallee_simple,
+          (eval_simples_agree vars vars' (ap_args ap)), Hvs,
+          (eval_simples_agree vars vars' (exn_extra_simples ap)), Hextra
+          by (intros y _; apply Hvars).
+        reflexivity. }
+      rewrite call_no_callee_eq in Hstep' |- *.
+      destruct
+        (shape_of_no_callee_call statics (ap_call_kind ap) vs
+           (ap_args_arity ap))
+        as [shape | ] eqn:Hshape; [ | exact I ].
+      destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c & _ & _ & _ & _ & ->).
+      cbn [run_call] in Hstep' |- *.
+      pose proof
+        (call_code_aliased no_closure c vs (ap_args_arity ap)
+           (ap_return_arity ap) _ _ _ _ _ _ vars statics hp rd Hret Hexn
+           (Hconts (ap_continuation ap)) Hraise)
+        as Hcall.
+      destruct
+        (call_code no_closure c vs (ap_args_arity ap) (ap_return_arity ap)
+           (resolve (ap_continuation ap) conts)
+           (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+           statics hp rd)
+        as [t | k vs0 | ]; cbn [result_aliased] in Hcall; [ | | exact I ].
+      - destruct Hcall as (t1 & n & t' & Hfirst & Hrun & Hrel).
+        exists n, t'. split; [ | exact Hrel ].
+        rewrite run_succ, Hstep', Hfirst. exact Hrun.
+      - exists vs0. split; [ rewrite Hstep'; exact Hcall | reflexivity ].
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;

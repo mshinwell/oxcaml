@@ -894,7 +894,8 @@ Lemma call_code_loops (statics statics' : static_env) (hp : heap)
     (vs : list value) (args_arity return_arity : arity)
     (r r' x x' : cont_value) :
   statics_loop statics statics' ->
-  closure_of statics closure = Some (called, slots) ->
+  (code_is_my_closure_used c = true ->
+   closure_of statics closure = Some (called, slots)) ->
   lookup called (static_code statics) = Some c ->
   code_loops c c' ->
   cont_rel statics r r' ->
@@ -919,7 +920,8 @@ Proof.
     split; [ reflexivity | ]. split; [ reflexivity | ].
     apply Loops_out; [ exact Hstatics | ].
     apply pair_conts_rel; [ apply Rel_return_at, Hr | intros _; exact Hx ].
-  - destruct (looped_code_fields self c)
+  - specialize (Hclosure (loopable_used self c Hloopable)).
+    destruct (looped_code_fields self c)
       as (Hsame_params & Hsame_closure & Hsame_ret & Hsame_exn
           & Hsame_params_arity & Hsame_result_arity).
     assert (Hsame_subkinds :
@@ -1002,7 +1004,7 @@ Proof.
     destruct (looped_code_fields self c)
       as (_ & _ & _ & _ & Hparams & Hresult).
     split; [ exact Hparams | ]. split; [ exact Hresult | ].
-    destruct c; reflexivity.
+    destruct c; split; reflexivity.
   - intros tuple rest p _. destruct Hstatics as [_ Hvalues].
     symmetry. exact (eval_prim_same_static_values _ _ p [tuple] Hvalues).
 Qed.
@@ -1040,14 +1042,15 @@ Proof.
   - destruct Hcalls as (called & slots & Hclosure & Hc & _).
     exact
       (call_code_loops statics statics' _ rd_ closure called slots c c' vs
-         args_arity return_arity r r' x x' Hstatics Hclosure Hc Hcode Hr Hx).
+         args_arity return_arity r r' x x' Hstatics (fun _ => Hclosure) Hc
+         Hcode Hr Hx).
   - destruct Hcalls as (called & slots & Hclosure & Hc & _).
     assert (Hresult : code_result_arity c' = code_result_arity c).
     { destruct Hcode as [-> | (self & _ & ->)]; [ reflexivity | ].
       apply looped_code_fields. }
     rewrite Hresult.
     apply (call_code_loops statics statics' _ rd_ closure called slots);
-      try assumption.
+      try assumption; [ intros _; exact Hclosure | ].
     apply Rel_over_application; assumption.
   - apply Hpartial.
 Qed.
@@ -1171,6 +1174,40 @@ Proof.
     | apply shape_of_call_calls | exact Hr | exact Hx | ].
   intros partial.
   exact (apply_cont_loops statics statics' _ rd_ r r' Hstatics Hr [partial]).
+Qed.
+
+(* A call with no callee: its code says that [my_closure] is not used,
+   so it was not made a loop, and the second static environment binds
+   the code id named to the same code. *)
+Lemma call_no_callee_loops (statics statics' : static_env) (hp : heap)
+    (rd : read_record) (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (r r' x x' : cont_value) :
+  statics_loop statics statics' ->
+  cont_rel statics r r' ->
+  cont_rel statics x x' ->
+  result_loops
+    (call_no_callee kind vs args_arity return_arity r x statics hp rd)
+    (call_no_callee kind vs args_arity return_arity r' x' statics' hp rd).
+Proof.
+  intros Hstatics Hr Hx.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  pose proof (lookup_code_loop named statics statics' Hstatics) as Hloops.
+  rewrite Hcode in Hloops.
+  destruct (lookup named (static_code statics')) as [c' | ] eqn:Hcode';
+    [ | contradiction ].
+  assert (Hsame : c' = c).
+  { destruct Hloops as [-> | (self & Hloopable & _)]; [ reflexivity | ].
+    rewrite (loopable_used self c Hloopable) in Hused. discriminate. }
+  subst c'.
+  rewrite
+    (call_no_callee_direct named c vs args_arity return_arity r' x' statics'
+       hp rd Hcode' Htupled Hused).
+  apply
+    (call_code_loops statics statics' hp rd no_closure named [] c c vs
+       args_arity return_arity r r' x x' Hstatics);
+    [ | exact Hcode | left; reflexivity | exact Hr | exact Hx ].
+  intros Hfield. rewrite Hused in Hfield. discriminate.
 Qed.
 
 (* ======================================================================== *)
@@ -1384,8 +1421,35 @@ Proof.
           [ apply Rel_out, Hconts | apply Hconts ].
     + (* Apply *)
       rewrite step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+          [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+          eqn:Hextra; [ | exact I ].
+        pose proof
+          (call_no_callee_loops statics statics' hp rd (ap_call_kind ap) vs
+             (ap_args_arity ap) (ap_return_arity ap) _ _ _ _ Hstatics
+             (Hconts (ap_continuation ap))
+             (with_extra_args_rel statics _ _ extra
+                (Hconts (ap_exn_continuation ap))))
+          as Hcall.
+        destruct
+          (call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+             (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+             (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+             statics hp rd)
+          as [s1 | k1 vs1 | ]; cbn [result_loops] in Hcall.
+        - destruct Hcall as (t1 & n & t2 & Hcall & Hrun & Hrel).
+          exists n, t2. split; [ | exact Hrel ].
+          simpl.
+          rewrite step_apply, Hcallee_simple, Hargs, Hextra, Hcall.
+          exact Hrun.
+        - exists vs1. split; [ | reflexivity ].
+          rewrite step_apply, Hcallee_simple, Hargs, Hextra.
+          exact Hcall.
+        - exact I.
+      }
       destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
         [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
@@ -1524,8 +1588,53 @@ Proof.
       apply andb_true_iff in Hsafe as [Hk Hx].
       apply negb_true_iff in Hk, Hx. apply Pos.eqb_neq in Hk, Hx.
       rewrite step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        (* no callee: not a self tail call *)
+        destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+          [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+          eqn:Hextra; [ | exact I ].
+        destruct
+          (is_self_tail_call (frame_my_closure F) (frame_params_arity F)
+             (frame_ret F) (frame_exn F) ap)
+          eqn:Htail;
+          [ unfold is_self_tail_call in Htail; rewrite Hcallee_simple in Htail;
+            discriminate Htail
+          | ].
+        destruct Hin as (Hconts & _).
+        pose proof
+          (call_no_callee_loops statics statics' hp rd (ap_call_kind ap) vs
+             (ap_args_arity ap) (ap_return_arity ap) _ _ _ _ Hstatics
+             (Hconts _ Hk)
+             (with_extra_args_rel statics _ _ extra (Hconts _ Hx)))
+          as Hcall.
+        destruct
+          (call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+             (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+             (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+             statics hp rd)
+          as [s1 | k1 vs1 | ]; cbn [result_loops] in Hcall.
+        - destruct Hcall as (t1 & n & t2 & Hcall & Hrun & Hrel).
+          exists n, t2. split; [ | exact Hrel ].
+          simpl.
+          rewrite step_apply, Hcallee_simple,
+            (eval_simples_agree vars vars' (ap_args ap)
+               (fun y _ => Hagree y)),
+            (eval_simples_agree vars vars' (exn_extra_simples ap)
+               (fun y _ => Hagree y)),
+            Hargs, Hextra, Hcall.
+          exact Hrun.
+        - exists vs1. split; [ | reflexivity ].
+          rewrite step_apply, Hcallee_simple,
+            (eval_simples_agree vars vars' (ap_args ap)
+               (fun y _ => Hagree y)),
+            (eval_simples_agree vars vars' (exn_extra_simples ap)
+               (fun y _ => Hagree y)),
+            Hargs, Hextra.
+          exact Hcall.
+        - exact I.
+      }
       destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
         [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

@@ -1082,7 +1082,7 @@ Proof.
                  destruct (Pos.eqb_spec x my_closure) as [-> | _];
                    [ | discriminate ].
                  injection Hx as <-. exists callee, value_slots.
-                 split; [ | exact Hclosure ].
+                 split; [ | exact (Hclosure Hused) ].
                  rewrite (bind_params_lookup_other my_closure params vs _
                             callee_vars Hmine Hbind), Hused.
                  cbn [my_closure_bound lookup]. rewrite Pos.eqb_refl.
@@ -2294,7 +2294,7 @@ Proof.
                  destruct (Pos.eqb_spec x my_closure) as [-> | _];
                    [ | discriminate ].
                  injection Hx as <-. exists callee, value_slots.
-                 split; [ | exact Hclosure ].
+                 split; [ | exact (Hclosure Hused) ].
                  rewrite (bind_params_lookup_other my_closure params vs _
                             callee_vars Hmine Hbind), Hused.
                  cbn [my_closure_bound lookup]. rewrite Pos.eqb_refl.

@@ -778,8 +778,16 @@ Proof.
     eexists 0, _. split; [ reflexivity | ].
     apply States_split, Forall2_app; [ | exact Hconts ].
     apply rec_closures_split, Hconts.
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      rewrite !call_no_callee_eq.
+      apply run_call_split;
+        [ apply resolve_split, Hconts
+        | apply with_extra_args_split, resolve_split, Hconts
+        | intros partial; exact I ]. }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

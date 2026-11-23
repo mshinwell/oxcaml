@@ -925,8 +925,19 @@ Proof.
     exact (rec_closures_known vars conts handlers handlers Hbinds C
              (fun k h H => H)).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      refine
+        (call_no_callee_lands statics _ rd_ cont_known known_inv
+           (fun kinds return_to => iff_refl _)
+           (known_inv_code statics _ rd_ S Scode) _ _ _ _ _ _ s'
+           (resolve_known _ conts C) _ Hstep).
+      apply with_extra_args_known, resolve_known, C.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -1499,6 +1510,49 @@ Proof.
   - exact Hpartial.
 Qed.
 
+(* The code that a direct call names, which is in scope, is the same in
+   the two static environments. *)
+Lemma codes_agree_hoist_in_scope (statics : static_env) (named : code_id) :
+  statics_known statics ->
+  among named (bound_code_ids statics ++ deleted) = true ->
+  codes_agree eq statics (hoist_env statics) named.
+Proof.
+  intros [Scodes _] Hbound.
+  unfold codes_agree. cbn [hoist_env static_code].
+  destruct (lookup named (static_code statics)) as [c | ] eqn:Hlookup.
+  - rewrite (Scodes named c Hlookup). auto 6.
+  - rewrite among_app in Hbound.
+    apply orb_true_iff in Hbound as [Hbound | Hdeleted].
+    + unfold bound_code_ids in Hbound. rewrite <- is_bound_among in Hbound.
+      unfold is_bound in Hbound. rewrite Hlookup in Hbound. discriminate.
+    + rewrite (deleted_not_src named Hdeleted). exact I.
+Qed.
+
+(* A call with no callee, of code that is in scope if the call is
+   direct. *)
+Lemma call_no_callee_hoist (statics : static_env) (hp : heap)
+    (rd : read_record) (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value) :
+  statics_known statics ->
+  statics_fine statics ->
+  (∀ named : code_id,
+    kind = Direct named ->
+    among named (bound_code_ids statics ++ deleted) = true) ->
+  Forall (value_statics_bound deleted statics) vs ->
+  result_hoisted
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity (hoist_cont return_to)
+       (hoist_cont exn_to) (hoist_env statics) hp rd).
+Proof.
+  intros S Hfine Hnamed Hvs. rewrite !call_no_callee_eq.
+  apply run_call_hoist; [ exact S | exact Hfine | | | ].
+  - apply shape_of_no_callee_call_related. intros named Hkind.
+    exact (codes_agree_hoist_in_scope statics named S (Hnamed named Hkind)).
+  - apply shape_of_no_callee_call_values_all; [ reflexivity | exact Hvs ].
+  - intros partial _. reflexivity.
+Qed.
+
 Lemma apply_cont_value_hoist (statics : static_env) (hp : heap)
     (rd : read_record)
     (c : cont_value) :
@@ -1616,9 +1670,20 @@ Proof.
     unfold apply_statics_in_scope in Sc.
     apply andb_true_iff in Sc as [Sc _].
     apply andb_true_iff in Sc as [Sc Sargs].
-    apply andb_true_iff in Sc as [Scallee _].
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    apply andb_true_iff in Sc as [Scallee Skind].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the code named is in scope *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | reflexivity ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | reflexivity ].
+      rewrite !resolve_hoist, <- with_extra_args_hoist.
+      apply (call_no_callee_hoist statics); [ exact S | exact Vstatics | | ].
+      - intros named Hkind. rewrite Hkind in Skind. exact Skind.
+      - apply forallb_Forall_among.
+        exact (eval_simples_among _ _ vars _ Vvars vs Sargs Hargs).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

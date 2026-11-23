@@ -583,8 +583,9 @@ Inductive call_kind : Type :=
    may be omitted ([Apply_expr.callee] is a [Simple.t option]): the
    compiler allows it for a direct call and for an effect operation,
    which the model has not got ([Apply_expr.invariant]). The machine
-   gives a call with no callee no meaning: it is undefined
-   (FlambdaSemanticsSpec.call_no_callee). *)
+   runs a call with no callee as the full call of the code that it
+   names, where that code says that [my_closure] is not used
+   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
 Record apply_expr : Type := Apply_expr {
   ap_callee : option simple;
   ap_call_kind : call_kind;
@@ -751,7 +752,7 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    check of it was found in the compiler.
 
    The comparison of two terms reads the field
-   ([code_metadata_eqb]). *)
+   ([code_metadata_eqb]). Decision D83. *)
 Record code_metadata : Type := Code_metadata {
   cm_params_arity : arity;
   cm_params_subkinds : list param_subkind;

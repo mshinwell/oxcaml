@@ -1020,6 +1020,40 @@ Proof.
   intros partial. apply apply_cont_value_copy. exact Hno.
 Qed.
 
+(* A call with no callee, which the rewrite leaves: where it is defined
+   it names its code, which is bound, so is none of the new code, and
+   which the second static environment binds to the code rewritten. *)
+Lemma call_no_callee_copy (ap : apply_expr) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  no_new (static_code statics) ->
+  ap_callee ap = None ->
+  result_copied
+    (call_no_callee (ap_call_kind ap) vs args_arity return_arity return_to
+       exn_to statics hp rd)
+    (call_no_callee (ap_call_kind (copy_call ids symbols ap)) vs args_arity
+       return_arity (copy_cont return_to) (copy_cont exn_to)
+       (copy_statics statics) hp rd).
+Proof.
+  intros Hno Hcallee.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c Hkind Hcode Htupled Hused.
+  assert (Hkind' : ap_call_kind (copy_call ids symbols ap) = Direct named).
+  { unfold copy_call. rewrite Hkind, Hcallee. exact Hkind. }
+  rewrite Hkind'.
+  rewrite
+    (call_no_callee_direct named (copy_code ids symbols c) vs args_arity
+       return_arity (copy_cont return_to) (copy_cont exn_to)
+       (copy_statics statics) hp rd).
+  - apply call_code_copy.
+  - unfold copy_statics. cbn [static_code].
+    rewrite lookup_copy_code, Hcode; [ reflexivity | exact Hno | ].
+    destruct (among named (map snd ids)) eqn:Hfresh; [ | reflexivity ].
+    rewrite (Hno named Hfresh) in Hcode. discriminate.
+  - destruct c. exact Htupled.
+  - destruct c. exact Hused.
+Qed.
+
 (* ======================================================================== *)
 (* A step                                                                   *)
 (* ======================================================================== *)
@@ -1191,8 +1225,17 @@ Proof.
   - (* Apply *)
     destruct (copy_call_parts ap)
       as (-> & -> & -> & -> & -> & -> & ->).
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      rewrite !resolve_copy, <- with_extra_args_copy.
+      apply (result_copied_keeps _ _ statics Hno).
+      - intros t Ht.
+        exact (call_no_callee_statics _ _ _ _ _ _ _ _ rd_ t Ht).
+      - apply call_no_callee_copy; [ exact Hno | exact Hcallee_simple ].
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].

@@ -904,8 +904,24 @@ Proof.
     exact
       (rec_closures_free_of_arrays handlers vars conts
          (handlers_make_no_array handlers Hhandlers) Hvars Hconts).
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the full call of the code named, which is bound *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextras; [ | exact I ].
+      apply call_no_callee_cases; [ exact I | ].
+      intros named c _ Hlookup _ _.
+      apply call_code_free_of_arrays with (called := named);
+        try assumption.
+      - reflexivity.
+      - exact (eval_simples_no_array_value vars Hvars _ vs Hvs).
+      - apply resolve_free_of_arrays, Hconts.
+      - apply with_extra_args_free_of_arrays;
+          [ apply resolve_free_of_arrays, Hconts | ].
+        exact (eval_simples_no_array_value vars Hvars _ extra Hextras).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hc;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;

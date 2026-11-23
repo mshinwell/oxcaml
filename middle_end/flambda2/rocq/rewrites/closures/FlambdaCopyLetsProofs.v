@@ -1715,11 +1715,44 @@ Qed.
 (* A step                                                                   *)
 (* ======================================================================== *)
 
+(* A call with no callee: it names its code, and the third static
+   environment binds the code id named to that code with some [Let]s
+   copied. *)
+Lemma call_no_callee_copied (kind : call_kind) (vs vs' : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record) :
+  Forall2 value_copied vs vs' ->
+  cont_copied return_to return_to' ->
+  cont_copied exn_to exn_to' ->
+  statics_copied statics statics' ->
+  heap_alike value_copied hp hp' ->
+  result_lets
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs' args_arity return_arity return_to' exn_to'
+       statics' hp' rd').
+Proof.
+  intros Hvs Hreturn Hexn Hstatics Hheap.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  pose proof (proj1 Hstatics named) as Hnamed. rewrite Hcode in Hnamed.
+  destruct Hnamed as (c' & Hcode' & Hc).
+  rewrite
+    (call_no_callee_direct named c' vs' args_arity return_arity return_to'
+       exn_to' statics' hp' rd' Hcode').
+  - apply call_code_copied; try assumption. constructor.
+  - rewrite (proj1 (code_lets_parts c c' Hc)). exact Htupled.
+  - replace (code_is_my_closure_used c') with (code_is_my_closure_used c);
+      [ exact Hused | ].
+    destruct Hc as [lets ->]. destruct c. reflexivity.
+Qed.
+
 (* What is asked of the expression of the second state: if it is a
    direct call that has a callee, the callee is a symbol or the code
    named has no copy; if it is a call of known arity with a list, the
-   list names no code that has a copy. (A call with no callee is
-   undefined.) *)
+   list names no code that has a copy. Nothing is asked of a direct
+   call that has no callee ([call_no_callee_copied]). *)
 Definition apply_ok (e : expr) : Prop :=
   match e with
   | Apply ap =>
@@ -1805,8 +1838,22 @@ Proof.
       [ exact Hvars | exact Hconts | apply rec_handlers_lets ].
   - (* Apply *)
     rewrite !step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | exact I ].
+      destruct (eval_simples_copied vars vars' _ Hvars vs Hargs)
+        as (vs' & -> & Hvs).
+      destruct (eval_simples_copied vars vars' _ Hvars extra Hextra)
+        as (extra' & -> & Hextras).
+      apply call_no_callee_copied; try assumption.
+      - exact (resolve_copied _ conts conts' Hconts).
+      - exact (with_extra_args_copied _ _ extra extra'
+                 (resolve_copied _ conts conts' Hconts) Hextras).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

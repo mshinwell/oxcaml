@@ -1775,8 +1775,25 @@ Proof.
                   body k ids Hnot Hki) as (mi & Hmi & Hsubi).
       refine (cont_good_sub _ _ _ (K k ms mi Hms Hmi) _ _ _ _); sub_tac.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is bound. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      cbn [exits] in K.
+      apply call_no_callee_step in Hstep
+        as (named & c & _ & Hlookup & _ & _ & Hstep).
+      apply (call_code_terms _ c _ _ _ _ _ statics _ rd_ s' C) in Hstep;
+        [ exact Hstep | | | ].
+      + apply lookup_in in Hlookup. unfold code_all_fine in C.
+        rewrite Forall_forall in C. exact (C _ Hlookup).
+      + apply (K (ap_continuation ap) [] []);
+          rewrite lookup_apply_exits, Pos.eqb_refl; reflexivity.
+      + apply with_extra_args_good.
+        apply (K (ap_exn_continuation ap) [] []);
+          rewrite lookup_apply_exits, Pos.eqb_refl, orb_true_r; reflexivity. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -2623,7 +2640,19 @@ Proof.
   - cbn [expr_statics_in_scope] in S. unfold apply_statics_in_scope in S.
     apply andb_true_iff in S as [S _].
     apply andb_true_iff in S as [S Sargs].
-    apply andb_true_iff in S as [Scallee _].
+    apply andb_true_iff in S as [Scallee Skind].
+    assert (Hnamed :
+      names_unbound_code deleted (state_statics s) ap = false).
+    { unfold names_unbound_code.
+      destruct (ap_callee ap); [ reflexivity | ].
+      destruct (ap_call_kind ap) as [named | | codes] eqn:Hkind;
+        try reflexivity.
+      unfold ids_of in Skind. rewrite among_app in Skind.
+      replace (code_id_bound (state_statics s) named)
+        with (among named (bound_code_ids (state_statics s))).
+      - rewrite Skind. reflexivity.
+      - unfold bound_code_ids. rewrite <- is_bound_among. reflexivity. }
+    rewrite Hnamed. cbn [orb].
     destruct (eval_callee (state_vars s) ap) as [callee | ] eqn:Heval;
       [ | reflexivity ].
     destruct (eval_callee_some _ _ _ Heval)

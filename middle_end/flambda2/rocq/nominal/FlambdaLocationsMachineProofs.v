@@ -443,6 +443,22 @@ Proof.
     apply shape_of_closure_call_permuted.
 Qed.
 
+Lemma shape_of_no_callee_call_permuted (p : permutation)
+    (statics : static_env) (kind : call_kind) (vs : list value)
+    (args_arity : arity) :
+  shape_of_no_callee_call (permute_static_env p statics) kind
+    (map (permute_value p) vs) args_arity
+  = option_map (permute_shape p)
+      (shape_of_no_callee_call statics kind vs args_arity).
+Proof.
+  unfold shape_of_no_callee_call.
+  destruct kind as [named | | code_ids]; try reflexivity.
+  change (static_code (permute_static_env p statics))
+    with (static_code statics).
+  destruct (lookup named (static_code statics)) as [c | ]; [ | reflexivity ].
+  destruct (code_is_tupled c || code_is_my_closure_used c); reflexivity.
+Qed.
+
 Lemma run_call_permuted (p : permutation)
     (return_partial return_partial' : value -> step_result)
     (shape : option call_shape) (return_arity : arity)
@@ -570,8 +586,17 @@ Proof.
     destruct (handlers_bind_statics handlers); [ reflexivity | ].
     rewrite rec_closures_permuted, <- permute_cont_env_app. reflexivity.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ];
-      [ | rewrite !no_callee_arm_undefined; reflexivity ].
+    destruct (ap_callee ap) as [callee_simple | ].
+    2: {
+      rewrite !eval_simples_permuted.
+      destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ]; simpl;
+        [ | reflexivity ].
+      destruct (eval_simples (state_vars s) (exn_extra_simples ap))
+        as [extra | ]; simpl;
+        [ | reflexivity ].
+      rewrite !resolve_permuted, with_extra_args_permuted.
+      rewrite !call_no_callee_eq, shape_of_no_callee_call_permuted.
+      apply run_call_permuted. intros partial. reflexivity. }
     rewrite eval_simple_permuted, !eval_simples_permuted.
     destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       simpl; [ | reflexivity ].
@@ -765,8 +790,15 @@ Proof.
       [ reflexivity | exact I ].
   - reflexivity.
   - destruct (handlers_bind_statics handlers); [ exact I | reflexivity ].
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
+        [ | exact I ].
+      destruct (eval_simples (state_vars s) (exn_extra_simples ap))
+        as [extra | ];
+        [ | exact I ].
+      rewrite call_no_callee_eq. apply run_call_heap. intros partial.
+      exact I. }
     destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       [ | exact I ].
     destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];

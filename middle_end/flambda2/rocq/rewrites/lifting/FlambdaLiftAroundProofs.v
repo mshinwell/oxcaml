@@ -1012,6 +1012,36 @@ Proof.
   - exact (Hpartial partial partial' Hp).
 Qed.
 
+(* A call with no callee: it names its code, which the second static
+   environment binds to the same code. *)
+Lemma call_no_callee_around (kind : call_kind) (vs vs' : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record) :
+  Forall2 (value_lifted statics') vs vs' ->
+  cont_around statics' return_to return_to' ->
+  cont_around statics' exn_to exn_to' ->
+  statics_lifted_out [] statics statics' ->
+  heap_alike (value_lifted statics') hp hp' ->
+  result_around statics'
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs' args_arity return_arity return_to' exn_to'
+       statics' hp' rd').
+Proof.
+  intros Hvs Hreturn Hexn Hstatics Hheap.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite
+    (call_no_callee_direct named c vs' args_arity return_arity return_to'
+       exn_to' statics' hp' rd').
+  - apply call_code_around; try assumption. apply Lifted_const.
+  - rewrite (proj1 Hstatics named), Hcode. cbn [option_map].
+    rewrite code_lifted_out_nothing. reflexivity.
+  - exact Htupled.
+  - exact Hused.
+Qed.
+
 (* A call, given what the two runs do when the return continuation is
    applied to a partial application. *)
 Lemma call_function_around_from (callee callee' : value) (kind : call_kind)
@@ -1374,8 +1404,24 @@ Proof.
                  handlers Hvars' Hconts' Hvalid' Hok_handlers).
   - (* Apply *)
     cbn [lift_around]. rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | exact I ].
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars vs Hargs)
+        as (vs' & Hargs' & Hvs).
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars extra Hextra)
+        as (extra' & Hextra' & Hextras).
+      apply result_around_answered. simpl state_statics.
+      rewrite step_apply, Hcallee_simple, Hargs', Hextra'.
+      apply call_no_callee_around; try assumption.
+      - exact (resolve_around statics' _ conts conts' Hconts).
+      - exact (with_extra_args_around statics' _ _ extra extra'
+                 (resolve_around statics' _ conts conts' Hconts) Hextras).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

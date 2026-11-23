@@ -937,8 +937,22 @@ Proof.
         (eval_simples_agree vars vars' (ap_args ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (exn_extra_simples ap)
            (fun z _ => Hvars z)).
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply order_call_code_rel;
+          [ apply Hconts | apply order_with_extra_args_rel, Hconts ].
+      }
       rewrite (eval_simple_agree vars vars' callee_simple (fun z _ => Hvars z)).
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
@@ -1002,8 +1016,23 @@ Proof.
         (eval_simples_agree vars vars' (ap_args ap) (fun z _ => Hvars z)),
         (eval_simples_agree vars vars' (exn_extra_simples ap)
            (fun z _ => Hvars z)).
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply order_call_code_rel;
+          [ apply Hconts, Hreturn
+          | apply order_with_extra_args_rel, Hconts, Hraise ].
+      }
       rewrite (eval_simple_agree vars vars' callee_simple (fun z _ => Hvars z)).
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].

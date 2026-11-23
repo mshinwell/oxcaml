@@ -104,6 +104,17 @@ Proof.
   - apply decls_bound_le, Hle.
 Qed.
 
+Lemma call_code_bound_le (bound bound' : code_id -> bool) (ap : apply_expr) :
+  bound_le bound bound' ->
+  call_code_bound bound ap = true -> call_code_bound bound' ap = true.
+Proof.
+  intros Hle. unfold call_code_bound.
+  destruct (ap_callee ap); [ intros _; reflexivity | ].
+  destruct (ap_call_kind ap) as [code | | code_ids];
+    try (intros _; reflexivity).
+  apply Hle.
+Qed.
+
 Fixpoint closures_in_scope_le (bound bound' : code_id -> bool) (e : expr)
     {struct e} :
   bound_le bound bound' ->
@@ -162,6 +173,7 @@ Proof.
       apply andb_true_iff in Hhandlers as [Hh Hrest].
       rewrite (IH Hrest), andb_true_r.
       exact (handler_closures_in_scope_le bound bound' h Hle Hh).
+    + apply call_code_bound_le, Hle.
   - intros Hle. destruct h as [params metadata handler].
     cbn [handler_closures_in_scope].
     apply closures_in_scope_le, Hle.
@@ -828,6 +840,13 @@ Proof.
     apply andb_true_iff in Hhs as [Hh Hrest].
     rewrite (observer_closures_in_scope bound handler Hno_h Hh).
     exact (IH Hno_rest Hrest).
+  - (* a call: it names no code id, so it is not direct *)
+    intros _ H.
+    apply andb_true_iff in H as [H _]. apply andb_true_iff in H as [H _].
+    apply andb_true_iff in H as [_ Hkind].
+    cbv beta delta [call_code_bound].
+    destruct (ap_callee ap); [ reflexivity | ].
+    destruct (ap_call_kind ap); [ discriminate Hkind | | ]; reflexivity.
 Qed.
 
 Lemma observers_in_scope (bound : code_id -> bool) (slots : list value_slot)
@@ -961,8 +980,20 @@ Proof.
     exact (rec_closures_in_scope _ vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      refine
+        (call_no_callee_lands statics _ rd_
+           (cont_in_scope (code_id_bound statics)) terms_in_scope
+           (fun kinds return_to => iff_refl _)
+           (terms_in_scope_code statics _ rd_ S) _ _ _ _ _ _ s'
+           (resolve_in_scope _ _ conts C) _ Hstep).
+      apply with_extra_args_in_scope, resolve_in_scope, C.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -1540,8 +1571,19 @@ Proof.
     exact (rec_closures_known vars conts handlers handlers Hbinds C
              (fun k h H => H)).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      refine
+        (call_no_callee_lands statics _ rd_ cont_known known_inv
+           (fun kinds return_to => iff_refl _)
+           (known_inv_code statics _ rd_ Scode) _ _ _ _ _ _ s'
+           (resolve_known _ conts C) _ Hstep).
+      apply with_extra_args_known, resolve_known, C.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -1851,6 +1893,32 @@ Proof.
   apply Forall_cons; [ exact Hpartial | apply Forall_nil ].
 Qed.
 
+(* A call with no callee, of code that is bound if the call is direct:
+   the second static environment binds the same code. *)
+Lemma call_no_callee_hoist (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value) :
+  (∀ named : code_id,
+    kind = Direct named -> code_id_bound statics named = true) ->
+  Forall ok vs ->
+  result_hoisted
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity (hoist_cont return_to)
+       (hoist_cont exn_to) (code_first_env statics) hp rd).
+Proof.
+  intros Hbound Hvs. rewrite !call_no_callee_eq.
+  apply run_call_hoist.
+  - apply shape_of_no_callee_call_related. intros named Hkind.
+    specialize (Hbound named Hkind). unfold code_id_bound in Hbound.
+    unfold codes_agree.
+    destruct (lookup named (static_code statics)) as [c | ] eqn:Hlookup;
+      [ | discriminate ].
+    cbn [code_first_env static_code]. rewrite (statics_known named c Hlookup).
+    auto 6.
+  - apply shape_of_no_callee_call_values_all; [ reflexivity | exact Hvs ].
+  - intros partial _. reflexivity.
+Qed.
+
 End Calls.
 
 (* A step of a state of the first run is a step of the second state, to
@@ -1864,7 +1932,7 @@ Lemma hoist_step_components (e : expr) (vars : env) (conts : cont_env)
           (code_first_env statics) hp rd)).
 Proof.
   intros
-    (W & ((_ & _ & _) & (Vvars & Vconts & Vstatics & _)) & (_ & K & S)).
+    (W & ((Pe & _ & _) & (Vvars & Vconts & Vstatics & _)) & (_ & K & S)).
   simpl_state.
   destruct e
     as [ x kind d body | bindings body | k h body | handlers body | ap | ac
@@ -1888,8 +1956,20 @@ Proof.
     rewrite (rec_closures_hoist handlers vars conts Hbinds).
     unfold hoist_conts. rewrite map_app. reflexivity.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; reflexivity ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the check gives that the code named is bound *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | reflexivity ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | reflexivity ].
+      rewrite !resolve_hoist, <- with_extra_args_hoist.
+      apply (call_no_callee_hoist statics hp rd S).
+      - intros named Hkind. cbn [closures_in_scope] in Pe.
+        unfold call_code_bound in Pe.
+        rewrite Hcallee_simple, Hkind in Pe. exact Pe.
+      - exact (eval_simples_ok _ vars _ vs Vvars Hargs).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

@@ -53,8 +53,10 @@
    simplify_toplevel_common; env/continuation_uses.ml, add_use) and
    against the uses of them that the front end makes
    (from_lambda/closure_conversion.ml: close_program,
-   wrap_final_module_block, close_raise0), [well_formed_unit], and the
-   statements. Three of the conditions of [well_formed_unit] are
+   wrap_final_module_block, close_raise0), [no_callee_calls_direct]
+   against the invariant of the compiler's call (terms/apply_expr.ml,
+   invariant), [well_formed_unit], and the statements. Three of the
+   conditions of [well_formed_unit] are
    defined in FlambdaBindersSpec.v and are reviewed there, against the
    compiler's binders: [names_in_scope], [binders_distinct] and
    [code_closed].
@@ -105,10 +107,11 @@
    closures of the unit are whole ([sets_well_formed]), that its
    numbers are in range ([numbers_in_range]), that its exception
    handlers and trap actions are in order
-   ([unit_exn_handlers_well_formed], [traps_well_formed]), and that its
+   ([unit_exn_handlers_well_formed], [traps_well_formed]), that its
    two continuations, and the exception continuation of each piece of
    its code, are given one value wherever they are used
-   ([unit_exits_one_value]).
+   ([unit_exits_one_value]), and that each of its calls that has no
+   callee is direct ([no_callee_calls_direct]).
 
    It asks three things of the variables and the continuations of the
    unit as well, which are rows 3, 5 and 6 of the table of
@@ -1454,6 +1457,68 @@ Definition unit_exits_one_value (unit_return unit_exn : continuation)
   && code_raises_one_value e.
 
 (* ======================================================================== *)
+(* A call with no callee is direct                                          *)
+(* ======================================================================== *)
+
+(* The compiler's call has a callee or none (terms/apply_expr.ml,
+   [callee : Simple.t option]). Its invariant there allows none for a
+   direct call and for an effect operation, and stops on any other call
+   that has none ("Missing callee"). [Apply_expr.create] and
+   [Apply_expr.with_call_kind] run the invariant, so a call that one of
+   them has made has passed it. The model has no effect operation
+   (FlambdaModel.call_kind), so the condition here is that a call with
+   no callee is direct. It is row 14 of the table of
+   requests/C0-well-formed.md.
+
+   The machine gives a meaning to a direct call with no callee only:
+   any other call with no callee is undefined
+   (FlambdaSemanticsSpec.shape_of_no_callee_call). So the condition
+   changes the meaning of no unit; it says of a unit what the compiler
+   says of every call that it builds.
+
+   CR mshinwell: [Apply_expr.erase_callee] sets the callee to none
+   without running the invariant, so it could make a call with no
+   callee of a call that is not direct. It is used in one place, in
+   Simplify (simplify/simplify_apply_expr.ml, rebuild_apply), where the
+   use is switched off ([erase_callee] is [false] there). If that use
+   is switched on, the condition holds of what Simplify returns only
+   if it erases the callee of direct calls alone. *)
+Definition call_callee_well_formed (ap : apply_expr) : bool :=
+  match ap_callee ap, ap_call_kind ap with
+  | Some _, _ | None, Direct _ => true
+  | None, (Indirect_unknown_arity | Indirect_known_arity _) => false
+  end.
+
+(* Every call of the expression, in handlers and in code too. *)
+Fixpoint no_callee_calls_direct (e : expr) : bool :=
+  match e with
+  | Let _ _ _ body => no_callee_calls_direct body
+  | Let_static bindings body =>
+    forallb binding_no_callee_calls_direct bindings
+    && no_callee_calls_direct body
+  | Let_cont_non_recursive _ h body =>
+    handler_no_callee_calls_direct h && no_callee_calls_direct body
+  | Let_cont_recursive handlers body =>
+    forallb (fun '(_, h) => handler_no_callee_calls_direct h) handlers
+    && no_callee_calls_direct body
+  | Apply ap => call_callee_well_formed ap
+  | Apply_cont _ | Switch _ _ | Invalid => true
+  end
+with handler_no_callee_calls_direct (h : continuation_handler) : bool :=
+  match h with
+  | Handler _ _ handler => no_callee_calls_direct handler
+  end
+with binding_no_callee_calls_direct (binding : static_binding) : bool :=
+  match binding with
+  | Bind_code _ c => code_no_callee_calls_direct c
+  | Bind_deleted_code _ | Bind_symbol _ _ => true
+  end
+with code_no_callee_calls_direct (c : code) : bool :=
+  match c with
+  | Code _ _ _ _ _ body => no_callee_calls_direct body
+  end.
+
+(* ======================================================================== *)
 (* Well-formed units                                                        *)
 (* ======================================================================== *)
 
@@ -1475,11 +1540,12 @@ Record unit_interface : Type := Unit_interface {
    distinct and its code has no free name but its own binders; its sets
    of closures are whole; its numbers are in range; its exception
    handlers are apart from its other continuations; it follows the
-   discipline of trap actions; and its two continuations, and the
-   exception continuation of its code, are each given one value. The
-   conditions are in the order of the rows of the table of
+   discipline of trap actions; its two continuations, and the
+   exception continuation of its code, are each given one value; and
+   each of its calls that has no callee is direct. The conditions are
+   in the order of the rows of the table of
    requests/C0-well-formed.md (1, 2, 3, 5, 6, 7 and 8), then rows 11
-   and 12 of requests/C5-exceptions.md, then row 13 of
+   and 12 of requests/C5-exceptions.md, then rows 13 and 14 of
    requests/C0-well-formed.md. *)
 Definition well_formed_unit (u : unit_interface) (e : expr) : bool :=
   statics_outside_loops_and_code true e
@@ -1492,7 +1558,8 @@ Definition well_formed_unit (u : unit_interface) (e : expr) : bool :=
   && numbers_in_range e
   && unit_exn_handlers_well_formed (unit_exn u) e
   && traps_well_formed (unit_exn u) e
-  && unit_exits_one_value (unit_return u) (unit_exn u) e.
+  && unit_exits_one_value (unit_return u) (unit_exn u) e
+  && no_callee_calls_direct e.
 
 (* ======================================================================== *)
 (* One value for each continuation of a unit: examples                      *)
@@ -1540,7 +1607,8 @@ Definition exits_example_code_raises_two : expr :=
     (Apply_cont
        (Apply_cont_expr 1%positive [Const (Tagged_immediate 0)] None)).
 
-(* The unit passes every condition of [well_formed_unit] but the last. *)
+(* The unit passes every condition of [well_formed_unit] but
+   [unit_exits_one_value]. *)
 Definition fails_exits_alone (u : unit_interface) (e : expr) : Prop :=
   statics_outside_loops_and_code true e = true
   ∧ distinct (static_names code_ids_of_binding e) = true
@@ -1552,11 +1620,12 @@ Definition fails_exits_alone (u : unit_interface) (e : expr) : Prop :=
   ∧ numbers_in_range e = true
   ∧ unit_exn_handlers_well_formed (unit_exn u) e = true
   ∧ traps_well_formed (unit_exn u) e = true
-  ∧ unit_exits_one_value (unit_return u) (unit_exn u) e = false.
+  ∧ unit_exits_one_value (unit_return u) (unit_exn u) e = false
+  ∧ no_callee_calls_direct e = true.
 
 (* The first unit is well-formed. Each of the others fails
    [unit_exits_one_value] and no other condition: the condition is not
-   implied by the ten before it. *)
+   implied by the others. *)
 Definition unit_exits_one_value_examples_statement : Prop :=
   well_formed_unit exits_example_interface exits_example_one = true
   ∧ fails_exits_alone exits_example_interface exits_example_return_two

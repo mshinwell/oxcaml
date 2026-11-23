@@ -295,8 +295,21 @@ Proof.
     apply rec_closures_free; assumption.
   - (* Apply *)
     rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      intros Hstep.
+      apply call_no_callee_step in Hstep
+        as (named & c & _ & Hcode & _ & _ & Hstep).
+      exact
+        (call_code_free _ named c _ _ _ _ _ statics _ _ st Hstatics Hcode
+           (resolve_free _ conts Hconts)
+           (with_extra_args_free _ extra (resolve_free _ conts Hconts))
+           Hstep).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].

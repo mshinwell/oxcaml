@@ -90,8 +90,14 @@ Proof.
   - injection Hstep as <-. apply statics_extend_refl.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. apply statics_extend_refl.
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      rewrite (call_no_callee_statics _ _ _ _ _ _ _ _ rd_ _ Hstep).
+      apply statics_extend_refl. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -788,8 +794,23 @@ Proof.
       right. rewrite conts_names_app in Hn. apply in_app_or in Hn.
       destruct Hn as [Hn | Hn]; [ exact (Nrec n Hn) | exact Hn ].
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is bound. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      destruct (resolve_ok (ap_continuation ap) conts C) as [C1 N1].
+      destruct (resolve_ok (ap_exn_continuation ap) conts C) as [C2 N2].
+      destruct (with_extra_args_ok _ extra C2) as [C2' N2'].
+      rewrite <- N2' in N2.
+      apply call_no_callee_step in Hstep
+        as (named & c & _ & Hlookup & _ & _ & Hstep).
+      apply (call_code_inv _ named _ _ _ _ _ _ statics _ rd_ s' S Hlookup)
+        in Hstep;
+        [ exact Hstep | | ];
+        (split; [ assumption | ]; intros n Hn; apply F; right; auto). }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -1008,6 +1029,11 @@ Lemma well_formed_unit_exits_one_value (u : unit_interface) (e : expr) :
   unit_exits_one_value (unit_return u) (unit_exn u) e = true.
 Proof. condition. Qed.
 
+Lemma well_formed_unit_no_callee_calls_direct (u : unit_interface)
+    (e : expr) :
+  well_formed_unit u e = true -> no_callee_calls_direct e = true.
+Proof. condition. Qed.
+
 Lemma well_formed_unit_intro (u : unit_interface) (e : expr) :
   statics_outside_loops_and_code true e = true ->
   distinct (static_names code_ids_of_binding e) = true ->
@@ -1020,6 +1046,7 @@ Lemma well_formed_unit_intro (u : unit_interface) (e : expr) :
   unit_exn_handlers_well_formed (unit_exn u) e = true ->
   traps_well_formed (unit_exn u) e = true ->
   unit_exits_one_value (unit_return u) (unit_exn u) e = true ->
+  no_callee_calls_direct e = true ->
   well_formed_unit u e = true.
 Proof. condition. Qed.
 

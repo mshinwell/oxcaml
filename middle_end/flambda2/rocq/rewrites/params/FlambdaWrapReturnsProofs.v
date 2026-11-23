@@ -669,8 +669,22 @@ Proof.
       destruct (handlers_bind_statics handlers); [ exact I | ].
       apply lagged_step, Rel_state_plain, rec_conts_plain, Hconts.
     + rewrite !step_apply.
-      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-        [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+      destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+      2: {
+        destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+        destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+          [ | exact I ].
+        rewrite !call_no_callee_eq.
+        destruct
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          as [shape | ] eqn:Hshape; [ | exact I ].
+        destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+          as (named & c & _ & _ & _ & _ & ->).
+        cbn [run_call].
+        apply lagged_of_related, call_code_rel;
+          [ apply Hconts | apply with_extra_args_rel, Hconts ].
+      }
       destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
@@ -730,8 +744,20 @@ Proof.
                 hp rd));
           [ apply step_let_cont_non_recursive | | ].
         -- intros k1 vs1 hp1. rewrite step_apply.
-           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-             [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+           2: {
+             destruct (eval_simples vars (ap_args ap)) as [vs | ];
+               [ | discriminate ].
+             destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+               [ | discriminate ].
+             apply call_no_callee_cases; [ discriminate | ].
+             intros named c _ _ _ _.
+             destruct
+               (call_code_cases no_closure c vs (ap_args_arity ap)
+                  (ap_return_arity ap) statics hp rd)
+               as [Hundefined | (callee_vars & Hcall)];
+               [ rewrite Hundefined | rewrite Hcall ]; discriminate.
+           }
            destruct (eval_simple vars callee_simple) as [callee | ];
              [ | discriminate ].
            destruct (eval_simples vars (ap_args ap)) as [vs | ];
@@ -740,8 +766,26 @@ Proof.
              [ | discriminate ].
            rewrite Hreturn, Hk. apply call_to_closure_no_exit.
         -- rewrite !step_apply.
-           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-             [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+           destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+           2: {
+             destruct (eval_simples vars (ap_args ap)) as [vs | ];
+               [ | exact I ].
+             destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+               [ | exact I ].
+             rewrite Hreturn, Hk, resolve_head,
+               (resolve_other (ap_exn_continuation ap) k) by exact Hok.
+             rewrite !call_no_callee_eq.
+             destruct
+               (shape_of_no_callee_call statics (ap_call_kind ap) vs
+                  (ap_args_arity ap))
+               as [shape | ] eqn:Hshape; [ | exact I ].
+             destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+               as (named & c & _ & _ & _ & _ & ->).
+             cbn [run_call].
+             apply lagged_of_related, call_code_rel;
+               [ apply Rel_wrapper, Hk'
+               | apply with_extra_args_rel, Hconts, Hok ].
+           }
            destruct (eval_simple vars callee_simple) as [callee | ];
              [ | exact I ].
            destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
@@ -753,8 +797,22 @@ Proof.
              [ apply Rel_wrapper, Hk'
              | apply with_extra_args_rel, Hconts, Hok ].
       * apply lagged_answers. rewrite !step_apply.
-        destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-          [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+        destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+        2: {
+          destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+          destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+            [ | exact I ].
+          rewrite !call_no_callee_eq.
+          destruct
+            (shape_of_no_callee_call statics (ap_call_kind ap) vs
+               (ap_args_arity ap))
+            as [shape | ] eqn:Hshape; [ | exact I ].
+          destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+            as (named & c & _ & _ & _ & _ & ->).
+          cbn [run_call].
+          apply lagged_of_related, call_code_rel;
+            [ apply Hconts, Hreturn | apply with_extra_args_rel, Hconts, Hok ].
+        }
         destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
         destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
         destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

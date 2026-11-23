@@ -821,8 +821,18 @@ Proof.
     exact (rec_closures_sets_ok vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      refine
+        (call_no_callee_lands statics _ rd_ cont_sets_ok sets_inv
+           (fun kinds return_to => iff_refl _)
+           (sets_inv_code statics _ rd_ S B) _ _ _ _ _ _ s'
+           (resolve_sets_ok _ conts C) _ Hstep).
+      apply with_extra_args_sets_ok, resolve_sets_ok, C. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -1714,8 +1724,18 @@ Proof.
     exact (rec_closures_terms_ok vars conts handlers handlers Phandlers C
              Phandlers).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      refine
+        (call_no_callee_lands statics _ rd_ cont_terms_ok terms_inv
+           (fun kinds return_to => iff_refl _)
+           (terms_inv_code statics _ rd_ S) _ _ _ _ _ _ s'
+           (resolve_terms_ok _ conts C) _ Hstep).
+      apply with_extra_args_terms_ok, resolve_terms_ok, C. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -2511,6 +2531,7 @@ Proof.
       | idtac
       | vm_compute; reflexivity
       | vm_compute; reflexivity
+      | vm_compute; reflexivity
       | vm_compute; reflexivity ].
     unfold FlambdaClosuresSpec.parity_static. cbn [numbers_in_range].
     apply andb_true_iff. split; [ vm_compute; reflexivity | ].
@@ -2519,6 +2540,7 @@ Proof.
     apply well_formed_unit_intro;
       [ vm_compute; reflexivity ..
       | idtac
+      | vm_compute; reflexivity
       | vm_compute; reflexivity
       | vm_compute; reflexivity
       | vm_compute; reflexivity ].

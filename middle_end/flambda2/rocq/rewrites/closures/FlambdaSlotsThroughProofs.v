@@ -966,8 +966,21 @@ Proof.
     + exact (rec_closures_slots_through known vars conts handlers handlers
                Hhold Phandlers C Phandlers).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      apply call_no_callee_step in Hstep
+        as (named & c0 & _ & Hcode & _ & _ & Hstep).
+      refine
+        (call_code_lands_bound statics _ rd_ (cont_slots_through c f a b d)
+           terms_through (fun kinds return_to => iff_refl _)
+           (terms_through_code statics _ rd_ S) no_closure named c0 vs _ _ _
+           _ s' Hcode (resolve_slots_through _ conts C) _ Hstep).
+      apply with_extra_args_slots_through, resolve_slots_through, C.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].
@@ -2336,7 +2349,7 @@ Proof.
                  destruct (Pos.eqb_spec x my_closure) as [-> | _];
                    [ | discriminate ].
                  injection Hx as <-. exists callee, value_slots.
-                 split; [ | exact Hclosure ].
+                 split; [ | exact (Hclosure Hused) ].
                  rewrite (bind_params_lookup_other my_closure params vs _
                             callee_vars Hmine Hbind), Hused.
                  cbn [my_closure_bound lookup]. rewrite Pos.eqb_refl.

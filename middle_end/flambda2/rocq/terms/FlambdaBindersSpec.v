@@ -371,7 +371,7 @@ with code_binders_distinct (c : code) : bool :=
    the same name. The compiler writes that [my_closure] is not used
    where it is not among the free names of the body (FlambdaModel.v,
    at [code_metadata]); a call then adds no binding of it to the
-   closure called (FlambdaSemanticsSpec.call_code). *)
+   closure called (FlambdaSemanticsSpec.call_code). Decision D83. *)
 Fixpoint code_closed (e : expr) : bool :=
   match e with
   | Let _ _ _ body => code_closed body

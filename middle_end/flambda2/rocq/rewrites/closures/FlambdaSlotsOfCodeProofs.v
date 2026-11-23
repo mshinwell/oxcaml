@@ -988,8 +988,21 @@ Proof.
     + exact (rec_closures_slots_give known vars conts handlers handlers Hhold
                Phandlers C Phandlers).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      apply call_no_callee_step in Hstep
+        as (named & c0 & _ & Hcode & _ & _ & Hstep).
+      refine
+        (call_code_lands_bound statics _ rd_ (cont_slots_give c f slot d)
+           terms_give (fun kinds return_to => iff_refl _)
+           (terms_give_code statics _ rd_ S) no_closure named c0 vs _ _ _ _
+           s' Hcode (resolve_slots_give _ conts C) _ Hstep).
+      apply with_extra_args_slots_give, resolve_slots_give, C.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].

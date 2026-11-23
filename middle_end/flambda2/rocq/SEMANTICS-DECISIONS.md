@@ -100,6 +100,12 @@ does what the line says). Dates are of 2026.
   relation that the machine does not read; the test tool extends the
   list as far as the metadata that it has and the scope of the call
   allow, and that extension is trusted (provisional; open as D58).
+- **D83.** Code states whether its body may use the closure called,
+  `my_closure`. Where it may not, `my_closure` is not free in the body
+  of well-formed code (ruled 23 Nov) and a call adds no binding of it to
+  that closure; a step that reads an unbound variable is undefined. A
+  call with no callee is undefined unless it is a direct, full call of
+  bound code, not tupled, that may not use `my_closure` (provisional).
 
 ## 4. Blocks and the heap
 

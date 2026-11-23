@@ -200,8 +200,82 @@ Proof.
     (step_undefined_refines (State (Apply ap) vars conts statics hp rd)
        (State (inlined_body c r ap) vars conts statics hp rd))
     as Hwrong.
-  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-    [ | apply Hwrong, step_no_callee_undefined; exact Hcallee_simple ].
+  destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+  2: {
+    (* No callee. The call is undefined, or it is the full call of the
+       code, which says that [my_closure] is not used: its body runs
+       under the parameters alone, and the inlined body binds them. *)
+    assert (Hstep :
+      step (State (Apply ap) vars conts statics hp rd)
+      = match eval_simples vars (ap_args ap) with
+        | Some vs =>
+          call_no_callee (Direct called) vs (ap_args_arity ap)
+            (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+            (resolve (ap_exn_continuation ap) conts) statics hp rd
+        | None => Undefined
+        end).
+    { rewrite (step_apply_no_callee _ _ _ _ _ _ Hcallee_simple), Hkind.
+      unfold exn_extra_simples. rewrite Hextra. simpl.
+      destruct (eval_simples vars (ap_args ap)); reflexivity. }
+    destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+      [ | exact (Hwrong Hstep) ].
+    destruct (code_is_my_closure_used c) eqn:Hused.
+    { apply Hwrong. rewrite Hstep, call_no_callee_eq.
+      unfold shape_of_no_callee_call.
+      rewrite Hcode, Hused, Bool.orb_true_r. reflexivity. }
+    rewrite
+      (call_no_callee_direct called c vs _ _ _ _ statics hp rd Hcode Htupled
+         Hused)
+      in Hstep.
+    unfold call_code in Hstep. rewrite Hstatic, Hused in Hstep.
+    cbn [my_closure_bound] in Hstep.
+    match type of Hstep with
+    | context [negb ?agrees] => destruct agrees eqn:Hagrees
+    end;
+      [ | exact (Hwrong Hstep) ].
+    apply Bool.andb_true_iff in Hagrees as [Hagrees _].
+    apply Bool.andb_true_iff in Hagrees as [Hkinds Hper_parameter].
+    apply kinds_eqb_eq in Hkinds.
+    apply kinds_per_parameter_eqb_eq, unarize_per_parameter_eq
+      in Hper_parameter.
+    destruct (values_of_subkinds statics vs (code_params_subkinds c));
+      [ | exact (Hwrong Hstep) ].
+    destruct (bind_params (code_params c) vs []) as [callee_vars | ]
+      eqn:Hbind; [ | exact (Hwrong Hstep) ].
+    eapply refines_trans;
+      [ exact (equivalent_refines _ _ (step_equivalent _ _ Hstep)) | ].
+    (* the test of what the code returns *)
+    eapply refines_trans; [ apply return_at_refines | ].
+    apply equivalent_refines.
+    destruct (let_params_run (code_params c) (code_params_kinds c)
+                (ap_args ap) vs vars (callee_vars ++ vars)
+                (rename_expr r (code_body c)) conts statics hp rd)
+      as [n Hrun].
+    { exact Hargs. }
+    { unfold code_params_kinds. rewrite <- Hper_parameter. exact Hkinds. }
+    { exact Hparams. }
+    { exact (bind_params_app (code_params c) vs [] callee_vars vars Hbind). }
+    apply equivalent_sym.
+    eapply equivalent_trans.
+    { apply (equivalent_of_run n 0). unfold inlined_body.
+      rewrite Hcallee_simple. cbv zeta. exact Hrun. }
+    apply equivalent_sym, renamed_equivalent.
+    - apply binds_statics_code_closed, Hstatic.
+    - intros x Hx. rewrite Hvars, lookup_app.
+      destruct (bind_params_bound (code_params c) vs [] callee_vars x Hbind)
+        as [v Hlookup]; [ | rewrite Hlookup; reflexivity ].
+      pose proof (Hclosed_vars x Hx) as Hbound.
+      unfold code_bound_variables in Hbound. rewrite Hused in Hbound.
+      left. exact Hbound.
+    - intros k Hk. unfold conts_agree_at.
+      destruct (Hclosed_conts k Hk) as [-> | ->].
+      + rewrite Hret. unfold resolve at 1. simpl. rewrite Pos.eqb_refl.
+        apply Same_matches.
+      + rewrite Hexn. unfold resolve at 1. simpl.
+        destruct (Pos.eqb_spec (code_exn_continuation c)
+                    (code_return_continuation c)) as [Heq | _].
+        * rewrite <- Hexn, Heq, Hret. apply Same_matches.
+        * rewrite Pos.eqb_refl. apply Same_matches. }
   assert (Hsome : ap_callee ap <> None)
     by (rewrite Hcallee_simple; discriminate).
   destruct (eval_callee vars ap) as [callee | ] eqn:Hcallee;

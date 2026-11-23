@@ -284,7 +284,17 @@ Proof.
     rewrite rec_closures_equivariant, <- rename_cont_env_app.
     reflexivity.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ]; [ | reflexivity ]. simpl.
+    destruct (ap_callee ap) as [callee_simple | ]; simpl.
+    2: {
+      rewrite eval_simples_equivariant.
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].
+      rewrite exn_extra_simples_rename, eval_simples_equivariant.
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | reflexivity ].
+      rewrite !resolve_equivariant, with_extra_args_equivariant,
+        shape_of_no_callee_call_equivariant.
+      apply heap_run_call_equivariant. intros partial. reflexivity.
+    }
     rewrite eval_simple_equivariant, eval_simples_equivariant.
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | reflexivity ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | reflexivity ].

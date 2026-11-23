@@ -106,7 +106,8 @@ Lemma code_forwards (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from inv
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -130,7 +131,8 @@ Lemma code_backwards (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from inv
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -275,8 +277,9 @@ Definition code_refined_from_called (id : code_id) (params : list variable)
     target.
 
 (* The lemmas of FlambdaContextProofs.v give that the callee is a
-   closure of the code id that the bodies are related at, which is what
-   the premise asks for. *)
+   closure of the code id that the bodies are related at where the code
+   says that [my_closure] is used, which is what the premise asks
+   for. *)
 Lemma code_forwards_called (id : code_id) (params : list variable)
     (my_closure : variable) (ret exn : continuation)
     (metadata : code_metadata) (source target : expr) (vs : list value)
@@ -290,7 +293,8 @@ Lemma code_forwards_called (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from inv
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -315,7 +319,8 @@ Lemma code_backwards_called (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from inv
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)

@@ -116,8 +116,12 @@
    every closure of the run of a unit is of a set that the unit makes
    (FlambdaSetsOfCodeSpec.state_sets_have,
    FlambdaSlotsOfCodeSpec.state_slots_give), and that the body of code
-   runs only where [my_closure] is a closure of that code
+   that says that [my_closure] is used runs only where [my_closure] is
+   a closure of that code
    (FlambdaContextWhereSpec.let_static_code_refines_from_called_statement).
+   The body of other code also runs with no closure, at a call with no
+   callee (FlambdaSemanticsSpec.shape_of_no_callee_call); it is left
+   as it is.
    What may follow a unit may call a closure of the unit, and the
    code of the unit then runs and makes the sets that the unit makes;
    it names no code id, so it makes no set of its own. A later unit

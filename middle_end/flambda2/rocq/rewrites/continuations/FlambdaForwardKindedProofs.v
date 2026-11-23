@@ -375,10 +375,11 @@ Proof.
 Qed.
 
 (* The body of code and the body as rewritten refine each other where
-   the code is entered: by a closure, with values of the kinds of its
-   arity that are of what it states of its parameters, under a static
-   environment in which what was known of the symbols where the code
-   was bound holds. *)
+   the code is entered: by a closure where the code says that
+   [my_closure] is used, with values of the kinds of its arity that are
+   of what it states of its parameters, under a static environment in
+   which what was known of the symbols where the code was bound
+   holds. *)
 Lemma code_body_forwarded_refines (Y : symbols_stated)
     (params : list variable) (my_closure : variable)
     (metadata : code_metadata) (body : expr) :
@@ -397,7 +398,9 @@ Proof.
       (rd : read_record),
       symbols_hold_in Y statics ->
       map kind_of_value vs = unarize (cm_params_arity metadata) ->
-      closure_of statics callee <> None ->
+      kind_of_value callee = Value ->
+      (cm_is_my_closure_used metadata = true ->
+       closure_of statics callee <> None) ->
       values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
       bind_params params vs
       (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
@@ -407,24 +410,22 @@ Proof.
            (forward_kinded_under Y (code_in_scope params my_closure metadata)
               (code_stated params my_closure metadata) [] [] body)
            callee_vars conts statics hp rd)).
-  { intros vs callee callee_vars conts statics hp rd Hsymbols Hkinds Hclosure
-      Hstated Hbind.
+  { intros vs callee callee_vars conts statics hp rd Hsymbols Hkinds Hvalue
+      Hclosure Hstated Hbind.
     apply forward_kinded_under_equivalent_held.
-    - destruct (closure_of statics callee) as [[id slots] | ] eqn:Hof;
-        [ | contradiction ].
-      exact
+    - exact
         (code_in_scope_hold params my_closure metadata vs callee callee_vars
-           Hkinds (closure_of_kind _ _ _ _ Hof) Hbind).
+           Hkinds Hvalue Hbind).
     - exact
         (code_stated_bound statics params my_closure metadata vs callee
            callee_vars Hclosure Hstated Hbind).
     - exact Hsymbols. }
   split; intros vs callee callee_vars conts statics hp rd Hsymbols Hkinds
-    Hclosure Hstated Hbind;
+    Hvalue Hclosure Hstated Hbind;
     [ apply equivalent_refines | apply equivalent_refines, equivalent_sym ];
     exact
       (Hboth vs callee callee_vars conts statics hp rd_ Hsymbols Hkinds
-         Hclosure Hstated Hbind).
+         Hvalue Hclosure Hstated Hbind).
 Qed.
 
 (* A group of static bindings and the group with the bodies of its code

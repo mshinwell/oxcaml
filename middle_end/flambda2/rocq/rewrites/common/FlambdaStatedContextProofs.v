@@ -221,7 +221,9 @@ Definition code_refines_stated_where (ok : static_env -> Prop)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record),
     ok statics ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
-    closure_of statics callee <> None ->
+    kind_of_value callee = Value ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee <> None) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     bind_params params vs
       (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
@@ -394,17 +396,19 @@ Lemma code_stated_where_forwards (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from (statics_ok ok)
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
     (State target callee_vars [(ret, return_to); (exn, exn_to)] statics hp
        rd).
 Proof.
-  intros Hrefines Hbind Hkinds _ Hclosure Hstated.
+  intros Hrefines Hbind Hkinds Hvalue Hclosure Hstated.
   apply statics_ok_refines_from. intros Hok.
-  apply (Hrefines vs callee callee_vars _ statics hp rd_ Hok Hkinds);
-    [ rewrite Hclosure; discriminate | exact Hstated | exact Hbind ].
+  apply (Hrefines vs callee callee_vars _ statics hp rd_ Hok Hkinds Hvalue);
+    [ intros Hused; rewrite (Hclosure Hused); discriminate | exact Hstated
+    | exact Hbind ].
 Qed.
 
 Lemma code_stated_where_backwards (id : code_id) (params : list variable)
@@ -420,7 +424,8 @@ Lemma code_stated_where_backwards (id : code_id) (params : list variable)
     = Some callee_vars ->
   map kind_of_value vs = unarize (cm_params_arity metadata) ->
   kind_of_value callee = Value ->
-  closure_of statics callee = Some (id, slots) ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee = Some (id, slots)) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   refines_from (statics_ok ok)
     (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)

@@ -805,13 +805,32 @@ Fixpoint called_by_cont (c : cont_value) (vs : list value)
   | Outer _ | Closure _ _ _ _ => None
   end.
 
+(* A direct call with no callee names code that is neither bound nor
+   declared deleted by the unit. Such a call looks its code up by the
+   code id that it names (FlambdaSemanticsSpec.shape_of_no_callee_call).
+   One of deleted code is undefined and is not this fault, as the call
+   of a closure of deleted code is not. *)
+Definition names_unbound_code (deleted : list code_id) (statics : static_env)
+    (ap : apply_expr) : bool :=
+  match ap_callee ap with
+  | Some _ => false
+  | None =>
+    match ap_call_kind ap with
+    | Direct named =>
+      negb (code_id_bound statics named || among named deleted)
+    | Indirect_unknown_arity | Indirect_known_arity _ => false
+    end
+  end.
+
 (* The step of the state looks up a symbol that is not bound, or code
    that is neither bound nor declared deleted. The machine looks a
    symbol up where it reads an allocated value: an argument of a
    primitive, the closure that a projection is from, the closure that a
    call is of, and the tuple that a call gives tupled code; and it looks
    code up at a call, which an [Apply] makes, and the application of
-   what is left of an over-application.
+   what is left of an over-application: the code of the closure called
+   or, at a direct call with no callee, the code that the call names
+   ([names_unbound_code]).
    A [Let_static] looks its own names up to see that they are not bound
    yet; that is [FlambdaWellFormedSpec.static_fault].
 
@@ -836,15 +855,16 @@ Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
     | None => false
     end
   | Apply ap =>
-    match eval_callee (state_vars s) ap with
-    | Some callee =>
-      calls_unbound deleted (state_statics s) callee
-      || match eval_simples (state_vars s) (ap_args ap) with
-         | Some vs => reads_unbound_tuple (state_statics s) callee vs
-         | None => false
-         end
-    | None => false
-    end
+    names_unbound_code deleted (state_statics s) ap
+    || match eval_callee (state_vars s) ap with
+       | Some callee =>
+         calls_unbound deleted (state_statics s) callee
+         || match eval_simples (state_vars s) (ap_args ap) with
+            | Some vs => reads_unbound_tuple (state_statics s) callee vs
+            | None => false
+            end
+       | None => false
+       end
   | Apply_cont ac =>
     match eval_simples (state_vars s) (ac_args ac) with
     | Some vs =>

@@ -162,15 +162,8 @@ Proof.
     [ right; exists callee_vars; reflexivity | left; reflexivity ].
 Qed.
 
-(* The code that a call calls is bound in the static environment. *)
-Definition shape_code_bound (statics : static_env) (shape : option call_shape)
-    : Prop :=
-  match shape with
-  | Some (Full_call _ c _ _) | Some (Over_call _ c _ _ _ _) =>
-    ∃ id : code_id, lookup id (static_code statics) = Some c
-  | Some (Partial_call _) | None => True
-  end.
-
+(* The code that a call calls is bound in the static environment
+   (FlambdaSemanticsProofs.shape_code_bound). *)
 Lemma shape_of_call_bound (statics : static_env) (callee : value)
     (kind : call_kind) (vs : list value) (args_arity return_arity : arity) :
   shape_code_bound statics
@@ -830,6 +823,51 @@ Proof.
   exact (proj1 (proj2 landings) a _ Hret Hrests [partial] live hp rd Hlive).
 Qed.
 
+(* The same of a call with no callee, which is the full call of the
+   code that it names, or nothing. *)
+Lemma apply_no_callee_lands (es : ends_state) (ms : list mark)
+    (floor : symbol) (ap : apply_expr) (vs extra : list value)
+    (live : static_env) (hp : heap) (rd : read_record) :
+  ends_at cert opts ret bottom rs es ms floor ->
+  state_expr (rs_state rs) = Apply ap ->
+  eval_simples (state_vars (rs_state rs)) (exn_extra_simples ap) = Some extra ->
+  static_code live = static_code (state_statics (rs_state rs)) ->
+  lands
+    (call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+       (ap_return_arity ap)
+       (resolve (ap_continuation ap) (state_conts (rs_state rs)))
+       (with_extra_args
+          (resolve (ap_exn_continuation ap) (state_conts (rs_state rs))) extra)
+       live hp rd).
+Proof.
+  intros Hat He Hextra Hlive.
+  pose proof (running_rests es ms floor Hat) as Hrests.
+  destruct Hat as (Hexpr & _ & _ & _ & [Hbound _]).
+  rewrite He in Hexpr. cbn [ends_expr] in Hexpr.
+  apply andb_true_iff in Hexpr. destruct Hexpr as [Hjump Hraise].
+  set (a := Ends_caller es (state_vars (rs_state rs)) ms floor) in *.
+  assert (Hret :
+            ret_ends cert opts ret bottom rs a
+              (resolve (ap_continuation ap) (state_conts (rs_state rs)))).
+  { apply (Ends_ret_to cert opts ret bottom rs a (ap_continuation ap) _ Hjump).
+    intros ec Hec. exact (Hbound _ ec Hec). }
+  assert (Hraise' :
+            raise_ends cert opts ret bottom rs a
+              (with_extra_args
+                 (resolve (ap_exn_continuation ap) (state_conts (rs_state rs)))
+                 extra)).
+  { apply
+      (Ends_raise_to cert opts ret bottom rs a (ap_exn_continuation ap)
+         (exn_extra_simples ap) extra _ Hextra Hraise).
+    intros ec Hec. exact (Hbound _ ec Hec). }
+  rewrite call_no_callee_eq.
+  apply
+    (call_lands a _ _ (ap_return_arity ap) _ _ live hp rd Hrests Hret Hraise'
+       Hlive);
+    [ apply shape_of_no_callee_call_code_bound | ].
+  intros partial. exact I.
+Qed.
+
 (* The step of FlambdaSemanticsSpec.step of a call or of a jump. *)
 Lemma step_lands (es : ends_state) (ms : list mark) (floor : symbol)
     (live : static_env) :
@@ -842,8 +880,16 @@ Proof.
   intros Hat Hlive Hform. unfold with_statics.
   destruct Hform as [[ap He] | [ac He]]; rewrite He;
     autorewrite with step.
-  - destruct (ap_callee ap) as [callee_simple | ];
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ].
+    2: {
+      destruct (eval_simples (state_vars (rs_state rs)) (ap_args ap))
+        as [vs | ]; [ | exact I ].
+      destruct
+        (eval_simples (state_vars (rs_state rs)) (exn_extra_simples ap))
+        as [extra | ] eqn:Hextra; [ | exact I ].
+      exact (apply_no_callee_lands es ms floor ap vs extra live _ _ Hat He
+               Hextra Hlive).
+    }
     destruct (eval_simple (state_vars (rs_state rs)) callee_simple)
       as [callee | ]; [ | exact I ].
     destruct (eval_simples (state_vars (rs_state rs)) (ap_args ap))

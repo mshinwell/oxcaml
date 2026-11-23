@@ -677,8 +677,8 @@ Definition unknown_call (cert : certificate) (codes : list (code_id * code))
    a full call makes a partial application; with more, what the full
    call returns is called with the rest. Where the call has no callee
    there is no closure whose lifetime counts, and [Forever] is written
-   for it; the machine makes such a call undefined
-   (FlambdaSemanticsSpec.call_no_callee). *)
+   for it; the machine runs such a call with no closure
+   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
 Definition call_result (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (ap : apply_expr) : option lifetime :=
   let callee :=

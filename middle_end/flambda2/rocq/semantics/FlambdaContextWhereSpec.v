@@ -59,10 +59,14 @@
      other variable, bound to the arguments and the callee, with its
      two continuations bound and under any static environment. A call
      has no step unless the arguments are of the kinds of the arity of
-     the code (FlambdaSemanticsSpec.call_function), and the callee is a
-     closure, so those two facts are given too ([code_refines_from]).
-     They are about the values: nothing is asked of the kinds that the
-     term gives.
+     the code (FlambdaSemanticsSpec.call_code), and its callee,
+     where it has one, is a closure, which is of kind [Value]; so those
+     two facts are given too ([code_refines_from]). A call with no
+     callee (FlambdaSemanticsSpec.call_no_callee) binds no callee, and
+     runs only code that says that [my_closure] is not used; the value
+     that stands for the callee there, FlambdaSemanticsSpec.no_closure,
+     is of kind [Value] too. They are about the values: nothing is
+     asked of the kinds that the term gives.
 
    In such a state the premise asks two things. The first expression,
    if its state has [inv], refines the second: this is the rewrite, and
@@ -100,16 +104,22 @@
    - [let_static_code_refines_from_statement]: the body of code bound by
      a [Let_static], with the same condition.
    - [let_static_code_refines_from_called_statement]: the same, with
-     less asked of the two bodies. They are asked the two things only
-     in the states in which, besides, the callee is a closure whose
-     code is the code id that the [Let_static] binds the body to
-     ([code_refines_from_called]). A call finds the body that it runs
-     by the code id of its callee
+     less asked of the two bodies where the code says that [my_closure]
+     is used. They are then asked the two things only in the states in
+     which, besides, the callee is a closure whose code is the code id
+     that the [Let_static] binds the body to
+     ([code_refines_from_called]). A call that has a callee finds the
+     body that it runs by the code id of its callee
      (FlambdaSemanticsSpec.shape_of_closure_call, which looks the code
-     up at the code id that FlambdaValueSpec.closure_of gives), so the
-     body bound to a code id comes to run in no other state. Two
-     bodies that have the premise of [code_refines_from] have this
-     one, for every code id: so this statement gives the one above.
+     up at the code id that FlambdaValueSpec.closure_of gives), and a
+     call with no callee runs no code that says that [my_closure] is
+     used (FlambdaSemanticsSpec.shape_of_no_callee_call): so the body
+     of such code, bound to a code id, comes to run in no other state.
+     Where the code says that [my_closure] is not used, nothing is
+     given of the callee but its kind: a call with no callee runs the
+     body with no closure. Two bodies that have the premise of
+     [code_refines_from] have this one, for every code id: so this
+     statement gives the one above.
    - [let_static_code_refines_where_statement]: the last, for a
      condition [ok] on the static environment that extensions keep. The
      body need only refine at a call: under its parameters bound to
@@ -212,9 +222,12 @@ Definition code_refines_from (inv : state -> Prop) (params : list variable)
             statics hp rd)).
 
 (* The same for the body of the code that is bound to the code id [id],
-   asked of fewer states: those in which, besides, the callee is a
-   closure whose code is [id], whatever its value slots are. The static
-   environment is that of the state in which the body runs. *)
+   asked of fewer states where the code says that [my_closure] is used:
+   those in which, besides, the callee is a closure whose code is [id],
+   whatever its value slots are. The static environment is that of the
+   state in which the body runs. Where the code says that [my_closure]
+   is not used, the states are those of [code_refines_from]: a call
+   with no callee runs the body too. *)
 Definition code_refines_from_called (inv : state -> Prop) (id : code_id)
     (params : list variable) (my_closure : variable)
     (ret exn : continuation) (metadata : code_metadata)
@@ -228,7 +241,8 @@ Definition code_refines_from_called (inv : state -> Prop) (id : code_id)
     = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    closure_of statics callee = Some (id, value_slots) ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee = Some (id, value_slots)) ->
     (inv
        (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp
           rd)
@@ -356,9 +370,12 @@ Definition let_static_code_refines_from_statement : Prop :=
             body)
          vars conts statics hp rd).
 
-(* The same, where the two bodies are asked the two things only in the
-   states in which the callee is, besides, a closure whose code is
-   [id], the code id that the [Let_static] binds the body to. *)
+(* The same, with the premise [code_refines_from_called]: where the
+   code says that [my_closure] is used, the two bodies are asked the
+   two things only in the states in which the callee is, besides, a
+   closure whose code is [id], the code id that the [Let_static] binds
+   the body to. Where the code says that it is not used, they are
+   asked them in the states of the statement above. *)
 Definition let_static_code_refines_from_called_statement : Prop :=
   ∀ (inv : state -> Prop) (before : list static_binding) (id : code_id)
     (params : list variable) (my_closure : variable)

@@ -40,8 +40,11 @@
 
    NOTHING OF THE TREE CHANGES ITS MEANING HERE. The machine of the
    tree is FlambdaSemanticsSpec.step, which does not read the field:
-   on it a direct call is undefined unless its callee is a closure of
-   the very code that the call names (discrepancy C0-1), and a call of
+   on it a direct call that has a callee is undefined unless that
+   callee is a closure of the very code that the call names
+   (discrepancy C0-1), a direct call with no callee is undefined or
+   runs the very code that it names
+   (FlambdaSemanticsSpec.shape_of_no_callee_call), and a call of
    known arity reads its list of code ids as it stands (decision D59).
    [step_versions] is the second machine of FlambdaCodeAgeCallsSpec.v
    with the relation that the code states, and no statement outside

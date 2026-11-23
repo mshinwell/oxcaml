@@ -847,7 +847,8 @@ Proof.
 Qed.
 
 (* The same from what FlambdaContextProofs.code_refines_stated gives
-   of an entry: the callee is a closure, so neither null nor poison. *)
+   of an entry: where the code says that [my_closure] is used, the
+   callee is a closure, so neither null nor poison. *)
 Lemma closure_of_not_null (statics : static_env) (v : value) :
   closure_of statics v <> None -> value_at statics not_null v = true.
 Proof.
@@ -857,7 +858,8 @@ Qed.
 Lemma code_stated_bound (statics : static_env) (params : list variable)
     (my_closure : variable) (metadata : code_metadata) (vs : list value)
     (callee : value) (callee_vars : env) :
-  closure_of statics callee <> None ->
+  (cm_is_my_closure_used metadata = true ->
+   closure_of statics callee <> None) ->
   values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
   bind_params params vs
     (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
@@ -872,10 +874,11 @@ Proof.
        (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
        callee_vars);
     [ | exact Hvs | exact Hbind ].
-  destruct (cm_is_my_closure_used metadata); cbn [my_closure_bound];
+  destruct (cm_is_my_closure_used metadata) eqn:Hused;
+    cbn [my_closure_bound];
     [ | apply stated_hold_nil ].
-  apply stated_hold_cons;
-    [ apply stated_hold_nil | apply closure_of_not_null, Hclosure ].
+  apply stated_hold_cons; [ apply stated_hold_nil | ].
+  apply closure_of_not_null, Hclosure. reflexivity.
 Qed.
 
 (* ======================================================================== *)

@@ -1672,4 +1672,81 @@ Proof.
            split; [ exact Hheap_callee | exact Hheap_vs ].
 Qed.
 
+(* A call with no callee: the full call of the code that it names, with
+   no closure. The value that stands for the closure is a constant,
+   which is good, live and for ever; and the call is full, so what the
+   check gives for it is what the code returns. *)
+Lemma call_no_callee_entered (a : caller) (kind : call_kind)
+    (l_c : lifetime) (ls : list lifetime) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (l' : lifetime) (s' : state) :
+  caller_ok rs a ->
+  Forall (good cert codes rs) vs ->
+  Forall2 (caller_holds rs a) ls vs ->
+  (∀ id : code_id,
+    kind = Direct id ->
+    direct_result (caller_check a) id l_c ls (length args_arity) = Some l') ->
+  ret_ok cert codes rs a l' return_to ->
+  raise_ok cert codes rs a exn_to ->
+  cont_values_all (good cert codes rs) return_to ->
+  cont_values_all (good cert codes rs) exn_to ->
+  call_no_callee kind vs args_arity return_arity return_to exn_to
+    (live_statics rs) hp rd
+  = Step s' ->
+  entered cert codes rs s'.
+Proof using All.
+  intros Hcaller Hgood_vs Hholds Hdirect Hret Hraise Hgood_ret Hgood_exn
+    Hstep.
+  apply call_no_callee_step in Hstep
+    as (id & c & Hkind & Hc & Htupled & _ & Hcall).
+  specialize (Hdirect id Hkind).
+  set (cs := caller_check a) in *.
+  assert (Hfacts :
+    Forall2
+      (fun l v =>
+         live rs v
+         ∧ lifetime_holds rs (cs_open cs) (caller_marks a) None l v
+         ∧ (is_forever l = true -> value_for_ever rs v = true))
+      ls vs).
+  { revert Hholds. apply Forall2_impl. intros l v.
+    exact (caller_holds_facts a l v Hcaller). }
+  assert (Hlive_vs : Forall (live rs) vs).
+  { apply (Forall2_right_in _ _ ls vs Hfacts). intros l v _ H.
+    exact (proj1 H). }
+  destruct (called_code id c Hc) as (Hin_codes & Hcheck & entry & Hentry).
+  destruct (check_code_parts cert codes id c entry Hcheck Hentry)
+    as (Hlen_flags & Hlen_params & _).
+  unfold direct_result in Hdirect. rewrite Hin_codes, Hentry in Hdirect.
+  unfold full_arity in Hdirect. rewrite Htupled in Hdirect.
+  cbv beta iota zeta in Hdirect.
+  destruct (args_fit (cert_indirect_local cert) (ce_params_local entry) ls)
+    eqn:Hargs_fit;
+    [ | discriminate ].
+  destruct (call_code_step _ _ _ _ _ _ _ _ _ rd_ _ Hcall)
+    as (callee_vars & _ & _ & Hper & _ & Hbind & _).
+  assert (Hlen : length args_arity = length (code_params_arity c)).
+  { apply (f_equal (@length _)) in Hper.
+    unfold unarize_per_parameter in Hper. rewrite !length_map in Hper.
+    exact Hper. }
+  rewrite Hlen, Nat.ltb_irrefl, Nat.eqb_refl in Hdirect.
+  injection Hdirect as <-.
+  assert (Hfit : fit_pointwise rs (ce_params_local entry) vs).
+  { intros i v flag Hv Hflag.
+    destruct (nth_error_same_length vs ls
+                (eq_sym (Forall2_length Hfacts)) i v Hv)
+      as (l & Hl).
+    destruct (args_fit_nth _ _ ls i l flag Hargs_fit Hl Hflag)
+      as [Hforever | ->]; [ left | right; reflexivity ].
+    exact (proj2 (proj2 (Forall2_nth_error _ _ _ Hfacts i l v Hl Hv))
+             Hforever). }
+  apply (enter_code cert codes rs a no_closure id c entry vs args_arity
+           return_arity return_to exn_to hp rd s' Hordered Hcells Hcaller
+           Hcheck Hentry (conj eq_refl eq_refl) eq_refl (fun _ => eq_refl)
+           Hgood_vs Hlive_vs);
+    [ | exact Hret | exact Hraise | exact Hgood_ret | exact Hgood_exn
+    | exact Hcall ].
+  apply pointwise_values_fit; [ | exact Hfit ].
+  rewrite (bind_params_same_length _ _ _ _ Hbind), Hlen_flags. lia.
+Qed.
+
 End Call.

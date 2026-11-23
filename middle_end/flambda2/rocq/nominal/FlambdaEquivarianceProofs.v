@@ -681,6 +681,26 @@ Proof.
     [ apply shape_of_closure_call_equivariant | reflexivity ].
 Qed.
 
+Lemma shape_of_no_callee_call_equivariant (r : renaming)
+    (statics : static_env) (kind : call_kind) (vs : list value)
+    (args_arity : arity) :
+  shape_of_no_callee_call (rename_static_env r statics) kind vs args_arity
+  = option_map (rename_shape r)
+      (shape_of_no_callee_call statics kind vs args_arity).
+Proof.
+  unfold shape_of_no_callee_call.
+  destruct kind as [named | | code_ids]; try reflexivity.
+  rewrite lookup_rename_code.
+  destruct (lookup named (static_code statics)) as [c | ]; [ | reflexivity ].
+  cbn [option_map].
+  replace (code_is_tupled (rename_code r c)) with (code_is_tupled c)
+    by (destruct c; reflexivity).
+  replace (code_is_my_closure_used (rename_code r c))
+    with (code_is_my_closure_used c)
+    by (destruct c; reflexivity).
+  destruct (code_is_tupled c || code_is_my_closure_used c); reflexivity.
+Qed.
+
 Lemma run_call_equivariant (r : renaming)
     (return_partial return_partial' : value -> step_result)
     (shape : option call_shape) (return_arity : arity)
@@ -824,8 +844,18 @@ Proof.
     reflexivity.
   - (* Apply *)
     simpl.
-    destruct (ap_callee ap) as [callee_simple | ]; simpl;
-      [ | rewrite !no_callee_arm_undefined; reflexivity ].
+    destruct (ap_callee ap) as [callee_simple | ]; simpl.
+    2: {
+      rewrite eval_simples_equivariant.
+      destruct (eval_simples (state_vars s) (ap_args ap)) as [vs | ];
+        [ | reflexivity ].
+      rewrite exn_extra_simples_rename, eval_simples_equivariant.
+      destruct (eval_simples (state_vars s) (exn_extra_simples ap))
+        as [extra | ];
+        [ | reflexivity ].
+      rewrite !resolve_equivariant, with_extra_args_equivariant.
+      rewrite !call_no_callee_eq, shape_of_no_callee_call_equivariant.
+      apply run_call_equivariant. intros partial. reflexivity. }
     rewrite eval_simple_equivariant, eval_simples_equivariant.
     destruct (eval_simple (state_vars s) callee_simple) as [callee | ];
       [ | reflexivity ].

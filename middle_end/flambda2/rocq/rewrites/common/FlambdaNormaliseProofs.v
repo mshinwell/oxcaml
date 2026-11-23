@@ -460,11 +460,32 @@ Proof.
   apply negb_true_iff in Htupled, Hexn, Hrest, Hextra.
   apply Pos.eqb_neq in Hexn. apply Nat.ltb_lt in Hlonger.
   apply Nat.leb_le in Hsize.
-  (* the call has no callee, or the callee has no value, or is not a
-     closure of the code called *)
+  (* the call has no callee, and is then the full call of the code
+     called, which the arities do not allow; or the callee has no
+     value, or is not a closure of the code called *)
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
-  2: { apply step_undefined_refines, step_no_callee_undefined.
-       exact Hcallee_simple. }
+  2: { apply step_undefined_refines. rewrite step_apply, Hcallee_simple.
+       destruct (eval_simples vars (ap_args ap)) as [vs | ];
+         [ | reflexivity ].
+       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+         [ | reflexivity ].
+       apply call_no_callee_cases; [ reflexivity | ].
+       intros named c0 Hnamed Hcode0 _ _.
+       rewrite Hkind in Hnamed. injection Hnamed as <-.
+       rewrite Hcode in Hcode0. injection Hcode0 as <-.
+       destruct
+         (call_code_cases no_closure c vs (ap_args_arity ap)
+            (ap_return_arity ap) statics hp rd)
+         as [Hundefined | [callee_vars Hcall]];
+         [ apply Hundefined | ].
+       exfalso.
+       specialize
+         (Hcall (resolve (ap_continuation ap) conts)
+            (resolve (ap_continuation ap) conts)).
+       apply call_code_step in Hcall as (bound & _ & _ & Harity & _).
+       apply (f_equal (@length _)) in Harity.
+       unfold unarize_per_parameter in Harity.
+       rewrite !length_map in Harity. lia. }
   destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hf.
   2: { apply step_undefined_refines.
        rewrite step_apply, Hcallee_simple, Hf. reflexivity. }
@@ -2006,7 +2027,7 @@ Proof.
               [ apply inline_known_calls_binds_statics
               | symmetry; apply inline_known_calls_binds_statics
               | intros vs callee callee_vars conts' statics' hp' rd'
-                  [Hcode' [Hsymbols' HY']] _ Hclosure Hvs Hbind;
+                  [Hcode' [Hsymbols' HY']] _ _ Hclosure Hvs Hbind;
                 pose proof
                   (FlambdaStatedScopeProofs.code_stated_bound statics' params
                      my_closure metadata vs callee callee_vars Hclosure Hvs

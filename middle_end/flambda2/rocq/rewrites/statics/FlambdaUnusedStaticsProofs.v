@@ -992,6 +992,24 @@ Proof.
   intros H. apply andb_true_iff in H. exact (proj1 H).
 Qed.
 
+(* A code id that is kept is bound alike, erased, by the two static
+   environments. *)
+Lemma codes_agree_kept (statics statics' : static_env) (called : code_id) :
+  statics_erased statics statics' ->
+  code_kept D called = true ->
+  codes_agree (fun c c' => c' = erase_code D c ∧ code_avoids D c = true)
+    statics statics' called.
+Proof.
+  intros Hstatics Hkept.
+  destruct Hstatics as (Hcode & Hcode_avoids & _).
+  unfold codes_agree. rewrite (Hcode called Hkept).
+  destruct (lookup called (static_code statics)) as [c | ] eqn:Hlookup;
+    simpl; [ | exact I ].
+  split; [ split; [ reflexivity | exact (Hcode_avoids called c Hkept Hlookup) ]
+         | ].
+  destruct c. repeat split.
+Qed.
+
 (* The code of a closure that avoids the names removed is bound alike,
    erased, by the two static environments. *)
 Lemma codes_agree_erased (statics statics' : static_env) (closure : value)
@@ -1006,13 +1024,7 @@ Proof.
   destruct (closure_of_erased statics statics' closure Hstatics Hclosure)
     as [_ Hslots].
   destruct (Hslots called slots Hcalled) as [Hkept _].
-  destruct Hstatics as (Hcode & Hcode_avoids & _).
-  unfold codes_agree. rewrite (Hcode called Hkept).
-  destruct (lookup called (static_code statics)) as [c | ] eqn:Hlookup;
-    simpl; [ | exact I ].
-  split; [ split; [ reflexivity | exact (Hcode_avoids called c Hkept Hlookup) ]
-         | ].
-  destruct c. repeat split.
+  exact (codes_agree_kept statics statics' called Hstatics Hkept).
 Qed.
 
 Lemma call_code_erased (closure : value) (c : code) (vs : list value)
@@ -1197,6 +1209,33 @@ Proof.
     simpl. rewrite Hpartial. reflexivity.
 Qed.
 
+(* A call with no callee of code whose id is kept. *)
+Lemma call_no_callee_erased (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp : heap) (rd : read_record) :
+  (∀ named : code_id, kind = Direct named -> code_kept D named = true) ->
+  forallb (value_avoids D) vs = true ->
+  cont_erased return_to return_to' ->
+  cont_erased exn_to exn_to' ->
+  statics_erased statics statics' ->
+  result_simulated state_erased
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity return_to' exn_to'
+       statics' hp rd).
+Proof.
+  intros Hkept Hvs Hreturn Hexn Hstatics. rewrite !call_no_callee_eq.
+  apply run_call_erased; try assumption.
+  - apply shape_of_no_callee_call_related. intros named Hkind.
+    exact (codes_agree_kept statics statics' named Hstatics
+             (Hkept named Hkind)).
+  - apply (shape_of_no_callee_call_values_all
+             (fun v => value_avoids D v = true));
+      [ reflexivity | apply forallb_Forall; exact Hvs ].
+  - intros partial _. exact I.
+Qed.
+
 (* A state and the state erased step alike, where the first is defined
    and no value of its heap refers to a name removed. *)
 Lemma erased_step (s s' : state) :
@@ -1249,9 +1288,23 @@ Proof.
     unfold apply_avoids in He.
     apply andb_true_iff in He as [He Hextra].
     apply andb_true_iff in He as [He Hargs].
-    apply andb_true_iff in He as [Hcallee _].
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    apply andb_true_iff in He as [Hcallee Hkind].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hevals;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hevals_extra;
+        [ | exact I ].
+      apply call_no_callee_erased;
+        [ intros named Hnamed; rewrite Hnamed in Hkind; exact Hkind
+        | exact (eval_simples_avoid vars _ Hvars vs Hargs Hevals)
+        | apply resolve_erased, Hconts
+        | apply with_extra_args_erased;
+          [ apply resolve_erased, Hconts
+          | exact (eval_simples_avoid vars _ Hvars extra Hextra Hevals_extra)
+          ]
+        | exact Hstatics ]. }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Heval;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hevals;

@@ -254,7 +254,20 @@ Definition heap_step (s : heap_state) : heap_step_result :=
           statics h
       | _, _, _ => Heap_undefined
       end
-    | None => Heap_undefined
+    | None =>
+      match
+        eval_simples vars (ap_args ap),
+        eval_simples vars (exn_extra_simples ap)
+      with
+      | Some vs, Some extra =>
+        heap_run_call (fun _ => Heap_undefined)
+          (shape_of_no_callee_call statics (ap_call_kind ap) vs
+             (ap_args_arity ap))
+          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+          statics h
+      | _, _ => Heap_undefined
+      end
     end
   | Heap_state (Apply_cont ac) vars conts statics h =>
     match eval_simples vars (ac_args ac) with

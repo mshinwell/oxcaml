@@ -1037,6 +1037,41 @@ Proof.
   exact (value_erased_if_usable_intro rs _ _ Hpartial).
 Qed.
 
+(* A call with no callee: it names its code, and the second static
+   environment binds the code id named to the code erased. *)
+Lemma call_no_callee_erased (rs : region_state) (statics' : static_env)
+    (kind : call_kind) (vs vs' : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value) (hp hp' : heap)
+    (rd : read_record) :
+  Forall2 (value_erased_if_usable rs) vs vs' ->
+  cont_takes_no_region return_to ->
+  cont_takes_no_region exn_to ->
+  cont_erased rs return_to return_to' ->
+  cont_erased rs exn_to exn_to' ->
+  statics_erased rs statics' ->
+  heaps_erased rs hp hp' ->
+  step_result_erased rs
+    (call_no_callee kind vs args_arity return_arity return_to exn_to
+       (live_statics rs) hp rd)
+    (call_no_callee kind vs' args_arity return_arity return_to' exn_to'
+       statics' hp' rd).
+Proof.
+  intros Hvs Hreturn_takes Hexn_takes Hreturn Hexn Hstatics Hheaps.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite live_statics_code in Hcode.
+  rewrite
+    (call_no_callee_direct named (erase_code c) vs' args_arity return_arity
+       return_to' exn_to' statics' hp' rd).
+  - apply call_code_erased; try assumption.
+    + apply Erased_const.
+    + exact (proj1 (proj2 Hstatics) named c Hcode).
+  - rewrite (proj1 Hstatics named), Hcode. reflexivity.
+  - rewrite erase_code_is_tupled. exact Htupled.
+  - destruct c. exact Hused.
+Qed.
+
 (* ======================================================================== *)
 (* A step of [step]                                                         *)
 (* ======================================================================== *)
@@ -1175,8 +1210,46 @@ Proof.
     cbn [erase]. rewrite !step_apply.
     simpl in Hbelow, Hreturns.
     apply andb_true_iff in Hreturns as [Hreturn Hexn].
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      unfold callee_simples in Hbelow. rewrite Hcallee_simple in Hbelow.
+      cbn [app] in Hbelow. rewrite forallb_app in Hbelow.
+      apply andb_true_iff in Hbelow as [Hargs_below Hextra_below].
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | exact I ].
+      destruct
+        (eval_simples_erased rs vars vars' (ap_args ap) Hvars Hargs_below
+           (fun s v Hin =>
+              Husable s v
+                (in_or_app _ _ _
+                   (or_intror (in_or_app _ _ _ (or_introl Hin)))))
+           vs Hargs)
+        as (vs' & -> & Hvs).
+      destruct
+        (eval_simples_erased rs vars vars' (exn_extra_simples ap) Hvars
+           Hextra_below
+           (fun s v Hin =>
+              Husable s v
+                (in_or_app _ _ _
+                   (or_intror (in_or_app _ _ _ (or_intror Hin)))))
+           extra Hextra)
+        as (extra' & -> & Hextra').
+      apply call_no_callee_erased.
+      - exact (values_erased_if_usable_intro rs _ _ Hvs).
+      - exact (takes_no_region_resolve rconts conts _ Hagree Hreturn).
+      - apply with_extra_args_takes_no_region.
+        exact (takes_no_region_resolve rconts conts _ Hagree Hexn).
+      - apply resolve_erased, Hconts.
+      - apply with_extra_args_erased.
+        + exact (takes_no_region_resolve rconts conts _ Hagree Hexn).
+        + apply resolve_erased, Hconts.
+        + exact (values_erased_if_usable_intro rs _ _ Hextra').
+      - exact Hstatics.
+      - exact Hheaps.
+    }
     assert (Hin_callee : In callee_simple (evaluated_simples (Apply ap)))
       by (simpl; unfold callee_simples; rewrite Hcallee_simple; left;
           reflexivity).

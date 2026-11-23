@@ -56,7 +56,7 @@
    What is here. [copy_let_code (ids, symbols, (lets, in_code)) e] is
    FlambdaCopyCodeSpec.copy_static_code of [ids] and [symbols], which
    binds the copies and makes indirect every direct call that names
-   copied code and whose callee is no symbol; and then
+   copied code and has a callee that is no symbol; and then
    - each [Let] of the unit outside code that stands at a path of
      [lets] and makes a set of closures, or a closure of a set, makes
      it with the copy of each of its code ids ([copy_named]);

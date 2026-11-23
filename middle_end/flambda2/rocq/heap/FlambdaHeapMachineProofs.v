@@ -419,10 +419,18 @@ Proof.
   - intros [= <-]. apply heap_evolves_refl.
   - repeat break_match; try discriminate. intros [= <-].
     apply heap_evolves_refl.
-  - repeat break_match; try discriminate.
-    intros Hstep.
-    rewrite (heap_call_function_heap _ _ _ _ _ _ _ _ _ _ Hstep).
-    apply heap_evolves_refl.
+  - destruct (ap_callee ap) as [callee_simple | ].
+    + repeat break_match; try discriminate.
+      intros Hstep.
+      rewrite (heap_call_function_heap _ _ _ _ _ _ _ _ _ _ Hstep).
+      apply heap_evolves_refl.
+    + destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      intros Hstep. apply heap_run_call_heap in Hstep;
+        [ rewrite Hstep; apply heap_evolves_refl
+        | intros partial s0; discriminate ].
   - destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | discriminate ].
     intros Hstep. rewrite (heap_apply_cont_value_heap _ _ _ _ _ Hstep).
     apply heap_evolves_refl.
@@ -444,9 +452,13 @@ Proof.
   - intros _. auto.
   - intros _. destruct (handlers_bind_statics handlers); auto.
   - intros _.
-    destruct (ap_callee ap) as [callee_simple | ];
-      [ | rewrite FlambdaSemanticsProofs.no_callee_arm_undefined; simpl;
-          auto ].
+    destruct (ap_callee ap) as [callee_simple | ].
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; simpl; auto.
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        simpl; auto.
+      rewrite FlambdaSemanticsProofs.call_no_callee_eq.
+      apply heap_run_call_agrees. intros partial. exact I. }
     destruct (eval_simple vars callee_simple) as [callee | ]; simpl; auto.
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; simpl; auto.
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]; simpl;
@@ -4501,6 +4513,25 @@ Proof.
 Qed.
 
 (* Two calls of related shapes. *)
+(* A call with no callee: the two static environments bind the same
+   code, and the value that stands for the closure is a constant. *)
+Lemma related_shape_of_no_callee_call (r : correspondence)
+    (st st' : static_env) (kind : call_kind) (vs vs' : list value)
+    (args_arity : arity) :
+  static_code st = static_code st' ->
+  Forall2 (value_related false r st st') vs vs' ->
+  heap_shapes_related (value_related false r st st')
+    (shape_of_no_callee_call st kind vs args_arity)
+    (shape_of_no_callee_call st' kind vs' args_arity).
+Proof.
+  intros Hcode Hvs. unfold shape_of_no_callee_call. rewrite <- Hcode.
+  destruct kind as [named | | code_ids]; try exact I.
+  destruct (lookup named (static_code st)) as [c | ]; [ | exact I ].
+  destruct (code_is_tupled c || code_is_my_closure_used c); [ exact I | ].
+  split; [ apply Related_step, Step_const | ].
+  split; [ reflexivity | ]. split; [ exact Hvs | reflexivity ].
+Qed.
+
 Lemma related_heap_run_call (D : dropped) (r : correspondence)
     (st st' : static_env) (h h' : heap)
     (return_partial return_partial' : value -> heap_step_result)
@@ -4749,9 +4780,39 @@ Proof.
       apply Forall2_app; [ | exact Hconts ].
       exact (related_rec_closures _ _ _ _ _ _ Henv2 Hconts).
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
-          exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the same full call of the code named. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | exact I ].
+      assert (Hneeded2 :
+                ∀ y : variable,
+                  var_in_simples y (ap_args ap) = true ->
+                  var_free_b y (Apply ap) = true).
+      { intros y Hy. simpl. rewrite Hy, orb_true_r. reflexivity. }
+      assert (Hneeded3 :
+                ∀ y : variable,
+                  var_in_simples y (exn_extra_simples ap) = true ->
+                  var_free_b y (Apply ap) = true).
+      { intros y Hy. simpl. rewrite Hy. apply orb_true_r. }
+      apply andb_true_iff in Hhead as [Hhead Havoid_extra].
+      apply andb_true_iff in Hhead as [Hhead Havoid_args].
+      destruct
+        (related_eval_simples D r st st' h h' Hmemories _ _ _ _ _ Henv
+           Hneeded2 Havoid_args Hvs)
+        as (vs' & -> & Hvs').
+      destruct
+        (related_eval_simples D r st st' h h' Hmemories _ _ _ _ _ Henv
+           Hneeded3 Havoid_extra Hextra)
+        as (extra' & -> & Hextra').
+      apply (related_heap_run_call D r); try assumption.
+      + intros partial partial' _. exact I.
+      + apply related_shape_of_no_callee_call; assumption.
+      + apply related_resolve; exact Hconts.
+      + apply related_with_extra_args; [ | exact Hextra' ].
+        apply related_resolve; exact Hconts. }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
@@ -5979,9 +6040,21 @@ Proof.
     intros [= <-]. split; [ exact Hmemory | split; [ exact Hvars | ] ].
     cbn [hs_conts hs_heap]. apply rec_closures_closed; assumption.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
-          discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | discriminate ].
+      apply (heap_run_call_closed st h); try assumption.
+      + intros partial s0 _. discriminate.
+      + apply FlambdaSemanticsProofs.shape_of_no_callee_call_values_all.
+        * intros l Hl. destruct Hl.
+        * apply Forall_forall. exact (eval_simples_closed _ _ _ _ Hvars Hvs).
+      + apply resolve_closed. exact Hconts.
+      + apply with_extra_args_closed;
+          [ apply resolve_closed; exact Hconts
+          | exact (eval_simples_closed _ _ _ _ Hvars Hextra) ]. }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
@@ -6451,9 +6524,25 @@ Proof.
     simpl in Havoid_handlers, Hbinds_handlers. unfold handler_free_of.
     rewrite Havoid_handlers, Hbinds_handlers. reflexivity.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?FlambdaSemanticsProofs.no_callee_arm_undefined in *;
-          discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | discriminate ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | discriminate ].
+      destruct
+        (shape_of_no_callee_call st (ap_call_kind ap) vs (ap_args_arity ap))
+        as [shape | ] eqn:Hshape;
+        [ | discriminate ].
+      destruct
+        (FlambdaSemanticsProofs.shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c & _ & Hlookup & _ & _ & ->).
+      cbn [heap_run_call].
+      apply (heap_call_code_code_free_of D st h); try assumption.
+      + exact (Hcode named c Hlookup).
+      + exact (resolve_code_free_of D _ conts Hconts).
+      + rewrite with_extra_args_code_free_of.
+        exact (resolve_code_free_of D _ conts Hconts). }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | discriminate ].

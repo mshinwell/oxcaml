@@ -254,29 +254,161 @@ Lemma step_apply_no_callee (ap : apply_expr) (vars : env) (conts : cont_env)
     end.
 Proof. intros Hcallee. rewrite step_apply, Hcallee. reflexivity. Qed.
 
-(* What [step] does of a call with no callee is undefined, whatever the
-   arguments are. *)
-Lemma no_callee_arm_undefined (args extra_args : option (list value))
-    (kind : call_kind) (args_arity return_arity : arity)
+(* A call with no callee is what [shape_of_no_callee_call] says it is,
+   run; a partial application, which it never is, would be undefined. *)
+Lemma call_no_callee_eq (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = run_call (fun _ => Undefined)
+      (shape_of_no_callee_call statics kind vs args_arity) return_arity
+      return_to exn_to statics hp rd.
+Proof. reflexivity. Qed.
+
+(* What a call with no callee is, where it is something: the full call
+   of the code that it names, which is bound, is not tupled and says
+   that [my_closure] is not used. *)
+Lemma shape_of_no_callee_call_some (statics : static_env) (kind : call_kind)
+    (vs : list value) (args_arity : arity) (shape : call_shape) :
+  shape_of_no_callee_call statics kind vs args_arity = Some shape ->
+  ∃ (named : code_id) (c : code),
+    kind = Direct named
+    ∧ lookup named (static_code statics) = Some c
+    ∧ code_is_tupled c = false
+    ∧ code_is_my_closure_used c = false
+    ∧ shape = Full_call no_closure c vs args_arity.
+Proof.
+  unfold shape_of_no_callee_call.
+  destruct kind as [named | | code_ids]; try discriminate.
+  destruct (lookup named (static_code statics)) as [c | ] eqn:Hcode;
+    [ | discriminate ].
+  destruct (code_is_tupled c) eqn:Htupled; [ discriminate | ].
+  destruct (code_is_my_closure_used c) eqn:Hused; [ discriminate | ].
+  intros [= <-]. exists named, c. auto.
+Qed.
+
+Lemma shape_of_no_callee_call_direct (statics : static_env) (named : code_id)
+    (c : code) (vs : list value) (args_arity : arity) :
+  lookup named (static_code statics) = Some c ->
+  code_is_tupled c = false ->
+  code_is_my_closure_used c = false ->
+  shape_of_no_callee_call statics (Direct named) vs args_arity
+  = Some (Full_call no_closure c vs args_arity).
+Proof.
+  intros Hcode Htupled Hused. unfold shape_of_no_callee_call.
+  rewrite Hcode, Htupled, Hused. reflexivity.
+Qed.
+
+(* So a call with no callee is undefined, or it is the full call of
+   such code. A proof about the result of a call with no callee goes
+   by these two cases. *)
+Lemma call_no_callee_cases (P : step_result -> Prop) (kind : call_kind)
+    (vs : list value) (args_arity return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
     (rd : read_record) :
-  match args, extra_args with
-  | Some vs, Some extra =>
-    call_no_callee kind vs args_arity return_arity return_to
-      (with_extra_args exn_to extra) statics hp rd
-  | _, _ => Undefined
-  end
-  = Undefined.
-Proof. destruct args, extra_args; reflexivity. Qed.
-
-Lemma step_no_callee_undefined (ap : apply_expr) (vars : env)
-    (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record) :
-  ap_callee ap = None ->
-  step (State (Apply ap) vars conts statics hp rd) = Undefined.
+  P Undefined ->
+  (∀ (named : code_id) (c : code),
+    kind = Direct named ->
+    lookup named (static_code statics) = Some c ->
+    code_is_tupled c = false ->
+    code_is_my_closure_used c = false ->
+    P
+      (call_code no_closure c vs args_arity return_arity return_to exn_to
+         statics hp rd)) ->
+  P
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd).
 Proof.
-  intros Hcallee. rewrite (step_apply_no_callee _ _ _ _ _ _ Hcallee).
-  apply no_callee_arm_undefined.
+  intros Hundefined Hcall. rewrite call_no_callee_eq.
+  destruct (shape_of_no_callee_call statics kind vs args_arity)
+    as [shape | ] eqn:Hshape;
+    [ | exact Hundefined ].
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & Hkind & Hcode & Htupled & Hused & ->).
+  exact (Hcall named c Hkind Hcode Htupled Hused).
 Qed.
+
+Lemma call_no_callee_direct (named : code_id) (c : code) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  lookup named (static_code statics) = Some c ->
+  code_is_tupled c = false ->
+  code_is_my_closure_used c = false ->
+  call_no_callee (Direct named) vs args_arity return_arity return_to exn_to
+    statics hp rd
+  = call_code no_closure c vs args_arity return_arity return_to exn_to
+      statics hp rd.
+Proof.
+  intros Hcode Htupled Hused.
+  rewrite call_no_callee_eq,
+    (shape_of_no_callee_call_direct _ _ _ _ _ Hcode Htupled Hused).
+  reflexivity.
+Qed.
+
+(* A call with no callee that is not undefined. *)
+Lemma call_no_callee_defined (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  <> Undefined ->
+  ∃ (named : code_id) (c : code),
+    kind = Direct named
+    ∧ lookup named (static_code statics) = Some c
+    ∧ code_is_tupled c = false
+    ∧ code_is_my_closure_used c = false
+    ∧ call_no_callee kind vs args_arity return_arity return_to exn_to
+        statics hp rd
+      = call_code no_closure c vs args_arity return_arity return_to exn_to
+          statics hp rd.
+Proof.
+  rewrite call_no_callee_eq.
+  destruct (shape_of_no_callee_call statics kind vs args_arity)
+    as [shape | ] eqn:Hshape;
+    [ | intros H; contradiction (H eq_refl) ].
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & Hkind & Hcode & Htupled & Hused & ->).
+  intros _. exists named, c. auto 6.
+Qed.
+
+(* A call with no callee that has a step. *)
+Lemma call_no_callee_step (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) (s' : state) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Step s' ->
+  ∃ (named : code_id) (c : code),
+    kind = Direct named
+    ∧ lookup named (static_code statics) = Some c
+    ∧ code_is_tupled c = false
+    ∧ code_is_my_closure_used c = false
+    ∧ call_code no_closure c vs args_arity return_arity return_to exn_to
+        statics hp rd
+      = Step s'.
+Proof.
+  intros Hstep.
+  destruct
+    (call_no_callee_defined kind vs args_arity return_arity return_to exn_to
+       statics hp rd)
+    as (named & c & Hkind & Hcode & Htupled & Hused & Heq);
+    [ rewrite Hstep; discriminate | ].
+  rewrite Heq in Hstep. exists named, c. auto 6.
+Qed.
+
+(* The closure that a full call is given is not read where the code
+   says that [my_closure] is not used. *)
+Lemma call_code_unused (closure closure' : value) (c : code)
+    (vs : list value) (args_arity return_arity : arity)
+    (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  code_is_my_closure_used c = false ->
+  call_code closure c vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = call_code closure' c vs args_arity return_arity return_to exn_to statics
+      hp rd.
+Proof. intros Hused. unfold call_code. rewrite Hused. reflexivity. Qed.
 
 (* A call with no extra argument for its exception continuation gives its
    callee that continuation as it is. *)
@@ -877,15 +1009,6 @@ Proof.
   apply apply_cont_value_heap.
 Qed.
 
-(* A call with no callee is undefined. *)
-Lemma call_no_callee_undefined (kind : call_kind) (vs : list value)
-    (args_arity return_arity : arity) (return_to exn_to : cont_value)
-    (statics : static_env) (hp : heap) (rd : read_record) :
-  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
-    rd
-  = Undefined.
-Proof. reflexivity. Qed.
-
 Lemma call_no_callee_heap (kind : call_kind) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (hp : heap) (rd : read_record) (s' : state) :
@@ -893,7 +1016,10 @@ Lemma call_no_callee_heap (kind : call_kind) (vs : list value)
     rd
   = Step s' ->
   state_heap s' = hp.
-Proof. rewrite call_no_callee_undefined. discriminate. Qed.
+Proof.
+  rewrite call_no_callee_eq. apply run_call_heap.
+  intros partial s0. discriminate.
+Qed.
 
 (* The same of an exit: it leaves with the heap that it was given. *)
 Lemma call_code_exit_heap (closure : value) (c : code) (vs : list value)
@@ -984,7 +1110,10 @@ Lemma call_no_callee_exit_heap (kind : call_kind) (vs : list value)
     rd
   = Exit k vs' hp' rd' ->
   hp' = hp.
-Proof. rewrite call_no_callee_undefined. discriminate. Qed.
+Proof.
+  rewrite call_no_callee_eq. apply run_call_exit_heap.
+  intros partial k1 vs1 hp1 rd1. discriminate.
+Qed.
 
 (* The laws of [exec_named], from those of FlambdaHeapSpec.exec_prim. *)
 Lemma exec_named_prim (statics : static_env) (hp : heap) (rd : read_record)
@@ -3081,6 +3210,39 @@ Proof.
     rewrite <- H; apply shape_of_closure_call_calls.
 Qed.
 
+(* Less: the code of a call that calls something is bound. It holds of
+   a call with no callee too, which has no closure. *)
+Definition shape_code_bound (statics : static_env)
+    (shape : option call_shape) : Prop :=
+  match shape with
+  | Some (Full_call _ c _ _) | Some (Over_call _ c _ _ _ _) =>
+    ∃ called : code_id, lookup called (static_code statics) = Some c
+  | Some (Partial_call _) | None => True
+  end.
+
+Lemma shape_calls_code_bound (statics : static_env) (kind : call_kind)
+    (shape : option call_shape) :
+  shape_calls statics kind shape -> shape_code_bound statics shape.
+Proof.
+  destruct shape
+    as [[closure c vs args_arity
+        | closure c vs remaining args_arity remaining_arity | partial] | ];
+    simpl; try (intros _; exact I);
+    intros (called & slots & _ & Hcode & _); exists called; exact Hcode.
+Qed.
+
+Lemma shape_of_no_callee_call_code_bound (statics : static_env)
+    (kind : call_kind) (vs : list value) (args_arity : arity) :
+  shape_code_bound statics
+    (shape_of_no_callee_call statics kind vs args_arity).
+Proof.
+  destruct (shape_of_no_callee_call statics kind vs args_arity)
+    as [shape | ] eqn:Hshape; [ | exact I ].
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & _ & Hcode & _ & _ & ->).
+  exists named. exact Hcode.
+Qed.
+
 (* What the tests of arities give of a call that is not full: the code
    of an over-application returns one [Value], and a partial application
    is of kind [Value] and is made by a call that expects one [Value]. *)
@@ -3214,6 +3376,18 @@ Lemma call_function_statics (callee : value) (kind : call_kind)
 Proof.
   unfold call_function. apply run_call_statics.
   intros partial. apply apply_cont_value_statics.
+Qed.
+
+Lemma call_no_callee_statics (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) (s' : state) :
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Step s' ->
+  state_statics s' = statics.
+Proof.
+  rewrite call_no_callee_eq. apply run_call_statics.
+  intros partial s0. discriminate.
 Qed.
 
 (* Where a call, or the application of a continuation, lands: on the
@@ -3364,6 +3538,24 @@ Proof.
   intros partial. exact (apply_cont_value_lands return_to _ s' Hreturn).
 Qed.
 
+(* A call with no callee lands on the body of the code that it names. *)
+Lemma call_no_callee_lands (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (s' : state) :
+  Kc return_to ->
+  Kc exn_to ->
+  call_no_callee kind vs args_arity return_arity return_to exn_to statics hp
+    rd
+  = Step s' ->
+  Q s'.
+Proof.
+  intros Hreturn Hexn Hstep.
+  apply call_no_callee_step in Hstep
+    as (named & c & _ & Hcode & _ & _ & Hstep).
+  exact (call_code_lands no_closure named c vs _ _ _ _ s' Hcode Hreturn Hexn
+           Hstep).
+Qed.
+
 End Lands.
 
 (* Calls under two static environments. The closure that a call calls:
@@ -3403,7 +3595,7 @@ Inductive shapes_related (R : code -> code -> Prop)
       (Some (Partial_call partial)).
 
 (* Two static environments bind a code id alike: to code related by [R]
-   with the same arities and the same mark, or not at all. *)
+   with the same arities and the same two marks, or not at all. *)
 Definition codes_agree (R : code -> code -> Prop)
     (statics statics' : static_env) (called : code_id) : Prop :=
   match
@@ -3414,6 +3606,7 @@ Definition codes_agree (R : code -> code -> Prop)
     ∧ code_params_arity c' = code_params_arity c
     ∧ code_result_arity c' = code_result_arity c
     ∧ code_is_tupled c' = code_is_tupled c
+    ∧ code_is_my_closure_used c' = code_is_my_closure_used c
   | None, None => True
   | _, _ => False
   end.
@@ -3444,7 +3637,7 @@ Proof.
     destruct (lookup called (static_code statics)) as [c | ],
       (lookup called (static_code statics')) as [c' | ];
       try contradiction; [ | reflexivity ].
-    destruct Hcodes as (_ & Hparams & _ & Htupled).
+    destruct Hcodes as (_ & Hparams & _ & Htupled & _).
     rewrite Hparams, Htupled. reflexivity. }
   rewrite Hfull.
   destruct
@@ -3459,7 +3652,7 @@ Proof.
   destruct (lookup called (static_code statics)) as [c | ],
     (lookup called (static_code statics')) as [c' | ];
     try contradiction; [ | apply Shapes_none ].
-  destruct Hcodes as (Hc & Hparams & Hresult & Htupled).
+  destruct Hcodes as (Hc & Hparams & Hresult & Htupled & _).
   assert (Hargs :
     arguments_for_code statics' c' vs args_arity
     = arguments_for_code statics c vs args_arity).
@@ -3511,6 +3704,28 @@ Proof.
     destruct (kinds_eqb _ _); [ | apply Shapes_none ].
     apply shape_of_closure_call_related; assumption.
   - apply Shapes_none.
+Qed.
+
+(* The same for a call with no callee, where the two static
+   environments bind alike the code that the call names. *)
+Lemma shape_of_no_callee_call_related (R : code -> code -> Prop)
+    (statics statics' : static_env) (kind : call_kind) (vs : list value)
+    (args_arity : arity) :
+  (∀ named : code_id,
+    kind = Direct named -> codes_agree R statics statics' named) ->
+  shapes_related R (shape_of_no_callee_call statics kind vs args_arity)
+    (shape_of_no_callee_call statics' kind vs args_arity).
+Proof.
+  intros Hcodes. unfold shape_of_no_callee_call.
+  destruct kind as [named | | code_ids]; try apply Shapes_none.
+  specialize (Hcodes named eq_refl). unfold codes_agree in Hcodes.
+  destruct (lookup named (static_code statics)) as [c | ],
+    (lookup named (static_code statics')) as [c' | ];
+    try contradiction; [ | apply Shapes_none ].
+  destruct Hcodes as (Hc & _ & _ & Htupled & Hused).
+  rewrite Htupled, Hused.
+  destruct (code_is_tupled c || code_is_my_closure_used c);
+    [ apply Shapes_none | apply Shapes_full; exact Hc ].
 Qed.
 
 (* Full calls of two codes that differ in their bodies only: undefined
@@ -4107,13 +4322,28 @@ Proof.
     apply Forall_app. split; assumption.
 Qed.
 
+(* The same for a call with no callee, where [P] holds of the value
+   that stands for its closure. *)
+Lemma shape_of_no_callee_call_values_all (statics : static_env)
+    (kind : call_kind) (vs : list value) (args_arity : arity) :
+  P no_closure -> Forall P vs ->
+  shape_values_all (shape_of_no_callee_call statics kind vs args_arity).
+Proof.
+  intros Hclosure Hvs.
+  destruct (shape_of_no_callee_call statics kind vs args_arity)
+    as [shape | ] eqn:Hshape; [ | exact I ].
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & _ & _ & _ & _ & ->).
+  split; assumption.
+Qed.
+
 (* A full call of a closure that satisfies [P], with arguments that do,
    returning to continuations whose values do. *)
 Lemma call_code_values_all (Q : state -> Prop) (closure : value) (c : code)
     (vs : list value) (args_arity return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
       (rd : read_record) :
-  P closure ->
+  (code_is_my_closure_used c = true -> P closure) ->
   Forall P vs ->
   cont_values_all P return_to ->
   cont_values_all P exn_to ->
@@ -4153,7 +4383,7 @@ Proof.
       [ | exact Hbind ].
     unfold my_closure_bound.
     destruct (code_is_my_closure_used c);
-      [ apply Forall_cons; [ exact Hclosure | apply Forall_nil ]
+      [ apply Forall_cons; [ exact (Hclosure eq_refl) | apply Forall_nil ]
       | apply Forall_nil ].
   - split; [ exact Hreturn | ]. split; [ exact Hexn | exact I ].
 Qed.
@@ -4191,9 +4421,11 @@ Proof.
         | closure c vs remaining args_arity remaining_arity | partial] | ];
     simpl in Hshape |- *.
   - destruct Hshape as [Hclosure Hvs].
-    apply call_code_values_all; assumption.
-  - destruct Hshape as (Hclosure & Hvs & Hremaining).
     apply call_code_values_all; try assumption.
+    intros _. exact Hclosure.
+  - destruct Hshape as (Hclosure & Hvs & Hremaining).
+    apply call_code_values_all; try assumption;
+      [ intros _; exact Hclosure | ].
     simpl. auto.
   - exact (Hpartial partial Hshape).
   - exact I.
@@ -4312,7 +4544,11 @@ Lemma call_no_callee_values_all (Q : state -> Prop) (kind : call_kind)
   | Undefined => True
   end.
 Proof.
-  intros _ _ _ _ _. rewrite call_no_callee_undefined. exact I.
+  intros Hfields Hvs Hreturn Hexn Hstate.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c _ _ _ Hused.
+  apply call_code_values_all; try assumption.
+  intros Hused'. rewrite Hused in Hused'. discriminate.
 Qed.
 
 End Values_all.
@@ -4551,7 +4787,10 @@ Lemma call_no_callee_with_reads (kind : call_kind) (vs : list value)
   = result_with_reads rd
       (call_no_callee kind vs args_arity return_arity return_to exn_to
          statics hp rd0).
-Proof. rewrite !call_no_callee_undefined. reflexivity. Qed.
+Proof.
+  rewrite !call_no_callee_eq. apply run_call_with_reads.
+  intros partial. reflexivity.
+Qed.
 
 Theorem step_ignores_reads : step_ignores_reads_statement.
 Proof.

@@ -65,11 +65,16 @@
    one.
 
    It is right only if the closure called is the symbol whenever that
-   code runs. Nothing in the model makes that so: a code id may be the
-   code of several closures (FlambdaWellFormedSpec.v: two sets of a unit
-   may have the same code), and under other environments the code may be
-   called through a closure that was there already. So this is no
-   rewrite under all environments. For a unit run on its own it is
+   code runs. Code that says that [my_closure] is used runs only at a
+   call that has a callee, which is a closure of that code: a call
+   with no callee runs only code that says that it is not used
+   (FlambdaSemanticsSpec.shape_of_no_callee_call), and that code is
+   left alone. Nothing in the model makes the closure the symbol: a
+   code id may be the code of several closures
+   (FlambdaWellFormedSpec.v: two sets of a unit may have the same
+   code), and under other environments the code may be called through
+   a closure that was there already. So this is no rewrite under all
+   environments. For a unit run on its own it is
    enough that the unit makes one closure only of the code, the static
    one bound to the symbol, which is what [only_closure_of id s e]
    checks: no [Let] of [e] makes a closure of a set that has the code

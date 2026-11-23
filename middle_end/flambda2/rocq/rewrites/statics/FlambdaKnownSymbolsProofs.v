@@ -1517,6 +1517,32 @@ Proof.
   intros partial. apply apply_cont_value_kept. exact Hreturn.
 Qed.
 
+(* A call with no callee: it names its code, which the second static
+   environment binds to the code folded. *)
+Lemma call_no_callee_kept (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value) (statics : static_env)
+    (hp : heap) (rd : read_record) :
+  cont_kept return_to return_to' ->
+  cont_kept exn_to exn_to' ->
+  result_kept
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity return_to' exn_to'
+       (fold_statics statics) hp rd).
+Proof.
+  intros Hreturn Hexn.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite
+    (call_no_callee_direct named (fold_known_code S T c) vs args_arity
+       return_arity return_to' exn_to' (fold_statics statics) hp rd).
+  - apply call_code_kept; assumption.
+  - rewrite lookup_fold_code, Hcode. reflexivity.
+  - destruct c. exact Htupled.
+  - destruct c. exact Hused.
+Qed.
+
 (* A step of a state that binds the known symbols as is known, and has
    bound them so, is answered by a step of a state so related, to a
    state so related. *)
@@ -1639,8 +1665,32 @@ Proof.
       - intros Hexit. rewrite He' by (rewrite Hexit; discriminate).
         exact Hexit. }
     rewrite !step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      pose proof
+        (call_no_callee_kept (ap_call_kind ap) vs (ap_args_arity ap)
+           (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+           (resolve (ap_continuation ap) conts')
+           (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+           (with_extra_args (resolve (ap_exn_continuation ap) conts') extra)
+           statics hp rd (resolve_kept _ conts conts' Hconts)
+           (with_extra_args_kept _ _ extra
+              (resolve_kept _ conts conts' Hconts)))
+        as Hcall.
+      destruct
+        (call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+           (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+           (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+           statics hp rd)
+        as [t | k exit_vs | ] eqn:Hstep;
+        [ | exact Hcall | exact I ].
+      split; [ exact Hcall | ].
+      rewrite (call_no_callee_statics _ _ _ _ _ _ _ _ _ t Hstep).
+      exact Hagrees.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

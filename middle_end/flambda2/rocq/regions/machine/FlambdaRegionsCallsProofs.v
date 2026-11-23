@@ -380,6 +380,7 @@ Hypothesis P_partial :
     P (Value_partial_application callee args args_arity)
     <-> P callee ∧ Forall P args.
 Hypothesis P_tuple : P_fields P statics.
+Hypothesis P_no_closure : P no_closure.
 Hypothesis Pe_P : ∀ v : value, Pe v -> P v.
 Hypothesis Pe_partial :
   ∀ (callee : value) (args : list value) (args_arity : arity),
@@ -574,8 +575,8 @@ Lemma step_call_result (s : state) :
     eval_simple (state_vars s) sim = Some v ->
     Pe v) ->
   call_result (step s).
-Proof using K_extra K_over K_return P_partial P_tuple Pe_P Pe_partial Q_code
-  Q_handler.
+Proof using K_extra K_over K_return P_no_closure P_partial P_tuple Pe_P
+  Pe_partial Q_code Q_handler.
   destruct s as [e vars conts statics0 hp rd].
   cbn [state_expr state_vars state_conts state_statics state_heap
        state_reads].
@@ -593,8 +594,29 @@ Proof using K_extra K_over K_return P_partial P_tuple Pe_P Pe_partial Q_code
   - exact (Hcont k h body eq_refl).
   - destruct (handlers_bind_statics handlers); [ exact I | ].
     exact (Hrec handlers body eq_refl).
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra; [ | exact I ].
+      simpl in Hsimples. unfold callee_simples in Hsimples.
+      rewrite Hcallee_simple in Hsimples. simpl in Hsimples.
+      apply call_no_callee_cases; [ exact I | ].
+      intros named c _ _ _ _.
+      apply call_code_result.
+      + exact P_no_closure.
+      + apply (eval_simples_forall P vars (ap_args ap) vs); [ | exact Hargs ].
+        intros sim w Hin Hw. apply Pe_P. apply (Hsimples sim w); [ | exact Hw ].
+        apply in_or_app. left. exact Hin.
+      + apply Hconts.
+      + unfold with_extra_args. destruct extra as [ | w extra];
+          [ apply Hconts | ].
+        apply K_extra. split; [ apply Hconts | ].
+        apply (eval_simples_forall Pe vars (exn_extra_simples ap) (w :: extra));
+          [ | exact Hextra ].
+        intros sim w0 Hin. apply Hsimples. apply in_or_app. right. exact Hin.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
@@ -1335,6 +1357,7 @@ Proof.
            state_heap state_reads].
     - exact (no_mark_partial _).
     - exact (no_mark_fields rs Hmarks).
+    - reflexivity.
     - intros v H. exact H.
     - intros callee args args_arity H. exact H.
     - exact (no_mark_extra _).
@@ -2176,6 +2199,7 @@ Proof.
            state_heap state_reads].
     - exact (no_mark_partial _).
     - exact (no_mark_fields rs Hmarks).
+    - reflexivity.
     - intros v [H _]. exact H.
     - intros callee args args_arity H. exact (conj H eq_refl).
     - exact (calls_extra rs).

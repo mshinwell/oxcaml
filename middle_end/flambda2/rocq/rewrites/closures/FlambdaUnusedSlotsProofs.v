@@ -763,6 +763,30 @@ Proof.
   apply call_function_drop_from. intros partial. apply apply_cont_value_drop.
 Qed.
 
+(* A call with no callee: it names its code, which the second static
+   environment binds to the code rewritten, and which says the same of
+   whether it is tupled and of whether [my_closure] is used. *)
+Lemma call_no_callee_drop (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  result_trimmed
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity (trim_cont return_to)
+       (trim_cont exn_to) (trim_statics statics) hp rd).
+Proof.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite
+    (call_no_callee_direct named (drop_slots_code D c) vs args_arity
+       return_arity (trim_cont return_to) (trim_cont exn_to)
+       (trim_statics statics) hp rd).
+  - apply call_code_drop.
+  - rewrite lookup_trim_code, Hcode. reflexivity.
+  - destruct c. exact Htupled.
+  - destruct c. exact Hused.
+Qed.
+
 (* ======================================================================== *)
 (* A step                                                                   *)
 (* ======================================================================== *)
@@ -811,8 +835,14 @@ Proof.
     unfold trim_state. simpl_state. rewrite rec_closures_drop.
     unfold trim_conts. rewrite map_app. reflexivity.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      rewrite !resolve_drop, <- with_extra_args_drop.
+      apply call_no_callee_drop.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

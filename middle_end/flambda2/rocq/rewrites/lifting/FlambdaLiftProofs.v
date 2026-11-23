@@ -2136,7 +2136,8 @@ Lemma call_code_lifted (closure closure' : value) (called : code_id)
     (c : code) (vs vs' : list value) (args_arity return_arity : arity)
     (return_to return_to' exn_to exn_to' : cont_value)
     (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record) :
-  called_lifted statics' closure closure' called ->
+  (code_is_my_closure_used c = true ->
+   called_lifted statics' closure closure' called) ->
   Forall2 (value_lifted statics') vs vs' ->
   cont_lifted statics' return_to return_to' ->
   cont_lifted statics' exn_to exn_to' ->
@@ -2148,7 +2149,7 @@ Lemma call_code_lifted (closure closure' : value) (called : code_id)
     (call_code closure' (bind_my_closure known called c) vs' args_arity
        return_arity return_to' exn_to' statics' hp' rd').
 Proof.
-  intros [Hclosure Hknown] Hvs Hreturn Hexn Hstatics Hheap.
+  intros Hcalled Hvs Hreturn Hexn Hstatics Hheap.
   unfold result_lifted, call_code.
   destruct (bind_my_closure_code known called c)
     as (Hparams & Hmy_closure & Hret & Hexn_k & Hbody).
@@ -2184,8 +2185,10 @@ Proof.
                  (code_my_closure c) closure')
               bound Hvs)
     as (bound' & Hbind' & Hbound);
-    [ unfold my_closure_bound; destruct (code_is_my_closure_used c);
-      [ apply env_lifted_cons; [ exact Hclosure | intros x v [=] ]
+    [ unfold my_closure_bound;
+      destruct (code_is_my_closure_used c);
+      [ apply env_lifted_cons;
+        [ exact (proj1 (Hcalled eq_refl)) | intros x v [=] ]
       | intros x v [=] ]
     | exact Hbind | ].
   assert (Hconts :
@@ -2239,7 +2242,43 @@ Proof.
                _ bound Hparam Hbind), Hused in Hx.
     cbn [my_closure_bound] in Hx. rewrite lookup_head in Hx.
     injection Hx as <-. exists (Value_symbol sym). split; [ reflexivity | ].
+    destruct (Hcalled Hused) as [Hclosure Hknown].
     rewrite (Hknown sym Hsym) in Hclosure. exact Hclosure.
+Qed.
+
+(* A call with no callee: its code says that [my_closure] is not used,
+   so nothing is asked of a closure, and the second static environment
+   binds the code id named to the code as it is. *)
+Lemma call_no_callee_lifted (kind : call_kind) (vs vs' : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record) :
+  Forall2 (value_lifted statics') vs vs' ->
+  cont_lifted statics' return_to return_to' ->
+  cont_lifted statics' exn_to exn_to' ->
+  statics_lifted statics statics' ->
+  heap_alike (value_lifted statics') hp hp' ->
+  result_lifted statics'
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs' args_arity return_arity return_to' exn_to'
+       statics' hp' rd').
+Proof.
+  intros Hvs Hreturn Hexn Hstatics Hheap.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite
+    (call_no_callee_direct named (bind_my_closure known named c) vs'
+       args_arity return_arity return_to' exn_to' statics' hp' rd').
+  - apply call_code_lifted; try assumption.
+    intros Hfield. rewrite Hused in Hfield. discriminate.
+  - rewrite (proj1 Hstatics named), Hcode. reflexivity.
+  - destruct c as [params my_closure ret exn metadata body].
+    simpl in Htupled |- *.
+    destruct (lookup named known) as [s | ]; [ | exact Htupled ].
+    destruct (among my_closure params || negb (cm_is_my_closure_used metadata));
+      exact Htupled.
+  - rewrite bind_my_closure_used. exact Hused.
 Qed.
 
 (* A call of a given shape, given what the two runs do with a partial
@@ -2273,9 +2312,10 @@ Proof.
            remaining_arity Hcalled Hvs Hremaining
        | partial partial' Hp ];
     simpl in Hvalues |- *.
-  - apply call_code_lifted; assumption.
+  - apply call_code_lifted; try assumption. intros _. exact Hcalled.
   - rewrite bind_my_closure_result_arity.
-    apply call_code_lifted; try assumption.
+    apply call_code_lifted; try assumption;
+      [ intros _; exact Hcalled | ].
     apply Over_application_lifted; assumption.
   - exact (Hpartial partial partial' Hp Hvalues).
 Qed.
@@ -2582,8 +2622,24 @@ Proof.
     apply rec_closures_lifted; assumption.
   - (* Apply *)
     simpl lift_expr in *. simpl bind_my_closures in *. rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | exact I ].
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars vs Hargs)
+        as (vs' & Hargs' & Hvs).
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars extra Hextra)
+        as (extra' & Hextra' & Hextras).
+      apply result_lifted_answered. simpl state_statics.
+      rewrite step_apply, Hcallee_simple, Hargs', Hextra'.
+      apply call_no_callee_lifted; try assumption.
+      - exact (resolve_lifted statics' _ conts conts' Hconts).
+      - exact (with_extra_args_lifted statics' _ _ extra extra'
+                 (resolve_lifted statics' _ conts conts' Hconts) Hextras).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
@@ -3816,13 +3872,6 @@ Proof.
     exists (map fst handlers ++ scope), plain. simpl. auto.
   - (* Apply *)
     apply andb_true_iff in He as [Hret Hexn]. rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
-    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
-    destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
-    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
-      eqn:Hextra;
-      [ | exact I ].
     destruct (Hscope _ Hret) as (return_to & Hk & Hclosed).
     assert (Hresolve : resolve (ap_continuation ap) conts = return_to).
     { unfold resolve. rewrite Hk. reflexivity. }
@@ -3830,11 +3879,14 @@ Proof.
     assert (Hany : ∀ i : nat, m_return i = true).
     { intros i. apply Hfit. simpl. rewrite Pos.eqb_refl. reflexivity. }
     assert (Hexn_plain :
-      ∃ m_exn : nat -> bool,
-        cont_plain
-          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-          m_exn).
-    { destruct (forallb (plain_or plain) (exn_extra_simples ap)) eqn:Hall.
+      ∀ extra : list value,
+        eval_simples vars (exn_extra_simples ap) = Some extra ->
+        ∃ m_exn : nat -> bool,
+          cont_plain
+            (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+            m_exn).
+    { intros extra Hextra.
+      destruct (forallb (plain_or plain) (exn_extra_simples ap)) eqn:Hall.
       - assert (Hc :
           ∃ m_c : nat -> bool,
             cont_plain (resolve (ap_exn_continuation ap) conts) m_c).
@@ -3851,8 +3903,32 @@ Proof.
         unfold resolve. rewrite Hc.
         apply (with_extra_args_plain _ _ m_c Hm_c). left. intros j.
         apply Hfit_c. simpl. rewrite Pos.eqb_refl. apply orb_true_r. }
-    destruct Hexn_plain as [m_exn Hexn_plain].
-    rewrite Hresolve. unfold call_function.
+    rewrite Hresolve.
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the full call of the code named *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      destruct (Hexn_plain extra eq_refl) as [m_exn Hexn_extra].
+      apply call_no_callee_cases; [ exact I | ].
+      intros named c _ Hlookup _ _.
+      generalize
+        (call_code_plain no_closure named c vs (ap_args_arity ap)
+           (ap_return_arity ap) return_to
+           (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+           m_return m_exn statics hp rd Hlookup Hcode Hreturn Hany Hclosed
+           Hexn_extra).
+      unfold stays_plain.
+      destruct (call_code _ _ _ _ _ _ _ _ _ rd_) as [t | k exit_vs | ];
+        [ exact (fun H => H) | intros [] | exact (fun _ => I) ].
+    }
+    destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
+    destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+    destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+      [ | exact I ].
+    destruct (Hexn_plain extra eq_refl) as [m_exn Hexn_extra].
+    unfold call_function.
     generalize
       (run_call_plain
          (fun partial => apply_cont_value return_to [partial] statics hp rd)
@@ -3861,7 +3937,7 @@ Proof.
          m_return m_exn statics hp rd
          (shape_of_call_calls statics callee (ap_call_kind ap) vs
             (ap_args_arity ap) (ap_return_arity ap))
-         Hcode Hreturn Hany Hclosed Hexn_plain
+         Hcode Hreturn Hany Hclosed Hexn_extra
          (fun partial =>
             closed_stays_plain return_to [partial] statics _ rd_ Hclosed
               (apply_cont_value_plain return_to m_return Hreturn [partial]

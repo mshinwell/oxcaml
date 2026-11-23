@@ -343,9 +343,36 @@ Proof.
     cbn [erase]. rewrite !step_apply.
     simpl in Hbelow, Hreturns.
     apply andb_true_iff in Hreturns as [Hreturn Hexn].
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *;
-          intros H; contradiction (H eq_refl) ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      unfold callee_simples in Hbelow. rewrite Hcallee_simple in Hbelow.
+      cbn [app] in Hbelow. rewrite forallb_app in Hbelow.
+      apply andb_true_iff in Hbelow as [Hargs_below Hextra_below].
+      destruct (eval_simples vars' (ap_args ap)) as [vs' | ] eqn:Hargs';
+        [ | intros H; contradiction (H eq_refl) ].
+      destruct (eval_simples vars' (exn_extra_simples ap)) as [extra' | ]
+        eqn:Hextra';
+        [ | intros H; contradiction (H eq_refl) ].
+      destruct
+        (eval_simples_related_back rs vars vars' (ap_args ap) vs' Hvars
+           Hargs_below
+           (fun s v Hin =>
+              Husable s v
+                (in_or_app _ _ _
+                   (or_intror (in_or_app _ _ _ (or_introl Hin)))))
+           (fun s v Hin =>
+              Hall s v
+                (in_or_app _ _ _
+                   (or_intror (in_or_app _ _ _ (or_introl Hin)))))
+           Hargs')
+        as (vs & -> & Hvs).
+      destruct
+        (eval_simples_back rs vars vars' (exn_extra_simples ap) Hvars extra'
+           Hextra')
+        as [extra ->].
+      apply (call_no_callee_back rs statics' Hfresh Hstatics Hlive).
+      exact Hvs.
+    }
     assert (Hin_callee : In callee_simple (evaluated_simples (Apply ap)))
       by (simpl; unfold callee_simples; rewrite Hcallee_simple; left;
           reflexivity).

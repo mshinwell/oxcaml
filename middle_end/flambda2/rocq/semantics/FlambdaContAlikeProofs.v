@@ -366,9 +366,26 @@ Proof.
     exact (IH _ _ _ _ _ _ _ _ (rec_closures_alike _ _ _ _ Hrel) Hended).
   - (* Apply: the same call, returning to continuations that are alike *)
     eapply behaves_of_step; [ apply step_apply | ].
-    destruct (ap_callee ap) as [callee_simple | ];
-      [ | rewrite no_callee_arm_undefined in Hended |- *;
-          apply ended_undefined, Hended ].
+    destruct (ap_callee ap) as [callee_simple | ].
+    2: {
+      (* No callee: the full call of the code named, or nothing. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | apply ended_undefined, Hended ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | apply ended_undefined, Hended ].
+      rewrite call_no_callee_eq in Hended |- *.
+      destruct
+        (shape_of_no_callee_call statics (ap_call_kind ap) vs
+           (ap_args_arity ap))
+        as [shape | ] eqn:Hshape;
+        [ | apply ended_undefined, Hended ].
+      destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c & _ & _ & _ & _ & ->).
+      cbn [run_call] in Hended |- *.
+      refine
+        (call_code_alike_carries n _ _ _ _ _ _ _ _ _ _ _ rd_ _ IH _ _ Hended).
+      + apply resolve_alike, Hrel.
+      + apply with_extra_args_alike, resolve_alike, Hrel. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | apply ended_undefined, Hended ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ];

@@ -2155,11 +2155,25 @@ Theorem traps_well_formed_equivariant :
   traps_well_formed_equivariant_statement.
 Proof. exact traps_well_formed_renamed. Qed.
 
+(* A call with no callee is direct. *)
+Lemma call_callee_well_formed_renamed (r : renaming) (ap : apply_expr) :
+  call_callee_well_formed (rename_apply r ap) = call_callee_well_formed ap.
+Proof.
+  unfold call_callee_well_formed, rename_apply.
+  cbn [ap_callee ap_call_kind]. destruct (ap_callee ap); reflexivity.
+Qed.
+#[local] Hint Rewrite call_callee_well_formed_renamed : equivariance.
+
+Theorem no_callee_calls_direct_equivariant :
+  no_callee_calls_direct_equivariant_statement.
+Proof. equivariance. Qed.
+
 (* The check of a whole unit, by the tactic: the laws above are its
    hints. *)
 #[local] Hint Rewrite sets_well_formed_equivariant
   numbers_in_range_equivariant unit_exn_handlers_well_formed_equivariant
-  traps_well_formed_renamed unit_exits_one_value_equivariant : equivariance.
+  traps_well_formed_renamed unit_exits_one_value_equivariant
+  no_callee_calls_direct_equivariant : equivariance.
 #[local] Hint Rewrite static_names_renamed
   using (intros; solve [ eqv_core ]) : equivariance.
 #[local] Instance wf_unit_interface_renaming : Renaming_of unit_interface :=

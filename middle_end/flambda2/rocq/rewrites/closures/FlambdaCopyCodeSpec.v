@@ -68,7 +68,9 @@
      copy, if [ids] gives one to the code that it names;
    - a direct call that names copied code and whose callee is no
      symbol is made indirect, everywhere, in code and in the copies
-     too.
+     too. One that has no callee is left: it runs the code that it
+     names, which stays bound, with no closure
+     (FlambdaSemanticsSpec.shape_of_no_callee_call).
    The last is what lets a copy be the same text as the code that it
    copies. The body of a function may call itself, or a function of
    its set, through [my_closure], by a direct call that names the old

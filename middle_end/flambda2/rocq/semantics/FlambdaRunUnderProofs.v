@@ -416,8 +416,33 @@ Proof.
       rewrite orb_true_r. reflexivity.
   - (* Apply *)
     rewrite !step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact eq_refl ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee: the full call of the code named, which is bound. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | exact eq_refl ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact eq_refl ].
+      assert (Hreturn :
+        under (resolve (ap_continuation ap) conts)
+          (resolve (ap_continuation ap) conts')).
+      { apply Hconts. apply among_In. left. reflexivity. }
+      assert (Hexn :
+        under (resolve (ap_exn_continuation ap) conts)
+          (resolve (ap_exn_continuation ap) conts')).
+      { apply Hconts. apply among_In. right. left. reflexivity. }
+      rewrite !call_no_callee_eq.
+      destruct
+        (shape_of_no_callee_call statics (ap_call_kind ap) vs
+           (ap_args_arity ap))
+        as [shape | ] eqn:Hshape;
+        [ | exact eq_refl ].
+      destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c & _ & Hc & _ & _ & ->).
+      cbn [run_call].
+      apply (call_code_under no_closure named c);
+        [ exact Hstatics | exact Hc | exact Hreturn
+        | apply with_extra_args_under; exact Hexn ]. }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | exact eq_refl ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact eq_refl ].

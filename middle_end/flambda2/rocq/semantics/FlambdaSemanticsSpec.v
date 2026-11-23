@@ -49,9 +49,10 @@
    [project_value_slot], [project_function_slot], [eval_named],
    [eval_static_bindings], [call_code], [tuple_fields], [detuple],
    [arguments_for_code], [shape_of_code_call], [shape_of_closure_call],
-   [shape_of_call], [run_call], [apply_cont_value], [with_extra_args],
-   [eval_callee], [call_function], [call_no_callee] and the rules of
-   [step], then [behaves], [equivalent] and [refines]. The values, the
+   [shape_of_call], [no_closure], [shape_of_no_callee_call],
+   [run_call], [apply_cont_value], [with_extra_args], [eval_callee],
+   [call_function], [call_no_callee] and the rules of [step], then
+   [behaves], [equivalent] and [refines]. The values, the
    static environment and the reading of allocated values are in
    FlambdaValueSpec.v, and what the primitives compute is in
    FlambdaPrimitiveSpec.v; this file exports both.
@@ -708,7 +709,7 @@ Definition with_extra_args (c : cont_value) (extra : list value)
    [in_scope_reads_bound_statement]). What the machine does with code
    that the row refuses is chosen for the cost of the proofs: the call
    itself is not made undefined, so that no fact about the free
-   variables of a body is needed where a call is made.
+   variables of a body is needed where a call is made. Decision D83.
 
    The call must agree with the code, in three ways. Simplify assumes
    each: it replaces by [Invalid] a call that fails one
@@ -1217,6 +1218,78 @@ Definition shape_of_call (statics : static_env) (callee : value)
   | _, _ => shape_of_closure_call statics callee kind vs args_arity return_arity
   end.
 
+(* The value that the full call made by a call with no callee carries
+   for its closure. Such a call has no closure. [Full_call] carries
+   one, which [call_code] binds to [my_closure] only where the code
+   says that [my_closure] is used; and a call with no callee is a full
+   call only of code that says that it is not
+   ([shape_of_no_callee_call]). So this value is bound to nothing, and
+   nothing reads it. It is a constant of kind [Value]. *)
+Definition no_closure : value := Value_const (Tagged_immediate 0).
+
+(* What a call with no callee is ([Apply_expr.callee] is [None]): the
+   full call of the code that it names, which runs with no closure.
+
+   What the compiler does. Among function calls,
+   [Apply_expr.invariant] allows no callee for a direct call only (it
+   stops on another, "Missing callee"); an effect operation, which
+   the model has not, has no callee either. Closure conversion makes
+   a direct function call with no callee in classic mode, where the
+   code called does not use its closure
+   (from_lambda/closure_conversion.ml, [can_erase_callee]), and the
+   reaper makes one where the callee is not used after it or the
+   closure of the code called is unboxed (reaper/rebuild.ml,
+   [rewrite_simple_opt]). At a direct call the backend passes the
+   callee, as the last argument, only where the metadata of the code
+   says [is_my_closure_used]; where the metadata says so and the call
+   has no callee, the backend stops (to_cmm/to_cmm_expr.ml, "Need
+   callee to compile call"). Where the backend makes the function of
+   the code, it adds the parameter for [my_closure] by another flag,
+   that of the body of the code
+   ([Function_params_and_body.is_my_closure_used], which is true
+   where the free names of the body are not known;
+   to_cmm/to_cmm_set_of_closures.ml). The model has one field for
+   the two flags (FlambdaModel.v, at [code_metadata]). Where Simplify
+   finds the metadata of the code that a direct function call with
+   no callee names, it takes the call for a full application
+   ([simplify_function_call], by [simplify_direct_full_application]);
+   where it does not find the metadata, it treats the call as one
+   whose callee has no known type. The backend stops on a direct call
+   whose arguments are not as many as the kinds of the parameter
+   arity of the code, unarized ("Wrong arity for direct call"); that
+   test compares no kind and no grouping.
+
+   Here. The call is direct, and the code that it names is bound, is
+   not tupled and says that [my_closure] is not used
+   ([cm_is_my_closure_used]): otherwise the call is undefined. It is
+   then a full call ([Full_call]), which [call_code] runs: the body of
+   the code, with its parameters bound to the arguments and no
+   binding added for the closure. The tests of [call_code] make it
+   undefined unless the arity of the arguments is that of the
+   parameters, so there is no partial application and no
+   over-application of code with no closure. Decision D83. *)
+(* CR mshinwell: a call with no callee of tupled code is undefined, and
+   so is one that has not the arity of the code. Closure conversion
+   makes a call of tupled code indirect, with its callee, and omits the
+   callee of a full call only. Not known: whether the reaper makes a
+   call with no callee of tupled code, or one that is not a full call.
+   Discrepancy C3-12. A call with no callee of code that is not bound,
+   or is deleted, is undefined on the same trust as the call of a
+   closure of such code (the first point of the CR at
+   [shape_of_closure_call]; decision D20). *)
+Definition shape_of_no_callee_call (statics : static_env) (kind : call_kind)
+    (vs : list value) (args_arity : arity) : option call_shape :=
+  match kind with
+  | Direct named =>
+    match lookup named (static_code statics) with
+    | Some c =>
+      if (code_is_tupled c || code_is_my_closure_used c)%bool then None
+      else Some (Full_call no_closure c vs args_arity)
+    | None => None
+    end
+  | Indirect_unknown_arity | Indirect_known_arity _ => None
+  end.
+
 (* A call of a given shape runs. A full call is made at the return arity
    of the call and returns to its return continuation. The full call
    inside an over-application is made at the result arity of the code,
@@ -1329,13 +1402,14 @@ Definition call_function (callee : value) (kind : call_kind)
 
 (* A call with no callee. [step] evaluates its arguments and the extra
    arguments of its exception continuation, as it does of every call,
-   and resolves its continuations; the call is then this. The machine
-   gives such a call no meaning: it is undefined, whatever it is
-   given. *)
+   and resolves its continuations; then what [shape_of_no_callee_call]
+   says the call is runs. That is never a partial application. *)
 Definition call_no_callee (kind : call_kind) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
-  Undefined.
+  run_call (fun _ => Undefined)
+    (shape_of_no_callee_call statics kind vs args_arity) return_arity
+    return_to exn_to statics hp rd.
 
 (* CR mshinwell: a [Let] of a value of another kind than the one it
    gives its variable is undefined, and so is a handler applied to

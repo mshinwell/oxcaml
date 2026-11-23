@@ -577,7 +577,8 @@ Hypothesis inv_code_related :
     = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    closure_of statics callee = Some (id, slots) ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee = Some (id, slots)) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     inv (State e' callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
       ->
@@ -597,7 +598,8 @@ Hypothesis carried_code_related :
     = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    closure_of statics callee = Some (id, slots) ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee = Some (id, slots)) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     carried
       (State e callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -661,7 +663,9 @@ Lemma call_code_transfer (n : nat) (closure : value) (called : code_id)
       (b : behaviour) :
   transfer_at n ->
   codes_related_where called c c' ->
-  closure_of statics' closure = Some (called, slots) ->
+  kind_of_value closure = Value ->
+  (code_is_my_closure_used c' = true ->
+   closure_of statics' closure = Some (called, slots)) ->
   closure_related return_to return_to' ->
   closure_related exn_to exn_to' ->
   statics_related_where statics statics' ->
@@ -678,8 +682,7 @@ Lemma call_code_transfer (n : nat) (closure : value) (called : code_id)
        statics' hp rd)
     b.
 Proof.
-  intros IH Hc Hclosure Hreturn Hexn Hstatics Hinv Hended.
-  pose proof (closure_of_kind _ _ _ _ Hclosure) as Hvalue.
+  intros IH Hc Hvalue Hclosure Hreturn Hexn Hstatics Hinv Hended.
   (* Related code, or the same code: in both cases the two differ in
      their bodies at most. *)
   assert (Hcodes :
@@ -799,8 +802,8 @@ Proof.
                 Hclosure' Hcode')
       as (-> & -> & Hc).
     exact (call_code_transfer n closure called slots c c' vs _ _ _ _ _ _
-             statics statics' _ rd_ b IH Hc Hclosure' Hreturn Hexn Hstatics
-               Hinv).
+             statics statics' _ rd_ b IH Hc (closure_of_kind _ _ _ _ Hclosure')
+             (fun _ => Hclosure') Hreturn Hexn Hstatics Hinv).
   - destruct Hcalls as (called & slots & Hclosure & Hcode & _).
     destruct Hcalls' as (called' & slots' & Hclosure' & Hcode' & _).
     destruct (called_code_related _ _ _ _ _ _ _ _ _ Hstatics Hclosure Hcode
@@ -809,7 +812,8 @@ Proof.
     replace (code_result_arity c') with (code_result_arity c) in Hinv |- *
       by (destruct Hc; reflexivity).
     apply (call_code_transfer n closure called slots c c' vs _ _ _ _ _ _
-             statics statics' _ rd_ b IH Hc Hclosure');
+             statics statics' _ rd_ b IH Hc (closure_of_kind _ _ _ _ Hclosure')
+             (fun _ => Hclosure'));
       [ apply Over_related; assumption | exact Hexn | exact Hstatics
       | exact Hinv ].
   - exact (Hpartial partial Hinv).
@@ -955,6 +959,55 @@ Proof.
              statics statics' hp rd_ b Hreturn Hstatics Hinv' Hpartial).
 Qed.
 
+(* The same call with no callee under related static environments: the
+   full call of the code named, which says that [my_closure] is not
+   used, so that nothing is asked of a closure. *)
+Lemma call_no_callee_transfer (n : nat) (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp : heap) (rd : read_record)
+      (b : behaviour) :
+  transfer_at n ->
+  closure_related return_to return_to' ->
+  closure_related exn_to exn_to' ->
+  statics_related_where statics statics' ->
+  result_inv
+    (call_no_callee kind vs args_arity return_arity return_to' exn_to'
+       statics' hp rd) ->
+  ended
+    (run_on n
+       (call_no_callee kind vs args_arity return_arity return_to exn_to
+          statics hp rd))
+    b ->
+  result_carried
+    (call_no_callee kind vs args_arity return_arity return_to' exn_to'
+       statics' hp rd)
+    b.
+Proof.
+  intros IH Hreturn Hexn Hstatics Hinv Hended.
+  rewrite call_no_callee_eq in Hinv, Hended |- *.
+  unfold shape_of_no_callee_call in Hinv, Hended |- *.
+  destruct kind as [named | | code_ids];
+    try exact (ended_undefined b Hended).
+  pose proof (lookup_code_related named statics statics' Hstatics) as Hc.
+  destruct (lookup named (static_code statics)) as [c | ],
+    (lookup named (static_code statics')) as [c' | ];
+    try contradiction; [ | exact (ended_undefined b Hended) ].
+  assert (Hsame :
+    code_is_tupled c' = code_is_tupled c
+    ∧ code_is_my_closure_used c' = code_is_my_closure_used c)
+    by (destruct Hc; split; reflexivity).
+  destruct Hsame as [Htupled Hused]. rewrite Htupled, Hused in Hinv |- *.
+  destruct (code_is_tupled c); [ exact (ended_undefined b Hended) | ].
+  destruct (code_is_my_closure_used c);
+    [ exact (ended_undefined b Hended) | ].
+  cbn [orb run_call] in Hinv, Hended |- *.
+  refine
+    (call_code_transfer n no_closure named [] c c' vs _ _ _ _ _ _ statics
+       statics' _ rd_ b IH Hc eq_refl _ Hreturn Hexn Hstatics Hinv Hended).
+  intros H. rewrite Hused in H. discriminate.
+Qed.
+
 Lemma transfer (n : nat) : transfer_at n.
 Proof.
   unfold transfer_at.
@@ -1043,10 +1096,34 @@ Proof.
     apply rec_closures_related; [ apply handlers_related_refl | exact Hrel ].
   - (* Apply: the same call of related code, returning to related
        continuations *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite no_callee_arm_undefined in Hended;
-          apply ended_undefined in Hended; subst b; apply carried_undefined;
-          apply step_no_callee_undefined; exact Hcallee_simple ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* No callee. *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        simpl in Hended;
+        [ destruct (eval_simples vars (exn_extra_simples ap))
+            as [extra | ] eqn:Hextra;
+          simpl in Hended
+        | ].
+      - assert (Hinv' :
+          result_inv (step (State (Apply ap) vars conts' statics' hp rd))).
+        { destruct (step (State (Apply ap) vars conts' statics' hp rd))
+            as [s' | | ] eqn:Hstep; simpl; [ | exact I | exact I ].
+          exact (inv_step _ _ Hinv Hstep). }
+        apply carried_of_result.
+        rewrite step_apply, Hcallee_simple, Hargs, Hextra in Hinv' |- *.
+        exact (call_no_callee_transfer n (ap_call_kind ap) vs _ _ _ _ _ _
+                 statics statics' _ rd_ b IH
+                 (resolve_related (ap_continuation ap) _ _ Hrel)
+                 (with_extra_args_related _ _ extra
+                    (resolve_related (ap_exn_continuation ap) _ _ Hrel))
+                 Hstatics Hinv' Hended).
+      - apply ended_undefined in Hended. subst b.
+        apply carried_undefined.
+        rewrite step_apply, Hcallee_simple, Hargs, Hextra. reflexivity.
+      - apply ended_undefined in Hended. subst b.
+        apply carried_undefined.
+        rewrite step_apply, Hcallee_simple, Hargs. reflexivity. }
     destruct (eval_simple vars callee_simple) as [closure | ] eqn:Hcallee;
       simpl in Hended;
       [ destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
@@ -1346,7 +1423,8 @@ Hypothesis code_forwards_refines :
     = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    closure_of statics callee = Some (id, slots) ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee = Some (id, slots)) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     refines_from inv
       (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -1366,7 +1444,8 @@ Hypothesis code_backwards_refines :
     = Some callee_vars ->
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
     kind_of_value callee = Value ->
-    closure_of statics callee = Some (id, slots) ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee = Some (id, slots)) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     refines_from inv
       (State source callee_vars [(ret, return_to); (exn, exn_to)] statics hp rd)
@@ -2087,7 +2166,8 @@ Proof.
 Qed.
 
 (* The body of code refines another where it is entered: as
-   [code_refines_where], and the callee is a closure, and the values
+   [code_refines_where], and the callee is a closure where the code
+   says that [my_closure] is used, and the values
    are of what the code states of its parameters, under the static
    environment of the entry. The machine enters code with no other
    callee and no other values (FlambdaSemanticsSpec.shape_of_call,
@@ -2099,7 +2179,9 @@ Definition code_refines_stated (params : list variable)
   ∀ (vs : list value) (callee : value) (callee_vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record),
     map kind_of_value vs = unarize (cm_params_arity metadata) ->
-    closure_of statics callee <> None ->
+    kind_of_value callee = Value ->
+    (cm_is_my_closure_used metadata = true ->
+     closure_of statics callee <> None) ->
     values_of_subkinds statics vs (cm_params_subkinds metadata) = true ->
     bind_params params vs
       (my_closure_bound (cm_is_my_closure_used metadata) my_closure callee)
@@ -2113,12 +2195,8 @@ Lemma code_refines_where_stated (params : list variable)
   code_refines_where always params my_closure metadata source target ->
   code_refines_stated params my_closure metadata source target.
 Proof.
-  intros H vs callee callee_vars conts statics hp rd Hkinds Hclosure _ Hbind.
-  destruct (closure_of statics callee) as [[id slots] | ] eqn:Hof;
-    [ | contradiction ].
-  exact
-    (H vs callee callee_vars conts statics hp rd_ I Hkinds
-       (closure_of_kind _ _ _ _ Hof) Hbind).
+  intros H vs callee callee_vars conts statics hp rd Hkinds Hvalue _ _ Hbind.
+  exact (H vs callee callee_vars conts statics hp rd_ I Hkinds Hvalue Hbind).
 Qed.
 
 (* A [Let_static] refines the same with the body of a piece of code
@@ -2163,16 +2241,18 @@ Proof.
   - intros; exfalso; assumption.
   - intros id' params' my_closure' ret' exn' metadata' source target vs
       callee callee_vars return_to exn_to statics' hp' rd' slots Hrefines
-      Hbind Hkinds _ Hclosure Hstated.
+      Hbind Hkinds Hvalue Hclosure Hstated.
     split; [ split; intros _; exact I | intros _ ].
-    apply (Hrefines vs callee callee_vars _ statics' hp' rd' Hkinds);
-      [ rewrite Hclosure; discriminate | exact Hstated | exact Hbind ].
+    apply (Hrefines vs callee callee_vars _ statics' hp' rd' Hkinds Hvalue);
+      [ intros Hused; rewrite (Hclosure Hused); discriminate | exact Hstated
+      | exact Hbind ].
   - intros id' params' my_closure' ret' exn' metadata' target source vs
       callee callee_vars return_to exn_to statics' hp' rd' slots Hrefines
-      Hbind Hkinds _ Hclosure Hstated.
+      Hbind Hkinds Hvalue Hclosure Hstated.
     split; [ split; intros _; exact I | intros _ ].
-    apply (Hrefines vs callee callee_vars _ statics' hp' rd' Hkinds);
-      [ rewrite Hclosure; discriminate | exact Hstated | exact Hbind ].
+    apply (Hrefines vs callee callee_vars _ statics' hp' rd' Hkinds Hvalue);
+      [ intros Hused; rewrite (Hclosure Hused); discriminate | exact Hstated
+      | exact Hbind ].
 Qed.
 
 Lemma let_cont_recursive_handler_refines_at

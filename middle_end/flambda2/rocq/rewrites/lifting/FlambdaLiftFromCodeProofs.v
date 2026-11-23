@@ -1666,6 +1666,38 @@ Proof.
   constructor.
 Qed.
 
+(* A call with no callee: it names its code, and the second static
+   environment binds the code id named to that code with its closures
+   lifted out. *)
+Lemma call_no_callee_lifted_out (kind : call_kind) (vs vs' : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value)
+    (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record) :
+  Forall2 (value_lifted statics') vs vs' ->
+  cont_lifted_out statics' return_to return_to' ->
+  cont_lifted_out statics' exn_to exn_to' ->
+  statics_lifted_out statics statics' ->
+  heap_alike (value_lifted statics') hp hp' ->
+  result_lifted_out statics'
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs' args_arity return_arity return_to' exn_to'
+       statics' hp' rd').
+Proof.
+  intros Hvs Hreturn Hexn Hstatics Hheap.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c -> Hcode Htupled Hused.
+  rewrite
+    (call_no_callee_direct named (code_lifted_out named c) vs' args_arity
+       return_arity return_to' exn_to' statics' hp' rd').
+  - apply call_code_lifted_out; try assumption.
+    + apply Lifted_const.
+    + exact (proj2 (proj2 Hstatics) named c Hcode).
+  - rewrite (proj1 Hstatics named), Hcode. reflexivity.
+  - destruct c. exact Htupled.
+  - destruct c. exact Hused.
+Qed.
+
 (* A call of a given shape, given what the two runs do with a partial
    application. The full call inside an over-application returns to
    what is left of it. *)
@@ -1950,8 +1982,24 @@ Proof.
     apply rec_closures_lifted_out; assumption.
   - (* Apply *)
     cbn [lift_from_code]. rewrite step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;
+        [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ]
+        eqn:Hextra;
+        [ | exact I ].
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars vs Hargs)
+        as (vs' & Hargs' & Hvs).
+      destruct (eval_simples_lifted statics' vars vars' _ Hvars extra Hextra)
+        as (extra' & Hextra' & Hextras).
+      apply result_lifted_out_answered. simpl state_statics.
+      rewrite step_apply, Hcallee_simple, Hargs', Hextra'.
+      apply call_no_callee_lifted_out; try assumption.
+      - exact (resolve_lifted_out statics' _ conts conts' Hconts).
+      - exact (with_extra_args_lifted_out statics' _ _ extra extra'
+                 (resolve_lifted_out statics' _ conts conts' Hconts) Hextras).
+    }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hargs;

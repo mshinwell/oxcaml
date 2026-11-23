@@ -259,8 +259,28 @@ Proof.
     (State (Apply ap) vars
        ((ap_continuation ap, Closure h vars conts []) :: conts) statics hp rd)).
   - apply steps_alike_refines. rewrite !step_apply.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      (* no callee: the full call of the code named, or nothing *)
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      replace
+        (resolve (ap_exn_continuation ap)
+           ((ap_continuation ap, Closure h vars conts []) :: conts))
+        with (resolve (ap_exn_continuation ap) conts)
+        by (unfold resolve; simpl; rewrite Pos.eqb_sym, Hapart; reflexivity).
+      rewrite !call_no_callee_eq.
+      destruct
+        (shape_of_no_callee_call statics (ap_call_kind ap) vs
+           (ap_args_arity ap))
+        as [shape | ] eqn:Hshape; [ | exact I ].
+      destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        as (named & c0 & Hnamed & Hcode0 & _ & _ & ->).
+      rewrite Hkind in Hnamed. injection Hnamed as <-.
+      rewrite (Hknow called c Hlookup) in Hcode0. injection Hcode0 as <-.
+      cbn [run_call]. apply call_code_never_returns, Hfree.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];

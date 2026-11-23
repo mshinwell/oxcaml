@@ -1020,11 +1020,11 @@ Definition result_wk (result : step_result) : Prop :=
 
 (* A full call of well-kinded code with well-kinded values, returning
    to well-kinded continuations of the arities of the call. *)
-Lemma call_code_well_kinded (closure : value) (called : code_id)
-    (value_slots : list (value_slot * value)) (c : code) (vs : list value)
+Lemma call_code_well_kinded_of_kind (closure : value) (called : code_id)
+    (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (hp : heap) (rd : read_record) :
-  closure_of statics closure = Some (called, value_slots) ->
+  kind_of_value closure = Value ->
   lookup called (static_code statics) = Some c ->
   value_wk closure = true ->
   forallb value_wk vs = true ->
@@ -1038,7 +1038,7 @@ Lemma call_code_well_kinded (closure : value) (called : code_id)
     (call_code closure c vs args_arity return_arity return_to exn_to statics
        hp rd).
 Proof.
-  intros Hclosure Hcode Hclosure_wk Hvs_wk Hreturn_wk Hreturn_to Hexn_wk
+  intros Hclosure_kind Hcode Hclosure_wk Hvs_wk Hreturn_wk Hreturn_to Hexn_wk
     Hexn_to Hstatics Hheap.
   destruct
     (call_code closure c vs args_arity return_arity return_to exn_to statics hp
@@ -1053,8 +1053,6 @@ Proof.
   (* The call tests that the arguments have the kinds of its arity. *)
   apply call_code_step in Hstep
     as (callee_vars & _ & Hkinds & Hargs_arity & Hreturn_arity & Hbind & ->).
-  pose proof (closure_of_kind _ closure called value_slots Hclosure)
-    as Hclosure_kind.
   (* The code called is well-kinded. *)
   pose proof Hstatics as Hc. apply andb_true_iff in Hc as [Hc _].
   apply (lookup_forallb (code_well_kinded slots) called c _) in Hc;
@@ -1091,6 +1089,56 @@ Proof.
   - unfold conts_well_kinded. simpl.
     rewrite Hreturn_wk, Hreturn_to, kinds_eqb_refl, Hexn_wk.
     reflexivity.
+Qed.
+
+Lemma call_code_well_kinded (closure : value) (called : code_id)
+    (value_slots : list (value_slot * value)) (c : code) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  closure_of statics closure = Some (called, value_slots) ->
+  lookup called (static_code statics) = Some c ->
+  value_wk closure = true ->
+  forallb value_wk vs = true ->
+  cont_wk return_to = true ->
+  arity_of_cont outer return_to = unarize return_arity ->
+  cont_wk exn_to = true ->
+  arity_of_cont outer exn_to = [Value] ->
+  statics_wk statics = true ->
+  heap_wk hp = true ->
+  result_wk
+    (call_code closure c vs args_arity return_arity return_to exn_to statics
+       hp rd).
+Proof.
+  intros Hclosure.
+  exact
+    (call_code_well_kinded_of_kind closure called c vs args_arity return_arity
+       return_to exn_to statics hp rd
+       (closure_of_kind _ closure called value_slots Hclosure)).
+Qed.
+
+(* A call with no callee: the full call of the code named, with no
+   closure. *)
+Lemma call_no_callee_well_kinded (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity) (return_to exn_to : cont_value)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  forallb value_wk vs = true ->
+  cont_wk return_to = true ->
+  arity_of_cont outer return_to = unarize return_arity ->
+  cont_wk exn_to = true ->
+  arity_of_cont outer exn_to = [Value] ->
+  statics_wk statics = true ->
+  heap_wk hp = true ->
+  result_wk
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd).
+Proof.
+  intros Hvs_wk Hreturn_wk Hreturn_to Hexn_wk Hexn_to Hstatics Hheap.
+  apply call_no_callee_cases; [ exact I | ].
+  intros named c _ Hcode _ _.
+  exact
+    (call_code_well_kinded_of_kind no_closure named c vs args_arity
+       return_arity return_to exn_to statics hp rd eq_refl Hcode eq_refl
+       Hvs_wk Hreturn_wk Hreturn_to Hexn_wk Hexn_to Hstatics Hheap).
 Qed.
 
 (* A call of a shape whose values are well-kinded, given what is done
@@ -1388,8 +1436,28 @@ Proof.
     apply andb_true_iff in He as [He Hreturn].
     apply andb_true_iff in He as [He Hextra].
     clear He. apply has_arity_eq in Hreturn, Hexn.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite no_callee_arm_undefined in Hstep; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
+        [ | discriminate ].
+      destruct (eval_args vars (exn_extra_simples ap) _ Hvars Hextra)
+        as (extra & Hextra_values & Hextra_kinds & Hextra_wk).
+      rewrite Hextra_values in Hstep.
+      destruct (resolve_well_kinded conts _ _ Hconts Hreturn)
+        as [Hreturn_wk Hreturn_to].
+      destruct (resolve_well_kinded conts _ _ Hconts Hexn)
+        as [Hexn_wk Hexn_to].
+      destruct
+        (with_extra_args_well_kinded _ extra _ Hexn_wk Hexn_to Hextra_kinds
+           Hextra_wk)
+        as [Hraise_wk Hraise_to].
+      pose proof
+        (call_no_callee_well_kinded (ap_call_kind ap) vs (ap_args_arity ap)
+           (ap_return_arity ap) _ _ statics (state_heap s) (state_reads s)
+           (eval_simples_well_kinded vars _ vs Hvars Hvs) Hreturn_wk
+           Hreturn_to Hraise_wk Hraise_to Hstatics Hheap)
+        as Hresult.
+      rewrite Hstep in Hresult. exact Hresult. }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ] eqn:Hvs;
@@ -1665,8 +1733,28 @@ Proof.
     apply andb_true_iff in He as [He Hreturn].
     apply andb_true_iff in He as [He Hextra].
     clear He. apply has_arity_eq in Hreturn, Hexn.
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite no_callee_arm_undefined in Hstep; discriminate ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [args | ] eqn:Hargs;
+        [ | discriminate ].
+      destruct (eval_args vars (exn_extra_simples ap) _ Hvars Hextra)
+        as (extra & Hextra_values & Hextra_kinds & Hextra_wk).
+      rewrite Hextra_values in Hstep.
+      destruct (resolve_well_kinded conts _ _ Hconts Hreturn)
+        as [Hreturn_wk Hreturn_to].
+      destruct (resolve_well_kinded conts _ _ Hconts Hexn)
+        as [Hexn_wk Hexn_to].
+      destruct
+        (with_extra_args_well_kinded _ extra _ Hexn_wk Hexn_to Hextra_kinds
+           Hextra_wk)
+        as [Hraise_wk Hraise_to].
+      pose proof
+        (call_no_callee_well_kinded (ap_call_kind ap) args (ap_args_arity ap)
+           (ap_return_arity ap) _ _ statics (state_heap s) (state_reads s)
+           (eval_simples_well_kinded vars _ args Hvars Hargs) Hreturn_wk
+           Hreturn_to Hraise_wk Hraise_to Hstatics Hheap)
+        as Hresult.
+      rewrite Hstep in Hresult. exact Hresult. }
     destruct (eval_simple vars callee_simple) as [callee | ] eqn:Hcallee;
       [ | discriminate ].
     destruct (eval_simples vars (ap_args ap)) as [args | ] eqn:Hargs;
@@ -2383,6 +2471,28 @@ Proof.
     apply apply_cont_value_untested, Hinner.
 Qed.
 
+(* The same of a call with no callee, which is never a partial
+   application. *)
+Lemma call_no_callee_untested (kind : call_kind) (vs : list value)
+    (args_arity return_arity : arity)
+    (return_to return_to' exn_to exn_to' : cont_value) (statics : static_env)
+    (hp : heap) (rd : read_record) :
+  returns_untested (unarize return_arity) return_to return_to' ->
+  cont_untested exn_to exn_to' ->
+  result_untested
+    (call_no_callee kind vs args_arity return_arity return_to exn_to statics
+       hp rd)
+    (call_no_callee kind vs args_arity return_arity return_to' exn_to'
+       statics hp rd).
+Proof.
+  intros Hreturn Hexn. rewrite !call_no_callee_eq.
+  apply run_call_untested; try assumption.
+  intros partial Hshape.
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & _ & _ & _ & _ & Heq).
+  discriminate Heq.
+Qed.
+
 (* Related states step alike; where [lax], the right one may do
    anything once the left one is undefined. *)
 Lemma untested_step (s s' : state) :
@@ -2451,9 +2561,26 @@ Proof.
       simpl in Hcheck. apply andb_true_iff in Hcheck as [_ Hbody].
       exists kinds. auto.
   - (* Apply *)
-    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *;
-          apply result_untested_undefined ].
+    destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ];
+        [ | apply result_untested_undefined ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | apply result_untested_undefined ].
+      apply call_no_callee_untested.
+      - destruct (Hconts (ap_continuation ap))
+          as [H | (Hk & (kinds & Hcheck & _) & Huntested)];
+          [ left; exact H | right ].
+        split; [ | exact Huntested ].
+        simpl in Hcheck. unfold apply_returns_at_kinds in Hcheck.
+        apply andb_true_iff in Hcheck as [_ Hcheck].
+        rewrite Hk, Pos.eqb_refl in Hcheck. apply kinds_eqb_eq, Hcheck.
+      - apply with_extra_args_untested.
+        destruct (Hconts (ap_exn_continuation ap))
+          as [H | (Hk & (kinds & Hcheck & _) & _)]; [ exact H | ].
+        simpl in Hcheck. unfold apply_returns_at_kinds in Hcheck.
+        rewrite Hk, Pos.eqb_refl in Hcheck. discriminate Hcheck.
+    }
     destruct (eval_simple vars callee_simple) as [callee | ];
       [ | apply result_untested_undefined ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ];

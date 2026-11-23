@@ -759,6 +759,7 @@ Proof.
   destruct (bind_names params params' [(my_closure, my_closure')]);
     [ | discriminate ].
   apply andb_true_iff in Hc as [Hmetadata _].
+  pose proof (code_metadata_says_at_least_used _ _ Hmetadata) as Hused.
   destruct (code_metadata_says_at_least_inv _ _ Hmetadata)
     as (Hparams & Hresult & Htupled & _).
   repeat split; assumption.
@@ -1135,8 +1136,32 @@ Proof.
     apply andb_true_iff in He as [Hcallee Hkind].
     apply call_kind_eqb_eq in Hkind.
     destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple,
-      (ap_callee ap') as [callee_simple' | ]; try discriminate;
-      [ | rewrite !no_callee_arm_undefined; exact I ].
+      (ap_callee ap') as [callee_simple' | ]; try discriminate.
+    2: {
+      (* No callee: the same call of the code named. *)
+      assert (Hvars_args :
+        envs_match (fun y => var_free_in_simples y (ap_args ap)) vm vars
+          vars')
+        by (fewer_variables Hvars; right; left; assumption).
+      assert (Hvars_extra :
+        envs_match (fun y => var_free_in_simples y (exn_extra_simples ap)) vm
+          vars vars')
+        by (fewer_variables Hvars; right; right; assumption).
+      rewrite (eval_simples_match vm vars vars' _ Hvars_args _ Hargs),
+        (eval_simples_match vm vars vars' _ Hvars_extra _ Hextra), <- Hkind,
+        <- Hargs_arity, <- Hreturn_arity.
+      destruct (eval_simples vars' (ap_args ap')) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars' (exn_extra_simples ap')) as [extra | ];
+        [ | exact I ].
+      rewrite !call_no_callee_eq.
+      apply run_call_ordered;
+        [ apply shape_of_no_callee_call_related; intros named _;
+          apply codes_agree_ordered; exact Hstatics
+        | exact Hstatics
+        | exact (Hconts _ _ (or_introl eq_refl) Hreturn)
+        | apply with_extra_args_ordered;
+          exact (Hconts _ _ (or_intror eq_refl) Hexn)
+        | intros partial; exact I ]. }
     assert (Hvars_callee :
       envs_match (fun y => var_free_in_simple y callee_simple) vm vars vars')
       by (fewer_variables Hvars; simpl; rewrite Hcallee_simple; left;

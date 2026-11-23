@@ -191,6 +191,21 @@ Proof.
   apply shape_of_closure_call_more.
 Qed.
 
+(* A call with no callee names its code, which the larger static
+   environment binds as the smaller does. *)
+Lemma shape_of_no_callee_call_more (kind : call_kind) (vs : list value)
+    (args_arity : arity) (shape : call_shape) :
+  shape_of_no_callee_call statics' kind vs args_arity = Some shape ->
+  shape_of_no_callee_call statics kind vs args_arity = Some shape.
+Proof.
+  intros Hshape.
+  destruct (shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+    as (named & c & -> & Hcode & Htupled & Hused & ->).
+  exact
+    (shape_of_no_callee_call_direct statics named c vs args_arity
+       (proj1 Hextend named c Hcode) Htupled Hused).
+Qed.
+
 (* What a step under the smaller static environment comes to, and the
    same step under the larger: the same state but for the static
    environment, which the step has not changed; or the same exit. *)
@@ -318,8 +333,16 @@ Proof.
   - exfalso. exact (Hnot bindings body eq_refl).
   - simpl. auto.
   - destruct (handlers_bind_statics handlers); simpl; auto.
-  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
-      [ | rewrite ?no_callee_arm_undefined in *; exact I ].
+  - destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple.
+    2: {
+      destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
+      destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
+        [ | exact I ].
+      rewrite !call_no_callee_eq.
+      apply run_call_more;
+        [ intros partial; exact I
+        | intros sh; apply shape_of_no_callee_call_more ].
+    }
     destruct (eval_simple vars callee_simple) as [callee | ]; [ | exact I ].
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; [ | exact I ].
     destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
