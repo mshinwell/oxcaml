@@ -2109,16 +2109,27 @@ Proof.
   repeat split.
 Qed.
 
+Lemma older_version_eqb_eq (older older' : option code_id) :
+  older_version_eqb older older' = true <-> older = older'.
+Proof.
+  destruct older as [id | ], older' as [id' | ]; simpl.
+  - rewrite Pos.eqb_eq. split; [ intros ->; reflexivity | ].
+    intros [= ->]. reflexivity.
+  - split; discriminate.
+  - split; discriminate.
+  - split; reflexivity.
+Qed.
+
 Lemma code_metadata_eqb_eq (m m' : code_metadata) :
   code_metadata_eqb m m' = true <-> m = m'.
 Proof.
   unfold code_metadata_eqb.
   rewrite !andb_true_iff, !arity_eqb_eq, !param_subkinds_eqb_eq,
-    !Bool.eqb_true_iff.
+    !Bool.eqb_true_iff, older_version_eqb_eq.
   destruct m, m'; simpl.
   split;
-    [ intros [[[[[-> ->] ->] ->] ->] ->]; reflexivity
-    | intros [= -> -> -> -> -> ->] ].
+    [ intros [[[[[[[-> ->] ->] ->] ->] ->] ->] ->]; reflexivity
+    | intros [= -> -> -> -> -> -> -> ->] ].
   repeat split.
 Qed.
 

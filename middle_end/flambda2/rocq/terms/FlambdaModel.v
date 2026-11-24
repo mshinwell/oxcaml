@@ -37,7 +37,7 @@
    [arity_mismatch] and the conditions of [simplify_direct_function_call]
    of middle_end/flambda2/simplify/simplify_apply_expr.ml. Of the rest,
    [simple] has the three cases of the view that the compiler gives of its
-   type of simples, and [code_metadata] keeps four fields of the compiler's
+   type of simples, and [code_metadata] keeps six fields of the compiler's
    record among its own; the other definitions are written for the model.
 
    The header above is that of
@@ -149,7 +149,13 @@
    [Code_metadata.is_tupled]): whether a call that does not know the
    code gives it one argument, a tuple, for all its parameters. It
    says whether it is a stub too ([cm_is_stub], the compiler's
-   [Code.stub]), which is no kind and which execution does not read. An
+   [Code.stub]), which is no kind and which execution does not read.
+   And it states two things more, which execution does not read
+   either: of which code it is a newer version, if of any
+   ([cm_newer_version_of], the compiler's
+   [Code_metadata.newer_version_of]), and whether its body may use the
+   closure that it is called with ([cm_is_my_closure_used], the
+   compiler's [Code_metadata.is_my_closure_used]). An
    arity ([arity]) is the compiler's [Flambda_arity.t]: it keeps how the
    parameters are grouped into unboxed products, which the compiler
    compares at a call, while the parameters and the arguments themselves
@@ -646,8 +652,10 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    parameters ([params_arity]; unarized, it gives the kinds of the
    parameters themselves) and that of its results ([result_arity];
    unarized, it gives the kinds of the parameters of its return
-   continuation), whether it is tupled ([is_tupled]) and whether it is
-   a stub ([stub]).
+   continuation), whether it is tupled ([is_tupled]), whether it is a
+   stub ([stub]), the code of which it is a newer version
+   ([newer_version_of]) and whether its body may use [my_closure]
+   ([is_my_closure_used]).
 
    Tupled code is what the compiler makes of a function whose one
    parameter is a tuple pattern, as in [let f (x, y) = ...]
@@ -679,17 +687,46 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    parameters, unarized, and the results, unarized, state beyond their
    kinds; the empty list states nothing, and a list shorter than the
    kinds states nothing of those that are left. Decision D25, at
-   parameters. *)
+   parameters.
+
+   [cm_newer_version_of] is the compiler's
+   [Code_metadata.newer_version_of]: the code id of the code of which
+   this code is a newer version, where it states one. The front end
+   states none (from_lambda/closure_conversion.ml). Simplify gives
+   the code that it makes of code that it simplifies a new code id,
+   and states the old one there (simplify/simplify_set_of_closures.ml,
+   simplify_set_of_closures_context.ml). The code id is no use of
+   that code: code that is named there and nowhere else becomes
+   deleted code (simplify/expr_builder.ml), and the compiler counts
+   the occurrence apart from the others
+   ([Name_occurrences.add_newer_version_of_code_id], in
+   terms/code_metadata.ml). So the check of scope does not ask that
+   it is bound (FlambdaStaticsInScopeSpec.v), and code is not kept
+   for being named there (FlambdaUnusedStaticsSpec.v). The machine
+   (FlambdaSemanticsSpec.v) does not read the field, and neither does
+   FlambdaWellFormedSpec.well_formed_unit. The comparison of two
+   terms reads it ([code_metadata_eqb]). The links that the code of a
+   static environment states make a code age relation
+   (FlambdaCodeVersionsSpec.code_age_of), and that file has a machine
+   that reads a direct call by it.
+
+   [cm_is_my_closure_used] is the compiler's
+   [Code_metadata.is_my_closure_used]: whether the body of the code
+   may use [my_closure]. The comparison of two terms reads it
+   ([code_metadata_eqb]). *)
 Record code_metadata : Type := Code_metadata {
   cm_params_arity : arity;
   cm_params_subkinds : list param_subkind;
   cm_result_arity : arity;
   cm_result_subkinds : list param_subkind;
   cm_is_tupled : bool;
-  cm_is_stub : bool
+  cm_is_stub : bool;
+  cm_newer_version_of : option code_id;
+  cm_is_my_closure_used : bool
 }.
 
-(* The metadata of code that is not tupled, and is not a stub; it
+(* The metadata of code that is not tupled, is not a stub and is a
+   newer version of no code, and whose body may use [my_closure]; it
    states nothing of the parameters and of the results beyond their
    kinds. *)
 Definition make_code_metadata (params_arity result_arity : arity)
@@ -699,10 +736,13 @@ Definition make_code_metadata (params_arity result_arity : arity)
      cm_result_arity := result_arity;
      cm_result_subkinds := [];
      cm_is_tupled := false;
-     cm_is_stub := false |}.
+     cm_is_stub := false;
+     cm_newer_version_of := None;
+     cm_is_my_closure_used := true |}.
 
-(* The metadata of tupled code, which is not a stub; it states nothing
-   of the parameters and of the results beyond their kinds. *)
+(* The metadata of tupled code, which is not a stub and is a newer
+   version of no code, and whose body may use [my_closure]; it states
+   nothing of the parameters and of the results beyond their kinds. *)
 Definition make_tupled_code_metadata (params_arity result_arity : arity)
     : code_metadata :=
   {| cm_params_arity := params_arity;
@@ -710,7 +750,9 @@ Definition make_tupled_code_metadata (params_arity result_arity : arity)
      cm_result_arity := result_arity;
      cm_result_subkinds := [];
      cm_is_tupled := true;
-     cm_is_stub := false |}.
+     cm_is_stub := false;
+     cm_newer_version_of := None;
+     cm_is_my_closure_used := true |}.
 
 (* The same metadata, of code that is a stub. *)
 Definition stub_code_metadata (m : code_metadata) : code_metadata :=
@@ -719,7 +761,18 @@ Definition stub_code_metadata (m : code_metadata) : code_metadata :=
      cm_result_arity := cm_result_arity m;
      cm_result_subkinds := cm_result_subkinds m;
      cm_is_tupled := cm_is_tupled m;
-     cm_is_stub := true |}.
+     cm_is_stub := true;
+     cm_newer_version_of := cm_newer_version_of m;
+     cm_is_my_closure_used := cm_is_my_closure_used m |}.
+
+(* Whether two codes state the same older version, or neither states
+   one. *)
+Definition older_version_eqb (older older' : option code_id) : bool :=
+  match older, older' with
+  | Some id, Some id' => Pos.eqb id id'
+  | None, None => true
+  | Some _, None | None, Some _ => false
+  end.
 
 Definition code_metadata_eqb (m m' : code_metadata) : bool :=
   arity_eqb (cm_params_arity m) (cm_params_arity m')
@@ -727,7 +780,9 @@ Definition code_metadata_eqb (m m' : code_metadata) : bool :=
   && arity_eqb (cm_result_arity m) (cm_result_arity m')
   && param_subkinds_eqb (cm_result_subkinds m) (cm_result_subkinds m')
   && Bool.eqb (cm_is_tupled m) (cm_is_tupled m')
-  && Bool.eqb (cm_is_stub m) (cm_is_stub m').
+  && Bool.eqb (cm_is_stub m) (cm_is_stub m')
+  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m')
+  && Bool.eqb (cm_is_my_closure_used m) (cm_is_my_closure_used m').
 
 (* [Flambda.expr], [Flambda.continuation_handler],
    [Flambda.static_const_or_code] with the name it is bound to, and
@@ -803,6 +858,11 @@ Definition code_is_tupled (c : code) : bool :=
 (* Whether code is a stub. *)
 Definition code_is_stub (c : code) : bool :=
   match c with Code _ _ _ _ metadata _ => cm_is_stub metadata end.
+
+(* The code of which code states that it is a newer version, if it
+   states one. *)
+Definition code_newer_version_of (c : code) : option code_id :=
+  match c with Code _ _ _ _ metadata _ => cm_newer_version_of metadata end.
 
 (* The kinds of the parameters of code, and of the parameters of its
    return continuation. *)

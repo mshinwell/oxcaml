@@ -117,7 +117,12 @@ so that the gaps show:
   `flambda.ml` says are not checked. With C5;
 - a symbol or code id of another unit; that a unit binds its module
   symbol. The model has one unit;
-- a new version of code and the code it replaces (C0-1). With S4.
+- a new version of code and the code it replaces (C0-1). It can be
+  said since code states the code of which it is a newer version
+  (`cm_newer_version_of`): `FlambdaCodeVersionsSpec.versions_agree_b`
+  tests that the two have the same arities and the same `is_tupled`.
+  It is no row: whether every unit that the compiler builds passes it
+  is asked of the developers. With S4.
 
 Not well-formedness, and kept out:
 

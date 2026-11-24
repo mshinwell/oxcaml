@@ -143,6 +143,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaCodeStatedNamesProofs.v \
   rewrites/common/FlambdaCodeStatedProofs.v \
   rewrites/common/FlambdaCodeStatedSpec.v \
+  semantics/FlambdaCodeVersionsProofs.v \
+  semantics/FlambdaCodeVersionsSpec.v \
   nominal/FlambdaCompareAlphaProofs.v \
   nominal/FlambdaCompareAlphaSpec.v \
   nominal/FlambdaCompareConverseProofs.v \

@@ -931,9 +931,11 @@ Definition shape_of_code_call (closure : value) (c : code) (vs : list value)
    says that "only the provided functions (or a simplified version
    thereof) can be called" (terms/call_kind.mli). Here the call is
    undefined unless the code id of the callee is one of those listed:
-   the model has not got what code is a newer version of (the code age
-   relation; discrepancy C0-1), so its machine reads a list as it
-   stands. Simplify does leave a list that names older versions of the
+   this machine does not read what code is a newer version of (code
+   states it, FlambdaModel.cm_newer_version_of, and
+   FlambdaCodeVersionsSpec.code_age_of is the relation; discrepancy
+   C0-1), so it reads a list as it stands. Simplify does leave a list
+   that names older versions of the
    code of the closures that reach the call, where it has inlined a
    function that makes several closures and calls one of them; such a
    list, read as it stands, makes the compiler's own term undefined.
@@ -953,8 +955,8 @@ Definition shape_of_code_call (closure : value) (c : code) (vs : list value)
    them. Asked of the developers: is the list a promise that every
    pass must keep true, as it is read here, and is "a simplified
    version" any newer version in the code age relation? And is the
-   relation of code to its newer versions to be in the model, so that
-   the machine reads the compiler's list as the compiler does?
+   machine to read the relation that the code states, so that it
+   reads the compiler's list as the compiler does?
    Decision D59. *)
 Definition code_ids_allow (code_ids : option (list code_id))
     (called : code_id) : bool :=
@@ -1007,8 +1009,10 @@ Definition known_arity_full (statics : static_env) (called : code_id)
    - A direct call of a closure of other code than the one named. The
      backend would run the code named, with that closure. Not certain
      where the two code ids are versions of one function: the compiler
-     relates them by its code age relation, which the model has not got.
-     Discrepancy C0-1; no decision yet. *)
+     relates them by its code age relation, which this machine does not
+     read (FlambdaCodeAgeCallsSpec.step_aged is a machine that is given
+     a relation, and FlambdaCodeVersionsSpec.step_versions gives it the
+     one that the code states). Discrepancy C0-1; no decision yet. *)
 
 (* CR mshinwell: a direct call is a generic application here: with
    fewer or more arguments than the code has parameters it is a partial

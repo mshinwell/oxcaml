@@ -189,7 +189,7 @@ use the marks of the frames (section 9).
 | `FlambdaFreshQuantifierSpec.v`, `FlambdaFreshAbstractionSpec.v` | The quantifier "for all but finitely many names"; `fresh_names`; equal abstractions of one name and of a list of distinct names, said with the quantifier |
 | `FlambdaFreshBindersSpec.v`, `FlambdaAlphaFreshSpec.v`, `FlambdaAlphaGroupSpec.v` | For each binder, the rule that compares two binders at fresh names, and that it can be read both ways on terms with distinct binders and closed code; the recursive group as a name abstraction |
 | `FlambdaCompareConverseSpec.v` | What the comparison accepts is alpha-equivalent, on terms with distinct binders and closed code |
-| `FlambdaCompareOrderSpec.v`, `FlambdaCompareOrderLawsSpec.v` | The comparison `expr_says_at_least`: `expr_eqb` but for what two paired binders state of their parameters and, where they are code, of their results, of which the first term may state more; asked with no names paired, it is sound for a refinement, the second term refining the first, and it is transitive; whatever names are paired, it accepts what `expr_eqb` accepts and does not depend on the names |
+| `FlambdaCompareOrderSpec.v`, `FlambdaCompareOrderLawsSpec.v` | The comparison `expr_says_at_least`: `expr_eqb` but for how it compares the metadata of two paired binders (section 5), of which the first term may state more of its parameters and, where they are code, of their results; asked with no names paired, it is sound for a refinement, the second term refining the first, and it is transitive; whatever names are paired, it accepts what `expr_eqb` accepts and does not depend on the names |
 | `FlambdaInlineFreshSpec.v` | Inlining a call with the binders of the code exchanged for fresh names; two choices give alpha-equivalent terms |
 | `FlambdaValidatorEquivarianceSpec.v` | Each rewrite and each check of the validator commutes with renaming: the rewrites of the normalisation, the checks of well-formedness and of kinds; what a rewrite that makes names owes instead, and with it the normalisation of the term before and `validate_unit` |
 
@@ -534,16 +534,19 @@ and the comparison decides it.
 Between a term made from the term before and one made from the term
 after, the validator asks another comparison, `expr_says_at_least`
 (`FlambdaCompareOrderSpec.v`). It is `expr_eqb` but for the metadata
-of two paired binders: the kinds, the arities and the flags are to be
-the same, and the first term may state more of its parameters, and
-of the results of its code, than the second (decision D25, at
-parameters). It is not symmetric, and what it accepts need not be
-the same up to bound names: two terms that it accepts may differ in
-what their binders state. Asked with no names paired, it is sound
-for a refinement, the second term refining the first, and it is
-transitive. Whatever names are paired so far, it accepts what
-`expr_eqb` accepts, and its answer does not change when the two
-terms and those names are renamed
+of two paired binders. The kinds and the arities are to be the same,
+and so are whether a handler is an exception handler, whether code is
+tupled, whether it is a stub and the older version that it states, if
+it states one. Whether the body of code may use `my_closure`, which
+`expr_eqb` compares, is not compared. And the first term may state
+more of its parameters, and of the results of its code, than the
+second (decision D25, at parameters). It is not symmetric, and what
+it accepts need not be the same up to bound names: two terms that it
+accepts may differ in what their binders state. Asked with no names
+paired, it is sound for a refinement, the second term refining the
+first, and it is transitive. Whatever names are paired so far, it
+accepts what `expr_eqb` accepts, and its answer does not change when
+the two terms and those names are renamed
 (`expr_says_at_least_equivariant_statement`).
 
 At each binder alpha-equivalence can also be said as the papers on

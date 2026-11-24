@@ -19,12 +19,13 @@ let handler_metadata_says_at_least m m' =
 (** val code_metadata_says_at_least : code_metadata -> code_metadata -> bool **)
 
 let code_metadata_says_at_least m m' =
-  ((((arity_eqb m.cm_params_arity m'.cm_params_arity
-     && params_say_at_least m.cm_params_subkinds m'.cm_params_subkinds)
-    && arity_eqb m.cm_result_arity m'.cm_result_arity)
-   && params_say_at_least m.cm_result_subkinds m'.cm_result_subkinds)
-  && eqb m.cm_is_tupled m'.cm_is_tupled)
-  && eqb m.cm_is_stub m'.cm_is_stub
+  (((((arity_eqb m.cm_params_arity m'.cm_params_arity
+      && params_say_at_least m.cm_params_subkinds m'.cm_params_subkinds)
+     && arity_eqb m.cm_result_arity m'.cm_result_arity)
+    && params_say_at_least m.cm_result_subkinds m'.cm_result_subkinds)
+   && eqb m.cm_is_tupled m'.cm_is_tupled)
+  && eqb m.cm_is_stub m'.cm_is_stub)
+  && older_version_eqb m.cm_newer_version_of m'.cm_newer_version_of
 
 (** val expr_says_at_least : name_map -> name_map -> expr -> expr -> bool **)
 

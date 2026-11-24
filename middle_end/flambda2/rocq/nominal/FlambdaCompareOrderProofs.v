@@ -81,6 +81,8 @@ Lemma code_metadata_eqb_says_at_least (m m' : code_metadata) :
   code_metadata_eqb m m' = true -> code_metadata_says_at_least m m' = true.
 Proof.
   unfold code_metadata_eqb, code_metadata_says_at_least. intros H.
+  apply andb_true_iff in H as [H _].
+  apply andb_true_iff in H as [H Holder].
   apply andb_true_iff in H as [H Hstub].
   apply andb_true_iff in H as [H Htupled].
   apply andb_true_iff in H as [H Hresults].
@@ -88,7 +90,7 @@ Proof.
   apply andb_true_iff in H as [Hparams Hsubkinds].
   apply param_subkinds_eqb_eq in Hsubkinds.
   apply param_subkinds_eqb_eq in Hresults.
-  rewrite Hparams, Hresult, Htupled, Hstub, Hsubkinds, Hresults,
+  rewrite Hparams, Hresult, Htupled, Hstub, Holder, Hsubkinds, Hresults,
     (params_say_at_least_refl (cm_params_subkinds m')),
     (params_say_at_least_refl (cm_result_subkinds m')).
   reflexivity.
@@ -213,6 +215,7 @@ Lemma code_metadata_says_at_least_inv (m m' : code_metadata) :
     = true.
 Proof.
   unfold code_metadata_says_at_least. intros H.
+  apply andb_true_iff in H as [H _].
   apply andb_true_iff in H as [H Hstub].
   apply andb_true_iff in H as [H Htupled].
   apply andb_true_iff in H as [H _].

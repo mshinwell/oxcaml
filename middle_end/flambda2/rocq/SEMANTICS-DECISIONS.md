@@ -97,9 +97,9 @@ does what the line says). Dates are of 2026.
 - **D59.** The code ids that a call of known arity lists in the model's
   term are a promise: the call is undefined unless the callee's code is
   one of them. The compiler also allows newer versions of that code, a
-  relation that the model has not got; the test tool extends the list as
-  far as the metadata that it has and the scope of the call allow, and
-  that extension is trusted (provisional; open as D58).
+  relation that the machine does not read; the test tool extends the
+  list as far as the metadata that it has and the scope of the call
+  allow, and that extension is trusted (provisional; open as D58).
 
 ## 4. Blocks and the heap
 

@@ -50,6 +50,11 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
 - `middle_end/flambda2/rocq/semantics/FlambdaContext*` (but not
   `FlambdaContextMemoryProofs.v`, which is C4's)
 - `middle_end/flambda2/rocq/wellformed/FlambdaWellFormed*`
+- `middle_end/flambda2/rocq/semantics/FlambdaCodeVersions*` (the code
+  age relation that the code of the terms states,
+  `cm_newer_version_of`: the relation of a static environment and of
+  a unit, the machine of `FlambdaCodeAgeCalls*` with that relation,
+  and a test that versions agree; S4's once it is staffed)
 - `middle_end/flambda2/rocq/terms/FlambdaMap*` (Phase 0: finite maps and sets
   of names)
 - `middle_end/flambda2/rocq/validation/checks/FlambdaExtract.v` (a stream asks for names
@@ -236,8 +241,9 @@ design out; that is the request, not the change.
     machine, which is given a code age relation and on which a direct
     call of a closure of a newer version of the code named goes by
     the code named; on it, a direct call may name a newer version
-    where the relation is sound for the closure called; no other
-    statement of the tree is of that machine; S4's once it is staffed)
+    where the relation is sound for the closure called; C0's
+    `FlambdaCodeVersions*` has statements of that machine too; S4's
+    once it is staffed)
   - `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsErasedProofs.v` and
     `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsPlainStepProofs.v` (for
     C2's erasure of regions: the relation between a state of the

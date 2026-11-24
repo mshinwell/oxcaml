@@ -60,12 +60,15 @@
 
    [expr_says_at_least vm km e e'] is [expr_eqb vm km e e'] with one
    change. Where [expr_eqb] asks that the metadata of two handlers, or
-   of two pieces of code, be the same, it asks that the kinds, the
-   arities and the flags be the same and that the first state at least
-   as much as the second (FlambdaSubkindOrderSpec.params_say_at_least):
-   of the parameters of a handler, of the parameters of code, and of
-   its results. Everything else is compared as [expr_eqb] compares it,
-   by the same functions.
+   of two pieces of code, be the same, it asks that the first state at
+   least as much as the second
+   (FlambdaSubkindOrderSpec.params_say_at_least) of the parameters of
+   a handler, of the parameters of code, and of its results, and that
+   the parts of the metadata that the comments at
+   [handler_metadata_says_at_least] and [code_metadata_says_at_least]
+   name be the same; a part that they do not name is not compared.
+   Everything else is compared as [expr_eqb] compares it, by the same
+   functions.
 
    What is owed of it:
    - it is sound for refinement, the second expression refining the
@@ -106,15 +109,17 @@ Definition handler_metadata_says_at_least (m m' : handler_metadata) : bool :=
   && params_say_at_least (hm_params_subkinds m) (hm_params_subkinds m')
   && Bool.eqb (hm_is_exn_handler m) (hm_is_exn_handler m').
 
-(* The same arities and the same flags, and [m] states of the
-   parameters, and of the results, at least as much as [m']. *)
+(* The same arities, the same [cm_is_tupled], the same [cm_is_stub]
+   and the same older version, and [m] states of the parameters, and
+   of the results, at least as much as [m']. *)
 Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
   arity_eqb (cm_params_arity m) (cm_params_arity m')
   && params_say_at_least (cm_params_subkinds m) (cm_params_subkinds m')
   && arity_eqb (cm_result_arity m) (cm_result_arity m')
   && params_say_at_least (cm_result_subkinds m) (cm_result_subkinds m')
   && Bool.eqb (cm_is_tupled m) (cm_is_tupled m')
-  && Bool.eqb (cm_is_stub m) (cm_is_stub m').
+  && Bool.eqb (cm_is_stub m) (cm_is_stub m')
+  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m').
 
 (* ======================================================================== *)
 (* The comparison                                                           *)

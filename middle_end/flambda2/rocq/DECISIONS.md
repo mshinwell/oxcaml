@@ -563,9 +563,12 @@ a `CR` at the place in the `Spec` file.
   promise: the call is undefined unless the code id of its callee is
   one of them; no list allows every code, the empty list none. The
   compiler admits newer versions of the listed code ("or a simplified
-  version thereof", `terms/call_kind.mli`), by its code age relation,
-  which the model has not got (C0-1): the machine reads the list that
-  the term has as exact membership. Simplify does leave a list that
+  version thereof", `terms/call_kind.mli`), by its code age relation.
+  The code of the model states the links of that relation
+  (`cm_newer_version_of`; `FlambdaCodeVersionsSpec.code_age_of` is the
+  relation that the code of a static environment states), but the
+  machine does not read it (C0-1): it reads the list that the term
+  has as exact membership. Simplify does leave a list that
   names older versions of the code of the closures that reach the
   call
   (`tests/semantics/ocaml/pairs/known_arity_lists_older_code.ml`,
@@ -595,9 +598,8 @@ a `CR` at the place in the `Spec` file.
   accepts with no names paired stays alpha-equivalent. The text of a
   term cannot say the ids and its reader gives none. Decided by the
   team; open until the developers say what the list promises, and
-  whether the relation of code to its newer versions is to be in the
-  model, so that its machine reads the compiler's list as the
-  compiler does.
+  whether the machine is to read the relation that the code states,
+  so that it reads the compiler's list as the compiler does.
 - **D60.** Where a static binding may stand in a unit, and where a
   static name may be mentioned. Simplify takes a `Let` of static
   constants that binds a symbol only at the toplevel of the unit as it
