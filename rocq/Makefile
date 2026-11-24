@@ -879,8 +879,11 @@ all: layout $(SOURCES:.v=.vo) claims
 FLAMBDA2_TRANSCRIBED := \
   rewrites/lets/FlambdaIdentitiesSpec.v \
   semantics/FlambdaPrimitiveSpec.v \
+  semantics/FlambdaSemanticsProofs.v \
   semantics/FlambdaSemanticsSpec.v \
   semantics/FlambdaSubkindOrderSpec.v \
+  semantics/FlambdaTupledProofs.v \
+  semantics/FlambdaTupledSpec.v \
   terms/FlambdaKindModel.v \
   terms/FlambdaModel.v \
   terms/FlambdaPrimitiveModel.v \
