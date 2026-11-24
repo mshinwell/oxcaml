@@ -466,6 +466,11 @@ In the folders of `middle_end/flambda2/rocq/types/`, library
     is given boxes made in scope, and the boxed numbers that
     continuations pass to one another; not `FlambdaUnboxSpec.v` and
     `FlambdaUnboxProofs.v`, which are the validator's)
+  - `middle_end/flambda2/tests/tools/textisterm/` and
+    `middle_end/flambda2/tests/semantics/text_is_term/` (the driver of
+    the compiler that checks that the text of a term, read back, is
+    the term, and its controls: units of OCaml, what the driver must
+    print of each, and the rules that run it)
 - T7, differential testing of types, and the converter between the
   compiler's types and the model's. Owner: T7, on
   `flambda2-rocq/T7-difftest`.
@@ -642,7 +647,16 @@ Owner: unassigned. The only stream besides C0 that edits these.
 Owner: V2, on `flambda2-rocq/V2-examples`, for the corpus; the tool
 stays C0's for now.
 
-- `middle_end/flambda2/tests/tools/flsemantics.ml`
+- `middle_end/flambda2/tests/tools/flsemantics.ml`, the test tool. It
+  is C0's for now, as the head of this section says, and this is the
+  one entry that says whose each part of it is. The conversion from
+  the compiler's terms to the model's is the converter's (V3's
+  section); of it, the conversion of primitives and of constants is
+  C1's until V3 has an owner (the section of C1 to C5). The block "The
+  ends of regions" is N3's (N3's section). The rest is the tool's own,
+  and so C0's for now: that is so too of the lines that give the round
+  trip the conversion, which C2's entry for `flmodel_to_fexpr.ml`
+  calls V2's, as the owner of the tool was then taken to be.
 - `middle_end/flambda2/tests/tools/linking_program_control.ml` and the
   directory `middle_end/flambda2/tests/semantics/linking_program/` (a
   control of what a program that links the test tool may ask of it and
@@ -706,7 +720,8 @@ stays C0's for now.
 Owner: unassigned.
 
 - the conversion from the compiler's terms to the model's. It is in
-  `middle_end/flambda2/tests/tools/flsemantics.ml`, which is V2's. It
+  `middle_end/flambda2/tests/tools/flsemantics.ml`, which is C0's for
+  now (its entry in V2's section says whose each part of it is). It
   is moved to a file of its own when V2 and V3 both have owners, and
   not before; from then until it has moved, a change to it is agreed
   between the two. Until V3 has an owner, the part of it that converts
@@ -1065,3 +1080,9 @@ no proofs.
 
 - `middle_end/flambda2/rocq/PARALLEL-PLAN.md`
 - the decisions listed in its section 7 ("Decisions that are a human's")
+- `middle_end/flambda2/rocq/RESTRUCTURING.md`,
+  `middle_end/flambda2/rocq/names.tex` and
+  `middle_end/flambda2/rocq/names.pdf` (his suggestions for
+  restructuring, and an account of names), and `rocq/proof-map.py`
+  (it draws a map of the proofs as a PDF). They are his own commits:
+  no stream wrote them, and none edits them

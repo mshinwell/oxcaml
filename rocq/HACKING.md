@@ -1290,6 +1290,14 @@ that every such file changed since this work began is named here.
   Rocq: T6: the reader of texts", "Flambda 2 Rocq: T6: the printer of
   texts", "Flambda 2 Rocq: T6: the mark of an inlined body" or "Flambda
   2 Rocq: T6: the comparison of units".
+- `.gitignore`, at the root. It is no change of the compiler and this
+  work did not make it: the owner of the branch added three patterns
+  himself, under a heading "# Rocq", for files that Rocq writes beside
+  its sources (the `.vo` files, the `.glob` files, and the `.aux`
+  files whose names begin with a dot). It is listed because the file
+  is outside the directories that this section exempts. No file that
+  a build reads changes. Commit: one, his own, whose subject is
+  "gitignore".
 
 ### Testing Simplify against the semantics
 
@@ -1491,9 +1499,13 @@ not a proof.
   not, whose items `make -C rocq assumptions` takes. Cut your series on
   the base that the integrator names and run the same at each of your
   commits before you send it: where the tree is the same, your run is
-  the one that counts. The integrator does not fast-forward those last
-  commits: it applies them in order, and the first of them as one commit
-  with the regenerated files.
+  the one that counts. Where a stage has more than one series, each
+  series is complete in itself: its own last commit has the generated
+  files as `make` writes them at that commit, with the series' changes
+  of the tools and of the tests that need them, and the series that
+  follows is cut on that commit. The integrator places every commit as
+  its owner cut it, and makes no commit of its own from the commits or
+  the patches of two owners.
 - Trusted and unverified: the conversion from Flambda terms to model
   terms, primitives and constants included. It must send each to the one
   of the same name, and refuse what the model has not got; read it in
@@ -1520,6 +1532,15 @@ not a proof.
   in question were executed in that run and not restored from a cache. A
   control that fails as it must is evidence for the actions that it
   exercises and for no other.
+  Two more things that dune was seen to do in a build directory that
+  has been used. Where an alias that was forced has ended with
+  differences, a later `dune build` in that directory drops the
+  promotions that were pending, and `dune promote` of a file then
+  changes nothing: promote before the next build. And an output that
+  has been removed from the build directory is not written again when
+  it is asked by its name (dune exits 0 and makes nothing), and the
+  alias, forced, then fails at every action that reads it: removing
+  outputs is no way to make the rules run again.
 - To add an example, add `X.fl`, whose module symbol must match its name,
   and `X.expected`; `dune promote` writes the latter from what the tool
   printed. Nothing else is to be touched: there is no list of examples.
