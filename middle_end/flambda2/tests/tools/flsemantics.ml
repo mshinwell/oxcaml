@@ -363,7 +363,15 @@
    Stubs. The conversion gives code the compiler's flag that says whether it is
    a stub ([Code.stub]). The machine does not read it and the checks of
    well-formedness do not; the comparison of the validator does, so two terms
-   that differ in it are not the same. *)
+   that differ in it are not the same.
+
+   What follows another file. tests/tools/fexprc.ml is a file of this repository
+   that was in it before this work: it reads a text and gives the unit of it to
+   [Flambda2.flambda_to_flambda]. This file follows it in three functions: in
+   [check_file], where a text is read, one that cannot be read is reported and
+   the unit of a text is made, and where [Flambda2.flambda_to_flambda] is
+   called; in [simplify_for_round_trip], in that call; and in [main], where the
+   command line of the compiler is set up. *)
 
 (* The matches below name the few constructs and primitives the model has and
    send every other to [unsupported]; they are meant to stay as they are when
@@ -1487,8 +1495,8 @@ let known_arity_call_met : bool ref = ref false
    lose its verdict. It need not: the validation has other ways than that
    lifting, and a rewrite before it may have removed the body, or the call if it
    is a call of code that the term knows. A term with no call outside the bodies
-   of its code loses nothing so: the two tests then look outside those bodies
-   only.
+   of its code loses nothing for this reason: either guard accepts when its
+   outside-code test passes, even if the old test fails inside a code body.
 
    tests/semantics/c_calls has a control of each: body_with_a_call and its two
    second units (a run that enters a body, and reaches the call or does not),
@@ -9404,9 +9412,18 @@ let init_load_path () =
    the .cmx file of the unit being compiled ([Compilenv]), less those for which
    it found no file or which are opaque, which have no digest. [Compilenv] gives
    them only as part of the description of the unit that it would write, so that
-   is built here, of an empty module, and nothing else of it is used. It is
-   asked once, after Simplify has run: the units are then those that Simplify
-   read. With no directory given there is none. *)
+   is built here, of an empty module, and nothing else of it is read. Building
+   it is not without effect: each call of [Compilenv.build_unit_info] adds a
+   section, that of the static data that it is given, to the sections that
+   [Compilenv] keeps for the .cmx file of the unit being compiled. That harms
+   nothing where the process writes no .cmx file after the call: the command
+   line of this tool writes none, and the driver (ownrun/flsemantics_ownrun.ml)
+   calls this in its child process only, which writes none (discrepancy V2-7 of
+   middle_end/flambda2/rocq/DECISIONS.md: it called this in the process that
+   compiles). Where [check_file] runs Simplify and goes on to the check, it asks
+   this once, after Simplify has returned: the units are then those that
+   Simplify read. With [-after] it asks this too, though Simplify is not run:
+   the units are those read by then. With no directory given there is none. *)
 let units_read () : (Compilation_unit.t * Digest.t) list =
   let infos =
     Compilenv.build_unit_info
