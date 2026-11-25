@@ -35,7 +35,8 @@ set -eu
 H=$(cd $(dirname $0) && pwd)
 D=$H/../../_build/portgen
 mkdir -p $D
-for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml; do
+for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
+  calls.ml; do
   cp $H/$f $D/
 done
 # what the generator of decl/ shares: how a name of a typed tree is resolved,
@@ -46,3 +47,5 @@ ocamlfind ocamlopt -package compiler-libs.common -linkpkg census.ml -o census
 ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
   common.ml src.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
   -o portgen
+ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
+  common.ml src.ml donor.ml reader.ml calls.ml -o calls

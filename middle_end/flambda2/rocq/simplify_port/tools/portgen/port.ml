@@ -2260,6 +2260,43 @@ and let_rec (ctx : context) l (b : binding) (k : expression) : result =
    does the port, with a [fun] (GUIDE.md, section 2). *)
 and left_out (ctx : context) (e : expression) (f : expression)
     (args : (label * expression option) list) : result =
+  (* OCaml applies the function at once to the arguments that stand before the
+     first one that is left out, and the result waits for that one. Here the
+     function waits with none applied: the same, if the function runs nothing
+     with those first arguments (the rule of a partial application) *)
+  let first =
+    let rec count = function
+      | (_, Some _) :: rest -> 1 + count rest
+      | (_, None) :: _ | [] -> 0
+    in
+    count args
+  in
+  (if first > 0
+   then
+     let runs_nothing =
+       match f.e_desc with
+       | Ident ({ resolved = Global comps; _ }, _) -> (
+         match Tables.find "value" comps with
+         | (row : Tables.row) :: _ ->
+           Tables.partial_application_runs_nothing row.rocq ~given:first
+         | [] -> false)
+       | Ident ({ resolved = (Local _ | In_file _) as r; _ }, _) -> (
+         match lookup_bound ctx r with
+         | Some { kind = Function { parameters; _ }; _ } -> parameters > first
+         | _ -> false)
+       | _ -> false
+     in
+     if not runs_nothing
+     then
+       loose ctx e.e_loc
+         (Printf.sprintf
+            "the compiler applies the function to its first %s at once and the \
+             result waits for the argument that the call leaves out; here the \
+             function is applied when that argument comes, and its definition \
+             is not known to run nothing before"
+            (if first = 1
+             then "argument"
+             else string_of_int first ^ " arguments")));
   let before, vs = values ctx (List.filter_map snd args) in
   let synthetic key : expression =
     { e with
