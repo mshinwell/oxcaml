@@ -243,6 +243,69 @@ Proof.
   rewrite step_let_closure_of_set, lookup_head, Hslots. reflexivity.
 Qed.
 
+(* What the step of a [Let_set_of_closures] binds is the environment
+   that [closures_bound] describes. *)
+Lemma bind_params_closures_bound (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slot_values : list (value_slot * value)) (vars : env) :
+  length bound_vars = length decls ->
+  bind_params bound_vars (set_closure_values decls slot_values) vars
+  = Some (closures_bound bound_vars decls slot_values ++ vars).
+Proof.
+  unfold set_closure_values, closures_bound.
+  generalize decls at 1 3 5. intros ds. revert ds vars.
+  induction bound_vars as [ | x xs IH]; intros [ | [slot code] ds] vars;
+    cbn [length]; try discriminate; [ reflexivity | ].
+  intros [= Hlength]. cbn [map bind_params combine rev].
+  rewrite (IH ds _ Hlength), <- app_assoc. reflexivity.
+Qed.
+
+Theorem let_set_of_closures_steps : let_set_of_closures_steps_statement.
+Proof.
+  intros bound_vars decls value_slots body vars conts statics hp rd
+    slot_values Hdecls Hlength Hslots.
+  exact
+    (step_let_set_of_closures_binds bound_vars decls value_slots body vars
+       conts statics hp rd slot_values _ Hdecls Hslots
+       (bind_params_closures_bound bound_vars decls slot_values vars
+          Hlength)).
+Qed.
+
+(* Where the variables are distinct, the binding takes one step where
+   the other term takes one for each variable, to the same state; or
+   neither has a step. *)
+Theorem let_set_of_closures_expands : let_set_of_closures_expands_statement.
+Proof.
+  intros bound_vars decls value_slots body e Hlet Hdistinct vars conts
+    statics hp rd.
+  assert (Hshape : decls <> [] ∧ length bound_vars = length decls).
+  { unfold let_closures in Hlet.
+    destruct bound_vars as [ | x xs]; [ discriminate | ].
+    destruct decls as [ | [slot code] others]; [ discriminate | ].
+    destruct (Nat.eqb (length xs) (length others)) eqn:Hlen;
+      [ | discriminate ].
+    apply Nat.eqb_eq in Hlen. split; [ discriminate | ].
+    cbn [length]. rewrite Hlen. reflexivity. }
+  destruct Hshape as [Hdecls Hlength].
+  destruct (eval_value_slots vars value_slots) as [slot_values | ]
+    eqn:Hslots.
+  - apply (equivalent_of_run 1 (length bound_vars)).
+    rewrite
+      (let_closures_runs bound_vars decls value_slots body e vars conts
+         statics hp rd slot_values Hlet Hdistinct Hslots).
+    rewrite run_succ,
+      (let_set_of_closures_steps bound_vars decls value_slots body vars
+         conts statics hp rd slot_values Hdecls Hlength Hslots).
+    reflexivity.
+  - apply step_eq_equivalent.
+    rewrite
+      (step_let_set_of_closures_no_values bound_vars decls value_slots body
+         vars conts statics hp rd Hslots),
+      (let_closures_undefined bound_vars decls value_slots body e vars
+         conts statics hp rd Hlet Hslots).
+    reflexivity.
+Qed.
+
 (* [closures_bound] is the bindings of [closures_bound_to], the last bound
    first. *)
 Lemma closures_bound_rev (bound_vars : list variable)

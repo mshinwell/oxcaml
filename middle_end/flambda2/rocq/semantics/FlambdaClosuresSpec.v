@@ -43,6 +43,13 @@
      at that variable's slot ([let_closures_runs_statement]), in as many
      steps as there are variables; it is undefined where a value slot has
      no value ([let_closures_undefined_statement]).
+   - A [Let_set_of_closures] comes to its body in one step, in the
+     environment that [closures_bound] describes
+     ([let_set_of_closures_steps_statement]). Where the variables are
+     distinct, that is the environment in which the term of
+     [let_closures] comes to its body; and where there is such a term
+     and the variables are distinct, the binding is equivalent to it
+     ([let_set_of_closures_expands_statement]).
    - [bind_closures] binds each of its symbols to the closure of the set at
      that symbol's slot ([bind_closures_binds_statement]); once so bound
      ([static_set_bound]) the set stays bound, as nothing static is bound
@@ -209,6 +216,45 @@ Definition let_closures_undefined_statement : Prop :=
     let_closures bound_vars function_decls value_slots body = Some e ->
     eval_value_slots vars value_slots = None ->
     step (State e vars conts statics hp rd) = Undefined.
+
+(* What a [Let_set_of_closures] steps to, where its set has a function,
+   there are as many variables as functions and the value slots have
+   values: its body, in the environment that [closures_bound] describes.
+   Where the variables are distinct, that is the environment in which
+   the term that [let_closures] gives comes to its body
+   ([let_closures_runs_statement]). *)
+Definition let_set_of_closures_steps_statement : Prop :=
+  ∀ (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record)
+    (slot_values : list (value_slot * value)),
+    function_decls <> [] ->
+    length bound_vars = length function_decls ->
+    eval_value_slots vars value_slots = Some slot_values ->
+    step
+      (State (Let_set_of_closures bound_vars function_decls value_slots body)
+         vars conts statics hp rd)
+    = Step
+        (State body
+           (closures_bound bound_vars function_decls slot_values ++ vars)
+           conts statics hp rd).
+
+(* The binding is equivalent to the term that [let_closures] gives of the
+   same variables, set and body, where there is one and the variables
+   are distinct. With a variable given twice the two need not be
+   equivalent: the binding binds each variable to the closure at its
+   place, and in the term of [Let]s a later projection may read the
+   first variable after it has been bound again, to another closure of
+   the set. *)
+Definition let_set_of_closures_expands_statement : Prop :=
+  ∀ (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body e : expr),
+    let_closures bound_vars function_decls value_slots body = Some e ->
+    distinct bound_vars = true ->
+    expr_equivalent
+      (Let_set_of_closures bound_vars function_decls value_slots body) e.
 
 (* In the scope of the [Let] of a set, the projection of a function slot
    from one of its closures is the variable bound at that slot. *)
