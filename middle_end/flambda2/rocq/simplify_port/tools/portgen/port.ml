@@ -4083,8 +4083,12 @@ and apply (ctx : context) (e : expression) (f : expression)
     in
     match f.e_desc, piped with
     | Apply (h, given), Some a
-      when operator_between a.e_loc.end_char f.e_loc.start_char = "|>"
-           || operator_between f.e_loc.end_char a.e_loc.start_char = "@@" ->
+      when f.e_constraint = None
+           (* [x |> (g : t)]: OxCaml makes one application only where the
+              function side is an application as it is WRITTEN; with a
+              constraint around it the two compilers agree on the tree *)
+           && (operator_between a.e_loc.end_char f.e_loc.start_char = "|>"
+              || operator_between f.e_loc.end_char a.e_loc.start_char = "@@") ->
       List.iter
         (fun a ->
           loose ctx f.e_loc (Printf.sprintf "the attribute [@%s] is not kept" a))
