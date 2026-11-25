@@ -631,6 +631,22 @@ let rec module_expression (m : module_expr) : module_expression =
 
 and item (si : structure_item) : item =
   let env = env_of si.str_env in
+  (* what an include brings: the kind, the name and the key of each thing *)
+  let brought (sg : Types.signature) =
+    List.filter_map
+      (fun (i : Types.signature_item) ->
+        match i with
+        | Sig_value (id, _, _) ->
+          Some ("value", Ident.name id, Ident.unique_name id)
+        | Sig_type (id, _, _, _) ->
+          Some ("type", Ident.name id, Ident.unique_name id)
+        | Sig_module (id, _, _, _, _) ->
+          Some ("module", Ident.name id, Ident.unique_name id)
+        | Sig_typext (id, _, _, _) ->
+          Some ("exception", Ident.name id, Ident.unique_name id)
+        | _ -> None)
+      sg
+  in
   let desc =
     match si.str_desc with
     | Tstr_value (rf, vbs) -> Value (rf = Recursive, List.map binding vbs)
@@ -660,7 +676,35 @@ and item (si : structure_item) : item =
     | Tstr_primitive _ -> Other_item "an external"
     | Tstr_typext _ -> Other_item "a type extension"
     | Tstr_recmodule _ -> Other_item "recursive modules"
-    | Tstr_modtype _ -> Other_item "a module type"
+    | Tstr_modtype
+        { mtd_id; mtd_type = Some { mty_desc = Tmty_signature sg; _ }; _ } ->
+      Module_type
+        ( Ident.name mtd_id,
+          Ident.unique_name mtd_id,
+          List.map
+            (fun (si : Typedtree.signature_item) : Donor.signature_item ->
+              let env = env_of si.sig_env in
+              match si.sig_desc with
+              | Tsig_value vd ->
+                Sig_value
+                  (vd.val_name.txt, ty env vd.val_val.val_type, loc si.sig_loc)
+              | Tsig_type
+                  ( _,
+                    [ { typ_id;
+                        typ_manifest = None;
+                        typ_kind = Ttype_abstract;
+                        typ_params = [];
+                        _
+                      } ] ) ->
+                Sig_abstract_type
+                  (Ident.name typ_id, Ident.unique_name typ_id, loc si.sig_loc)
+              | _ ->
+                Sig_other
+                  ( "an item of a module type that is no value and no abstract \
+                     type",
+                    loc si.sig_loc ))
+            sg.sig_items )
+    | Tstr_modtype _ -> Other_item "a module type that is no signature"
     | Tstr_class _ | Tstr_class_type _ -> Other_item "a class"
     | Tstr_include { incl_mod; incl_type; _ } -> (
       match included incl_mod with
@@ -669,23 +713,37 @@ and item (si : structure_item) : item =
         | Global _ as resolved ->
           Include ({ written = flatten lid.txt; resolved }, [])
         | Local _ as resolved ->
-          Include
-            ( { written = flatten lid.txt; resolved },
-              List.filter_map
-                (fun (i : Types.signature_item) ->
-                  match i with
-                  | Sig_value (id, _, _) ->
-                    Some ("value", Ident.name id, Ident.unique_name id)
-                  | Sig_type (id, _, _, _) ->
-                    Some ("type", Ident.name id, Ident.unique_name id)
-                  | Sig_module (id, _, _, _, _) ->
-                    Some ("module", Ident.name id, Ident.unique_name id)
-                  | Sig_typext (id, _, _, _) ->
-                    Some ("exception", Ident.name id, Ident.unique_name id)
-                  | _ -> None)
-                incl_type )
+          Include ({ written = flatten lid.txt; resolved }, brought incl_type)
         | _ -> Other_item "an include of a module of a module of the file")
-      | None -> Other_item "an include")
+      | None -> (
+        (* the result of a functor of another unit, given modules by their
+           names: the keys of those that are modules of the file *)
+        let rec argument (m : module_expr) : string list option =
+          match m.mod_desc with
+          | Tmod_ident (Pident id, _) ->
+            if Ident.global id then Some [] else Some [Ident.unique_name id]
+          | Tmod_ident (_, _) -> Some []
+          | Tmod_constraint (m, _, _, _) -> argument m
+          | _ -> None
+        in
+        let rec application (m : module_expr) : string list option =
+          match m.mod_desc with
+          | Tmod_constraint (m, _, _, _) -> application m
+          | Tmod_apply (f, a, _) -> (
+            match functor_ f, argument a with
+            | Some l, Some l' -> Some (l @ l')
+            | _ -> None)
+          | _ -> None
+        and functor_ (m : module_expr) : string list option =
+          match m.mod_desc with
+          | Tmod_constraint (m, _, _, _) -> functor_ m
+          | Tmod_ident (p, _) -> (
+            match resolve_module env p with Global _ -> Some [] | _ -> None)
+          | _ -> application m
+        in
+        match application incl_mod with
+        | Some keys -> Include_application (keys, brought incl_type)
+        | None -> Other_item "an include"))
     | Tstr_attribute a -> Attribute_item a.attr_name.txt
   in
   { i_desc = desc; i_loc = loc si.str_loc }

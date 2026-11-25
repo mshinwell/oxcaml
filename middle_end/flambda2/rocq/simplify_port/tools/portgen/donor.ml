@@ -249,6 +249,13 @@ type type_declaration =
     td_attributes : string list
   }
 
+(* An item of a module type. *)
+type signature_item =
+  | Sig_value of string * ty * loc  (** [val x : t] *)
+  | Sig_abstract_type of string * string * loc
+      (** [type t]: the name and its key *)
+  | Sig_other of string * loc  (** an item that the tool has no form for *)
+
 type item =
   { i_desc : item_desc;
     i_loc : loc
@@ -260,6 +267,8 @@ and item_desc =
   | Exception of string * string * ty list
       (** the name, its key, the types of its arguments *)
   | Module of string * string * module_expression  (** the name and its key *)
+  | Module_type of string * string * signature_item list
+      (** [module type S = sig .. end]: the name and its key *)
   | Open_module of name * bool  (** [open M]; with [!]? *)
   | Include of name * (string * string * string) list
       (** [include M]. [M] a module of another unit, in a module of the file: a
@@ -267,6 +276,10 @@ and item_desc =
           [M]'s. [M] a module of the file: what the include brings, each with
           its kind ([value], [type], [module], [exception]), its name and its
           key *)
+  | Include_application of string list * (string * string * string) list
+      (** [include F (X)], [F] a functor of another unit: the keys of the
+          modules of the file that are its arguments, and what the include
+          brings (as for [Include]) *)
   | Attribute_item of string  (** [[@@@a ..]]: the name of the attribute *)
   | Other_item of string
 
