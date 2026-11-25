@@ -138,6 +138,13 @@ let eliminator comps : row option =
     (fun r -> r.kind = "eliminator")
     (Hashtbl.find_all by_ocaml ("match on " ^ ocaml_name comps))
 
+(* The function that decl/ declares for the coercion to [int] of a private type
+   ([(x :> int)]). *)
+let coercion_to_int comps : row option =
+  List.find_opt
+    (fun r -> r.kind = "coercion")
+    (Hashtbl.find_all by_ocaml ("(x :> int) of " ^ ocaml_name comps))
+
 (* Does a declared function, given [given] arguments only, run nothing? The rule
    of tools/lint.py: yes when its realisation is a function of more parameters,
    or its realisation is its name and its definition has more. *)
