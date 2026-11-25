@@ -609,6 +609,12 @@ pass into the validator.
     read, from symbols, of a variable that one group of static bindings
     put in two places of its constants is the variable of the first
     read; same stream)
+  - `middle_end/flambda2/rocq/rewrites/closures/FlambdaExpandSetsSpec.v` and
+    `middle_end/flambda2/rocq/rewrites/closures/FlambdaExpandSetsProofs.v`
+    (a set of closures that a `Let_set_of_closures` binds at once made
+    the `Let`s of `FlambdaModel.let_closures`, outside code and in the
+    body of code that is bound outside code, for a tool that is given
+    terms with such bindings; same stream)
   - `middle_end/flambda2/rocq/heap/FlambdaHeapFree*` (a term with no
     primitive of the heap in it exits with the empty heap: the guard of
     the four liftings until decision D40 is taken; same stream)

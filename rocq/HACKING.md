@@ -633,14 +633,27 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   (`Value_symbol`), and what it points to is looked up where it is used
   (`closure_of`), so groups may be recursive and static data cyclic.
   Renaming does not touch symbols, code ids or code.
-- A set of closures of several functions has no constructor of `expr`.
+- A set of closures of several functions that a `Let` makes has two
+  forms. `Let_set_of_closures bound_vars function_decls value_slots
+  body` is a form of `expr`: it binds one variable to each closure of a
+  new set, in one step, as the compiler's `Let` with the pattern
+  `Set_of_closures` does. The other is made of `Let`s of one variable:
   `Closure_of_set slot function_decls value_slots` makes the closure at
   one function slot of a new set, `Project_function_slot` goes from a
-  closure to another of its set, and `Project_value_slot_from` reads a
-  value slot. A `Let` of several closures is the derived form
-  `FlambdaModel.let_closures` (the first closure is made, the others are
-  projected from it), and a static set is `bind_closures` (one
-  `Bind_symbol` for each symbol, each repeating the set). Read a value
+  closure to another of its set, and `FlambdaModel.let_closures` gives
+  the term that makes the first closure and projects the others from
+  it. Where `let_closures` gives a term and the variables are distinct,
+  the two are equivalent
+  (`FlambdaClosuresSpec.let_set_of_closures_expands_statement`), and
+  `FlambdaExpandSetsSpec.expand_sets` then puts the second for the
+  first: outside code and in the body of code that is bound outside
+  code, and not in code that is bound in the body of code, which a
+  well-formed unit has not. The rewrites of the validation were written for
+  the second and learn nothing from the first: they go under a
+  `Let_set_of_closures` and take its variables to be bound to values of
+  which nothing is known. `Project_value_slot_from` reads a value slot.
+  A static set is `bind_closures` (one `Bind_symbol` for each symbol,
+  each repeating the set). Read a value
   as a closure through `closure_of` (its code and value slots) or
   `closure_in_set` (its slot and its set). The older forms
   (`Set_of_closures`, `Project_value_slot`,
@@ -648,9 +661,11 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   has no name; they are to be deleted, so write new statements with the
   named forms. The terms can write sets that the compiler cannot make.
   `FlambdaWellFormedSpec.sets_well_formed` checks the function slots of
-  a set, that its functions have each their own code, and that a static
-  set is bound whole, with no code in common between the sets of one
-  group; it does not yet ask that the value slots are distinct.
+  a set, that its functions have each their own code, that a
+  `Let_set_of_closures` has as many variables as its set has functions
+  and at least one, and that a static set is bound whole, with no code
+  in common between the sets of one group; it does not yet ask that the
+  value slots are distinct.
   `FlambdaClosuresSpec.v` has what the run of a well-formed unit keeps
   true of its sets.
 - The body of code bound by a `Let_static` may be rewritten: a context may
