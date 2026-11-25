@@ -57,7 +57,8 @@ From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaModel
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaWellFormedSpec
   FlambdaWellKindedSpec FlambdaBlockLoadSpec FlambdaCodeLetsSpec
   FlambdaCompareSpec
-  FlambdaCseSpec FlambdaDeadParamsSpec FlambdaForwardJumpsSpec
+  FlambdaCseSpec FlambdaDeadParamsSpec FlambdaExpandSetsSpec
+  FlambdaForwardJumpsSpec
   FlambdaForwardKindedSpec FlambdaForwardSpec
   FlambdaIdentitiesSpec FlambdaLoopAliasesSpec FlambdaLoopLetsSpec
   FlambdaImportsSpec
@@ -302,6 +303,7 @@ Separate Extraction
   ends_check
   erasable
   erase
+  expand_sets
   expr_eqb
   filter_bindings
   fold_constants
