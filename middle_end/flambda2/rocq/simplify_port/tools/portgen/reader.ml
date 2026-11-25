@@ -1,0 +1,586 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(* From a typed tree to the tree of donor.ml. This is the only file of the tool
+   that names the types of the compiler's library, and it reads the typed tree
+   that the OCaml of the machine writes when it compiles the first stage of the
+   build (the one that tools/declgen reads). A name is resolved as the generator
+   of decl/ resolves it (tools/declgen/common.ml, which is compiled into the
+   tool). This file follows no file of the compiler. *)
+
+open Typedtree
+open Donor
+
+let loc (l : Location.t) : loc =
+  { line = l.loc_start.pos_lnum;
+    last_line = l.loc_end.pos_lnum;
+    start_char = l.loc_start.pos_cnum;
+    end_char = l.loc_end.pos_cnum;
+    ghost = l.loc_ghost
+  }
+
+let label (l : Asttypes.arg_label) : label =
+  match l with
+  | Nolabel -> Nolabel
+  | Labelled s -> Labelled s
+  | Optional s -> Optional s
+
+let env_of = Common.env_of
+
+(* ---- names --------------------------------------------------------- *)
+
+let rec in_file_modules (p : Path.t) =
+  match p with
+  | Pident id -> [Ident.unique_name id]
+  | Pdot (p, s) -> in_file_modules p @ [s]
+  | Papply _ -> ["(the application of a functor)"]
+  | Pextra_ty (p, _) -> in_file_modules p
+
+let of_comps (p : Path.t) : resolved =
+  match p with
+  | Pident id when Ident.is_predef id -> Predef (Ident.name id)
+  | _ -> (
+    match Common.comps_of_path p with
+    | Some comps -> Global comps
+    | None -> (
+      match p with
+      | Pident id -> Local (Ident.name id, Ident.unique_name id)
+      | Pdot (m, s) -> In_file (in_file_modules m, s)
+      | Pextra_ty (p, _) -> In_file (in_file_modules p, "(an inline record)")
+      | Papply _ -> In_file ([], "(the application of a functor)")))
+
+(* A value, a type, a constructor's type: the module before it is brought to the
+   name that the sources give it. *)
+let resolve env (p : Path.t) : resolved = of_comps (Common.source_path env p)
+
+let resolve_module env (p : Path.t) : resolved =
+  of_comps (Common.source_module env p)
+
+let name env (lid : Longident.t) (p : Path.t) : name =
+  { written = (try Longident.flatten lid with _ -> []);
+    resolved = resolve env p
+  }
+
+(* ---- types --------------------------------------------------------- *)
+
+let expand env (t : Types.type_expr) = try Ctype.expand_head env t with _ -> t
+
+let rec arrows env (t : Types.type_expr) =
+  match Types.get_desc (expand env t) with
+  | Tarrow (_, _, r, _) -> 1 + arrows env r
+  | Tpoly (t, _) -> arrows env t
+  | _ -> 0
+
+let first_argument_is_int env (t : Types.type_expr) =
+  match Types.get_desc (expand env t) with
+  | Tarrow (_, a, _, _) -> (
+    match Types.get_desc (expand env a) with
+    | Tconstr (p, [], _) -> Path.same p Predef.path_int
+    | _ -> false)
+  | _ -> false
+
+let rec ty env depth (t : Types.type_expr) : ty =
+  if depth > 100
+  then Tother "a type that is too deep"
+  else
+    let ty = ty env (depth + 1) in
+    match Types.get_desc t with
+    | Tvar name | Tunivar name -> Tvar (Types.get_id t, name)
+    | Tarrow (l, a, b, _) -> Tarrow (label l, ty a, ty b)
+    | Ttuple l -> Ttuple (List.map (fun (l, t) -> l, ty t) l)
+    | Tconstr (p, args, _) ->
+      let n = { written = []; resolved = resolve env p } in
+      if arrows env t > 0
+      then Tabbreviation_of_function (n, List.map ty args, ty (expand env t))
+      else Tconstr (n, List.map ty args)
+    | Tpoly (t, []) -> ty t
+    | Tpoly _ -> Tother "a polymorphic type ('a. t)"
+    | Tvariant _ -> Tother "a polymorphic variant"
+    | Tobject _ | Tfield _ | Tnil -> Tother "an object type"
+    | Tpackage _ -> Tother "a first-class module"
+    | Tlink _ | Tsubst _ -> Tother "an inner node of a type"
+
+let ty env t = ty env 0 t
+
+(* A type that the source writes: the names as written. *)
+let rec core (c : core_type) : ty =
+  let env = env_of c.ctyp_env in
+  match c.ctyp_desc with
+  | Ttyp_arrow (Optional l, a, b) ->
+    Tarrow
+      ( Optional l,
+        Tconstr ({ written = []; resolved = Predef "option" }, [core a]),
+        core b )
+  | Ttyp_arrow (l, a, b) -> Tarrow (label l, core a, core b)
+  | Ttyp_tuple l -> Ttuple (List.map (fun (l, c) -> l, core c) l)
+  | Ttyp_constr (p, lid, args) ->
+    if arrows env c.ctyp_type > 0
+    then
+      Tabbreviation_of_function
+        (name env lid.txt p, List.map core args, ty env (expand env c.ctyp_type))
+    else Tconstr (name env lid.txt p, List.map core args)
+  | Ttyp_alias (c, _) | Ttyp_poly ([], c) -> core c
+  | Ttyp_any | Ttyp_var _ | Ttyp_object _ | Ttyp_class _ | Ttyp_variant _
+  | Ttyp_poly _ | Ttyp_package _ | Ttyp_open _ ->
+    ty env c.ctyp_type
+
+(* ---- constructors and fields --------------------------------------- *)
+
+let place_of (l : Location.t) =
+  Printf.sprintf "%s:%d"
+    (Filename.basename l.loc_start.pos_fname)
+    l.loc_start.pos_lnum
+
+let constant (c : Asttypes.constant) : constant =
+  match c with
+  | Const_int n -> Int n
+  | Const_char c -> Char c
+  | Const_string (s, _, _) -> String s
+  | Const_float s -> Float s
+  | Const_int32 _ -> Other_number "int32"
+  | Const_int64 _ -> Other_number "int64"
+  | Const_nativeint _ -> Other_number "nativeint"
+
+let constructor env (lid : Longident.t)
+    (cd : Data_types.constructor_description) : constructor =
+  let type_path = Data_types.cstr_res_type_path cd in
+  let decl = try Some (Env.find_type type_path env) with _ -> None in
+  { c_name = cd.cstr_name;
+    c_written = (try Longident.flatten lid with _ -> []);
+    c_type = { written = []; resolved = resolve env type_path };
+    c_type_place =
+      (match decl with Some d -> place_of d.type_loc | None -> "?");
+    c_arity = cd.cstr_arity;
+    c_inline =
+      (match cd.cstr_inlined with
+      | Some { type_kind = Type_record (lds, _); _ } ->
+        Some
+          (List.map
+             (fun (ld : Types.label_declaration) -> Ident.name ld.ld_id)
+             lds)
+      | _ -> None);
+    c_gadt = cd.cstr_generalized;
+    c_exception =
+      (match cd.cstr_tag with
+      | Cstr_extension (p, _) ->
+        Some
+          { written = (try Longident.flatten lid with _ -> []);
+            resolved = resolve env p
+          }
+      | _ -> None);
+    c_all =
+      (match decl with
+      | Some { type_kind = Type_variant (cds, _); _ } ->
+        List.map
+          (fun (cd : Types.constructor_declaration) -> Ident.name cd.cd_id)
+          cds
+      | _ -> [])
+  }
+
+let field env (written : string list) (ld : Data_types.label_description) :
+    field =
+  let type_path = Data_types.lbl_res_type_path ld in
+  { f_name = ld.lbl_name;
+    f_written = written;
+    f_type = { written = []; resolved = resolve env type_path };
+    f_type_place = place_of ld.lbl_loc;
+    f_pos = ld.lbl_pos;
+    f_all =
+      Array.to_list
+        (Array.map
+           (fun (l : Data_types.label_description) -> l.lbl_name)
+           ld.lbl_all);
+    f_mutable = ld.lbl_mut = Mutable
+  }
+
+let flatten (lid : Longident.t) = try Longident.flatten lid with _ -> []
+
+(* ---- patterns ------------------------------------------------------ *)
+
+let attribute_names (l : attributes) =
+  List.map (fun (a : attribute) -> a.attr_name.txt) l
+
+let rec pattern : type k. k general_pattern -> pattern =
+ fun p ->
+  let env = env_of p.pat_env in
+  let constraint_ =
+    List.find_map
+      (fun (x, _, _) ->
+        match x with Tpat_constraint c -> Some (core c) | _ -> None)
+      p.pat_extra
+  in
+  let other_extra =
+    List.find_map
+      (fun (x, _, _) ->
+        match x with
+        | Tpat_unpack -> Some "a first-class module ((module M))"
+        | Tpat_type _ -> Some "a pattern #t"
+        | Tpat_constraint _ | Tpat_open _ -> None)
+      p.pat_extra
+  in
+  let make desc =
+    { p_desc = desc;
+      p_loc = loc p.pat_loc;
+      p_type = ty env p.pat_type;
+      p_constraint = constraint_;
+      p_attributes = attribute_names p.pat_attributes
+    }
+  in
+  match other_extra with
+  | Some what -> make (Pother what)
+  | None -> (
+    match p.pat_desc with
+    | Tpat_value v -> pattern (v :> value general_pattern)
+    | Tpat_any -> make Pany
+    | Tpat_var (id, _, _) -> make (Pvar (Ident.name id, Ident.unique_name id))
+    | Tpat_alias (q, id, _, _, _) ->
+      make (Palias (pattern q, Ident.name id, Ident.unique_name id))
+    | Tpat_constant c -> make (Pconstant (constant c))
+    | Tpat_tuple l -> make (Ptuple (List.map (fun (l, q) -> l, pattern q) l))
+    | Tpat_construct (_, _, _, Some (_ :: _, _)) ->
+      make (Pother "a constructor with (type a)")
+    | Tpat_construct (lid, cd, args, _) ->
+      make (Pconstruct (constructor env lid.txt cd, List.map pattern args))
+    | Tpat_variant _ -> make (Pother "a polymorphic variant")
+    | Tpat_record (fields, closed) ->
+      make
+        (Precord
+           ( List.map
+               (fun ((lid : Longident.t Location.loc), ld, q) ->
+                 field env (flatten lid.txt) ld, pattern q)
+               fields,
+             closed = Closed ))
+    | Tpat_array _ -> make (Pother "an array pattern")
+    | Tpat_lazy _ -> make (Pother "a lazy pattern")
+    | Tpat_exception q -> make (Pexception (pattern q))
+    | Tpat_or (a, b, _) -> make (Por (pattern a, pattern b)))
+
+(* ---- expressions --------------------------------------------------- *)
+
+let is_format env (t : Types.type_expr) =
+  match Types.get_desc (expand env t) with
+  | Tconstr (p, _, _) -> Path.name p = "CamlinternalFormatBasics.format6"
+  | _ -> false
+
+let rec expression (e : Typedtree.expression) : expression =
+  let env = env_of e.exp_env in
+  let constraint_ =
+    List.find_map
+      (fun (x, _, _) ->
+        match x with Texp_constraint c -> Some (core c) | _ -> None)
+      e.exp_extra
+  in
+  let coercion =
+    List.find_map
+      (fun (x, _, _) ->
+        match x with Texp_coerce (_, c) -> Some (core c) | _ -> None)
+      e.exp_extra
+  in
+  let attributes =
+    attribute_names e.exp_attributes
+    @ List.concat_map (fun (_, _, a) -> attribute_names a) e.exp_extra
+  in
+  let make ?(constraint_ = constraint_) ?(t = ty env e.exp_type) desc =
+    { e_desc = desc;
+      e_loc = loc e.exp_loc;
+      e_type = t;
+      e_constraint = constraint_;
+      e_attributes = attributes;
+      e_arrows = arrows env e.exp_type
+    }
+  in
+  let desc : expression_desc =
+    match e.exp_desc with
+    | Texp_ident (p, lid, vd) ->
+      Ident
+        ( name env lid.txt p,
+          { primitive =
+              (match vd.val_kind with
+              | Val_prim d -> Some d.prim_name
+              | _ -> None);
+            arrows = arrows env vd.val_type;
+            first_argument_is_int = first_argument_is_int env e.exp_type
+          } )
+    | Texp_constant c -> Constant (constant c)
+    | Texp_let (rf, vbs, body) ->
+      Let (rf = Recursive, List.map binding vbs, expression body)
+    | Texp_function (params, body) ->
+      Function
+        ( List.map parameter params,
+          match body with
+          | Tfunction_body b -> Body (expression b)
+          | Tfunction_cases { cases; partial; loc = l; _ } ->
+            Cases (List.map case cases, partial = Total, loc l) )
+    | Texp_apply (f, args) ->
+      Apply
+        ( expression f,
+          List.map
+            (fun (l, (a : apply_arg)) ->
+              ( label l,
+                match a with Arg a -> Some (expression a) | Omitted () -> None ))
+            args )
+    | Texp_match (s, cases, [], partial) ->
+      Match (expression s, List.map case cases, partial = Total)
+    | Texp_match (_, _, _ :: _, _) -> Other "a match with an effect case"
+    | Texp_try (b, cases, []) -> Try (expression b, List.map case cases)
+    | Texp_try (_, _, _ :: _) -> Other "a try with an effect case"
+    | Texp_tuple l -> Tuple (List.map (fun (l, e) -> l, expression e) l)
+    | Texp_construct
+        ( _,
+          { cstr_name = "Format"; _ },
+          [_; { exp_desc = Texp_constant (Const_string (s, _, _)); _ }] )
+      when is_format env e.exp_type ->
+      Format_string s
+    | Texp_construct (lid, cd, args) ->
+      Construct (constructor env lid.txt cd, List.map expression args)
+    | Texp_variant _ -> Other "a polymorphic variant"
+    | Texp_record { fields; extended_expression; _ } ->
+      Record
+        ( Array.to_list
+            (Array.map
+               (fun (ld, (d : record_label_definition)) ->
+                 match d with
+                 | Kept _ -> field env [] ld, None
+                 | Overridden (lid, e) ->
+                   field env (flatten lid.txt) ld, Some (expression e))
+               fields),
+          Option.map expression extended_expression )
+    | Texp_field (r, lid, ld) ->
+      Field (expression r, field env (flatten lid.txt) ld)
+    | Texp_setfield (r, lid, ld, v) ->
+      Setfield (expression r, field env (flatten lid.txt) ld, expression v)
+    | Texp_array (_, l) -> Array (List.map expression l)
+    | Texp_ifthenelse (c, a, b) ->
+      Ifthenelse (expression c, expression a, Option.map expression b)
+    | Texp_sequence (a, b) -> Sequence (expression a, expression b)
+    | Texp_while (c, b) -> While (expression c, expression b)
+    | Texp_assert (c, _) -> Assert (expression c)
+    | Texp_lazy b -> Lazy (expression b)
+    | Texp_open (_, b) -> Open (expression b)
+    | Texp_for _ -> Other "a for loop"
+    | Texp_letmodule _ -> Other "a local module (let module)"
+    | Texp_letexception _ -> Other "a local exception (let exception)"
+    | Texp_pack _ -> Other "a first-class module ((module M))"
+    | Texp_letop _ -> Other "a binding operator (let* ..)"
+    | Texp_unreachable -> Other "an unreachable case"
+    | Texp_extension_constructor _ -> Other "[%extension_constructor]"
+    | Texp_atomic_loc _ -> Other "an atomic location"
+    | Texp_send _ | Texp_new _ | Texp_instvar _ | Texp_setinstvar _
+    | Texp_override _ | Texp_object _ ->
+      Other "an object"
+  in
+  match coercion with
+  | None -> make desc
+  | Some target ->
+    (* the typed tree keeps the type that the coercion gives; of what is coerced
+       it keeps the type only when that is a name *)
+    let inner_type =
+      match e.exp_desc with
+      | Texp_ident (_, _, vd) -> ty env vd.val_type
+      | _ ->
+        Tother "the type of what is coerced (the typed tree has not got it)"
+    in
+    make (Coerce (make ~constraint_:None ~t:inner_type desc, target))
+
+and binding (vb : value_binding) : binding =
+  { b_pattern = pattern vb.vb_pat;
+    b_expression = expression vb.vb_expr;
+    b_loc = loc vb.vb_loc;
+    b_attributes = attribute_names vb.vb_attributes
+  }
+
+and parameter (p : function_param) : parameter =
+  let a_pattern, a_default =
+    match p.fp_kind with
+    | Tparam_pat q -> pattern q, None
+    | Tparam_optional_default (q, d) -> pattern q, Some (expression d)
+  in
+  { a_label = label p.fp_arg_label; a_pattern; a_default; a_loc = loc p.fp_loc }
+
+and case : type k. k Typedtree.case -> Donor.case =
+ fun c ->
+  { c_pattern = pattern c.c_lhs;
+    c_guard = Option.map expression c.c_guard;
+    c_body = expression c.c_rhs
+  }
+
+(* ---- items --------------------------------------------------------- *)
+
+let field_declaration (ld : label_declaration) : field_declaration =
+  { fd_name = ld.ld_name.txt;
+    fd_mutable = ld.ld_mutable = Mutable;
+    fd_type = core ld.ld_type;
+    fd_loc = loc ld.ld_loc
+  }
+
+let constructor_declaration (cd : Typedtree.constructor_declaration) :
+    Donor.constructor_declaration =
+  let cd_arguments, cd_inline =
+    match cd.cd_args with
+    | Cstr_tuple l -> List.map core l, None
+    | Cstr_record lds -> [], Some (List.map field_declaration lds)
+  in
+  { cd_name = cd.cd_name.txt;
+    cd_arguments;
+    cd_inline;
+    cd_result = Option.map core cd.cd_res;
+    cd_loc = loc cd.cd_loc
+  }
+
+let type_declaration (d : Typedtree.type_declaration) : Donor.type_declaration =
+  { td_name = d.typ_name.txt;
+    td_key = Ident.unique_name d.typ_id;
+    td_parameters = List.map (fun (c, _) -> core c) d.typ_params;
+    td_kind =
+      (match d.typ_kind with
+      | Ttype_abstract -> Abstract
+      | Ttype_variant cds -> Variant (List.map constructor_declaration cds)
+      | Ttype_record lds -> Record (List.map field_declaration lds)
+      | Ttype_open -> Open_type);
+    td_manifest = Option.map core d.typ_manifest;
+    td_private = d.typ_private = Private;
+    td_loc = loc d.typ_loc;
+    td_attributes = attribute_names d.typ_attributes
+  }
+
+let rec module_expression (m : module_expr) : module_expression =
+  match m.mod_desc with
+  | Tmod_ident (p, lid) ->
+    Alias
+      { written = flatten lid.txt;
+        resolved = resolve_module (env_of m.mod_env) p
+      }
+  | Tmod_structure s -> Structure (List.map item s.str_items)
+  | Tmod_constraint (m, _, Tmodtype_implicit, _) -> module_expression m
+  | Tmod_constraint (_, _, Tmodtype_explicit _, _) ->
+    Other_module "a module with a signature (M : S)"
+  | Tmod_functor _ -> Other_module "a functor"
+  | Tmod_apply _ | Tmod_apply_unit _ ->
+    Other_module "the application of a functor"
+  | Tmod_unpack _ -> Other_module "a first-class module unpacked"
+
+and item (si : structure_item) : item =
+  let env = env_of si.str_env in
+  let desc =
+    match si.str_desc with
+    | Tstr_value (rf, vbs) -> Value (rf = Recursive, List.map binding vbs)
+    | Tstr_type (_, ds) -> Type (List.map type_declaration ds)
+    | Tstr_exception
+        { tyexn_constructor =
+            { ext_id;
+              ext_name;
+              ext_kind = Text_decl (_, Cstr_tuple args, None);
+              _
+            };
+          _
+        } ->
+      Exception (ext_name.txt, Ident.unique_name ext_id, List.map core args)
+    | Tstr_exception _ -> Other_item "an exception that is not a plain one"
+    | Tstr_module { mb_id = Some id; mb_expr; _ } ->
+      Module (Ident.name id, Ident.unique_name id, module_expression mb_expr)
+    | Tstr_module { mb_id = None; _ } -> Other_item "a module without a name"
+    | Tstr_open
+        { open_expr = { mod_desc = Tmod_ident (p, lid); _ }; open_override; _ }
+      ->
+      Open_module
+        ( { written = flatten lid.txt; resolved = resolve_module env p },
+          open_override = Override )
+    | Tstr_open _ -> Other_item "the open of a module expression"
+    | Tstr_eval _ -> Other_item "an expression alone"
+    | Tstr_primitive _ -> Other_item "an external"
+    | Tstr_typext _ -> Other_item "a type extension"
+    | Tstr_recmodule _ -> Other_item "recursive modules"
+    | Tstr_modtype _ -> Other_item "a module type"
+    | Tstr_class _ | Tstr_class_type _ -> Other_item "a class"
+    | Tstr_include _ -> Other_item "an include"
+    | Tstr_attribute a -> Other_item ("an attribute alone: " ^ a.attr_name.txt)
+  in
+  { i_desc = desc; i_loc = loc si.str_loc }
+
+(* The abbreviations of modules that a module has at its top ([module DA =
+   Downwards_acc] in [Simplify_import]): each name, and the module that it
+   names, as the sources name it. *)
+let abbreviations_of env (p : Path.t) =
+  match Mtype.scrape env (Env.find_module p env).md_type with
+  | Mty_signature items ->
+    List.filter_map
+      (fun (i : Types.signature_item) ->
+        match i with
+        | Sig_module (id, _, { md_type = Mty_alias target; _ }, _, _) -> (
+          match resolve_module env target with
+          | Global comps -> Some (Ident.name id, comps)
+          | _ -> None)
+        | _ -> None)
+      items
+  | _ -> []
+  | exception _ -> []
+
+(* [read BUILD_ROOT SOURCE_ROOT FILE.cmt] *)
+let read ~build_root ~source_root cmt_file : (file, string) result =
+  Common.build_root := build_root;
+  Common.source_root := source_root;
+  match Cmt_format.read_cmt cmt_file with
+  | exception _ -> Error "the typed tree could not be read by this OCaml"
+  | cmt -> (
+    match cmt.cmt_annots, cmt.cmt_sourcefile with
+    | Implementation str, Some source ->
+      let in_tree = Filename.concat source_root source in
+      if not (Sys.file_exists in_tree)
+      then Error ("the tree has no file " ^ source)
+      else if
+        match cmt.cmt_source_digest with
+        | Some d -> Digest.file in_tree <> d
+        | None -> true
+      then
+        Error
+          ("the typed tree was not made from the file of the tree, " ^ source)
+      else (
+        Common.init_load_path cmt;
+        Envaux.reset_cache ();
+        let items = List.map item str.str_items in
+        let imported =
+          List.concat_map
+            (fun (si : structure_item) ->
+              match si.str_desc with
+              | Tstr_open
+                  { open_expr = { mod_desc = Tmod_ident (p, lid); _ }; _ } ->
+                let env = env_of si.str_env in
+                List.map
+                  (fun (a, target) -> flatten lid.txt, a, target)
+                  (abbreviations_of env p)
+              | _ -> [])
+            str.str_items
+        in
+        Ok
+          { source;
+            unit_name = Common.short_unit cmt.cmt_modname;
+            items;
+            comments = List.map (fun (s, l) -> s, loc l) cmt.cmt_comments;
+            imported_abbreviations = imported
+          })
+    | Implementation _, None -> Error "the typed tree names no source"
+    | _ -> Error "not the typed tree of an implementation")

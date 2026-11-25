@@ -35,6 +35,14 @@ set -e
 H=$(cd $(dirname $0) && pwd)
 D=$H/../../_build/portgen
 mkdir -p $D
-for f in census.ml; do cp $H/$f $D/; done
+for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml; do
+  cp $H/$f $D/
+done
+# what the generator of decl/ shares: how a name of a typed tree is resolved,
+# and the header of a file
+cp $H/../declgen/common.ml $H/../declgen/src.ml $D/
 cd $D && rm -f *.cm* *.o
 ocamlfind ocamlopt -package compiler-libs.common -linkpkg census.ml -o census
+ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
+  common.ml src.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
+  -o portgen

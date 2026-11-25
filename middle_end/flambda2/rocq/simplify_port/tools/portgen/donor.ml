@@ -1,0 +1,265 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(* The file that is read, as the tool sees it: OCaml's constructs with every
+   name resolved, the types attached and the lines of the source. No type of the
+   compiler's library is named here: reader.ml makes this tree from a typed
+   tree, and it alone knows which typed tree that is. This file follows no file
+   of the compiler. *)
+
+(* A place in the source: its lines, and the characters from the start of the
+   file (to cut a literal or a definition out of the text). [ghost]: the
+   compiler made the node; the source does not write it. *)
+type loc =
+  { line : int;
+    last_line : int;
+    start_char : int;
+    end_char : int;
+    ghost : bool
+  }
+
+type label =
+  | Nolabel
+  | Labelled of string
+  | Optional of string
+
+(* What a name means. *)
+type resolved =
+  | Local of string * string
+      (** a variable or a thing of the file itself that has no module before it:
+          its name, and a key that no other binding has *)
+  | Global of string list
+      (** a thing of another unit, as the sources name it: the unit, the
+          modules, the name *)
+  | Predef of string  (** [int], [Not_found] *)
+  | In_file of string list * string
+      (** a thing inside a module of the file: the modules (each with its key),
+          then the name *)
+
+(* A name: as the source writes it at this place ([DA; denv]), and what it
+   means. For a thing that the source does not write (the type of an expression)
+   [written] is empty. *)
+type name =
+  { written : string list;
+    resolved : resolved
+  }
+
+type ty =
+  | Tvar of int * string option  (** a variable: its identity and its name *)
+  | Tarrow of label * ty * ty
+  | Ttuple of (string option * ty) list
+  | Tconstr of name * ty list
+  | Tabbreviation_of_function of name * ty list * ty
+      (** a type with a name that is an abbreviation of a function type, and the
+          function type *)
+  | Tother of string  (** a type that the tool has no form for: what it is *)
+
+type constant =
+  | Int of int
+  | Char of char
+  | String of string
+  | Float of string
+  | Other_number of string  (** int32, int64, nativeint: the kind *)
+
+type constructor =
+  { c_name : string;
+    c_written : string list;
+    c_type : name;  (** the type that it is a constructor of *)
+    c_type_place : string;  (** where that type is declared: file and line *)
+    c_arity : int;
+    c_inline : string list option;
+        (** the fields of its inline record, in the order of the type *)
+    c_gadt : bool;
+    c_exception : name option;  (** an exception: its own name *)
+    c_all : string list  (** every constructor of the type, in order *)
+  }
+
+type field =
+  { f_name : string;
+    f_written : string list;
+    f_type : name;  (** the record type *)
+    f_type_place : string;
+    f_pos : int;
+    f_all : string list;  (** every field of the type, in order *)
+    f_mutable : bool
+  }
+
+type pattern =
+  { p_desc : pattern_desc;
+    p_loc : loc;
+    p_type : ty;
+    p_constraint : ty option;  (** [(p : t)] *)
+    p_attributes : string list
+  }
+
+and pattern_desc =
+  | Pany
+  | Pvar of string * string  (** the name and its key *)
+  | Palias of pattern * string * string
+  | Pconstant of constant
+  | Ptuple of (string option * pattern) list
+  | Pconstruct of constructor * pattern list
+  | Precord of (field * pattern) list * bool  (** closed? *)
+  | Por of pattern * pattern
+  | Pexception of pattern
+  | Pother of string
+
+(* What is known of a name of a value where it is used. *)
+type value_info =
+  { primitive : string option;  (** an external: the name of its primitive *)
+    arrows : int;
+        (** the arrows of its DECLARED type, the result expanded through
+            abbreviations of function types *)
+    first_argument_is_int : bool
+  }
+
+type expression =
+  { e_desc : expression_desc;
+    e_loc : loc;
+    e_type : ty;
+    e_constraint : ty option;  (** [(e : t)] *)
+    e_attributes : string list;
+    e_arrows : int
+        (** the arrows of its type, the result expanded: 0 if it is no function
+        *)
+  }
+
+and expression_desc =
+  | Ident of name * value_info
+  | Constant of constant
+  | Format_string of string
+      (** a string literal that OCaml types as a format *)
+  | Let of bool * binding list * expression  (** recursive? *)
+  | Function of parameter list * function_body
+  | Apply of expression * (label * expression option) list
+      (** the arguments in the order of the function's type; [None]: left out *)
+  | Match of expression * case list * bool  (** exhaustive? *)
+  | Try of expression * case list
+  | Tuple of (string option * expression) list
+  | Construct of constructor * expression list
+  | Record of (field * expression option) list * expression option
+      (** all the fields in the order of the type, [None] for one that is kept
+          from the record of [{ e with .. }], which is the second part *)
+  | Field of expression * field
+  | Setfield of expression * field * expression
+  | Array of expression list
+  | Ifthenelse of expression * expression * expression option
+  | Sequence of expression * expression
+  | While of expression * expression
+  | Assert of expression
+  | Lazy of expression
+  | Coerce of expression * ty
+  | Open of expression  (** [let open M in e], [M.(e)] *)
+  | Other of string  (** a construct that the tool has no form for *)
+
+and binding =
+  { b_pattern : pattern;
+    b_expression : expression;
+    b_loc : loc;
+    b_attributes : string list
+  }
+
+and parameter =
+  { a_label : label;
+    a_pattern : pattern;
+    a_default : expression option;
+    a_loc : loc
+  }
+
+and function_body =
+  | Body of expression
+  | Cases of case list * bool * loc  (** [function ..]: exhaustive? *)
+
+and case =
+  { c_pattern : pattern;
+    c_guard : expression option;
+    c_body : expression
+  }
+
+type field_declaration =
+  { fd_name : string;
+    fd_mutable : bool;
+    fd_type : ty;
+    fd_loc : loc
+  }
+
+type constructor_declaration =
+  { cd_name : string;
+    cd_arguments : ty list;
+    cd_inline : field_declaration list option;
+    cd_result : ty option;  (** a GADT *)
+    cd_loc : loc
+  }
+
+type type_kind =
+  | Abstract
+  | Variant of constructor_declaration list
+  | Record of field_declaration list
+  | Open_type
+
+type type_declaration =
+  { td_name : string;
+    td_key : string;
+    td_parameters : ty list;
+    td_kind : type_kind;
+    td_manifest : ty option;
+    td_private : bool;
+    td_loc : loc;
+    td_attributes : string list
+  }
+
+type item =
+  { i_desc : item_desc;
+    i_loc : loc
+  }
+
+and item_desc =
+  | Value of bool * binding list  (** recursive? *)
+  | Type of type_declaration list
+  | Exception of string * string * ty list
+      (** the name, its key, the types of its arguments *)
+  | Module of string * string * module_expression  (** the name and its key *)
+  | Open_module of name * bool  (** [open M]; with [!]? *)
+  | Other_item of string
+
+and module_expression =
+  | Alias of name  (** [module A = P] *)
+  | Structure of item list
+  | Other_module of string
+
+(* One file. *)
+type file =
+  { source : string;  (** its path from the root of the sources *)
+    unit_name : string;  (** [Loopify_state] *)
+    items : item list;
+    comments : (string * loc) list;
+        (** the comments of the source with their places: kept, not yet written
+        *)
+    imported_abbreviations : (string list * string * string list) list
+        (** for each module that the file opens: its path as written, and each
+            abbreviation of a module that it has ([DA], and what it names) *)
+  }
