@@ -384,6 +384,13 @@ type state =
     mutable module_names : SS.t;
         (** the modules of the file there: a module may have the name of a
             constructor *)
+    mutable every_module : SS.t;
+        (** the names of all the modules, the module types and the abbreviations
+            of modules that the file has made so far, at any depth *)
+    mutable visible_modules : SS.t;
+        (** the names in Rocq of the modules of the file that are whole and that
+            a name written here could begin with: those of this level and of the
+            levels around it *)
     mutable constructor_uses : (string * bool * string) list;
         (** for a declared type: the name of the type in Rocq, and whether the
             constructor was written without a module *)
@@ -423,7 +430,14 @@ let state : state option ref = ref None
 
 let st () = match !state with Some s -> s | None -> failwith "no file"
 
-let require unit = (st ()).requires <- SS.add unit (st ()).requires
+(* The units of which a thing was named, since the definition began, where a
+   module of the file has the name of the unit (see [note_hidden_unit]). *)
+let hidden_units : string list ref = ref []
+
+let require unit =
+  let s = st () in
+  if SS.mem unit s.visible_modules then hidden_units := unit :: !hidden_units;
+  s.requires <- SS.add unit s.requires
 
 (* ---- names ---------------------------------------------------------- *)
 
@@ -449,16 +463,43 @@ let source_comps comps =
   | u :: rest -> Common.short_unit u :: rest
   | [] -> []
 
+(* A THING OF ANOTHER UNIT WHERE A MODULE OF THE FILE HAS THE NAME OF THAT UNIT.
+   The extracted OCaml names the thing by its unit ([List.length]), and there a
+   module [List] of the file that is whole and in scope is taken for the unit
+   (the compiler's file can write [Stdlib.List.length], or name the function
+   before the module is made). The units that were so written since the
+   definition began: such a definition is not ported ([whole_term_checks]). *)
+let note_hidden_unit (row : Tables.row) =
+  match String.split_on_char '.' row.rocq with
+  | u :: _ :: _ when SS.mem u (st ()).visible_modules ->
+    hidden_units := u :: !hidden_units
+  | _ -> ()
+
 (* The whole name of a declared thing: its unit is required; and where the file
-   has an abbreviation of a module with the name of that unit, the unit is
-   written [decl.Unit] (Rocq would take the abbreviation). *)
+   has an abbreviation of a module with the name of that unit, or the text is in
+   a module of the file of that name, the unit is written [decl.Unit] (Rocq
+   would take the abbreviation, or the module itself where it has a thing of the
+   same name). *)
 let whole_name (row : Tables.row) : string =
+  note_hidden_unit row;
   let s = st () in
   match String.split_on_char '.' row.rocq with
-  | u :: _ :: _ -> (
+  | u :: next :: _ -> (
     require u;
+    (* the text is in a module of the file that has the name of the unit: the
+       module that is being written, where it has a thing of that name so far;
+       or a module around it *)
+    let in_its_namesake =
+      match List.rev s.rocq_module_path with
+      | innermost :: around ->
+        innermost = u
+        && (SS.mem next s.top_names || SS.mem next s.module_names)
+        || List.mem u around
+      | [] -> false
+    in
     match List.assoc_opt u s.abbreviations with
     | Some target when source_comps target <> [u] -> "decl." ^ row.rocq
+    | _ when in_its_namesake -> "decl." ^ row.rocq
     | _ -> row.rocq)
   | _ -> row.rocq
 
@@ -469,6 +510,7 @@ let whole_name (row : Tables.row) : string =
    requires. *)
 let rocq_name ~(written : string list) ~(comps : string list) (row : Tables.row)
     : string =
+  note_hidden_unit row;
   let s = st () in
   let rocq_comps = String.split_on_char '.' row.rocq in
   let whole () = whole_name row in
@@ -539,6 +581,7 @@ let preferred_prefix (item_modules : string list) : string option =
     match best with (p, _) :: _ -> Some p | [] -> None)
 
 let rocq_name_unwritten ~(comps : string list) (row : Tables.row) : string =
+  note_hidden_unit row;
   let item_modules, _ = split_last comps in
   let rocq_comps = String.split_on_char '.' row.rocq in
   let not_hidden text =
@@ -882,9 +925,27 @@ let constructor_form l (c : constructor) : constructor_form =
     let comps = modules @ [c.c_name] in
     let bare = match c.c_written with [_] | [] -> true | _ -> false in
     let name row =
-      if bare
-      then rocq_name_unwritten ~comps row
-      else rocq_name ~written:c.c_written ~comps row
+      let text =
+        if bare
+        then rocq_name_unwritten ~comps row
+        else rocq_name ~written:c.c_written ~comps row
+      in
+      (* a constructor of another unit that the text would write bare (the file
+         opens the unit), where the file has made a constructor of that name:
+         OCaml chooses by the type, and Rocq would take the one of the file.
+         With its unit. *)
+      if
+        (not (String.contains text '.'))
+        && List.exists (fun (_, r) -> r = text) s.constructors
+      then
+        let whole = whole_name row in
+        if String.contains whole '.'
+        then whole
+        else
+          unported l
+            ("the constructor " ^ c.c_name
+           ^ " of another unit, where the file has a constructor of that name")
+      else text
     in
     let rows = Tables.find "constructor" comps in
     let row =
@@ -1048,8 +1109,43 @@ let global name =
     globals_written := own :: !globals_written;
     own
 
-let captured_global (parameters : string list) (t : R.term) : string option =
+(* THE NAMES OF OCAML BY WHICH THE EXTRACTED TEXT WRITES A FUNCTION OF THE KIT
+   that has another name in Rocq ([Z.succ] is [succ] there). A binder of the
+   definition, or a definition of the file, with that name of OCaml would be
+   taken for the function in the extracted text (not in Rocq). *)
+(* The values that are bound when the definition that is being written begins:
+   those of the top of the file and of its modules. *)
+let bound_at_the_top : (string * bound) list ref = ref []
+
+let realized =
+  [ "Z.succ", "succ";
+    "Z.pred", "pred";
+    "Z.max", "max";
+    "Z.min", "min";
+    "negb", "not";
+    "poly_compare", "compare" ]
+
+let realization_hidden : (string * string) option ref = ref None
+
+let captured_global ?(type_variables = []) (parameters : string list)
+    (t : R.term) : string option =
   let found = ref None in
+  realization_hidden := None;
+  (* a constructor in a pattern that has the name of a type variable of the
+     definition *)
+  let rec pattern_constructors (p : R.pattern) =
+    match p with
+    | R.Pany | R.Pliteral _ | R.Pvar _ -> ()
+    | R.Pconstr (c, l) ->
+      if List.mem c type_variables then found := Some c;
+      List.iter pattern_constructors l
+    | R.Por l -> List.iter pattern_constructors l
+    | R.Pinfix (_, a, b) | R.Ppair (a, b) ->
+      pattern_constructors a;
+      pattern_constructors b
+    | R.Precord l -> List.iter (fun (_, p) -> pattern_constructors p) l
+    | R.Palias (p, _) | R.Ptyped (p, _) -> pattern_constructors p
+  in
   let rec names_of (p : R.pattern) : string list =
     match p with
     | R.Pany | R.Pliteral _ -> []
@@ -1122,6 +1218,17 @@ let captured_global (parameters : string list) (t : R.term) : string option =
     let here = go scope in
     match t with
     | R.Name x -> (
+      (* a type variable of the definition has this name: Rocq would take the
+         type for it (a constructor of another unit that is written bare) *)
+      if List.mem x type_variables then found := Some x;
+      (match List.assoc_opt x realized with
+      | Some r
+        when List.mem r scope
+             || List.exists
+                  (fun ((_, b) : string * bound) -> b.rocq = r)
+                  !bound_at_the_top ->
+        realization_hidden := Some (x, r)
+      | _ -> ());
       match List.find_opt (fun b -> String.equal b x) scope with
       | Some b ->
         if List.memq x !globals_written || (b != x && List.memq x !binders)
@@ -1141,11 +1248,14 @@ let captured_global (parameters : string list) (t : R.term) : string option =
     | R.Infix (_, a, b) | R.Seq (a, b) ->
       here a;
       here b
-    | R.Fun (l, b) -> go (of_binders l @ scope) b
+    | R.Fun (l, b) ->
+      List.iter (fun (b : R.binder) -> pattern_constructors b.b_pattern) l;
+      go (of_binders l @ scope) b
     | R.Ret b | R.Typed (b, _) | R.Let_fuel b | R.Recursive b | R.Marked (_, b)
       ->
       here b
     | R.Let_star (p, a, b) ->
+      pattern_constructors p;
       here a;
       go (names_of p @ scope) b
     | R.Let_amp (x, a, b) ->
@@ -1164,7 +1274,9 @@ let captured_global (parameters : string list) (t : R.term) : string option =
     | R.Match (ts, cases) ->
       List.iter here ts;
       List.iter
-        (fun (ps, b) -> go (List.concat_map names_of ps @ scope) b)
+        (fun (ps, b) ->
+          List.iter pattern_constructors ps;
+          go (List.concat_map names_of ps @ scope) b)
         cases
     | R.Tuple l | R.List l -> List.iter here l
     | R.Record l -> List.iter (fun (_, a) -> here a) l
@@ -2567,10 +2679,6 @@ let names_in (terms : R.term list) : string list =
   List.iter go terms;
   !found
 
-(* The values that are bound when the definition that is being written begins:
-   those of the top of the file and of its modules. *)
-let bound_at_the_top : (string * bound) list ref = ref []
-
 (* May a binder in scope have this name? A name of the definition (a variable of
    the file, a binder that the tool made up and gave to the scope), a name under
    which [record_values] bound a value, or any name that the tool has made up
@@ -2658,14 +2766,40 @@ let projection_field (ctx : context) rocq =
     | None -> rocq
   else global rocq
 
+(* The values of the file that are copied as the compiler's text (computed when
+   the module starts) and that have a label in their type: the compiler's text
+   takes its arguments under their labels, and a Rocq text gives them by place.
+   A definition that names one is not ported. With the line of each. *)
+let labelled_inits : (string * loc) list ref = ref []
+
+let rec has_label (t : ty) =
+  match t with
+  | Tarrow (label, a, b) -> label <> Nolabel || has_label a || has_label b
+  | Ttuple ts -> List.exists (fun (_, t) -> has_label t) ts
+  | Tconstr (_, ts) -> List.exists has_label ts
+  | Tabbreviation_of_function (_, ts, t) ->
+    List.exists has_label ts || has_label t
+  | Tvar _ | Tvariant _ | Tother _ -> false
+
+let not_a_labelled_init key =
+  match List.assoc_opt key !labelled_inits with
+  | Some l ->
+    unported l
+      "a value that the compiler computes when the module starts and that \
+       takes arguments under labels"
+  | None -> ()
+
 (* What the file binds to a name of its own, or of a module of its own: for the
    second, [rocq] has the modules before the name. *)
 let lookup_bound (ctx : context) (r : resolved) : bound option =
   match r with
-  | Local (_, key) -> List.assoc_opt key ctx.bound
+  | Local (_, key) ->
+    not_a_labelled_init key;
+    List.assoc_opt key ctx.bound
   | In_file (path, name) -> (
     match List.assoc_opt (path, name) (st ()).in_file_values with
     | Some (key, qualifier) ->
+      not_a_labelled_init key;
       Option.map
         (fun (b : bound) -> { b with rocq = qualifier ^ b.rocq })
         (List.assoc_opt key ctx.bound)
@@ -5673,29 +5807,26 @@ let lines_of (first : int) (last : int) =
 let note_of (first : int) (last : int) = "(* " ^ lines_of first last ^ " *)"
 
 (* The attributes in the lines of an item of the file that are in none of the
-   items under it and that no rule has marked (no row of what is not kept names
-   the attribute at its line): a mark for each. For the items that have no rule
-   for their attributes: a module of the file, the abbreviation of a module. *)
+   items under it: a mark for each. For the items that have no rule for their
+   attributes: a module of the file, the abbreviation of a module. (No rule
+   marks such an attribute: the rules mark the attributes of the items under it,
+   and of other items. A row of another item for an attribute of the same name
+   on the same line says nothing about these.) *)
 let unmarked_attributes (i : item) ~(under : item list) : R.item list =
   let inside (a : loc) (l : loc) =
     a.start_char >= l.start_char && a.end_char <= l.end_char
   in
-  let names_it what a =
-    let needle = "[@" ^ a ^ "]" in
-    let n = String.length needle and m = String.length what in
-    let rec at k = k + n <= m && (String.sub what k n = needle || at (k + 1)) in
-    at 0
+  let of_what =
+    match i.i_desc with
+    | Module (name, _, _) -> " of the module " ^ name
+    | _ -> ""
   in
-  let marked_before = !kept in
   let own =
     List.filter
       (fun ((a, l) : string * loc) ->
+        ignore a;
         inside l i.i_loc
-        && (not (List.exists (fun (sub : item) -> inside l sub.i_loc) under))
-        && not
-             (List.exists
-                (fun (what, line, _) -> line = l.line && names_it what a)
-                marked_before))
+        && not (List.exists (fun (sub : item) -> inside l sub.i_loc) under))
       (st ()).file.attributes
   in
   (* one mark for the attributes of one name on one line, which says how many
@@ -5714,8 +5845,8 @@ let unmarked_attributes (i : item) ~(under : item list) : R.item list =
       let n = List.length those in
       let words =
         if n = 1
-        then Printf.sprintf "the attribute [@%s] is not kept" a
-        else Printf.sprintf "%d attributes [@%s] are not kept" n a
+        then Printf.sprintf "the attribute [@%s]%s is not kept" a of_what
+        else Printf.sprintf "%d attributes [@%s]%s are not kept" n a of_what
       in
       keep words (snd (List.hd those)) "loose";
       R.Comment
@@ -5729,6 +5860,7 @@ let fresh_context (top : context) ~has_fuel : context =
   binder_names_made := [];
   field_binders := [];
   globals_written := [];
+  hidden_units := [];
   bound_at_the_top := top.bound;
   { bound = top.bound;
     names = SS.empty;
@@ -5806,9 +5938,18 @@ let loose_mark (ctx : context) : string list =
    ported goes through them: a function, a value): the names ([captured_global])
    and the values that are bound under the name of a field
    ([field_binder_misused]). The definition is not ported where one fails. *)
-let whole_term_checks ~(binders : R.binder list) (l : loc) (body : R.term) =
+let whole_term_checks ?(type_variables = []) ~(binders : R.binder list)
+    (l : loc) (body : R.term) =
+  (match !hidden_units with
+  | u :: _ ->
+    unported l
+      (Printf.sprintf
+         "a thing of the unit %s is named where the module %s of the file \
+          would be taken for the unit"
+         u u)
+  | [] -> ());
   (match
-     captured_global
+     captured_global ~type_variables
        (List.concat_map
           (fun (b : R.binder) -> names_of_pattern b.b_pattern)
           binders)
@@ -5820,6 +5961,14 @@ let whole_term_checks ~(binders : R.binder list) (l : loc) (body : R.term) =
          "the name %s is written for one thing and stands where a binder of \
           that name is another"
          x)
+  | None -> ());
+  (match !realization_hidden with
+  | Some (x, r) ->
+    unported l
+      (Printf.sprintf
+         "%s is %s in the extracted text, where a thing of the file has that \
+          name"
+         x r)
   | None -> ());
   match field_binder_misused !field_binders body with
   | Some f ->
@@ -5891,7 +6040,7 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
   in
   let parameters = List.length binders in
   let body = in_place body in
-  whole_term_checks ~binders e.e_loc body;
+  whole_term_checks ~type_variables ~binders e.e_loc body;
   let body = if !(ctx.uses_fuel) then R.Let_fuel body else body in
   account_for_attributes ctx binding;
   let marks = loose_mark ctx in
@@ -6298,17 +6447,24 @@ let optional_wrapper ?inner ~rocq (e : expression) : R.item list =
   if optional = []
   then []
   else
+    let callee = Option.value inner ~default:rocq in
     let names =
       List.mapi
         (fun i p ->
-          (* (not the name of an optional argument of the function) *)
-          let rec free x = if List.mem x optional then free (x ^ "_") else x in
+          (* (not the name of an optional argument of the function, nor that of
+             the function that the wrapper calls) *)
+          let rec free x =
+            if List.mem x optional || x = callee || x = rocq
+            then free (x ^ "_")
+            else x
+          in
           let positional = free (Printf.sprintf "x__%d" (i + 1)) in
           match p with
           | Some { a_label = Optional l; _ }
-            when List.length (List.filter (fun l' -> l' = l) optional) > 1 ->
-            (* a label that the function has twice: each under a name of its
-               own *)
+            when List.length (List.filter (fun l' -> l' = l) optional) > 1
+                 || l = callee || l = rocq ->
+            (* a label that the function has twice, or that is the name of the
+               function: under a name of its own *)
             Printf.sprintf "?%s:%s" l positional, positional
           | Some { a_label = Optional l; _ } -> "?" ^ l, l
           | _ -> positional, positional)
@@ -6457,7 +6613,9 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
           then (
             let ty = rocq_type ctx e.e_loc e.e_type in
             let v = plain_value r in
-            whole_term_checks ~binders:[] e.e_loc v;
+            whole_term_checks
+              ~type_variables:(List.map snd !(ctx.type_variables))
+              ~binders:[] e.e_loc v;
             Ok (v, ty))
           else
             Error
@@ -6489,6 +6647,7 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
         take_back ();
         let comments = take_comments l.end_char in
         let items = init_value !top ~rocq ~note ~comments b why in
+        if has_label e.e_type then labelled_inits := (key, l) :: !labelled_inits;
         bind_top rocq Pure_value;
         keep why l ("init: " ^ rocq);
         record_definition name l "init" why;
@@ -6631,6 +6790,26 @@ let recursive_group (top : context ref) (item : item) (bindings : binding list)
 
 let refuse (l : loc) what =
   raise (Refused (Printf.sprintf "line %d: %s" l.line what))
+
+(* A module of the file has a name that no other module of the file has, at any
+   depth, and not the name of the file. Rocq finds [M.x] by the last [M] that it
+   sees which has an [x], and OCaml by the type or by the place: a name of a
+   module [M] of the top, written in a module that has an [M] of its own, would
+   be taken for a thing of the second. The tool also writes the name of the file
+   before a name where it must be told from another. *)
+let new_module (l : loc) name =
+  let s = st () in
+  if name = s.file.unit_name
+  then refuse l ("the module " ^ name ^ " has the name of the file");
+  (* the modules of Rocq that the tool names in the text that it writes *)
+  if List.mem name ["Z"; "String"; "Misc"; "Lazy"; "Stdlib"; "Port_monad"]
+  then
+    refuse l
+      ("the module " ^ name
+     ^ " has the name of a module of Rocq that the text of the tool names");
+  if SS.mem name s.every_module
+  then refuse l ("the file has two modules with the name " ^ name);
+  s.every_module <- SS.add name s.every_module
 
 (* The names of the values that the file defines at its top. *)
 let value_names (items : item list) : SS.t =
@@ -7235,6 +7414,15 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       register rocq;
       List.iter
         (fun (c, r) ->
+          (* the constructors of Rocq that the text of the tool writes bare,
+             also where the compiler's file has no such constructor (an argument
+             that is left out is [None]): Rocq would take the one of the file
+             for them *)
+          if List.mem r ["Some"; "None"; "true"; "false"; "tt"]
+          then
+            refuse d.td_loc
+              ("the constructor " ^ c ^ " of the type " ^ d.td_name
+             ^ " has the name of a constructor of Rocq that the tool writes");
           s.top_names <- SS.add r s.top_names;
           s.constructors <- (d.td_key ^ "." ^ c, r) :: s.constructors)
         names;
@@ -7998,6 +8186,8 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       shadowed = [];
       top_names = SS.empty;
       module_names = SS.empty;
+      every_module = SS.empty;
+      visible_modules = SS.empty;
       file_modules = SS.empty;
       level_values = SS.empty;
       constructor_uses = [];
@@ -8696,6 +8886,14 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           refuse i.i_loc
             ("the abbreviation " ^ name ^ " is made in a module of the file")
         | Module (_, _, Alias _) ->
+          List.iter
+            (fun (i : item) ->
+              match i.i_desc with
+              | Module (name, _, Alias _) ->
+                new_module i.i_loc name;
+                s.visible_modules <- SS.add name s.visible_modules
+              | _ -> ())
+            group;
           List.concat_map (fun i -> unmarked_attributes i ~under:[]) group
           @ aliases
               (List.map
@@ -8708,6 +8906,8 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           when (not inside_module) && SS.mem key end_modules ->
           if SS.mem name s.module_names
           then refuse i.i_loc ("the file has the module " ^ name ^ " twice");
+          new_module i.i_loc name;
+          s.visible_modules <- SS.add name s.visible_modules;
           s.module_names <- SS.add name s.module_names;
           let no what (l : loc) =
             refuse l
@@ -8780,6 +8980,8 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
              ^ ": the application of a functor, and decl/ has no " ^ unit);
           if SS.mem name s.module_names
           then refuse i.i_loc ("the file has the module " ^ name ^ " twice");
+          new_module i.i_loc name;
+          s.visible_modules <- SS.add name s.visible_modules;
           s.module_names <- SS.add name s.module_names;
           s.imports_local <- true;
           if not (List.mem [unit] s.opens) then s.opens <- [unit] :: s.opens;
@@ -8973,6 +9175,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           let s = st () in
           if SS.mem name s.module_names
           then refuse i.i_loc ("the file has the module " ^ name ^ " twice");
+          new_module i.i_loc name;
           s.module_names <- SS.add name s.module_names;
           let ctx = fresh_context !top ~has_fuel:false in
           let outer_types = s.types in
@@ -9121,9 +9324,11 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
        ^ " of a module of the file has a name that Rocq reserves");
     if SS.mem rocq_module s.module_names
     then refuse i.i_loc ("the file has the module " ^ rocq_module ^ " twice");
+    new_module i.i_loc rocq_module;
     s.file_modules <- SS.add rocq_module s.file_modules;
     let outer_names = s.top_names in
     let outer_modules = s.module_names in
+    let outer_visible = s.visible_modules in
     s.module_names <- SS.empty;
     let outer_constants = s.constants in
     let outer_setters = s.setters in
@@ -9145,6 +9350,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
            s.rocq_module_path;
     s.top_names <- outer_names;
     s.module_names <- SS.add rocq_module outer_modules;
+    s.visible_modules <- SS.add rocq_module outer_visible;
     (* a number and a setter that the module defined are not seen outside it *)
     s.constants <- outer_constants;
     s.setters <- outer_setters;
