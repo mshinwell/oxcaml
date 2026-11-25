@@ -60,9 +60,21 @@ let rec in_file_modules (p : Path.t) =
   | Papply _ -> ["(the application of a functor)"]
   | Pextra_ty (p, _) -> in_file_modules p
 
+(* The modules that the file makes at its top with an [include] of a module of
+   another unit ([module List = struct include List .. end]): the module, the
+   module that it includes, and the names that its own items define. A name of
+   such a module that its own items do not define is the included module's. *)
+let including : (Ident.t * (string list * string list)) list ref = ref []
+
 let of_comps (p : Path.t) : resolved =
   match p with
   | Pident id when Ident.is_predef id -> Predef (Ident.name id)
+  | Pdot (Pident id, s)
+    when match List.find_opt (fun (i, _) -> Ident.same i id) !including with
+         | Some (_, (_, own)) -> not (List.mem s own)
+         | None -> false ->
+    let _, (comps, _) = List.find (fun (i, _) -> Ident.same i id) !including in
+    Global (comps @ [s])
   | _ -> (
     match Common.comps_of_path p with
     | Some comps -> Global comps
@@ -568,6 +580,14 @@ let type_declaration (d : Typedtree.type_declaration) : Donor.type_declaration =
     td_attributes = attribute_names d.typ_attributes
   }
 
+(* The module that an [include] names, if it names one. *)
+let rec included (m : module_expr) : (Path.t * Longident.t Location.loc) option
+    =
+  match m.mod_desc with
+  | Tmod_ident (p, lid) -> Some (p, lid)
+  | Tmod_constraint (m, _, Tmodtype_implicit, _) -> included m
+  | _ -> None
+
 let rec module_expression (m : module_expr) : module_expression =
   match m.mod_desc with
   | Tmod_ident (p, lid) ->
@@ -616,7 +636,14 @@ and item (si : structure_item) : item =
     | Tstr_recmodule _ -> Other_item "recursive modules"
     | Tstr_modtype _ -> Other_item "a module type"
     | Tstr_class _ | Tstr_class_type _ -> Other_item "a class"
-    | Tstr_include _ -> Other_item "an include"
+    | Tstr_include { incl_mod; _ } -> (
+      match included incl_mod with
+      | Some (p, lid) -> (
+        match resolve_module env p with
+        | Global _ as resolved ->
+          Include { written = flatten lid.txt; resolved }
+        | _ -> Other_item "an include of a module of the file")
+      | None -> Other_item "an include")
     | Tstr_attribute a -> Attribute_item a.attr_name.txt
   in
   { i_desc = desc; i_loc = loc si.str_loc }
@@ -672,6 +699,9 @@ let exported_values cmt_file =
         (fun (i : Types.signature_item) ->
           match i with
           | Sig_value (id, _, _) -> [prefix @ [Ident.name id]]
+          | Sig_typext (id, _, _, _) ->
+            (* an exception: its name is no name of a value *)
+            [prefix @ [Ident.name id]]
           | Sig_module (id, _, { md_type = Mty_signature items; _ }, _, _) ->
             values (prefix @ [Ident.name id]) items
           | Sig_module (id, _, _, _, _) -> [prefix @ [Ident.name id; "*"]]
@@ -719,6 +749,91 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
                      ( id,
                        [ Common.short_unit cmt.cmt_modname ^ "__local";
                          Ident.name id ] )
+                 | _ -> None)
+               str.str_items;
+        (* what such an include brings into the module (its values, types and
+           modules) is, inside the module, a name of the module that is
+           included *)
+        List.iter
+          (fun (si : structure_item) ->
+            match si.str_desc with
+            | Tstr_module
+                { mb_expr = { mod_desc = Tmod_structure inner; _ }; _ } ->
+              List.iter
+                (fun (si : structure_item) ->
+                  match si.str_desc with
+                  | Tstr_include { incl_mod; incl_type; _ } -> (
+                    match included incl_mod with
+                    | Some (p, _) -> (
+                      match
+                        Common.comps_of_path
+                          (Common.source_module (env_of si.str_env) p)
+                      with
+                      | Some comps ->
+                        List.iter
+                          (fun (i : Types.signature_item) ->
+                            match i with
+                            | Sig_value (id, _, _)
+                            | Sig_type (id, _, _, _)
+                            | Sig_module (id, _, _, _, _)
+                            | Sig_typext (id, _, _, _) ->
+                              Common.local_idents
+                                := (id, comps @ [Ident.name id])
+                                   :: !Common.local_idents
+                            | _ -> ())
+                          incl_type
+                      | None -> ())
+                    | None -> ())
+                  | _ -> ())
+                inner.str_items
+            | _ -> ())
+          str.str_items;
+        including
+          := List.filter_map
+               (fun (si : structure_item) ->
+                 match si.str_desc with
+                 | Tstr_module
+                     { mb_id = Some id;
+                       mb_expr = { mod_desc = Tmod_structure inner; _ };
+                       _
+                     } -> (
+                   let included =
+                     List.filter_map
+                       (fun (si : structure_item) ->
+                         match si.str_desc with
+                         | Tstr_include { incl_mod; _ } -> (
+                           match included incl_mod with
+                           | Some (p, _) ->
+                             Common.comps_of_path
+                               (Common.source_module (env_of si.str_env) p)
+                           | None -> None)
+                         | _ -> None)
+                       inner.str_items
+                   in
+                   let own =
+                     List.concat_map
+                       (fun (si : structure_item) ->
+                         match si.str_desc with
+                         | Tstr_value (_, vbs) ->
+                           List.concat_map
+                             (fun (vb : value_binding) ->
+                               List.map Ident.name (pat_bound_idents vb.vb_pat))
+                             vbs
+                         | Tstr_type (_, ds) ->
+                           List.map
+                             (fun (d : Typedtree.type_declaration) ->
+                               Ident.name d.typ_id)
+                             ds
+                         | Tstr_exception
+                             { tyexn_constructor = { ext_id; _ }; _ } ->
+                           [Ident.name ext_id]
+                         | Tstr_module { mb_id = Some id; _ } -> [Ident.name id]
+                         | _ -> [])
+                       inner.str_items
+                   in
+                   match included with
+                   | [comps] -> Some (id, (comps, own))
+                   | _ -> None)
                  | _ -> None)
                str.str_items;
         let items = List.map item str.str_items in

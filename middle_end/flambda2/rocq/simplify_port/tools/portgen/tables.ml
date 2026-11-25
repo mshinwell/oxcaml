@@ -133,7 +133,7 @@ let find_rocq rocq = Hashtbl.find_opt by_rocq rocq
 (* Does a declared function, given [given] arguments only, run nothing? The rule
    of tools/lint.py: yes when its realisation is a function of more parameters,
    or its realisation is its name and its definition has more. *)
-let partial_application_runs_nothing rocq ~given =
+let runs_nothing_by_the_table rocq ~given =
   match Hashtbl.find_opt arities rocq with
   | None -> false
   | Some a -> (
@@ -142,6 +142,140 @@ let partial_application_runs_nothing rocq ~given =
     match a.definition with
     | Some d -> a.realisation = 0 && given < d
     | None -> false)
+
+(* A function of the standard library: ARITIES.tsv has no number for it. The
+   rule of tools/papp.py (THE STANDARD LIBRARY, and its count of parameters):
+   the name is [Unit.f], INDEX.tsv says that it is declared after
+   stdlib/unit.mli, and each line [let f ..] or [and f ..] at the margin of
+   stdlib/unit.ml of the tree has more parameters than [given]: the plain names,
+   [_] and [()] before its [=], one more for the cases of a [function] at the
+   head of its body, and those of a [fun] there if every parameter before is a
+   plain name. Any other reading says nothing. (The comments of the file are not
+   made blank, as that tool does: a comment among the parameters says nothing
+   here.) *)
+let is_name w =
+  w <> ""
+  && ((w.[0] >= 'a' && w.[0] <= 'z') || w.[0] = '_')
+  && String.for_all
+       (fun c ->
+         (c >= 'a' && c <= 'z')
+         || (c >= 'A' && c <= 'Z')
+         || (c >= '0' && c <= '9')
+         || c = '_' || c = '\'')
+       w
+
+let words s =
+  List.filter
+    (fun w -> w <> "")
+    (String.split_on_char ' '
+       (String.map (function '\n' | '\t' | '\r' -> ' ' | c -> c) s))
+
+(* The parameters of [p1 .. pk = BODY] that are taken before anything runs. *)
+let count_parameters (rest : string) : int option =
+  match String.index_opt rest '=' with
+  | None -> None
+  | Some i ->
+    let group = words (String.sub rest 0 i) in
+    if not (List.for_all (fun w -> is_name w || w = "()") group)
+    then None
+    else
+      let starts_with_word word s =
+        let n = String.length word in
+        String.length s >= n
+        && String.sub s 0 n = word
+        && (String.length s = n
+           ||
+           match s.[n] with
+           | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> false
+           | _ -> true)
+      in
+      let rec more n (group : string list) (body : string) =
+        let body = String.trim body in
+        if starts_with_word "function" body
+        then n + 1
+        else if not (starts_with_word "fun" body && List.for_all is_name group)
+        then n
+        else
+          (* [fun q1 .. ->]: the text up to the first [-], which must begin the
+             arrow *)
+          match String.index_opt body '-' with
+          | Some j when j + 1 < String.length body && body.[j + 1] = '>' -> (
+            let group = words (String.sub body 3 (j - 3)) in
+            let rec plain n = function
+              | [] -> Some n
+              | w :: rest ->
+                if is_name w || w = "()" then plain (n + 1) rest else None
+            in
+            match plain n group with
+            | None ->
+              (* the parameters before the one that is not plain are counted *)
+              let rec upto n = function
+                | w :: rest when is_name w || w = "()" -> upto (n + 1) rest
+                | _ -> n
+              in
+              upto n group
+            | Some n' ->
+              more n' group
+                (String.sub body (j + 2) (String.length body - j - 2)))
+          | _ -> n
+      in
+      Some
+        (more (List.length group) group
+           (String.sub rest (i + 1) (String.length rest - i - 1)))
+
+let runs_nothing_by_the_library rocq ~given =
+  match Hashtbl.find_opt by_rocq rocq with
+  | None -> false
+  | Some r -> (
+    match String.split_on_char '.' r.ocaml with
+    | [unit; name]
+      when unit <> "" && unit.[0] >= 'A' && unit.[0] <= 'Z' && is_name name -> (
+      let source = String.uncapitalize_ascii unit ^ ".ml" in
+      if r.place <> "stdlib/" ^ source ^ "i"
+      then false
+      else
+        let path =
+          Filename.concat (Filename.concat !Common.source_root "stdlib") source
+        in
+        match
+          let ic = open_in_bin path in
+          let n = in_channel_length ic in
+          let s = really_input_string ic n in
+          close_in ic;
+          Array.of_list (String.split_on_char '\n' s)
+        with
+        | exception _ -> false
+        | ls ->
+          let definition =
+            Str.regexp
+              ("^\\(let\\|and\\)\\([ \t]*\\[@[^]]*\\]\\)*\\([ \t]+rec\\)?\\([ \
+                \t]*\\[@[^]]*\\]\\)*[ \t]+" ^ Str.quote name
+             ^ "\\([^A-Za-z0-9_'].*\\)?$")
+          in
+          let found = ref [] in
+          Array.iteri
+            (fun k l ->
+              if Str.string_match definition l 0
+              then
+                let rest = try Str.matched_group 5 l with Not_found -> "" in
+                let following =
+                  List.init
+                    (min 7 (Array.length ls - k - 1))
+                    (fun i -> ls.(k + 1 + i))
+                in
+                found
+                  := count_parameters (String.concat " " (rest :: following))
+                     :: !found)
+            ls;
+          !found <> []
+          && List.for_all
+               (fun c -> match c with Some n -> n > given | None -> false)
+               !found)
+    | _ -> false)
+
+let partial_application_runs_nothing rocq ~given =
+  runs_nothing_by_the_table rocq ~given
+  || runs_nothing_by_the_library rocq ~given
 
 (* The name in Rocq of a module of the sources (the unit, then the modules):
    that of a row of INDEX.tsv for a thing of that module. [None]: decl/ declares

@@ -261,6 +261,10 @@ and item_desc =
       (** the name, its key, the types of its arguments *)
   | Module of string * string * module_expression  (** the name and its key *)
   | Open_module of name * bool  (** [open M]; with [!]? *)
+  | Include of name
+      (** [include M] in a module of the file, [M] a module of another unit: a
+          name of the module that its other items do not define is resolved to
+          [M]'s *)
   | Attribute_item of string  (** [[@@@a ..]]: the name of the attribute *)
   | Other_item of string
 
