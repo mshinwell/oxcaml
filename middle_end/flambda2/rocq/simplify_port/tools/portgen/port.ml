@@ -237,13 +237,15 @@ let is_source_word : (string -> bool) ref = ref (fun _ -> false)
 (* The name in Rocq of a name of the donor. One that Rocq or the kit has, or
    that is the name of a temporary, takes [_]: as many as it needs to be none of
    the words of the file, so that it is not the name of another variable of the
-   file ([get] and [get_]). *)
+   file ([get] and [get_]). The name of an operator ([op_plus_bang] for [+!]) is
+   made up too, and takes [_] where the file has that word. *)
 let sanitize s =
-  let s = operator_name s in
-  if List.mem s reserved || List.mem s kit_names || is_temporary_name s
-  then
-    let rec free x = if !is_source_word x then free (x ^ "_") else x in
-    free (s ^ "_")
+  let name = operator_name s in
+  let rec free x = if !is_source_word x then free (x ^ "_") else x in
+  if name <> s
+  then free name
+  else if List.mem s reserved || List.mem s kit_names || is_temporary_name s
+  then free (s ^ "_")
   else s
 
 (* The functions of the file whose definition in Rocq has type variables: the
@@ -917,6 +919,54 @@ let constructor_form l (c : constructor) : constructor_form =
         ("the constructor " ^ c.c_name ^ " of a type of a module of the file"))
   | _, _ ->
     unported l ("the constructor " ^ c.c_name ^ ", whose type has no name here")
+
+(* A field that a term reads by its bare name ([x.(f)]) in the scope of a [let*
+   f := ..] that binds one of [binders]: Rocq would take the value for the
+   field. *)
+let field_read_under_its_binder (binders : string list) (t : R.term) :
+    string option =
+  let found = ref None in
+  let rec go (scope : string list) (t : R.term) =
+    let go' = go scope in
+    match t with
+    | R.Name _ | R.Tmp _ | R.Literal _ | R.String _ -> ()
+    | R.Field (a, f) ->
+      if List.mem f scope then found := Some f;
+      go' a
+    | R.Let_star (R.Pvar x, c, k) when List.mem x binders ->
+      go' c;
+      go (x :: scope) k
+    | R.App (f, args) ->
+      go' f;
+      List.iter (fun (_, a) -> go' a) args
+    | R.Infix (_, a, b) | R.Seq (a, b) ->
+      go' a;
+      go' b
+    | R.Fun (_, b)
+    | R.Ret b
+    | R.Typed (b, _)
+    | R.Let_fuel b
+    | R.Recursive b
+    | R.Marked (_, b) ->
+      go' b
+    | R.Let_star (_, a, b)
+    | R.Let_amp (_, a, b)
+    | R.Let_bang (_, a, b)
+    | R.Let_fix (_, _, _, a, b) ->
+      go' a;
+      go' b
+    | R.If (a, b, c) ->
+      go' a;
+      go' b;
+      go' c
+    | R.Match (ts, cases) ->
+      List.iter go' ts;
+      List.iter (fun (_, b) -> go' b) cases
+    | R.Tuple l | R.List l -> List.iter go' l
+    | R.Record l -> List.iter (fun (_, a) -> go' a) l
+  in
+  go [] t;
+  !found
 
 (* The names of fields under which [record_values] has bound a value in the
    definition that is being written: a field of that name that is read after it
@@ -1887,21 +1937,22 @@ let with_marks (marks : before list) (r : result) : result =
 (* An integer literal: 0 and 1 as they are, the kit's [i2] .. [i16], else a
    named constant of the file with the compiler's own text (GUIDE.md, section
    2). *)
-let integer (l : loc) (n : int) : R.term =
-  (* the number is written as a NAME: not where a value of the top of the file
-     has that name (a variable of the definition: see [expression]) *)
+let integer ~(taken : string -> bool) (l : loc) (n : int) : R.term =
+  (* the number is written as a NAME: not where something of the file has that
+     name. [taken]: a name of the definition, or a value of the file that is in
+     scope there (of this level or of one around it: a module of the file does
+     not hide the values before it). *)
   let hidden name =
     unported l
       (Printf.sprintf
-         "the number %d, which is written %s, where the file has a value of \
-          that name"
-         n name)
+         "the number %d, which is written %s, where the file has that name" n
+         name)
   in
   match n with
   | 0 | 1 -> R.Literal (string_of_int n)
   | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 16 ->
     let name = Printf.sprintf "i%d" n in
-    if SS.mem name (st ()).top_names then hidden name;
+    if taken name || SS.mem name (st ()).top_names then hidden name;
     R.Name name
   | _ ->
     let s = st () in
@@ -1922,6 +1973,7 @@ let integer (l : loc) (n : int) : R.term =
     in
     let ocaml = if n < 0 then "(" ^ text ^ ")" else text in
     let rocq = if n < 0 then Printf.sprintf "(%d)" n else string_of_int n in
+    if taken name then hidden name;
     if not (List.exists (fun (x, _, _) -> x = name) s.constants)
     then (
       if SS.mem name s.top_names then hidden name;
@@ -2244,13 +2296,25 @@ let names_in (terms : R.term list) : string list =
    those of the top of the file and of its modules. *)
 let bound_at_the_top : (string * bound) list ref = ref []
 
+(* May a binder in scope have this name? A name of the definition (a variable of
+   the file, a binder that the tool made up and gave to the scope), a name under
+   which [record_values] bound a value, or any name that the tool has made up
+   for a binder of the definition that is being written: for these two the scope
+   is not known here, so the answer is yes for the whole definition. A bare name
+   that the tool writes for something else (a value of the top of the file, a
+   name of another file, a number, a function that the tool defines for a
+   record) is refused where this says yes. *)
+let may_be_bound (ctx : context) x =
+  SS.mem x ctx.names || List.mem x !field_binders
+  || List.mem x !binder_names_made
+
 (* The bare name of a value of the file, where it is used. A name in scope in
    the definition (a variable, or a binder that the tool made up) that is the
    same would be taken for it in Rocq: the tool has no other way to write the
    value, and does not port the place. *)
 let visible (ctx : context) l key rocq =
   if
-    SS.mem rocq ctx.names
+    may_be_bound ctx rocq
     && (not (String.contains rocq '.'))
     && List.mem_assoc key !bound_at_the_top
   then
@@ -2259,6 +2323,33 @@ let visible (ctx : context) l key rocq =
          "the value %s of the file, where a name of the definition is the same"
          rocq)
   else rocq
+
+(* A function that the tool defines at the top of the Rocq file for a record of
+   the file (its maker, the getter and the setter of a mutable field), where it
+   is called by its bare name: a name of the definition that is the same would
+   be taken for it. *)
+let helper (ctx : context) l name =
+  if (not (String.contains name '.')) && may_be_bound ctx name
+  then
+    unported l
+      (Printf.sprintf
+         "%s, which the tool defines for a record of the file, where a name of \
+          the definition is the same"
+         name)
+  else name
+
+(* A name of another file that the file writes bare (the file opens its module),
+   as a value or at the head of an application: not where a name of the
+   definition is the same. *)
+let bare_global (ctx : context) l name =
+  if (not (String.contains name '.')) && may_be_bound ctx name
+  then
+    unported l
+      (Printf.sprintf
+         "the value %s of another file, where a name of the definition is the \
+          same"
+         name)
+  else name
 
 let key_counter = ref 0
 
@@ -2312,15 +2403,15 @@ let rec expression (ctx : context) (e : expression) : result =
     e.e_attributes;
   match e.e_desc with
   | Ident (n, _) -> ident ctx l n
-  | Constant (Int n) -> (
-    match integer l n with
-    | R.Name x when SS.mem x ctx.names ->
-      unported l
-        (Printf.sprintf
-           "the number %d, which is written %s, where a name of the definition \
-            is the same"
-           n x)
-    | v -> value v)
+  | Constant (Int n) ->
+    value
+      (integer
+         ~taken:(fun x ->
+           may_be_bound ctx x
+           || List.exists
+                (fun ((_, b) : string * bound) -> b.rocq = x)
+                !bound_at_the_top)
+         l n)
   | Constant (String s) -> value (R.String s)
   | Constant (Char _) -> unported l "a character constant"
   | Constant (Float _) -> unported l "a float constant"
@@ -2358,14 +2449,20 @@ let rec expression (ctx : context) (e : expression) : result =
     match mutable_record f with
     | Some (_, _, qualifier) ->
       let before, v = as_value (expression ctx r) in
-      { before; body = Computation (call (qualifier ^ "get_" ^ f.f_name) [v]) }
+      { before;
+        body =
+          Computation (call (helper ctx l (qualifier ^ "get_" ^ f.f_name)) [v])
+      }
     | None -> unported l "the read of a mutable field")
   | Setfield (r, f, v) -> (
     match mutable_record f with
     | Some (_, _, qualifier) ->
       (* OCaml evaluates the new value, then the record *)
       let before, vs = values ctx [r; v] in
-      { before; body = Computation (call (qualifier ^ "set_" ^ f.f_name) vs) }
+      { before;
+        body =
+          Computation (call (helper ctx l (qualifier ^ "set_" ^ f.f_name)) vs)
+      }
     | None -> unported l "the write of a field (r.f <- v)")
   | Field (r, f) -> (
     let whole =
@@ -2621,16 +2718,8 @@ and ident (ctx : context) l (n : name) : result =
   | Global comps -> (
     match Tables.find "value" comps with
     | [row] ->
-      let name = rocq_name ~written:n.written ~comps row in
-      (* a name of another file that the file writes bare *)
-      if (not (String.contains name '.')) && SS.mem name ctx.names
-      then
-        unported l
-          (Printf.sprintf
-             "the value %s of another file, where a name of the definition is \
-              the same"
-             name);
-      value (R.Name name)
+      value
+        (R.Name (bare_global ctx l (rocq_name ~written:n.written ~comps row)))
     | _ :: _ :: _ ->
       unported l
         ("the function of formats " ^ Tables.ocaml_name comps ^ " as a value")
@@ -2935,7 +3024,10 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
                         then
                           R.Let_star
                             ( R.Pvar rocq,
-                              call (qualifier ^ "get_" ^ f.f_name) [R.Name x],
+                              call
+                                (helper ctx p.a_loc
+                                   (qualifier ^ "get_" ^ f.f_name))
+                                [R.Name x],
                               k )
                         else
                           (* the function of the field, which is no
@@ -4322,10 +4414,10 @@ and record (ctx : context) l (fields : (field * expression option) list) :
   with
   | Some (maker, _, qualifier), _ ->
     (* a record with a mutable field has a state: its maker, a computation *)
-    { before; body = Computation (call (qualifier ^ maker) vs) }
+    { before; body = Computation (call (helper ctx l (qualifier ^ maker)) vs) }
   | None, Some maker ->
     (* a record of the file that is abstract in Rocq: its maker, a value *)
-    { before; body = Value (call maker vs) }
+    { before; body = Value (call (helper ctx l maker) vs) }
   | None, None -> (
     match List.map (fun (f, _) -> field_rocq ctx l f) given with
     | names -> { before; body = Value (R.Record (List.combine names vs)) }
@@ -4397,7 +4489,6 @@ and record_key (f : field) : string =
    file where a record of the type is updated in exactly these fields. *)
 and setter_for (ctx : context) l (fields : (field * expression option) list)
     (in_text : (field * expression) list) : string =
-  ignore ctx;
   let s = st () in
   let first =
     match fields with
@@ -4407,7 +4498,7 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
   let key = record_key first in
   let names = List.map (fun ((f : field), _) -> f.f_name) in_text in
   match List.find_opt (fun (k, n, _) -> k = key && n = names) s.setters with
-  | Some (_, _, name) -> name
+  | Some (_, _, name) -> helper ctx l name
   | None ->
     let sctx =
       { bound = [];
@@ -4493,7 +4584,7 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
         then free (name ^ "_")
         else name
       in
-      free ("update_" ^ String.concat "_" names)
+      helper ctx l (free ("update_" ^ String.concat "_" names))
     in
     let binder x ty =
       { R.b_pattern = R.Pvar x; b_type = Some ty; b_label = Nolabel }
@@ -4986,12 +5077,16 @@ and apply (ctx : context) (e : expression) (f : expression)
               body =
                 Computation
                   (R.App
-                     ( R.Name (rocq_name ~written:n.written ~comps row),
+                     ( R.Name
+                         (bare_global ctx l
+                            (rocq_name ~written:n.written ~comps row)),
                        with_labels vs ))
             })
         | None ->
           let row = List.hd rows in
-          let head = R.Name (rocq_name ~written:n.written ~comps row) in
+          let head =
+            R.Name (bare_global ctx l (rocq_name ~written:n.written ~comps row))
+          in
           let before, vs =
             arguments ctx info.parameter_arrows (List.map snd given)
           in
@@ -5389,6 +5484,17 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
   in
   let parameters = List.length binders in
   let body = in_place body in
+  (* a value that [record_values] has bound under the name of a field: a read of
+     that field that was written before the binding was made has the bare name,
+     and may stand after the binding *)
+  (match field_read_under_its_binder !field_binders body with
+  | Some f ->
+    unported e.e_loc
+      (Printf.sprintf
+         "the field %s is read where a value of a record is bound under its \
+          name"
+         f)
+  | None -> ());
   let body = if !(ctx.uses_fuel) then R.Let_fuel body else body in
   account_for_attributes ctx binding;
   let marks = loose_mark ctx in
@@ -8679,39 +8785,66 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
         | Include_application _ | Other_item _ | Attribute_item _ ->
           ())
       sub;
-    R.Module (rocq_module, inner, note_of i.i_loc.line i.i_loc.last_line)
-    ::
-    (if not reserved_name
-     then []
-     else (
-       keep
-         (Printf.sprintf
-            "the module %s has a name of Rocq: it is %s here, and a text of \
-             OCaml gives it the compiler's name"
-            name rocq_module)
-         i.i_loc "verbatim";
-       (* the text stands where the module ends, not at the end of the extracted
-          file: a text of the compiler after the module (the definition of a
-          type) may name the module *)
-       let rec free x = if SS.mem x s.top_names then free (x ^ "_") else x in
-       let alias = free ("module_" ^ name) in
-       s.top_names <- SS.add alias s.top_names;
-       [ R.Sentence
-           (String.concat "\n"
-              [ comment_fill
-                  (Printf.sprintf
-                     "(* PORT-GAP(verbatim): not from the compiler's file. The \
-                      module is [%s] in Rocq ([%s] is a word of Rocq), and \
-                      Rocq prints it under that name: the text of [%s], a \
-                      value that the compiler does not have, gives the module \
-                      the compiler's name at this place (Rocq prints [let %s = \
-                      ()] and the text after it). *)"
-                     rocq_module name alias alias);
-                Printf.sprintf "Definition %s : unit := tt." alias;
-                Printf.sprintf "Extract Constant %s => %s." alias
-                  (R.quote
-                     (Printf.sprintf "() module %s = %s" name rocq_module)) ])
-       ]))
+    (* the attributes of the module itself (of its binding, of the module that
+       is written for it): those in its lines that are in none of its items *)
+    let inside (a : loc) (l : loc) =
+      a.start_char >= l.start_char && a.end_char <= l.end_char
+    in
+    let own_attributes =
+      List.filter
+        (fun ((_, a) : string * loc) ->
+          inside a i.i_loc
+          && not (List.exists (fun (sub : item) -> inside a sub.i_loc) sub))
+        s.file.attributes
+    in
+    let attribute_marks =
+      List.map
+        (fun ((a, l) : string * loc) ->
+          let words =
+            Printf.sprintf "the attribute [@%s] of the module %s is not kept" a
+              name
+          in
+          keep words l "loose";
+          R.Comment
+            (comment_fill
+               (Printf.sprintf "(* PORT-GAP(loose): line %d, %s. *)" l.line
+                  words)))
+        own_attributes
+    in
+    attribute_marks
+    @ R.Module (rocq_module, inner, note_of i.i_loc.line i.i_loc.last_line)
+      ::
+      (if not reserved_name
+       then []
+       else (
+         keep
+           (Printf.sprintf
+              "the module %s has a name of Rocq: it is %s here, and a text of \
+               OCaml gives it the compiler's name"
+              name rocq_module)
+           i.i_loc "verbatim";
+         (* the text stands where the module ends, not at the end of the
+            extracted file: a text of the compiler after the module (the
+            definition of a type) may name the module *)
+         let rec free x = if SS.mem x s.top_names then free (x ^ "_") else x in
+         let alias = free ("module_" ^ name) in
+         s.top_names <- SS.add alias s.top_names;
+         [ R.Sentence
+             (String.concat "\n"
+                [ comment_fill
+                    (Printf.sprintf
+                       "(* PORT-GAP(verbatim): not from the compiler's file. \
+                        The module is [%s] in Rocq ([%s] is a word of Rocq), \
+                        and Rocq prints it under that name: the text of [%s], \
+                        a value that the compiler does not have, gives the \
+                        module the compiler's name at this place (Rocq prints \
+                        [let %s = ()] and the text after it). *)"
+                       rocq_module name alias alias);
+                  Printf.sprintf "Definition %s : unit := tt." alias;
+                  Printf.sprintf "Extract Constant %s => %s." alias
+                    (R.quote
+                       (Printf.sprintf "() module %s = %s" name rocq_module)) ])
+         ]))
   in
   let items = items_of file.items in
   let trailing = List.map (fun c -> R.Comment c) (take_comments max_int) in
