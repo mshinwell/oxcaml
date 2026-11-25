@@ -1526,15 +1526,56 @@ let made_up (taken : SS.t) base =
   made_names := x :: !made_names;
   x
 
+(* How often a term has a temporary. *)
+let rec tmp_count (id : int) (t : R.term) : int =
+  let go = tmp_count id in
+  let sum l = List.fold_left (fun n a -> n + go a) 0 l in
+  match t with
+  | R.Tmp i -> if i = id then 1 else 0
+  | R.Name _ | R.Literal _ | R.String _ -> 0
+  | R.App (f, args) -> go f + sum (List.map snd args)
+  | R.Infix (_, a, b) | R.Seq (a, b) -> go a + go b
+  | R.Fun (_, b)
+  | R.Ret b
+  | R.Typed (b, _)
+  | R.Let_fuel b
+  | R.Recursive b
+  | R.Marked (_, b) ->
+    go b
+  | R.Let_star (_, a, b)
+  | R.Let_amp (_, a, b)
+  | R.Let_bang (_, a, b)
+  | R.Let_fix (_, _, _, a, b) ->
+    go a + go b
+  | R.If (a, b, c) -> go a + go b + go c
+  | R.Match (ts, cases) -> sum ts + sum (List.map snd cases)
+  | R.Tuple l | R.List l -> sum l
+  | R.Record l -> sum (List.map snd l)
+  | R.Field (a, _) -> go a
+
 (* A CALL THAT [let!] BINDS RUNS WHERE ITS TEMPORARY IS USED: Rocq's extraction
-   puts it there. So between a [let!] and the use of its temporary no step may
-   stand that stays where it is and runs something (a [let*], a [e ;;]): in the
+   puts it there, and where the temporary is not used the call is gone
+   (GUIDE.md, section 7, problem 1: "a [tmpN] is used exactly once, by the
+   expression that follows its [let!] directly"). So a [let!] is right only
+   where what follows it BEGINS with the use of its temporary, once, at a place
+   that OCaml evaluates there and on every path: - no step that stays and runs
+   something (a [let*], a [e ;;]) stands between the [let!] and the use: in the
    extracted OCaml that step would run BEFORE the call, and in the real monad
-   after it. (GUIDE.md: "a [tmpN] is used exactly once, by the expression that
-   follows its [let!] directly".) Where a sequence of steps has such a step, the
-   [let!] becomes a [let*] under a name, which stays in place too. *)
+   after it; - the use is under no [fun] (the call would run at each call of the
+   function, or never), in no branch (it would run on that path only), not the
+   argument of a function that is written out and applied (the extraction drops
+   an argument that such a function does not use), not the second part of [&&]
+   and [||]; - where the use is what a match looks at, Rocq's match must look at
+   it FIRST: it is the first of the values that are matched, and one case at
+   least has a pattern for it that is no variable and no [_]. (Rocq compiles a
+   match on several values column by column from the first; a value whose
+   patterns are all variables is not looked at, and one that is not the first is
+   looked at only on some paths.) Every other [let!] becomes a [let*] under a
+   name, which stays in place in both builds and runs the call there. The steps
+   after it are looked at first: one of them that becomes a [let*] can overtake
+   this one. *)
 let rec in_place (t : R.term) : R.term =
-  let uses id (u : R.term) = rename_tmp id "" u <> u in
+  let uses id (u : R.term) = tmp_count id u > 0 in
   (* does a step that stays stand between the [let!] of [id] and its use? *)
   let rec overtaken id (k : R.term) =
     match k with
@@ -1544,11 +1585,88 @@ let rec in_place (t : R.term) : R.term =
     | R.Let_star (_, c, _) | R.Seq (c, _) -> not (uses id c)
     | _ -> false
   in
+  let consumed id (k : R.term) : bool =
+    let uses = uses id in
+    (* a term that OCaml evaluates whole where it stands, with the temporary
+       under no [fun], no branch and no step *)
+    let rec plain (u : R.term) : bool =
+      match u with
+      | R.Tmp _ | R.Name _ | R.Literal _ | R.String _ -> true
+      | R.App (R.Fun ([{ R.b_pattern = R.Pvar x; _ }], body), [(_, R.Tmp i)])
+        when i = id ->
+        (* a function that is written out and applied to the temporary: the
+           extraction puts the argument where the body uses the parameter, so
+           the body must begin with that use: no other call of the body may run
+           before it *)
+        first_step (rename_name x id body)
+      | R.App (R.Fun _, _) -> not (uses u)
+      | R.App (R.Name ("or_else" | "and_then"), [(_, a); (_, b)]) ->
+        plain a && not (uses b)
+      | R.App (f, args) -> plain f && List.for_all (fun (_, a) -> plain a) args
+      | R.Infix (("&&" | "||"), a, b) -> plain a && not (uses b)
+      | R.Infix (_, a, b) -> plain a && plain b
+      | R.Ret a | R.Typed (a, _) | R.Field (a, _) -> plain a
+      | R.Tuple l | R.List l -> List.for_all plain l
+      | R.Record l -> List.for_all (fun (_, a) -> plain a) l
+      | R.If (c, a, b) -> plain c && (not (uses a)) && not (uses b)
+      | R.Match (ts, cases) -> (
+        (not (uses u))
+        ||
+        match ts with
+        | t :: rest ->
+          plain t
+          && (not (List.exists uses rest))
+          && (not (List.exists (fun (_, b) -> uses b) cases))
+          && List.exists
+               (fun (ps, _) -> match ps with p :: _ -> looks p | [] -> false)
+               cases
+        | [] -> false)
+      | R.Fun _ | R.Let_star _ | R.Let_amp _ | R.Let_bang _ | R.Seq _
+      | R.Let_fix _ | R.Let_fuel _ | R.Recursive _ | R.Marked _ ->
+        not (uses u)
+    (* does Rocq's match look at a value that has this pattern? *)
+    and looks (p : R.pattern) =
+      match p with
+      | R.Pany | R.Pvar _ -> false
+      | R.Palias (p, _) | R.Ptyped (p, _) -> looks p
+      | R.Por l -> List.exists looks l
+      | R.Pconstr _ | R.Pinfix _ | R.Ppair _ | R.Precord _ | R.Pliteral _ ->
+        true
+    and whole u = tmp_count id u = 1 && plain u
+    and first_step (k : R.term) : bool =
+      match k with
+      | R.Let_bang (_, c, k') -> uses c && at_head c && not (uses k')
+      | R.Let_amp (_, v, k') ->
+        if uses v then whole v && not (uses k') else first_step k'
+      | R.Marked (_, k') | R.Typed (k', _) | R.Let_fuel k' | R.Recursive k' ->
+        first_step k'
+      | _ -> at_head k
+    and at_head (k : R.term) : bool =
+      match k with
+      | R.Let_bang (_, c, k') ->
+        if uses c then at_head c && not (uses k') else at_head k'
+      | R.Let_amp (_, v, k') ->
+        if uses v then whole v && not (uses k') else at_head k'
+      | R.Let_star (_, c, k') | R.Seq (c, k') -> at_head c && not (uses k')
+      | R.Marked (_, k') | R.Let_fuel k' | R.Recursive k' | R.Typed (k', _) ->
+        at_head k'
+      | R.Fun _ -> false
+      | R.Let_fix (_, _, _, a, b) -> (not (uses a)) && at_head b
+      | R.If _ | R.Match _ | R.App _ | R.Infix _ | R.Ret _ | R.Tuple _
+      | R.Record _ | R.Field _ | R.List _ | R.Tmp _ | R.Name _ | R.Literal _
+      | R.String _ ->
+        whole k
+    in
+    at_head k
+  in
   match t with
-  | R.Let_bang (id, c, k) when overtaken id k ->
-    let x = made_up SS.empty "early" in
-    R.Let_star (R.Pvar x, c, in_place (rename_tmp id x k))
-  | R.Let_bang (id, c, k) -> R.Let_bang (id, c, in_place k)
+  | R.Let_bang (id, c, k) ->
+    let k = in_place k in
+    if overtaken id k || not (consumed id k)
+    then
+      let x = made_up SS.empty "early" in
+      R.Let_star (R.Pvar x, c, rename_tmp id x k)
+    else R.Let_bang (id, c, k)
   | R.Let_star (p, c, k) -> R.Let_star (p, c, in_place k)
   | R.Let_amp (n, v, k) -> R.Let_amp (n, v, in_place k)
   | R.Seq (a, b) -> R.Seq (a, in_place b)
@@ -3433,7 +3551,8 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
   in
   if guards > 0 && several = None && not !again
   then
-    (* no case looks at the value again: it needs no name *)
+    (* no case looks at the value again: it needs no name. (A [let!], which
+       [in_place] keeps only where Rocq's match looks at the value.) *)
     let before, v = as_value scrutinee in
     { (match_on [v] results) with before = with_shared before }
   else { (match_on scrutinees results) with before = with_shared before }
@@ -3706,10 +3825,11 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
      of them is bound in the order of the source by [let*] under a name: a
      [let!] would be put back into the match by the extraction, after the calls
      that follow it. Where one part only runs something, no order is at stake:
-     in a match on several values, a call that is the first of them is looked at
-     by every case that Rocq makes, so it is a [let!]; one that is not the first
-     may not be looked at, and stays where it is by a [let*] (GUIDE.md, section
-     7, problem 1). What comes after matches the names. *)
+     in a match on several values, a call that is the first of them is a [let!],
+     which [in_place] keeps only where Rocq's match looks at it first (a case
+     has a pattern for it); one that is not the first may not be looked at, and
+     stays where it is by a [let*] (GUIDE.md, section 7, problem 1). What comes
+     after matches the names. *)
   let first, ctx, s =
     match exceptions, s.e_desc with
     | [], Tuple parts when List.length parts >= 2 ->
@@ -4625,7 +4745,16 @@ and apply (ctx : context) (e : expression) (f : expression)
         let before, vs =
           arguments ctx info.parameter_arrows (List.map snd given)
         in
-        match lookup_bound ctx bound_name with
+        let found =
+          (* the head is written bare, as [ident] writes a name: not where a
+             name of the definition is the same *)
+          match lookup_bound ctx bound_name, bound_name with
+          | ( Some ({ rocq; kind = Function _ | Variable | Pure_value } as b),
+              Local (_, key) ) ->
+            Some { b with rocq = visible ctx l key rocq }
+          | found, _ -> found
+        in
+        match found with
         | Some { rocq; kind = Function { parameters; fuel } } ->
           let extra =
             if fuel
@@ -5031,8 +5160,10 @@ let fresh_context (top : context) ~has_fuel : context =
    reading it, the type of a constraint). For the part of the source that a
    definition is written from ([l]), every attribute that the reader found there
    has its mark: where the rules have marked fewer attributes of one name than
-   the source has, the others are marked here, at the place of what has them. *)
-let account_for_attributes ?(of_the_binding = []) (ctx : context) (l : loc) =
+   the source has, the others are marked here, at the place of what has them.
+   [l] is the whole binding: its left side (a pattern, the type that is written
+   for it) can have attributes too. *)
+let account_for_attributes (ctx : context) (l : loc) =
   let inside =
     List.filter
       (fun ((_, a) : string * loc) ->
@@ -5051,13 +5182,10 @@ let account_for_attributes ?(of_the_binding = []) (ctx : context) (l : loc) =
           (fun ((n, a) : string * loc) -> if n = name then Some a else None)
           inside
       in
-      (* the marks that there must be: one for each attribute in [l], and one
-         for each attribute of that name of the binding itself, which the rule
-         of the binding has marked *)
-      let wanted =
-        List.length places
-        + List.length (List.filter (fun a -> a = name) of_the_binding)
-      in
+      (* the marks that there must be: one for each attribute in [l] (those of
+         the binding itself, which the rule of the binding has marked, are among
+         them) *)
+      let wanted = List.length places in
       List.iter
         (fun (a : loc) ->
           let lines = marked () in
@@ -5088,7 +5216,8 @@ let loose_mark (ctx : context) : string list =
 
 (* One function of the top of the file as a clause of Rocq. *)
 let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
-    ?(attributes = []) (e : expression) : R.clause * int * bool =
+    ?(attributes = []) ~(binding : loc) (e : expression) : R.clause * int * bool
+    =
   let ctx = fresh_context top ~has_fuel in
   List.iter
     (fun a ->
@@ -5147,7 +5276,7 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
   let parameters = List.length binders in
   let body = in_place body in
   let body = if !(ctx.uses_fuel) then R.Let_fuel body else body in
-  account_for_attributes ~of_the_binding:attributes ctx e.e_loc;
+  account_for_attributes ctx binding;
   let marks = loose_mark ctx in
   let comments = take_comments upto in
   ( { R.name = rocq;
@@ -5680,7 +5809,7 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
       let take_back = save_state () in
       match
         function_clause !top ~has_fuel:false ~rocq ~note ~upto:l.end_char
-          ~attributes:b.b_attributes e
+          ~attributes:b.b_attributes ~binding:b.b_loc e
       with
       | clause, parameters, marked ->
         bind_top rocq (Function { parameters; fuel = false });
@@ -5716,7 +5845,7 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
       in
       match translated with
       | Ok (v, ty) ->
-        account_for_attributes ctx e.e_loc;
+        account_for_attributes ctx b.b_loc;
         let marks = loose_mark ctx in
         let comments = take_comments l.end_char in
         bind_top rocq Pure_value;
@@ -5817,7 +5946,8 @@ let recursive_group (top : context ref) (item : item) (bindings : binding list)
           | None -> (
             match
               function_clause inside ~has_fuel:true ~rocq ~note
-                ~upto:b.b_loc.end_char ~attributes:b.b_attributes b.b_expression
+                ~upto:b.b_loc.end_char ~attributes:b.b_attributes
+                ~binding:b.b_loc b.b_expression
             with
             | clause, _, marked -> Some (name, b, Ok (clause, marked))
             | exception Unported (what, where) ->
