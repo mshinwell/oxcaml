@@ -191,7 +191,8 @@
 
    [merge_switches] goes where
    FlambdaNormaliseSpec.collapse_switches goes: into the bodies of
-   [Let]s, of static bindings and of the bindings of continuations,
+   [Let]s, of bindings of sets of closures ([Let_set_of_closures]),
+   of static bindings and of the bindings of continuations,
    and into the handlers of non-recursive continuations. It leaves
    the handlers of recursive continuations and the bodies of code as
    they are: a round of the validation takes it there as it takes
