@@ -186,6 +186,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaExitWorldActionsSpec.v \
   semantics/FlambdaExitWorldProofs.v \
   semantics/FlambdaExitWorldSpec.v \
+  rewrites/closures/FlambdaExpandSetsNamesProofs.v \
+  rewrites/closures/FlambdaExpandSetsNamesSpec.v \
   rewrites/closures/FlambdaExpandSetsProofs.v \
   rewrites/closures/FlambdaExpandSetsSpec.v \
   semantics/FlambdaExtcallProofs.v \

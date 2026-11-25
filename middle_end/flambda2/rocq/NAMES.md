@@ -45,6 +45,7 @@ places where it is still used are in the last table here.
 | The rewrites of the normalisation, the passes for loops, the sharing of a handler that is the same as one bound around it, the parameters bound again at the head of their handlers and their twins, the parameters of a loop that every turn passes on taken away, the parameters given one symbol or one constant bound at the head of their handlers, the applications made to go to the arm of the number that they give, the checks of well-formedness (exception handlers and trap actions among them), the check of kinds, the normalisation of the term after and the first phase of that of the term before | `FlambdaValidatorEquivarianceSpec.v` | N3 |
 | The normalisation of the term before and that of a term in which something was lifted: up to the names that a round makes. `validate_unit`: where the code of the term before is closed | `FlambdaValidatorEquivarianceSpec.v` | N3 |
 | Identities of primitives, lifting, lifting out of code, the binding of `my_closure`, ranges, sharing of primitives and of projections, the recovery of comparisons, folding at known symbols, unused and known value slots, the order of static bindings, the static closures in sight, code moved up, code and static bindings bound first, lifting out of the arms of a test, inlining within a group of code, the unboxing of parameters, of the reads of a loop and of the boxed numbers that continuations pass to one another, the merging of the arms of a `Switch` and their merging into a load from a table, the continuations that a handler binds on its way to its `Switch` bound outside it, the demotion of exception handlers, the rewrite of the calls of code that never returns, the fold of a `Phys_equal` of a simple against itself or of two different symbols, the calls of the unit's other code made indirect in the code of a stub, the lifting to a group around, a `Let` of a variable to the variable just bound made one `Let` with it, the reading of a known immutable array, the sharing of the reads of two places that hold one variable, the inlining of the calls of known siblings in the term after, the inlining of the direct calls that stand at chosen places, the copy of code for static sets of closures and for the sets of closures that a `Let` makes, the calls of the closures that a `Let` in sight makes made direct, what `my_closure` is known to be from its code used in the bodies of code, a value slot that the body of code reads through another closure read from the closure that holds both, the read of a known block where it is sure to have a value, the removal of the unused allocations of constants and the constant put for the length of a mutable array that a `Let` in scope has made, in the term after | the `Spec` file of each pass | the owner of each |
+| The sets of closures bound at once made the `Let`s of their closures, `expand_sets`, which no validation applies: a tool applies it to the two terms that it is given before it asks a validation | `FlambdaExpandSetsNamesSpec.v` | N3 |
 | The second asking of the validation, `validate_unit_knowing`: where the code of the term before is closed | `FlambdaValidateKnowingSpec.v` | the owner of that file, N3 |
 | The tests that a verdict holds of a unit run from its imports: those that read static names alone, with no premise; those of a verdict, where the code of the term before is closed | `FlambdaValidateImportsRenameSpec.v` | N3 |
 | The second check of a unit, `validate_unit_related`: with no premise | `FlambdaValidateRelatedRenameSpec.v` | N3 |
@@ -126,7 +127,7 @@ section 7, has the reason for each and what it would take.
 | `FlambdaApplySpec.inlinable` | the integrator |
 | The checks `FlambdaNormaliseSpec.expr_in_scope` and `FlambdaWellFormedSpec.free_continuations`, which run | the integrator |
 | The tests of freedom `var_free_b` and `cont_free_b` of the rewrites that remove bindings | the integrator |
-| The older forms of the statements that rename, as lemmas of `FlambdaNominalProofs.v` and `FlambdaAlphaProofs.v`, for the proofs that use them. Eight keep there a name that ends in `_statement` (six in the first file, two in the second): they are statements of no claim, and the search for the statements that a stage changes (`rocq/check-changed-defs.py`), which is of the Spec files and of three files of the model, does not read them. One of the eight is of states, `rename_variables_equivalent_statement`: its text changes when a state gains a component | N1 |
+| The older forms of the statements that rename, as lemmas of `FlambdaNominalProofs.v` and `FlambdaAlphaProofs.v`, for the proofs that use them. Nine keep there a name that ends in `_statement` (seven in the first file, two in the second): they are statements of no claim, and the search for the statements that a stage changes (`rocq/check-changed-defs.py`), which is of the Spec files and of three files of the model, does not read them. One of the nine is of states, `rename_variables_equivalent_statement`: its text changes when a state gains a component | N1 |
 
 **Owed.** That the join of typing environments, with one source of
 new names, answers the renamed answer up to the variables that it
@@ -177,9 +178,9 @@ use the marks of the frames (section 9).
 | `FlambdaCompareAlphaSpec.v` | The comparison `expr_eqb` is an equivalence relation, contains `alpha_equivalent` and does not depend on the names; two pairs of terms that it accepts outside well-formed terms |
 | `FlambdaEquivarianceSpec.v` | The action on states; a step, a run and a behaviour commute with it; two rewrites commute with it |
 | `FlambdaNameAbstractionSpec.v` | The interface of `nominal/`: things that contain names, bindable names, name abstractions, `pattern_match`, with their laws; `fresh_name` |
-| `FlambdaNominalInstancesSpec.v` | The terms as instances of the interface; each binder as a name abstraction |
+| `FlambdaNominalInstancesSpec.v` | The terms as instances of the interface; each binder as a name abstraction, but the recursive group, which `FlambdaAlphaGroupSpec.v` has, and the variables of a `Let_set_of_closures`, which no file states as one (section 9) |
 | `FlambdaFreeNamesSpec.v` | The older accounts of free names agree with the one function where code is closed, and what is free by them is among the free names on every term |
-| `FlambdaCanonicalFreeNamesSpec.v` | The names that a `Let`, a `Let_cont` or a handler binds may be renamed; corollaries, with the one function, of the statements about a binding that is not used |
+| `FlambdaCanonicalFreeNamesSpec.v` | The names that a `Let`, a `Let_set_of_closures`, a `Let_cont` or a handler binds may be renamed; corollaries, with the one function, of the statements about a binding that is not used |
 | `FlambdaStateSupportSpec.v` | Every expression and every state has a finite support: with the action, the states are a nominal set |
 | `FlambdaHeapEquivarianceSpec.v` | The action on the states of the machine of `FlambdaHeapMachineSpec.v`, which leaves the heap alone; a step, a run and a behaviour of that machine commute with it; its refinements are preserved by renaming; its states have a finite support |
 | `FlambdaLocationsSpec.v` | The action of the permutations of locations on what the machine holds, the read record of a state included; each thing that holds locations obeys the laws of the interface, with its locations for its names; the action commutes with that of the renamings; lookups go through it |
@@ -188,7 +189,7 @@ use the marks of the frames (section 9).
 | `FlambdaExitWorldActionsSpec.v` | The two actions on what a run leaves at an exit: a state leaves a world exactly when the state renamed leaves the world renamed; refinement with the worlds related, the relation renamed; under a permutation of locations, the world that a state leaves, up to the locations allocated |
 | `FlambdaObserversActionsSpec.v` | The two actions on what may follow a unit: under a renaming, a continuation stands for an observer, no observer tells two worlds apart, and two terms are refined up to what may follow, exactly when the same holds of them renamed; under a renaming also, the two relations of a class of what a continuation may stand for, for every class that a renaming keeps; under one permutation of locations applied to both sides, what the way out compares of two worlds, and nothing of the relations of a class |
 | `FlambdaFreshQuantifierSpec.v`, `FlambdaFreshAbstractionSpec.v` | The quantifier "for all but finitely many names"; `fresh_names`; equal abstractions of one name and of a list of distinct names, said with the quantifier |
-| `FlambdaFreshBindersSpec.v`, `FlambdaAlphaFreshSpec.v`, `FlambdaAlphaGroupSpec.v` | For each binder, the rule that compares two binders at fresh names, and that it can be read both ways on terms with distinct binders and closed code; the recursive group as a name abstraction |
+| `FlambdaFreshBindersSpec.v`, `FlambdaAlphaFreshSpec.v`, `FlambdaAlphaGroupSpec.v` | For each binder but the variables of a `Let_set_of_closures` (section 9), the rule that compares two binders at fresh names, and that it can be read both ways on terms with distinct binders and closed code; the recursive group as a name abstraction |
 | `FlambdaCompareConverseSpec.v` | What the comparison accepts is alpha-equivalent, on terms with distinct binders and closed code |
 | `FlambdaCompareOrderSpec.v`, `FlambdaCompareOrderLawsSpec.v` | The comparison `expr_says_at_least`: `expr_eqb` but for how it compares the metadata of two paired binders (section 5), of which the first term may state more of its parameters and, where they are code, of their results; asked with no names paired, it is sound for a refinement, the second term refining the first, and it is transitive; whatever names are paired, it accepts what `expr_eqb` accepts and does not depend on the names |
 | `FlambdaInlineFreshSpec.v` | Inlining a call with the binders of the code exchanged for fresh names; of a call that has a callee, two choices give alpha-equivalent terms |
@@ -212,11 +213,15 @@ commutes with it when the join that it is given does.
 | Binder | Binds | In scope in |
 |--------|-------|-------------|
 | `Let x kind d body` | `x` | `body` |
+| `Let_set_of_closures bound_vars function_decls value_slots body` | `bound_vars` | `body` |
 | `Handler params metadata handler` | `params` | `handler` |
 | `Let_cont_non_recursive k h body` | `k` | `body` |
 | `Let_cont_recursive handlers body` | the continuations of `handlers` | `body` and every handler |
 | `Code params my_closure ret exn metadata body` | `params`, `my_closure`, `ret`, `exn` | `body` |
 
+A `Let_set_of_closures` binds one variable for each closure of its
+set. Its value slots are outside the scope of its variables, as the
+defining expression of a `Let` is outside the scope of its variable.
 A `Let_static` binds no variable and no continuation. Code is closed:
 its body has no free name but what a call of the code binds: its
 parameters, its two continuations and, where the code says that
@@ -243,8 +248,10 @@ A well-formed unit meets three conditions, which are checks:
 - `code_closed`: all code, at any depth, is closed.
 
 The last two ask more than the compiler checks (decision D32;
-discrepancies N1-3 and N1-4). Each of the three is unchanged by a
-renaming.
+discrepancies N1-3 and N1-4). That the variables of a
+`Let_set_of_closures` are distinct is part of the second, and nothing
+was found in the compiler that checks it (decision D82). Each of the
+three is unchanged by a renaming.
 
 ## 4. Renaming
 
@@ -326,7 +333,8 @@ The step that allocates is a `Let` of one of the two primitives that
 bind a location. Every other primitive commutes with the action by an
 equation (`exec_prim_permuted_exactly_statement`), and so does a step
 that is not a `Let`, with `p'` equal to `p` and without the premise:
-that is a lemma of the proofs and is not stated.
+that is a lemma of the proofs and is not stated. The step of a
+`Let_set_of_closures` is such a step: it allocates nothing.
 
 Between the runs of two terms on the machine of
 `FlambdaSemanticsSpec.v`, locations are not paired by a
@@ -568,7 +576,11 @@ same fresh names, for all but finitely many choices of them
 statements of `FlambdaAlphaFreshSpec.v` and `FlambdaAlphaGroupSpec.v`
 for a `Let_cont`, a handler, code, a `Let_static` and a recursive
 group). That is how the compiler compares two binders
-(`Name_abstraction.pattern_match_pair`).
+(`Name_abstraction.pattern_match_pair`). It is not stated of two
+`Let_set_of_closures` (section 9): what is stated of them is the rule
+of `alpha_equivalent`, and, as of every two terms with distinct
+binders and closed code, that the comparison decides whether they are
+alpha-equivalent.
 
 Outside those terms the comparison accepts more, and is still sound.
 Two pairs of terms are accepted and proved not alpha-equivalent:
@@ -603,7 +615,8 @@ its free names, to the same bound names and equal scopes.
 Instances: `simple`, `named`, static constants and environments;
 expressions whose code is closed, for each sort; and, in the types
 library, the aliases, the types and the environment extensions. Each
-binder of section 3 is shown to be a name abstraction: equal
+binder of section 3 but the variables of a `Let_set_of_closures`
+(section 9) is shown to be a name abstraction: equal
 abstractions give alpha-equivalent terms
 (`FlambdaNominalInstancesSpec.v`; for the
 recursive group, whose scope is its handlers and its body together,
@@ -1993,6 +2006,22 @@ distinct binders; that it keeps scope is
 exception handlers (`FlambdaTrapSpec.v`). In the fourth form: giving
 every binder a name of its own (`FlambdaRenameApartSpec.v`).
 
+Proved by the third prover, in `FlambdaExpandSetsNamesSpec.v`, of a
+rewrite that no validation applies: `expand_sets`
+(`FlambdaExpandSetsSpec.v`), which puts for each `Let_set_of_closures`
+whose variables are distinct the `Let`s that `let_closures` gives for
+it, where there are such. It makes no name: those `Let`s bind the
+variables of the binding, and the projections name the first of them.
+It commutes with every renaming by an equation, and it keeps scope
+(`expand_sets_equivariant_statement`,
+`expand_sets_keeps_scope_statement`). A tool applies it to the two
+terms that it is given before it asks a validation. The statements
+that a verdict is the same of two terms and of the two renamed are of
+the terms that the validation is given, and ask that the code of the
+term before is closed; the two statements are what is needed to read
+them of the terms that the tool was given, and no statement puts them
+together.
+
 Proved by the owners of the model of Simplify, in the types library.
 Each is an equation: on the renamed typing environment and the
 renamed arguments the function gives the renamed answer. Some take a
@@ -2097,6 +2126,26 @@ Owed:
   says, statement by statement, what was replaced, what is left and
   why, and how to go back.
 - The functions listed as owed in section 7.
+- The variables of a `Let_set_of_closures` (section 3) have their rule
+  of `alpha_equivalent` (`FlambdaAlphaSpec.Alpha_let_set`), the
+  statement that they may be renamed
+  (`FlambdaCanonicalFreeNamesSpec.rename_let_set_canonical_statement`)
+  and their case in the two comparisons and in every statement that is
+  of all terms. Three things that are stated of other binders are not
+  stated of them. That the binder is a name abstraction
+  (`FlambdaNominalInstancesSpec.v`), which section 8 asks of a new
+  binder. That two such bindings are alpha-equivalent exactly when
+  what is outside their scopes agrees and their bodies are
+  alpha-equivalent at the same fresh names
+  (`FlambdaCompareConverseSpec.alpha_let_iff_statement` for a `Let`,
+  `FlambdaAlphaFreshSpec.v` for the other binders that are not
+  recursive); the direction from the bodies to the bindings, which
+  `FlambdaFreshBindersSpec.v` states of a `Let`, of a `Let_cont` and
+  of a handler, is a lemma of `FlambdaCompareConverseProofs.v`
+  (`alpha_let_set_at`), by which the converse of the comparison is
+  proved. And that a binding none of whose variables is used may be
+  removed (`FlambdaNominalSpec.v` has it of a `Let`, of a `Let_cont`
+  and of a recursive `Let_cont`).
 - A step under a permutation of locations is proved of the machine
   whose `Let` allocates (section 4): of one run and the run moved. What
   is not done, for that machine, is a comparison of the runs of two

@@ -1045,6 +1045,11 @@ Owner: N3, on `flambda2-rocq/N3-equivariance` for the validator and on
   answers of the pair, and what it is made of keeps scope and commutes
   with renaming, up to the names made where the rounds make names; the
   functions and their files stay their owner's)
+- `middle_end/flambda2/rocq/rewrites/closures/FlambdaExpandSetsNames*`
+  (the rewrite `expand_sets` of `FlambdaExpandSetsSpec.v`, which a
+  tool applies to terms that have a `Let_set_of_closures` before it
+  asks a validation, commutes with renaming and keeps scope; the
+  rewrite and its two files stay their owner's)
 - `middle_end/flambda2/rocq/types/**/FlambdaEnvRename*` (the action of a
   renaming on a typing environment and on its levels, their free
   variables, and that the functions of `FlambdaTypingEnv.v` commute
