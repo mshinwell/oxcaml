@@ -5584,15 +5584,24 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
   let member = facts.group = Member in
   let in_place = taken_by_value && (not facts.head) && not member in
   (* Does the definition name a type of a module that the file makes with a
-     functor (a type of FILE__local)? Rocq cannot print such a definition: the
-     type has no name of its own in OCaml, and Rocq would print the name of the
-     declaration. The definition is then the compiler's text. *)
+     functor INSIDE another module of the file (a type of FILE__local whose name
+     in decl/ has the modules around it: [FILE__local.M.N.HV.t] for the
+     compiler's [HV.t])? Rocq cannot print such a definition: it would print the
+     name of the declaration, and OCaml has the type under the name that the
+     file gives the module. The definition is then the compiler's text. (A
+     module that the file makes with a functor at its top is [FILE__local.G] in
+     decl/, and Rocq prints [G.t], which is the compiler's name.) *)
   let names_local =
     let found = ref false in
     let ty =
       iter_ty (fun (n : name) ->
           match n.resolved with
-          | Global (u :: _) when Common.is_local_unit u -> found := true
+          | Global (u :: _ as comps) when Common.is_local_unit u -> (
+            match Tables.find_type comps with
+            | Some rocq ->
+              if List.length (String.split_on_char '.' rocq) > 3
+              then found := true
+            | None -> found := true)
           | _ -> ())
     in
     Option.iter ty d.td_manifest;
