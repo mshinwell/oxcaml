@@ -283,6 +283,10 @@ type file =
     imported_abbreviations : (string list * string * string list) list;
         (** for each module that the file opens: its path as written, and each
             abbreviation of a module that it has ([DA], and what it names) *)
-    exported_modules : string list
+    exported_modules : string list;
         (** the modules that the interface of the file has *)
+    exported_values : string list list
+        (** the values that the interface of the file has: the modules, then the
+            name; [M; *] for a module whose interface is not written out there
+        *)
   }

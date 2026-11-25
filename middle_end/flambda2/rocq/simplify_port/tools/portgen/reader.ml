@@ -446,7 +446,47 @@ let rec expression (e : Typedtree.expression) : expression =
     | Texp_letmodule _ -> Other "a local module that is no abbreviation"
     | Texp_letexception _ -> Other "a local exception (let exception)"
     | Texp_pack _ -> Other "a first-class module ((module M))"
-    | Texp_letop _ -> Other "a binding operator (let* ..)"
+    | Texp_letop { let_; ands = []; body; _ } ->
+      (* [let* p = e in k] is the operator applied to [e] and to [fun p -> k] *)
+      let op_type = let_.bop_op_val.val_type in
+      let operator : Donor.expression =
+        { e_desc =
+            Ident
+              ( { written = []; resolved = resolve env let_.bop_op_path },
+                { primitive = None;
+                  arrows = arrows env op_type;
+                  first_argument_is_int = false;
+                  instance = Any;
+                  parameter_arrows = parameter_arrows env op_type
+                } );
+          e_loc = loc let_.bop_loc;
+          e_type = ty env let_.bop_op_type;
+          e_constraint = None;
+          e_attributes = [];
+          e_arrows = arrows env let_.bop_op_type
+        }
+      in
+      let continuation : Donor.expression =
+        { e_desc =
+            Function
+              ( [ { a_label = Nolabel;
+                    a_pattern = pattern body.c_lhs;
+                    a_default = None;
+                    a_loc = loc body.c_lhs.pat_loc
+                  } ],
+                Body (expression body.c_rhs) );
+          e_loc = loc body.c_rhs.exp_loc;
+          e_type = Tother "the function of a binding operator";
+          e_constraint = None;
+          e_attributes = [];
+          e_arrows = 1
+        }
+      in
+      Apply
+        ( operator,
+          [Nolabel, Some (expression let_.bop_exp); Nolabel, Some continuation]
+        )
+    | Texp_letop _ -> Other "a binding operator with and (let* .. and* ..)"
     | Texp_unreachable -> Other "an unreachable case"
     | Texp_extension_constructor _ -> Other "[%extension_constructor]"
     | Texp_atomic_loc _ -> Other "an atomic location"
@@ -585,19 +625,27 @@ and item (si : structure_item) : item =
    Downwards_acc] in [Simplify_import]): each name, and the module that it
    names, as the sources name it. *)
 let abbreviations_of env (p : Path.t) =
-  match Mtype.scrape env (Env.find_module p env).md_type with
-  | Mty_signature items ->
-    List.filter_map
-      (fun (i : Types.signature_item) ->
-        match i with
-        | Sig_module (id, _, { md_type = Mty_alias target; _ }, _, _) -> (
-          match resolve_module env target with
-          | Global comps -> Some (Ident.name id, comps)
-          | _ -> None)
+  (* the module itself may be reached through an alias (the list of the modules
+     of its library) *)
+  let rec signature (p : Path.t) depth =
+    if depth > 20
+    then []
+    else
+      match (Env.find_module p env).md_type with
+      | Mty_alias target -> signature target (depth + 1)
+      | mty -> (
+        match Mtype.scrape env mty with Mty_signature items -> items | _ -> [])
+      | exception _ -> []
+  in
+  List.filter_map
+    (fun (i : Types.signature_item) ->
+      match i with
+      | Sig_module (id, _, { md_type = Mty_alias target; _ }, _, _) -> (
+        match resolve_module env target with
+        | Global comps -> Some (Ident.name id, comps)
         | _ -> None)
-      items
-  | _ -> []
-  | exception _ -> []
+      | _ -> None)
+    (signature p 0)
 
 (* The modules that the interface of the file has: those of the compiled
    interface that stands beside the typed tree. *)
@@ -612,6 +660,25 @@ let exported_modules cmt_file =
         | Sig_module (id, _, _, _, _) -> Some (Ident.name id)
         | _ -> None)
       infos.cmi_sign
+
+(* The values that the interface of the file has, also those of its modules. *)
+let exported_values cmt_file =
+  let cmi = Filename.remove_extension cmt_file ^ ".cmi" in
+  match Cmi_format.read_cmi cmi with
+  | exception _ -> [["*"]]
+  | infos ->
+    let rec values prefix (items : Types.signature) =
+      List.concat_map
+        (fun (i : Types.signature_item) ->
+          match i with
+          | Sig_value (id, _, _) -> [prefix @ [Ident.name id]]
+          | Sig_module (id, _, { md_type = Mty_signature items; _ }, _, _) ->
+            values (prefix @ [Ident.name id]) items
+          | Sig_module (id, _, _, _, _) -> [prefix @ [Ident.name id; "*"]]
+          | _ -> [])
+        items
+    in
+    values [] infos.cmi_sign
 
 (* [read BUILD_ROOT SOURCE_ROOT FILE.cmt] *)
 let read ~build_root ~source_root cmt_file : (file, string) result =
@@ -674,7 +741,8 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             items;
             comments = List.map (fun (s, l) -> s, loc l) cmt.cmt_comments;
             imported_abbreviations = imported;
-            exported_modules = exported_modules cmt_file
+            exported_modules = exported_modules cmt_file;
+            exported_values = exported_values cmt_file
           })
     | Implementation _, None -> Error "the typed tree names no source"
     | _ -> Error "not the typed tree of an implementation")
