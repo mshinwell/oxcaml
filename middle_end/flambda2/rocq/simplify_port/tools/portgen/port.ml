@@ -169,6 +169,7 @@ let kit_names =
     "T4";
     "T5";
     "T6" ]
+  @ List.init 17 (Printf.sprintf "fatal_errorf%d")
 
 (* The name of an operator that the file defines ([( let$ )]): the letters,
    [_op_] and the names of the signs ([let_op_dollar], the hand port's name in
@@ -229,10 +230,20 @@ let is_temporary_name s =
   in
   digits 3
 
+(* Is the word one of the words of the file's source? (Set below, where the text
+   of the file is known.) *)
+let is_source_word : (string -> bool) ref = ref (fun _ -> false)
+
+(* The name in Rocq of a name of the donor. One that Rocq or the kit has, or
+   that is the name of a temporary, takes [_]: as many as it needs to be none of
+   the words of the file, so that it is not the name of another variable of the
+   file ([get] and [get_]). *)
 let sanitize s =
   let s = operator_name s in
   if List.mem s reserved || List.mem s kit_names || is_temporary_name s
-  then s ^ "_"
+  then
+    let rec free x = if !is_source_word x then free (x ^ "_") else x in
+    free (s ^ "_")
   else s
 
 (* The functions of the file whose definition in Rocq has type variables: the
@@ -907,6 +918,11 @@ let constructor_form l (c : constructor) : constructor_form =
   | _, _ ->
     unported l ("the constructor " ^ c.c_name ^ ", whose type has no name here")
 
+(* The names of fields under which [record_values] has bound a value in the
+   definition that is being written: a field of that name that is read after it
+   would be taken for that value. *)
+let field_binders : string list ref = ref []
+
 (* The name in Rocq of a field of a record, and whether the record is one of the
    file. A field of a declared record is written with the module's own name
    (GUIDE.md, section 4). *)
@@ -919,7 +935,9 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
       (* where a field is read, a variable of its name would be taken for it;
          and so would, anywhere, a definition of its name in a module of the
          file *)
-      if (read && SS.mem rocq ctx.names) || List.mem rocq s.shadowed
+      if
+        (read && (SS.mem rocq ctx.names || List.mem rocq !field_binders))
+        || List.mem rocq s.shadowed
       then home key ^ rocq
       else rocq
     | None ->
@@ -1502,6 +1520,8 @@ let source_words () : SS.t =
     source_words_of := Some (text, !words);
     !words
 
+let () = is_source_word := fun x -> SS.mem x (source_words ())
+
 (* A name that the tool makes up for a value of its own ([given], [matched]):
    new among the names in scope, the names that it has made up before in the
    definition that is being written, and the words of the file. *)
@@ -1659,10 +1679,78 @@ let rec in_place (t : R.term) : R.term =
     in
     at_head k
   in
+  (* THE ORDER. The calls of the [let!] steps that stay run, in the extracted
+     OCaml, in the order in which OCaml evaluates the places of their
+     temporaries; in the real monad they run in the order of the steps. The
+     rules that write the steps put them in OCaml's order. That is held here
+     against the term itself: the temporaries of [u] in the order in which OCaml
+     evaluates them (the arguments of an application, the parts of a tuple, of a
+     list, of a record and of an operator: the last first; the value of a match,
+     the test of an [if]), a temporary that a [let!] of [u] binds after what its
+     own call evaluates. A [let!] whose call is not the first of these, among
+     its own and those of the steps after it, becomes a [let*] too. *)
+  let rec order (inner : (int * int list) list) (u : R.term) : int list =
+    let go = order inner in
+    let last_first l = List.concat_map go (List.rev l) in
+    match u with
+    | R.Tmp i -> (
+      match List.assoc_opt i inner with
+      | Some before -> before @ [i]
+      | None -> [i])
+    | R.Name _ | R.Literal _ | R.String _ | R.Fun _ | R.Match ([], _) -> []
+    | R.App (R.Name ("or_else" | "and_then"), (_, a) :: _) -> go a
+    | R.App (f, args) -> last_first (List.map snd args) @ go f
+    | R.Infix (("&&" | "||"), a, _) -> go a
+    | R.Infix (_, a, b) -> go b @ go a
+    | R.Tuple l | R.List l -> last_first l
+    | R.Record l -> last_first (List.map snd l)
+    | R.Ret a
+    | R.Typed (a, _)
+    | R.Field (a, _)
+    | R.Marked (_, a)
+    | R.Let_fuel a
+    | R.Recursive a ->
+      go a
+    | R.If (c, _, _) -> go c
+    | R.Match (t :: _, _) -> go t
+    | R.Let_bang (j, c, k) -> order ((j, go c) :: inner) k
+    | R.Let_amp (_, v, k) -> go v @ go k
+    | R.Let_star (_, c, _) | R.Seq (c, _) -> go c
+    | R.Let_fix (_, _, _, _, b) -> go b
+  in
+  (* the temporaries that the [let!] steps of a term bind *)
+  let rec bound (u : R.term) : int list =
+    let all l = List.concat_map bound l in
+    match u with
+    | R.Let_bang (j, c, k) -> (j :: bound c) @ bound k
+    | R.Tmp _ | R.Name _ | R.Literal _ | R.String _ -> []
+    | R.App (f, args) -> bound f @ all (List.map snd args)
+    | R.Infix (_, a, b) | R.Seq (a, b) -> bound a @ bound b
+    | R.Fun (_, b)
+    | R.Ret b
+    | R.Typed (b, _)
+    | R.Let_fuel b
+    | R.Recursive b
+    | R.Marked (_, b)
+    | R.Field (b, _) ->
+      bound b
+    | R.Let_star (_, a, b) | R.Let_amp (_, a, b) | R.Let_fix (_, _, _, a, b) ->
+      bound a @ bound b
+    | R.If (a, b, c) -> bound a @ bound b @ bound c
+    | R.Match (ts, cases) -> all ts @ all (List.map snd cases)
+    | R.Tuple l | R.List l -> all l
+    | R.Record l -> all (List.map snd l)
+  in
+  let first id (k : R.term) : bool =
+    let after = bound k in
+    match List.filter (fun i -> i = id || List.mem i after) (order [] k) with
+    | i :: _ -> i = id
+    | [] -> false
+  in
   match t with
   | R.Let_bang (id, c, k) ->
     let k = in_place k in
-    if overtaken id k || not (consumed id k)
+    if overtaken id k || (not (consumed id k)) || not (first id k)
     then
       let x = made_up SS.empty "early" in
       R.Let_star (R.Pvar x, c, rename_tmp id x k)
@@ -1800,9 +1888,21 @@ let with_marks (marks : before list) (r : result) : result =
    named constant of the file with the compiler's own text (GUIDE.md, section
    2). *)
 let integer (l : loc) (n : int) : R.term =
+  (* the number is written as a NAME: not where a value of the top of the file
+     has that name (a variable of the definition: see [expression]) *)
+  let hidden name =
+    unported l
+      (Printf.sprintf
+         "the number %d, which is written %s, where the file has a value of \
+          that name"
+         n name)
+  in
   match n with
   | 0 | 1 -> R.Literal (string_of_int n)
-  | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 16 -> R.Name (Printf.sprintf "i%d" n)
+  | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 16 ->
+    let name = Printf.sprintf "i%d" n in
+    if SS.mem name (st ()).top_names then hidden name;
+    R.Name name
   | _ ->
     let s = st () in
     let text =
@@ -1824,6 +1924,7 @@ let integer (l : loc) (n : int) : R.term =
     let rocq = if n < 0 then Printf.sprintf "(%d)" n else string_of_int n in
     if not (List.exists (fun (x, _, _) -> x = name) s.constants)
     then (
+      if SS.mem name s.top_names then hidden name;
       s.constants <- s.constants @ [name, rocq, ocaml];
       s.top_names <- SS.add name s.top_names;
       s.pending
@@ -2211,7 +2312,15 @@ let rec expression (ctx : context) (e : expression) : result =
     e.e_attributes;
   match e.e_desc with
   | Ident (n, _) -> ident ctx l n
-  | Constant (Int n) -> value (integer l n)
+  | Constant (Int n) -> (
+    match integer l n with
+    | R.Name x when SS.mem x ctx.names ->
+      unported l
+        (Printf.sprintf
+           "the number %d, which is written %s, where a name of the definition \
+            is the same"
+           n x)
+    | v -> value v)
   | Constant (String s) -> value (R.String s)
   | Constant (Char _) -> unported l "a character constant"
   | Constant (Float _) -> unported l "a float constant"
@@ -4187,6 +4296,7 @@ and record_values (ctx : context) l (fields : (string option * expression) list)
             in
             let x = free 0 in
             names := SS.add x !names;
+            field_binders := x :: !field_binders;
             [Star (x, finish r)], R.Name x)
         (List.combine fields rs)
     in
@@ -5144,6 +5254,7 @@ let fresh_context (top : context) ~has_fuel : context =
   held_names := [];
   made_names := [];
   binder_names_made := [];
+  field_binders := [];
   bound_at_the_top := top.bound;
   { bound = top.bound;
     names = SS.empty;
@@ -5192,14 +5303,17 @@ let account_for_attributes (ctx : context) (l : loc) =
           if List.length lines < wanted && not (List.mem a.line lines)
           then loose ctx a words)
         places;
-      (* the same number of marks as of attributes, whatever their lines *)
-      List.iter
-        (fun (a : loc) ->
-          if List.length (marked ()) < wanted
-          then
-            loose ctx a
-              (Printf.sprintf "another attribute [@%s] is not kept" name))
-        places)
+      (* the attributes that are left (several of one name on one line have one
+         mark): one mark that says how many *)
+      let left = wanted - List.length (marked ()) in
+      match places with
+      | a :: _ when left > 0 ->
+        loose ctx a
+          (Printf.sprintf "%d more attribute%s [@%s] %s not kept" left
+             (if left = 1 then "" else "s")
+             name
+             (if left = 1 then "is" else "are"))
+      | _ -> ())
     names
 
 let loose_mark (ctx : context) : string list =

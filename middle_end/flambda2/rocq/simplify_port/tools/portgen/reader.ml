@@ -568,12 +568,20 @@ and case : type k. k Typedtree.case -> Donor.case =
    attribute at a place that no rule looks at is not dropped in silence. *)
 let attributes_of (str : structure) : (string * Donor.loc) list =
   let found = ref [] in
+  (* the typed tree has the attributes of a pattern with a type written for it
+     twice (on the pattern and on what it keeps of the type): one attribute of
+     the source is counted once, by its own place *)
+  let seen = Hashtbl.create 16 in
   let add (place : Location.t) (l : attributes) =
     List.iter
       (fun (a : attribute) ->
         let n = a.attr_name.txt in
-        if n <> "ocaml.doc" && n <> "ocaml.text"
-        then found := (n, loc place) :: !found)
+        if
+          n <> "ocaml.doc" && n <> "ocaml.text"
+          && not (Hashtbl.mem seen (n, a.attr_loc))
+        then (
+          Hashtbl.add seen (n, a.attr_loc) ();
+          found := (n, loc place) :: !found))
       l
   in
   let d = Tast_iterator.default_iterator in
