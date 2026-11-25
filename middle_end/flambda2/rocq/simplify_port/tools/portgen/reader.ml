@@ -596,7 +596,34 @@ let type_declaration (d : Typedtree.type_declaration) : Donor.type_declaration =
     td_manifest = Option.map core d.typ_manifest;
     td_private = d.typ_private = Private;
     td_loc = loc d.typ_loc;
-    td_attributes = attribute_names d.typ_attributes
+    td_attributes = attribute_names d.typ_attributes;
+    td_inner_attributes =
+      (let found = ref [] in
+       let add l = found := !found @ attribute_names l in
+       let fields =
+         List.iter (fun (ld : label_declaration) -> add ld.ld_attributes)
+       in
+       (match d.typ_kind with
+       | Ttype_record lds -> fields lds
+       | Ttype_variant cds ->
+         List.iter
+           (fun (cd : Typedtree.constructor_declaration) ->
+             add cd.cd_attributes;
+             match cd.cd_args with
+             | Cstr_record lds -> fields lds
+             | Cstr_tuple _ -> ())
+           cds
+       | Ttype_abstract | Ttype_open -> ());
+       let iterator =
+         { Tast_iterator.default_iterator with
+           typ =
+             (fun sub (t : core_type) ->
+               add t.ctyp_attributes;
+               Tast_iterator.default_iterator.typ sub t)
+         }
+       in
+       iterator.type_declaration iterator d;
+       !found)
   }
 
 (* The module that an [include] names, if it names one. *)

@@ -246,7 +246,10 @@ type type_declaration =
     td_manifest : ty option;
     td_private : bool;
     td_loc : loc;
-    td_attributes : string list
+    td_attributes : string list;
+    td_inner_attributes : string list
+        (** the attributes of its fields, of its constructors and of the types
+            that it names *)
   }
 
 (* An item of a module type. *)

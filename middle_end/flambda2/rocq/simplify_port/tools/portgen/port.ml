@@ -1028,8 +1028,16 @@ let bind (ctx : context) key name kind : context * string =
     },
     rocq )
 
+let loose (ctx : context) (l : loc) words =
+  keep words l "loose";
+  if not (List.mem (l.line, words) !(ctx.loose))
+  then ctx.loose := (l.line, words) :: !(ctx.loose)
+
 let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
   let l = p.p_loc in
+  List.iter
+    (fun a -> loose ctx l (Printf.sprintf "the attribute [@%s] is not kept" a))
+    p.p_attributes;
   match p.p_desc with
   | Pany -> ctx, R.Pany
   | Pvar (name, key) ->
@@ -1418,6 +1426,52 @@ let rec rename_name (x : string) (id : int) (t : R.term) : R.term =
 (* The names that [held] has given in the definition that is being written. *)
 let held_names : string list ref = ref []
 
+(* The words of the file's source that can be names. A name that the tool makes
+   up and that is none of them cannot hide a name of the file (a variable, a
+   value of the top of the file, a name of another file that it uses), nor be
+   hidden by one. *)
+let source_words_of : (string * SS.t) option ref = ref None
+
+let source_words () : SS.t =
+  let text = (st ()).source_text in
+  match !source_words_of with
+  | Some (t, words) when t == text -> words
+  | _ ->
+    let words = ref SS.empty in
+    let n = String.length text in
+    let is_word c =
+      match c with
+      | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
+      | _ -> false
+    in
+    let i = ref 0 in
+    while !i < n do
+      if is_word text.[!i]
+      then (
+        let j = ref !i in
+        while !j < n && is_word text.[!j] do
+          incr j
+        done;
+        words := SS.add (String.sub text !i (!j - !i)) !words;
+        i := !j)
+      else incr i
+    done;
+    source_words_of := Some (text, !words);
+    !words
+
+(* A name that the tool makes up for a value of its own ([given], [matched]):
+   new among the names in scope, the names that [held] has given, and the words
+   of the file. *)
+let made_up (taken : SS.t) base =
+  let words = source_words () in
+  let rec free i =
+    let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
+    if SS.mem x taken || List.mem x !held_names || SS.mem x words
+    then free (i + 1)
+    else x
+  in
+  free 0
+
 (* Values that a [fun] of Rocq then holds (the arguments that a call gives where
    it leaves others out). A call among them runs once, where the function is
    made, and its result has a NAME, by [let*]: a temporary of [let!] would let
@@ -1433,14 +1487,11 @@ let held (taken : SS.t) ((before, vs) : before list * R.term list) :
     (fun (before, vs) (item : before) ->
       match item with
       | Bang (id, t) when List.exists (fun v -> rename_tmp id "" v <> v) vs ->
-        (* a name that nothing in scope has, and that [held] has not given
-           before in this definition: two functions that are made side by side
-           each hold their own *)
-        let rec free i =
-          let x = if i = 0 then "given" else Printf.sprintf "given%d" i in
-          if SS.mem x !used || List.mem x !held_names then free (i + 1) else x
-        in
-        let x = free 0 in
+        (* a name that nothing in scope has, that [held] has not given before in
+           this definition (two functions that are made side by side each hold
+           their own), and that the file does not have anywhere: [answered] then
+           puts a temporary in its place without looking at the binders *)
+        let x = made_up !used "given" in
         used := SS.add x !used;
         held_names := x :: !held_names;
         before @ [Star (x, t)], List.map (rename_tmp id x) vs
@@ -1452,11 +1503,6 @@ let is_plain_value (r : result) =
 
 let plain_value (r : result) =
   match r.body with Value v -> v | Computation _ -> assert false
-
-let loose (ctx : context) (l : loc) words =
-  keep words l "loose";
-  if not (List.mem (l.line, words) !(ctx.loose))
-  then ctx.loose := (l.line, words) :: !(ctx.loose)
 
 let use_fuel (ctx : context) = if not ctx.has_fuel then ctx.uses_fuel := true
 
@@ -1823,7 +1869,7 @@ let rec count_parameters (e : expression) =
 let free_name (ctx : context) base =
   let rec free i =
     let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
-    if SS.mem x ctx.names then free (i + 1) else x
+    if SS.mem x ctx.names || List.mem x !held_names then free (i + 1) else x
   in
   free 0
 
@@ -2391,6 +2437,11 @@ and function_parts (ctx : context) ~annotate (e : expression) :
 
 and function_parts_as_written (ctx : context) ~annotate (e : expression) :
     context * R.binder list * (context -> R.term) =
+  (* an attribute of the function itself ([(fun x -> ..) [@inline]]) *)
+  List.iter
+    (fun a ->
+      loose ctx e.e_loc (Printf.sprintf "the attribute [@%s] is not kept" a))
+    e.e_attributes;
   match e.e_desc with
   | Function (parameters, fbody) -> (
     (* [defaults]: for each optional parameter with a default, what the body
@@ -2875,14 +2926,14 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
                     matched"
                    x);
               x
-            | _ -> free_name ctx "matched"
+            | _ -> made_up ctx.names "matched"
           in
           scrutinee.before @ [Star (x, c)], [R.Name x]
         | Value (R.Name x as v) when not (hidden x) -> scrutinee.before, [v]
         | Value ((R.Literal _ | R.Field (R.Name _, _)) as v) ->
           scrutinee.before, [v]
         | Value v ->
-          let x = free_name ctx "matched" in
+          let x = made_up ctx.names "matched" in
           scrutinee.before @ [Amp (x, v)], [R.Name x])
   in
   let ctx =
@@ -3470,6 +3521,77 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
   let exceptions, others =
     List.partition (fun (c : case) -> has_exception c.c_pattern) cases
   in
+  (* THE PARTS OF A MATCHED TUPLE. For [match e1, e2 with ..] with no exception
+     case OCaml binds the parts in the order in which they are written, the
+     FIRST first (both compilers, tested; it is the one construct that does not
+     evaluate the last first, and with an exception case it does not either).
+     Where two parts or more may run a call, each is translated here in that
+     order, and a call is bound by [let*] under a name: a [let!] would be put
+     back into the match by the extraction, after the calls that follow it. What
+     comes after matches the names. *)
+  let rec surely_a_value (e : expression) =
+    match e.e_desc with
+    | Ident _ | Constant _ -> true
+    | Field (r, _) -> surely_a_value r
+    | Tuple parts -> List.for_all (fun (_, p) -> surely_a_value p) parts
+    | _ -> false
+  in
+  let first, ctx, s =
+    match exceptions, s.e_desc with
+    | [], Tuple parts
+      when List.length
+             (List.filter (fun (_, p) -> not (surely_a_value p)) parts)
+           >= 2 ->
+      let stands_for key (part : expression) : expression =
+        { part with
+          e_desc =
+            Ident
+              ( { written = []; resolved = Local ("", key) },
+                { primitive = None;
+                  arrows = 0;
+                  first_argument_is_int = false;
+                  instance = Any;
+                  parameter_arrows = []
+                } );
+          e_attributes = [];
+          e_constraint = None;
+          e_arrows = 0
+        }
+      in
+      let first, ctx, parts =
+        List.fold_left
+          (fun (first, ctx, acc) (label, part) ->
+            let r = expression ctx part in
+            let key = fresh_key () in
+            let bound_by_name c =
+              let x =
+                made_up ctx.names
+                  (Printf.sprintf "matched%d" (List.length acc + 1))
+              in
+              ( first @ r.before @ [Star (x, c)],
+                { ctx with
+                  bound = (key, { rocq = x; kind = Variable }) :: ctx.bound;
+                  names = SS.add x ctx.names
+                } )
+            in
+            let first, ctx =
+              match r.body with
+              | Computation c -> bound_by_name c
+              | Value v when r.before <> [] -> bound_by_name (R.Ret v)
+              | Value v ->
+                ( first,
+                  { ctx with
+                    bound = (key, { rocq = ""; kind = Given v }) :: ctx.bound
+                  } )
+            in
+            first, ctx, acc @ [label, stands_for key part])
+          ([], ctx, []) parts
+      in
+      first, ctx, { s with e_desc = Tuple parts }
+    | _ -> [], ctx, s
+  in
+  (fun (r : result) -> { r with before = first @ r.before })
+  @@
   match exceptions, others with
   | [], [{ c_pattern = p; c_guard = None; c_body }] when eliminated p <> None ->
     (* one case, a record pattern of a type that is abstract in decl/ *)
@@ -3505,17 +3627,18 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
     match several with
     | None -> cases_ ctx l (expression ctx s) None others
     | Some parts ->
-      (* OCaml evaluates the last first. A call that is the first of the matched
-         values is looked at by every case that Rocq makes, so it is a [let!];
-         one that is not the first may not be looked at, and stays where it is
-         by a [let*] (GUIDE.md, section 7, problem 1). *)
+      (* At most one of the parts runs a call here (two or more are bound above,
+         the first first). A call that is the first of the matched values is
+         looked at by every case that Rocq makes, so it is a [let!]; one that is
+         not the first may not be looked at, and stays where it is by a [let*]
+         (GUIDE.md, section 7, problem 1). *)
       let rs =
         List.mapi
           (fun i part ->
             let r = expression ctx part in
             match r.body with
             | Computation c when i > 0 || guarded ->
-              let x = Printf.sprintf "matched%d" (i + 1) in
+              let x = made_up ctx.names (Printf.sprintf "matched%d" (i + 1)) in
               r.before @ [Star (x, c)], R.Name x
             | _ -> as_value r)
           parts
@@ -4165,6 +4288,32 @@ and apply (ctx : context) (e : expression) (f : expression)
         in
         if has_operator pre || has_operator mid
         then unported l "an application with [@@] that the tool cannot read";
+        (* OxCaml knows the pipe by its primitive, not by its name: a file may
+           give it another ([external forward : .. = "%apply"]). So an
+           application as it is written has nothing before its function side,
+           and between that and the argument only arguments with a label. *)
+        if pre <> ""
+        then
+          unported l
+            "an application whose function side does not stand first in its \
+             text";
+        (if mid <> ""
+         then
+           let labelled_between =
+             List.exists
+               (fun (label, x) ->
+                 match label, x with
+                 | (Labelled _ | Optional _), Some (x : expression) ->
+                   x.e_loc.start_char >= f.e_loc.end_char
+                   && x.e_loc.end_char <= a.e_loc.start_char
+                 | _ -> false)
+               args
+           in
+           if not labelled_between
+           then
+             unported l
+               "an application with a text between its function side and its \
+                argument that the tool cannot read");
         false
     in
     match f.e_desc, piped with
@@ -5806,23 +5955,32 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
   let was_plain = ref (not (in_place || facts.head || facts.group <> Alone)) in
   let label_place = R.Comment "(* the marks of the labels *)" in
   let comments = comments @ [label_place] in
-  (* an attribute of the definition ([@@unboxed]) *)
-  let comments =
-    comments
-    @ List.filter_map
-        (fun a ->
-          if a = "ocaml.doc" || a = "ocaml.text"
-          then None
-          else (
-            keep "an attribute of a type of the file" l "loose";
-            Some
-              (R.Comment
-                 (comment_fill
-                    (Printf.sprintf
-                       "(* PORT-GAP(loose): %s, the attribute [@@%s] of the \
-                        type [%s] is not kept. *)"
-                       lines a d.td_name)))))
-        d.td_attributes
+  (* An attribute of the definition ([@@unboxed]), of a field, of a constructor
+     or of a type that it names. Where Rocq prints the definition it is not
+     kept; where the definition is the compiler's text, that text has it. *)
+  let attribute_marks ~plain =
+    if not plain
+    then []
+    else
+      let mark written =
+        keep
+          (Printf.sprintf "the attribute %s of the type %s is not kept" written
+             d.td_name)
+          l "loose";
+        R.Comment
+          (comment_fill
+             (Printf.sprintf
+                "(* PORT-GAP(loose): %s, the attribute %s of the type [%s] is \
+                 not kept. *)"
+                lines written d.td_name))
+      in
+      let named l =
+        List.filter (fun a -> a <> "ocaml.doc" && a <> "ocaml.text") l
+      in
+      List.map (fun a -> mark ("[@@" ^ a ^ "]")) (named d.td_attributes)
+      @ List.map
+          (fun a -> mark ("[@" ^ a ^ "] (inside the definition)"))
+          (named d.td_inner_attributes)
   in
   let note =
     if facts.group <> Alone
@@ -6419,7 +6577,9 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
   in
   List.concat_map
     (fun (i : R.item) ->
-      if i == label_place then label_marks ~plain:!was_plain else [i])
+      if i == label_place
+      then label_marks ~plain:!was_plain @ attribute_marks ~plain:!was_plain
+      else [i])
     items
 
 (* An exception of the file (GUIDE.md, section 4). *)
