@@ -80,6 +80,7 @@ let () =
       kept ] -> (
     Tables.load decl_dir;
     Tables.load_types decl_dir;
+    Tables.load_variants decl_dir;
     match Reader.read ~build_root ~source_root cmt with
     | Error why ->
       write kept (tab ["error"; why] ^ "\n");

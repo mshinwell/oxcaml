@@ -108,12 +108,24 @@ let ocaml_name comps =
   in
   match comps with
   | "Stdlib" :: rest -> String.concat "." rest
+  | u :: rest when Common.is_local_unit u ->
+    (* a module that a file makes with a functor: INDEX.tsv has its things by
+       the name that the file gives the module *)
+    String.concat "." rest
   | u :: rest -> String.concat "." (Common.short_unit u :: rest)
   | [] -> ""
 
 let find kind comps =
+  let of_unit (r : row) =
+    match comps with
+    | u :: _ when Common.is_local_unit u ->
+      let prefix = u ^ "." in
+      let n = String.length prefix in
+      String.length r.rocq > n && String.sub r.rocq 0 n = prefix
+    | _ -> true
+  in
   List.filter
-    (fun r -> r.kind = kind)
+    (fun r -> r.kind = kind && of_unit r)
     (Hashtbl.find_all by_ocaml (ocaml_name comps))
 
 let find_rocq rocq = Hashtbl.find_opt by_rocq rocq
@@ -298,6 +310,7 @@ let find_type (comps : string list) : string option =
     let comps =
       match comps with
       | "Stdlib" :: rest -> "Stdlib_" :: rest
+      | u :: rest when Common.is_local_unit u -> u :: rest
       | u :: rest -> Common.short_unit u :: rest
       | [] -> []
     in
@@ -345,3 +358,92 @@ let find_type_instance ~(tags : string list) (comps : string list) : row option
       (ocaml_name comps)
   in
   List.find_opt (fun r -> r.kind = "type") (Hashtbl.find_all by_ocaml key)
+
+(* VARIANTS.tsv: for each variant that decl/ mirrors, its name in OCaml and its
+   constructors. *)
+let variants : (string, string list) Hashtbl.t = Hashtbl.create 197
+
+let last_component name =
+  match List.rev (String.split_on_char '.' name) with
+  | last :: _ -> last
+  | [] -> name
+
+let load_variants decl_dir =
+  List.iter
+    (fun l ->
+      match String.split_on_char '\t' l with
+      | ty :: _ :: constructors :: _ ->
+        Hashtbl.replace variants ty
+          (List.map last_component
+             (List.filter
+                (fun c -> c <> "")
+                (String.split_on_char ' ' constructors)))
+      | _ -> ())
+    (lines (Filename.concat decl_dir "VARIANTS.tsv"))
+
+(* Has the type (by its name in Rocq) a constructor of this name? *)
+let type_has_constructor (rocq : string) (constructor : string) : bool =
+  let strip name =
+    String.concat "."
+      (List.map
+         (fun c ->
+           let n = String.length c in
+           if n > 1 && c.[n - 1] = '_' then String.sub c 0 (n - 1) else c)
+         (String.split_on_char '.' name))
+  in
+  Hashtbl.fold
+    (fun ty constructors found ->
+      found || (strip ty = strip rocq && List.mem constructor constructors))
+    variants false
+
+(* The tuples with labels that decl/ has as types of one constructor
+   (decl/README.md): the labels of the parts, the row of the type and the row of
+   its constructor. The name by which INDEX.tsv has such a type is the tuple
+   type as OCaml writes it. *)
+let labels_of_tuple (text : string) : string option list =
+  let n = String.length text in
+  let inner =
+    if n >= 2 && text.[0] = '(' && text.[n - 1] = ')'
+    then String.sub text 1 (n - 2)
+    else text
+  in
+  (* the parts: between [ * ] outside brackets *)
+  let parts = ref [] and depth = ref 0 and start = ref 0 in
+  String.iteri
+    (fun i c ->
+      match c with
+      | '(' | '[' -> incr depth
+      | ')' | ']' -> decr depth
+      | '*'
+        when !depth = 0 && i > 0
+             && inner.[i - 1] = ' '
+             && i + 1 < String.length inner
+             && inner.[i + 1] = ' ' ->
+        parts := String.sub inner !start (i - 1 - !start) :: !parts;
+        start := i + 2
+      | _ -> ())
+    inner;
+  parts := String.sub inner !start (String.length inner - !start) :: !parts;
+  List.rev_map
+    (fun part ->
+      match String.index_opt part ':' with
+      | Some i when i > 0 && is_identifier (String.sub part 0 i) ->
+        Some (String.sub part 0 i)
+      | _ -> None)
+    !parts
+
+let labelled_tuple (labels : string option list) : (row * row) option =
+  let rows kind =
+    Hashtbl.fold
+      (fun (ocaml : string) (r : row) acc ->
+        if
+          r.kind = kind
+          && r.place = "a tuple with labels"
+          && labels_of_tuple ocaml = labels
+        then r :: acc
+        else acc)
+      by_ocaml []
+  in
+  match rows "type", rows "constructor" with
+  | [t], [c] -> Some (t, c)
+  | _ -> None

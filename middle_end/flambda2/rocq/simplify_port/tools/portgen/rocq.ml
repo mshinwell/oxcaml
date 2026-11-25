@@ -425,7 +425,8 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
            scrutinees)
     in
     let case (patterns, body) =
-      let p = String.concat ", " (List.map (pattern_text 0) patterns) in
+      let level = if List.length patterns > 1 then 1 else 0 in
+      let p = String.concat ", " (List.map (pattern_text level) patterns) in
       let p =
         (* each alternative of an or-pattern on its own line, if it is long *)
         match patterns with
@@ -590,7 +591,7 @@ let rec item_text (i : item) : string =
            ^ clause_text (if i = 0 then "Fixpoint" else "with") c)
          clauses)
     ^ "."
-  | Inductive { i_name; i_parameters; i_constructors; i_note } ->
+  | Inductive { i_name; i_parameters; i_constructors; i_note } -> (
     let params =
       match i_parameters with
       | [] -> ""
@@ -611,7 +612,17 @@ let rec item_text (i : item) : string =
                @ [self]))
            i_constructors)
     ^ "."
-  | Record_type { r_name; r_parameters; r_fields; r_note } ->
+    (* the parameters of the type are not written where a constructor is used *)
+    ^
+    match i_parameters with
+    | [] -> ""
+    | l ->
+      String.concat ""
+        (List.map
+           (fun (c, _) ->
+             Printf.sprintf "\nArguments %s {%s}." c (String.concat " " l))
+           i_constructors))
+  | Record_type { r_name; r_parameters; r_fields; r_note } -> (
     let params =
       match r_parameters with
       | [] -> ""
@@ -621,6 +632,16 @@ let rec item_text (i : item) : string =
     ^ String.concat ";\n    "
         (List.map (fun (f, t) -> f ^ " : " ^ ty_text 0 t) r_fields)
     ^ "\n  }."
+    (* the parameters of the type are not written where a field is read *)
+    ^
+    match r_parameters with
+    | [] -> ""
+    | l ->
+      String.concat ""
+        (List.map
+           (fun (f, _) ->
+             Printf.sprintf "\nArguments %s {%s}." f (String.concat " " l))
+           r_fields))
   | Type_abbreviation { a_name; a_parameters; a_body; a_note } ->
     let params =
       match a_parameters with

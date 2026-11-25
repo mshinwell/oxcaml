@@ -95,6 +95,41 @@ let rec arrows env (t : Types.type_expr) =
   | Tpoly (t, _) -> arrows env t
   | _ -> 0
 
+(* A type with every abbreviation expanded. *)
+let rec canonical env depth (t : Types.type_expr) : shape =
+  if depth > 40
+  then Shape ("(a type that is too deep)", [])
+  else
+    let c = canonical env (depth + 1) in
+    match Types.get_desc (expand env t) with
+    | Tvar _ | Tunivar _ -> Any
+    | Tarrow (l, a, b, _) ->
+      let label =
+        match l with
+        | Nolabel -> ""
+        | Labelled s -> s ^ ":"
+        | Optional s -> "?" ^ s ^ ":"
+      in
+      Shape (label ^ "->", [c a; c b])
+    | Ttuple l ->
+      Shape
+        ( String.concat "*"
+            (List.map
+               (fun (label, _) -> match label with Some s -> s | None -> "")
+               l),
+          List.map (fun (_, t) -> c t) l )
+    | Tconstr (p, args, _) -> Shape (Path.name p, List.map c args)
+    | Tpoly (t, _) -> c t
+    | Tvariant _ -> Shape ("(a polymorphic variant)", [])
+    | Tobject _ | Tfield _ | Tnil | Tpackage _ | Tlink _ | Tsubst _ ->
+      Shape ("(another type)", [])
+
+let rec parameter_arrows env (t : Types.type_expr) =
+  match Types.get_desc (expand env t) with
+  | Tarrow (_, a, r, _) -> arrows env a :: parameter_arrows env r
+  | Tpoly (t, _) -> parameter_arrows env t
+  | _ -> []
+
 let first_argument_is_int env (t : Types.type_expr) =
   match Types.get_desc (expand env t) with
   | Tarrow (_, a, _, _) -> (
@@ -345,7 +380,9 @@ let rec expression (e : Typedtree.expression) : expression =
               | Val_prim d -> Some d.prim_name
               | _ -> None);
             arrows = arrows env vd.val_type;
-            first_argument_is_int = first_argument_is_int env e.exp_type
+            first_argument_is_int = first_argument_is_int env e.exp_type;
+            instance = canonical env 0 e.exp_type;
+            parameter_arrows = parameter_arrows env vd.val_type
           } )
     | Texp_constant c -> Constant (constant c)
     | Texp_let (rf, vbs, body) ->
@@ -503,8 +540,7 @@ let rec module_expression (m : module_expr) : module_expression =
   | Tmod_constraint (_, _, Tmodtype_explicit _, _) ->
     Other_module "a module with a signature (M : S)"
   | Tmod_functor _ -> Other_module "a functor"
-  | Tmod_apply _ | Tmod_apply_unit _ ->
-    Other_module "the application of a functor"
+  | Tmod_apply _ | Tmod_apply_unit _ -> Functor_application
   | Tmod_unpack _ -> Other_module "a first-class module unpacked"
 
 and item (si : structure_item) : item =
@@ -541,7 +577,7 @@ and item (si : structure_item) : item =
     | Tstr_modtype _ -> Other_item "a module type"
     | Tstr_class _ | Tstr_class_type _ -> Other_item "a class"
     | Tstr_include _ -> Other_item "an include"
-    | Tstr_attribute a -> Other_item ("an attribute alone: " ^ a.attr_name.txt)
+    | Tstr_attribute a -> Attribute_item a.attr_name.txt
   in
   { i_desc = desc; i_loc = loc si.str_loc }
 
@@ -599,6 +635,25 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
       else (
         Common.init_load_path cmt;
         Envaux.reset_cache ();
+        (* a module that the file makes at its top with a functor of outside:
+           decl/ declares what the file uses of it under the unit FILE__local
+           (decl/README.md), and its names are resolved to that unit *)
+        Common.local_idents
+          := List.filter_map
+               (fun (si : structure_item) ->
+                 match si.str_desc with
+                 | Tstr_module
+                     { mb_id = Some id;
+                       mb_expr =
+                         { mod_desc = Tmod_apply _ | Tmod_apply_unit _; _ };
+                       _
+                     } ->
+                   Some
+                     ( id,
+                       [ Common.short_unit cmt.cmt_modname ^ "__local";
+                         Ident.name id ] )
+                 | _ -> None)
+               str.str_items;
         let items = List.map item str.str_items in
         let imported =
           List.concat_map

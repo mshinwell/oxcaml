@@ -131,13 +131,25 @@ and pattern_desc =
   | Pexception of pattern
   | Pother of string
 
+(* A type with every abbreviation expanded: a variable, or a head (a name, an
+   arrow with its label, a tuple with its labels) and its parts. *)
+type shape =
+  | Any
+  | Shape of string * shape list
+
 (* What is known of a name of a value where it is used. *)
 type value_info =
   { primitive : string option;  (** an external: the name of its primitive *)
     arrows : int;
         (** the arrows of its DECLARED type, the result expanded through
             abbreviations of function types *)
-    first_argument_is_int : bool
+    first_argument_is_int : bool;
+    instance : shape;
+        (** the type that the name has at this use, with every abbreviation
+            expanded *)
+    parameter_arrows : int list
+        (** for each argument of its DECLARED type: the arrows that the type of
+            the argument has there ([f : ('a -> 'b) -> 'a list -> ..]: 1, 0) *)
   }
 
 type expression =
@@ -249,11 +261,15 @@ and item_desc =
       (** the name, its key, the types of its arguments *)
   | Module of string * string * module_expression  (** the name and its key *)
   | Open_module of name * bool  (** [open M]; with [!]? *)
+  | Attribute_item of string  (** [[@@@a ..]]: the name of the attribute *)
   | Other_item of string
 
 and module_expression =
   | Alias of name  (** [module A = P] *)
   | Structure of item list
+  | Functor_application
+      (** [module A = F (X)], [F] a functor of another unit: the names of [A]
+          are under the unit [FILE__local] *)
   | Other_module of string
 
 (* One file. *)
