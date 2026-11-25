@@ -119,7 +119,19 @@ let rec ty env depth (t : Types.type_expr) : ty =
       else Tconstr (n, List.map ty args)
     | Tpoly (t, []) -> ty t
     | Tpoly _ -> Tother "a polymorphic type ('a. t)"
-    | Tvariant _ -> Tother "a polymorphic variant"
+    | Tvariant row ->
+      let fields = Types.row_fields row in
+      let constant =
+        List.for_all
+          (fun (_, f) ->
+            match Types.row_field_repr f with
+            | Rpresent None -> true
+            | _ -> false)
+          fields
+      in
+      if constant && Types.row_closed row
+      then Tvariant (List.map fst fields)
+      else Tother "a polymorphic variant"
     | Tobject _ | Tfield _ | Tnil -> Tother "an object type"
     | Tpackage _ -> Tother "a first-class module"
     | Tlink _ | Tsubst _ -> Tother "an inner node of a type"
@@ -227,11 +239,18 @@ let attribute_names (l : attributes) =
 let rec pattern : type k. k general_pattern -> pattern =
  fun p ->
   let env = env_of p.pat_env in
-  let constraint_ =
+  let constraint_of extra =
     List.find_map
       (fun (x, _, _) ->
         match x with Tpat_constraint c -> Some (core c) | _ -> None)
-      p.pat_extra
+      extra
+  in
+  let constraint_ =
+    match constraint_of p.pat_extra, p.pat_desc with
+    | Some c, _ -> Some c
+    | None, Tpat_alias ({ pat_desc = Tpat_any; pat_extra; _ }, _, _, _, _) ->
+      constraint_of pat_extra
+    | None, _ -> None
   in
   let other_extra =
     List.find_map
@@ -257,6 +276,9 @@ let rec pattern : type k. k general_pattern -> pattern =
     | Tpat_value v -> pattern (v :> value general_pattern)
     | Tpat_any -> make Pany
     | Tpat_var (id, _, _) -> make (Pvar (Ident.name id, Ident.unique_name id))
+    | Tpat_alias ({ pat_desc = Tpat_any; _ }, id, _, _, _) ->
+      (* [(x : t)] is [(_ : t) as x] in the typed tree *)
+      make (Pvar (Ident.name id, Ident.unique_name id))
     | Tpat_alias (q, id, _, _, _) ->
       make (Palias (pattern q, Ident.name id, Ident.unique_name id))
     | Tpat_constant c -> make (Pconstant (constant c))
@@ -382,7 +404,9 @@ let rec expression (e : Typedtree.expression) : expression =
     | Texp_lazy b -> Lazy (expression b)
     | Texp_open (_, b) -> Open (expression b)
     | Texp_for _ -> Other "a for loop"
-    | Texp_letmodule _ -> Other "a local module (let module)"
+    | Texp_letmodule (_, name, _, { mod_desc = Tmod_ident _; _ }, body) ->
+      Let_module (Option.value ~default:"_" name.txt, expression body)
+    | Texp_letmodule _ -> Other "a local module that is no abbreviation"
     | Texp_letexception _ -> Other "a local exception (let exception)"
     | Texp_pack _ -> Other "a first-class module ((module M))"
     | Texp_letop _ -> Other "a binding operator (let* ..)"
@@ -539,6 +563,20 @@ let abbreviations_of env (p : Path.t) =
   | _ -> []
   | exception _ -> []
 
+(* The modules that the interface of the file has: those of the compiled
+   interface that stands beside the typed tree. *)
+let exported_modules cmt_file =
+  let cmi = Filename.remove_extension cmt_file ^ ".cmi" in
+  match Cmi_format.read_cmi cmi with
+  | exception _ -> []
+  | infos ->
+    List.filter_map
+      (fun (i : Types.signature_item) ->
+        match i with
+        | Sig_module (id, _, _, _, _) -> Some (Ident.name id)
+        | _ -> None)
+      infos.cmi_sign
+
 (* [read BUILD_ROOT SOURCE_ROOT FILE.cmt] *)
 let read ~build_root ~source_root cmt_file : (file, string) result =
   Common.build_root := build_root;
@@ -580,7 +618,8 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             unit_name = Common.short_unit cmt.cmt_modname;
             items;
             comments = List.map (fun (s, l) -> s, loc l) cmt.cmt_comments;
-            imported_abbreviations = imported
+            imported_abbreviations = imported;
+            exported_modules = exported_modules cmt_file
           })
     | Implementation _, None -> Error "the typed tree names no source"
     | _ -> Error "not the typed tree of an implementation")

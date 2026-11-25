@@ -162,3 +162,186 @@ let module_rocq (comps : string list) : string option =
     in
     Hashtbl.replace module_names prefix found;
     found
+
+(* The types that decl/ has: INDEX.tsv names those that are abstract or
+   abbreviations; a variant or a record that decl/ mirrors is an Inductive or a
+   Record of a file of decl/, and its name is read there: the sentences that
+   begin [Inductive NAME], [with NAME], [Record NAME], [Parameter NAME : Type]
+   and [Definition NAME .. : Type :=], under the modules that are open where
+   they stand. *)
+let types : (string, int) Hashtbl.t = Hashtbl.create 997
+
+(* The parameters that the binders [(A B : Type) (C : Type)] at the start of a
+   text name. *)
+let binders_arity (text : string) : int =
+  let n = String.length text in
+  let rec skip i = if i < n && text.[i] = ' ' then skip (i + 1) else i in
+  let rec go i count =
+    let i = skip i in
+    if i < n && text.[i] = '('
+    then
+      match String.index_from_opt text i ')' with
+      | None -> count
+      | Some j ->
+        let inside = String.sub text (i + 1) (j - i - 1) in
+        let names =
+          match String.index_opt inside ':' with
+          | Some k -> String.sub inside 0 k
+          | None -> inside
+        in
+        go (j + 1)
+          (count
+          + List.length
+              (List.filter (fun w -> w <> "") (String.split_on_char ' ' names))
+          )
+    else count
+  in
+  go 0 0
+
+(* The arrows of [: Type -> Type -> Type]. *)
+let arrows_arity (text : string) : int =
+  let rec count i acc =
+    match String.index_from_opt text i '>' with
+    | Some j when j > 0 && text.[j - 1] = '-' -> count (j + 1) (acc + 1)
+    | Some j -> count (j + 1) acc
+    | None -> acc
+  in
+  count 0 0
+
+let word_after prefix line =
+  let n = String.length prefix in
+  if String.length line > n && String.sub line 0 n = prefix
+  then
+    let rec stop i =
+      if
+        i < String.length line
+        &&
+        match line.[i] with
+        | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
+        | _ -> false
+      then stop (i + 1)
+      else i
+    in
+    let j = stop n in
+    if j > n
+    then
+      Some
+        (String.sub line n (j - n), String.sub line j (String.length line - j))
+    else None
+  else None
+
+let contains ~sub s =
+  let n = String.length sub and m = String.length s in
+  let rec go i = i + n <= m && (String.sub s i n = sub || go (i + 1)) in
+  go 0
+
+let load_types decl_dir =
+  Array.iter
+    (fun file ->
+      if Filename.check_suffix file ".v"
+      then
+        let unit = Filename.chop_suffix file ".v" in
+        let modules = ref [] in
+        let add name arity =
+          Hashtbl.replace types
+            (String.concat "." ((unit :: List.rev !modules) @ [name]))
+            arity
+        in
+        List.iter
+          (fun line ->
+            let line = String.trim line in
+            match word_after "Module Type " line with
+            | Some (name, _) -> modules := name :: !modules
+            | None -> (
+              match word_after "Module " line with
+              | Some (name, rest) ->
+                let rest = String.trim rest in
+                if String.length rest >= 2 && String.sub rest 0 2 = ":="
+                then ()
+                else if contains ~sub:("End " ^ name ^ ".") rest
+                then ()
+                else modules := name :: !modules
+              | None -> (
+                match word_after "End " line with
+                | Some (_, _) -> (
+                  match !modules with _ :: rest -> modules := rest | [] -> ())
+                | None -> (
+                  let first prefixes =
+                    List.find_map (fun p -> word_after p line) prefixes
+                  in
+                  match
+                    first ["Inductive "; "with "; "Record "; "Variant "]
+                  with
+                  | Some (name, rest) -> add name (binders_arity rest)
+                  | None -> (
+                    match word_after "Parameter " line with
+                    | Some (name, rest)
+                      when let rest = String.trim rest in
+                           String.length rest >= 6
+                           && String.sub rest 0 6 = ": Type" ->
+                      add name (arrows_arity rest)
+                    | _ -> (
+                      match word_after "Definition " line with
+                      | Some (name, rest) when contains ~sub:": Type :=" rest ->
+                        add name (binders_arity rest)
+                      | _ -> ()))))))
+          (lines (Filename.concat decl_dir file)))
+    (Sys.readdir decl_dir)
+
+(* The name in Rocq of a type of the sources (the unit, the modules, the name):
+   the name itself, where a word that Rocq reserves or a name that a value has
+   too takes [_] (decl/README.md, Names). *)
+let find_type (comps : string list) : string option =
+  match find "type" comps with
+  | row :: _ -> Some row.rocq
+  | [] ->
+    let comps =
+      match comps with
+      | "Stdlib" :: rest -> "Stdlib_" :: rest
+      | u :: rest -> Common.short_unit u :: rest
+      | [] -> []
+    in
+    let rec candidates = function
+      | [] -> [[]]
+      | c :: rest ->
+        let rest = candidates rest in
+        List.map (fun r -> c :: r) rest
+        @ List.map (fun r -> (c ^ "_") :: r) rest
+    in
+    List.find_map
+      (fun c ->
+        let name = String.concat "." c in
+        if Hashtbl.mem types name then Some name else None)
+      (candidates comps)
+
+(* The constructor of that name of the type that is declared at [place]. *)
+let constructor_at ~name ~place : row option =
+  Hashtbl.fold
+    (fun (ocaml : string) (r : row) acc ->
+      match acc with
+      | Some _ -> acc
+      | None ->
+        if
+          r.kind = "constructor" && r.place = place
+          &&
+          match List.rev (String.split_on_char '.' ocaml) with
+          | last :: _ -> last = name
+          | [] -> false
+        then Some r
+        else None)
+    by_ocaml None
+
+(* The parameters that the type has in Rocq, if a file of decl/ was read for
+   it. *)
+let type_arity (rocq : string) : int option = Hashtbl.find_opt types rocq
+
+(* The name that decl/ gives to an instance of a type by a polymorphic variant
+   ([[ `Unarized ] Flambda_arity.t] is [Flambda_arity.t_Unarized]). *)
+let find_type_instance ~(tags : string list) (comps : string list) : row option
+    =
+  let key =
+    Printf.sprintf "[ %s ] %s"
+      (String.concat " | " (List.map (fun t -> "`" ^ t) tags))
+      (ocaml_name comps)
+  in
+  List.find_opt (fun r -> r.kind = "type") (Hashtbl.find_all by_ocaml key)

@@ -210,26 +210,28 @@ let rec ty_text level (t : ty) =
     if level >= 1 then paren s else s
   | Product (a, b) -> paren (ty_text 1 a ^ " * " ^ ty_text 1 b)
 
+(* [level]: 0 the pattern of a case; 1 a part of a pair or the value of a field
+   (alternatives take parentheses); 2 an argument. *)
 let rec pattern_text level (p : pattern) =
-  let paren s = if level >= 1 then "(" ^ s ^ ")" else s in
+  let paren_at n s = if level >= n then "(" ^ s ^ ")" else s in
   match p with
   | Pany -> "_"
   | Pvar x -> x
   | Pconstr (c, []) -> c
   | Pconstr (c, args) ->
-    paren (c ^ " " ^ String.concat " " (List.map (pattern_text 1) args))
+    paren_at 2 (c ^ " " ^ String.concat " " (List.map (pattern_text 2) args))
   | Pinfix (op, a, b) ->
-    paren (pattern_text 1 a ^ " " ^ op ^ " " ^ pattern_text 1 b)
-  | Ppair (a, b) -> "(" ^ pattern_text 0 a ^ ", " ^ pattern_text 0 b ^ ")"
+    paren_at 2 (pattern_text 2 a ^ " " ^ op ^ " " ^ pattern_text 2 b)
+  | Ppair (a, b) -> "(" ^ pattern_text 1 a ^ ", " ^ pattern_text 1 b ^ ")"
   | Precord fields ->
     "{| "
     ^ String.concat "; "
-        (List.map (fun (f, p) -> f ^ " := " ^ pattern_text 0 p) fields)
+        (List.map (fun (f, p) -> f ^ " := " ^ pattern_text 1 p) fields)
     ^ " |}"
-  | Palias (p, x) -> "(" ^ pattern_text 1 p ^ " as " ^ x ^ ")"
-  | Por l -> paren (String.concat " | " (List.map (pattern_text 0) l))
+  | Palias (p, x) -> "(" ^ pattern_text 2 p ^ " as " ^ x ^ ")"
+  | Por l -> paren_at 1 (String.concat " | " (List.map (pattern_text 0) l))
   | Pliteral s -> s
-  | Ptyped (p, t) -> "(" ^ pattern_text 0 p ^ " : " ^ ty_text 0 t ^ ")"
+  | Ptyped (p, t) -> "(" ^ pattern_text 1 p ^ " : " ^ ty_text 0 t ^ ")"
 
 let binder_text (b : binder) =
   match b.b_pattern, b.b_type with
@@ -237,8 +239,8 @@ let binder_text (b : binder) =
   | Pany, None -> "_"
   | Pvar x, Some t -> "(" ^ x ^ " : " ^ ty_text 0 t ^ ")"
   | Pany, Some t -> "(_ : " ^ ty_text 0 t ^ ")"
-  | p, None -> "'" ^ pattern_text 1 p
-  | p, Some t -> "'(" ^ pattern_text 0 p ^ " : " ^ ty_text 0 t ^ ")"
+  | p, None -> "'" ^ pattern_text 2 p
+  | p, Some t -> "'(" ^ pattern_text 1 p ^ " : " ^ ty_text 0 t ^ ")"
 
 (* A term that stands on lines of its own: it is never written after other text
    on a line. *)
@@ -382,7 +384,8 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
   | Typed (v, ty) ->
     "(" ^ layout ~ind:(col + 1) ~col:(col + 1) 0 v ^ " : " ^ ty_text 0 ty ^ ")"
   | Let_star (Pvar x, rhs, k) -> let_text ~ind "let*" x rhs k
-  | Let_star (p, rhs, k) -> let_text ~ind "let*" ("'" ^ pattern_text 1 p) rhs k
+  | Let_star (Pany, rhs, k) -> let_text ~ind "let*" "_" rhs k
+  | Let_star (p, rhs, k) -> let_text ~ind "let*" ("'" ^ pattern_text 2 p) rhs k
   | Let_amp (x, rhs, k) -> let_text ~ind "let&" x rhs k
   | Let_bang (n, rhs, k) ->
     let_text ~ind "let!" (Printf.sprintf "tmp%d" n) rhs k

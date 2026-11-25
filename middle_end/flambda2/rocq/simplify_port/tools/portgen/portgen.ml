@@ -29,7 +29,7 @@
    the compiler's typed tree of that file, by the rules of GUIDE.md.
 
    portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR COMMIT OUT.v
-   OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors]
+   OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors] [-not-bare C] ..
 
    FILE.cmt: the typed tree, under BUILD_ROOT (the _build/default of a build of
    the compiler); SOURCE_ROOT: the root of the sources of the same commit;
@@ -39,7 +39,11 @@
    became of each definition and names each construct that was marked, left or
    refused. The exit status is 0 if OUT.v was written, 2 if the file was refused
    (no OUT.v then: KEPT.tsv says why), 1 if the typed tree could not be read.
-   This file follows no file of the compiler. *)
+   [-not-bare C]: a type one of whose constructors is C is not put on the file's
+   list of the types whose constructors are printed without their module
+   (GUIDE.md, section 7: where OCaml cannot find the type of a bare constructor
+   from the place, the type is taken off the list). This file follows no file of
+   the compiler. *)
 
 let write path text =
   let oc = open_out_bin path in
@@ -53,7 +57,19 @@ let one_line s = String.concat " " (String.split_on_char '\n' s)
 let () =
   let args = List.tl (Array.to_list Sys.argv) in
   let bare_constructors = not (List.mem "-no-bare-constructors" args) in
-  match List.filter (fun a -> a <> "-no-bare-constructors") args with
+  let args = List.filter (fun a -> a <> "-no-bare-constructors") args in
+  (* [-not-bare C]: a type that has the constructor C is not listed *)
+  let rec split_not_bare = function
+    | "-not-bare" :: c :: rest ->
+      let args, not_bare = split_not_bare rest in
+      args, c :: not_bare
+    | a :: rest ->
+      let args, not_bare = split_not_bare rest in
+      a :: args, not_bare
+    | [] -> [], []
+  in
+  let args, not_bare = split_not_bare args in
+  match args with
   | [ cmt;
       build_root;
       source_root;
@@ -63,6 +79,7 @@ let () =
       out_abbreviations;
       kept ] -> (
     Tables.load decl_dir;
+    Tables.load_types decl_dir;
     match Reader.read ~build_root ~source_root cmt with
     | Error why ->
       write kept (tab ["error"; why] ^ "\n");
@@ -70,7 +87,10 @@ let () =
       exit 1
     | Ok file -> (
       let result =
-        try Ok (Port.translate ~decl_dir ~commit ~bare_constructors file) with
+        try
+          Ok
+            (Port.translate ~decl_dir ~commit ~bare_constructors ~not_bare file)
+        with
         | Port.Refused why -> Error why
         | Port.Unported (what, l) ->
           Error

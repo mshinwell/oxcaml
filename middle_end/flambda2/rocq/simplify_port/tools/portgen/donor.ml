@@ -76,6 +76,9 @@ type ty =
   | Tabbreviation_of_function of name * ty list * ty
       (** a type with a name that is an abbreviation of a function type, and the
           function type *)
+  | Tvariant of string list
+      (** a polymorphic variant that is closed and has constant tags only: the
+          tags *)
   | Tother of string  (** a type that the tool has no form for: what it is *)
 
 type constant =
@@ -174,6 +177,8 @@ and expression_desc =
   | Lazy of expression
   | Coerce of expression * ty
   | Open of expression  (** [let open M in e], [M.(e)] *)
+  | Let_module of string * expression
+      (** [let module A = P in e]: a local abbreviation of a module *)
   | Other of string  (** a construct that the tool has no form for *)
 
 and binding =
@@ -259,7 +264,9 @@ type file =
     comments : (string * loc) list;
         (** the comments of the source with their places: kept, not yet written
         *)
-    imported_abbreviations : (string list * string * string list) list
+    imported_abbreviations : (string list * string * string list) list;
         (** for each module that the file opens: its path as written, and each
             abbreviation of a module that it has ([DA], and what it names) *)
+    exported_modules : string list
+        (** the modules that the interface of the file has *)
   }

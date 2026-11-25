@@ -187,6 +187,9 @@ type kind =
   | Projection
       (** a function of the file that is the projection of a field of a record
           of the file: [rocq] is the field *)
+  | Given of Rocq.term
+      (** no name of the donor: a value that is already there (an argument that
+          was evaluated before the function that holds it) *)
 
 type bound =
   { rocq : string;
@@ -213,6 +216,17 @@ type state =
     source_text : string;
     mutable requires : SS.t;  (** the units of decl/ that the text names *)
     mutable imports_simplify_import : bool;
+    mutable module_path : string list;
+        (** the modules of the file that are open where the tool writes *)
+    mutable homes : (string * string) list;
+        (** for a type of the file, by its key: the file and the modules where
+            it is defined, as the text before its name ([Foo.M.]) *)
+    mutable in_file_values : ((string list * string) * (string * string)) list;
+        (** a value of a module of the file as it is named from outside that
+            module: its key, and the text of the modules before its name *)
+    mutable in_file_types : ((string list * string) * (string * string)) list;
+    mutable in_file_exceptions :
+      ((string list * string) * (string * string)) list;
     mutable opens : string list list;
         (** the modules that the file opens, and that Rocq imports *)
     mutable comments : (string * loc) list;
@@ -223,6 +237,8 @@ type state =
             and the module that it names *)
     mutable own_abbreviations : (string * string list * loc) list;
         (** those that the file makes itself *)
+    mutable library_abbreviations : (string * loc) list;
+        (** those of them that stand in the file's library of abbreviations *)
     mutable types : (string * string) list;
         (** the types of the file: the key, the name in Rocq *)
     mutable constructors : (string * string) list;
@@ -230,7 +246,7 @@ type state =
             in Rocq *)
     mutable fields : (string * string) list;
     mutable top_names : SS.t;  (** every name at the top of the Rocq file *)
-    mutable constructor_uses : (string * bool) list;
+    mutable constructor_uses : (string * bool * string) list;
         (** for a declared type: the name of the type in Rocq, and whether the
             constructor was written without a module *)
     mutable constants : (string * string * string) list;
@@ -280,6 +296,19 @@ let rec drop n l =
 let source_comps comps =
   match comps with u :: rest -> Common.short_unit u :: rest | [] -> []
 
+(* The whole name of a declared thing: its unit is required; and where the file
+   has an abbreviation of a module with the name of that unit, the unit is
+   written [decl.Unit] (Rocq would take the abbreviation). *)
+let whole_name (row : Tables.row) : string =
+  let s = st () in
+  match String.split_on_char '.' row.rocq with
+  | u :: _ :: _ -> (
+    require u;
+    match List.assoc_opt u s.abbreviations with
+    | Some target when source_comps target <> [u] -> "decl." ^ row.rocq
+    | _ -> row.rocq)
+  | _ -> row.rocq
+
 (* The text in Rocq of a declared thing whose row of INDEX.tsv is [row], and
    which the file writes [written] (with its modules): the modules as the file
    writes them where they begin with an abbreviation that Rocq has and name the
@@ -289,10 +318,7 @@ let rocq_name ~(written : string list) ~(comps : string list) (row : Tables.row)
     : string =
   let s = st () in
   let rocq_comps = String.split_on_char '.' row.rocq in
-  let whole () =
-    (match rocq_comps with u :: _ :: _ -> require u | _ -> ());
-    row.rocq
-  in
+  let whole () = whole_name row in
   let item_modules, _ = split_last comps in
   let same_length = List.length rocq_comps = List.length comps in
   (* the thing is reached through a module that the file opens *)
@@ -369,9 +395,21 @@ let rocq_name_unwritten ~(comps : string list) (row : Tables.row) : string =
     in
     match opened with
     | Some o -> String.concat "." (drop (List.length o) rocq_comps)
-    | None ->
-      (match rocq_comps with u :: _ :: _ -> require u | _ -> ());
-      row.rocq)
+    | None -> whole_name row)
+
+(* The text before the name of a type or a field of the file where it must be
+   told from a variable of its name: the file and the modules where it is
+   defined. *)
+let home key =
+  match List.assoc_opt key (st ()).homes with
+  | Some h -> h
+  | None -> (st ()).file.unit_name ^ "."
+
+let set_home key =
+  let s = st () in
+  s.homes
+    <- (key, String.concat "." (s.file.unit_name :: s.module_path) ^ ".")
+       :: List.remove_assoc key s.homes
 
 (* ---- types ---------------------------------------------------------- *)
 
@@ -397,6 +435,14 @@ let type_variable (ctx : context) id (name : string option) =
     s
 
 let m ty = R.Ty ("M", [ty])
+
+let rec has_variable (t : ty) =
+  match t with
+  | Tvar _ | Tother _ | Tvariant _ -> true
+  | Tarrow (_, a, b) -> has_variable a || has_variable b
+  | Ttuple l -> List.exists (fun (_, t) -> has_variable t) l
+  | Tconstr (_, args) | Tabbreviation_of_function (_, args, _) ->
+    List.exists has_variable args
 
 (* The arrows of a type whose head is a name: 0 unless it is an abbreviation of
    a function type. *)
@@ -425,49 +471,80 @@ and rocq_type (ctx : context) (l : loc) (t : ty) : R.ty =
     | parts when List.length parts <= 6 ->
       R.Ty (Printf.sprintf "tuple%d" (List.length parts), parts)
     | _ -> unported l "a tuple of more than six")
-  | Tabbreviation_of_function (n, args, _) | Tconstr (n, args) -> (
-    let args () = List.map (rocq_type ctx l) args in
+  | Tabbreviation_of_function (n, donor_args, _) | Tconstr (n, donor_args) -> (
+    let args () = List.map (rocq_type ctx l) donor_args in
     match n.resolved with
     | Predef
         (( "int" | "bool" | "unit" | "string" | "list" | "option" | "exn"
          | "array" ) as s) ->
       R.Ty (s, args ())
     | Predef "lazy_t" -> R.Ty ("lazy_t", args ())
-    | Predef s -> global_type ctx l n ["Stdlib"; s] (args ())
+    | Predef s -> global_type ctx l n ["Stdlib"; s] donor_args
     | Global ["Stdlib"; "ref"] -> R.Ty ("ref", args ())
     | Global (["Stdlib__Lazy"; "t"] | ["CamlinternalLazy"; "t"]) ->
       R.Ty ("lazy_t", args ())
-    | Global comps -> global_type ctx l n comps (args ())
+    | Global comps -> global_type ctx l n comps donor_args
     | Local (name, key) -> (
       match List.assoc_opt key (st ()).types with
       | Some rocq ->
         (* a type of the file: by the file's name where a variable has the name
            of the type *)
-        let rocq =
-          if SS.mem rocq ctx.names
-          then (st ()).file.unit_name ^ "." ^ rocq
-          else rocq
-        in
+        let rocq = if SS.mem rocq ctx.names then home key ^ rocq else rocq in
         R.Ty (rocq, args ())
       | None ->
         unported l
           ("the type " ^ name ^ ", which the file does not define at its top"))
-    | In_file (_, name) ->
-      unported l ("the type " ^ name ^ " of a module of the file"))
+    | In_file (path, name) -> (
+      let s = st () in
+      match List.assoc_opt (path, name) s.in_file_types with
+      | Some (key, qualifier) -> (
+        match List.assoc_opt key s.types with
+        | Some rocq -> R.Ty (qualifier ^ rocq, args ())
+        | None -> unported l ("the type " ^ name ^ " of a module of the file"))
+      | None -> unported l ("the type " ^ name ^ " of a module of the file")))
+  | Tvariant _ -> unported l "a polymorphic variant"
   | Tother what -> unported l what
 
-and global_type _ctx l (n : name) comps args =
-  match Tables.find "type" comps with
-  | row :: _ ->
-    let rocq =
-      if n.written = []
-      then rocq_name_unwritten ~comps row
-      else rocq_name ~written:n.written ~comps row
+and global_type ctx l (n : name) comps (args : ty list) =
+  let named rocq comps =
+    let row : Tables.row =
+      { ocaml = ""; rocq; kind = "type"; arguments = 0; place = "" }
     in
-    R.Ty (rocq, args)
-  | [] ->
-    unported l
-      ("the type " ^ Tables.ocaml_name comps ^ ", which decl/ does not declare")
+    if n.written = []
+    then rocq_name_unwritten ~comps row
+    else rocq_name ~written:n.written ~comps row
+  in
+  let instance =
+    (* an instance by a polymorphic variant, which decl/ names *)
+    match args with
+    | [Tvariant tags] -> Tables.find_type_instance ~tags comps
+    | _ -> None
+  in
+  match instance with
+  | Some row ->
+    let modules, _ = split_last comps in
+    let _, last = split_last (String.split_on_char '.' row.rocq) in
+    R.Ty (named row.rocq (modules @ [last]), [])
+  | None -> (
+    match Tables.find_type comps with
+    | Some rocq ->
+      let args =
+        match Tables.type_arity rocq with
+        | Some 0 when args <> [] ->
+          (* decl/ has the type without its parameter (an index that is a
+             polymorphic variant: decl/README.md) *)
+          []
+        | Some arity when arity <> List.length args ->
+          unported l
+            ("the type " ^ Tables.ocaml_name comps
+           ^ ", which has other parameters in decl/")
+        | _ -> List.map (rocq_type ctx l) args
+      in
+      R.Ty (named rocq comps, args)
+    | None ->
+      unported l
+        ("the type " ^ Tables.ocaml_name comps
+       ^ ", which decl/ does not declare"))
 
 (* ---- constructors and fields ---------------------------------------- *)
 
@@ -503,15 +580,20 @@ let constructor_form l (c : constructor) : constructor_form =
     let rows = Tables.find "constructor" comps in
     let row =
       match rows with
-      | [] -> None
-      | [r] -> Some r
+      | [] -> (
+        (* a type that an interface gives again from another unit: decl/ has the
+           constructor where the type is defined *)
+        match Tables.constructor_at ~name:c.c_name ~place:c.c_type_place with
+        | Some r -> Some (`Elsewhere r)
+        | None -> None)
+      | [r] -> Some (`Here r)
       | several -> (
         match
           List.find_opt
             (fun (r : Tables.row) -> r.place = c.c_type_place)
             several
         with
-        | Some r -> Some r
+        | Some r -> Some (`Here r)
         | None ->
           unported l
             ("the constructor " ^ c.c_name
@@ -519,11 +601,13 @@ let constructor_form l (c : constructor) : constructor_form =
            ^ c.c_type_place))
     in
     match row with
-    | Some row ->
-      (match Tables.find "type" type_comps with
-      | t :: _ -> s.constructor_uses <- (t.rocq, bare) :: s.constructor_uses
-      | [] -> ());
+    | Some (`Here row) ->
+      (match Tables.find_type type_comps with
+      | Some t ->
+        s.constructor_uses <- (t, bare, c.c_name) :: s.constructor_uses
+      | None -> ());
       Constructor (name row)
+    | Some (`Elsewhere row) -> Constructor (whole_name row)
     | None -> (
       (* a type that decl/ keeps abstract has a maker for each constructor *)
       let maker =
@@ -540,6 +624,18 @@ let constructor_form l (c : constructor) : constructor_form =
           ("the constructor " ^ c.c_name ^ " of "
           ^ Tables.ocaml_name type_comps
           ^ ", which decl/ does not declare")))
+  | In_file (path, type_name), _ -> (
+    match List.assoc_opt (path, type_name) s.in_file_types with
+    | Some (key, qualifier) -> (
+      match List.assoc_opt (key ^ "." ^ c.c_name) s.constructors with
+      | Some rocq -> Constructor (qualifier ^ rocq)
+      | None ->
+        unported l
+          ("the constructor " ^ c.c_name
+         ^ " of a type that the tool did not write"))
+    | None ->
+      unported l
+        ("the constructor " ^ c.c_name ^ " of a type of a module of the file"))
   | _, _ ->
     unported l ("the constructor " ^ c.c_name ^ ", whose type has no name here")
 
@@ -553,9 +649,7 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
     match List.assoc_opt (key ^ "." ^ f.f_name) s.fields with
     | Some rocq ->
       (* where a field is read, a variable of its name would be taken for it *)
-      if read && SS.mem rocq ctx.names
-      then s.file.unit_name ^ "." ^ rocq
-      else rocq
+      if read && SS.mem rocq ctx.names then home key ^ rocq else rocq
     | None ->
       unported l
         ("the field " ^ f.f_name ^ " of a type that the tool did not write"))
@@ -572,6 +666,17 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
         ("the field " ^ f.f_name ^ " of "
         ^ Tables.ocaml_name type_comps
         ^ ", which decl/ does not have as a field"))
+  | In_file (path, type_name) -> (
+    match List.assoc_opt (path, type_name) s.in_file_types with
+    | Some (key, qualifier) -> (
+      match List.assoc_opt (key ^ "." ^ f.f_name) s.fields with
+      | Some rocq -> qualifier ^ rocq
+      | None ->
+        unported l
+          ("the field " ^ f.f_name ^ " of a type that the tool did not write"))
+    | None ->
+      unported l ("the field " ^ f.f_name ^ " of a type of a module of the file")
+    )
   | _ -> unported l ("the field " ^ f.f_name ^ " of an inline record")
 
 (* ---- patterns ------------------------------------------------------- *)
@@ -682,6 +787,7 @@ and patterns ctx l =
 type before =
   | Bang of int * R.term
   | Star of string * R.term
+  | Amp of string * R.term  (** [let& x := v in], for a value used twice *)
   | Mark of string
 
 type body =
@@ -709,6 +815,7 @@ let wrap (before : before list) (k : R.term) : R.term =
       match b with
       | Bang (id, c) -> R.Let_bang (id, c, k)
       | Star (x, c) -> R.Let_star (R.Pvar x, c, k)
+      | Amp (x, v) -> R.Let_amp (x, v, k)
       | Mark c -> R.Marked (c, k))
     before k
 
@@ -736,6 +843,11 @@ let loose (ctx : context) (l : loc) words =
   then ctx.loose := (l.line, words) :: !(ctx.loose)
 
 let use_fuel (ctx : context) = if not ctx.has_fuel then ctx.uses_fuel := true
+
+let lines_of_loc (l : loc) =
+  if l.line = l.last_line
+  then string_of_int l.line
+  else Printf.sprintf "%d-%d" l.line l.last_line
 
 let no_label v : label * R.term = Nolabel, v
 
@@ -890,11 +1002,16 @@ let kit_operators =
     "/";
     "mod";
     "|>";
-    "@@" ]
+    "@@";
+    "^" ]
 
 let exception_rocq l (n : name) : string =
   match n.resolved with
-  | Predef (("Not_found" | "Division_by_zero") as s) -> s
+  | Predef (("Not_found" | "Division_by_zero") as s)
+  | Global ["Stdlib"; (("Not_found" | "Division_by_zero") as s)] ->
+    (* the kit has them *)
+    s
+  | Global ["Misc"; "Fatal_error"] -> "Fatal_error"
   | Predef s -> (
     match Tables.find "exception" ["Stdlib"; s] with
     | row :: _ -> rocq_name ~written:n.written ~comps:["Stdlib"; s] row
@@ -911,13 +1028,79 @@ let exception_rocq l (n : name) : string =
     match List.assoc_opt key (st ()).exceptions with
     | Some rocq -> rocq
     | None -> unported l ("the exception " ^ name ^ " of the file"))
-  | In_file (_, name) ->
-    unported l ("the exception " ^ name ^ " of a module of the file")
+  | In_file (path, name) -> (
+    let s = st () in
+    match List.assoc_opt (path, name) s.in_file_exceptions with
+    | Some (key, qualifier) -> (
+      match List.assoc_opt key s.exceptions with
+      | Some rocq -> qualifier ^ rocq
+      | None -> unported l ("the exception " ^ name ^ " of a module of the file")
+      )
+    | None -> unported l ("the exception " ^ name ^ " of a module of the file"))
+
+(* The type of a function after [n] of its arguments. *)
+let rec peel n (t : ty) l : ty =
+  if n = 0
+  then t
+  else
+    match t with
+    | Tarrow (_, _, b) -> peel (n - 1) b l
+    | Tabbreviation_of_function (_, _, expansion) -> peel n expansion l
+    | _ -> unported l "a function with more parameters than its type has arrows"
+
+(* The parameters that a function literal has in Rocq (function_parts). *)
+let rec count_parameters (e : expression) =
+  match e.e_desc with
+  | Function (ps, Body ({ e_desc = Function _; e_attributes = []; _ } as inner))
+    ->
+    List.length ps + count_parameters inner
+  | Function (ps, Body _) -> List.length ps
+  | Function (ps, Cases _) -> List.length ps + 1
+  | _ -> 0
+
+(* A name that no variable in scope has. *)
+let free_name (ctx : context) base =
+  let rec free i =
+    let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
+    if SS.mem x ctx.names then free (i + 1) else x
+  in
+  free 0
+
+let key_counter = ref 0
+
+(* The key of a binding that the donor does not have. *)
+let fresh_key () =
+  incr key_counter;
+  Printf.sprintf "(the tool's binding %d)" !key_counter
 
 (* The field that a projection of the file reads: by the file's name where a
    variable has the name of the field. *)
 let projection_field (ctx : context) rocq =
-  if SS.mem rocq ctx.names then (st ()).file.unit_name ^ "." ^ rocq else rocq
+  if String.contains rocq '.'
+  then rocq
+  else if SS.mem rocq ctx.names
+  then
+    match List.find_opt (fun (_, r) -> r = rocq) (st ()).fields with
+    | Some (key_and_field, _) -> (
+      match String.rindex_opt key_and_field '.' with
+      | Some i -> home (String.sub key_and_field 0 i) ^ rocq
+      | None -> rocq)
+    | None -> rocq
+  else rocq
+
+(* What the file binds to a name of its own, or of a module of its own: for the
+   second, [rocq] has the modules before the name. *)
+let lookup_bound (ctx : context) (r : resolved) : bound option =
+  match r with
+  | Local (_, key) -> List.assoc_opt key ctx.bound
+  | In_file (path, name) -> (
+    match List.assoc_opt (path, name) (st ()).in_file_values with
+    | Some (key, qualifier) ->
+      Option.map
+        (fun (b : bound) -> { b with rocq = qualifier ^ b.rocq })
+        (List.assoc_opt key ctx.bound)
+    | None -> None)
+  | Global _ | Predef _ -> None
 
 let rec expression (ctx : context) (e : expression) : result =
   let l = e.e_loc in
@@ -935,7 +1118,9 @@ let rec expression (ctx : context) (e : expression) : result =
     unported l "a format that is not given to a function of formats"
   | Let (false, [b], body) -> let_ ctx l b body
   | Let (false, _, _) -> unported l "let .. and .. in"
-  | Let (true, _, _) -> unported l "a local recursive function (let rec .. in)"
+  | Let (true, [b], body) -> let_rec ctx l b body
+  | Let (true, _, _) ->
+    unported l "local functions that are defined together (let rec .. and ..)"
   | Function _ -> value (lambda ctx ~annotate:false e)
   | Apply (f, args) -> apply ctx e f args
   | Match (s, cases, _) -> match_ ctx l s cases
@@ -1000,6 +1185,13 @@ let rec expression (ctx : context) (e : expression) : result =
   | Open b ->
     loose ctx l "the local open is not kept";
     expression ctx b
+  | Let_module (name, b) ->
+    loose ctx l
+      (Printf.sprintf
+         "the local abbreviation [%s] of a module is not kept: the names are \
+          written whole"
+         name);
+    expression ctx b
   | Other what -> unported l what
 
 (* The values of expressions that OCaml evaluates from the last to the first:
@@ -1011,9 +1203,10 @@ and values (ctx : context) (es : expression list) : before list * R.term list =
 
 and ident (ctx : context) l (n : name) : result =
   match n.resolved with
-  | Local (name, key) -> (
-    match List.assoc_opt key ctx.bound with
+  | Local (name, _) | In_file (_, name) -> (
+    match lookup_bound ctx n.resolved with
     | Some { rocq; kind = Variable | Pure_value } -> value (R.Name rocq)
+    | Some { kind = Given v; _ } -> value v
     | Some { rocq; kind = Function { fuel = false; _ } } -> value (R.Name rocq)
     | Some { rocq; kind = Function { fuel = true; _ } } ->
       (* a recursive function of the file as a value: [papp1 f fuel] *)
@@ -1045,8 +1238,6 @@ and ident (ctx : context) l (n : name) : result =
         ("the value " ^ Tables.ocaml_name comps
        ^ ", which decl/ does not declare"))
   | Predef s -> unported l ("the value " ^ s)
-  | In_file (_, name) ->
-    unported l ("the value " ^ name ^ " of a module of the file")
 
 (* [let p = e in k]: [let&] for a value form, [let*] for a computation or a
    pattern. *)
@@ -1109,9 +1300,10 @@ and function_parts (ctx : context) ~annotate (e : expression) :
       List.fold_left
         (fun (ctx, acc, defaults) (p : parameter) ->
           let written =
+            (* the type as the parameter writes it, if that is whole *)
             match p.a_pattern.p_constraint with
-            | Some c -> c
-            | None -> p.a_pattern.p_type
+            | Some c when not (has_variable c) -> c
+            | _ -> p.a_pattern.p_type
           in
           match p.a_default with
           | Some default -> (
@@ -1225,50 +1417,162 @@ and function_parts (ctx : context) ~annotate (e : expression) :
    the value), or on several values (a tuple written in place). *)
 and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
     (cases : case list) : result =
+  let guards =
+    List.length (List.filter (fun (c : case) -> c.c_guard <> None) cases)
+  in
+  if guards > 4 then unported l "a match with more than four guards (when)";
   let before, scrutinees =
     match several with
     | Some vs -> scrutinee.before, vs
-    | None ->
-      let before, v = as_value scrutinee in
-      before, [v]
+    | None -> (
+      if guards = 0
+      then
+        let before, v = as_value scrutinee in
+        before, [v]
+      else
+        (* where a guard fails, the cases after it look at the value again: it
+           has a name, and a call is bound where it stands *)
+        match scrutinee.body with
+        | Computation c ->
+          let x = free_name ctx "matched" in
+          scrutinee.before @ [Star (x, c)], [R.Name x]
+        | Value ((R.Name _ | R.Literal _ | R.Field (R.Name _, _)) as v) ->
+          scrutinee.before, [v]
+        | Value v ->
+          let x = free_name ctx "matched" in
+          scrutinee.before @ [Amp (x, v)], [R.Name x])
+  in
+  let ctx =
+    List.fold_left
+      (fun ctx v ->
+        match v with
+        | R.Name x -> { ctx with names = SS.add x ctx.names }
+        | _ -> ctx)
+      ctx scrutinees
   in
   let n = List.length scrutinees in
-  let results =
-    List.map
-      (fun (c : case) ->
-        if c.c_guard <> None then unported c.c_pattern.p_loc "a guard (when)";
-        let ctx, ps =
-          if n = 1
-          then
-            let ctx, p = pattern ctx c.c_pattern in
-            ctx, [p]
-          else
-            match c.c_pattern.p_desc with
-            | Ptuple parts when List.length parts = n ->
-              patterns ctx (List.map snd parts)
-            | Pany -> ctx, List.init n (fun _ -> R.Pany)
-            | _ ->
-              unported l
-                "a match on several values with a case that is no tuple"
-        in
-        let marks = marks_before c.c_body.e_loc in
-        ps, with_marks marks (expression ctx c.c_body))
-      cases
+  let match_of (results : (R.pattern list * result) list) : result =
+    if List.for_all (fun (_, r) -> is_plain_value r) results
+    then
+      value
+        (R.Match (scrutinees, List.map (fun (p, r) -> p, plain_value r) results))
+    else
+      computation
+        (R.Match (scrutinees, List.map (fun (p, r) -> p, finish r) results))
   in
-  if List.for_all (fun (_, r) -> is_plain_value r) results
-  then
-    { before;
-      body =
-        Value
-          (R.Match
-             (scrutinees, List.map (fun (p, r) -> p, plain_value r) results))
+  let rec build (cases : case list) : (R.pattern list * result) list =
+    match cases with
+    | [] -> []
+    | c :: rest ->
+      let ctx, ps =
+        if n = 1
+        then
+          let ctx, p = pattern ctx c.c_pattern in
+          ctx, [p]
+        else
+          match c.c_pattern.p_desc with
+          | Ptuple parts when List.length parts = n ->
+            patterns ctx (List.map snd parts)
+          | Pany -> ctx, List.init n (fun _ -> R.Pany)
+          | _ ->
+            unported l "a match on several values with a case that is no tuple"
+      in
+      let guard = Option.map (expression ctx) c.c_guard in
+      let marks = marks_before c.c_body.e_loc in
+      let body = with_marks marks (expression ctx c.c_body) in
+      let following = build rest in
+      let r =
+        match guard with
+        | None -> body
+        | Some guard ->
+          (* [p when c -> e]: the pattern, then [if c then e else] the cases
+             that follow (GUIDE.md, section 2) *)
+          if rest = [] then unported l "a guard (when) on the last case";
+          let others = match_of (build rest) in
+          if
+            is_plain_value guard && is_plain_value body && is_plain_value others
+          then
+            value
+              (R.If (plain_value guard, plain_value body, plain_value others))
+          else
+            let before, vg = as_value guard in
+            { before;
+              body = Computation (R.If (vg, finish body, finish others))
+            }
+      in
+      (ps, r) :: following
+  in
+  { (match_of (build cases)) with before }
+
+(* [let rec f x = .. in k]: Rocq's own [let] of a [fix] on the fuel (GUIDE.md,
+   section 3). *)
+and let_rec (ctx : context) l (b : binding) (k : expression) : result =
+  let marks = marks_before l in
+  match b.b_pattern.p_desc, b.b_expression.e_desc with
+  | Pvar (name, key), Function _ ->
+    let parameters = count_parameters b.b_expression in
+    let ctx, rocq = bind ctx key name (Function { parameters; fuel = true }) in
+    let inside = { ctx with has_fuel = true } in
+    let inside, binders, body =
+      function_parts inside ~annotate:true b.b_expression
+    in
+    let result =
+      m (rocq_type inside l (peel parameters b.b_expression.e_type l))
+    in
+    let body = body inside in
+    let marks_k = marks_before k.e_loc in
+    let k = finish (with_marks marks_k (expression ctx k)) in
+    with_marks marks (computation (R.Let_fix (rocq, binders, result, body, k)))
+  | _ -> unported l "a local recursive definition that is no one function"
+
+(* [f ~b:v], where the type of [f] has an argument before [b]: OCaml evaluates
+   what is given and makes the function of the arguments that are left out; so
+   does the port, with a [fun] (GUIDE.md, section 2). *)
+and left_out (ctx : context) (e : expression) (f : expression)
+    (args : (label * expression option) list) : result =
+  let before, vs = values ctx (List.filter_map snd args) in
+  let synthetic key : expression =
+    { e with
+      e_desc =
+        Ident
+          ( { written = []; resolved = Local ("", key) },
+            { primitive = None; arrows = 0; first_argument_is_int = false } );
+      e_attributes = [];
+      e_constraint = None;
+      e_arrows = 0
     }
-  else
-    { before;
-      body =
-        Computation
-          (R.Match (scrutinees, List.map (fun (p, r) -> p, finish r) results))
-    }
+  in
+  let ctx, binders, args, _ =
+    List.fold_left
+      (fun (ctx, binders, acc, vs) (label, a) ->
+        let key = fresh_key () in
+        match a with
+        | Some _ ->
+          let v, vs = match vs with v :: vs -> v, vs | [] -> assert false in
+          ( { ctx with
+              bound = (key, { rocq = ""; kind = Given v }) :: ctx.bound
+            },
+            binders,
+            acc @ [label, Some (synthetic key)],
+            vs )
+        | None ->
+          let base =
+            match label with
+            | Labelled s | Optional s -> sanitize s
+            | Nolabel -> "x"
+          in
+          let x = free_name ctx base in
+          ( { ctx with
+              bound = (key, { rocq = x; kind = Variable }) :: ctx.bound;
+              names = SS.add x ctx.names
+            },
+            binders
+            @ [{ R.b_pattern = R.Pvar x; b_type = None; b_label = label }],
+            acc @ [label, Some (synthetic key)],
+            vs ))
+      (ctx, [], [], vs) args
+  in
+  { before; body = Value (R.Fun (binders, finish (apply ctx e f args))) }
 
 and match_ (ctx : context) l (s : expression) (cases : case list) : result =
   let rec has_exception (p : pattern) =
@@ -1306,6 +1610,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
         Some (List.map snd parts)
       | _ -> None
     in
+    let guarded = List.exists (fun (c : case) -> c.c_guard <> None) others in
     match several with
     | None -> cases_ ctx l (expression ctx s) None others
     | Some parts ->
@@ -1318,7 +1623,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
           (fun i part ->
             let r = expression ctx part in
             match r.body with
-            | Computation c when i > 0 ->
+            | Computation c when i > 0 || guarded ->
               let x = Printf.sprintf "matched%d" (i + 1) in
               r.before @ [Star (x, c)], R.Name x
             | _ -> as_value r)
@@ -1502,36 +1807,31 @@ and record (ctx : context) l (fields : (field * expression option) list) :
 and update (ctx : context) l (fields : (field * expression option) list)
     (base : expression) : result =
   let in_text = fields_in_text fields in
-  match fields with
-  | ({ f_type = { resolved = Local (_, key); _ }; _ }, _) :: _ ->
-    let setter =
-      setter_for ctx l key (List.map (fun ((f : field), _) -> f.f_name) in_text)
-    in
-    (* OCaml evaluates the record that is updated, then the new values *)
-    let rbase = expression ctx base in
-    let rs = List.map (fun (_, e) -> expression ctx e) in_text in
-    let work = List.length (List.filter (fun r -> not (is_plain_value r)) rs) in
-    if work > 1
+  let setter = setter_for ctx l fields in_text in
+  (* OCaml evaluates the record that is updated, then the new values *)
+  let rbase = expression ctx base in
+  let rs = List.map (fun (_, e) -> expression ctx e) in_text in
+  let work = List.length (List.filter (fun r -> not (is_plain_value r)) rs) in
+  if work > 1
+  then
+    unported l
+      "a record update with calls in more than one field (record-order)";
+  let before_base, vbase =
+    if work = 1 && not (is_plain_value rbase)
     then
-      unported l
-        "a record update with calls in more than one field (record-order)";
-    let before_base, vbase =
-      if work = 1 && not (is_plain_value rbase)
-      then
-        (* both the record and a new value are calls: the record first *)
-        let rec free i =
-          let x = if i = 0 then "updated" else Printf.sprintf "updated%d" i in
-          if SS.mem x ctx.names then free (i + 1) else x
-        in
-        let x = free 0 in
-        rbase.before @ [Star (x, finish { rbase with before = [] })], R.Name x
-      else as_value rbase
-    in
-    let vs = List.map as_value rs in
-    { before = before_base @ List.concat_map fst (List.rev vs);
-      body = Value (call setter (vbase :: List.map snd vs))
-    }
-  | _ -> unported l "an update of a record of another module ({ e with .. })"
+      (* both the record and a new value are calls: the record first *)
+      let rec free i =
+        let x = if i = 0 then "updated" else Printf.sprintf "updated%d" i in
+        if SS.mem x ctx.names then free (i + 1) else x
+      in
+      let x = free 0 in
+      rbase.before @ [Star (x, finish { rbase with before = [] })], R.Name x
+    else as_value rbase
+  in
+  let vs = List.map as_value rs in
+  { before = before_base @ List.concat_map fst (List.rev vs);
+    body = Value (call setter (vbase :: List.map snd vs))
+  }
 
 (* The fields that a record update gives, in the order of the text. *)
 and fields_in_text (fields : (field * expression option) list) =
@@ -1540,36 +1840,31 @@ and fields_in_text (fields : (field * expression option) list) =
       compare a.e_loc.start_char b.e_loc.start_char)
     (List.filter_map (fun (f, e) -> Option.map (fun e -> f, e) e) fields)
 
+(* The key of a record type in the lists of the file's updates and setters. *)
+and record_key (f : field) : string =
+  match f.f_type.resolved with
+  | Local (_, key) -> key
+  | Global comps -> "the type " ^ String.concat "." comps
+  | Predef s -> "the type " ^ s
+  | In_file (modules, name) -> String.concat "." (modules @ [name])
+
 (* The setter of the file for these fields of this record type: defined once,
    before the first definition that uses it, with the note of every place of the
    file where a record of the type is updated in exactly these fields. *)
-and setter_for (ctx : context) l key (names : string list) : string =
+and setter_for (ctx : context) l (fields : (field * expression option) list)
+    (in_text : (field * expression) list) : string =
   ignore ctx;
   let s = st () in
+  let first =
+    match fields with
+    | (f, _) :: _ -> f
+    | [] -> unported l "a record update without fields"
+  in
+  let key = record_key first in
+  let names = List.map (fun ((f : field), _) -> f.f_name) in_text in
   match List.find_opt (fun (k, n, _) -> k = key && n = names) s.setters with
   | Some (_, _, name) -> name
   | None ->
-    let decl =
-      match List.assoc_opt key s.records with
-      | Some d -> d
-      | None -> unported l "an update of a record that the tool did not write"
-    in
-    let all =
-      match decl.td_kind with
-      | Record fields -> fields
-      | _ -> unported l "an update of a type that is no record"
-    in
-    let name = "update_" ^ String.concat "_" names in
-    if
-      List.exists (fun (_, _, n) -> n = name) s.setters
-      || SS.mem name s.top_names
-    then unported l ("a second setter of the name " ^ name);
-    let type_name =
-      match List.assoc_opt key s.types with
-      | Some t -> s.file.unit_name ^ "." ^ t
-      | None -> unported l "an update of a record that the tool did not write"
-    in
-    (* the binders: [t], then one for each field, with the field's name *)
     let sctx =
       { bound = [];
         names = SS.of_list ("t" :: names);
@@ -1580,45 +1875,86 @@ and setter_for (ctx : context) l key (names : string list) : string =
         in_body = ref false
       }
     in
-    let record_type = R.Ty (type_name, []) in
+    (* the type of the record, the name in Rocq of each field of the type in its
+       order, the type of each field that is given, and how OCaml names the
+       first field *)
+    let record_type, rocq_fields, given_types, first_field =
+      match first.f_type.resolved with
+      | Local (_, key) ->
+        let decl =
+          match List.assoc_opt key s.records with
+          | Some d -> d
+          | None ->
+            unported l "an update of a record that the tool did not write"
+        in
+        let all =
+          match decl.td_kind with
+          | Record fields -> fields
+          | _ -> unported l "an update of a type that is no record"
+        in
+        let type_name =
+          match List.assoc_opt key s.types with
+          | Some t -> home key ^ t
+          | None ->
+            unported l "an update of a record that the tool did not write"
+        in
+        let rocq_field n =
+          match List.assoc_opt (key ^ "." ^ n) s.fields with
+          | Some r -> r
+          | None -> unported l ("no field " ^ n)
+        in
+        ( R.Ty (type_name, []),
+          List.map
+            (fun (f : field_declaration) -> f.fd_name, rocq_field f.fd_name)
+            all,
+          List.map
+            (fun n ->
+              match
+                List.find_opt (fun (f : field_declaration) -> f.fd_name = n) all
+              with
+              | Some f -> rocq_type sctx f.fd_loc f.fd_type
+              | None -> unported l ("no field " ^ n))
+            names,
+          List.hd names )
+      | Global type_comps ->
+        let modules, _ = split_last type_comps in
+        let record_type =
+          rocq_type sctx l
+            (Tconstr ({ written = []; resolved = first.f_type.resolved }, []))
+        in
+        ( record_type,
+          List.map
+            (fun n -> n, field_rocq sctx l { first with f_name = n })
+            first.f_all,
+          List.map
+            (fun (_, (e : expression)) -> rocq_type sctx l e.e_type)
+            in_text,
+          Tables.ocaml_name (modules @ [List.hd names]) )
+      | _ -> unported l "an update of a record of a module of the file"
+    in
+    if !(sctx.type_variables) <> []
+    then unported l "an update of a record whose type has parameters";
+    let name = "update_" ^ String.concat "_" names in
+    if
+      List.exists (fun (_, _, n) -> n = name) s.setters
+      || SS.mem name s.top_names
+    then unported l ("a second setter of the name " ^ name);
     let binder x ty =
       { R.b_pattern = R.Pvar x; b_type = Some ty; b_label = Nolabel }
-    in
-    let field_binders =
-      List.map
-        (fun n ->
-          match
-            List.find_opt (fun (f : field_declaration) -> f.fd_name = n) all
-          with
-          | Some f -> binder n (rocq_type sctx f.fd_loc f.fd_type)
-          | None -> unported l ("no field " ^ n))
-        names
-    in
-    let rocq_field n =
-      match List.assoc_opt (key ^ "." ^ n) s.fields with
-      | Some r -> r
-      | None -> unported l ("no field " ^ n)
     in
     let body =
       R.Record
         (List.map
-           (fun (f : field_declaration) ->
-             ( rocq_field f.fd_name,
-               if List.mem f.fd_name names
-               then R.Name f.fd_name
-               else R.Field (R.Name "t", rocq_field f.fd_name) ))
-           all)
+           (fun (n, rocq) ->
+             ( rocq,
+               if List.mem n names then R.Name n else R.Field (R.Name "t", rocq)
+             ))
+           rocq_fields)
     in
     let places =
       List.filter_map
         (fun (k, n, (pl : loc)) ->
-          if k = key && n = names
-          then
-            Some
-              (if pl.line = pl.last_line
-               then string_of_int pl.line
-               else Printf.sprintf "%d-%d" pl.line pl.last_line)
-          else None)
+          if k = key && n = names then Some (lines_of_loc pl) else None)
         (List.sort
            (fun (_, _, (a : loc)) (_, _, (b : loc)) -> compare a.line b.line)
            s.updates)
@@ -1634,10 +1970,18 @@ and setter_for (ctx : context) l key (names : string list) : string =
         (String.concat "; " names)
     in
     let directive =
-      Printf.sprintf
-        "Extract Inlined Constant %s =>\n  \"(fun t %s -> { t with %s })\"."
-        name (String.concat " " names)
-        (String.concat "; " (List.map (fun n -> n ^ " = " ^ n) names))
+      R.fill ~ind:2 ~col:0
+        [ "Extract Inlined Constant";
+          name;
+          "=>";
+          R.quote
+            (Printf.sprintf "(fun t %s -> { t with %s })"
+               (String.concat " " names)
+               (String.concat "; "
+                  (List.mapi
+                     (fun i n -> (if i = 0 then first_field else n) ^ " = " ^ n)
+                     names)))
+          ^ "." ]
     in
     s.pending
       <- s.pending
@@ -1645,7 +1989,9 @@ and setter_for (ctx : context) l key (names : string list) : string =
                [ R.Definition
                    { name;
                      type_variables = [];
-                     binders = binder "t" record_type :: field_binders;
+                     binders =
+                       binder "t" record_type
+                       :: List.map2 binder names given_types;
                      fuel = false;
                      structural = None;
                      result = record_type;
@@ -1663,214 +2009,224 @@ and coercion (_ctx : context) l (_inner : expression) (_target : ty) : result =
 and apply (ctx : context) (e : expression) (f : expression)
     (args : (label * expression option) list) : result =
   let l = e.e_loc in
-  let given =
-    List.map
-      (fun (label, a) ->
-        match a with
-        | Some a -> label, a
-        | None -> unported l "an application with arguments left out by label")
-      args
-  in
-  let k = List.length given in
-  let with_labels vs = List.map2 (fun (label, _) v -> label, v) given vs in
-  (* the function with all the arguments of its type: a call *)
-  let over_or_call ~before ~head ~arrows ~(extra : (label * R.term) list) vs =
-    let args = extra @ with_labels vs in
-    if k = arrows
-    then { before; body = Computation (R.App (head, args)) }
-    else if k > arrows && arrows > 0
-    then
-      (* [f a b c] where [f a b] is a call that gives a function *)
-      let rec split n l =
-        if n = 0
-        then [], l
-        else
-          match l with
-          | x :: l ->
-            let a, b = split (n - 1) l in
-            x :: a, b
-          | [] -> [], []
-      in
-      let first, rest = split (arrows + List.length extra) args in
-      let id = fresh () in
-      { before = before @ [Bang (id, R.App (head, first))];
-        body = Computation (R.App (R.Tmp id, rest))
-      }
-    else unported l "an application that the tool cannot count"
-  in
-  match f.e_desc with
-  | Ident ({ resolved = Global ["Stdlib"; op]; _ }, info)
-    when List.mem op kit_operators ->
-    operator ctx e op info (List.map snd given)
-  | Ident ({ resolved = Global ["Misc"; "fatal_error"]; _ }, _) when k = 1 ->
-    let before, vs = values ctx (List.map snd given) in
-    { before; body = Computation (call "fatal_error" vs) }
-  | Ident ({ resolved = Global ["Misc"; "fatal_errorf"]; _ }, _) -> (
-    match given with
-    | (_, { e_desc = Format_string s; _ }) :: rest ->
-      let n = List.length rest in
-      if n > 16 then unported l "a fatal error with more than 16 arguments";
-      let before, vs = values ctx (List.map snd rest) in
-      { before;
-        body =
-          Computation
-            (call (Printf.sprintf "fatal_errorf%d" n) (R.String s :: vs))
-      }
-    | _ -> unported l "a fatal error whose format is not a literal")
-  | Ident
-      ( { resolved =
-            Global (["Stdlib__Lazy"; "force"] | ["CamlinternalLazy"; "force"]);
-          _
-        },
-        _ )
-    when k = 1 ->
-    let before, vs = values ctx (List.map snd given) in
-    { before; body = Computation (call "force" vs) }
-  | Ident ({ resolved = Local (name, key); _ }, _) -> (
-    let before, vs = values ctx (List.map snd given) in
-    match List.assoc_opt key ctx.bound with
-    | Some { rocq; kind = Function { parameters; fuel } } ->
-      let extra =
-        if fuel
-        then (
-          use_fuel ctx;
-          [no_label (R.Name "fuel")])
-        else []
-      in
-      if k >= parameters
-      then over_or_call ~before ~head:(R.Name rocq) ~arrows:parameters ~extra vs
-      else if fuel
-      then (
-        (* a recursive function of the file with its first arguments only *)
-        let n = k + 1 in
-        if n > 4
-        then unported l "a partial application of more than 4 arguments";
-        { before;
-          body =
-            Computation
-              (R.App
-                 ( R.Name (Printf.sprintf "papp%d" n),
-                   no_label (R.Name rocq) :: (extra @ with_labels vs) ))
-        })
-      else
-        (* a function of the file with its first arguments only: a value *)
-        { before; body = Value (R.App (R.Name rocq, with_labels vs)) }
-    | Some { rocq; kind = Projection } -> (
-      match vs with
-      | [v] -> { before; body = Value (R.Field (v, projection_field ctx rocq)) }
-      | _ -> unported l "a projection of the file with more than one argument")
-    | Some { rocq; kind = Variable | Pure_value } ->
-      if k = f.e_arrows
-      then { before; body = Computation (R.App (R.Name rocq, with_labels vs)) }
-      else if k < f.e_arrows && k <= 4
+  if List.exists (fun (_, a) -> a = None) args
+  then left_out ctx e f args
+  else
+    let given =
+      List.map
+        (fun (label, a) ->
+          match a with Some a -> label, a | None -> assert false)
+        args
+    in
+    let k = List.length given in
+    let with_labels vs = List.map2 (fun (label, _) v -> label, v) given vs in
+    (* the function with all the arguments of its type: a call *)
+    let over_or_call ~before ~head ~arrows ~(extra : (label * R.term) list) vs =
+      let args = extra @ with_labels vs in
+      if k = arrows
+      then { before; body = Computation (R.App (head, args)) }
+      else if k > arrows && arrows > 0
       then
-        (* a variable with its first arguments only: nothing is known of it *)
-        { before =
-            before
-            @ [ Mark
-                  (Printf.sprintf
-                     "(* PORT-GAP(papp): [%s] is a variable: what it runs when \
-                      it has %d argument%s is not known. *)"
-                     rocq k
-                     (if k = 1 then "" else "s")) ];
-          body =
-            Computation
-              (R.App
-                 ( R.Name (Printf.sprintf "papp%d" k),
-                   no_label (R.Name rocq) :: with_labels vs ))
+        (* [f a b c] where [f a b] is a call that gives a function *)
+        let rec split n l =
+          if n = 0
+          then [], l
+          else
+            match l with
+            | x :: l ->
+              let a, b = split (n - 1) l in
+              x :: a, b
+            | [] -> [], []
+        in
+        let first, rest = split (arrows + List.length extra) args in
+        let id = fresh () in
+        { before = before @ [Bang (id, R.App (head, first))];
+          body = Computation (R.App (R.Tmp id, rest))
         }
       else unported l "an application that the tool cannot count"
-    | None ->
-      unported l ("the name " ^ name ^ ", which the tool did not see bound"))
-  | Ident (({ resolved = Global comps; _ } as n), info) -> (
-    let rows = Tables.find "value" comps in
-    if rows = []
-    then
-      unported l
-        ("the function " ^ Tables.ocaml_name comps
-       ^ ", which decl/ does not declare");
-    (* a function of formats: one declaration for each number of arguments after
-       the format *)
-    let rec format_at i = function
-      | (_, { e_desc = Format_string s; _ }) :: _ -> Some (i, s)
-      | _ :: rest -> format_at (i + 1) rest
-      | [] -> None
     in
-    match format_at 0 given with
-    | Some (i, _) -> (
-      let after = k - i - 1 in
-      let wanted =
-        List.find_opt
-          (fun (r : Tables.row) ->
-            r.arguments = k
-            &&
-            let suffix = string_of_int after in
-            let n = String.length r.rocq and m = String.length suffix in
-            n > m
-            && String.sub r.rocq (n - m) m = suffix
-            && not
-                 (match r.rocq.[n - m - 1] with
-                 | '0' .. '9' -> true
-                 | _ -> false))
-          rows
-      in
-      match wanted with
-      | None ->
-        unported l
-          (Printf.sprintf "%s with %d arguments after its format"
-             (Tables.ocaml_name comps) after)
-      | Some row ->
-        let before, vs = values_with_formats ctx (List.map snd given) in
+    match f.e_desc with
+    | Ident ({ resolved = Global ["Stdlib"; op]; _ }, info)
+      when List.mem op kit_operators ->
+      operator ctx e op info (List.map snd given)
+    | Ident ({ resolved = Global ["Misc"; "fatal_error"]; _ }, _) when k = 1 ->
+      let before, vs = values ctx (List.map snd given) in
+      { before; body = Computation (call "fatal_error" vs) }
+    | Ident ({ resolved = Global ["Misc"; "fatal_errorf"]; _ }, _) -> (
+      match given with
+      | (_, { e_desc = Format_string s; _ }) :: rest ->
+        let n = List.length rest in
+        if n > 16 then unported l "a fatal error with more than 16 arguments";
+        let before, vs = values ctx (List.map snd rest) in
         { before;
           body =
             Computation
-              (R.App
-                 ( R.Name (rocq_name ~written:n.written ~comps row),
-                   with_labels vs ))
-        })
-    | None ->
-      let row = List.hd rows in
-      let head = R.Name (rocq_name ~written:n.written ~comps row) in
+              (call (Printf.sprintf "fatal_errorf%d" n) (R.String s :: vs))
+        }
+      | _ -> unported l "a fatal error whose format is not a literal")
+    | Ident
+        ( { resolved =
+              Global (["Stdlib__Lazy"; "force"] | ["CamlinternalLazy"; "force"]);
+            _
+          },
+          _ )
+      when k = 1 ->
       let before, vs = values ctx (List.map snd given) in
-      let arrows = info.arrows in
-      if k >= arrows
-      then over_or_call ~before ~head ~arrows ~extra:[] vs
-      else (
-        (* a declared function with its first arguments only: [pappN] *)
-        if k > 4
-        then unported l "a partial application of more than 4 arguments";
-        let mark =
-          if Tables.partial_application_runs_nothing row.rocq ~given:k
-          then []
-          else
-            [ Mark
-                (Printf.sprintf
-                   "(* PORT-GAP(papp): [%s] is given %d argument%s; \
-                    decl/ARITIES.tsv does not show that its definition has \
-                    more parameters, so what runs here is not known. *)"
-                   (match head with R.Name s -> s | _ -> "?")
-                   k
-                   (if k = 1 then "" else "s")) ]
+      { before; body = Computation (call "force" vs) }
+    | Ident
+        ( { resolved = (Local (name, _) | In_file (_, name)) as bound_name; _ },
+          _ ) -> (
+      let before, vs = values ctx (List.map snd given) in
+      match lookup_bound ctx bound_name with
+      | Some { rocq; kind = Function { parameters; fuel } } ->
+        let extra =
+          if fuel
+          then (
+            use_fuel ctx;
+            [no_label (R.Name "fuel")])
+          else []
         in
-        { before = before @ mark;
-          body =
-            Computation
-              (R.App
-                 ( R.Name (Printf.sprintf "papp%d" k),
-                   no_label head :: with_labels vs ))
-        }))
-  | Ident ({ resolved = Predef _ | In_file _; _ }, _) ->
-    unported l "the application of a name that the tool cannot write"
-  | _ ->
-    (* the function is an expression: OCaml evaluates it after the arguments *)
-    let before, vs = values ctx (List.map snd given) in
-    let before_head, head = as_value (expression ctx f) in
-    if k = f.e_arrows
-    then
-      { before = before @ before_head;
-        body = Computation (R.App (head, with_labels vs))
-      }
-    else unported l "a partial application of a function that is no name"
+        if k >= parameters
+        then
+          over_or_call ~before ~head:(R.Name rocq) ~arrows:parameters ~extra vs
+        else if fuel
+        then (
+          (* a recursive function of the file with its first arguments only *)
+          let n = k + 1 in
+          if n > 4
+          then unported l "a partial application of more than 4 arguments";
+          { before;
+            body =
+              Computation
+                (R.App
+                   ( R.Name (Printf.sprintf "papp%d" n),
+                     no_label (R.Name rocq) :: (extra @ with_labels vs) ))
+          })
+        else
+          (* a function of the file with its first arguments only: a value *)
+          { before; body = Value (R.App (R.Name rocq, with_labels vs)) }
+      | Some { kind = Given _; _ } ->
+        unported l "the application of a value that is no name"
+      | Some { rocq; kind = Projection } -> (
+        match vs with
+        | [v] ->
+          { before; body = Value (R.Field (v, projection_field ctx rocq)) }
+        | _ -> unported l "a projection of the file with more than one argument"
+        )
+      | Some { rocq; kind = Variable | Pure_value } ->
+        if k = f.e_arrows
+        then
+          { before; body = Computation (R.App (R.Name rocq, with_labels vs)) }
+        else if k < f.e_arrows && k <= 4
+        then
+          (* a variable with its first arguments only: nothing is known of it *)
+          { before =
+              before
+              @ [ Mark
+                    (Printf.sprintf
+                       "(* PORT-GAP(papp): [%s] is a variable: what it runs \
+                        when it has %d argument%s is not known. *)"
+                       rocq k
+                       (if k = 1 then "" else "s")) ];
+            body =
+              Computation
+                (R.App
+                   ( R.Name (Printf.sprintf "papp%d" k),
+                     no_label (R.Name rocq) :: with_labels vs ))
+          }
+        else unported l "an application that the tool cannot count"
+      | None ->
+        unported l ("the name " ^ name ^ ", which the tool did not see bound"))
+    | Ident (({ resolved = Global comps; _ } as n), info) -> (
+      let rows = Tables.find "value" comps in
+      if rows = []
+      then
+        unported l
+          ("the function " ^ Tables.ocaml_name comps
+         ^ ", which decl/ does not declare");
+      (* a function of formats: one declaration for each number of arguments
+         after the format *)
+      let rec format_at i = function
+        | (_, { e_desc = Format_string s; _ }) :: _ -> Some (i, s)
+        | _ :: rest -> format_at (i + 1) rest
+        | [] -> None
+      in
+      match format_at 0 given with
+      | Some (i, _) -> (
+        let after = k - i - 1 in
+        let wanted =
+          List.find_opt
+            (fun (r : Tables.row) ->
+              r.arguments = k
+              &&
+              let suffix = string_of_int after in
+              let n = String.length r.rocq and m = String.length suffix in
+              n > m
+              && String.sub r.rocq (n - m) m = suffix
+              && not
+                   (match r.rocq.[n - m - 1] with
+                   | '0' .. '9' -> true
+                   | _ -> false))
+            rows
+        in
+        match wanted with
+        | None ->
+          unported l
+            (Printf.sprintf "%s with %d arguments after its format"
+               (Tables.ocaml_name comps) after)
+        | Some row ->
+          let before, vs = values_with_formats ctx (List.map snd given) in
+          { before;
+            body =
+              Computation
+                (R.App
+                   ( R.Name (rocq_name ~written:n.written ~comps row),
+                     with_labels vs ))
+          })
+      | None ->
+        let row = List.hd rows in
+        let head = R.Name (rocq_name ~written:n.written ~comps row) in
+        let before, vs = values ctx (List.map snd given) in
+        let arrows = info.arrows in
+        if k >= arrows
+        then over_or_call ~before ~head ~arrows ~extra:[] vs
+        else (
+          (* a declared function with its first arguments only: [pappN] *)
+          if k > 4
+          then unported l "a partial application of more than 4 arguments";
+          let mark =
+            if Tables.partial_application_runs_nothing row.rocq ~given:k
+            then []
+            else
+              [ Mark
+                  (Printf.sprintf
+                     "(* PORT-GAP(papp): [%s] is given %d argument%s; \
+                      decl/ARITIES.tsv does not show that its definition has \
+                      more parameters, so what runs here is not known. *)"
+                     (match head with R.Name s -> s | _ -> "?")
+                     k
+                     (if k = 1 then "" else "s")) ]
+          in
+          { before = before @ mark;
+            body =
+              Computation
+                (R.App
+                   ( R.Name (Printf.sprintf "papp%d" k),
+                     no_label head :: with_labels vs ))
+          }))
+    | Ident ({ resolved = Predef _; _ }, _) ->
+      unported l "the application of a name that the tool cannot write"
+    | _ ->
+      (* the function is an expression: OCaml evaluates it after the
+         arguments *)
+      let before, vs = values ctx (List.map snd given) in
+      let before_head, head = as_value (expression ctx f) in
+      if k = f.e_arrows
+      then
+        { before = before @ before_head;
+          body = Computation (R.App (head, with_labels vs))
+        }
+      else unported l "a partial application of a function that is no name"
 
 (* The arguments of a function of formats: the format is its string. *)
 and values_with_formats (ctx : context) (es : expression list) :
@@ -1937,6 +2293,7 @@ and operator (ctx : context) (e : expression) op (info : value_info)
   | "!=" -> call2 "phys_not_equal"
   | "not" -> pure1 (fun a -> call "negb" [a])
   | "fst" | "snd" -> pure1 (fun a -> call op [a])
+  | "^" -> pure2 (fun a b -> call "String.append" [a; b])
   | "@" ->
     (st ()).list_scope <- true;
     pure2 (fun a b -> R.Infix ("++", a, b))
@@ -2049,26 +2406,6 @@ let fresh_context (top : context) ~has_fuel : context =
     in_body = ref false
   }
 
-(* The type of a function after [n] of its arguments. *)
-let rec peel n (t : ty) l : ty =
-  if n = 0
-  then t
-  else
-    match t with
-    | Tarrow (_, _, b) -> peel (n - 1) b l
-    | Tabbreviation_of_function (_, _, expansion) -> peel n expansion l
-    | _ -> unported l "a function with more parameters than its type has arrows"
-
-(* The parameters that a function literal has in Rocq (function_parts). *)
-let rec count_parameters (e : expression) =
-  match e.e_desc with
-  | Function (ps, Body ({ e_desc = Function _; e_attributes = []; _ } as inner))
-    ->
-    List.length ps + count_parameters inner
-  | Function (ps, Body _) -> List.length ps
-  | Function (ps, Cases _) -> List.length ps + 1
-  | _ -> 0
-
 let loose_mark (ctx : context) : string list =
   match List.sort compare !(ctx.loose) with
   | [] -> []
@@ -2083,8 +2420,12 @@ let loose_mark (ctx : context) : string list =
 
 (* One function of the top of the file as a clause of Rocq. *)
 let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
-    (e : expression) : R.clause * int * bool =
+    ?(attributes = []) (e : expression) : R.clause * int * bool =
   let ctx = fresh_context top ~has_fuel in
+  List.iter
+    (fun a ->
+      loose ctx e.e_loc (Printf.sprintf "the attribute [@%s] is not kept" a))
+    attributes;
   let ctx', binders, body = function_parts ctx ~annotate:true e in
   let parameters = List.length binders in
   let result = m (rocq_type ctx' e.e_loc (peel parameters e.e_type e.e_loc)) in
@@ -2129,8 +2470,8 @@ let parameter_type (top : context) (e : expression) : string * int =
 
 (* The guide's form for a function that is not ported: the mark, a parameter,
    and a text that fails if it is ever called. *)
-let unported_function (top : context) ~rocq ~note (b : binding) what
-    (where : loc) : R.item list * int =
+let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
+    what (where : loc) : R.item list * int =
   let ty, arguments =
     try parameter_type top b.b_expression
     with Unported (why, _) ->
@@ -2144,22 +2485,25 @@ let unported_function (top : context) ~rocq ~note (b : binding) what
   keep what where ("unported: " ^ rocq);
   ( [ R.Sentence
         (String.concat "\n"
-           [ note;
-             comment_fill
-               (Printf.sprintf
-                  "(* PORT-GAP(unported): the tool has no form for %s (line \
-                   %d). *)"
-                  what where.line);
-             R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
-             Printf.sprintf
-               "Extract Constant %s =>\n\
-               \  \"fun _ -> Misc.fatal_error \"\"PORT-GAP(unported): %s\"\"\"."
-               rocq rocq ]) ],
+           ([ note;
+              comment_fill
+                (Printf.sprintf
+                   "(* PORT-GAP(unported): the tool has no form for %s (line \
+                    %d). *)"
+                   what where.line) ]
+           @ comments
+           @ [ R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
+               Printf.sprintf
+                 "Extract Constant %s =>\n\
+                 \  \"fun _ -> Misc.fatal_error \"\"PORT-GAP(unported): \
+                  %s\"\"\"."
+                 rocq rocq ])) ],
     arguments )
 
 (* The guide's form for a value that the compiler computes when the module
    starts: a parameter, and the compiler's text. *)
-let init_value (top : context) ~rocq ~note (b : binding) why : R.item list =
+let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
+    R.item list =
   let ctx = fresh_context top ~has_fuel:false in
   let ty =
     try R.ty_text 0 (rocq_type ctx b.b_loc b.b_expression.e_type)
@@ -2178,16 +2522,20 @@ let init_value (top : context) ~rocq ~note (b : binding) why : R.item list =
             b.b_loc.line rocq));
   [ R.Sentence
       (String.concat "\n"
-         [ note;
-           comment_fill
-             ("(* PORT-GAP(init): " ^ why ^ "; its text is the compiler's. *)");
-           R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
-           Printf.sprintf "Extract Constant %s =>\n  %s." rocq
-             (R.quote (source_text b.b_expression.e_loc)) ]) ]
+         ([ note;
+            comment_fill
+              ("(* PORT-GAP(init): " ^ why ^ "; its text is the compiler's. *)")
+          ]
+         @ comments
+         @ [ R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
+             Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+               (R.quote (source_text b.b_expression.e_loc)) ])) ]
 
 (* Is this function the projection of a field of a record of the file that has
    its name? *)
-let is_projection name (e : expression) : bool =
+let projection_shape name (e : expression) : string option =
+  (* the key of the record type, if the function reads the field of its name of
+     its one parameter *)
   match e.e_desc with
   | Function
       ( [{ a_pattern = { p_desc = Pvar (_, key); _ }; a_default = None; _ }],
@@ -2198,10 +2546,34 @@ let is_projection name (e : expression) : bool =
                   { f_name; f_type = { resolved = Local (_, type_key); _ }; _ }
                 );
             _
-          } ) ->
-    key = key' && f_name = name
-    && List.mem_assoc (type_key ^ "." ^ name) (st ()).fields
-  | _ -> false
+          } )
+    when key = key' && f_name = name ->
+    Some type_key
+  | Function
+      ( [ { a_pattern =
+              { p_desc =
+                  Precord
+                    ( [ ( { f_name;
+                            f_type = { resolved = Local (_, type_key); _ };
+                            _
+                          },
+                          { p_desc = Pvar (_, key); _ } ) ],
+                      _ );
+                _
+              };
+            a_default = None;
+            _
+          } ],
+        Body { e_desc = Ident ({ resolved = Local (_, key'); _ }, _); _ } )
+    when key = key' && f_name = name ->
+    Some type_key
+  | _ -> None
+
+let is_projection name (e : expression) : bool =
+  match projection_shape name e with
+  | Some type_key ->
+    List.assoc_opt (type_key ^ "." ^ name) (st ()).fields = Some name
+  | None -> false
 
 let pending () =
   let s = st () in
@@ -2309,16 +2681,17 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
     (* Rocq has the projection under this name from the record *)
     bind_top name Projection;
     record_definition name l "projection" "";
-    ignore (take_comments l.end_char);
-    [ R.Comment
-        (comment_fill
-           (Printf.sprintf
-              "(* PORT-GAP(loose): %s: the compiler's function [%s] reads the \
-               field of its name: it is the projection of the record, which \
-               Rocq prints after the type and not at this line; and in Rocq \
-               its result is not in [M]. *)"
-              (lines_of item.i_loc.line l.last_line)
-              name)) ])
+    let comments = List.map (fun c -> R.Comment c) (take_comments l.end_char) in
+    comments
+    @ [ R.Comment
+          (comment_fill
+             (Printf.sprintf
+                "(* PORT-GAP(loose): %s: the compiler's function [%s] reads \
+                 the field of its name: it is the projection of the record, \
+                 which Rocq prints after the type and not at this line; and in \
+                 Rocq its result is not in [M]. *)"
+                (lines_of item.i_loc.line l.last_line)
+                name)) ])
   else
     let rocq = top_name l name in
     if List.exists (fun (_, f) -> f = rocq) (st ()).fields
@@ -2329,19 +2702,22 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
               "line %d: %s has the name of a field of a record of the file and \
                is not its projection"
               l.line name));
+    let comments_at_start = (st ()).comments in
     if is_function
     then (
       match
-        function_clause !top ~has_fuel:false ~rocq ~note ~upto:l.end_char e
+        function_clause !top ~has_fuel:false ~rocq ~note ~upto:l.end_char
+          ~attributes:b.b_attributes e
       with
       | clause, parameters, marked ->
         bind_top rocq (Function { parameters; fuel = false });
         record_definition name l (if marked then "marked" else "ported") "";
         [R.Definition clause] @ optional_wrapper ~rocq e
       | exception Unported (what, where) ->
-        ignore (take_comments l.end_char);
+        (st ()).comments <- comments_at_start;
+        let comments = take_comments l.end_char in
         let items, parameters =
-          unported_function !top ~rocq ~note b what where
+          unported_function !top ~rocq ~note ~comments b what where
         in
         bind_top rocq (Function { parameters; fuel = false });
         record_definition name l "unported" what;
@@ -2381,8 +2757,9 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
               note = String.concat "\n" ((note :: marks) @ comments)
             } ]
       | Error why ->
-        ignore (take_comments l.end_char);
-        let items = init_value !top ~rocq ~note b why in
+        (st ()).comments <- comments_at_start;
+        let comments = take_comments l.end_char in
+        let items = init_value !top ~rocq ~note ~comments b why in
         bind_top rocq Pure_value;
         keep why l ("init: " ^ rocq);
         record_definition name l "init" why;
@@ -2449,23 +2826,29 @@ let recursive_group (top : context ref) (item : item) (bindings : binding list)
     in
     let inside = { !top with bound = bound @ !top.bound } in
     let pending_at_start = (st ()).pending in
+    let left_items = ref [] in
     let results =
       List.filter_map
         (fun (name, _, (b : binding), note) ->
-          if List.mem_assoc name parameters
-          then (
-            ignore (take_comments b.b_loc.end_char);
-            None)
-          else
-            let rocq = List.assoc name names in
+          let rocq = List.assoc name names in
+          match List.find_opt (fun (n, _, _) -> n = name) left with
+          | Some (_, what, where) ->
+            (* the parameter, with the comments of the definition *)
+            let comments = take_comments b.b_loc.end_char in
+            left_items
+              := !left_items
+                 @ fst
+                     (unported_function !top ~rocq ~note ~comments b what where);
+            None
+          | None -> (
             match
               function_clause inside ~has_fuel:true ~rocq ~note
-                ~upto:b.b_loc.end_char b.b_expression
+                ~upto:b.b_loc.end_char ~attributes:b.b_attributes b.b_expression
             with
             | clause, _, marked -> Some (name, b, Ok (clause, marked))
             | exception Unported (what, where) ->
               ignore (take_comments b.b_loc.end_char);
-              Some (name, b, Error (what, where)))
+              Some (name, b, Error (what, where))))
         members
     in
     let failed =
@@ -2511,7 +2894,7 @@ let recursive_group (top : context ref) (item : item) (bindings : binding list)
             optional_wrapper ~rocq:(List.assoc name names) b.b_expression)
           results
       in
-      List.concat_map (fun (_, (items, _)) -> items) parameters
+      !left_items
       @ (if clauses = [] then [] else [R.Fixpoint clauses])
       @ wrappers)
   in
@@ -2523,7 +2906,7 @@ let refuse (l : loc) what =
   raise (Refused (Printf.sprintf "line %d: %s" l.line what))
 
 (* The names of the values that the file defines at its top. *)
-let value_names (file : file) : SS.t =
+let value_names (items : item list) : SS.t =
   List.fold_left
     (fun acc (i : item) ->
       match i.i_desc with
@@ -2535,9 +2918,9 @@ let value_names (file : file) : SS.t =
             | _ -> acc)
           acc bindings
       | _ -> acc)
-    SS.empty file.items
+    SS.empty items
 
-let field_names (file : file) : SS.t =
+let field_names (items : item list) : SS.t =
   List.fold_left
     (fun acc (i : item) ->
       match i.i_desc with
@@ -2552,13 +2935,46 @@ let field_names (file : file) : SS.t =
             | _ -> acc)
           acc decls
       | _ -> acc)
-    SS.empty file.items
+    SS.empty items
+
+(* The names of the functions at the top of the file that read the field of
+   their name of their one parameter. *)
+let projection_names (items : item list) : SS.t =
+  List.fold_left
+    (fun acc (i : item) ->
+      match i.i_desc with
+      | Value (false, bindings) ->
+        List.fold_left
+          (fun acc (b : binding) ->
+            match b.b_pattern.p_desc with
+            | Pvar (name, _) when projection_shape name b.b_expression <> None
+              ->
+              SS.add name acc
+            | _ -> acc)
+          acc bindings
+      | _ -> acc)
+    SS.empty items
+
+(* The text of the definition of a type, after its [=]. *)
+let definition_text (d : type_declaration) : string =
+  let text = source_text d.td_loc in
+  match String.index_opt text '=' with
+  | Some i -> String.trim (String.sub text (i + 1) (String.length text - i - 1))
+  | None -> refuse d.td_loc ("the type " ^ d.td_name ^ " has no definition")
+
+let x__ n = List.init n (fun i -> Printf.sprintf "x__%d" (i + 1))
+
+let tuple_of = function [x] -> x | l -> "(" ^ String.concat ", " l ^ ")"
 
 (* A type that the file defines: a plain variant or record is an Inductive or a
-   Record of Rocq with the compiler's names; an abbreviation is a Definition.
-   Any other is refused (GUIDE.md, section 4, has forms for them that the tool
-   does not write yet). *)
-let type_declaration (top : context) ~values ~fields (item : item)
+   Record of Rocq with the compiler's names, and Rocq prints its definition; an
+   abbreviation is a Definition. A variant with an inline record, and a variant
+   or a record that has a name that is taken in Rocq, is the type [t_] with the
+   strings by which Rocq prints its constructors (the form of decl/, which
+   tools/given.py makes again from the definition), and [t] is that type with
+   the compiler's own text for its definition (GUIDE.md, section 4). Any other
+   is refused. *)
+let type_declaration (top : context) ~values ~fields ~projections (item : item)
     (d : type_declaration) : R.item list =
   let s = st () in
   let l = d.td_loc in
@@ -2588,15 +3004,40 @@ let type_declaration (top : context) ~values ~fields (item : item)
     with Unported (what, _) ->
       refuse l' ("in the type " ^ d.td_name ^ ": " ^ what)
   in
-  let register () =
-    s.types <- (d.td_key, rocq) :: s.types;
-    s.top_names <- SS.add rocq s.top_names
+  let register name =
+    set_home d.td_key;
+    s.types <- (d.td_key, name) :: List.remove_assoc d.td_key s.types
+  in
+  (* a name of the file that is free in Rocq: with [_] after it until it is *)
+  let rec free_top name =
+    if SS.mem name s.top_names || sanitize name <> name
+    then free_top (name ^ "_")
+    else name
   in
   let comments = List.map (fun c -> R.Comment c) (take_comments l.end_char) in
+  (* the type under the name [t_], and [t] with the compiler's text *)
+  let given_form () =
+    if parameters <> []
+    then
+      refuse l
+        ("the type " ^ d.td_name
+       ^ " has parameters and a definition that Rocq cannot print");
+    if SS.mem (rocq ^ "_") s.top_names
+    then refuse l ("the file has the name " ^ rocq ^ "_");
+    s.top_names <- SS.add (rocq ^ "_") s.top_names;
+    rocq ^ "_"
+  in
+  let alias inner =
+    [ R.Sentence (Printf.sprintf "Definition %s : Type := %s." rocq inner);
+      R.Sentence
+        (Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+           (R.quote (definition_text d))) ]
+  in
   match d.td_kind, d.td_manifest with
   | Abstract, Some t ->
     let body = ty l t in
-    register ();
+    register rocq;
+    s.top_names <- SS.add rocq s.top_names;
     comments
     @ [ R.Type_abbreviation
           { a_name = rocq;
@@ -2606,72 +3047,208 @@ let type_declaration (top : context) ~values ~fields (item : item)
           } ]
   | Abstract, None -> refuse l ("the abstract type " ^ d.td_name)
   | Open_type, _ -> refuse l ("the extensible type " ^ d.td_name)
-  | Variant constructors, _ ->
-    (* the type is known while its constructors are written: it may be
-       recursive *)
-    register ();
-    let constructors =
-      List.map
-        (fun (c : constructor_declaration) ->
-          if c.cd_inline <> None
-          then
-            refuse c.cd_loc
-              ("the constructor " ^ c.cd_name ^ " of the type " ^ d.td_name
-             ^ " has an inline record");
-          if c.cd_result <> None
-          then refuse c.cd_loc ("the type " ^ d.td_name ^ " is a GADT");
-          if SS.mem c.cd_name s.top_names
-          then
-            refuse c.cd_loc
-              ("the file has the constructor " ^ c.cd_name ^ " twice");
-          c.cd_name, List.map (ty c.cd_loc) c.cd_arguments)
+  | (Variant _ | Record _), Some _ ->
+    refuse l ("the type " ^ d.td_name ^ " is given again from another module")
+  | Variant constructors, None ->
+    List.iter
+      (fun (c : constructor_declaration) ->
+        if c.cd_result <> None
+        then refuse c.cd_loc ("the type " ^ d.td_name ^ " is a GADT"))
+      constructors;
+    let names =
+      (* the name in Rocq of each constructor *)
+      List.fold_left
+        (fun acc (c : constructor_declaration) ->
+          let rec free name =
+            if SS.mem name s.top_names || List.mem name (List.map snd acc)
+            then free (name ^ "_")
+            else name
+          in
+          acc @ [c.cd_name, free c.cd_name])
+        [] constructors
+    in
+    let renamed = List.exists (fun (c, r) -> c <> r) names in
+    let inline =
+      List.exists
+        (fun (c : constructor_declaration) -> c.cd_inline <> None)
         constructors
     in
+    let plain = (not renamed) && not inline in
+    s.top_names <- SS.add rocq s.top_names;
+    let inductive = if plain then rocq else given_form () in
+    (* the type is known while its constructors are written: it may be
+       recursive *)
+    register inductive;
+    let arguments (c : constructor_declaration) =
+      match c.cd_inline with
+      | Some fields_ ->
+        List.map (fun (f : field_declaration) -> ty f.fd_loc f.fd_type) fields_
+      | None -> List.map (ty c.cd_loc) c.cd_arguments
+    in
+    let rocq_constructors =
+      List.map
+        (fun (c : constructor_declaration) ->
+          List.assoc c.cd_name names, arguments c)
+        constructors
+    in
+    register rocq;
     List.iter
-      (fun (c, _) ->
-        s.top_names <- SS.add c s.top_names;
-        s.constructors <- (d.td_key ^ "." ^ c, c) :: s.constructors)
-      constructors;
-    comments
-    @ [ R.Inductive
-          { i_name = rocq;
-            i_parameters = parameters;
-            i_constructors = constructors;
-            i_note = note
-          } ]
-  | Record fields_, _ ->
+      (fun (c, r) ->
+        s.top_names <- SS.add r s.top_names;
+        s.constructors <- (d.td_key ^ "." ^ c, r) :: s.constructors)
+      names;
+    let inductive_item =
+      R.Inductive
+        { i_name = inductive;
+          i_parameters = parameters;
+          i_constructors = rocq_constructors;
+          i_note = note
+        }
+    in
+    if plain
+    then comments @ [inductive_item]
+    else
+      let t = d.td_name in
+      let builder (c : constructor_declaration) =
+        match c.cd_inline with
+        | Some fields_ ->
+          let xs = x__ (List.length fields_) in
+          Printf.sprintf "(fun %s -> (%s { %s } : %s))" (tuple_of xs) c.cd_name
+            (String.concat "; "
+               (List.map2
+                  (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
+                  fields_ xs))
+            t
+        | None -> (
+          if not renamed
+          then c.cd_name
+          else
+            match x__ (List.length c.cd_arguments) with
+            | [] -> Printf.sprintf "(%s : %s)" c.cd_name t
+            | xs ->
+              Printf.sprintf "(fun %s -> (%s %s : %s))" (tuple_of xs) c.cd_name
+                (tuple_of xs) t)
+      in
+      let arm i (c : constructor_declaration) =
+        let f = Printf.sprintf "f__%d" (i + 1) in
+        match c.cd_inline with
+        | Some fields_ ->
+          let xs = x__ (List.length fields_) in
+          Printf.sprintf "%s { %s } -> %s %s" c.cd_name
+            (String.concat "; "
+               (List.map2
+                  (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
+                  fields_ xs))
+            f (String.concat " " xs)
+        | None -> (
+          match x__ (List.length c.cd_arguments) with
+          | [] -> Printf.sprintf "%s -> %s ()" c.cd_name f
+          | xs ->
+            Printf.sprintf "%s %s -> %s %s" c.cd_name (tuple_of xs) f
+              (String.concat " " xs))
+      in
+      let match_ =
+        Printf.sprintf "(fun %s x__0 -> match (x__0 : %s) with %s)"
+          (String.concat " "
+             (List.mapi
+                (fun i _ -> Printf.sprintf "f__%d" (i + 1))
+                constructors))
+          t
+          (String.concat " | " (List.mapi arm constructors))
+      in
+      comments
+      @ [ R.Together
+            ([ inductive_item;
+               R.Sentence
+                 (Printf.sprintf "Extract Inductive %s => %s [ %s ] %s."
+                    inductive (R.quote t)
+                    (String.concat " "
+                       (List.map (fun c -> R.quote (builder c)) constructors))
+                    (R.quote match_)) ]
+            @ alias inductive) ]
+  | Record fields_, None ->
+    List.iter
+      (fun (f : field_declaration) ->
+        if f.fd_mutable
+        then
+          refuse f.fd_loc
+            ("the field " ^ f.fd_name ^ " of the type " ^ d.td_name
+           ^ " is mutable"))
+      fields_;
+    (* the name in Rocq of each field: a field whose name is taken (a word of
+       Rocq or of the kit, a field of an earlier record, a function of the file
+       that is not its projection) gets [_] *)
+    let names =
+      List.fold_left
+        (fun acc (f : field_declaration) ->
+          let taken name =
+            SS.mem name s.top_names
+            || sanitize name <> name
+            || List.mem name (List.map snd acc)
+            || (SS.mem name values && not (SS.mem name projections))
+          in
+          let rec free name = if taken name then free (name ^ "_") else name in
+          acc @ [f.fd_name, free f.fd_name])
+        [] fields_
+    in
+    let plain = List.for_all (fun (f, r) -> f = r) names in
+    s.top_names <- SS.add rocq s.top_names;
+    let record = if plain then rocq else given_form () in
     let record_fields =
       List.map
         (fun (f : field_declaration) ->
-          if f.fd_mutable
-          then
-            refuse f.fd_loc
-              ("the field " ^ f.fd_name ^ " of the type " ^ d.td_name
-             ^ " is mutable");
-          if sanitize f.fd_name <> f.fd_name
-          then
-            refuse f.fd_loc
-              ("the field " ^ f.fd_name ^ " of the type " ^ d.td_name
-             ^ " has a name of Rocq or of the kit");
-          if SS.mem f.fd_name s.top_names
-          then refuse f.fd_loc ("the file has the name " ^ f.fd_name ^ " twice");
-          f.fd_name, ty f.fd_loc f.fd_type)
+          List.assoc f.fd_name names, ty f.fd_loc f.fd_type)
         fields_
     in
-    register ();
+    register rocq;
     List.iter
-      (fun (f, _) ->
-        s.top_names <- SS.add f s.top_names;
-        s.fields <- (d.td_key ^ "." ^ f, f) :: s.fields)
-      record_fields;
+      (fun (f, r) ->
+        s.top_names <- SS.add r s.top_names;
+        s.fields <- (d.td_key ^ "." ^ f, r) :: s.fields)
+      names;
     s.records <- (d.td_key, d) :: s.records;
-    comments
-    @ [ R.Record_type
-          { r_name = rocq;
-            r_parameters = parameters;
-            r_fields = record_fields;
-            r_note = note
-          } ]
+    ignore free_top;
+    let record_item =
+      R.Record_type
+        { r_name = record;
+          r_parameters = parameters;
+          r_fields = record_fields;
+          r_note = note
+        }
+    in
+    if plain
+    then comments @ [record_item]
+    else
+      let t = d.td_name in
+      let xs = x__ (List.length fields_) in
+      let record_text =
+        Printf.sprintf "({ %s } : %s)"
+          (String.concat "; "
+             (List.map2
+                (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
+                fields_ xs))
+          t
+      in
+      let builder = Printf.sprintf "(fun %s -> %s)" (tuple_of xs) record_text in
+      let match_ =
+        Printf.sprintf "(fun f__1 x__0 -> let %s = x__0 in f__1 %s)" record_text
+          (String.concat " " xs)
+      in
+      comments
+      @ [ R.Together
+            ([ record_item;
+               R.Sentence
+                 (Printf.sprintf "Extract Inductive %s => %s\n  [ %s ]\n  %s."
+                    record (R.quote t) (R.quote builder) (R.quote match_)) ]
+            @ List.map
+                (fun (f, r) ->
+                  R.Sentence
+                    (Printf.sprintf
+                       "Extract Inlined Constant %s =>\n\
+                       \  \"(fun (x__0 : %s) -> x__0.%s)\"."
+                       r t f))
+                names
+            @ alias record) ]
 
 let source_lines (l : loc) : string list =
   String.split_on_char '\n' (source_text l)
@@ -2771,7 +3348,7 @@ let aliases (items : (item * string * name) list) : R.item list =
       end_char = last.i_loc.end_char
     }
   in
-  let none_before = s.own_abbreviations = [] in
+  let none_before_in_library = s.library_abbreviations = [] in
   List.iter
     (fun ((item : item), name, (n : name)) ->
       match n.resolved with
@@ -2790,21 +3367,57 @@ let aliases (items : (item * string * name) list) : R.item list =
           ("the abbreviation " ^ name ^ " is of a module of the file"))
     items;
   let note = note_of l.line l.last_line in
-  if none_before
+  if
+    List.for_all
+      (fun (_, name, _) -> List.mem name s.file.exported_modules)
+      items
   then
+    (* the abbreviations are what the file gives to others: Rocq's own [Module A
+       := P.], which Rocq prints at this place (GUIDE.md, section 7, the third
+       kind) *)
     [ R.Sentence
-        (Printf.sprintf
-           "%s\nFrom SimplifyPort.abbrev.%s Require Import Port_abbreviations."
-           note
-           (String.uncapitalize_ascii s.file.unit_name));
-      R.Ocaml_block { at_end = false; text = source_lines l; o_note = "" } ]
-  else [R.Ocaml_block { at_end = false; text = source_lines l; o_note = note }]
+        (String.concat "\n"
+           (note
+           :: List.map
+                (fun (_, name, (n : name)) ->
+                  match n.resolved with
+                  | Global comps ->
+                    let rocq = Option.get (Tables.module_rocq comps) in
+                    let unit = List.hd (String.split_on_char '.' rocq) in
+                    require unit;
+                    (* the unit by its whole name where an abbreviation has its
+                       name *)
+                    let rocq =
+                      if
+                        List.exists
+                          (fun (a, _, _) -> a = unit)
+                          s.own_abbreviations
+                      then "decl." ^ rocq
+                      else rocq
+                    in
+                    Printf.sprintf "Module %s := %s." name rocq
+                  | _ -> assert false)
+                items)) ]
+  else (
+    s.library_abbreviations
+      <- s.library_abbreviations
+         @ List.map (fun ((i : item), name, _) -> name, i.i_loc) items;
+    if none_before_in_library
+    then
+      [ R.Sentence
+          (Printf.sprintf
+             "%s\n\
+              From SimplifyPort.abbrev.%s Require Import Port_abbreviations."
+             note
+             (String.uncapitalize_ascii s.file.unit_name));
+        R.Ocaml_block { at_end = false; text = source_lines l; o_note = "" } ]
+    else [R.Ocaml_block { at_end = false; text = source_lines l; o_note = note }])
 
 (* ---- what the file writes, before anything is translated ---------------- *)
 
 let rec iter_ty (f : name -> unit) (t : ty) =
   match t with
-  | Tvar _ | Tother _ -> ()
+  | Tvar _ | Tother _ | Tvariant _ -> ()
   | Tarrow (_, a, b) ->
     iter_ty f a;
     iter_ty f b
@@ -2874,7 +3487,7 @@ let rec iter_expression ~(pat : pattern -> unit) ~(exp : expression -> unit)
   | Sequence (a, b) | While (a, b) ->
     go a;
     go b
-  | Assert a | Lazy a | Open a | Coerce (a, _) -> go a
+  | Assert a | Lazy a | Open a | Coerce (a, _) | Let_module (_, a) -> go a
 
 let rec iter_items ~(pat : pattern -> unit) ~(exp : expression -> unit)
     ~(ty : ty -> unit) (items : item list) =
@@ -2959,9 +3572,9 @@ let look (file : file) (s : state) =
           if v <> None then written_module f.f_written f.f_type)
         fields;
       match base, fields with
-      | Some _, ({ f_type = { resolved = Local (_, key); _ }; _ }, _) :: _ ->
+      | Some _, (first, _) :: _ ->
         s.updates
-          <- ( key,
+          <- ( record_key first,
                List.map
                  (fun ((f : field), _) -> f.f_name)
                  (fields_in_text fields),
@@ -2992,7 +3605,8 @@ let read_file path =
   close_in ic;
   s
 
-let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
+let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
+    (file : file) : written =
   let source_text =
     read_file (Filename.concat !Common.source_root file.source)
   in
@@ -3003,6 +3617,11 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
       source_text;
       requires = SS.empty;
       imports_simplify_import = false;
+      module_path = [];
+      homes = [];
+      in_file_values = [];
+      in_file_types = [];
+      in_file_exceptions = [];
       opens = [];
       comments =
         List.sort
@@ -3013,6 +3632,7 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
              file.comments);
       abbreviations = [];
       own_abbreviations = [];
+      library_abbreviations = [];
       types = [];
       constructors = [];
       fields = [];
@@ -3033,8 +3653,6 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
   definitions := [];
   counter := 0;
   look file s;
-  let values = value_names file in
-  let fields = field_names file in
   let top =
     ref
       { bound = [];
@@ -3060,41 +3678,123 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
       group :: groups rest
     | i :: rest -> [i] :: groups rest
   in
-  let one (group : item list) : R.item list =
-    let i = List.hd group in
-    let before =
-      List.map (fun c -> R.Comment c) (take_comments i.i_loc.start_char)
+  let rec items_of (items : item list) : R.item list =
+    let values = value_names items in
+    let fields = field_names items in
+    let projections = projection_names items in
+    let inside_module = s.module_path <> [] in
+    let one (group : item list) : R.item list =
+      let i = List.hd group in
+      let before =
+        List.map (fun c -> R.Comment c) (take_comments i.i_loc.start_char)
+      in
+      let items =
+        match i.i_desc with
+        | Value (false, bindings) ->
+          List.concat_map (value_binding top i) bindings
+        | Value (true, bindings) -> recursive_group top i bindings
+        | Type [d] -> type_declaration !top ~values ~fields ~projections i d
+        | Type _ -> refuse i.i_loc "types that are defined together"
+        | Exception (name, _, _) when inside_module ->
+          refuse i.i_loc
+            ("the exception " ^ name ^ " is defined in a module of the file")
+        | Exception (name, key, arguments) -> exception_ i name key arguments
+        | Module (name, _, Alias _) when inside_module ->
+          refuse i.i_loc
+            ("the abbreviation " ^ name ^ " is made in a module of the file")
+        | Module (_, _, Alias _) ->
+          aliases
+            (List.map
+               (fun (i : item) ->
+                 match i.i_desc with
+                 | Module (name, _, Alias n) -> i, name, n
+                 | _ -> assert false)
+               group)
+        | Module (name, key, Structure sub) -> module_ i name key sub
+        | Module (name, _, Other_module what) ->
+          refuse i.i_loc ("the module " ^ name ^ ": " ^ what)
+        | Open_module (n, _) when inside_module ->
+          refuse i.i_loc
+            ("a module of the file opens " ^ String.concat "." n.written)
+        | Open_module (n, _) -> open_ ~decl_dir i n
+        | Other_item what -> refuse i.i_loc what
+      in
+      let last = List.nth group (List.length group - 1) in
+      let inside =
+        List.map (fun c -> R.Comment c) (take_comments last.i_loc.end_char)
+      in
+      (* what the definition needs before it (a setter, a number) stands
+         first *)
+      pending () @ before @ inside @ items
     in
-    let items =
-      match i.i_desc with
-      | Value (false, bindings) ->
-        List.concat_map (value_binding top i) bindings
-      | Value (true, bindings) -> recursive_group top i bindings
-      | Type [d] -> type_declaration !top ~values ~fields i d
-      | Type _ -> refuse i.i_loc "types that are defined together"
-      | Exception (name, key, arguments) -> exception_ i name key arguments
-      | Module (_, _, Alias _) ->
-        aliases
-          (List.map
-             (fun (i : item) ->
-               match i.i_desc with
-               | Module (name, _, Alias n) -> i, name, n
-               | _ -> assert false)
-             group)
-      | Module (name, _, Structure _) -> refuse i.i_loc ("the module " ^ name)
-      | Module (name, _, Other_module what) ->
-        refuse i.i_loc ("the module " ^ name ^ ": " ^ what)
-      | Open_module (n, _) -> open_ ~decl_dir i n
-      | Other_item what -> refuse i.i_loc what
+    List.concat_map one (groups items)
+  (* A module of the file: a module of Rocq with the items of the module. What
+     it defines is known outside it by its name and the module's. *)
+  and module_ (i : item) name key (sub : item list) : R.item list =
+    if module_rocq name <> name
+    then refuse i.i_loc ("the module " ^ name ^ " has a name that Rocq reserves");
+    if SS.mem name s.top_names
+    then refuse i.i_loc ("the file has the name " ^ name ^ " twice");
+    let outer_names = s.top_names in
+    let outer_constants = s.constants in
+    let outer_setters = s.setters in
+    s.top_names <- SS.empty;
+    s.module_path <- s.module_path @ [name];
+    let inner = items_of sub in
+    let inner =
+      inner @ List.map (fun c -> R.Comment c) (take_comments i.i_loc.end_char)
     in
-    let last = List.nth group (List.length group - 1) in
-    let inside =
-      List.map (fun c -> R.Comment c) (take_comments last.i_loc.end_char)
+    s.module_path
+      <- List.filteri
+           (fun k _ -> k < List.length s.module_path - 1)
+           s.module_path;
+    s.top_names <- SS.add name outer_names;
+    (* a number and a setter that the module defined are not seen outside it *)
+    s.constants <- outer_constants;
+    s.setters <- outer_setters;
+    let qualifier = name ^ "." in
+    let again table nested_key nested_name =
+      (* what is under a module of this module, as it is named from outside *)
+      List.filter_map
+        (fun ((path, x), (k, q)) ->
+          match path with
+          | first :: rest when first = nested_key ->
+            Some ((key :: nested_name :: rest, x), (k, qualifier ^ q))
+          | _ -> None)
+        table
     in
-    (* what the definition needs before it (a setter, a number) stands first *)
-    pending () @ before @ inside @ items
+    List.iter
+      (fun (i : item) ->
+        match i.i_desc with
+        | Value (_, bindings) ->
+          List.iter
+            (fun (b : binding) ->
+              match b.b_pattern.p_desc with
+              | Pvar (x, k) ->
+                s.in_file_values
+                  <- (([key], x), (k, qualifier)) :: s.in_file_values
+              | _ -> ())
+            bindings
+        | Type decls ->
+          List.iter
+            (fun (d : type_declaration) ->
+              s.in_file_types
+                <- (([key], d.td_name), (d.td_key, qualifier))
+                   :: s.in_file_types)
+            decls
+        | Exception (x, k, _) ->
+          s.in_file_exceptions
+            <- (([key], x), (k, qualifier)) :: s.in_file_exceptions
+        | Module (n, nkey, Structure _) ->
+          s.in_file_values <- again s.in_file_values nkey n @ s.in_file_values;
+          s.in_file_types <- again s.in_file_types nkey n @ s.in_file_types;
+          s.in_file_exceptions
+            <- again s.in_file_exceptions nkey n @ s.in_file_exceptions
+        | Module _ | Open_module _ | Other_item _ -> ())
+      sub;
+    [R.Module (name, inner, note_of i.i_loc.line i.i_loc.last_line)]
   in
-  let items = List.concat_map one (groups file.items) in
+  let items = items_of file.items in
   let trailing = List.map (fun c -> R.Comment c) (take_comments max_int) in
   let items = items @ trailing in
   (* the head *)
@@ -3110,10 +3810,16 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
     if not bare_constructors
     then []
     else
-      let types = List.sort_uniq compare (List.map fst s.constructor_uses) in
+      let types =
+        List.sort_uniq compare
+          (List.map (fun (t, _, _) -> t) s.constructor_uses)
+      in
       List.filter
         (fun t ->
-          List.for_all (fun (t', bare) -> t' <> t || bare) s.constructor_uses)
+          List.for_all
+            (fun (t', bare, c) ->
+              t' <> t || (bare && not (List.mem c not_bare)))
+            s.constructor_uses)
         types
   in
   let head =
@@ -3149,7 +3855,11 @@ let translate ~decl_dir ~commit ~bare_constructors (file : file) : written =
     @ if s.list_scope then ["Local Open Scope list_scope."] else []
   in
   let abbreviations =
-    match s.own_abbreviations with
+    match
+      List.filter
+        (fun (name, _, _) -> List.mem_assoc name s.library_abbreviations)
+        s.own_abbreviations
+    with
     | [] -> None
     | own_abbreviations ->
       let first = List.hd own_abbreviations in

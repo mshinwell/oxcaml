@@ -31,7 +31,7 @@
 # own library (compiler-libs) of the OCaml that made the build whose typed
 # trees are read: the OCaml of the PATH must be that one. This file follows
 # no file of the compiler.
-set -e
+set -eu
 H=$(cd $(dirname $0) && pwd)
 D=$H/../../_build/portgen
 mkdir -p $D
