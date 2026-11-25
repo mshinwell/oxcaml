@@ -560,6 +560,85 @@ and case : type k. k Typedtree.case -> Donor.case =
     c_body = expression c.c_rhs
   }
 
+(* ---- the attributes of the file ------------------------------------ *)
+
+(* Every attribute of a structure that is no documentation comment, with the
+   place of what has it. The port has a rule for the attributes of the forms
+   that it knows; this list is what it holds its marks against, so that an
+   attribute at a place that no rule looks at is not dropped in silence. *)
+let attributes_of (str : structure) : (string * Donor.loc) list =
+  let found = ref [] in
+  let add (place : Location.t) (l : attributes) =
+    List.iter
+      (fun (a : attribute) ->
+        let n = a.attr_name.txt in
+        if n <> "ocaml.doc" && n <> "ocaml.text"
+        then found := (n, loc place) :: !found)
+      l
+  in
+  let d = Tast_iterator.default_iterator in
+  let fields =
+    List.iter (fun (ld : label_declaration) -> add ld.ld_loc ld.ld_attributes)
+  in
+  let iterator =
+    { d with
+      expr =
+        (fun sub e ->
+          add e.exp_loc e.exp_attributes;
+          List.iter (fun (_, _, a) -> add e.exp_loc a) e.exp_extra;
+          d.expr sub e);
+      pat =
+        (fun sub p ->
+          add p.pat_loc p.pat_attributes;
+          List.iter (fun (_, _, a) -> add p.pat_loc a) p.pat_extra;
+          d.pat sub p);
+      value_binding =
+        (fun sub vb ->
+          add vb.vb_loc vb.vb_attributes;
+          d.value_binding sub vb);
+      typ =
+        (fun sub t ->
+          add t.ctyp_loc t.ctyp_attributes;
+          d.typ sub t);
+      type_declaration =
+        (fun sub td ->
+          add td.typ_loc td.typ_attributes;
+          (match td.typ_kind with
+          | Ttype_record lds -> fields lds
+          | Ttype_variant cds ->
+            List.iter
+              (fun (cd : Typedtree.constructor_declaration) ->
+                add cd.cd_loc cd.cd_attributes;
+                match cd.cd_args with
+                | Cstr_record lds -> fields lds
+                | Cstr_tuple _ -> ())
+              cds
+          | Ttype_abstract | Ttype_open -> ());
+          d.type_declaration sub td);
+      module_binding =
+        (fun sub mb ->
+          add mb.mb_loc mb.mb_attributes;
+          d.module_binding sub mb);
+      module_expr =
+        (fun sub me ->
+          add me.mod_loc me.mod_attributes;
+          d.module_expr sub me);
+      structure_item =
+        (fun sub si ->
+          (match si.str_desc with
+          | Tstr_attribute a -> add si.str_loc [a]
+          | Tstr_eval (_, a) -> add si.str_loc a
+          | Tstr_open o -> add si.str_loc o.open_attributes
+          | Tstr_include i -> add si.str_loc i.incl_attributes
+          | Tstr_exception e -> add si.str_loc e.tyexn_attributes
+          | Tstr_primitive v -> add si.str_loc v.val_attributes
+          | _ -> ());
+          d.structure_item sub si)
+    }
+  in
+  iterator.structure iterator str;
+  List.rev !found
+
 (* ---- items --------------------------------------------------------- *)
 
 let field_declaration (ld : label_declaration) : field_declaration =
@@ -1012,6 +1091,7 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             unit_name = Common.short_unit cmt.cmt_modname;
             items;
             comments = List.map (fun (s, l) -> s, loc l) cmt.cmt_comments;
+            attributes = attributes_of str;
             imported_abbreviations = imported;
             exported_modules = exported_modules cmt_file;
             exported_values = exported_values cmt_file

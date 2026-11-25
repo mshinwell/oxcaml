@@ -304,6 +304,10 @@ type file =
     comments : (string * loc) list;
         (** the comments of the source with their places: kept, not yet written
         *)
+    attributes : (string * loc) list;
+        (** every attribute of the file that is no documentation comment: its
+            name, and the place of what has it (an expression, a pattern, a
+            binding, a type) *)
     imported_abbreviations : (string list * string * string list) list;
         (** for each module that the file opens: its path as written, and each
             abbreviation of a module that it has ([DA], and what it names) *)
