@@ -171,6 +171,11 @@ let kit_names =
     "T6" ]
   @ List.init 17 (Printf.sprintf "fatal_errorf%d")
 
+(* More names of the kit that the tool writes bare and that a constructor or an
+   exception of the file could have: the monad, and the exceptions of OCaml that
+   the kit has. A file with such a constructor or exception is refused. *)
+let kit_capitals = ["M"; "Not_found"; "Division_by_zero"; "Fatal_error"]
+
 (* The name of an operator that the file defines ([( let$ )]): the letters,
    [_op_] and the names of the signs ([let_op_dollar], the hand port's name in
    Simplify_switch_expr.v). Two operators never get one name: each sign has a
@@ -469,6 +474,30 @@ let source_comps comps =
    (the compiler's file can write [Stdlib.List.length], or name the function
    before the module is made). The units that were so written since the
    definition began: such a definition is not ported ([whole_term_checks]). *)
+(* The values that are bound when the definition that is being written begins:
+   those of the top of the file and of its modules. *)
+let bound_at_the_top : (string * bound) list ref = ref []
+
+(* A THING OF ANOTHER UNIT THAT IS WRITTEN BARE (the unit is open, or it is of
+   the standard library: [incr]) where the file has made a thing of that name at
+   its top: Rocq would take the thing of the file for it, and so would the
+   extracted OCaml (the compiler's file wrote [Stdlib.incr]). The names that
+   were so written since the definition began: such a definition is not ported
+   ([whole_term_checks]). *)
+let hidden_bare : string list ref = ref []
+
+let note_hidden_bare text =
+  (if not (String.contains text '.')
+   then
+     let s = st () in
+     if
+       SS.mem text s.top_names
+       || List.exists
+            (fun ((_, b) : string * bound) -> b.rocq = text)
+            !bound_at_the_top
+     then hidden_bare := text :: !hidden_bare);
+  text
+
 let note_hidden_unit (row : Tables.row) =
   match String.split_on_char '.' row.rocq with
   | u :: _ :: _ when SS.mem u (st ()).visible_modules ->
@@ -521,7 +550,7 @@ let rocq_name ~(written : string list) ~(comps : string list) (row : Tables.row)
     | first :: _ :: _ when SS.mem first s.file_modules -> whole ()
     | _ -> text
   in
-  not_hidden
+  note_hidden_bare @@ not_hidden
   @@
   let item_modules, _ = split_last comps in
   let same_length = List.length rocq_comps = List.length comps in
@@ -589,7 +618,7 @@ let rocq_name_unwritten ~(comps : string list) (row : Tables.row) : string =
     | first :: _ :: _ when SS.mem first (st ()).file_modules -> whole_name row
     | _ -> text
   in
-  not_hidden
+  note_hidden_bare @@ not_hidden
   @@
   match preferred_prefix item_modules with
   | Some p when List.length rocq_comps = List.length comps ->
@@ -1113,17 +1142,43 @@ let global name =
    that has another name in Rocq ([Z.succ] is [succ] there). A binder of the
    definition, or a definition of the file, with that name of OCaml would be
    taken for the function in the extracted text (not in Rocq). *)
-(* The values that are bound when the definition that is being written begins:
-   those of the top of the file and of its modules. *)
-let bound_at_the_top : (string * bound) list ref = ref []
-
 let realized =
   [ "Z.succ", "succ";
     "Z.pred", "pred";
     "Z.max", "max";
     "Z.min", "min";
     "negb", "not";
-    "poly_compare", "compare" ]
+    "poly_compare", "compare";
+    "raise_exn", "raise";
+    "mk_ref", "ref";
+    "fst", "fst";
+    "snd", "snd";
+    "ignore", "ignore" ]
+
+(* The operators of OCaml under which the extracted text writes the operations
+   of the kit. A module that the file opens at its top and that has a value of
+   such a name would be taken for it there: such a file is refused. *)
+let realized_operators =
+  [ "+";
+    "-";
+    "*";
+    "~-";
+    "=";
+    "<";
+    "<=";
+    ">";
+    ">=";
+    "<>";
+    "==";
+    "!=";
+    "^";
+    "@";
+    "/";
+    "mod";
+    "||";
+    "&&";
+    "!";
+    ":=" ]
 
 let realization_hidden : (string * string) option ref = ref None
 
@@ -1221,14 +1276,47 @@ let captured_global ?(type_variables = []) (parameters : string list)
       (* a type variable of the definition has this name: Rocq would take the
          type for it (a constructor of another unit that is written bare) *)
       if List.mem x type_variables then found := Some x;
-      (match List.assoc_opt x realized with
-      | Some r
-        when List.mem r scope
-             || List.exists
-                  (fun ((_, b) : string * bound) -> b.rocq = r)
-                  !bound_at_the_top ->
-        realization_hidden := Some (x, r)
-      | _ -> ());
+      (* the name of OCaml under which the extracted text writes it: of the kit;
+         or a thing of the standard library that needs no module there
+         ([Stdlib_.incr] is [incr]) *)
+      (let realization =
+         match List.assoc_opt x realized with
+         | Some r -> Some r
+         | None ->
+           let x =
+             (* ([decl.Stdlib_.incr], in a module of that name) *)
+             if String.length x > 5 && String.sub x 0 5 = "decl."
+             then String.sub x 5 (String.length x - 5)
+             else x
+           in
+           let prefix = "Stdlib_." in
+           let n = String.length prefix in
+           if String.length x > n && String.sub x 0 n = prefix
+           then
+             let rec strip r =
+               let k = String.length r in
+               if k > 1 && r.[k - 1] = '_'
+               then strip (String.sub r 0 (k - 1))
+               else r
+             in
+             Some (strip (String.sub x n (String.length x - n)))
+           else None
+       in
+       match realization with
+       | Some r
+         when List.mem r scope
+              || List.exists
+                   (fun ((_, b) : string * bound) -> b.rocq = r)
+                   !bound_at_the_top
+              (* a field or another thing of the top of the file *)
+              || SS.mem r (st ()).top_names
+              || List.exists (fun (_, f) -> f = r) (st ()).fields
+              (* a module that the file opens at its top has a value of that
+                 name: the open is in the extracted file too *)
+              || List.mem r (st ()).file.opened_values
+              || List.mem "*" (st ()).file.opened_values ->
+         realization_hidden := Some (x, r)
+       | _ -> ());
       match List.find_opt (fun b -> String.equal b x) scope with
       | Some b ->
         if List.memq x !globals_written || (b != x && List.memq x !binders)
@@ -5083,8 +5171,10 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
           name;
           "=>";
           R.quote
-            (Printf.sprintf "(fun t %s -> { t with %s })"
-               (String.concat " " names)
+            (* (a field named [t]: the record under another name) *)
+            (let t = if List.mem "t" names then "t__0" else "t" in
+             Printf.sprintf "(fun %s %s -> { %s with %s })" t
+               (String.concat " " names) t
                (String.concat "; "
                   (List.mapi
                      (fun i n -> (if i = 0 then first_field else n) ^ " = " ^ n)
@@ -5819,6 +5909,7 @@ let unmarked_attributes (i : item) ~(under : item list) : R.item list =
   let of_what =
     match i.i_desc with
     | Module (name, _, _) -> " of the module " ^ name
+    | Module_type (name, _, _) -> " of the module type " ^ name
     | _ -> ""
   in
   let own =
@@ -5861,6 +5952,7 @@ let fresh_context (top : context) ~has_fuel : context =
   field_binders := [];
   globals_written := [];
   hidden_units := [];
+  hidden_bare := [];
   bound_at_the_top := top.bound;
   { bound = top.bound;
     names = SS.empty;
@@ -5947,6 +6039,14 @@ let whole_term_checks ?(type_variables = []) ~(binders : R.binder list)
          "a thing of the unit %s is named where the module %s of the file \
           would be taken for the unit"
          u u)
+  | [] -> ());
+  (match !hidden_bare with
+  | x :: _ ->
+    unported l
+      (Printf.sprintf
+         "%s of another unit is written bare where the file has made a thing \
+          of that name"
+         x)
   | [] -> ());
   (match
      captured_global ~type_variables
@@ -6802,7 +6902,9 @@ let new_module (l : loc) name =
   if name = s.file.unit_name
   then refuse l ("the module " ^ name ^ " has the name of the file");
   (* the modules of Rocq that the tool names in the text that it writes *)
-  if List.mem name ["Z"; "String"; "Misc"; "Lazy"; "Stdlib"; "Port_monad"]
+  if
+    List.mem name
+      ["Z"; "String"; "Misc"; "Lazy"; "Stdlib"; "Stdlib_"; "Port_monad"]
   then
     refuse l
       ("the module " ^ name
@@ -7418,11 +7520,11 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
              also where the compiler's file has no such constructor (an argument
              that is left out is [None]): Rocq would take the one of the file
              for them *)
-          if List.mem r ["Some"; "None"; "true"; "false"; "tt"]
+          if List.mem r kit_names || List.mem r kit_capitals
           then
             refuse d.td_loc
               ("the constructor " ^ c ^ " of the type " ^ d.td_name
-             ^ " has the name of a constructor of Rocq that the tool writes");
+             ^ " has a name of the kit that the tool writes");
           s.top_names <- SS.add r s.top_names;
           s.constructors <- (d.td_key ^ "." ^ c, r) :: s.constructors)
         names;
@@ -7641,8 +7743,13 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                          Printf.sprintf "Extract Constant set_%s =>\n  %s."
                            f.fd_name
                            (R.quote
-                              (Printf.sprintf "fun t %s -> t.%s <- %s" f.fd_name
-                                 f.fd_name f.fd_name)) ]
+                              (* (a field named [t]: the record under another
+                                 name) *)
+                              (let t =
+                                 if f.fd_name = "t" then "t__0" else "t"
+                               in
+                               Printf.sprintf "fun %s %s -> %s.%s <- %s" t
+                                 f.fd_name t f.fd_name f.fd_name)) ]
                      else
                        [ R.fill ~ind:2 ~col:0
                            [ "Parameter";
@@ -7784,6 +7891,10 @@ let exception_ (item : item) name key (arguments : ty list) : R.item list =
   then refuse l ("the file has the name " ^ name ^ " twice");
   if List.exists (fun (_, n) -> n = name) s.exceptions
   then refuse l ("the file has two exceptions of the name " ^ name);
+  if List.mem name kit_names || List.mem name kit_capitals
+  then
+    refuse l
+      ("the exception " ^ name ^ " has a name of the kit that the tool writes");
   s.top_names <- SS.add name s.top_names;
   s.exceptions <- (key, name) :: s.exceptions;
   [ R.Ocaml_block
@@ -8205,6 +8316,21 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
     }
   in
   state := Some s;
+  (match
+     List.find_opt
+       (fun v ->
+         v = "*" || List.mem v realized_operators || List.mem v kit_names)
+       file.opened_values
+   with
+  | Some v ->
+    raise
+      (Refused
+         (Printf.sprintf
+            "the file opens a module that has a value ( %s ): a name of the \
+             kit, or one under which the extracted text writes an operation of \
+             the kit ( * : a module whose values the tool cannot read)"
+            v))
+  | None -> ());
   kept := [];
   definitions := [];
   counter := 0;
@@ -9257,12 +9383,15 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           let lines =
             match List.rev lines with "" :: rest -> List.rev rest | _ -> lines
           in
-          [ R.Sentence
-              (String.concat "\n"
-                 ([ note_of i.i_loc.line i.i_loc.last_line;
-                    "Module Type " ^ name ^ "." ]
-                 @ lines
-                 @ ["End " ^ name ^ "."])) ]
+          (* the attributes of the module type and of what it has: none is
+             kept *)
+          unmarked_attributes i ~under:[]
+          @ [ R.Sentence
+                (String.concat "\n"
+                   ([ note_of i.i_loc.line i.i_loc.last_line;
+                      "Module Type " ^ name ^ "." ]
+                   @ lines
+                   @ ["End " ^ name ^ "."])) ]
         | Attribute_item _ ->
           (* an attribute that stands alone says how OCaml reads the file *)
           keep "an attribute that stands alone" i.i_loc "loose";

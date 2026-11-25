@@ -311,6 +311,9 @@ type file =
     imported_abbreviations : (string list * string * string list) list;
         (** for each module that the file opens: its path as written, and each
             abbreviation of a module that it has ([DA], and what it names) *)
+    opened_values : string list;
+        (** the names of the values that the modules which the file opens at its
+            top bring into scope *)
     exported_modules : string list;
         (** the modules that the interface of the file has *)
     exported_values : string list list

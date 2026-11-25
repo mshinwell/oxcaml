@@ -631,6 +631,35 @@ let attributes_of (str : structure) : (string * Donor.loc) list =
         (fun sub me ->
           add me.mod_loc me.mod_attributes;
           d.module_expr sub me);
+      module_type =
+        (fun sub mt ->
+          add mt.mty_loc mt.mty_attributes;
+          d.module_type sub mt);
+      module_type_declaration =
+        (fun sub mtd ->
+          add mtd.mtd_loc mtd.mtd_attributes;
+          d.module_type_declaration sub mtd);
+      module_declaration =
+        (fun sub md ->
+          add md.md_loc md.md_attributes;
+          d.module_declaration sub md);
+      value_description =
+        (fun sub vd ->
+          add vd.val_loc vd.val_attributes;
+          d.value_description sub vd);
+      extension_constructor =
+        (fun sub ec ->
+          add ec.ext_loc ec.ext_attributes;
+          d.extension_constructor sub ec);
+      signature_item =
+        (fun sub si ->
+          (match si.sig_desc with
+          | Tsig_attribute a -> add si.sig_loc [a]
+          | Tsig_open o -> add si.sig_loc o.open_attributes
+          | Tsig_include i -> add si.sig_loc i.incl_attributes
+          | Tsig_exception e -> add si.sig_loc e.tyexn_attributes
+          | _ -> ());
+          d.signature_item sub si);
       structure_item =
         (fun sub si ->
           (match si.str_desc with
@@ -640,6 +669,7 @@ let attributes_of (str : structure) : (string * Donor.loc) list =
           | Tstr_include i -> add si.str_loc i.incl_attributes
           | Tstr_exception e -> add si.str_loc e.tyexn_attributes
           | Tstr_primitive v -> add si.str_loc v.val_attributes
+          | Tstr_typext t -> add si.str_loc t.tyext_attributes
           | _ -> ());
           d.structure_item sub si)
     }
@@ -907,6 +937,29 @@ let abbreviations_of env (p : Path.t) =
       | _ -> None)
     (signature p 0)
 
+(* The names of the values that a module has (one that the file opens): [*]
+   where its signature cannot be read. *)
+let values_of_module env (p : Path.t) : string list =
+  let rec signature (p : Path.t) depth =
+    if depth > 20
+    then None
+    else
+      match (Env.find_module p env).md_type with
+      | Mty_alias target -> signature target (depth + 1)
+      | mty -> (
+        match Mtype.scrape env mty with
+        | Mty_signature items -> Some items
+        | _ -> None)
+      | exception _ -> None
+  in
+  match signature p 0 with
+  | None -> ["*"]
+  | Some items ->
+    List.filter_map
+      (fun (i : Types.signature_item) ->
+        match i with Sig_value (id, _, _) -> Some (Ident.name id) | _ -> None)
+      items
+
 (* The modules that the interface of the file has: those of the compiled
    interface that stands beside the typed tree. *)
 let exported_modules cmt_file =
@@ -1094,6 +1147,17 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
               | _ -> [])
             str.str_items
         in
+        let opened_values =
+          List.concat_map
+            (fun (si : structure_item) ->
+              match si.str_desc with
+              | Tstr_open { open_expr = { mod_desc = Tmod_ident (p, _); _ }; _ }
+                ->
+                values_of_module (env_of si.str_env) p
+              | Tstr_open _ -> ["*"]
+              | _ -> [])
+            str.str_items
+        in
         Ok
           { source;
             unit_name = Common.short_unit cmt.cmt_modname;
@@ -1101,6 +1165,7 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             comments = List.map (fun (s, l) -> s, loc l) cmt.cmt_comments;
             attributes = attributes_of str;
             imported_abbreviations = imported;
+            opened_values;
             exported_modules = exported_modules cmt_file;
             exported_values = exported_values cmt_file
           })

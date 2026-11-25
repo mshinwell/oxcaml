@@ -302,6 +302,9 @@ let module_rocq (comps : string list) : string option =
   let prefix = String.sub ocaml 0 (String.length ocaml - 1) in
   match Hashtbl.find_opt module_names prefix with
   | Some r -> r
+  (* the standard library itself: its things have no module before their name in
+     the table, and any row would begin with the empty prefix *)
+  | None when prefix = "" -> None
   | None ->
     let n = List.length comps in
     let k = String.length prefix in
