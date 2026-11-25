@@ -130,6 +130,14 @@ let find kind comps =
 
 let find_rocq rocq = Hashtbl.find_opt by_rocq rocq
 
+(* The eliminator that decl/ declares for a record type that it keeps abstract
+   ([match_T]: the record, and a function of its fields in the order of the
+   type). *)
+let eliminator comps : row option =
+  List.find_opt
+    (fun r -> r.kind = "eliminator")
+    (Hashtbl.find_all by_ocaml ("match on " ^ ocaml_name comps))
+
 (* Does a declared function, given [given] arguments only, run nothing? The rule
    of tools/lint.py: yes when its realisation is a function of more parameters,
    or its realisation is its name and its definition has more. *)

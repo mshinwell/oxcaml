@@ -588,6 +588,24 @@ let rec included (m : module_expr) : (Path.t * Longident.t Location.loc) option
   | Tmod_constraint (m, _, Tmodtype_implicit, _) -> included m
   | _ -> None
 
+(* Does a structure include the result of a functor? Such a module is not
+   translated: its text is the compiler's, and decl/ declares what the file uses
+   of it under FILE__local (the hand port's form,
+   Common_subexpression_elimination.v, the module [Rhs_kind]). *)
+let includes_application (s : structure) : bool =
+  let rec applied (m : module_expr) =
+    match m.mod_desc with
+    | Tmod_apply _ | Tmod_apply_unit _ -> true
+    | Tmod_constraint (m, _, _, _) -> applied m
+    | _ -> false
+  in
+  List.exists
+    (fun (si : structure_item) ->
+      match si.str_desc with
+      | Tstr_include { incl_mod; _ } -> applied incl_mod
+      | _ -> false)
+    s.str_items
+
 let rec module_expression (m : module_expr) : module_expression =
   match m.mod_desc with
   | Tmod_ident (p, lid) ->
@@ -595,10 +613,18 @@ let rec module_expression (m : module_expr) : module_expression =
       { written = flatten lid.txt;
         resolved = resolve_module (env_of m.mod_env) p
       }
-  | Tmod_structure s -> Structure (List.map item s.str_items)
+  | Tmod_structure s when includes_application s -> Functor_application
+  | Tmod_structure s -> Structure (List.map item s.str_items, false)
   | Tmod_constraint (m, _, Tmodtype_implicit, _) -> module_expression m
+  | Tmod_constraint
+      ({ mod_desc = Tmod_structure s; _ }, _, Tmodtype_explicit _, _)
+    when includes_application s ->
+    Functor_application
+  | Tmod_constraint
+      ({ mod_desc = Tmod_structure s; _ }, _, Tmodtype_explicit _, _) ->
+    Structure (List.map item s.str_items, true)
   | Tmod_constraint (_, _, Tmodtype_explicit _, _) ->
-    Other_module "a module with a signature (M : S)"
+    Other_module "a module with a signature (M : S) that is no structure"
   | Tmod_functor _ -> Other_module "a functor"
   | Tmod_apply _ | Tmod_apply_unit _ -> Functor_application
   | Tmod_unpack _ -> Other_module "a first-class module unpacked"
@@ -636,13 +662,29 @@ and item (si : structure_item) : item =
     | Tstr_recmodule _ -> Other_item "recursive modules"
     | Tstr_modtype _ -> Other_item "a module type"
     | Tstr_class _ | Tstr_class_type _ -> Other_item "a class"
-    | Tstr_include { incl_mod; _ } -> (
+    | Tstr_include { incl_mod; incl_type; _ } -> (
       match included incl_mod with
       | Some (p, lid) -> (
         match resolve_module env p with
         | Global _ as resolved ->
-          Include { written = flatten lid.txt; resolved }
-        | _ -> Other_item "an include of a module of the file")
+          Include ({ written = flatten lid.txt; resolved }, [])
+        | Local _ as resolved ->
+          Include
+            ( { written = flatten lid.txt; resolved },
+              List.filter_map
+                (fun (i : Types.signature_item) ->
+                  match i with
+                  | Sig_value (id, _, _) ->
+                    Some ("value", Ident.name id, Ident.unique_name id)
+                  | Sig_type (id, _, _, _) ->
+                    Some ("type", Ident.name id, Ident.unique_name id)
+                  | Sig_module (id, _, _, _, _) ->
+                    Some ("module", Ident.name id, Ident.unique_name id)
+                  | Sig_typext (id, _, _, _) ->
+                    Some ("exception", Ident.name id, Ident.unique_name id)
+                  | _ -> None)
+                incl_type )
+        | _ -> Other_item "an include of a module of a module of the file")
       | None -> Other_item "an include")
     | Tstr_attribute a -> Attribute_item a.attr_name.txt
   in
@@ -735,22 +777,33 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
         (* a module that the file makes at its top with a functor of outside:
            decl/ declares what the file uses of it under the unit FILE__local
            (decl/README.md), and its names are resolved to that unit *)
-        Common.local_idents
-          := List.filter_map
-               (fun (si : structure_item) ->
-                 match si.str_desc with
-                 | Tstr_module
-                     { mb_id = Some id;
-                       mb_expr =
-                         { mod_desc = Tmod_apply _ | Tmod_apply_unit _; _ };
-                       _
-                     } ->
-                   Some
-                     ( id,
-                       [ Common.short_unit cmt.cmt_modname ^ "__local";
-                         Ident.name id ] )
-                 | _ -> None)
-               str.str_items;
+        (let rec applications (items : structure_item list) =
+           List.concat_map
+             (fun (si : structure_item) ->
+               match si.str_desc with
+               | Tstr_module { mb_id = Some id; mb_expr; _ } ->
+                 let rec of_module (m : module_expr) =
+                   match m.mod_desc with
+                   | Tmod_apply _ | Tmod_apply_unit _ ->
+                     [ ( id,
+                         [ Common.short_unit cmt.cmt_modname ^ "__local";
+                           Ident.name id ] ) ]
+                   | Tmod_structure inner when includes_application inner ->
+                     [ ( id,
+                         [ Common.short_unit cmt.cmt_modname ^ "__local";
+                           Ident.name id ] ) ]
+                   | Tmod_structure inner ->
+                     (* a module of the file may make one too: decl/ has it by
+                        its own name *)
+                     applications inner.str_items
+                   | Tmod_constraint (m, _, _, _) -> of_module m
+                   | _ -> []
+                 in
+                 of_module mb_expr
+               | _ -> [])
+             items
+         in
+         Common.local_idents := applications str.str_items);
         (* what such an include brings into the module (its values, types and
            modules) is, inside the module, a name of the module that is
            included *)

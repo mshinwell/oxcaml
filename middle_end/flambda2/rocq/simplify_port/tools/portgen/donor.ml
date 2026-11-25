@@ -261,16 +261,20 @@ and item_desc =
       (** the name, its key, the types of its arguments *)
   | Module of string * string * module_expression  (** the name and its key *)
   | Open_module of name * bool  (** [open M]; with [!]? *)
-  | Include of name
-      (** [include M] in a module of the file, [M] a module of another unit: a
+  | Include of name * (string * string * string) list
+      (** [include M]. [M] a module of another unit, in a module of the file: a
           name of the module that its other items do not define is resolved to
-          [M]'s *)
+          [M]'s. [M] a module of the file: what the include brings, each with
+          its kind ([value], [type], [module], [exception]), its name and its
+          key *)
   | Attribute_item of string  (** [[@@@a ..]]: the name of the attribute *)
   | Other_item of string
 
 and module_expression =
   | Alias of name  (** [module A = P] *)
-  | Structure of item list
+  | Structure of item list * bool
+      (** the items; is a signature written for the module
+          ([module M : sig .. end = struct .. end])? *)
   | Functor_application
       (** [module A = F (X)], [F] a functor of another unit: the names of [A]
           are under the unit [FILE__local] *)

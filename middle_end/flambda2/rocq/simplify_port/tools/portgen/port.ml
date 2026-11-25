@@ -300,6 +300,10 @@ type state =
         (** the exceptions of the file: the key, the name in Rocq *)
     mutable records : (string * type_declaration) list;
         (** the record types of the file, by key *)
+    mutable mutable_records : (string * (string * string list)) list;
+        (** the records of the file that have a mutable field, which are
+            abstract in Rocq: the key of the type, its maker and its mutable
+            fields (the getter of [f] is [get_f], its setter [set_f]) *)
     mutable setters : (string * string list * string) list;
         (** the setters of record updates that are written: the key of the type,
             the fields in the order of the text, the name *)
@@ -796,6 +800,60 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
     )
   | _ -> unported l ("the field " ^ f.f_name ^ " of an inline record")
 
+(* A field of a record type that decl/ keeps abstract: the eliminator of the
+   type, which stands for the compiler's reads of the fields and for its record
+   patterns (the hand port's form, unboxing/Build_unboxing_denv.v). *)
+let eliminator_of (f : field) : string option =
+  match f.f_type.resolved with
+  | Global type_comps -> (
+    match Tables.eliminator type_comps with
+    | Some row ->
+      (match String.split_on_char '.' row.rocq with
+      | u :: _ :: _ -> require u
+      | _ -> ());
+      Some row.rocq
+    | None -> None)
+  | _ -> None
+
+(* A record pattern of such a type: the eliminator, and the patterns of the
+   fields in the order of the type. *)
+let eliminated (p : pattern) : (string * pattern list) option =
+  match p.p_desc with
+  | Precord ((((f : field), _) :: _ as given), _) -> (
+    match eliminator_of f with
+    | Some eliminator ->
+      Some
+        ( eliminator,
+          List.map
+            (fun name ->
+              match
+                List.find_opt (fun ((g : field), _) -> g.f_name = name) given
+              with
+              | Some (_, q) -> q
+              | None -> { p with p_desc = Pany; p_constraint = None })
+            f.f_all )
+    | None -> None)
+  | _ -> None
+
+(* A field of a record of the file that has a mutable field: the maker of the
+   type and its mutable fields, and the text before the names of its functions
+   as the place of the use names them. *)
+let mutable_record (f : field) : (string * string list * string) option =
+  let s = st () in
+  match f.f_type.resolved with
+  | Local (_, key) ->
+    Option.map
+      (fun (maker, fields) -> maker, fields, "")
+      (List.assoc_opt key s.mutable_records)
+  | In_file (path, type_name) -> (
+    match List.assoc_opt (path, type_name) s.in_file_types with
+    | Some (key, qualifier) ->
+      Option.map
+        (fun (maker, fields) -> maker, fields, qualifier)
+        (List.assoc_opt key s.mutable_records)
+    | None -> None)
+  | _ -> None
+
 (* ---- patterns ------------------------------------------------------- *)
 
 let bind (ctx : context) key name kind : context * string =
@@ -945,6 +1003,8 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
     match given with
     | [] -> unported l "an empty record pattern"
     | (first, _) :: _ ->
+      if mutable_record first <> None
+      then unported l "a record pattern of a record with a mutable field";
       (* every field of the type, in its order; [_] for one that the pattern
          does not name *)
       let ctx = ref ctx in
@@ -1601,8 +1661,22 @@ let rec expression (ctx : context) (e : expression) : result =
   | Construct (c, args) -> construct ctx l c args
   | Record (fields, None) -> record ctx l fields
   | Record (fields, Some base) -> update ctx l fields base
+  | Field (r, f) when f.f_mutable -> (
+    (* the read of a mutable field of a record of the file: its getter, a
+       computation *)
+    match mutable_record f with
+    | Some (_, _, qualifier) ->
+      let before, v = as_value (expression ctx r) in
+      { before; body = Computation (call (qualifier ^ "get_" ^ f.f_name) [v]) }
+    | None -> unported l "the read of a mutable field")
+  | Setfield (r, f, v) -> (
+    match mutable_record f with
+    | Some (_, _, qualifier) ->
+      (* OCaml evaluates the new value, then the record *)
+      let before, vs = values ctx [r; v] in
+      { before; body = Computation (call (qualifier ^ "set_" ^ f.f_name) vs) }
+    | None -> unported l "the write of a field (r.f <- v)")
   | Field (r, f) -> (
-    if f.f_mutable then unported l "the read of a mutable field";
     let whole =
       (* a field of an inline record that a pattern bound as a whole *)
       match r.e_desc with
@@ -1613,13 +1687,39 @@ let rec expression (ctx : context) (e : expression) : result =
         | _ -> None)
       | _ -> None
     in
-    match whole with
-    | Some (Some x) -> value (R.Name x)
-    | Some None -> unported l "a field that the inline record has not"
-    | None ->
+    match whole, eliminator_of f with
+    | Some (Some x), _ -> value (R.Name x)
+    | Some None, _ -> unported l "a field that the inline record has not"
+    | None, Some eliminator ->
+      (* the type is abstract in decl/: the eliminator gives the field *)
+      let before, v = as_value (expression ctx r) in
+      let x = free_name ctx (sanitize f.f_name) in
+      loose ctx l
+        (Printf.sprintf
+           "the type of the record is abstract in decl/: its eliminator [%s] \
+            stands for the reading of the field [%s]"
+           eliminator f.f_name);
+      { before;
+        body =
+          Computation
+            (R.App
+               ( R.Name eliminator,
+                 [ no_label v;
+                   no_label
+                     (R.Fun
+                        ( List.map
+                            (fun name ->
+                              { R.b_pattern =
+                                  (if name = f.f_name then R.Pvar x else R.Pany);
+                                b_type = None;
+                                b_label = Nolabel
+                              })
+                            f.f_all,
+                          R.Ret (R.Name x) )) ] ))
+      }
+    | None, None ->
       let before, v = as_value (expression ctx r) in
       { before; body = Value (R.Field (v, field_rocq ~read:true ctx l f)) })
-  | Setfield _ -> unported l "the write of a field (r.f <- v)"
   | Array [] -> value (R.Name "array_empty")
   | Array [x] ->
     let before, v = as_value (expression ctx x) in
@@ -1896,6 +1996,35 @@ and let_after_marks (ctx : context) (b : binding) (k : expression) : result =
     (* [let () = e in k] is [e; k] *)
     let r = expression ctx b.b_expression in
     computation (R.Seq (finish r, continuation ctx))
+  | _, _ when eliminated b.b_pattern <> None -> (
+    match eliminated b.b_pattern with
+    | Some (eliminator, parts) ->
+      (* a record pattern of a type that is abstract in decl/ *)
+      let before, v = as_value (expression ctx b.b_expression) in
+      let ctx, ps = patterns ctx parts in
+      loose ctx b.b_loc
+        (Printf.sprintf
+           "the type of the record is abstract in decl/: its eliminator [%s] \
+            stands for the record pattern"
+           eliminator);
+      { before;
+        body =
+          Computation
+            (R.App
+               ( R.Name eliminator,
+                 [ no_label v;
+                   no_label
+                     (R.Fun
+                        ( List.map
+                            (fun p ->
+                              { R.b_pattern = p;
+                                b_type = None;
+                                b_label = Nolabel
+                              })
+                            ps,
+                          continuation ctx )) ] ))
+      }
+    | None -> assert false)
   | _, _ -> (
     let r = expression ctx b.b_expression in
     let ctx, p = pattern ctx b.b_pattern in
@@ -2053,6 +2182,101 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
             | _ ->
               unported p.a_loc
                 "an optional parameter with a default that is a pattern")
+          | None
+            when match p.a_pattern.p_desc with
+                 | Precord ((f, _) :: _, _) -> mutable_record f <> None
+                 | _ -> false -> (
+            (* a record pattern of a record with a mutable field: the parameter
+               has a name, and the body begins with the reads of the fields that
+               the pattern names (the hand port's form,
+               Rebuilt_static_const.v) *)
+            match p.a_pattern.p_desc with
+            | Precord ((((first : field), _) :: _ as given), _) ->
+              let _, mutable_fields, qualifier =
+                Option.get (mutable_record first)
+              in
+              let base =
+                match first.f_type.resolved with
+                | Local (name, _) | In_file (_, name) -> sanitize name
+                | _ -> "x"
+              in
+              let x = free_name ctx base in
+              let ctx = { ctx with names = SS.add x ctx.names } in
+              let b_type = annotation annotate ctx p.a_loc written in
+              loose ctx p.a_loc
+                "the record pattern of the parameter is the reading of its \
+                 fields";
+              let ctx, wrappers =
+                List.fold_left
+                  (fun (ctx, acc) ((f : field), (q : pattern)) ->
+                    match q.p_desc with
+                    | Pany -> ctx, acc
+                    | Pvar (name, key) ->
+                      let ctx, rocq = bind ctx key name Variable in
+                      let wrapper k =
+                        if List.mem f.f_name mutable_fields
+                        then
+                          R.Let_star
+                            ( R.Pvar rocq,
+                              call (qualifier ^ "get_" ^ f.f_name) [R.Name x],
+                              k )
+                        else
+                          R.Let_amp
+                            ( rocq,
+                              R.Field (R.Name x, field_rocq ctx p.a_loc f),
+                              k )
+                      in
+                      ctx, acc @ [wrapper]
+                    | _ ->
+                      unported p.a_loc
+                        "a record pattern of a record with a mutable field \
+                         that takes a field apart")
+                  (ctx, []) given
+              in
+              ( ctx,
+                acc @ [{ R.b_pattern = R.Pvar x; b_type; b_label = p.a_label }],
+                defaults @ wrappers )
+            | _ -> assert false)
+          | None when eliminated p.a_pattern <> None -> (
+            match eliminated p.a_pattern with
+            | Some (eliminator, parts) ->
+              (* a record pattern of a type that is abstract in decl/: the
+                 parameter has a name, and the body is what the eliminator does
+                 with the fields *)
+              let base =
+                match p.a_pattern.p_type with
+                | Tconstr ({ resolved = Global comps; _ }, _) ->
+                  sanitize (snd (split_last comps))
+                | _ -> "x"
+              in
+              let x = free_name ctx base in
+              let ctx = { ctx with names = SS.add x ctx.names } in
+              let b_type = annotation annotate ctx p.a_loc written in
+              let ctx, ps = patterns ctx parts in
+              loose ctx p.a_loc
+                (Printf.sprintf
+                   "the type of the record is abstract in decl/: its \
+                    eliminator [%s] stands for the record pattern"
+                   eliminator);
+              let wrapper k =
+                R.App
+                  ( R.Name eliminator,
+                    [ no_label (R.Name x);
+                      no_label
+                        (R.Fun
+                           ( List.map
+                               (fun p ->
+                                 { R.b_pattern = p;
+                                   b_type = None;
+                                   b_label = Nolabel
+                                 })
+                               ps,
+                             k )) ] )
+              in
+              ( ctx,
+                acc @ [{ R.b_pattern = R.Pvar x; b_type; b_label = p.a_label }],
+                defaults @ [wrapper] )
+            | None -> assert false)
           | None ->
             let unit_parameter =
               match p.a_pattern.p_desc with
@@ -2216,6 +2440,55 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
       | Some x, Some y -> Some (x @ y)
       | _ -> None)
     | _ -> None
+  in
+  (* A record pattern of a type that is abstract in decl/, inside the pattern of
+     a case: a name in its place, and the case is what the eliminator of the
+     type does with the fields of that name (the hand port's form,
+     Simplify_expr.v). By the place of the body of the case: the name, its key,
+     the eliminator, the patterns of the fields. *)
+  let eliminations :
+      (int * (string * string * string * pattern list) list) list ref =
+    ref []
+  in
+  let cases =
+    List.map
+      (fun (c : case) ->
+        let found = ref [] in
+        let rec rewrite (p : pattern) : pattern =
+          match eliminated p with
+          | Some (eliminator, parts) ->
+            let name =
+              match p.p_type with
+              | Tconstr ({ resolved = Global comps; _ }, _) ->
+                sanitize (snd (split_last comps))
+              | _ -> "x"
+            in
+            let key = fresh_key () in
+            found := !found @ [name, key, eliminator, parts];
+            { p with p_desc = Pvar (name, key); p_constraint = None }
+          | None -> (
+            match p.p_desc with
+            | Ptuple parts ->
+              { p with
+                p_desc = Ptuple (List.map (fun (l, q) -> l, rewrite q) parts)
+              }
+            | Pconstruct (c, args) ->
+              { p with p_desc = Pconstruct (c, List.map rewrite args) }
+            | Palias (q, n, k) -> { p with p_desc = Palias (rewrite q, n, k) }
+            | Precord (fields, closed) ->
+              { p with
+                p_desc =
+                  Precord (List.map (fun (f, q) -> f, rewrite q) fields, closed)
+              }
+            | _ -> p)
+        in
+        let p = rewrite c.c_pattern in
+        if !found = []
+        then c
+        else (
+          eliminations := (c.c_body.e_loc.start_char, !found) :: !eliminations;
+          { c with c_pattern = p }))
+      cases
   in
   let width = match several with Some vs -> List.length vs | None -> 1 in
   let string_tests : (case * (int * string list) list) list ref = ref [] in
@@ -2422,6 +2695,46 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
           | Some p -> Some (fst (without_aliases (snd (translate ctx p))))
           | exception Not_read -> Some ps
       in
+      let ctx', wrappers =
+        match List.assoc_opt c.c_body.e_loc.start_char !eliminations with
+        | None -> ctx', []
+        | Some found ->
+          if c.c_guard <> None
+          then
+            unported l
+              "a guard (when) on a case with a record pattern of a type that \
+               is abstract in decl/";
+          List.fold_left
+            (fun (ctx', acc) (name, key, eliminator, parts) ->
+              let x =
+                match lookup_bound ctx' (Local (name, key)) with
+                | Some { rocq; _ } -> rocq
+                | None -> name
+              in
+              let ctx', sub = patterns ctx' parts in
+              loose ctx c.c_pattern.p_loc
+                (Printf.sprintf
+                   "the type of the record is abstract in decl/: its \
+                    eliminator [%s] stands for the record pattern"
+                   eliminator);
+              ( ctx',
+                acc
+                @ [ (fun k ->
+                      R.App
+                        ( R.Name eliminator,
+                          [ no_label (R.Name x);
+                            no_label
+                              (R.Fun
+                                 ( List.map
+                                     (fun p ->
+                                       { R.b_pattern = p;
+                                         b_type = None;
+                                         b_label = Nolabel
+                                       })
+                                     sub,
+                                   k )) ] )) ] ))
+            (ctx', []) found
+      in
       let guard = Option.map (expression ctx') c.c_guard in
       let guard =
         (* the strings of the pattern are compared before the guard is looked
@@ -2460,6 +2773,15 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
       in
       let marks = marks_before c.c_body.e_loc in
       let body = with_marks marks (expression ctx' c.c_body) in
+      let body =
+        if wrappers = []
+        then body
+        else
+          computation
+            (List.fold_right
+               (fun wrapper k -> wrapper k)
+               wrappers (finish body))
+      in
       let following = build (rows @ [[c.c_pattern]]) rest in
       let r =
         match guard with
@@ -2736,6 +3058,35 @@ and left_out (ctx : context) (e : expression) (f : expression)
             function is applied when that argument comes, and its definition \
             is not known to run nothing before"
            (if first = 1 then "argument" else string_of_int first ^ " arguments"));
+  (* The application may still want arguments after those that it lists
+     ([Dot.print ~doms] of a function of five parameters). A function has all
+     the arguments of its type, then [M] (the guide): the function that is
+     written here takes those too, if the function that is called runs nothing
+     before it has them. *)
+  let args =
+    match f.e_desc with
+    | Ident (_, info)
+      when info.arrows > List.length args
+           && runs_nothing_with ctx f ~given:(List.length args) -> (
+      let rec labels k (t : ty) =
+        if k = 0
+        then []
+        else
+          match t with
+          | Tarrow (label, _, rest) -> label :: labels (k - 1) rest
+          | Tabbreviation_of_function (_, _, expansion) -> labels k expansion
+          | _ -> []
+      in
+      let left = List.length (List.filter (fun (_, a) -> a = None) args) in
+      match peel left e.e_type e.e_loc with
+      | rest ->
+        args
+        @ List.map
+            (fun label -> label, None)
+            (labels (info.arrows - List.length args) rest)
+      | exception Unported _ -> args)
+    | _ -> args
+  in
   let before, vs = values ctx (List.filter_map snd args) in
   let synthetic key : expression =
     { e with
@@ -2796,6 +3147,11 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
     List.partition (fun (c : case) -> has_exception c.c_pattern) cases
   in
   match exceptions, others with
+  | [], [{ c_pattern = p; c_guard = None; c_body }] when eliminated p <> None ->
+    (* one case, a record pattern of a type that is abstract in decl/ *)
+    let_ ctx l
+      { b_pattern = p; b_expression = s; b_loc = l; b_attributes = [] }
+      c_body
   | ( [],
       [ { c_pattern = { p_desc = Pvar _ | Pany; _ } as p;
           c_guard = None;
@@ -3086,27 +3442,36 @@ and record (ctx : context) l (fields : (field * expression option) list) :
   let before, vs =
     record_values ctx l (List.map (fun (f, e) -> Some f.f_name, e) given)
   in
-  match List.map (fun (f, _) -> field_rocq ctx l f) given with
-  | names -> { before; body = Value (R.Record (List.combine names vs)) }
-  | exception (Unported _ as original) -> (
-    (* a record type that decl/ keeps abstract has a maker *)
-    match given with
-    | ({ f_type = { resolved = Global type_comps; _ }; _ }, _) :: _ -> (
-      match Tables.find "type" type_comps with
-      | t :: _ -> (
-        let modules, name = split_last (String.split_on_char '.' t.rocq) in
-        let maker = String.concat "." (modules @ ["mk_" ^ name]) in
-        match Tables.find_rocq maker with
-        | Some row ->
-          (match modules with u :: _ -> require u | [] -> ());
-          { before; body = Value (call row.rocq vs) }
-        | None -> raise original)
-      | [] -> raise original)
-    | _ -> raise original)
+  match match given with (f, _) :: _ -> mutable_record f | [] -> None with
+  | Some (maker, _, qualifier) ->
+    (* a record with a mutable field has a state: its maker, a computation *)
+    { before; body = Computation (call (qualifier ^ maker) vs) }
+  | None -> (
+    match List.map (fun (f, _) -> field_rocq ctx l f) given with
+    | names -> { before; body = Value (R.Record (List.combine names vs)) }
+    | exception (Unported _ as original) -> (
+      (* a record type that decl/ keeps abstract has a maker *)
+      match given with
+      | ({ f_type = { resolved = Global type_comps; _ }; _ }, _) :: _ -> (
+        match Tables.find "type" type_comps with
+        | t :: _ -> (
+          let modules, name = split_last (String.split_on_char '.' t.rocq) in
+          let maker = String.concat "." (modules @ ["mk_" ^ name]) in
+          match Tables.find_rocq maker with
+          | Some row ->
+            (match modules with u :: _ -> require u | [] -> ());
+            { before; body = Value (call row.rocq vs) }
+          | None -> raise original)
+        | [] -> raise original)
+      | _ -> raise original))
 
 (* [{ e with f = v }]: a setter of the file, a value (GUIDE.md, section 4). *)
 and update (ctx : context) l (fields : (field * expression option) list)
     (base : expression) : result =
+  (match fields with
+  | (f, _) :: _ when mutable_record f <> None ->
+    unported l "the update of a record with a mutable field"
+  | _ -> ());
   let in_text = fields_in_text fields in
   let setter = setter_for ctx l fields in_text in
   (* OCaml evaluates the record that is updated, then the new values *)
@@ -3739,7 +4104,15 @@ and operator (ctx : context) (e : expression) op (info : value_info)
 and applied_to (e : expression) (g : expression) (a : expression) : expression =
   match g.e_desc with
   | Apply (h, given) when g.e_arrows > 0 && g.e_attributes = [] ->
-    { e with e_desc = Apply (h, given @ [Nolabel, Some a]) }
+    (* [a] is the first argument without a label that [g] leaves out ([x |> f
+       ~l:v]: the typed tree has [f] with its first argument left out), or the
+       one after those that it gives *)
+    let rec fill = function
+      | (Nolabel, None) :: rest -> (Nolabel, Some a) :: rest
+      | x :: rest -> x :: fill rest
+      | [] -> [Nolabel, Some a]
+    in
+    { e with e_desc = Apply (h, fill given) }
   | _ -> { e with e_desc = Apply (g, [Nolabel, Some a]) }
 
 (* ---- the definitions --------------------------------------------------- *)
@@ -4512,11 +4885,11 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     || sanitize d.td_name <> d.td_name
     || SS.mem d.td_name facts.field_names
   in
-  if taken_by_value && not facts.head
-  then
-    refuse l
-      ("the type " ^ d.td_name
-     ^ " of a module of the file has the name of a value or of a word of Rocq");
+  (* in a module of the file the definition cannot stand at the head: the type
+     has the mark in Rocq and the strings of the form, and its definition is the
+     text of an abbreviation that Rocq prints at its place (the hand port's
+     form, lifting/Lifted_constant.v) *)
+  let in_place = taken_by_value && not facts.head in
   let rocq =
     let rec free name =
       if SS.mem name s.top_names then free (name ^ "_") else name
@@ -4595,6 +4968,41 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
              (String.concat " " (List.map R.quote ocaml_variables))
              (R.quote (definition_text d))) ]
   in
+  (* [type NAME_definition = NAME and NAME = ..]: the compiler's definition
+     under its own name, at its place *)
+  let definition_in_place () =
+    if parameters <> []
+    then
+      refuse l
+        ("the type " ^ d.td_name
+       ^ " of a module of the file has parameters and a name that is taken");
+    let rec free name =
+      if SS.mem name s.top_names then free (name ^ "_") else name
+    in
+    let name = free (d.td_name ^ "_definition") in
+    s.top_names <- SS.add name s.top_names;
+    keep
+      (Printf.sprintf
+         "the type %s has a name that is taken: it is %s in Rocq, and its \
+          definition is the text of the abbreviation %s"
+         d.td_name rocq name)
+      l "verbatim";
+    [ R.Sentence
+        (comment_fill
+           (Printf.sprintf
+              "(* PORT-GAP(verbatim): %s, the compiler's definition of [%s] is \
+               the text of this abbreviation, which Rocq prints at this place \
+               as [type %s = %s and %s = ..]. The name [%s] cannot be the \
+               abbreviation's: in Rocq it is taken. *)"
+              lines d.td_name name d.td_name d.td_name d.td_name)
+        ^ "\n"
+        ^ Printf.sprintf "Definition %s : Type := %s." name rocq);
+      R.Sentence
+        (Printf.sprintf "Extract Constant %s =>\n  %s." name
+           (R.quote
+              (d.td_name ^ "\n\nand " ^ d.td_name ^ " =\n" ^ definition_text d)))
+    ]
+  in
   (* the type as an annotation in a string of a directive *)
   let annotation =
     match parameters with
@@ -4608,7 +5016,21 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     let body = ty l t in
     register rocq;
     s.top_names <- SS.add rocq s.top_names;
-    if facts.head
+    if in_place
+    then
+      comments
+      @ [ R.Together
+            ([ R.Type_abbreviation
+                 { a_name = rocq;
+                   a_parameters = parameters;
+                   a_body = body;
+                   a_note = note
+                 };
+               R.Sentence
+                 (Printf.sprintf "Extract Inlined Constant %s => %s." rocq
+                    (R.quote d.td_name)) ]
+            @ definition_in_place ()) ]
+    else if facts.head
     then
       comments
       @ [ R.Together
@@ -4666,9 +5088,13 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         (fun (c : constructor_declaration) -> c.cd_inline <> None)
         constructors
     in
-    let plain = (not told) && (not inline) && not facts.head in
+    let plain =
+      (not told) && (not inline) && (not facts.head) && not in_place
+    in
     s.top_names <- SS.add rocq s.top_names;
-    let inductive = if plain || facts.head then rocq else inner_name () in
+    let inductive =
+      if plain || facts.head || in_place then rocq else inner_name ()
+    in
     (* the type is known while its constructors are written: it may be
        recursive *)
     register inductive;
@@ -4766,20 +5192,137 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
              (String.concat " " (List.map R.quote builders))
              match_)
       in
-      if facts.head
+      if in_place
+      then
+        comments
+        @ [ R.Together
+              ([inductive_item note; directive] @ definition_in_place ()) ]
+      else if facts.head
       then comments @ [R.Together [block (); inductive_item ""; directive]]
       else
         comments
         @ [R.Together ([inductive_item note; directive] @ alias inductive)]
-  | Record fields_, None ->
+  | Record fields_, None
+    when List.exists (fun (f : field_declaration) -> f.fd_mutable) fields_ ->
+    (* A record with a mutable field (the hand port's form,
+       Rebuilt_static_const.v): the type is abstract in Rocq, with a maker in
+       the monad (the record has a state), a function for each field that does
+       not change, and a getter and a setter in the monad for each mutable
+       field. The OCaml definition is the compiler's text. *)
+    if facts.head || in_place || parameters <> []
+    then
+      refuse l
+        ("the type " ^ d.td_name
+       ^ " has a mutable field, and a name that is taken or parameters");
+    let maker = "mk_" ^ d.td_name in
+    let function_names =
+      maker
+      :: List.concat_map
+           (fun (f : field_declaration) ->
+             if f.fd_mutable
+             then ["get_" ^ f.fd_name; "set_" ^ f.fd_name]
+             else [f.fd_name])
+           fields_
+    in
+    List.iter
+      (fun name ->
+        if
+          SS.mem name s.top_names
+          || sanitize name <> name
+          || (SS.mem name values && not (SS.mem name projections))
+        then
+          refuse l
+            ("the type " ^ d.td_name ^ " has a mutable field, and the name "
+           ^ name ^ " is taken"))
+      (rocq :: function_names);
+    s.top_names <- SS.union (SS.of_list (rocq :: function_names)) s.top_names;
+    register rocq;
+    s.records <- (d.td_key, d) :: s.records;
+    s.mutable_records
+      <- ( d.td_key,
+           ( maker,
+             List.filter_map
+               (fun (f : field_declaration) ->
+                 if f.fd_mutable then Some f.fd_name else None)
+               fields_ ) )
+         :: s.mutable_records;
     List.iter
       (fun (f : field_declaration) ->
-        if f.fd_mutable
-        then
-          refuse f.fd_loc
-            ("the field " ^ f.fd_name ^ " of the type " ^ d.td_name
-           ^ " is mutable"))
+        if not f.fd_mutable
+        then s.fields <- (d.td_key ^ "." ^ f.fd_name, f.fd_name) :: s.fields)
       fields_;
+    let type_of (f : field_declaration) = R.ty_text 1 (ty f.fd_loc f.fd_type) in
+    let names =
+      String.concat " "
+        (List.map (fun (f : field_declaration) -> f.fd_name) fields_)
+    in
+    keep
+      ("the record " ^ d.td_name
+     ^ " has a mutable field: the type is abstract in Rocq")
+      l "type";
+    comments
+    @ [ R.Sentence
+          (String.concat "\n"
+             ([ note;
+                comment_fill
+                  (Printf.sprintf
+                     "(* PORT-GAP(type): the record has a mutable field. In \
+                      Rocq the type is abstract: [%s] makes a record (in the \
+                      monad: the record has a state), a function of the name \
+                      of a field that does not change reads it, and [get_f] \
+                      and [set_f] read and set a mutable field [f] (in the \
+                      monad). The OCaml definition is the compiler's text; the \
+                      functions are realised by OCaml texts written for this \
+                      file, and Rocq prints them here as definitions that the \
+                      compiler does not have. *)"
+                     maker);
+                Printf.sprintf "Parameter %s : Type." rocq;
+                Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+                  (R.quote (definition_text d));
+                R.fill ~ind:2 ~col:0
+                  [ "Parameter";
+                    maker;
+                    ": "
+                    ^ String.concat " -> " (List.map type_of fields_)
+                    ^ " -> M " ^ rocq ^ "." ];
+                Printf.sprintf "Extract Constant %s => %s." maker
+                  (R.quote
+                     (Printf.sprintf "fun %s -> { %s }" names
+                        (String.concat "; "
+                           (List.map
+                              (fun (f : field_declaration) -> f.fd_name)
+                              fields_)))) ]
+             @ List.concat_map
+                 (fun (f : field_declaration) ->
+                   if f.fd_mutable
+                   then
+                     [ R.fill ~ind:2 ~col:0
+                         [ "Parameter";
+                           "get_" ^ f.fd_name;
+                           Printf.sprintf ": %s -> M %s." rocq
+                             (R.ty_text 2 (ty f.fd_loc f.fd_type)) ];
+                       Printf.sprintf "Extract Constant get_%s => %s." f.fd_name
+                         (R.quote (Printf.sprintf "fun t -> t.%s" f.fd_name));
+                       R.fill ~ind:2 ~col:0
+                         [ "Parameter";
+                           "set_" ^ f.fd_name;
+                           Printf.sprintf ": %s -> %s -> M unit." rocq
+                             (type_of f) ];
+                       Printf.sprintf "Extract Constant set_%s =>\n  %s."
+                         f.fd_name
+                         (R.quote
+                            (Printf.sprintf "fun t %s -> t.%s <- %s" f.fd_name
+                               f.fd_name f.fd_name)) ]
+                   else
+                     [ R.fill ~ind:2 ~col:0
+                         [ "Parameter";
+                           f.fd_name;
+                           Printf.sprintf ": %s -> %s." rocq
+                             (R.ty_text 0 (ty f.fd_loc f.fd_type)) ];
+                       Printf.sprintf "Extract Constant %s => %s." f.fd_name
+                         (R.quote (Printf.sprintf "fun t -> t.%s" f.fd_name)) ])
+                 fields_)) ]
+  | Record fields_, None ->
     (* the name in Rocq of each field: a field whose name is taken (a word of
        Rocq or of the kit, a field of an earlier record, a type of the file, a
        function of the file that is not its projection) gets [_] *)
@@ -4798,13 +5341,18 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         [] fields_
     in
     let names = names_with ~projections in
-    let plain = List.for_all (fun (f, r) -> f = r) names && not facts.head in
+    let plain =
+      List.for_all (fun (f, r) -> f = r) names
+      && (not facts.head) && not in_place
+    in
     (* Rocq prints the function of a field only for a plain record: for another
        one, a function of the file that reads the field of its name is a
        definition like any other, and the field gives it the name *)
     let names = if plain then names else names_with ~projections:SS.empty in
     s.top_names <- SS.add rocq s.top_names;
-    let record = if plain || facts.head then rocq else inner_name () in
+    let record =
+      if plain || facts.head || in_place then rocq else inner_name ()
+    in
     register record;
     let record_fields =
       List.map
@@ -4858,7 +5406,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                     r t f))
              names
       in
-      if facts.head
+      if in_place
+      then
+        comments
+        @ [ R.Together
+              ((record_item note :: directives) @ definition_in_place ()) ]
+      else if facts.head
       then comments @ [R.Together (block () :: record_item "" :: directives)]
       else
         comments @ [R.Together ((record_item note :: directives) @ alias record)]
@@ -5056,7 +5609,7 @@ let rec iter_items ~(pat : pattern -> unit) ~(exp : expression -> unit)
             | Abstract | Open_type -> ())
           decls
       | Exception (_, _, args) -> List.iter ty args
-      | Module (_, _, Structure items) -> iter_items ~pat ~exp ~ty items
+      | Module (_, _, Structure (items, _)) -> iter_items ~pat ~exp ~ty items
       | Module _ | Open_module _ | Include _ | Other_item _ | Attribute_item _
         ->
         ())
@@ -5188,6 +5741,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       exceptions = [];
       records = [];
       setters = [];
+      mutable_records = [];
       pending = [];
       updates = [];
       prefix_uses = Hashtbl.create 97
@@ -5264,9 +5818,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       (* a type that has the name of a field of another record of these items:
          the field keeps the name, as a value does, and the type takes the mark
          (GUIDE.md, section 4, one name space) *)
-      if inside_module
-      then SS.empty
-      else
+      begin
         let fields_of (d : type_declaration) =
           match d.td_kind with
           | Record fs -> List.map (fun (f : field_declaration) -> f.fd_name) fs
@@ -5283,6 +5835,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                then Some d.td_name
                else None)
              type_decls)
+      end
     in
     let type_names =
       SS.diff
@@ -5397,11 +5950,18 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                  | Module (name, _, Alias n) -> i, name, n
                  | _ -> assert false)
                group)
-        | Module (name, key, Structure sub) -> module_ i name key sub
-        | Module (name, _, Functor_application) when inside_module ->
-          refuse i.i_loc
-            ("the module " ^ name
-           ^ ": the application of a functor in a module of the file")
+        | Module (name, key, Structure (sub, false)) -> module_ i name key sub
+        | Module (name, key, Structure (sub, true)) ->
+          (* the signature that the compiler writes for the module is not kept
+             (the hand port's form, Common_subexpression_elimination.v) *)
+          keep ("the signature of the module " ^ name) i.i_loc "loose";
+          R.Comment
+            (comment_fill
+               (Printf.sprintf
+                  "(* PORT-GAP(loose): %s, the signature that the compiler \
+                   writes for the module [%s] is not kept. *)"
+                  (lines_of_loc i.i_loc) name))
+          :: module_ i name key sub
         | Module (name, _, Functor_application) ->
           (* the compiler's line, and the declarations of FILE__local *)
           let unit = file.unit_name ^ "__local" in
@@ -5432,7 +5992,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           refuse i.i_loc
             ("a module of the file opens " ^ String.concat "." n.written)
         | Open_module (n, _) -> open_ ~decl_dir i n
-        | Include n when inside_module ->
+        | Include (({ resolved = Global _; _ } as n), _) when inside_module ->
           (* the names of the included module are the included module's own (the
              reader resolves them so); the module here has what the compiler's
              module adds (the hand port's form: Simplify_set_of_closures.v, the
@@ -5447,6 +6007,97 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                     (lines_of_loc i.i_loc)
                     (String.concat "." n.written)
                     (String.concat "." n.written))) ]
+        | Include ({ resolved = Local (m, mkey); _ }, brought)
+          when not inside_module ->
+          (* [include M], [M] a module of the file: one definition for each
+             thing that the include brings (the hand port's form,
+             Common_subexpression_elimination.v) *)
+          keep "an include of a module of the file" i.i_loc "loose";
+          let sentences =
+            List.map
+              (fun (kind, x, key') ->
+                match kind with
+                | "value" -> (
+                  match List.assoc_opt ([mkey], x) s.in_file_values with
+                  | Some (key, qualifier) -> (
+                    match List.assoc_opt key !top.bound with
+                    | Some
+                        { rocq = original;
+                          kind = (Function _ | Pure_value) as kind
+                        } ->
+                      let rocq = top_name i.i_loc x in
+                      top
+                        := { !top with
+                             bound = (key', { rocq; kind }) :: !top.bound
+                           };
+                      Printf.sprintf "Definition %s := %s%s." rocq qualifier
+                        original
+                    | _ ->
+                      refuse i.i_loc
+                        ("an include of a module of the file: the value " ^ x
+                       ^ " is a projection or has no form"))
+                  | None ->
+                    refuse i.i_loc
+                      ("an include of a module of the file: the value " ^ x
+                     ^ " was not written"))
+                | "type" -> (
+                  match List.assoc_opt ([mkey], x) s.in_file_types with
+                  | Some (key, qualifier) ->
+                    let original =
+                      match List.assoc_opt key s.types with
+                      | Some r -> r
+                      | None ->
+                        refuse i.i_loc
+                          ("an include of a module of the file: the type " ^ x
+                         ^ " was not written")
+                    in
+                    if SS.mem x s.top_names || sanitize x <> x
+                    then
+                      refuse i.i_loc
+                        ("an include of a module of the file: the name " ^ x
+                       ^ " is taken");
+                    s.top_names <- SS.add x s.top_names;
+                    s.types <- (key', x) :: s.types;
+                    set_home key';
+                    let prefix = key ^ "." in
+                    let again table =
+                      List.filter_map
+                        (fun (k, r) ->
+                          let n = String.length prefix in
+                          if String.length k > n && String.sub k 0 n = prefix
+                          then
+                            Some
+                              ( key' ^ "." ^ String.sub k n (String.length k - n),
+                                qualifier ^ r )
+                          else None)
+                        table
+                    in
+                    s.fields <- again s.fields @ s.fields;
+                    s.constructors <- again s.constructors @ s.constructors;
+                    (match List.assoc_opt key s.records with
+                    | Some d -> s.records <- (key', d) :: s.records
+                    | None -> ());
+                    Printf.sprintf "Definition %s := %s%s." x qualifier original
+                  | None ->
+                    refuse i.i_loc
+                      ("an include of a module of the file: the type " ^ x
+                     ^ " was not written"))
+                | _ ->
+                  refuse i.i_loc
+                    ("an include of a module of the file that brings the "
+                   ^ kind ^ " " ^ x))
+              brought
+          in
+          [ R.Sentence
+              (String.concat "\n"
+                 (note_of i.i_loc.line i.i_loc.last_line
+                 :: comment_fill
+                      (Printf.sprintf
+                         "(* PORT-GAP(loose): %s, [include %s] is written as \
+                          one definition for each thing that the include \
+                          brings. *)"
+                         (lines_of_loc i.i_loc) m)
+                 :: sentences)) ]
         | Include _ -> refuse i.i_loc "an include at the top of the file"
         | Attribute_item _ ->
           (* an attribute that stands alone says how OCaml reads the file *)
@@ -5485,7 +6136,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       List.exists
         (fun (i : item) ->
           match i.i_desc with
-          | Include { resolved = Global comps; _ } -> (
+          | Include ({ resolved = Global comps; _ }, _) -> (
             match List.rev comps with
             | last :: _ -> Common.short_unit last = name
             | [] -> false)
@@ -5566,7 +6217,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
         | Exception (x, k, _) ->
           s.in_file_exceptions
             <- (([key], x), (k, qualifier)) :: s.in_file_exceptions
-        | Module (n, nkey, Structure _) ->
+        | Module (n, nkey, Structure (_, _)) ->
           s.in_file_values <- again s.in_file_values nkey n @ s.in_file_values;
           s.in_file_types <- again s.in_file_types nkey n @ s.in_file_types;
           s.in_file_exceptions
