@@ -87,7 +87,8 @@ Fixpoint names_match (m : name_map) (a a' : positive) : bool :=
   end.
 
 (* Parameters are bound one after the other, a later one shadowing an
-   earlier one of the same name. *)
+   earlier one of the same name; so are the variables of a
+   [Let_set_of_closures]. *)
 Fixpoint bind_names (xs xs' : list positive) (m : name_map) : option name_map :=
   match xs, xs' with
   | [], [] => Some m
@@ -264,6 +265,14 @@ Fixpoint expr_eqb (vm km : name_map) (e e' : expr) {struct e} : bool :=
   | Let x kind d body, Let x' kind' d' body' =>
     kind_eqb kind kind' && named_eqb vm d d'
     && expr_eqb ((x, x') :: vm) km body body'
+  | Let_set_of_closures bound_vars decls slots body,
+    Let_set_of_closures bound_vars' decls' slots' body' =>
+    match bind_names bound_vars bound_vars' vm with
+    | Some vm' =>
+      names_eqb decls decls' && value_slots_eqb vm slots slots'
+      && expr_eqb vm' km body body'
+    | None => false
+    end
   | Let_static bindings body, Let_static bindings' body' =>
     forall2b (binding_eqb vm) bindings bindings' && expr_eqb vm km body body'
   | Let_cont_non_recursive k h body, Let_cont_non_recursive k' h' body' =>

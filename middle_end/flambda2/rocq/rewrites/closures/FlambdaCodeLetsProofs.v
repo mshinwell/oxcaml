@@ -51,9 +51,10 @@ Fixpoint remove_unused_defined_lets_in_code_binds_statics (e : expr) :
   binds_statics (remove_unused_defined_lets_in_code e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply remove_unused_defined_lets_in_code_binds_statics.
   - apply remove_unused_defined_lets_in_code_binds_statics.
   - rewrite remove_unused_defined_lets_in_code_binds_statics. f_equal.
     induction bindings
@@ -154,10 +155,13 @@ Fixpoint remove_unused_defined_lets_in_code_equivalent_aux (e : expr) :
   expr_equivalent e (remove_unused_defined_lets_in_code e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; intros vars conts statics hp rd; try apply equivalent_refl.
   - apply let_equivalent_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply remove_unused_defined_lets_in_code_equivalent_aux.
+  - apply let_set_equivalent_step. intros vars'.
     apply remove_unused_defined_lets_in_code_equivalent_aux.
   - (* down the body, then the code of the group *)
     apply (equivalent_trans _

@@ -132,6 +132,8 @@ Fixpoint shadow_lets (us : list nat) (i : nat) (params : list variable)
 Fixpoint shadow_expr (sites : positions) (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (shadow_expr sites body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (shadow_expr sites body)
   | Let_static bindings body => Let_static bindings (shadow_expr sites body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k
@@ -171,7 +173,8 @@ Definition shadow_expr_equivalent_statement : Prop :=
 Fixpoint handlers_of (e : expr) {struct e}
     : list (continuation * continuation_handler) :=
   match e with
-  | Let _ _ _ body | Let_static _ body => handlers_of body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    handlers_of body
   | Let_cont_non_recursive k h body =>
     (k, h) :: handlers_in_handler h ++ handlers_of body
   | Let_cont_recursive handlers body =>
@@ -195,7 +198,7 @@ Fixpoint untagged_in (p : variable) (e : expr) {struct e} : bool :=
     | None => false
     end
     || untagged_in p body
-  | Let_static _ body => untagged_in p body
+  | Let_set_of_closures _ _ _ body | Let_static _ body => untagged_in p body
   | Let_cont_non_recursive _ h body =>
     untagged_in_handler p h || untagged_in p body
   | Let_cont_recursive handlers body =>
@@ -219,7 +222,8 @@ Definition gives_needed (needed : positions) (p : variable)
 Fixpoint given_needed (needed : positions) (p : variable) (e : expr)
     {struct e} : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => given_needed needed p body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    given_needed needed p body
   | Let_cont_non_recursive _ h body =>
     given_needed_in_handler needed p h || given_needed needed p body
   | Let_cont_recursive handlers body =>

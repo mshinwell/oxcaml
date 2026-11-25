@@ -212,6 +212,8 @@ Fixpoint rewrite_code_in_scope (f : facts -> expr -> expr) (known : facts)
     (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (rewrite_code_in_scope f known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (rewrite_code_in_scope f known body)
   | Let_static bindings body =>
     let known := symbols_under_statics known bindings in
     Let_static (map (rewrite_code_in_binding (f known)) bindings)
@@ -244,6 +246,9 @@ Fixpoint rewrite_rec_handlers_in_scope (f : facts -> expr -> expr)
   match e with
   | Let x kind d body =>
     Let x kind d (rewrite_rec_handlers_in_scope f known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (rewrite_rec_handlers_in_scope f known body)
   | Let_static bindings body =>
     Let_static bindings
       (rewrite_rec_handlers_in_scope f

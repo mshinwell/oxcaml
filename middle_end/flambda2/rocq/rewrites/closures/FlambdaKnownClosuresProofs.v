@@ -425,8 +425,8 @@ with use_closures_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + apply let_refines_step_forward.
       * intros v hp' rd' Hd.
@@ -434,6 +434,31 @@ Proof.
           Hhold Hd).
       * intros v hp' rd' _ _. apply use_closures_knowing_refines.
         apply closures_hold_forget_slot_var, Hhold.
+    + (* Let_set_of_closures: the two bindings step alike, and what is
+         known holds under the variables that they bind as it does
+         under the parameters of a handler *)
+      destruct
+        (step
+           (State (Let_set_of_closures xs decls slots body) vars conts statics
+              hp rd))
+        as [s | k' vs' hp' rd' | ] eqn:Hstep.
+      * apply step_let_set_of_closures_inv in Hstep
+          as (vs & vars' & Hdecls & Hslots & Hbind & ->).
+        eapply refines_step;
+          [ exact
+              (step_let_set_of_closures_binds xs decls slots _ vars conts
+                 statics hp rd vs vars' Hdecls Hslots Hbind)
+          | exact
+              (step_let_set_of_closures_binds xs decls slots _ vars conts
+                 statics hp rd vs vars' Hdecls Hslots Hbind)
+          | ].
+        apply use_closures_knowing_refines.
+        exact (closures_hold_bind_params statics xs known _ vars vars' Hhold
+          Hbind).
+      * exfalso.
+        exact (step_let_set_of_closures_no_exit _ _ _ _ _ _ _ _ _ _ _ _ _
+          Hstep).
+      * apply step_undefined_refines. exact Hstep.
     + apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)
         as [extended | ] eqn:Hbindings; [ | exact I ].

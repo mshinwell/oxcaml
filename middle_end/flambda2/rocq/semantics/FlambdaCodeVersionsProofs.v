@@ -76,7 +76,7 @@ Lemma step_aged_at (age_of age_of' : static_env -> Code_age_relation.t)
   step_aged age_of s = step_aged age_of' s.
 Proof.
   destruct s as [e vars conts statics hp rd]. simpl_state. intros H.
-  destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct e as [ | | | | | ap | | | ]; try reflexivity.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | unfold step_aged; rewrite Hcallee_simple; reflexivity ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
@@ -127,11 +127,17 @@ Lemma step_static_env (s s' : state) :
 Proof.
   intros Hstep. rewrite (state_eta s) in Hstep.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. left. reflexivity.
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots (state_vars s) vslots) as [vs | ];
+      [ | discriminate ].
+    destruct (bind_params xs _ (state_vars s)) as [vars' | ];
+      [ | discriminate ].
     injection Hstep as <-. left. reflexivity.
   - destruct (eval_static_bindings (state_vars s) bindings (state_statics s))
       as [statics' | ] eqn:Heval; [ | discriminate ].
@@ -319,8 +325,9 @@ Proof.
   - destruct (step s) as [next | k vs hp rd | ] eqn:Hstep; try discriminate.
     apply (IH next s').
     + exact
-        (terms_inv_step Pe Ph Pc (fun x kind d body H => H) links_let_static
-           links_let_cont links_let_cont_rec (fun ac => eq_refl)
+        (terms_inv_step Pe Ph Pc (fun x kind d body H => H)
+           (fun xs decls slots body H => H) links_let_static links_let_cont
+           links_let_cont_rec (fun ac => eq_refl)
            (fun params metadata handler H => H) links_code_body s next Hinv
            Hstep).
     + exact (links_ok_step s next (proj1 Hinv) Hok Hstep).
@@ -358,7 +365,7 @@ Theorem step_aged_more_links : step_aged_more_links_statement.
 Proof.
   intros age_of age_of' [e vars conts statics hp rd] Hwithin Hdefined.
   simpl_state.
-  destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct e as [ | | | | | ap | | | ]; try reflexivity.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | unfold step_aged; rewrite Hcallee_simple; reflexivity ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;

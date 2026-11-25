@@ -338,6 +338,10 @@ Fixpoint untag_expr (sites active : positions) (untagged : list variable)
     Let x kind (untag_named untagged d)
       (untag_expr sites active (without [x] untagged)
          (tags_under_let x d tagged) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (untag_expr sites active (without xs untagged) (tags_without xs tagged)
+         body)
   | Let_static bindings body =>
     Let_static bindings (untag_expr sites active untagged tagged body)
   | Let_cont_non_recursive k h body =>
@@ -440,6 +444,10 @@ Fixpoint untag_ok (sites active : positions) (untagged : list variable)
     named_ok untagged d
     && untag_ok sites active (without [x] untagged)
          (tags_under_let x d tagged) body
+  | Let_set_of_closures xs _ slots body =>
+    none_in untagged (fun p => var_in_value_slots p slots)
+    && untag_ok sites active (without xs untagged) (tags_without xs tagged)
+         body
   | Let_static bindings body =>
     none_in untagged (fun p => existsb (var_in_static_binding p) bindings)
     && untag_ok sites active untagged tagged body
@@ -509,7 +517,8 @@ Fixpoint value_positions (i : nat) (kinds : list flambda_kind) : list nat :=
    binds outside code. *)
 Fixpoint candidates (e : expr) {struct e} : positions :=
   match e with
-  | Let _ _ _ body | Let_static _ body => candidates body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    candidates body
   | Let_cont_non_recursive k h body =>
     handler_candidates k h ++ candidates body
   | Let_cont_recursive handlers body =>
@@ -582,6 +591,10 @@ Fixpoint blame (sites active : positions) (origin : origin_map)
     (if reads_untagged (map fst origin) d then []
      else origins origin (fun y => var_in_named y d))
     ++ blame sites active (unbind x origin) (tags_under_let x d tagged) body
+  | Let_set_of_closures xs _ slots body =>
+    origins origin (fun y => var_in_value_slots y slots)
+    ++ blame sites active (filter (fun '(x, _) => negb (among x xs)) origin)
+         (tags_without xs tagged) body
   | Let_static bindings body =>
     origins origin
       (fun y => existsb (var_in_static_binding y) bindings)

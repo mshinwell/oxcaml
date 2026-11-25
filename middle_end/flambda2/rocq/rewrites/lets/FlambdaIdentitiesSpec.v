@@ -311,6 +311,9 @@ Fixpoint apply_identities (e : expr) : expr :=
   match e with
   | Let x kind d body =>
     Let x kind (identity_named d) (apply_identities body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (apply_identities body)
   | Let_static bindings body => Let_static bindings (apply_identities body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k (apply_identities_in_handler h)

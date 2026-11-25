@@ -83,8 +83,8 @@ Lemma inline_cont_at_tail_equivalent (k : continuation)
 Proof.
   intros Hkinds.
   induction body
-    as [ x kind d body IH | bindings body IH | k' h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body IH | xs decls slots body IH | bindings body IH
+       | k' h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     intros S inlined Hstated Heq vars def_vars conts statics hp rd Hhold Hagree;
     simpl in Heq; try discriminate; cbn [tail_args_stated] in Hstated.
   - (* Let *)
@@ -202,11 +202,14 @@ Fixpoint inline_tail_conts_kinded_equivalent_aux (e : expr) :
   expr_equivalent e (inline_tail_conts_kinded e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try apply expr_equivalent_refl.
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (inline_tail_conts_kinded_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (inline_tail_conts_kinded_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (inline_tail_conts_kinded_equivalent_aux body)).
   - assert (Hlayers :

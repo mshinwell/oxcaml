@@ -493,8 +493,9 @@ Fixpoint follow_aliases_scoped_under (e : expr) :
     scoped_under names e (follow_aliases known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [follow_aliases follow_aliases_in_handler].
   - apply scoped_under_let; [ apply canonical_named_free, Hknown | ].
@@ -505,6 +506,7 @@ Proof.
     destruct Hy as [Hy | Hy]; [ left; exact Hy | ].
     apply (canonical_named_free names known Hknown d), in_app_or in Hy.
     destruct Hy as [Hy | Hy]; [ right; exact Hy | left; exact Hy ].
+  - apply scoped_under_refl.
   - destruct (canonical_static_bindings_scope names known Hknown bindings)
       as (Hcode & Hv & Hk).
     apply scoped_under_let_static_bindings;

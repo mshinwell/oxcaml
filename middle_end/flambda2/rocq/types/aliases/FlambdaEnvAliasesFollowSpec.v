@@ -99,7 +99,9 @@
    a static closure are [Simple]s, read where the group is.
    Handlers of non-recursive continuations are gone into, with what is
    known where they are defined and their parameters bound; those of
-   recursive ones and code are left as they are.
+   recursive ones and code are left as they are. A binding of every
+   closure of a set at once ([Let_set_of_closures]) is left as it is,
+   with its body: nothing is followed in it or under it.
 
    Binders. In the model a binder may bind a variable that is in scope
    already, and then what was known of the variable is about another
@@ -585,6 +587,7 @@ Fixpoint follow_aliases (known : Known.t) (e : expr) : expr :=
   | Let x kind d body =>
     let d' := canonical_named known d in
     Let x kind d' (follow_aliases (Known.under_let known x d') body)
+  | Let_set_of_closures _ _ _ _ => e
   | Let_static bindings body =>
     let bindings' := map (canonical_static_binding known) bindings in
     Let_static bindings'

@@ -80,9 +80,10 @@ with give_in_handler_nil (j : continuation) (h : continuation_handler)
     {struct h} :
   give_in_handler j [] h = h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give]; try reflexivity.
+    + rewrite give_nil. reflexivity.
     + rewrite give_nil. reflexivity.
     + rewrite give_nil. reflexivity.
     + rewrite give_in_handler_nil, give_nil. reflexivity.
@@ -114,9 +115,10 @@ with give_in_handler_cons (j : continuation) (p : variable)
   give_in_handler j (p :: ps) h
   = give_in_handler j [p] (give_in_handler j ps h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give]; try reflexivity.
+    + rewrite give_cons. reflexivity.
     + rewrite give_cons. reflexivity.
     + rewrite give_cons. reflexivity.
     + rewrite give_in_handler_cons, give_cons. reflexivity.
@@ -147,9 +149,10 @@ with drop_arg_give_in_handler (j : continuation) (p : variable)
     (h : continuation_handler) {struct h} :
   drop_arg_in_handler j 0 (give_in_handler j [p] h) = h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give drop_arg]; try reflexivity.
+    + rewrite drop_arg_give. reflexivity.
     + rewrite drop_arg_give. reflexivity.
     + rewrite drop_arg_give. reflexivity.
     + rewrite drop_arg_give_in_handler, drop_arg_give. reflexivity.
@@ -202,8 +205,8 @@ with handler_only_applied_all_give_var (j : continuation) (p : variable)
     handler_only_applied j ps ok h = true ->
     handler_all_give_var j 0 p ok' (give_in_handler j (p :: ps') h) = true.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros ok ok' Hok Hp; cbn [only_applied give all_give_var];
       try (intros H; exact H).
     + apply only_applied_all_give_var; [ | exact Hp ].
@@ -211,6 +214,15 @@ Proof.
       rewrite (Hok Hok1). cbn [andb]. apply negb_true_iff.
       apply negb_true_iff in Hy. apply Pos.eqb_neq. intros <-.
       apply not_among_in in Hy. contradiction.
+    + apply only_applied_all_give_var; [ | exact Hp ].
+      intros Hboth. apply andb_true_iff in Hboth as [Hok1 Hxs].
+      rewrite (Hok Hok1). cbn [andb]. apply negb_true_iff.
+      apply negb_true_iff in Hxs.
+      destruct (among p xs) eqn:Hamong; [ | reflexivity ].
+      assert (Hex : existsb (fun y => among y ps) xs = true).
+      { apply existsb_exists. exists p.
+        split; [ apply among_In, Hamong | apply among_In, Hp ]. }
+      congruence.
     + apply only_applied_all_give_var; assumption.
     + intros H. apply andb_true_iff in H as [H Hbody].
       apply andb_true_iff in H as [Hne Hh].
@@ -726,8 +738,8 @@ Lemma lift_spine_equivalent (k : continuation) (params : list variable)
 Proof.
   intros Hparams Hlength handler.
   induction handler
-    as [ y kind d rest _ | bindings rest _ | j [q mdj h] rest IH
-       | handlers rest _ | ap | ac | scrutinee arms | ];
+    as [ y kind d rest _ | ys decls slots rest _ | bindings rest _
+       | j [q mdj h] rest IH | handlers rest _ | ap | ac | scrutinee arms | ];
     intros moved lifted switch; cbn [lift_spine]; try discriminate.
   - (* a continuation of the handler *)
     set (h' := give_all moved h).
@@ -814,12 +826,15 @@ Fixpoint lift_handler_conts_equivalent_aux (e : expr) :
   expr_equivalent e (lift_handler_conts e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [lift_handler_conts];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (lift_handler_conts_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (lift_handler_conts_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (lift_handler_conts_equivalent_aux body)).
   - assert (Hlayers :

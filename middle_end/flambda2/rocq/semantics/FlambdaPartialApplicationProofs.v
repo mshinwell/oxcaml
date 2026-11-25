@@ -762,11 +762,15 @@ Lemma step_split (s s' : state) :
 Proof.
   intros [e vars conts conts' statics hp rd Hconts].
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind); [ | exact I ].
+    eexists 0, _. split; [ reflexivity | apply States_split, Hconts ].
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | exact I ].
     eexists 0, _. split; [ reflexivity | apply States_split, Hconts ].
   - destruct (eval_static_bindings vars bindings statics) as [statics' | ];
       [ | exact I ].

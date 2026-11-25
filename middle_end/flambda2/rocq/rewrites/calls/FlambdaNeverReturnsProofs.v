@@ -91,9 +91,10 @@ with cont_free_in_handler_b_remove_unused_conts (k : continuation)
   cont_free_in_handler_b k h = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | bound h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try (intros H; exact H).
+    + apply cont_free_b_remove_unused_conts.
     + apply cont_free_b_remove_unused_conts.
     + apply cont_free_b_remove_unused_conts.
     + destruct (cont_free_b bound (remove_unused_conts body)) eqn:Hbound;
@@ -320,9 +321,10 @@ Fixpoint cut_returns_binds_statics (e : expr) :
     binds_statics (cut_returns known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply cut_returns_binds_statics.
   - apply cut_returns_binds_statics.
   - rewrite cut_returns_binds_statics. f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH]; simpl;
@@ -364,11 +366,13 @@ Fixpoint cut_returns_refines_knowing (e : expr) :
       (State (cut_returns known e) vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body
-         | ap | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hknow; simpl;
       try apply refines_refl.
     + apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+      apply cut_returns_refines_knowing, Hknow.
+    + apply let_set_refines_step. intros vars'.
       apply cut_returns_refines_knowing, Hknow.
     + assert (Hrefine :
         bindings_refine (statics_know known) bindings

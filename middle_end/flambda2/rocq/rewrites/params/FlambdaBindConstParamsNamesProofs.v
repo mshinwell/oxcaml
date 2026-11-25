@@ -172,10 +172,12 @@ Fixpoint bind_const_params_scoped (e : expr) :
   scoped e (bind_const_params e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [bind_const_params]; try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply bind_const_params_scoped ].
+  - apply scoped_let_set; [ apply incl_refl | apply bind_const_params_scoped ].
   - apply scoped_let_static;
       [ apply scoped_bindings_refl | apply bind_const_params_scoped ].
   - pose proof

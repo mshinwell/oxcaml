@@ -51,9 +51,11 @@ Fixpoint follow_aliases_in_loops_binds_statics (e : expr) :
     binds_statics (follow_aliases_in_loops tenv e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros tenv; simpl; try reflexivity.
+  - apply follow_aliases_in_loops_binds_statics.
   - apply follow_aliases_in_loops_binds_statics.
   - rewrite follow_aliases_in_loops_binds_statics. reflexivity.
   - rewrite !follow_aliases_in_loops_binds_statics. reflexivity.
@@ -145,11 +147,22 @@ Fixpoint follow_aliases_in_loops_equivalent_in (e : expr) :
     expr_equivalent_in tenv e (follow_aliases_in_loops tenv e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros tenv; simpl;
     try (intros vars conts statics hp rd _; apply equivalent_refl).
   - apply let_equivalent_in, follow_aliases_in_loops_equivalent_in.
+  - (* Let_set_of_closures: the variables bound satisfy what was known
+       less what mentions them *)
+    intros vars conts statics hp rd Hsat.
+    apply let_set_equivalent_step_bound. intros vs bound _ Hbind.
+    apply follow_aliases_in_loops_equivalent_in.
+    apply
+      (env_satisfies_bind_params _ xs (set_closure_values decls vs) vars
+         bound);
+      [ | intros x Hin; apply drop_vars_fresh, Hin | exact Hbind ].
+    exact (env_satisfies_incl tenv _ vars (drop_vars_incl xs tenv) Hsat).
   - apply let_static_equivalent_in, follow_aliases_in_loops_equivalent_in.
   - apply (expr_equivalent_in_trans tenv _
       (Let_cont_non_recursive k

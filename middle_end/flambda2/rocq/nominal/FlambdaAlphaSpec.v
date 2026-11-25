@@ -84,7 +84,7 @@
    not go into code. Each rule asks that the code in what is renamed is
    closed, and there the two say the same, so the relation defined is
    the one that was: FlambdaAlphaProofs.v has each rule in its older
-   form as a lemma ([Alpha_rename_by_relation] and the four after it),
+   form as a lemma ([Alpha_rename_by_relation] and the five after it),
    and the induction on a derivation in that form. The statements of
    this file about the relations themselves (that they are equivariant,
    and that alpha-equivalent expressions have the same names free by
@@ -219,6 +219,19 @@ Inductive alpha_equivalent : expr -> expr -> Prop :=
       (free_continuations_of_expr body) ->
     alpha_equivalent (Let x kind defining_expr body)
       (Let (rename_variable r x) kind defining_expr (rename_expr r body))
+  (* The variables of a [Let_set_of_closures], whose scope is the body:
+     the value slots are outside it, as the defining expression of a
+     [Let] is. *)
+  | Alpha_let_set (r : renaming) (bound_vars : list variable)
+      (function_decls : list (function_slot * code_id))
+      (value_slots : list (value_slot * simple)) (body : expr) :
+    code_closed body = true ->
+    fixes_names r (without bound_vars (free_variables_of_expr body))
+      (free_continuations_of_expr body) ->
+    alpha_equivalent
+      (Let_set_of_closures bound_vars function_decls value_slots body)
+      (Let_set_of_closures (map (rename_variable r) bound_vars)
+         function_decls value_slots (rename_expr r body))
   (* The continuation of a non-recursive [Let_cont], whose scope is the
      body. *)
   | Alpha_let_cont (r : renaming) (k : continuation)

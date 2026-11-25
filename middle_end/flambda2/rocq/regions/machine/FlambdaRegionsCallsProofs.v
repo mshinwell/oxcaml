@@ -152,8 +152,8 @@ Proof using Q_undefined Q_begin Q_end Q_local Q_local_cell Q_let Q_static
        (region_places rs))
     eqn:Hfault; [ apply Q_undefined | ].
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try (apply Q_plain;
          [ intros; discriminate | intros; discriminate
          | unfold region_places in Hfault; rewrite He in Hfault;
@@ -201,6 +201,15 @@ Proof using Q_undefined Q_begin Q_end Q_local Q_local_cell Q_let Q_static
         [ apply Q_undefined
         | exact (Q_begin x kind _ _ body eq_refl)
         | exact (Q_end x kind _ _ arg body eq_refl) ].
+  - (* Let_set_of_closures: an allocation of the heap, refused where a
+       value slot holds a local value; otherwise a step of [step]. *)
+    unfold region_places in Hfault. rewrite He in Hfault.
+    destruct
+      (existsb (simple_local (count_uses rs))
+         (evaluated_simples (Let_set_of_closures xs decls slots body)));
+      [ apply Q_undefined | ].
+    apply Q_plain; [ intros; discriminate | intros; discriminate | ].
+    exact (simples_fault_no_place rs _ Hfault).
   - unfold region_places in Hfault. rewrite He in Hfault.
     destruct
       (existsb (simple_local (count_uses rs))
@@ -309,6 +318,9 @@ Proof.
   - intros x kind d body _ _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->).
     apply Hsame; reflexivity.
+  - intros xs decls slots body _ _ _ Hstep.
+    destruct (plain_step_step _ _ Hstep) as (s' & _ & ->).
+    apply Hsame; reflexivity.
   - intros bindings body He _ _ Hstep.
     destruct (static_step_step (count_uses rs) rs' bindings body He Hstep)
       as (statics' & _ & ->).
@@ -316,7 +328,7 @@ Proof.
   - intros ac _ Hstep.
     destruct (region_apply_cont_step _ _ _ Hstep) as (Hf & _ & Hn & _).
     apply Hsame; assumption.
-  - intros _ _ Hstep.
+  - intros _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->).
     apply Hsame; reflexivity.
 Qed.
@@ -561,6 +573,14 @@ Lemma step_call_result (s : state) :
     exec_named statics (state_heap s) (state_reads s) (state_vars s) d
     = Some (v, hp', rd') ->
     Q ((x, v) :: state_vars s) (state_conts s)) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)) (vars' : env),
+    state_expr s = Let_set_of_closures xs decls slots body ->
+    eval_value_slots (state_vars s) slots = Some vs ->
+    bind_params xs (set_closure_values decls vs) (state_vars s)
+    = Some vars' ->
+    Q vars' (state_conts s)) ->
   (∀ (k : continuation) (h : continuation_handler) (body : expr),
     state_expr s = Let_cont_non_recursive k h body ->
     Q (state_vars s)
@@ -580,15 +600,20 @@ Proof using K_extra K_over K_return P_no_closure P_partial P_tuple Pe_P
   destruct s as [e vars conts statics0 hp rd].
   cbn [state_expr state_vars state_conts state_statics state_heap
        state_reads].
-  intros -> Hstate Hconts Hlet Hcont Hrec Hsimples.
+  intros -> Hstate Hconts Hlet Hset Hcont Hrec Hsimples.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - destruct (exec_named _ _ _ _ d) as [[[v hp'] rd'] | ] eqn:Hd;
       [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind); [ | exact I ].
     exact (Hlet x kind d body v hp' rd' eq_refl Hd).
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    exact (Hset xs (decl :: decls) slots body vs vars' eq_refl Hslots Hbind).
   - destruct (eval_static_bindings vars bindings statics); [ | exact I ].
     exact Hstate.
   - exact (Hcont k h body eq_refl).
@@ -1328,6 +1353,31 @@ Definition marks_step (result : region_step_result) : Prop :=
   | Region_exit _ _ _ | Region_undefined _ => True
   end.
 
+(* The closures that a [Let_set_of_closures] binds hold no mark: their
+   value slots hold the values of simples that may be evaluated. *)
+Lemma set_closure_values_no_mark (rs : region_state)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (vs : list (value_slot * value)) :
+  symbols_fresh rs = true ->
+  forallb (fun '(_, v) => variable_no_mark (rs_frames rs) v)
+    (state_vars (rs_state rs))
+  = true ->
+  forallb (simple_usable rs) (map snd slots) = true ->
+  eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+  Forall (fun w => value_no_mark (rs_frames rs) w = true)
+    (set_closure_values decls vs).
+Proof.
+  intros Hfresh Hvars Husable Hslots. apply Forall_forall. intros w Hw.
+  unfold set_closure_values in Hw.
+  apply in_map_iff in Hw as ([slot id] & <- & _).
+  simpl. apply forallb_forall. intros [slot' v] Hv.
+  destruct (eval_value_slots_in _ slots vs v Hslots (in_map snd _ _ Hv))
+    as (sim & Hsim & Heval).
+  exact
+    (simple_no_mark rs _ sim v Hfresh (fewer_marks_same rs) Hvars
+       (forallb_in _ _ sim Husable Hsim) Heval).
+Qed.
+
 Lemma plain_step_marks (rs : region_state) :
   symbols_fresh rs = true ->
   marks_in_variables rs = true ->
@@ -1378,6 +1428,17 @@ Proof.
         (value_no_mark_variable _ v
            (proj1 (Hlet x kind d body v hp' rd' He Hd))).
       exact M1.
+    - intros xs decls slots body vs vars' He Hslots Hbind.
+      split; [ | exact M2 ].
+      apply
+        (bind_params_marks (rs_frames rs) xs (set_closure_values decls vs)
+           (state_vars (rs_state rs)) vars');
+        [ | exact M1 | exact Hbind ].
+      rewrite He in Husable.
+      exact
+        (Forall_impl _ (value_no_mark_variable _)
+           (set_closure_values_no_mark rs decls slots vs Hfresh M1 Husable
+              Hslots)).
     - intros k h body _. split; [ exact M1 | ]. simpl. rewrite M1, M2.
       reflexivity.
     - intros handlers body _. split; [ exact M1 | ].
@@ -2218,6 +2279,18 @@ Proof.
       apply andb_true_iff. split; [ | exact C2 ].
       exact
         (older_no_mark _ _ _ v (proj1 (Hlet x kind d body v hp' rd' He Hd))).
+    - intros xs decls slots body vs vars' He Hslots Hbind.
+      split; [ exact C1 | ]. split; [ | exact C3 ].
+      apply
+        (bind_params_older (rs_frames rs) (rs_cells rs)
+           (conts_held (state_conts (rs_state rs))) xs
+           (set_closure_values decls vs) (state_vars (rs_state rs)) vars');
+        [ | exact C2 | exact Hbind ].
+      rewrite He in Husable.
+      exact
+        (Forall_impl _ (fun w H => older_no_mark _ _ _ w H)
+           (set_closure_values_no_mark rs decls slots vs Hfresh M1 Husable
+              Hslots)).
     - intros k h body _.
       apply (calls_held_closures rs _ (state_conts (rs_state rs)));
         [ | | exact C1 | exact C2 ].

@@ -183,11 +183,15 @@ Fixpoint inline_sibling_calls_refines_aux (kept : list code_id) (e : expr) :
   expr_refines e (inline_sibling_calls kept e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [inline_sibling_calls]; try apply expr_refines_refl.
   - exact
       (plug_refines (Let_body x kind d Hole) body _
+         (fun H => False_ind _ (Bool.diff_false_true H))
+         (inline_sibling_calls_refines_aux kept body)).
+  - exact
+      (plug_refines (Let_set_of_closures_body xs decls slots Hole) body _
          (fun H => False_ind _ (Bool.diff_false_true H))
          (inline_sibling_calls_refines_aux kept body)).
   - eapply expr_refines_trans.
@@ -256,9 +260,10 @@ Fixpoint inline_sibling_calls_renamed (r : renaming) (kept : list code_id)
   = rename_expr r (inline_sibling_calls kept e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [inline_sibling_calls rename_expr]; try reflexivity.
+  - rewrite (inline_sibling_calls_renamed r kept body). reflexivity.
   - rewrite (inline_sibling_calls_renamed r kept body). reflexivity.
   - rewrite (inline_sibling_calls_renamed r kept body).
     pose proof (inline_in_group_equivariant r kept bindings []) as Hgroup.

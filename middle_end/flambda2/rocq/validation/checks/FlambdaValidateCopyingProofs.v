@@ -236,12 +236,14 @@ with copy_lets_handler_scoped (ids : list (code_id * code_id))
     {struct h} :
   scoped_handler h (copy_lets_handler ids lets at_path h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [copy_lets_expr]; try apply scoped_refl.
     + apply scoped_let; [ | apply copy_lets_expr_scoped ].
       destruct (among at_path lets);
         [ rewrite copy_named_free_variables | ]; apply incl_refl.
+    + apply scoped_let_set;
+        [ apply incl_refl | apply copy_lets_expr_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply copy_lets_expr_scoped ].
     + apply scoped_let_cont;
@@ -281,10 +283,12 @@ with copy_lets_in_code_handler_scoped (ids : list (code_id * code_id))
     {struct h} :
   scoped_handler h (copy_lets_in_code_handler ids in_code h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [copy_lets_in_code]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply copy_lets_in_code_scoped ].
+    + apply scoped_let_set;
+        [ apply incl_refl | apply copy_lets_in_code_scoped ].
     + apply scoped_let_static; [ | apply copy_lets_in_code_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].

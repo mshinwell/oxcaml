@@ -242,7 +242,7 @@ Proof.
             forallb bound (static_names names_of e) = true ->
             forallb bound (flat_map names_of (head_bindings e)) = true).
   { intros names_of bound.
-    induction e as [ | bindings body IH | | | | | | ];
+    induction e as [ | | bindings body IH | | | | | | ];
       try (intros _; reflexivity).
     cbn [static_names head_bindings]. rewrite flat_map_app.
     rewrite !forallb_app. intros H.

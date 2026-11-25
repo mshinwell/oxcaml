@@ -174,10 +174,12 @@ with rename_static_binding_id (binding : static_binding) :
 with rename_code_id (c : code) : rename_code identity_renaming c = c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + rewrite rename_named_id, rename_expr_id. reflexivity.
+    + rewrite rename_variables_id, rename_value_slots_id, rename_expr_id.
+      reflexivity.
     + rewrite rename_expr_id. f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -221,9 +223,10 @@ Fixpoint rename_binds_statics (r : renaming) (e : expr) :
   binds_statics (rename_expr r e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply rename_binds_statics.
   - apply rename_binds_statics.
   - rewrite rename_binds_statics. f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH]; simpl;
@@ -244,9 +247,10 @@ with handler_binds_statics_code_closed (h : continuation_handler) :
   handler_binds_statics h = false -> handler_code_closed h = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply binds_statics_code_closed.
     + apply binds_statics_code_closed.
     + intros Hstatics. apply orb_false_iff in Hstatics.
       destruct Hstatics as [Hbindings Hbody].
@@ -519,8 +523,8 @@ with rename_code_eqb (r : renaming) (c : code) :
   code_is_closed c = true -> code_eqb c (rename_code r c) = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm km Hclosed Hvars Hconts; simpl; simpl in Hclosed.
     + (* Let *)
       rewrite named_eqb_renamed
@@ -532,6 +536,17 @@ Proof.
                [x] vm y).
       destruct (Pos.eq_dec y x) as [-> | Hne];
         [ left; left; reflexivity | right ].
+      apply Hvars. right. split; assumption.
+    + (* Let_set_of_closures *)
+      rewrite (bind_names_paired (rename_variable r)).
+      rewrite names_eqb_refl, value_slots_eqb_renamed
+        by (intros y Hy; apply Hvars; left; exact Hy).
+      cbn [andb].
+      apply rename_expr_eqb; [ exact Hclosed | | exact Hconts ].
+      intros y Hy.
+      apply names_match_paired; [ apply rename_variable_eqb | ].
+      destruct (in_dec Pos.eq_dec y bound_vars) as [Hin | Hnotin];
+        [ left; apply in_rev in Hin; exact Hin | right ].
       apply Hvars. right. split; assumption.
     + (* Let_static *)
       apply andb_true_iff in Hclosed. destruct Hclosed as [Hbindings Hbody].
@@ -855,6 +870,35 @@ Proof.
   simpl. rewrite (Hvars y Hne Hy). apply Pos.eqb_refl.
 Qed.
 
+(* The variables of a [Let_set_of_closures]. The value slots are outside
+   their scope and are left as they are. *)
+Lemma rename_let_set_accepted (r : renaming) (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  code_closed body = true ->
+  (∀ y : variable,
+    y ∉ bound_vars -> var_free_in_expr y body -> rename_variable r y = y) ->
+  (∀ k : continuation,
+    cont_free_in_expr k body -> rename_continuation r k = k) ->
+  expr_eqb [] [] (Let_set_of_closures bound_vars decls slots body)
+    (Let_set_of_closures (map (rename_variable r) bound_vars) decls slots
+       (rename_expr r body))
+  = true.
+Proof.
+  intros Hclosed Hvars Hconts. simpl.
+  rewrite (bind_names_paired (rename_variable r)).
+  rewrite names_eqb_refl.
+  rewrite value_slots_eqb_refl by apply reflexive_map_nil. cbn [andb].
+  apply rename_expr_eqb;
+    [ exact Hclosed |
+    | apply (fixed_conts_matched r [] _ reflexive_map_nil Hconts) ].
+  intros y Hy.
+  apply names_match_paired; [ apply rename_variable_eqb | ].
+  destruct (in_dec Pos.eq_dec y bound_vars) as [Hin | Hnotin];
+    [ left; apply in_rev in Hin; exact Hin | right ].
+  simpl. rewrite (Hvars y Hnotin Hy). apply Pos.eqb_refl.
+Qed.
+
 Lemma rename_let_cont_accepted (r : renaming) (k : continuation)
     (h : continuation_handler) (body : expr) :
   code_closed body = true ->
@@ -987,7 +1031,10 @@ Qed.
    proved from the one here. These are no statement of a Spec file.
    They keep their names and their text because proofs use them. (The
    three statements about a binding that is not used are still
-   statements of FlambdaNominalSpec.v.) *)
+   statements of FlambdaNominalSpec.v.) The one about a
+   [Let_set_of_closures] was never a statement of a Spec file: it is
+   written here in the form of the others, and the statement of
+   FlambdaCanonicalFreeNamesSpec.v is proved from it as theirs are. *)
 
 (* The variable of a [Let]: a renaming that fixes the free names of the
    body other than the bound variable may be applied to the bound variable
@@ -1014,6 +1061,21 @@ Definition freshen_let_statement : Prop :=
     expr_equivalent (Let x kind defining_expr body)
       (Let fresh kind defining_expr
          (rename_expr (Renaming [(x, fresh)] []) body)).
+
+(* The variables of a [Let_set_of_closures]. *)
+Definition rename_let_set_statement : Prop :=
+  ∀ (r : renaming) (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr),
+    code_closed body = true ->
+    (∀ y : variable,
+      y ∉ bound_vars -> var_free_in_expr y body -> rename_variable r y = y) ->
+    (∀ k : continuation,
+      cont_free_in_expr k body -> rename_continuation r k = k) ->
+    expr_equivalent
+      (Let_set_of_closures bound_vars function_decls value_slots body)
+      (Let_set_of_closures (map (rename_variable r) bound_vars)
+         function_decls value_slots (rename_expr r body)).
 
 (* The continuation of a non-recursive [Let_cont]. *)
 Definition rename_let_cont_statement : Prop :=
@@ -1098,6 +1160,12 @@ Proof.
     destruct (Pos.eqb_spec y fresh) as [-> | _]; [ contradiction | ].
     reflexivity.
   - intros k _. reflexivity.
+Qed.
+
+Theorem rename_let_set : rename_let_set_statement.
+Proof.
+  intros r bound_vars decls slots body Hclosed Hvars Hconts.
+  apply expr_eqb_sound, rename_let_set_accepted; assumption.
 Qed.
 
 Theorem rename_let_cont : rename_let_cont_statement.

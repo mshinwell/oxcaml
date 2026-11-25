@@ -45,13 +45,17 @@ Proof.
   intros s s' Hstep Hnot. revert Hstep.
   destruct s as [e vars conts statics hp rd]. simpl in Hnot. simpl.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - rewrite step_let_exec.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     intros [= <-]. reflexivity.
+  - intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & _ & _ & ->).
+    reflexivity.
   - contradiction (Hnot bindings body eq_refl).
   - rewrite step_let_cont_non_recursive. intros [= <-]. reflexivity.
   - rewrite step_let_cont_recursive.
@@ -203,8 +207,8 @@ Proof.
             ∀ l : list simple, existsb (simple_local rs1) l = false).
   { intros l. exact (existsb_simple_local_no_frames rs1 l Hframes1). }
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try (apply Hplain; intros bindings0 body0; try rewrite He; discriminate).
   - assert (Hrest :
               match marker_of x body with
@@ -233,6 +237,8 @@ Proof.
     destruct d as [s | [u | b | v | hp | rp] args | | | | | ];
       try exact Hrest.
     discriminate Hhead.
+  - rewrite Hlocal. apply Hplain. intros bindings0 body0. try rewrite He.
+    discriminate.
   - rewrite Hlocal. unfold static_step.
     change (rs_state rs1) with (rs_state rs).
     destruct (step (rs_state rs)); reflexivity.
@@ -465,8 +471,8 @@ Proof.
   set (rs1 := count_uses rs).
   change (state_expr (rs_state rs)) with (state_expr (rs_state rs1)).
   destruct (state_expr (rs_state rs1))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try (apply plain_step_shape;
          [ intros bindings0 body0; try rewrite He; discriminate
          | rewrite He; reflexivity ]).
@@ -507,6 +513,13 @@ Proof.
     + apply begin_region_shape. rewrite He. reflexivity.
     + apply end_region_shape. rewrite He. reflexivity.
     + apply end_region_shape. rewrite He. reflexivity.
+  - destruct
+      (existsb (simple_local rs1)
+         (evaluated_simples (Let_set_of_closures xs decls slots body)));
+      [ discriminate | ].
+    apply plain_step_shape;
+      [ intros bindings0 body0; try rewrite He; discriminate
+      | rewrite He; reflexivity ].
   - destruct
       (existsb (simple_local rs1)
          (evaluated_simples (Let_static bindings body)));

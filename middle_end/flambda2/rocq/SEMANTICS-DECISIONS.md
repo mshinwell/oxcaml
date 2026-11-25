@@ -86,6 +86,12 @@ does what the line says). Dates are of 2026.
   slots (the last two ruled by 11 Nov).
 - **D20.** Undefined: making a closure at a function slot not of its
   set; a call of a closure whose code is not bound or is deleted (open).
+- **D82.** A `Let_set_of_closures` binds every closure of a set in one
+  step, as the compiler's `Let` of a set does (asked 23 Nov). It is
+  undefined where the set has no function or the variables are not as
+  many as the functions; a variable bound twice is bound to the later
+  closure; a well-formed term has none of the three (provisional).
+  Open: whether the form should be a `Let` with a pattern.
 - **D9.** A full call whose arities are not those of the code called is
   undefined (ruled by 11 Nov).
 - **D58.** A call of known arity is defined only where it is a full

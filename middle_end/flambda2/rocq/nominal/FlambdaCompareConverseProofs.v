@@ -585,7 +585,7 @@ Lemma let_converse (x : variable) (kind : flambda_kind) (d : named)
 Proof.
   intros IH r e' Hclosed Hdistinct Hclosed' Hdistinct' Heq.
   cbn [rename_expr] in *.
-  destruct e' as [x' kind' d' body' | | | | | | | ]; cbn [expr_eqb] in Heq;
+  destruct e' as [x' kind' d' body' | | | | | | | | ]; cbn [expr_eqb] in Heq;
     try discriminate Heq.
   apply andb_true_iff in Heq as [Hd Hbody].
   apply andb_true_iff in Hd as [Hkind Hd]. apply kind_eqb_eq in Hkind.
@@ -614,6 +614,124 @@ Proof.
     apply (opened_eqb [rename_variable r x] [x'] [z] [] [] [] _ _
              [(rename_variable r x, x')]);
       solve [ assumption | apply opens_at_nil | reflexivity ].
+Qed.
+
+(* ======================================================================== *)
+(* The variables of a [Let_set_of_closures]                                 *)
+(* ======================================================================== *)
+
+(* FlambdaFreshBindersSpec.alpha_handler_at, for the variables of a
+   [Let_set_of_closures]: they are exchanged for new ones as the
+   parameters of a handler are. *)
+Lemma alpha_let_set_swap (bound_vars fresh : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  code_closed body = true ->
+  distinct bound_vars = true ->
+  length fresh = length bound_vars ->
+  distinct_outside (bound_vars ++ free_variables_of_expr body) fresh ->
+  alpha_equivalent (Let_set_of_closures bound_vars decls slots body)
+    (Let_set_of_closures fresh decls slots
+       (rename_expr (swap_variables bound_vars fresh) body)).
+Proof.
+  intros Hclosed Hdistinct Hlength Houtside.
+  destruct (swap_variables_fixes bound_vars fresh body Hclosed Houtside)
+    as [Hvariables Hcontinuations].
+  apply distinct_outside_app in Houtside as [Hbound _].
+  pose proof
+    (Alpha_let_set_by_relation (swap_variables bound_vars fresh) bound_vars
+       decls slots body Hclosed Hvariables Hcontinuations)
+    as Hrule.
+  rewrite (rename_variables_swap bound_vars fresh Hlength Hdistinct Hbound)
+    in Hrule.
+  exact Hrule.
+Qed.
+
+Lemma alpha_let_set_at (bound_vars bound_vars' fresh : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) :
+  code_closed body = true ->
+  code_closed body' = true ->
+  distinct bound_vars = true ->
+  distinct bound_vars' = true ->
+  length fresh = length bound_vars ->
+  length fresh = length bound_vars' ->
+  distinct_outside (bound_vars ++ free_variables_of_expr body) fresh ->
+  distinct_outside (bound_vars' ++ free_variables_of_expr body') fresh ->
+  alpha_equivalent (rename_expr (swap_variables bound_vars fresh) body)
+    (rename_expr (swap_variables bound_vars' fresh) body') ->
+  alpha_equivalent (Let_set_of_closures bound_vars decls slots body)
+    (Let_set_of_closures bound_vars' decls slots body').
+Proof.
+  intros Hclosed Hclosed' Hdistinct Hdistinct' Hlength Hlength' Houtside
+    Houtside' Hbodies.
+  apply Alpha_trans
+    with (Let_set_of_closures fresh decls slots
+            (rename_expr (swap_variables bound_vars fresh) body));
+    [ apply alpha_let_set_swap; assumption | ].
+  apply Alpha_trans
+    with (Let_set_of_closures fresh decls slots
+            (rename_expr (swap_variables bound_vars' fresh) body'));
+    [ | apply Alpha_sym, alpha_let_set_swap; assumption ].
+  exact
+    (Alpha_context (Let_set_of_closures_body fresh decls slots Hole) _ _
+       Hbodies).
+Qed.
+
+Lemma let_set_converse (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  expr_converse body ->
+  expr_converse (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH r e' Hclosed Hdistinct Hclosed' Hdistinct' Heq.
+  pose proof
+    (binders_distinct_renamed r
+       (Let_set_of_closures bound_vars decls slots body))
+    as Hdistinct_renamed.
+  rewrite Hdistinct in Hdistinct_renamed.
+  cbn [rename_expr] in *.
+  destruct e' as [ | bound_vars' decls' slots' body' | | | | | | | ];
+    cbn [expr_eqb] in Heq; try discriminate Heq.
+  destruct (bind_names (map (rename_variable r) bound_vars) bound_vars' [])
+    as [vm | ] eqn:Hbind; [ | discriminate Heq ].
+  apply andb_true_iff in Heq as [Hset Hbody].
+  apply andb_true_iff in Hset as [Hdecls Hslots].
+  apply names_eqb_eq in Hdecls. apply value_slots_eqb_nil in Hslots.
+  subst decls' slots'.
+  cbn [code_closed binders_distinct] in Hclosed, Hdistinct, Hclosed',
+    Hdistinct', Hdistinct_renamed.
+  apply andb_true_iff in Hdistinct as [_ Hdistinct].
+  apply andb_true_iff in Hdistinct' as [Hbound' Hdistinct'].
+  apply andb_true_iff in Hdistinct_renamed as [Hbound _].
+  assert (Hclosed_renamed : code_closed (rename_expr r body) = true)
+    by (rewrite code_closed_equivariant; exact Hclosed).
+  destruct
+    (fresh_opens_at (map (rename_variable r) bound_vars) bound_vars'
+       (free_variables_of_expr (rename_expr r body))
+       (free_variables_of_expr body') Hbound Hbound'
+       (bind_names_length _ _ _ _ Hbind))
+    as (zs & Hopens & Hopens').
+  assert (Hscopes :
+    alpha_equivalent
+      (rename_expr (swap_variables (map (rename_variable r) bound_vars) zs)
+         (rename_expr r body))
+      (rename_expr (swap_variables bound_vars' zs) body')).
+  { change (swap_variables (map (rename_variable r) bound_vars) zs)
+      with (opening (map (rename_variable r) bound_vars) zs [] []).
+    change (swap_variables bound_vars' zs)
+      with (opening bound_vars' zs [] []).
+    rewrite <- rename_expr_compose.
+    apply IH; try assumption.
+    - rewrite code_closed_equivariant. exact Hclosed'.
+    - rewrite binders_distinct_equivariant. exact Hdistinct'.
+    - rewrite rename_expr_compose.
+      apply (opened_eqb (map (rename_variable r) bound_vars) bound_vars' zs
+               [] [] [] _ _ vm);
+        solve [ assumption | apply opens_at_nil ]. }
+  destruct Hopens as (_ & Hlength & Houtside).
+  destruct Hopens' as (_ & Hlength' & Houtside').
+  apply (alpha_let_set_at _ bound_vars' zs); assumption.
 Qed.
 
 (* ======================================================================== *)
@@ -766,7 +884,7 @@ Lemma let_cont_converse (k : continuation) (h : continuation_handler)
 Proof.
   intros IHh IH r e' Hclosed Hdistinct Hclosed' Hdistinct' Heq.
   cbn [rename_expr] in *.
-  destruct e' as [ | | k' h' body' | | | | | ]; cbn [expr_eqb] in Heq;
+  destruct e' as [ | | | k' h' body' | | | | | ]; cbn [expr_eqb] in Heq;
     try discriminate Heq.
   apply andb_true_iff in Heq as [Hh Hbody].
   cbn [code_closed binders_distinct] in Hclosed, Hdistinct, Hclosed',
@@ -1049,7 +1167,7 @@ Lemma let_static_converse (bindings : list static_binding) (body : expr) :
 Proof.
   intros Hbindings IH r e' Hclosed Hdistinct Hclosed' Hdistinct' Heq.
   cbn [rename_expr] in *.
-  destruct e' as [ | bindings' body' | | | | | | ]; cbn [expr_eqb] in Heq;
+  destruct e' as [ | | bindings' body' | | | | | | ]; cbn [expr_eqb] in Heq;
     try discriminate Heq.
   apply andb_true_iff in Heq as [Hgroup Hbody].
   cbn [code_closed binders_distinct] in Hclosed, Hdistinct, Hclosed',
@@ -1177,7 +1295,7 @@ Lemma let_cont_recursive_converse
   expr_converse (Let_cont_recursive handlers body).
 Proof.
   intros IHhandlers IH r e' Hclosed Hdistinct Hclosed' Hdistinct' Heq.
-  destruct e' as [ | | | handlers' body' | | | | ];
+  destruct e' as [ | | | | handlers' body' | | | | ];
     try (cbn [rename_expr expr_eqb] in Heq; discriminate Heq).
   change (rename_expr r (Let_cont_recursive handlers body))
     with (Let_cont_recursive (rename_handlers r handlers)
@@ -1343,9 +1461,10 @@ with handler_converse_all (h : continuation_handler) : handler_converse h
 with code_converse_all (c : code) : code_converse c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ].
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ].
     + apply let_converse, expr_converse_all.
+    + apply let_set_converse, expr_converse_all.
     + apply let_static_converse; [ | apply expr_converse_all ].
       induction bindings as [ | binding bindings IH]; constructor;
         [ | exact IH ].

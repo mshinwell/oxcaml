@@ -47,6 +47,9 @@ Proof.
     refine (expr_refines_trans _ _ _ _ (Hstep _));
     try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _) IHe).
+  - exact (plug_refines
+      (Let_set_of_closures_body bound_vars function_decls value_slots Hole)
+      _ _ (not_many _) IHe).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _) IHe).
   - apply (expr_refines_trans _
       (Let_cont_non_recursive k
@@ -69,6 +72,9 @@ Proof.
     refine (expr_equivalent_trans _ _ _ _ (Hstep _));
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _) IHe).
+  - exact (plug_equivalent
+      (Let_set_of_closures_body bound_vars function_decls value_slots Hole)
+      _ _ (not_many _) IHe).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       IHe).
   - apply (expr_equivalent_trans _

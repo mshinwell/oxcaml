@@ -132,14 +132,15 @@ Import ListNotations.
 Fixpoint head_bindings (e : expr) : list static_binding :=
   match e with
   | Let_static bindings body => bindings ++ head_bindings body
-  | Let _ _ _ _ | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _
-  | Apply _ | Apply_cont _ | Switch _ _ | Invalid => []
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_cont_non_recursive _ _ _
+  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid => []
   end.
 
 Fixpoint under_head (e : expr) : expr :=
   match e with
   | Let_static _ body => under_head body
   | Let _ _ _ _ | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _
+  | Let_set_of_closures _ _ _ _ => e
   | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 

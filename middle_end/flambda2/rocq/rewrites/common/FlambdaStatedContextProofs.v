@@ -152,6 +152,21 @@ Proof.
   exact (stated_of_named_sound statics hp hp' rd rd' S vars d v Hhold Hexec).
 Qed.
 
+(* The variables of a [Let_set_of_closures] are known as nothing. *)
+Lemma let_set_equivalent_stated (S : stated_in_scope) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) :
+  expr_equivalent_stated (params_stated xs [] S) body body' ->
+  expr_equivalent_stated S (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls slots body').
+Proof.
+  intros Hbody vars conts statics hp rd Hhold.
+  apply let_set_equivalent_step_bound. intros vs vars' _ Hbind.
+  apply Hbody.
+  exact
+    (params_stated_bound statics xs _ [] S vars vars' Hhold eq_refl Hbind).
+Qed.
+
 Lemma let_static_equivalent_stated (S : stated_in_scope)
     (bindings : list static_binding) (body body' : expr) :
   expr_equivalent_stated S body body' ->
@@ -638,6 +653,20 @@ Proof.
   apply let_refines_step_exec; [ reflexivity | intros v hp' rd' Hexec _ ].
   apply Hbody, stated_hold_cons; [ exact Hhold | ].
   exact (stated_of_named_sound statics hp hp' rd rd' S vars d v Hhold Hexec).
+Qed.
+
+Lemma let_set_stated_refines (S : stated_in_scope) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) :
+  expr_refines_stated (params_stated xs [] S) body body' ->
+  expr_refines_stated S (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls slots body').
+Proof.
+  intros Hbody vars conts statics hp rd Hhold.
+  apply let_set_refines_step_bound. intros vs vars' _ Hbind.
+  apply Hbody.
+  exact
+    (params_stated_bound statics xs _ [] S vars vars' Hhold eq_refl Hbind).
 Qed.
 
 Lemma let_static_stated_refines (S : stated_in_scope)

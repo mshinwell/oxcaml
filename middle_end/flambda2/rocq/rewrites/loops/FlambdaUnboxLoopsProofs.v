@@ -518,13 +518,17 @@ Fixpoint unbox_loops_knowing_refines (e : expr) :
       (State (unbox_loops_knowing known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hfacts; simpl.
   - apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' Hd _. apply unbox_loops_knowing_refines.
     exact (facts_hold_under_let known x d vars statics hp hp' rd rd' v
       Hfacts Hd).
+  - apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply unbox_loops_knowing_refines.
+    exact (facts_hold_bind_params statics hp rd xs known _ vars vars'
+      Hfacts Hbind).
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Hbindings; [ | exact I ].

@@ -57,9 +57,10 @@ with handler_inline_calls_at_paths_binds_statics (K : calls_in_code)
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body
-         | ap | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply inline_calls_at_paths_binds_statics.
     + apply inline_calls_at_paths_binds_statics.
     + rewrite inline_calls_at_paths_binds_statics. f_equal.
       induction bindings
@@ -114,11 +115,13 @@ Fixpoint inline_calls_at_paths_refines_knowing (e : expr) :
          statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body
-         | ap | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros K sites known at_path vars conts statics hp rd Hknow;
       cbn [inline_calls_at_paths]; try apply refines_refl.
     + apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+      apply inline_calls_at_paths_refines_knowing, Hknow.
+    + apply let_set_refines_step. intros vars'.
       apply inline_calls_at_paths_refines_knowing, Hknow.
     + (* the code of the group is rewritten: the body under the one
          static environment refines it under the other; then down the
@@ -250,10 +253,12 @@ with binding_inline_calls_at_paths_equivariant (r : renaming)
     = rename_static_binding r (binding_inline_calls_at_paths K known binding).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros sites known at_path; simpl; try reflexivity.
     + (* Let *)
+      rewrite inline_calls_at_paths_equivariant. reflexivity.
+    + (* Let_set_of_closures *)
       rewrite inline_calls_at_paths_equivariant. reflexivity.
     + (* Let_static: the code known in the body is that of the group,
          rewritten *)

@@ -548,6 +548,16 @@ Proof.
   exact (apply_cont_value_permuted p return_to [partial] statics hp rd).
 Qed.
 
+Lemma set_closure_values_permuted (p : permutation)
+    (decls : list (function_slot * code_id))
+    (vs : list (value_slot * value)) :
+  set_closure_values decls (permute_slots p vs)
+  = map (permute_value p) (set_closure_values decls vs).
+Proof.
+  unfold set_closure_values. rewrite map_map. apply map_ext.
+  intros [slot code]. reflexivity.
+Qed.
+
 Lemma naked_immediate_of_permute_value (p : permutation) (v : value) :
   naked_immediate_of_value (permute_value p v) = naked_immediate_of_value v.
 Proof. destruct v; reflexivity. Qed.
@@ -572,9 +582,16 @@ Proof.
   intros Hnot. rewrite (state_eta s). unfold permute_state. simpl_state.
   cbn [state_reads]. revert Hnot.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Hnot; [ discriminate Hnot | .. ]; autorewrite with step.
+  - (* Let_set_of_closures *)
+    rewrite eval_value_slots_permuted.
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots (state_vars s) slots) as [vs | ];
+      cbn [option_map]; [ | reflexivity ].
+    rewrite set_closure_values_permuted, bind_params_permuted.
+    destruct (bind_params xs _ (state_vars s)); reflexivity.
   - (* Let_static *)
     rewrite eval_static_bindings_permuted.
     destruct
@@ -782,9 +799,13 @@ Lemma step_not_let_heap (s : state) :
 Proof.
   intros Hnot. rewrite (state_eta s) at 2. revert Hnot.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Hnot; [ discriminate Hnot | .. ]; autorewrite with step.
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots (state_vars s) slots) as [vs | ];
+      [ | exact I ].
+    destruct (bind_params xs _ (state_vars s)); [ reflexivity | exact I ].
   - destruct
       (eval_static_bindings (state_vars s) bindings (state_statics s));
       [ reflexivity | exact I ].
@@ -982,7 +1003,7 @@ Proof.
     destruct (state_locations_bound_parts s Hbound)
       as (Hvars & Hconts & Hstatics & Hheap & Hreads).
     rewrite (state_eta s) at 2. revert Hlet.
-    destruct (state_expr s) as [ x kind d body | | | | | | | ];
+    destruct (state_expr s) as [ x kind d body | | | | | | | | ];
       intros Hlet; try discriminate Hlet.
     rewrite step_let_exec,
       FlambdaHeapMachineProofs.exec_named_heap_exec_named.
@@ -1080,7 +1101,7 @@ Proof.
     as (Hvars & Hconts & Hstatics & Hheap & Hreads).
   rewrite (state_eta s). unfold permute_state. simpl_state.
   cbn [state_reads]. revert Hlet.
-  destruct (state_expr s) as [ x kind d body | | | | | | | ];
+  destruct (state_expr s) as [ x kind d body | | | | | | | | ];
     intros Hlet; try discriminate Hlet.
   destruct
     (exec_named_permuted p (state_statics s) (state_heap s) (state_reads s)

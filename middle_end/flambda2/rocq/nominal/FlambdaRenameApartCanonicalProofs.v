@@ -589,6 +589,62 @@ Proof.
   - exact (outside_bind_variable r' x n news _ _ _ Hnodup Hout Hsub).
 Qed.
 
+(* The value slots are outside the scope of the variables: they are
+   renamed by the renaming so far. *)
+Lemma let_set_fused (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  apart_fused body ->
+  apart_fused (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH p r r' news Hnodup Hcount Hagree Hout.
+  cbn [binders] in Hcount.
+  cbn [free_variables_of_expr free_continuations_of_expr] in Hagree, Hout.
+  assert (Hsub :
+    ∀ y : variable,
+      In y (free_variables_of_expr body) ->
+      In y bound_vars
+      ∨ In y
+          (free_variables_of_value_slots slots
+           ++ without bound_vars (free_variables_of_expr body))).
+  { intros y Hy.
+    destruct (in_without y bound_vars _ Hy) as [Hin | Hin];
+      [ left; exact Hin | right; apply in_or_app; right; exact Hin ]. }
+  assert (Hlength : length bound_vars <= length news) by lia.
+  cbn [rename_expr apart].
+  rewrite (bind_variables_eq (map (rename_variable p) bound_vars) r news)
+    by (rewrite length_map; exact Hlength).
+  rewrite (bind_variables_eq bound_vars r' news Hlength).
+  rewrite length_map.
+  rewrite
+    (IH p (snd (bind_variables r news (map (rename_variable p) bound_vars)))
+       (snd (bind_variables r' news bound_vars))
+       (skipn (length bound_vars) news)).
+  - replace
+      (map (fun slot => (fst slot, rename_simple r (snd slot)))
+         (map (fun slot => (fst slot, rename_simple p (snd slot))) slots))
+      with (map (fun slot => (fst slot, rename_simple r' (snd slot))) slots);
+      [ reflexivity | ].
+    transitivity
+      (map
+         (fun slot =>
+            (fst slot, rename_simple (compose_renaming r p) (snd slot)))
+         slots).
+    + apply rename_slots_agree. intros y Hy.
+      rewrite rename_variable_compose.
+      apply (proj1 Hagree), in_or_app. left. exact Hy.
+    + rewrite map_map. apply map_ext. intros [slot s]. cbn [fst snd].
+      rewrite rename_simple_compose. reflexivity.
+  - apply NoDup_skipn, Hnodup.
+  - rewrite length_skipn. lia.
+  - exact
+      (agreeing_bind_variables bound_vars p r r' news _ _ _ Hnodup Hlength
+         Hagree Hout Hsub).
+  - exact
+      (outside_bind_variables bound_vars r' news _ _ _ Hnodup Hlength Hout
+         Hsub).
+Qed.
+
 Lemma handler_fused (params : list variable) (metadata : handler_metadata)
     (handler : expr) :
   apart_fused handler ->
@@ -987,6 +1043,7 @@ Lemma apart_fused_all :
 Proof.
   apply term_mutual_ind.
   - exact let_fused.
+  - exact let_set_fused.
   - exact let_static_fused.
   - exact let_cont_fused.
   - exact let_cont_recursive_fused.
@@ -1010,13 +1067,14 @@ Lemma plug_binders (c : context) (e e' : expr) :
 Proof.
   intros Hsame.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH
        | k params metadata c IH body | handlers c IH
        | before k params metadata c IH after body ];
     simpl.
   - exact Hsame.
+  - rewrite IH. reflexivity.
   - rewrite IH. reflexivity.
   - rewrite IH. reflexivity.
   - rewrite !map_app, !list_sum_app. simpl. rewrite IH. reflexivity.
@@ -1033,7 +1091,8 @@ Proof.
   intros Halpha.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' _ IH
-       | s e _ _ | s x kind d body _ _ | s k h body _ _
+       | s e _ _ | s x kind d body _ _
+       | s bound_vars decls slots body _ _ | s k h body _ _
        | s k params metadata handler body _ _
        | s before k params metadata handler after body _ _
        | s before id c after body _ ].
@@ -1043,6 +1102,7 @@ Proof.
   - apply plug_binders, IH.
   - symmetry. apply binders_renamed.
   - simpl. rewrite binders_renamed. reflexivity.
+  - simpl. rewrite length_map, binders_renamed. reflexivity.
   - simpl. rewrite binders_renamed. reflexivity.
   - simpl. rewrite length_map, binders_renamed. reflexivity.
   - simpl. rewrite !length_app, !map_app, !list_sum_app. simpl.
@@ -1265,7 +1325,7 @@ Lemma plug_apart (c : context) (e e' : expr) :
 Proof.
   intros Hsame.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH
        | k params metadata c IH body | handlers c IH
@@ -1283,6 +1343,20 @@ Proof.
     intros x Hx.
     destruct (in_without_one x y _ Hx) as [Heq | Hin];
       [ left; exact Heq | right; apply in_or_app; right; exact Hin ].
+  - assert (Hlength : length bound_vars <= length news)
+      by (destruct Hsupplied as (_ & Hcount & _); lia).
+    cbn [apart].
+    rewrite (bind_variables_eq bound_vars r news Hlength). cbv beta iota.
+    rewrite
+      (IH (snd (bind_variables r news bound_vars))
+         (skipn (length bound_vars) news));
+      [ reflexivity | ].
+    apply
+      (supplied_bind_variables bound_vars r news _ _ _ _ _ Hsupplied
+         (le_n _)).
+    intros x Hx.
+    destruct (in_without x bound_vars _ Hx) as [Hin | Hin];
+      [ left; exact Hin | right; apply in_or_app; right; exact Hin ].
   - cbn [apart].
     pose proof (thread_bindings_rest r bindings news) as Hrest.
     destruct (thread (apart_binding r) news bindings) as [rest bindings'].
@@ -1496,6 +1570,53 @@ Proof.
       (agreeing_bind_variable s r r x n news _ _ _
          (fixes_agreeing s r _ _ Hfixes) Hout Hsub).
   - exact (outside_bind_variable r x n news _ _ _ Hnodup Hout Hsub).
+Qed.
+
+Lemma let_set_renamed_apart (s : renaming) (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  fixes_names s (without bound_vars (free_variables_of_expr body))
+    (free_continuations_of_expr body) ->
+  same_apart (Let_set_of_closures bound_vars decls slots body)
+    (Let_set_of_closures (map (rename_variable s) bound_vars) decls slots
+       (rename_expr s body)).
+Proof.
+  intros Hfixes r news Hsupplied. unfold supplied in Hsupplied.
+  cbn [binders free_variables_of_expr free_continuations_of_expr]
+    in Hsupplied.
+  assert (Hsub :
+    ∀ y : variable,
+      In y (free_variables_of_expr body) ->
+      In y bound_vars
+      ∨ In y (without bound_vars (free_variables_of_expr body)))
+    by (intros y Hy; exact (in_without y bound_vars _ Hy)).
+  destruct
+    (supplied_skipn 0 r news _ (length bound_vars + binders body) _
+       (without bound_vars (free_variables_of_expr body)) _
+       (free_continuations_of_expr body) Hsupplied (le_n _)
+       ltac:(apply incl_appr, incl_refl) ltac:(apply incl_refl))
+    as (Hnodup & Hcount & Hout).
+  cbn [skipn] in Hnodup, Hcount, Hout.
+  assert (Hlength : length bound_vars <= length news) by lia.
+  cbn [apart].
+  rewrite (bind_variables_eq (map (rename_variable s) bound_vars) r news)
+    by (rewrite length_map; exact Hlength).
+  rewrite (bind_variables_eq bound_vars r news Hlength).
+  rewrite length_map. cbv beta iota.
+  rewrite
+    (proj1 apart_fused_all body s
+       (snd (bind_variables r news (map (rename_variable s) bound_vars)))
+       (snd (bind_variables r news bound_vars))
+       (skipn (length bound_vars) news)).
+  - reflexivity.
+  - apply NoDup_skipn, Hnodup.
+  - rewrite length_skipn. lia.
+  - exact
+      (agreeing_bind_variables bound_vars s r r news _ _ _ Hnodup Hlength
+         (fixes_agreeing s r _ _ Hfixes) Hout Hsub).
+  - exact
+      (outside_bind_variables bound_vars r news _ _ _ Hnodup Hlength Hout
+         Hsub).
 Qed.
 
 Lemma let_cont_renamed_apart (s : renaming) (k : continuation)
@@ -1725,6 +1846,7 @@ Proof.
     as [ e | e e' Halpha IH | e e' e'' Halpha IH Halpha' IH'
        | c e e' Halpha IH
        | s e Hclosed Hfixes | s x kind d body Hclosed Hfixes
+       | s bound_vars decls slots body Hclosed Hfixes
        | s k h body Hclosed Hfixes
        | s k params metadata handler body Hclosed Hfixes
        | s before k params metadata handler after body Hclosed Hfixes
@@ -1737,6 +1859,7 @@ Proof.
   - exact (plug_apart c e e' IH).
   - exact (renamed_apart s e Hfixes).
   - exact (let_renamed_apart s x kind d body Hfixes).
+  - exact (let_set_renamed_apart s bound_vars decls slots body Hfixes).
   - exact (let_cont_renamed_apart s k h body Hfixes).
   - exact (handler_renamed_apart s k params metadata handler body Hfixes).
   - exact
@@ -1907,6 +2030,26 @@ Proof.
   specialize (IH (bind_variable r x n) news ltac:(lia)).
   destruct (apart (bind_variable r x n) news body) as [rest body'].
   cbn [snd] in IH |- *. cbn [bound_names firstn]. rewrite IH. reflexivity.
+Qed.
+
+Lemma let_set_binds (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  apart_binds body ->
+  apart_binds (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH r news Hcount. cbn [binders] in Hcount |- *.
+  cbn [apart].
+  rewrite (bind_variables_eq bound_vars r news ltac:(lia)). cbv beta iota.
+  specialize
+    (IH (snd (bind_variables r news bound_vars))
+       (skipn (length bound_vars) news) ltac:(rewrite length_skipn; lia)).
+  destruct
+    (apart (snd (bind_variables r news bound_vars))
+       (skipn (length bound_vars) news) body)
+    as [rest body'].
+  cbn [snd] in IH |- *. cbn [bound_names].
+  rewrite IH, firstn_plus. reflexivity.
 Qed.
 
 Lemma handler_binds (params : list variable) (metadata : handler_metadata)
@@ -2122,6 +2265,7 @@ Lemma apart_binds_all :
 Proof.
   apply term_mutual_ind.
   - exact let_binds.
+  - exact let_set_binds.
   - exact let_static_binds.
   - exact let_cont_binds.
   - exact let_cont_recursive_binds.
@@ -2245,6 +2389,30 @@ Proof.
     cbn [free_continuations_of_expr bound_names].
     destruct (IHk k Hk) as [Hfree | Hbound];
       [ left; exact Hfree | right; right; exact Hbound ].
+Qed.
+
+Lemma let_set_split (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  names_split body ->
+  names_split (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros [IHv IHk]. split.
+  - intros y Hy. cbn [variables_of] in Hy.
+    cbn [free_variables_of_expr bound_names].
+    apply in_app_or in Hy as [Hy | Hy];
+      [ right; apply in_or_app; left; exact Hy | ].
+    apply in_app_or in Hy as [Hy | Hy];
+      [ left; apply in_or_app; left; exact Hy | ].
+    destruct (IHv y Hy) as [Hfree | Hbound];
+      [ | right; apply in_or_app; right; exact Hbound ].
+    destruct (in_without y bound_vars _ Hfree) as [Hin | Hin];
+      [ right; apply in_or_app; left; exact Hin
+      | left; apply in_or_app; right; exact Hin ].
+  - intros k Hk. cbn [continuations_of] in Hk.
+    cbn [free_continuations_of_expr bound_names].
+    destruct (IHk k Hk) as [Hfree | Hbound];
+      [ left; exact Hfree | right; apply in_or_app; right; exact Hbound ].
 Qed.
 
 Lemma handler_split (params : list variable) (metadata : handler_metadata)
@@ -2411,6 +2579,7 @@ Lemma names_split_all :
 Proof.
   apply term_mutual_ind.
   - exact let_split.
+  - exact let_set_split.
   - exact let_static_split.
   - exact let_cont_split.
   - exact let_cont_recursive_split.
@@ -2732,6 +2901,58 @@ Proof.
         intros Heq. apply (Hov z); [ apply in_or_app; right; exact Hfree | ].
         left. symmetry. exact Heq.
   - exact IHk.
+Qed.
+
+Lemma let_set_free (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  apart_free body ->
+  apart_free (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH r news Hsupplied.
+  pose proof Hsupplied as (Hnodup & Hcount & [Hov Hok]).
+  cbn [binders free_variables_of_expr free_continuations_of_expr]
+    in Hcount, Hov, Hok.
+  assert (Hlength : length bound_vars <= length news) by lia.
+  assert (Hbody :
+    supplied (snd (bind_variables r news bound_vars))
+      (skipn (length bound_vars) news) body).
+  { apply
+      (supplied_bind_variables bound_vars r news _ _ _ _ _ Hsupplied
+         (le_n _)).
+    intros y Hy.
+    destruct (in_without y bound_vars _ Hy) as [Hin | Hin];
+      [ left; exact Hin | right; apply in_or_app; right; exact Hin ]. }
+  destruct (IH _ _ Hbody) as [IHv IHk].
+  cbn [apart].
+  rewrite (bind_variables_eq bound_vars r news Hlength). cbv beta iota.
+  destruct
+    (apart (snd (bind_variables r news bound_vars))
+       (skipn (length bound_vars) news) body)
+    as [rest body'].
+  cbn [snd] in IHv, IHk |- *.
+  cbn [free_variables_of_expr free_continuations_of_expr]. split.
+  - intros y Hy. rewrite map_app. apply in_or_app.
+    apply in_app_or in Hy as [Hy | Hy].
+    + left. rewrite free_variables_of_value_slots_renamed in Hy. exact Hy.
+    + right. apply in_without_elim in Hy as [Hy Hne].
+      apply IHv, in_map_iff in Hy as (z & <- & Hz).
+      destruct (in_dec Pos.eq_dec z bound_vars) as [Hin | Hnotin].
+      * exfalso. apply Hne.
+        exact
+          (bind_variables_bound_in bound_vars r news z Hnodup Hlength Hin).
+      * assert (Hfree :
+          In z (without bound_vars (free_variables_of_expr body)))
+          by (apply in_without_intro; [ exact Hz | exact Hnotin ]).
+        rewrite (bind_variables_unbound bound_vars r news z Hlength Hnotin);
+          [ apply in_map; exact Hfree | ].
+        intros Hin.
+        exact
+          (Hov z (in_or_app _ _ _ (or_intror Hfree)) (in_firstn _ _ _ Hin)).
+  - intros k Hk. apply IHk in Hk.
+    rewrite (map_ext _ _ (bind_variables_continuation bound_vars r news))
+      in Hk.
+    exact Hk.
 Qed.
 
 Lemma handler_free (params : list variable) (metadata : handler_metadata)
@@ -3265,6 +3486,7 @@ Lemma apart_free_all :
 Proof.
   apply term_mutual_ind.
   - exact let_free.
+  - exact let_set_free.
   - exact let_static_free.
   - exact let_cont_free.
   - exact let_cont_recursive_free.
@@ -3777,6 +3999,35 @@ Proof.
       [ left; exact Heq | right; apply in_or_app; right; exact Hin ]. }
   specialize (IH _ _ Hbody Hclosed). cbn [apart new_variable hd tl].
   destruct (apart (bind_variable r x n) news body) as [rest body'].
+  exact IH.
+Qed.
+
+Lemma let_set_closed (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  apart_closed body ->
+  apart_closed (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH r news Hsupplied Hclosed. unfold supplied in Hsupplied.
+  cbn [binders free_variables_of_expr free_continuations_of_expr]
+    in Hsupplied.
+  assert (Hlength : length bound_vars <= length news)
+    by (destruct Hsupplied as (_ & Hcount & _); lia).
+  assert (Hbody :
+    supplied (snd (bind_variables r news bound_vars))
+      (skipn (length bound_vars) news) body).
+  { apply
+      (supplied_bind_variables bound_vars r news _ _ _ _ _ Hsupplied
+         (le_n _)).
+    intros y Hy.
+    destruct (in_without y bound_vars _ Hy) as [Hin | Hin];
+      [ left; exact Hin | right; apply in_or_app; right; exact Hin ]. }
+  specialize (IH _ _ Hbody Hclosed). cbn [apart].
+  rewrite (bind_variables_eq bound_vars r news Hlength). cbv beta iota.
+  destruct
+    (apart (snd (bind_variables r news bound_vars))
+       (skipn (length bound_vars) news) body)
+    as [rest body'].
   exact IH.
 Qed.
 
@@ -4330,6 +4581,7 @@ Lemma apart_closed_all :
 Proof.
   apply term_mutual_ind.
   - exact let_closed.
+  - exact let_set_closed.
   - exact let_static_closed.
   - exact let_cont_closed.
   - exact let_cont_recursive_closed.

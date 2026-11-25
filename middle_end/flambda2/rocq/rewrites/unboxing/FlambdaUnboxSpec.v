@@ -216,6 +216,9 @@ Fixpoint unbox_numbers_knowing (known : known_numbers) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind (unbox_known_named known d)
       (unbox_numbers_knowing (numbers_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (unbox_numbers_knowing (forget_wrapped_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings
       (unbox_numbers_knowing (numbers_under_statics known bindings) body)

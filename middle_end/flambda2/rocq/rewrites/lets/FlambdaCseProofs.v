@@ -644,9 +644,10 @@ with share_primitives_in_handler_binds_statics (h : continuation_handler) :
     = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; simpl; try reflexivity.
+    + apply share_primitives_knowing_binds_statics.
     + apply share_primitives_knowing_binds_statics.
     + rewrite share_primitives_knowing_binds_statics. reflexivity.
     + rewrite share_primitives_in_handler_binds_statics,
@@ -687,8 +688,8 @@ with share_primitives_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       apply let_refines_step_forward.
@@ -700,6 +701,13 @@ Proof.
         exact
           (all_computed_or_made_under_let known x d vars statics hp hp' rd
              rd' v Hhold Hd).
+    + (* Let_set_of_closures: the variables are bound as the parameters
+         of a handler are. *)
+      apply let_set_refines_step_bound.
+      intros vs vars' _ Hbind. apply share_primitives_knowing_refines.
+      exact
+        (all_computed_or_made_bind_params statics hp rd xs known _ vars
+           vars' Hhold Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

@@ -241,11 +241,15 @@ with together_handler_renamed (r : renaming) (boxed : boxable_number)
   = rename_handler r
       (together_handler boxed sites active unboxed known us h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr together_expr]; try reflexivity.
     + rewrite together_named_renamed, without_one_renamed.
       rewrite facts_under_let_equivariant by assumption.
+      rewrite together_expr_renamed. reflexivity.
+    + rewrite
+        (without_map_injective (rename_variable r) (rename_variable_eqb r)).
+      rewrite facts_under_params_equivariant by assumption.
       rewrite together_expr_renamed. reflexivity.
     + rewrite facts_under_statics_equivariant by assumption.
       rewrite together_expr_renamed. reflexivity.
@@ -346,12 +350,17 @@ with together_handler_ok_renamed (r : renaming) (boxed : boxable_number)
     (rename_handler r h)
   = together_handler_ok boxed sites active unboxed known us h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr together_ok]; try reflexivity.
     + rewrite together_named_ok_renamed, without_one_renamed.
       rewrite facts_under_let_equivariant by assumption.
       rewrite together_ok_renamed. reflexivity.
+    + rewrite
+        (without_map_injective (rename_variable r) (rename_variable_eqb r)).
+      rewrite facts_under_params_equivariant by assumption.
+      rewrite together_ok_renamed. f_equal.
+      apply none_in_renamed. intros p. apply var_in_value_slots_equivariant.
     + rewrite facts_under_statics_equivariant by assumption.
       rewrite together_ok_renamed. f_equal.
       apply none_in_renamed. intros p. apply existsb_map_with.
@@ -433,6 +442,20 @@ Proof.
   rewrite positions_of_renamed. apply together_args_blame_renamed.
 Qed.
 
+(* The origins of the variables that a binding of a set of closures
+   does not bind again. *)
+Lemma origins_not_bound_renamed (r : renaming) (xs : list variable)
+    (origin : origin_map) :
+  filter (fun '(x, _) => negb (among x (map (rename_variable r) xs)))
+    (rename_origin r origin)
+  = rename_origin r (filter (fun '(x, _) => negb (among x xs)) origin).
+Proof.
+  unfold rename_origin.
+  induction origin as [ | [x [k' i]] origin IH]; [ reflexivity | ].
+  cbn [map filter fst snd]. rewrite among_rename_variable.
+  destruct (among x xs); cbn [negb map fst snd]; rewrite IH; reflexivity.
+Qed.
+
 Fixpoint together_blame_renamed (r : renaming) (boxed : boxable_number)
     (sites active : positions) (origin : origin_map) (known : facts)
     (e : expr) {struct e} :
@@ -448,8 +471,8 @@ with together_handler_blame_renamed (r : renaming) (boxed : boxable_number)
   = rename_keyed r
       (together_handler_blame boxed sites active origin known k h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr together_blame]; try reflexivity.
     + rewrite map_fst_rename_origin, reads_unboxed_renamed, unbind_renamed.
       rewrite facts_under_let_equivariant by assumption.
@@ -457,6 +480,10 @@ Proof.
       f_equal.
       destruct (reads_unboxed boxed (map fst origin) d); [ reflexivity | ].
       apply origins_renamed. intros x. apply var_in_named_equivariant.
+    + rewrite origins_not_bound_renamed.
+      rewrite facts_under_params_equivariant by assumption.
+      rewrite together_blame_renamed, rename_keyed_app. f_equal.
+      apply origins_renamed. intros x. apply var_in_value_slots_equivariant.
     + rewrite facts_under_statics_equivariant by assumption.
       rewrite together_blame_renamed, rename_keyed_app. f_equal.
       apply origins_renamed. intros x. apply existsb_map_with.
@@ -552,13 +579,14 @@ with handler_unboxed_sorts_renamed (r : renaming)
     (h : continuation_handler) {struct h} :
   handler_unboxed_sorts (rename_handler r h) = handler_unboxed_sorts h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr unboxed_sorts]; try reflexivity.
     + rewrite unboxed_sorts_renamed.
       destruct d
         as [s | [[] | | | | ] [ | [x | sym | c] [ | a args]] | | | | | ];
         reflexivity.
+    + apply unboxed_sorts_renamed.
     + apply unboxed_sorts_renamed.
     + rewrite handler_unboxed_sorts_renamed, unboxed_sorts_renamed.
       reflexivity.
@@ -800,14 +828,16 @@ with together_handler_scoped (boxed : boxable_number)
     scoped_handler_under names h
       (together_handler boxed sites active unboxed known us h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros names known Hknown; cbn [together_expr];
       try apply scoped_under_refl.
     + apply scoped_under_let.
       * eapply incl_tran;
           [ apply together_named_free_variables | apply incl_appl, incl_refl ].
       * apply together_expr_scoped, facts_under_let_within, Hknown.
+    + apply scoped_under_let_set_body.
+      apply together_expr_scoped, facts_under_params_within, Hknown.
     + apply scoped_under_let_static.
       apply together_expr_scoped, facts_under_statics_within, Hknown.
     + apply scoped_under_let_cont_handler;

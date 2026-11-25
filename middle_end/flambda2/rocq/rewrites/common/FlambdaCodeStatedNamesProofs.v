@@ -126,10 +126,12 @@ with rewrite_code_stated_in_handler_scoped (h : continuation_handler) :
   scoped_handler h (rewrite_code_stated_in_handler g h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rewrite_code_stated rewrite_code_stated_in_handler].
     + apply scoped_let;
+        [ apply incl_refl | apply rewrite_code_stated_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply rewrite_code_stated_scoped ].
     + apply scoped_let_static;
         [ apply rewrite_code_stated_in_bindings_scoped

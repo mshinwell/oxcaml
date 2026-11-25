@@ -221,6 +221,15 @@ Proof.
        untagged).
 Qed.
 
+Lemma without_renamed (r : renaming) (xs untagged : list variable) :
+  without (map (rename_variable r) xs) (map (rename_variable r) untagged)
+  = map (rename_variable r) (without xs untagged).
+Proof.
+  exact
+    (without_map_injective (rename_variable r) (rename_variable_eqb r) xs
+       untagged).
+Qed.
+
 Fixpoint untag_expr_renamed (r : renaming) (sites active : positions)
     (untagged : list variable) (tagged : tags) (e : expr) {struct e} :
   untag_expr (rename_keyed r sites) (rename_keyed r active)
@@ -235,11 +244,13 @@ with untag_handler_renamed (r : renaming) (sites active : positions)
     (rename_handler r h)
   = rename_handler r (untag_handler sites active untagged tagged us h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr untag_expr]; try reflexivity.
     + rewrite untag_named_renamed, without_one_renamed,
         tags_under_let_renamed, untag_expr_renamed.
+      reflexivity.
+    + rewrite without_renamed, tags_without_renamed, untag_expr_renamed.
       reflexivity.
     + rewrite untag_expr_renamed. reflexivity.
     + rewrite positions_of_renamed, untag_handler_renamed.
@@ -372,12 +383,15 @@ with handler_ok_renamed (r : renaming) (sites active : positions)
     (rename_handler r h)
   = handler_ok sites active untagged tagged us h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr untag_ok]; try reflexivity.
     + rewrite named_ok_renamed, without_one_renamed, tags_under_let_renamed,
         untag_ok_renamed.
       reflexivity.
+    + rewrite without_renamed, tags_without_renamed, untag_ok_renamed.
+      f_equal. apply none_in_renamed. intros p.
+      apply var_in_value_slots_equivariant.
     + rewrite untag_ok_renamed. f_equal.
       apply none_in_renamed. intros p. apply existsb_map_with.
       intros binding. apply var_in_static_binding_equivariant.
@@ -438,9 +452,10 @@ with handler_candidates_renamed (r : renaming) (k : continuation)
   handler_candidates (rename_continuation r k) (rename_handler r h)
   = rename_keyed r (handler_candidates k h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr candidates]; try reflexivity.
+    + apply candidates_renamed.
     + apply candidates_renamed.
     + apply candidates_renamed.
     + rewrite handler_candidates_renamed, candidates_renamed, rename_keyed_app.
@@ -492,6 +507,18 @@ Proof.
   induction origin as [ | [y [k i]] origin IH]; [ reflexivity | ].
   cbn [map filter fst snd]. rewrite rename_variable_eqb.
   destruct (Pos.eqb x y); cbn [negb map fst snd]; rewrite IH; reflexivity.
+Qed.
+
+Lemma origin_without_renamed (r : renaming) (xs : list variable)
+    (origin : origin_map) :
+  filter (fun '(x, _) => negb (among x (map (rename_variable r) xs)))
+    (rename_origin r origin)
+  = rename_origin r (filter (fun '(x, _) => negb (among x xs)) origin).
+Proof.
+  unfold rename_origin.
+  induction origin as [ | [x [k i]] origin IH]; [ reflexivity | ].
+  cbn [map filter fst snd]. rewrite among_rename_variable.
+  destruct (among x xs); cbn [negb map fst snd]; rewrite IH; reflexivity.
 Qed.
 
 Lemma all_of_renamed (r : renaming) (active : positions) (k : continuation) :
@@ -570,14 +597,18 @@ with handler_blame_renamed (r : renaming) (sites active : positions)
     (rename_continuation r k) (rename_handler r h)
   = rename_keyed r (handler_blame sites active origin tagged k h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr blame]; try reflexivity.
     + rewrite map_fst_rename_origin, reads_untagged_renamed, unbind_renamed,
         tags_under_let_renamed, blame_renamed, rename_keyed_app.
       f_equal.
       destruct (reads_untagged (map fst origin) d); [ reflexivity | ].
       apply origins_renamed. intros x. apply var_in_named_equivariant.
+    + rewrite origin_without_renamed, tags_without_renamed, blame_renamed,
+        rename_keyed_app.
+      f_equal. apply origins_renamed. intros x.
+      apply var_in_value_slots_equivariant.
     + rewrite blame_renamed, rename_keyed_app. f_equal.
       apply origins_renamed. intros x. apply existsb_map_with.
       intros binding. apply var_in_static_binding_equivariant.
@@ -774,9 +805,10 @@ with untag_handler_code_closed (sites active : positions)
   handler_code_closed (untag_handler sites active untagged tagged us h)
   = handler_code_closed h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [untag_expr code_closed]; try reflexivity.
+    + apply untag_expr_code_closed.
     + apply untag_expr_code_closed.
     + rewrite untag_expr_code_closed. reflexivity.
     + rewrite untag_handler_code_closed, untag_expr_code_closed.
@@ -802,9 +834,10 @@ with untag_handler_free_continuations (sites active : positions)
     (untag_handler sites active untagged tagged us h)
   = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [untag_expr free_continuations_of_expr]; try reflexivity.
+    + apply untag_expr_free_continuations.
     + apply untag_expr_free_continuations.
     + rewrite untag_expr_free_continuations. reflexivity.
     + rewrite untag_handler_free_continuations,
@@ -845,8 +878,8 @@ with untag_handler_free_variables (sites : positions) (a : variable)
          (untag_handler sites active untagged tagged us h)) ->
     In a (free_variables_of_handler h) ∨ In a (map snd tagged).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros active untagged tagged;
       cbn [untag_expr free_variables_of_expr];
       try (intros Hin; left; exact Hin).
@@ -861,6 +894,13 @@ Proof.
         -- destruct (in_snd_tags_under_let y d tagged a Hin')
              as [Hd | Htagged]; [ | right; exact Htagged ].
            left. apply in_or_app. left. exact Hd.
+    + intros Hin. apply in_app_or in Hin as [Hin | Hin];
+        [ left; apply in_or_app; left; exact Hin | ].
+      apply in_without in Hin as [Hin Hxs].
+      destruct (untag_expr_free_variables sites a body _ _ _ Hin)
+        as [Hin' | Hin'].
+      * left. apply in_or_app. right. apply in_without. split; assumption.
+      * right. exact (in_snd_tags_without xs tagged a Hin').
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
         [ left; apply in_or_app; left; exact Hin | ].
       destruct (untag_expr_free_variables sites a body _ _ _ Hin)

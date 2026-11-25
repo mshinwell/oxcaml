@@ -230,6 +230,7 @@ Lemma drop_arg_scoped (k : continuation) (i : nat) (e : expr) :
 Proof.
   induction e using expr_deep_ind; cbn [drop_arg drop_arg_in_handler];
     scoped_congruence.
+  - apply scoped_let_set; [ apply incl_refl | assumption ].
   - apply scoped_apply_cont; [ apply drop_arg_of_free_variables | ].
     rewrite drop_arg_of_continuations. apply incl_refl.
   - apply scoped_switch_map; intros ac';
@@ -335,12 +336,15 @@ Fixpoint unalias_params_under_scoped (e : expr) :
   ∀ S : stated_in_scope, scoped e (unalias_params_under S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros S; cbn [unalias_params_under];
     (eapply scoped_trans; [ | apply unalias_node_scoped ]);
     try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply unalias_params_under_scoped ].
+  - apply scoped_let_set;
+      [ apply incl_refl | apply unalias_params_under_scoped ].
   - apply scoped_let_static;
       [ apply scoped_bindings_refl | apply unalias_params_under_scoped ].
   - apply scoped_let_cont;

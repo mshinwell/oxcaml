@@ -363,20 +363,44 @@ Proof.
              Hstatics Hreturn).
 Qed.
 
+(* The body of a [Let_set_of_closures] has the names of the binding and
+   the variables that it binds. *)
+Lemma names_among_let_set (vs : list variable) (ks : list continuation)
+    (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) :
+  names_among vs ks
+    (Let_set_of_closures bound_vars function_decls value_slots body)
+  = true ->
+  names_among (bound_vars ++ vs) ks body = true.
+Proof.
+  unfold names_among. simpl.
+  rewrite all_among_app, all_among_without, !andb_true_iff. tauto.
+Qed.
+
 Theorem step_in_scope : step_in_scope_statement.
 Proof.
   intros outer [e vars conts statics] ([Hnames Hcode] & Hconts & Hstatics).
   simpl state_expr in *. simpl state_vars in *. simpl state_conts in *.
   simpl state_statics in *. fold (code_all_closed statics) in Hstatics.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind); [ | exact I ].
     destruct (names_among_let _ _ _ _ _ _ Hnames) as [_ Hbody].
     apply state_in_scope_intro; assumption.
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    pose proof (names_among_let_set _ _ _ _ _ _ Hnames) as Hbody.
+    apply state_in_scope_intro;
+      [ | exact Hcode | exact Hconts | exact Hstatics ].
+    refine (names_among_mono _ _ _ _ _ _ (fun k' Hk' => Hk') Hbody).
+    intros x. exact (among_bind_params _ _ _ _ x Hbind).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
       eqn:Hbindings; [ | exact I ].
@@ -481,9 +505,10 @@ Lemma variables_read_free (e : expr) (x : variable) :
   x ∈ variables_read e -> x ∈ free_variables_of_expr e.
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros []; fail); try (intros Hx; exact Hx).
+  - intros Hx. apply in_or_app. left. exact Hx.
   - intros Hx. apply in_or_app. left. exact Hx.
   - intros Hx. apply in_or_app. left.
     apply in_flat_map in Hx. destruct Hx as [binding [Hin Hx]].

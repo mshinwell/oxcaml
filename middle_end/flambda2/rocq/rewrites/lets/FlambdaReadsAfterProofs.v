@@ -179,8 +179,8 @@ with load_blocks_in_handler_surely_equivalent (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let: the machine runs [d] with the heap; what the pass puts
          for it runs the same. *)
@@ -190,6 +190,28 @@ Proof.
         exact
           (blocks_hold_under_let_exec known x d vars statics hp hp' rd rd' v
              Hhold Hd).
+    + (* Let_set_of_closures: the two bindings step alike, and what was
+         known of the variables that they bind is forgotten. *)
+      pose proof
+        (step_let_set_of_closures_same xs decls slots body
+           (load_blocks_knowing_surely (forget_vars xs known) body) vars
+           conts conts statics statics hp rd)
+        as Hsame.
+      destruct
+        (step
+           (State (Let_set_of_closures xs decls slots body) vars conts
+              statics hp rd))
+        as [s | k vs hp' rd' | ] eqn:Hstep.
+      * destruct Hsame as (vars' & -> & Hstep').
+        apply (equivalent_step _ _ _ _ Hstep Hstep').
+        apply load_blocks_knowing_surely_equivalent.
+        apply step_let_set_of_closures_inv in Hstep
+          as (vs & vars'' & _ & _ & Hbind & [= <-]).
+        exact
+          (blocks_hold_bind_params statics xs known _ vars vars' Hhold
+             Hbind).
+      * contradiction.
+      * apply step_eq_equivalent. rewrite Hstep, Hsame. reflexivity.
     + (* Let_static *)
       apply let_static_equivalent_step.
       destruct (eval_static_bindings vars bindings statics)
@@ -391,8 +413,9 @@ Fixpoint remove_constant_allocations_equivalent_aux (e : expr) :
   expr_equivalent e (remove_constant_allocations e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl;
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - assert
@@ -413,6 +436,9 @@ Proof.
     apply (expr_equivalent_trans _ _ _ Hbody),
       unused_constant_allocation_let; [ exact Hkind | exact Hdefined | ].
     intros Hx. apply var_free_b_sound in Hx. congruence.
+  - intros vars conts statics hp rd.
+    apply let_set_equivalent_step. intros vars'.
+    apply remove_constant_allocations_equivalent_aux.
   - intros vars conts statics hp rd.
     apply let_static_equivalent_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

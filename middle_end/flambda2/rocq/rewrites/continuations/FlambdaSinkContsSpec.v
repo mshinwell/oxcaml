@@ -130,6 +130,7 @@ Fixpoint sink_into_handler (k : continuation) (h : continuation_handler)
   | Let x kind d body =>
     if var_free_in_handler_b x h then None
     else option_map (Let x kind d) (sink_into_handler k h body)
+  | Let_set_of_closures _ _ _ _ => None
   | Let_static bindings body =>
     option_map (Let_static bindings) (sink_into_handler k h body)
   | Let_cont_non_recursive k' (Handler params' metadata' handler') body =>
@@ -169,6 +170,8 @@ Fixpoint sink_into_handler (k : continuation) (h : continuation_handler)
 Fixpoint sink_let_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (sink_let_conts body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (sink_let_conts body)
   | Let_static bindings body => Let_static bindings (sink_let_conts body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let h := Handler params metadata (sink_let_conts handler) in

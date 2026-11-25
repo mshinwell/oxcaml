@@ -51,9 +51,10 @@ Fixpoint drop_slots_nothing (dropped : list value_slot) (e : expr)
   binds_no_static e = true -> drop_slots dropped e = e.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - intros H. rewrite (drop_slots_nothing dropped body H). reflexivity.
   - intros H. rewrite (drop_slots_nothing dropped body H). reflexivity.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.

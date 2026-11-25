@@ -195,6 +195,8 @@ Definition returns_to_invalid (k : continuation) (h : continuation_handler)
 Fixpoint cut_returns (known : list (code_id * code)) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (cut_returns known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (cut_returns known body)
   | Let_static bindings body =>
     let bindings := map (cut_returns_in_binding known) bindings in
     Let_static bindings (cut_returns (codes_of bindings known) body)

@@ -139,6 +139,8 @@ Definition jump_entry (k : continuation) (params : list variable)
 Fixpoint forward_jumps_under (F : forwards) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (forward_jumps_under F body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (forward_jumps_under F body)
   | Let_static bindings body =>
     Let_static bindings (forward_jumps_under F body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

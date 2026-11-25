@@ -296,6 +296,9 @@ Fixpoint load_arrays_knowing (known : known_arrays) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind (load_known_array_named known d)
       (load_arrays_knowing (arrays_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (load_arrays_knowing (forget_array_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings
       (load_arrays_knowing (arrays_under_statics known bindings) body)

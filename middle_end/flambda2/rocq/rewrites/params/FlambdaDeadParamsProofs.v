@@ -117,11 +117,13 @@ Fixpoint drop_dead_binds_statics (e : expr) :
   ∀ known : masks, binds_statics (drop_dead known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known; cbn [drop_dead]; try reflexivity.
   - destruct (var_free_b x (drop_dead known body) || negb (named_may_go d));
       cbn [binds_statics]; apply drop_dead_binds_statics.
+  - cbn [binds_statics]. apply drop_dead_binds_statics.
   - cbn [binds_statics]. rewrite drop_dead_binds_statics. reflexivity.
   - cbn [binds_statics handler_binds_statics].
     rewrite !drop_dead_binds_statics. reflexivity.
@@ -146,8 +148,9 @@ Fixpoint drop_dead_drops (e : expr) :
   ∀ known : masks, safe known e -> drops known e (drop_dead known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known Hsafe; cbn [drop_dead].
   - destruct (var_free_b x (drop_dead known body) || negb (named_may_go d))
       eqn:Hkeep.
@@ -159,6 +162,7 @@ Proof.
           try reflexivity.
         discriminate Hgo.
       * intros Hin. apply var_free_b_sound in Hin. congruence.
+  - apply Drops_let_set, drop_dead_drops. exact Hsafe.
   - apply Drops_let_static, drop_dead_drops. exact Hsafe.
   - apply Drops_let_cont.
     + apply drop_dead_drops. intros k1 mask Hmask.

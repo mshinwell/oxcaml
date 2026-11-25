@@ -667,10 +667,12 @@ Fixpoint exits_in_within (names_of : static_binding -> list positive)
     (k, names) ∈ exits names_of e -> sub names (static_names names_of e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k names;
     cbn [exits handler_exits static_names handler_static_names].
+  - apply exits_in_within.
   - apply exits_in_within.
   - intros H. apply in_with_bound in H as (a & Ha & ->).
     apply sub_app_mono. exact (exits_in_within names_of body k a Ha).
@@ -911,10 +913,12 @@ Fixpoint static_names_renamed (e : expr) {struct e} :
   static_names names_of (rename_expr r e) = static_names names_of e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [rename_expr rename_handler static_names handler_static_names];
     try reflexivity.
+  - apply static_names_renamed.
   - apply static_names_renamed.
   - rewrite bindings_names_renamed, static_names_renamed. reflexivity.
   - rewrite !static_names_renamed. reflexivity.
@@ -929,9 +933,11 @@ Fixpoint exits_renamed (e : expr) {struct e} :
   exits names_of (rename_expr r e) = rename_exits r (exits names_of e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [rename_expr rename_handler exits handler_exits].
+  - apply exits_renamed.
   - apply exits_renamed.
   - rewrite bindings_names_renamed, exits_renamed.
     apply with_bound_renamed.
@@ -1126,11 +1132,18 @@ Fixpoint expr_scope_sub (e : expr) {struct e} :
     expr_statics_in_scope syms' ids' e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms syms' ids ids' Hs Hi; simpl.
   - rewrite !andb_true_iff. intros [Hd Hbody].
     split; [ exact (named_scope_sub _ _ _ _ _ Hs Hi Hd) | ].
+    exact (expr_scope_sub body _ _ _ _ Hs Hi Hbody).
+  - rewrite !andb_true_iff. intros [[Hdecls Hslots] Hbody].
+    pose proof
+      (named_scope_sub _ _ _ _ (Closure_of_set 1%positive decls slots) Hs Hi)
+      as Hd.
+    simpl in Hd. rewrite !andb_true_iff in Hd.
+    split; [ exact (Hd (conj Hdecls Hslots)) | ].
     exact (expr_scope_sub body _ _ _ _ Hs Hi Hbody).
   - rewrite !andb_true_iff. intros [[Hconsts Hcode] Hbody].
     pose proof (sub_app_mono (flat_map symbols_of_binding bindings) _ _ Hs)
@@ -1605,12 +1618,20 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. unfold terms_inv. simpl_state.
+    at_constructor P. at_constructor S. at_constructor D.
+    apply andb_true_iff in S as [_ S].
+    exact (conj P (conj S (conj D (conj K C)))).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. unfold terms_inv. simpl_state.
     at_constructor P. at_constructor S. at_constructor D.
     apply andb_true_iff in S as [_ S].
@@ -2413,7 +2434,7 @@ Proof.
   pose proof Hvalues as (Hvars & Hconts & Hstatics & Hheap).
   apply (step_values_all (value_statics_bound deleted)
            (allocated_statics_bound deleted) s);
-    [ | exact Hvalues | | | | | ].
+    [ | exact Hvalues | | | | | | ].
   - intros statics callee args arity. unfold value_statics_bound. simpl.
     rewrite andb_true_iff, forallb_Forall_among. reflexivity.
   - (* the fields of a tuple: of a block, or of a symbol bound to one *)
@@ -2428,6 +2449,17 @@ Proof.
     apply andb_true_iff in S as [S _].
     exact (exec_named_among _ _ (state_statics s) (state_heap s) hp' _ _
              (state_vars s) d v Hstatics Hvars Hheap S Hexec).
+  - (* the closures of a set that is bound at once *)
+    intros xs decls slots body vs He Hslots. rewrite He in S.
+    cbn [expr_statics_in_scope] in S.
+    apply andb_true_iff in S as [S _].
+    apply andb_true_iff in S as [Sdecls Sslots].
+    unfold set_closure_values. apply Forall_forall. intros v Hin.
+    apply in_map_iff in Hin as ([slot code] & <- & _).
+    unfold value_statics_bound. unfold ids_of in Sdecls. simpl.
+    rewrite Sdecls.
+    exact (eval_value_slots_among _ _ (state_vars s) slots Hvars vs Sslots
+             Hslots).
   - intros bindings body statics' He Heval. rewrite He in S, D.
     cbn [expr_statics_in_scope static_names] in S, D.
     apply andb_true_iff in S as [S _].
@@ -2614,8 +2646,8 @@ Proof.
   intros (_ & S & _) (Hvars & Hconts & Hstatics & _).
   unfold statics_scope_fault.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try reflexivity.
   - cbn [expr_statics_in_scope] in S. apply andb_true_iff in S as [S _].
     destruct d as [simple | p args | code slots | slot decls slots
@@ -2822,9 +2854,11 @@ Fixpoint static_names_apart_lists (e : expr) {struct e} :
     (static_names declared_code_ids_of_binding e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [static_names handler_static_names]; try apply apart_nil.
+  - apply static_names_apart_lists.
   - apply static_names_apart_lists.
   - exact (apart_app _ _ _ _ _ _ (bindings_apart bindings)
              (static_names_apart_lists body)).
@@ -3096,10 +3130,12 @@ Fixpoint exits_keys_used (names_of : static_binding -> list positive)
     (k, names) ∈ exits names_of e -> k ∈ continuations_used e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k names;
     cbn [exits handler_exits continuations_used handler_continuations_used].
+  - apply exits_keys_used.
   - apply exits_keys_used.
   - intros H. apply in_with_bound in H as (a & Ha & _).
     exact (exits_keys_used names_of body k a Ha).
@@ -3206,13 +3242,15 @@ Fixpoint at_toplevel_exits_whole (e : expr) {struct e} :
       sub (static_names names_of e) names.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros toplevel;
     cbn [statics_at_unit_toplevel handler_statics_at_unit_toplevel
          bound_continuations handler_bound_continuations
          exits handler_exits static_names handler_static_names];
     try (intros _ _ k names _ _; apply sub_nil).
+  - apply at_toplevel_exits_whole.
   - apply at_toplevel_exits_whole.
   - rewrite !andb_true_iff. intros [[_ _] Pbody] U k names H Hk.
     apply among_false_app in U as [_ Ubody].
@@ -3368,8 +3406,9 @@ Fixpoint expr_whole_bodies_in_scope (unit_exn : continuation) (e : expr)
     expr_statics_in_scope syms ids e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros toplevel syms ids;
     cbn [statics_at_unit_toplevel handler_statics_at_unit_toplevel
          bound_continuations handler_bound_continuations
@@ -3377,6 +3416,9 @@ Proof.
          handler_statics_in_scope_of_whole_bodies
          expr_statics_in_scope handler_statics_in_scope];
     try (intros _ _ S; exact S).
+  - intros P U. rewrite !andb_true_iff. intros [Sd Sbody].
+    split; [ exact Sd | ].
+    exact (expr_whole_bodies_in_scope unit_exn body _ _ _ P U Sbody).
   - intros P U. rewrite !andb_true_iff. intros [Sd Sbody].
     split; [ exact Sd | ].
     exact (expr_whole_bodies_in_scope unit_exn body _ _ _ P U Sbody).

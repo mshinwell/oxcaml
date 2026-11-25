@@ -165,7 +165,7 @@ Definition observed_refines_trans_statement : Prop :=
    of deleted code, at any depth. *)
 Fixpoint binds_no_static (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => binds_no_static body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_no_static body
   | Let_static _ _ => false
   | Let_cont_non_recursive _ h body =>
     handler_binds_no_static h && binds_no_static body

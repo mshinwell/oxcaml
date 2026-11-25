@@ -657,8 +657,9 @@ Definition merge_switch_with_tables (known : known_continuations)
     | Some merged =>
       match merge_switch scrutinee arms with
       | Switch _ _ => merged
-      | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-      | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Invalid =>
+      | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+      | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+      | Apply_cont _ | Invalid =>
         Switch scrutinee arms
       end
     | None =>
@@ -677,6 +678,8 @@ Fixpoint merge_tables_under (known : known_continuations)
     (tables : known_tables) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (merge_tables_under known tables body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (merge_tables_under known tables body)
   | Let_static bindings body =>
     Let_static bindings
       (merge_tables_under known (tables_under_statics tables bindings) body)
@@ -720,6 +723,8 @@ Definition merge_tables_knowing (tables : known_tables) (e : expr) : expr :=
 Fixpoint merge_tables_in_code (tables : known_tables) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (merge_tables_in_code tables body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (merge_tables_in_code tables body)
   | Let_static bindings body =>
     let tables := tables_under_statics tables bindings in
     Let_static
@@ -794,7 +799,7 @@ Definition merge_tables_equivariant_statement : Prop :=
    either. *)
 Fixpoint binds_no_table (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => binds_no_table body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_no_table body
   | Let_static bindings body =>
     forallb binding_binds_no_table bindings && binds_no_table body
   | Let_cont_non_recursive _ h body =>

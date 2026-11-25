@@ -179,8 +179,8 @@ with var_free_agrees_handler (x : variable) (h : continuation_handler)
    <-> among x (free_variables_of_handler h) = true).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros Hcode; simpl in Hcode;
       cbn [var_free_in_expr free_variables_of_expr].
     + (* Let *)
@@ -189,6 +189,13 @@ Proof.
       pose proof (var_free_in_named_among x d) as Hd.
       pose proof (var_free_agrees_expr x body Hcode) as Hbody.
       pose proof (not_among_singleton x y) as Hy.
+      tauto.
+    + (* Let_set_of_closures *)
+      rewrite among_app, orb_true_iff, among_without, andb_true_iff.
+      rewrite negb_true_iff.
+      pose proof (var_free_in_value_slots_among x slots) as Hslots.
+      pose proof (var_free_agrees_expr x body Hcode) as Hbody.
+      pose proof (not_among_in x bound_vars) as Hbound.
       tauto.
     + (* Let_static *)
       apply andb_true_iff in Hcode. destruct Hcode as [Hbindings Hbody].
@@ -284,11 +291,13 @@ with cont_free_agrees_handler (k : continuation) (h : continuation_handler)
    <-> among k (free_continuations_of_handler h) = true).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | bound_vars decls slots body | bindings body
+         | k' h body | handlers body | ap | ac | scrutinee arms | ];
       intros Hcode; simpl in Hcode;
       cbn [cont_free_in_expr free_continuations_of_expr].
     + (* Let *)
+      exact (cont_free_agrees_expr k body Hcode).
+    + (* Let_set_of_closures *)
       exact (cont_free_agrees_expr k body Hcode).
     + (* Let_static *)
       apply andb_true_iff in Hcode. destruct Hcode as [Hbindings Hbody].
@@ -370,8 +379,8 @@ with var_free_among_handler (x : variable) (h : continuation_handler)
   var_free_in_handler x h -> among x (free_variables_of_handler h) = true.
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [var_free_in_expr free_variables_of_expr].
     + (* Let *)
       rewrite among_app, orb_true_iff, among_without, andb_true_iff.
@@ -379,6 +388,13 @@ Proof.
       pose proof (var_free_in_named_among x d) as Hd.
       pose proof (var_free_among_expr x body) as Hbody.
       pose proof (not_among_singleton x y) as Hy.
+      tauto.
+    + (* Let_set_of_closures *)
+      rewrite among_app, orb_true_iff, among_without, andb_true_iff.
+      rewrite negb_true_iff.
+      pose proof (var_free_in_value_slots_among x slots) as Hslots.
+      pose proof (var_free_among_expr x body) as Hbody.
+      pose proof (not_among_in x bound_vars) as Hbound.
       tauto.
     + (* Let_static *)
       rewrite among_app, orb_true_iff.
@@ -458,10 +474,12 @@ with cont_free_among_handler (k : continuation) (h : continuation_handler)
   among k (free_continuations_of_handler h) = true.
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | bound_vars decls slots body | bindings body
+         | k' h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [cont_free_in_expr free_continuations_of_expr].
     + (* Let *)
+      exact (cont_free_among_expr k body).
+    + (* Let_set_of_closures *)
       exact (cont_free_among_expr k body).
     + (* Let_static *)
       intros Hbody. rewrite among_app, (cont_free_among_expr k body Hbody).
@@ -523,12 +541,14 @@ with free_continuations_agree_handler (h : continuation_handler)
   free_continuations_of_handler h = handler_free_continuations h.
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | bound_vars decls slots body | bindings body
+         | k' h body | handlers body | ap | ac | scrutinee arms | ];
       intros Hcode; simpl in Hcode;
       cbn [free_continuations_of_expr free_continuations];
       try reflexivity.
     + (* Let *)
+      exact (free_continuations_agree_expr body Hcode).
+    + (* Let_set_of_closures *)
       exact (free_continuations_agree_expr body Hcode).
     + (* Let_static *)
       apply andb_true_iff in Hcode. destruct Hcode as [Hbindings Hbody].
@@ -647,14 +667,22 @@ with handler_in_scope_names_among (h : continuation_handler) {struct h} :
     (handler_in_scope vs ks h = true <-> handler_names_among vs ks h = true).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vs ks Hcode; simpl in Hcode; unfold names_among;
       cbn [expr_in_scope free_variables_of_expr free_continuations_of_expr].
     + (* Let *)
       rewrite !andb_true_iff, all_among_app, andb_true_iff.
       rewrite all_among_without, named_in_scope_among. cbn [app].
       pose proof (expr_in_scope_names_among body (x :: vs) ks Hcode) as Hbody.
+      unfold names_among in Hbody. rewrite andb_true_iff in Hbody.
+      tauto.
+    + (* Let_set_of_closures *)
+      rewrite !andb_true_iff, all_among_app, andb_true_iff.
+      rewrite all_among_without, value_slots_in_scope_among.
+      pose proof
+        (expr_in_scope_names_among body (bound_vars ++ vs) ks Hcode)
+        as Hbody.
       unfold names_among in Hbody. rewrite andb_true_iff in Hbody.
       tauto.
     + (* Let_static *)

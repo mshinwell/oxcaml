@@ -123,6 +123,7 @@ Lemma order_args_scoped (k : continuation) (order : list nat) (e : expr) :
 Proof.
   induction e using expr_deep_ind; cbn [order_args order_args_in_handler];
     scoped_congruence.
+  - apply scoped_let_set; [ apply incl_refl | exact IHe ].
   - apply scoped_apply_cont; [ apply order_args_of_free_variables | ].
     rewrite order_args_of_continuations. apply incl_refl.
   - apply scoped_switch_map; intros ac';
@@ -156,7 +157,7 @@ Qed.
 
 Lemma order_node_scoped (e : expr) : scoped e (order_node e).
 Proof.
-  destruct e as [ | | k [params metadata handler] body | | | | | ];
+  destruct e as [ | | | k [params metadata handler] body | | | | | ];
     try apply scoped_refl.
   cbn [order_node].
   destruct

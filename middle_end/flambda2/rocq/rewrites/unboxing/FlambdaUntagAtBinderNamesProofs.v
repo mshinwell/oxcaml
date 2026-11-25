@@ -101,8 +101,8 @@ with drop_untagging_in_handler_scoped (h : continuation_handler) :
     scoped_handler_under [u] h (drop_untagging_in_handler x u h).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros x u; simpl; try apply scoped_under_refl.
     + destruct (Pos.eqb y u) eqn:Hyu.
       * destruct (untags x kind d); [ | apply scoped_under_refl ].
@@ -116,6 +116,8 @@ Proof.
         apply scoped_under_let; [ names | ].
         apply (scoped_under_more [u]);
           [ names | apply drop_untagging_scoped ].
+    + destruct (among x xs || among u xs); [ apply scoped_under_refl | ].
+      apply scoped_under_let_set_body, drop_untagging_scoped.
     + apply scoped_under_let_static.
       apply (scoped_under_more [u]); [ names | apply drop_untagging_scoped ].
     + apply scoped_under_let_cont_handler;
@@ -149,8 +151,8 @@ with untaggings_in_handler_read (h : continuation_handler) :
     In u (untaggings_in_handler x h) -> In x (free_variables_of_handler h).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros x u Hin; simpl in Hin; try contradiction; scope.
     + apply in_app_or in Hin as [Hin | Hin].
       * destruct (untags x kind d) eqn:Huntags; [ | contradiction ].
@@ -159,6 +161,9 @@ Proof.
       * destruct (Pos.eqb y x) eqn:Hyx; [ contradiction | ].
         pose proof (untaggings_read body x u Hin).
         names.
+    + destruct (among x xs) eqn:Hxs; [ contradiction | ].
+      pose proof (untaggings_read body x u Hin).
+      names.
     + pose proof (untaggings_read body x u Hin). names.
     + apply in_app_or in Hin as [Hin | Hin].
       * pose proof (untaggings_in_handler_read h x u Hin). names.
@@ -219,10 +224,11 @@ with bind_untaggings_in_handler_scoped (h : continuation_handler) :
     scoped_handler h (bind_untaggings_in_handler returned_to h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply bind_untaggings_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply bind_untaggings_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply bind_untaggings_scoped ].
     + apply scoped_let_cont;

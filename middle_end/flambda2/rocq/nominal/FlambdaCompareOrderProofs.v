@@ -102,14 +102,18 @@ Fixpoint expr_eqb_says_at_least_at (e : expr) :
     expr_eqb vm km e e' = true -> expr_says_at_least vm km e e' = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     intros vm km
-      [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-      | ap' | ac' | scrutinee' arms' | ];
+      [ x' kind' d' body' | bound_vars' decls' slots' body' | bindings' body'
+      | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
     simpl; try discriminate; try (intros Heq; exact Heq); intros Heq.
   - apply andb_true_iff in Heq as [Hd Hbody].
     rewrite Hd, (expr_eqb_says_at_least_at body _ _ _ Hbody). reflexivity.
+  - destruct (bind_names bound_vars bound_vars' vm) as [vm' | ];
+      [ | discriminate ].
+    apply andb_true_iff in Heq as [Hset Hbody].
+    rewrite Hset, (expr_eqb_says_at_least_at body _ _ _ Hbody). reflexivity.
   - apply andb_true_iff in Heq as [Hbindings Hbody].
     rewrite (expr_eqb_says_at_least_at body _ _ _ Hbody), andb_true_r.
     clear Hbody. revert bindings' Hbindings.
@@ -679,13 +683,17 @@ Fixpoint expr_says_at_least_binds_statics (e : expr) :
     expr_says_at_least vm km e e' = true -> binds_statics e = binds_statics e'.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     intros vm km
-      [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-      | ap' | ac' | scrutinee' arms' | ];
+      [ x' kind' d' body' | bound_vars' decls' slots' body' | bindings' body'
+      | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
     simpl; try discriminate; try reflexivity; intros Heq.
   - apply andb_true_iff in Heq as [_ Hbody].
+    exact (expr_says_at_least_binds_statics body _ _ _ Hbody).
+  - destruct (bind_names bound_vars bound_vars' vm) as [vm' | ];
+      [ | discriminate ].
+    apply andb_true_iff in Heq as [_ Hbody].
     exact (expr_says_at_least_binds_statics body _ _ _ Hbody).
   - apply andb_true_iff in Heq as [Hbindings Hbody].
     rewrite (expr_says_at_least_binds_statics body _ _ _ Hbody). f_equal.
@@ -1049,11 +1057,11 @@ Proof.
   intros [vm km e e' vars vars' conts conts' statics statics' hp rd He Hvars
             Hconts Hstatics].
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ],
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ],
     e'
-    as [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-       | ap' | ac' | scrutinee' arms' | ];
+    as [ x' kind' d' body' | bound_vars' decls' slots' body' | bindings' body'
+       | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
     simpl in He; try discriminate; try rewrite !step_let_exec;
     autorewrite with step; simpl.
   - (* Let *)
@@ -1073,6 +1081,39 @@ Proof.
     refine (envs_match_cons _ _ _ _ _ _ _ _ _ Hvars). intros y Hy.
     destruct (Pos.eq_dec y x) as [Heq | Hne]; [ left; exact Heq | ].
     right. right. split; assumption.
+  - (* Let_set_of_closures *)
+    destruct (bind_names bound_vars bound_vars' vm) as [vm' | ] eqn:Hnames;
+      [ | discriminate ].
+    apply andb_true_iff in He as [Hset Hbody].
+    apply andb_true_iff in Hset as [Hdecls Hslots].
+    apply names_eqb_eq in Hdecls. subst decls'.
+    assert (Hvars_slots :
+      envs_match
+        (fun y => Exists (fun slot => var_free_in_simple y (snd slot)) slots)
+        vm vars vars')
+      by (fewer_variables Hvars; left; assumption).
+    rewrite (eval_value_slots_match vm vars vars' slots Hvars_slots slots'
+      Hslots).
+    destruct decls as [ | decl decls]; simpl; [ exact I | ].
+    destruct (eval_value_slots vars' slots') as [vs | ]; simpl; [ | exact I ].
+    assert (Hinner :
+      ∀ y : variable,
+        var_free_in_expr y body ->
+        y ∈ bound_vars
+        ∨ var_free_in_expr y
+            (Let_set_of_closures bound_vars (decl :: decls) slots body)).
+    { intros y Hy.
+      destruct (in_dec Pos.eq_dec y bound_vars) as [Hin | Hout];
+        [ left; exact Hin | right; right; split; assumption ]. }
+    pose proof (bind_params_match bound_vars bound_vars'
+      (set_closure_values (decl :: decls) vs) vm vm' vars vars' _ _ Hinner
+      Hnames Hvars) as Hbound.
+    destruct
+      (bind_params bound_vars (set_closure_values (decl :: decls) vs) vars),
+      (bind_params bound_vars' (set_closure_values (decl :: decls) vs) vars');
+      try contradiction; simpl; [ | exact I ].
+    apply (State_ordered vm' km);
+      [ exact Hbody | exact Hbound | exact Hconts | exact Hstatics ].
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings Hbody].
     assert (Hvars_bindings :

@@ -371,8 +371,8 @@ Theorem leaf_uses_keep_fit_equivariant
 Proof.
   intros r tenv k e.
   destruct e
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [rename_expr leaf_uses_keep_fit]; try reflexivity.
   induction arms as [ | [d ac] arms IH]; [ reflexivity | ].
   cbn [map forallb fst snd rename_apply_cont ac_continuation].
@@ -396,8 +396,8 @@ Theorem find_use_keeps_fit_equivariant
 Proof.
   intros r scope tenv k h body. revert tenv.
   induction body
-    as [x declared d rest IH | bindings rest _ | k' h' rest IH
-        | handlers rest _ | ap | ac | scrutinee arms | ];
+    as [x declared d rest IH | bound decls slots rest _ | bindings rest _
+        | k' h' rest IH | handlers rest _ | ap | ac | scrutinee arms | ];
     intros tenv; cbn [rename_expr find_use_keeps_fit]; try reflexivity.
   - rewrite let_env_equivariant, let_env_keeps_fit_equivariant.
     destruct (let_env tenv x declared d) as [tenv' | ]; cbn [option_map];
@@ -432,8 +432,8 @@ Fixpoint gather_uses_keeps_fit_equivariant_aux (r : renaming) (body : expr)
     = gather_uses_keeps_fit tenv k h body.
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | xs decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k h; cbn [rename_expr gather_uses_keeps_fit];
     try reflexivity.
   - rewrite let_env_equivariant, let_env_keeps_fit_equivariant.
@@ -503,8 +503,8 @@ Lemma after_pruning_equivariant (r : renaming) (tenv : Typing_env.t)
   = rename_expr r (after_pruning tenv e).
 Proof.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     cbn [rename_expr after_pruning]; try reflexivity.
   - rewrite simplify_apply_cont_equivariant. reflexivity.
   - apply simplify_switch_equivariant.
@@ -556,8 +556,8 @@ with simplify_code_pruning_equivariant (prune : switch_rewrite)
     = rename_code r (simplify_code_pruning prune tenv fit c).
 Proof.
   - destruct e
-      as [x declared d body | bindings body | k handler body
-          | handlers body | ap | ac | scrutinee arms | ];
+      as [x declared d body | xs decls slots body | bindings body
+         | k handler body | handlers body | ap | ac | scrutinee arms | ];
       intros tenv fit; cbn [rename_expr simplify_expr_pruning].
     + cbv zeta.
       rewrite resolve_value_slot_equivariant, simplify_let_equivariant,
@@ -574,6 +574,8 @@ Proof.
         rewrite
           (simplify_expr_pruning_equivariant_aux prune Hprune r body tenv').
         reflexivity.
+    + (* Let_set_of_closures: the binding is left as it is *)
+      reflexivity.
     + cbv zeta.
       rewrite add_static_bindings_rename, statics_keep_fit_equivariant.
       rewrite (simplify_expr_pruning_equivariant_aux prune Hprune r body).

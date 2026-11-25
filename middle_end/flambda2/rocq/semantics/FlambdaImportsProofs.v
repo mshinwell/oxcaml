@@ -250,11 +250,15 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. exact (fun H => H).
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. exact (fun H => H).
   - destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Heval; [ | discriminate ].

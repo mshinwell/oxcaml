@@ -245,8 +245,8 @@ Proof.
       simple_below (rs_base rs) s = true)
     by (intros s Hin; exact (head_simples_below rs s Hfresh Hin)).
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He.
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He.
   - destruct (region_named d) eqn:Hd.
     + (* a primitive of regions *)
       destruct d as [s | [u | b | v | hp | p] args | | | | | ];
@@ -355,6 +355,19 @@ Proof.
         destruct (rs_frames (count_uses rs)) as [ | [m mark_kind locals] ?];
           discriminate.
       * discriminate.
+  - (* a [Let_set_of_closures] *)
+    unfold region_step in Hstep. cbv zeta in Hstep.
+    rewrite He, Hnofault in Hstep.
+    cbn [check_expr] in Hcheck.
+    apply andb_true_iff in Hcheck as [Hcheck _].
+    apply andb_true_iff in Hcheck as [_ Hforever].
+    change (existsb (simple_local (count_uses rs))
+              (evaluated_simples (Let_set_of_closures xs decls slots body)))
+      with (existsb (simple_local rs) (map snd slots)) in Hstep.
+    cbn [evaluated_simples] in Hbelow.
+    rewrite (forever_none_local rs cs ms _ Hfresh Hrun Hbelow Hforever)
+      in Hstep.
+    exact (plain_step_fault _ _ Hstep).
   - (* a [Let_static] *)
     unfold region_step in Hstep. cbv zeta in Hstep.
     rewrite He, Hnofault in Hstep.

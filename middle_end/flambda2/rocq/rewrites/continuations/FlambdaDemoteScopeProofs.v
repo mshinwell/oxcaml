@@ -89,10 +89,11 @@ with scoped_strip_traps_handler (k : continuation)
   scoped_handler h (strip_traps_handler k h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [strip_traps].
     + apply scoped_let; [ apply incl_refl | apply scoped_strip_traps ].
+    + apply scoped_let_set; [ apply incl_refl | apply scoped_strip_traps ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply scoped_strip_traps ].
     + apply scoped_let_cont;
@@ -128,10 +129,11 @@ with scoped_demote_handlers_code (c : code) :
   scoped_code c (demote_handlers_code c).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply scoped_demote_handlers ].
+    + apply scoped_let_set; [ apply incl_refl | apply scoped_demote_handlers ].
     + apply scoped_let_static; [ | apply scoped_demote_handlers ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].

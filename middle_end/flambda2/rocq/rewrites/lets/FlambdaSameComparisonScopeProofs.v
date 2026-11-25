@@ -54,8 +54,9 @@ Fixpoint fold_same_comparisons_scoped (e : expr) :
   scoped e (fold_same_comparisons e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [fold_same_comparisons];
     first
       [ apply scoped_let;

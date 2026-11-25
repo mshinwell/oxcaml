@@ -121,6 +121,9 @@ Fixpoint inline_calls_at_paths (K : calls_in_code) (sites : list path)
   match e with
   | Let x kind d body =>
     Let x kind d (inline_calls_at_paths K sites known (xO at_path) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (inline_calls_at_paths K sites known (xO at_path) body)
   | Let_static bindings body =>
     let bindings := map (binding_inline_calls_at_paths K known) bindings in
     Let_static bindings

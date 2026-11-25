@@ -273,7 +273,7 @@ Qed.
 Theorem step_aged_extends : step_aged_extends_statement.
 Proof.
   intros age_of [e vars conts statics hp rd] Hdefined.
-  destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct e as [ | | | | | ap | | | ]; try reflexivity.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | apply step_aged_apply_no_callee; exact Hcallee_simple ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;
@@ -314,7 +314,7 @@ Qed.
 Theorem step_aged_empty : step_aged_empty_statement.
 Proof.
   intros [e vars conts statics hp rd].
-  destruct e as [ | | | | ap | | | ]; try reflexivity.
+  destruct e as [ | | | | | ap | | | ]; try reflexivity.
   destruct (ap_callee ap) as [callee_simple | ] eqn:Hcallee_simple;
     [ | apply step_aged_apply_no_callee; exact Hcallee_simple ].
   destruct (ap_call_kind ap) as [named | | code_ids] eqn:Hkind;

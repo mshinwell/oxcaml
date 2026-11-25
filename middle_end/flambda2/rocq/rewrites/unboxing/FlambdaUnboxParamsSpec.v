@@ -111,6 +111,9 @@
    - an [Apply] in the scope of the continuation that returns to it or
      raises to it: the call applies the continuation to values that
      the term does not show;
+   - a binding of a set of closures ([Let_set_of_closures]) in the
+     scope of the continuation: [extend_applications] gives nothing
+     where it comes to one, whether or not an application is under it;
    - an exception handler, which Simplify does not unbox either;
    - parameters that are not distinct, or not as many as the kinds of
      the metadata; a [Let] of a name that is already a parameter;
@@ -311,12 +314,14 @@ Fixpoint all_some {A : Type} (l : list (option A)) : option (list A) :=
 (* The expression with one more argument at every application of [k]
    that is in the scope of the continuation of that name which is in
    scope where the expression starts; nothing if some such application
-   has an argument at position [i] of which [p] is not known, or if an
-   [Apply] returns or raises to the continuation. Under a binding of the
-   same name the applications are of another continuation: a handler of
-   a non-recursive [Let_cont] that binds [k] is gone into, as [k] is in
-   it the one outside, and its body is not; a recursive [Let_cont] one
-   of whose continuations is [k] is left as it is. *)
+   has an argument at position [i] of which [p] is not known, if an
+   [Apply] returns or raises to the continuation, or if a set of
+   closures is bound in that scope ([Let_set_of_closures]). Under a
+   binding of the same name the applications are of another
+   continuation: a handler of a non-recursive [Let_cont] that binds [k]
+   is gone into, as [k] is in it the one outside, and its body is not;
+   a recursive [Let_cont] one of whose continuations is [k] is left as
+   it is. *)
 Fixpoint extend_applications (known : facts) (k : continuation) (i : nat)
     (p : unary_primitive) (e : expr) : option expr :=
   match e with
@@ -325,6 +330,7 @@ Fixpoint extend_applications (known : facts) (k : continuation) (i : nat)
       extend_applications (facts_under_let known x d) k i p body
     in
     Some (Let x kind d body)
+  | Let_set_of_closures _ _ _ _ => None
   | Let_static bindings body =>
     let* body :=
       extend_applications (facts_under_statics known bindings) k i p body
@@ -411,6 +417,7 @@ Fixpoint extend_applications_by
       extend_applications_by extend (facts_under_let known x d) k body
     in
     Some (Let x kind d body)
+  | Let_set_of_closures _ _ _ _ => None
   | Let_static bindings body =>
     let* body :=
       extend_applications_by extend (facts_under_statics known bindings) k
@@ -499,7 +506,8 @@ Definition with_one_more (metadata : handler_metadata) (kind : flambda_kind)
 
 (* The [Let_cont] of [k], with each [Let] that its handler begins with
    and that reads a box which is a parameter made a parameter, as long
-   as every application in [body] can be given its argument. *)
+   as [extend_applications] gives every application in [body] its
+   argument. *)
 Fixpoint unbox_heads (known : facts) (k : continuation)
     (params : list variable) (metadata : handler_metadata)
     (handler body : expr) : expr :=
@@ -524,6 +532,9 @@ Fixpoint unbox_params_knowing (known : facts) (e : expr) : expr :=
   match e with
   | Let x kind d body =>
     Let x kind d (unbox_params_knowing (facts_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (unbox_params_knowing (facts_under_params known xs) body)
   | Let_static bindings body =>
     Let_static bindings
       (unbox_params_knowing (facts_under_statics known bindings) body)

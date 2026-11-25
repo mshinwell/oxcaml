@@ -623,8 +623,8 @@ Lemma leaf_uses_in_scope (tenv : Typing_env.t) (k : continuation)
   (in_scope_in_terms tenv_use y <-> in_scope_in_terms tenv y).
 Proof.
   destruct body
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try discriminate.
   - intros [= <-]. destruct (Pos.eqb (ac_continuation ac) k);
       [ | intros [] ].
@@ -766,8 +766,8 @@ Proof.
     as Hinv_body.
   apply let_cont_non_recursive_refines_step.
   destruct body
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Hleaf; try discriminate.
   - injection Hleaf as <-.
     apply (apply_cont_leaf_from inv); [ exact Hkept | exact Hinv_body | ].

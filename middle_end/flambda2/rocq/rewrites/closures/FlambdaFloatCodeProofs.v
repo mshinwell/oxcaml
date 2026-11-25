@@ -170,6 +170,63 @@ Proof.
       rewrite step_let_exec, Hd, step_let_static, Hbind. reflexivity.
 Qed.
 
+(* The same law for the binding of a set of closures, which reads no
+   static name: a binding of code and it may change places. *)
+Lemma float_code_over_let_set (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (codes : list static_binding)
+    (body : expr) :
+  forallb binds_code codes = true ->
+  expr_equivalent
+    (Let_set_of_closures xs decls slots (Let_static codes body))
+    (Let_static codes (Let_set_of_closures xs decls slots body)).
+Proof.
+  intros Hcodes vars conts statics hp rd.
+  destruct (eval_static_bindings vars codes statics) as [statics' | ]
+    eqn:Hbind.
+  - pose proof
+      (step_let_set_of_closures_same xs decls slots (Let_static codes body)
+         body vars conts conts statics statics' hp rd)
+      as Hsame.
+    destruct
+      (step
+         (State (Let_set_of_closures xs decls slots (Let_static codes body))
+            vars conts statics hp rd))
+      as [s | k vs hp' rd' | ] eqn:Hstep.
+    + destruct Hsame as (vars' & -> & Hstep').
+      eapply equivalent_step;
+        [ exact Hstep | rewrite step_let_static, Hbind; reflexivity | ].
+      eapply equivalent_step;
+        [ rewrite step_let_static,
+            (eval_code_bindings_vars vars' vars codes Hcodes statics), Hbind;
+          reflexivity
+        | exact Hstep' | apply equivalent_refl ].
+    + contradiction.
+    + apply equivalent_sym.
+      eapply equivalent_trans;
+        [ apply step_equivalent; rewrite step_let_static, Hbind;
+          reflexivity | ].
+      apply step_eq_equivalent. rewrite Hsame, Hstep. reflexivity.
+  - pose proof
+      (step_let_set_of_closures_same xs decls slots (Let_static codes body)
+         body vars conts conts statics statics hp rd)
+      as Hsame.
+    destruct
+      (step
+         (State (Let_set_of_closures xs decls slots (Let_static codes body))
+            vars conts statics hp rd))
+      as [s | k vs hp' rd' | ] eqn:Hstep.
+    + destruct Hsame as (vars' & -> & _).
+      eapply equivalent_trans; [ apply step_equivalent; exact Hstep | ].
+      apply step_eq_equivalent.
+      rewrite !step_let_static,
+        (eval_code_bindings_vars vars' vars codes Hcodes statics), Hbind.
+      reflexivity.
+    + contradiction.
+    + apply step_eq_equivalent.
+      rewrite Hstep, step_let_static, Hbind. reflexivity.
+Qed.
+
 (* A [Let_cont] binds no variable, so any group may go over it. *)
 Lemma float_over_let_cont (k : continuation) (h : continuation_handler)
     (bindings : list static_binding) (body : expr) :
@@ -259,8 +316,8 @@ Lemma float_over_equivalent (wrap : expr -> expr) :
 Proof.
   intros Hcong Hfloat inner.
   destruct inner
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     unfold float_over; try
       (intros vars conts statics hp rd; apply equivalent_refl).
   set (codes := filter binds_code bindings).
@@ -286,8 +343,9 @@ Fixpoint float_code_equivalent_aux (e : expr) :
   expr_equivalent e (float_code e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [float_code];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - apply (expr_equivalent_trans _ (Let x kind d (float_code body))).
@@ -297,12 +355,22 @@ Proof.
       * intros e e' H.
         exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _) H).
       * intros codes body' Hcodes. apply float_code_over_let, Hcodes.
+  - apply (expr_equivalent_trans _
+      (Let_set_of_closures xs decls slots (float_code body))).
+    + exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+        _ _ (not_many _) (float_code_equivalent_aux body)).
+    + apply (float_over_equivalent (Let_set_of_closures xs decls slots)).
+      * intros e e' H.
+        exact (plug_equivalent
+          (Let_set_of_closures_body xs decls slots Hole) _ _ (not_many _)
+          H).
+      * intros codes body' Hcodes. apply float_code_over_let_set, Hcodes.
   - pose proof (plug_equivalent (Let_static_body bindings Hole) _ _
       (not_many _) (float_code_equivalent_aux body)) as Hbody.
     simpl in Hbody.
     destruct (float_code body)
-      as [ x kind' d body' | bindings' body' | k h body' | handlers body' | ap
-         | ac | scrutinee arms | ];
+      as [ x kind' d body' | xs decls slots body' | bindings' body'
+         | k h body' | handlers body' | ap | ac | scrutinee arms | ];
       try (apply (expr_equivalent_trans _ _ _ Hbody), code_first_equivalent).
     apply (expr_equivalent_trans _ _ _ Hbody).
     apply (expr_equivalent_trans _
@@ -384,8 +452,8 @@ Lemma float_over_rename (r : renaming) (wrap wrap' : expr -> expr) :
 Proof.
   intros Hwrap inner.
   destruct inner
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try (unfold float_over; rewrite Hwrap; reflexivity).
   cbn [float_over rename_expr].
   rewrite let_static_if_any_rename, Hwrap, let_static_if_any_rename,

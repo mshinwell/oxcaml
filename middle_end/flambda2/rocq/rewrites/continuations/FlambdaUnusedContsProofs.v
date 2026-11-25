@@ -45,9 +45,10 @@ with cont_free_in_handler_b_sound (k : continuation)
   cont_free_in_handler k h -> cont_free_in_handler_b k h = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | bound h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl.
+    + apply (cont_free_b_sound k body).
     + apply (cont_free_b_sound k body).
     + apply (cont_free_b_sound k body).
     + intros [Hk | [Hne Hk]]; apply orb_true_iff;
@@ -80,11 +81,14 @@ Fixpoint remove_unused_conts_equivalent_aux (e : expr) :
   expr_equivalent e (remove_unused_conts e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (remove_unused_conts_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (remove_unused_conts_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (remove_unused_conts_equivalent_aux body)).
   - pose proof (plug_equivalent

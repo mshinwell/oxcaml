@@ -61,10 +61,12 @@ with handler_inline_calls_at_paths_scoped (K : calls_in_code)
   scoped_handler h (handler_inline_calls_at_paths K sites known at_path h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [inline_calls_at_paths]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply inline_calls_at_paths_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply inline_calls_at_paths_scoped ].
     + apply scoped_let_static; [ | apply inline_calls_at_paths_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];

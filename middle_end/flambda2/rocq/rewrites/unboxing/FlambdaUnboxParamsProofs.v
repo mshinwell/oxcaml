@@ -1511,13 +1511,14 @@ with extend_handler_binds_statics (h : continuation_handler) :
     handler_binds_statics h' = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ y kind0 d body | bindings body | k0 h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind0 d body | xs decls slots body | bindings body | k0 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known e'; simpl.
     + destruct
         (extend_applications_by extend (facts_under_let known y d) k body)
         as [body' | ] eqn:Hbody; [ | discriminate ].
       intros [= <-]. simpl. exact (extend_binds_statics body _ _ Hbody).
+    + discriminate.
     + destruct
         (extend_applications_by extend (facts_under_statics known bindings) k
            body)
@@ -1673,8 +1674,8 @@ Lemma out_of_scope_step (e : expr) (vars : env) (conts conts' : cont_env)
 Proof.
   intros Hconts.
   destruct e
-    as [ y kind0 d body | bindings body | k0 h body | handlers body | ap
-       | ac | scrutinee arms | ].
+    as [ y kind0 d body | xs decls slots body | bindings body | k0 h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - rewrite !step_let_exec.
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ] eqn:Hd; simpl;
       [ | exact I ].
@@ -1683,6 +1684,12 @@ Proof.
       [ reflexivity | apply no_facts_hold | ].
     exact (conts_rel_evolves statics hp hp' rd rd' false conts conts'
       (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hd) Hconts).
+  - rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [slot_values | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; simpl; [ | exact I ].
+    apply (State_rel false no_facts);
+      [ reflexivity | apply no_facts_hold | exact Hconts ].
   - rewrite !step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Hbindings; simpl; [ | exact I ].
@@ -1864,8 +1871,8 @@ Proof using extend_gives kinds_one_more subkinds_one_more params_distinct
   destruct inside; unfold expr_rel in He;
     [ | subst e'; apply lockstep_answers, out_of_scope_step, Hconts ].
   destruct e
-    as [ y kind0 d body | bindings body | k0 h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ y kind0 d body | xs decls slots body | bindings body | k0 h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in He.
   - (* Let: the facts and the continuations are taken to the heap and
        the record that the run of the defining expression leaves. *)
@@ -1883,6 +1890,8 @@ Proof using extend_gives kinds_one_more subkinds_one_more params_distinct
       | exact (conts_rel_evolves statics hp hp' rd rd' true conts conts'
           (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hd)
           Hconts) ].
+  - (* Let_set_of_closures: no application is extended under it. *)
+    discriminate.
   - (* Let_static *)
     destruct
       (extend_applications_by extend (facts_under_statics known bindings) k
@@ -2257,8 +2266,8 @@ with extend_in_handler_by_args (i : nat) (p : unary_primitive)
     = extend_in_handler known k i p h.
 Proof.
   - destruct e
-      as [ y kind0 d body | bindings body | k0 h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind0 d body | xs decls slots body | bindings body | k0 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; simpl; try reflexivity.
     + rewrite extend_applications_by_args. reflexivity.
     + rewrite extend_applications_by_args. reflexivity.
@@ -2369,8 +2378,8 @@ Lemma unbox_heads_refines (handler : expr) :
          statics hp rd).
 Proof.
   induction handler
-    as [ f kind d rest IH | bindings rest _ | k0 h rest _ | handlers rest _
-       | ap | ac | scrutinee arms | ];
+    as [ f kind d rest IH | xs decls slots rest _ | bindings rest _
+       | k0 h rest _ | handlers rest _ | ap | ac | scrutinee arms | ];
     intros known k params metadata body vars conts statics hp' rd' Hfacts;
     try (simpl; apply refines_refl).
   destruct d
@@ -2426,14 +2435,20 @@ Fixpoint unbox_params_knowing_refines (e : expr) :
       (State (unbox_params_knowing known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hfacts; simpl.
   - (* Let *)
     apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' Hd _. apply unbox_params_knowing_refines.
     exact (facts_hold_under_let known x d vars statics hp hp' rd rd' v
       Hfacts Hd).
+  - (* Let_set_of_closures: its variables are bound as the parameters
+       of a handler are. *)
+    apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply unbox_params_knowing_refines.
+    exact (facts_hold_bind_params statics hp rd xs known _ vars vars'
+      Hfacts Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]

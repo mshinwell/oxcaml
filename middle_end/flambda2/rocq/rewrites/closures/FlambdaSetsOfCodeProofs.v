@@ -49,6 +49,14 @@ Lemma sets_made_have_app (c : code_id) (f : function_slot) (fact : set_fact)
   = sets_made_have c f fact made && sets_made_have c f fact made'.
 Proof. unfold sets_made_have. apply forallb_app. Qed.
 
+(* The fact of a set and of the sets after it, as a
+   [Let_set_of_closures] has them. *)
+Lemma sets_made_have_cons (c : code_id) (f : function_slot) (fact : set_fact)
+    (set : set_made) (made : list set_made) :
+  sets_made_have c f fact (set :: made)
+  = sets_made_have c f fact [set] && sets_made_have c f fact made.
+Proof. exact (sets_made_have_app c f fact [set] made). Qed.
+
 Lemma bindings_sets_made_have (c : code_id) (f : function_slot)
     (fact : set_fact) (bindings : list static_binding) :
   sets_made_have c f fact (flat_map binding_sets_made bindings)
@@ -165,6 +173,9 @@ Proof.
   apply terms_inv_step.
   - intros x kind d body H. unfold Pe in *. cbn [sets_made] in H.
     rewrite sets_made_have_app in H. apply andb_true_iff in H as [_ H].
+    exact H.
+  - intros xs decls value_slots body H. unfold Pe in *. cbn [sets_made] in H.
+    rewrite sets_made_have_cons in H. apply andb_true_iff in H as [_ H].
     exact H.
   - intros bindings body H. unfold Pe in *. cbn [sets_made] in H.
     rewrite sets_made_have_app in H.
@@ -587,6 +598,21 @@ Proof.
     + intros _ w Heval.
       exact (eval_named_sets_have (state_statics s) (state_vars s) d w Pd
                Hvars Hstatics Heval).
+  - (* the closures that a [Let_set_of_closures] binds: their set has
+       the fact, as the term makes it, and its value slots hold values
+       of the variables *)
+    intros xs decls value_slots body slot_values Hexpr Hslots.
+    rewrite Hexpr in P. unfold Pe in P. cbn [sets_made] in P.
+    rewrite sets_made_have_cons in P. apply andb_true_iff in P as [Pset _].
+    destruct Hvalid as (Hvars & _).
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as [[at_slot id] [<- _]].
+    unfold Pv. cbn [value_sets_have].
+    rewrite
+      (set_made_held_as c f fact (state_vars s) decls value_slots
+         slot_values Hclosed Hslots Pset).
+    exact (eval_value_slots_sets_have (state_vars s) Hvars value_slots
+             slot_values Hslots).
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. unfold Pe in P. cbn [sets_made] in P.

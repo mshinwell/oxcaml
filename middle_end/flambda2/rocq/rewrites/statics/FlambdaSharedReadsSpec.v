@@ -329,7 +329,7 @@ Definition group_places (bindings : list static_binding) : held_places :=
 (* The same of all the groups of an expression, outside code. *)
 Fixpoint places_held (e : expr) : held_places :=
   match e with
-  | Let _ _ _ body => places_held body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => places_held body
   | Let_static bindings body => group_places bindings ++ places_held body
   | Let_cont_non_recursive _ h body =>
     places_held_of_handler h ++ places_held body
@@ -402,7 +402,7 @@ Definition group_holds (held : held_places) (bindings : list static_binding)
    too. *)
 Fixpoint groups_hold (held : held_places) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => groups_hold held body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => groups_hold held body
   | Let_static bindings body =>
     group_holds held bindings
     && forallb (code_of_binding_groups_hold held) bindings
@@ -510,6 +510,9 @@ Fixpoint share_reads (held : held_places) (made : reads_made) (e : expr)
       end
     | None => Let x kind d (share_reads held (forget_read x made) body)
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (share_reads held (forget_reads xs made) body)
   | Let_static bindings body =>
     Let_static (map (share_reads_in_binding held) bindings)
       (share_reads held made body)

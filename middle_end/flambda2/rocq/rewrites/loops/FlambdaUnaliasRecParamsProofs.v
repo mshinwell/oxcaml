@@ -200,11 +200,13 @@ Fixpoint unalias_rec_params_under_equivalent (e : expr) :
     expr_equivalent_stated S e (unalias_rec_params_under S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros S; cbn [unalias_rec_params_under];
     try apply expr_equivalent_stated_refl.
   - apply let_equivalent_stated, unalias_rec_params_under_equivalent.
+  - apply let_set_equivalent_stated, unalias_rec_params_under_equivalent.
   - apply let_static_equivalent_stated, unalias_rec_params_under_equivalent.
   - apply (expr_equivalent_stated_trans S _
       (Let_cont_non_recursive k

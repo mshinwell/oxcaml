@@ -236,6 +236,7 @@ Definition named_makes_array (d : named) : bool :=
 Fixpoint makes_array (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_makes_array d || makes_array body
+  | Let_set_of_closures _ _ _ body => makes_array body
   | Let_static bindings body =>
     existsb binding_makes_array bindings || makes_array body
   | Let_cont_non_recursive _ h body =>

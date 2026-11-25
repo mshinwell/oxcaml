@@ -125,10 +125,11 @@ with wrap_uses_in_handler_scoped (k : continuation) (i : nat)
   scoped_handler h
     (wrap_uses_in_handler k i (wrapper k i params metadata) h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [wrap_uses]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply wrap_uses_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply wrap_uses_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply wrap_uses_scoped ].
     + apply scoped_let_cont;
@@ -224,10 +225,12 @@ Qed.
 Fixpoint wrap_returns_scoped (e : expr) : scoped e (wrap_returns e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [wrap_returns]; try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply wrap_returns_scoped ].
+  - apply scoped_let_set; [ apply incl_refl | apply wrap_returns_scoped ].
   - apply scoped_let_static;
       [ apply scoped_bindings_refl | apply wrap_returns_scoped ].
   - pose proof

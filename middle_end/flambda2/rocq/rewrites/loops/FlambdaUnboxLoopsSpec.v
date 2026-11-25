@@ -79,7 +79,11 @@
    - every application in what is left of the handler can be given
      the same, where one thing more is known: that the new parameter
      is the read of the parameter read. So a turn that passes the box
-     on as it was given passes the new parameter on.
+     on as it was given passes the new parameter on;
+   - no set of closures is bound ([Let_set_of_closures]) in the scope
+     of the continuation, in the body of the [Let_cont] or in what is
+     left of the handler: FlambdaUnboxParamsSpec.extend_applications
+     gives nothing where it comes to such a binding.
 
    The reads of one parameter are taken in the order of
    FlambdaUnboxVariantsSpec.next_read, and the parameters in the
@@ -157,8 +161,9 @@ Import ListNotations.
 Fixpoint on_spine (x : variable) (e : expr) : bool :=
   match e with
   | Let y _ _ body => Pos.eqb x y || on_spine x body
-  | Let_static _ _ | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _
-  | Apply _ | Apply_cont _ | Switch _ _ | Invalid =>
+  | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+  | Apply_cont _ | Switch _ _ | Invalid =>
     false
   end.
 
@@ -236,6 +241,7 @@ Fixpoint reads_var (x : variable) (e : expr) {struct e} : bool :=
   match e with
   | Let y _ d body =>
     reads_var_named x d || (negb (Pos.eqb y x) && reads_var x body)
+  | Let_set_of_closures ys _ _ body => negb (among x ys) && reads_var x body
   | Let_static _ body => reads_var x body
   | Let_cont_non_recursive _ h body =>
     handler_reads_var x h || reads_var x body
@@ -286,6 +292,9 @@ Fixpoint unbox_loops_knowing (known : facts) (e : expr) : expr :=
   match e with
   | Let x kind d body =>
     Let x kind d (unbox_loops_knowing (facts_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (unbox_loops_knowing (facts_under_params known xs) body)
   | Let_static bindings body =>
     Let_static bindings
       (unbox_loops_knowing (facts_under_statics known bindings) body)

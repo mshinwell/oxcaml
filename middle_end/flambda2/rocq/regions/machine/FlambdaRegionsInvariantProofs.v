@@ -674,6 +674,30 @@ Definition live_result (result : region_step_result) : Prop :=
   | Region_undefined _ => True
   end.
 
+(* The closures that a [Let_set_of_closures] binds: the simples of its
+   value slots may be evaluated, and none of them is in a frame. *)
+Lemma set_closure_values_kept (rs : region_state)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (vs : list (value_slot * value)) :
+  values_live rs = true ->
+  forallb (simple_usable rs) (map snd slots) = true ->
+  existsb (simple_local rs) (map snd slots) = false ->
+  eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+  Forall (kept rs) (set_closure_values decls vs).
+Proof.
+  intros Hlive Husable Hlocal Hslots.
+  pose proof Hlive as HL. apply values_live_parts in HL as (_ & _ & L3 & _).
+  apply Forall_forall. intros v Hin.
+  destruct (set_closure_values_made _ decls slots vs v Hslots Hin)
+    as [Hmade Hparts].
+  apply value_holds_kept, value_holds_made; [ exact Hmade | ].
+  apply forallb_forall. intros w Hw.
+  destruct (Hparts w Hw) as (sim & Hsim & Heval).
+  exact
+    (simple_holds_heap rs sim w L3 (forallb_in _ _ sim Husable Hsim)
+       (existsb_false_in _ _ sim Hlocal Hsim) Heval).
+Qed.
+
 Lemma plain_step_live (rs : region_state) :
   values_live rs = true ->
   (∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr)
@@ -683,13 +707,19 @@ Lemma plain_step_live (rs : region_state) :
       (state_reads (rs_state rs)) (state_vars (rs_state rs)) d
     = Some (v, hp', rd') ->
     kept rs v) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)),
+    state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+    eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+    Forall (kept rs) (set_closure_values decls vs)) ->
   live_result (plain_step rs).
 Proof.
-  intros Hlive Hlet.
+  intros Hlive Hlet Hset.
   pose proof Hlive as HL. apply values_live_parts in HL as (_ & _ & L3 & L4).
   pose proof
     (plain_step_values (kept rs) (kept_partial rs) rs (kept_fields rs Hlive)
-       (proj1 (kept_vals rs (rs_state rs)) (conj L3 L4)) Hlet
+       (proj1 (kept_vals rs (rs_state rs)) (conj L3 L4)) Hlet Hset
        (fun sim v _ => eval_simple_kept _ _ sim v L3))
     as Hvals.
   destruct (plain_step rs) as [rs' | k vs rs' | fault] eqn:Hstep;
@@ -994,21 +1024,41 @@ Proof.
     exact (local_cell_allocation_live _ _ _ _ _ _ Hlive1).
   - intros x kind d body He Husable Hheap _.
     apply (plain_step_live _ Hlive1).
-    intros x' kind' d' body' v hp' rd' He' Hexec.
-    change (state_expr (rs_state (count_uses rs)))
-      with (state_expr (rs_state rs)) in He'.
-    rewrite He in He'. injection He' as <- <- <- <-.
-    apply (exec_named_kept (count_uses rs) d v hp' rd' Hlive1 Hcells Husable);
-      [ | exact Hexec ].
-    destruct (is_allocation d); [ exact Hheap | reflexivity ].
+    + intros x' kind' d' body' v hp' rd' He' Hexec.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. injection He' as <- <- <- <-.
+      apply
+        (exec_named_kept (count_uses rs) d v hp' rd' Hlive1 Hcells Husable);
+        [ | exact Hexec ].
+      destruct (is_allocation d); [ exact Hheap | reflexivity ].
+    + intros xs decls slots body' vs He'.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. discriminate.
+  - intros xs decls slots body He Husable Hlocal.
+    apply (plain_step_live _ Hlive1).
+    + intros x kind d body' v hp' rd' He'.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. discriminate.
+    + intros xs' decls' slots' body' vs He' Hslots.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. injection He' as <- <- <- <-.
+      exact
+        (set_closure_values_kept (count_uses rs) decls slots vs Hlive1
+           Husable Hlocal Hslots).
   - intros bindings body He Husable Hlocal.
     exact
       (static_step_live (count_uses rs) bindings body Hlive1 Hbelow He Husable
          Hlocal).
   - intros ac He. exact (region_apply_cont_live _ ac Hlive1 He).
-  - intros Hnot_let _. apply (plain_step_live _ Hlive1).
-    intros x kind d body v hp' rd' He.
-    contradiction (Hnot_let x kind d body He).
+  - intros Hnot_let Hnot_set _. apply (plain_step_live _ Hlive1).
+    + intros x kind d body v hp' rd' He.
+      contradiction (Hnot_let x kind d body He).
+    + intros xs decls slots body vs He.
+      contradiction (Hnot_set xs decls slots body He).
 Qed.
 
 (* ======================================================================== *)
@@ -2004,15 +2054,47 @@ Proof.
        (region_apply_cont_cells_listed rs rs' ac Hstep) Hb Hok Hvals).
 Qed.
 
+(* The closures that a [Let_set_of_closures] binds: the simples of its
+   value slots may be evaluated, and none of them is in a frame. *)
+Lemma set_closure_values_kept_cells (rs : region_state)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (vs : list (value_slot * value)) :
+  cells_ok rs ->
+  forallb (simple_usable rs) (map snd slots) = true ->
+  existsb (simple_local rs) (map snd slots) = false ->
+  eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+  Forall (kept_cells rs) (set_closure_values decls vs).
+Proof.
+  intros Hok Husable Hlocal Hslots.
+  pose proof Hok as (_ & _ & _ & _ & _ & L6).
+  destruct (proj2 (kept_cells_vals rs (rs_state rs)) L6) as [Lvars _].
+  apply Forall_forall. intros v Hin.
+  destruct (set_closure_values_made _ decls slots vs v Hslots Hin)
+    as [Hmade Hparts].
+  apply value_holds_cells_kept, value_holds_cells_made; [ exact Hmade | ].
+  apply forallb_forall. intros w Hw.
+  destruct (Hparts w Hw) as (sim & Hsim & Heval).
+  exact
+    (simple_holds_heap_cells rs sim w Lvars
+       (forallb_in _ _ sim Husable Hsim)
+       (existsb_false_in _ _ sim Hlocal Hsim) Heval).
+Qed.
+
 Lemma plain_step_cells (rs rs' : region_state) :
   bound rs ->
   cells_ok rs ->
   (∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr),
     state_expr (rs_state rs) <> Let x kind d body) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)),
+    state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+    eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+    Forall (kept_cells rs) (set_closure_values decls vs)) ->
   plain_step rs = Region_step rs' ->
   cells_ok rs'.
 Proof.
-  intros Hb Hok Hnot_let Hstep.
+  intros Hb Hok Hnot_let Hset Hstep.
   pose proof Hok as (_ & _ & _ & L4 & L5 & L6).
   destruct (proj2 (kept_cells_vals rs (rs_state rs)) L6) as [Lvars _].
   pose proof
@@ -2020,7 +2102,7 @@ Proof.
        (kept_cells_fields rs L4 L5) L6
        (fun x kind d body v hp' rd' He _ =>
           False_ind _ (Hnot_let x kind d body He))
-       (fun sim v _ => eval_simple_kept_cells _ _ sim v Lvars))
+       Hset (fun sim v _ => eval_simple_kept_cells _ _ sim v Lvars))
     as Hvals.
   rewrite Hstep in Hvals. cbn [region_result_vals_ok] in Hvals.
   assert (Hheap : state_heap (rs_state rs') = state_heap (rs_state rs)).
@@ -2080,14 +2162,29 @@ Proof.
     exact
       (let_cells (count_uses rs) rs' x kind d body Hlive1 Hok1 He Husable
          Hheap Hfault).
+  - intros xs decls slots body He Husable Hlocal rs'.
+    apply (plain_step_cells (count_uses rs) rs' Hbound Hok1).
+    + intros x kind d body' He'.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. discriminate.
+    + intros xs' decls' slots' body' vs He' Hslots.
+      change (state_expr (rs_state (count_uses rs)))
+        with (state_expr (rs_state rs)) in He'.
+      rewrite He in He'. injection He' as <- <- <- <-.
+      exact
+        (set_closure_values_kept_cells (count_uses rs) decls slots vs Hok1
+           Husable Hlocal Hslots).
   - intros bindings body He Husable Hlocal rs'.
     exact
       (static_step_cells (count_uses rs) rs' bindings body Hbound Hok1 He
          Husable Hlocal).
   - intros ac He rs'.
     exact (region_apply_cont_cells (count_uses rs) rs' ac Hbound Hok1 He).
-  - intros Hnot_let _ rs'.
-    exact (plain_step_cells (count_uses rs) rs' Hbound Hok1 Hnot_let).
+  - intros Hnot_let Hnot_set _ rs'.
+    apply (plain_step_cells (count_uses rs) rs' Hbound Hok1 Hnot_let).
+    intros xs decls slots body vs He.
+    contradiction (Hnot_set xs decls slots body He).
 Qed.
 
 (* The cells that a step lists: those that were listed, and with them
@@ -2140,13 +2237,16 @@ Proof.
     + discriminate Hunit.
   - intros x kind d body _ _ _ _ rs' Hstep. left.
     exact (plain_step_cells_listed _ rs' Hstep).
+  - intros xs decls slots body _ _ _ rs' Hstep. left.
+    exact (plain_step_cells_listed _ rs' Hstep).
   - intros bindings body He _ _ rs' Hstep. left.
     destruct (static_step_step (count_uses rs) rs' bindings body He Hstep)
       as (statics' & _ & ->).
     reflexivity.
   - intros ac _ rs' Hstep. left.
     exact (region_apply_cont_cells_listed _ rs' ac Hstep).
-  - intros _ _ rs' Hstep. left. exact (plain_step_cells_listed _ rs' Hstep).
+  - intros _ _ _ rs' Hstep. left.
+    exact (plain_step_cells_listed _ rs' Hstep).
 Qed.
 
 (* A value that names no location holds locations of any set. *)

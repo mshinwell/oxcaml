@@ -262,8 +262,8 @@ Lemma free_step_components (e : expr) (vars : env) (conts : cont_env)
 Proof.
   intros He Hconts Hstatics.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in He.
   - (* Let *)
     apply andb_true_iff in He as [_ Hbody]. rewrite step_let_exec.
@@ -271,6 +271,11 @@ Proof.
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) xkind); [ | discriminate ].
     intros [= <-]. split; [ exact Hbody | split; assumption ].
+  - (* Let_set_of_closures *)
+    intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & _ & _ & ->).
+    split; [ exact He | split; assumption ].
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings Hbody]. rewrite step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -481,8 +486,8 @@ Lemma quiet_step_components (e : expr) (vars : env) (conts : cont_env)
 Proof.
   intros Hcalls Hheap Hconts.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Hcalls, Hheap.
   - (* Let *)
     apply andb_true_iff in Hheap as [_ Hbody]. rewrite step_let_exec.
@@ -490,6 +495,11 @@ Proof.
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) xkind); [ | discriminate ].
     intros [= <-]. split; [ exact Hcalls | split; assumption ].
+  - (* Let_set_of_closures *)
+    intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & _ & _ & ->).
+    split; [ exact Hcalls | split; assumption ].
   - (* Let_static *)
     rewrite step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

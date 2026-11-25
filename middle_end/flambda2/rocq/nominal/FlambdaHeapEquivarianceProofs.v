@@ -264,14 +264,21 @@ Theorem heap_step_equivariant : heap_step_equivariant_statement.
 Proof.
   intros r [e vars conts statics h]. unfold rename_heap_state. simpl.
   destruct e
-    as [ x kind d body | bindings body | k hd body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k hd body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl.
   - (* Let *)
     rewrite heap_exec_named_equivariant.
     destruct (heap_exec_named statics h vars d) as [[v h'] | ];
       [ | reflexivity ].
     destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+  - (* Let_set_of_closures *)
+    rewrite eval_value_slots_equivariant.
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | reflexivity ].
+    rewrite bind_params_equivariant.
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars);
+      reflexivity.
   - (* Let_static *)
     rewrite eval_static_bindings_equivariant.
     destruct (eval_static_bindings vars bindings statics); reflexivity.

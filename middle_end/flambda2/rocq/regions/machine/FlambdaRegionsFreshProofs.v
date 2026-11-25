@@ -136,10 +136,12 @@ Lemma evaluated_simples_below (base : symbol) (e : expr) (sim : simple) :
   simple_below base sim = true.
 Proof.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - intros He Hin. apply evaluated_simples_let in Hin. simpl in He.
     apply andb_true_iff in He as [Hd _]. exact (forallb_in _ _ sim Hd Hin).
+  - intros He Hin. simpl in He, Hin. apply andb_true_iff in He as [Hs _].
+    exact (forallb_in _ _ sim Hs Hin).
   - intros He Hin. simpl in He, Hin. apply andb_true_iff in He as [Hb _].
     apply in_flat_map in Hin as (binding & Hbinding & Hin).
     pose proof (forallb_in _ _ binding Hb Hbinding) as Hbelow.
@@ -208,6 +210,13 @@ Lemma expr_below_let (base : symbol) (x : variable) (kind : flambda_kind)
   expr_below base (Let x kind d body) = true -> expr_below base body = true.
 Proof. simpl. intros H. apply andb_true_iff in H as [_ H]. exact H. Qed.
 
+Lemma expr_below_let_set (base : symbol) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  expr_below base (Let_set_of_closures xs decls slots body) = true ->
+  expr_below base body = true.
+Proof. simpl. intros H. apply andb_true_iff in H as [_ H]. exact H. Qed.
+
 Lemma expr_below_let_static (base : symbol) (bindings : list static_binding)
     (body : expr) :
   expr_below base (Let_static bindings body) = true ->
@@ -270,7 +279,8 @@ Proof.
   exact
     (region_step_written (expr_below (rs_base rs))
        (handler_below (rs_base rs)) (code_below (rs_base rs))
-       (expr_below_let _) (expr_below_let_static _) (expr_below_let_cont _)
+       (expr_below_let _) (expr_below_let_set _) (expr_below_let_static _)
+       (expr_below_let_cont _)
        (expr_below_let_cont_rec _) (expr_below_switch _)
        (handler_below_handler _) (code_below_body _) rs rs' Hw Hstep).
 Qed.
@@ -818,6 +828,16 @@ Proof.
          (exec_named_below next' _ _ _ _ _ _ d v Hbound
             (let_simples_below rs next' x kind d body Hfresh Hnext Hexpr)
             (cells_below_mono _ _ _ Hnext Hcells) Hexec)).
+  - intros xs decls slots body vs Hexpr _ _ Hslots. rewrite Hexpr in He.
+    simpl in He. apply andb_true_iff in He as [Hs _].
+    apply Forall_forall. intros v Hin.
+    destruct (set_closure_values_made _ decls slots vs v Hslots Hin)
+      as [Hmade Hparts].
+    apply (value_below_made next' v Hmade). apply forallb_forall.
+    intros w Hw. destruct (Hparts w Hw) as (sim & Hsim & Heval).
+    exact
+      (eval_simple_below _ _ _ sim w Hle' (forallb_in _ _ sim Hs Hsim)
+         (proj1 Hheld') Heval).
   - intros sim v Hin Hv.
     exact
       (eval_simple_below _ _ _ sim v Hle'
@@ -936,6 +956,8 @@ Proof.
     rewrite Hstate, Hf, Hb, Hn. exact Hstore.
   - intros x kind d body _ _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hstore.
+  - intros xs decls slots body _ _ _ Hstep.
+    destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hstore.
   - intros bindings body Hexpr _ _ Hstep.
     destruct (static_step_step (count_uses rs) rs' bindings body Hexpr Hstep)
       as (statics' & Heval & ->).
@@ -955,7 +977,7 @@ Proof.
   - intros ac _ Hstep.
     destruct (region_apply_cont_step _ _ ac Hstep) as (Hf & Hb & Hn & Hs).
     rewrite Hf, Hb, Hn, Hs. exact Hstore.
-  - intros _ _ Hstep.
+  - intros _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hstore.
 Qed.
 

@@ -192,7 +192,8 @@ Import ListNotations.
 (* Whether an expression may bind the continuation, by a [Let_cont]. *)
 Fixpoint binds_cont (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => binds_cont k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    binds_cont k body
   | Let_cont_non_recursive k' h body =>
     Pos.eqb k k' || binds_cont_in_handler k h || binds_cont k body
   | Let_cont_recursive handlers body =>
@@ -338,8 +339,9 @@ Definition forwarding (k : continuation) (params : list variable)
            (ac_args target)
     then None
     else Some (params, target)
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+  | Switch _ _ | Invalid =>
     None
   end.
 
@@ -354,6 +356,8 @@ Fixpoint forward_applications_under (calls : bool) (F : forwards)
   match e with
   | Let x kind d body =>
     Let x kind d (forward_applications_under calls F body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (forward_applications_under calls F body)
   | Let_static bindings body =>
     Let_static bindings (forward_applications_under calls F body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

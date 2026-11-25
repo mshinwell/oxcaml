@@ -69,10 +69,11 @@ with handler_all_give_plain (k : continuation) (i : nat) (s : simple)
     (Hplain : is_plain s = true) (h : continuation_handler) {struct h} :
   handler_all_give k i s h = handler_all_give_simple k i s true h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [all_give all_give_simple]; try reflexivity.
     + rewrite (binds_simple_plain s y Hplain). apply all_give_plain, Hplain.
+    + rewrite (simple_among_plain s xs Hplain). apply all_give_plain, Hplain.
     + apply all_give_plain, Hplain.
     + rewrite (handler_all_give_plain k i s Hplain),
         (all_give_plain k i s Hplain).
@@ -144,12 +145,15 @@ Fixpoint bind_const_params_equivalent_aux (e : expr) :
   expr_equivalent e (bind_const_params e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [bind_const_params];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (bind_const_params_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (bind_const_params_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (bind_const_params_equivalent_aux body)).
   - assert (Hlayers :

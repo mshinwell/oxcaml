@@ -225,6 +225,18 @@ Definition heap_step (s : heap_state) : heap_step_result :=
       else Heap_undefined
     | None => Heap_undefined
     end
+  | Heap_state (Let_set_of_closures bound_vars function_decls value_slots body)
+      vars conts statics h =>
+    match function_decls, eval_value_slots vars value_slots with
+    | _ :: _, Some vs =>
+      match
+        bind_params bound_vars (set_closure_values function_decls vs) vars
+      with
+      | Some vars' => Heap_step (Heap_state body vars' conts statics h)
+      | None => Heap_undefined
+      end
+    | [], _ | _, None => Heap_undefined
+    end
   | Heap_state (Let_static bindings body) vars conts statics h =>
     match eval_static_bindings vars bindings statics with
     | Some statics' => Heap_step (Heap_state body vars conts statics' h)

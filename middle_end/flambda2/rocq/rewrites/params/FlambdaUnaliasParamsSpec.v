@@ -204,6 +204,8 @@ Fixpoint all_give_var (k : continuation) (i : nat) (x : variable)
     (ok : bool) (e : expr) {struct e} : bool :=
   match e with
   | Let y _ _ body => all_give_var k i x (ok && negb (Pos.eqb x y)) body
+  | Let_set_of_closures ys _ _ body =>
+    all_give_var k i x (ok && negb (among x ys)) body
   | Let_static _ body => all_give_var k i x ok body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k)
@@ -245,7 +247,7 @@ Definition given_var_by (k : continuation) (i : nat) (ac : apply_cont)
 Fixpoint first_given_var (k : continuation) (i : nat) (e : expr) {struct e}
     : option (option variable) :=
   match e with
-  | Let _ _ _ body => first_given_var k i body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => first_given_var k i body
   | Let_static _ body => first_given_var k i body
   | Let_cont_non_recursive _ h body =>
     match handler_first_given_var k i h with
@@ -283,6 +285,8 @@ Fixpoint drop_arg (k : continuation) (i : nat) (e : expr) {struct e}
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (drop_arg k i body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (drop_arg k i body)
   | Let_static bindings body => Let_static bindings (drop_arg k i body)
   | Let_cont_non_recursive k' h body =>
     Let_cont_non_recursive k' (drop_arg_in_handler k i h)
@@ -368,8 +372,8 @@ Definition unalias_node (S : stated_in_scope) (e : expr) : expr :=
         body
     in
     Let_cont_non_recursive k h body
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _ | Apply _
-  | Apply_cont _ | Switch _ _ | Invalid => e
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
 (* That step at every non-recursive [Let_cont] of a term, its handler
@@ -381,6 +385,9 @@ Fixpoint unalias_params_under (S : stated_in_scope) (e : expr) {struct e}
     match e with
     | Let x kind d body =>
       Let x kind d (unalias_params_under ((x, stated_of_named S d) :: S) body)
+    | Let_set_of_closures xs decls slots body =>
+      Let_set_of_closures xs decls slots
+        (unalias_params_under (params_stated xs [] S) body)
     | Let_static bindings body =>
       Let_static bindings (unalias_params_under S body)
     | Let_cont_non_recursive k (Handler params metadata handler) body =>

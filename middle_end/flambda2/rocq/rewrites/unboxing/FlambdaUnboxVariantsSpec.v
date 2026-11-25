@@ -347,6 +347,9 @@ Fixpoint take_arms (consts : list (variable * Z)) (e : expr) : expr :=
   match e with
   | Let y kind d body =>
     Let y kind d (take_arms (forget_immediates [y] consts) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (take_arms (forget_immediates xs consts) body)
   | Let_static bindings body => Let_static bindings (take_arms consts body)
   | Let_cont_non_recursive k (Handler handler_params metadata handler) body =>
     Let_cont_non_recursive k
@@ -534,8 +537,8 @@ Fixpoint first_read (wanted : unary_primitive -> bool)
            (Let_cont_non_recursive k
               (Handler handler_params metadata (read_without r)) body))
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Apply_cont _
-  | Switch _ _ | Invalid =>
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Apply_cont _ | Switch _ _ | Invalid =>
     None
   end.
 
@@ -556,11 +559,13 @@ Definition next_read (params : list variable) (handler : expr)
     end
   end.
 
-(* How many [Let]s [first_read] may come to: more reads than that are
-   not made parameters. *)
+(* No fewer than the [Let]s that [first_read] may come to: more reads
+   than that are not made parameters. A binding of a set of closures
+   is counted as a [Let] is, with what is under it, though
+   [first_read] stops there. *)
 Fixpoint lets_in (e : expr) : nat :=
   match e with
-  | Let _ _ _ body => S (lets_in body)
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => S (lets_in body)
   | Let_cont_non_recursive _ (Handler _ _ handler) body =>
     lets_in handler + lets_in body
   | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Apply_cont _
@@ -574,7 +579,8 @@ Fixpoint lets_in (e : expr) : nat :=
 
 (* The [Let_cont] of [k] with the read made a parameter, if the handler
    may take its variable, that variable is not free in the handler, and
-   every application in [body] can be given its argument by [extend]. *)
+   FlambdaUnboxParamsSpec.extend_applications_by gives every
+   application in [body] its argument by [extend]. *)
 Definition unbox_read
     (extend : facts -> list simple -> option (list simple)) (known : facts)
     (k : continuation) (params : list variable) (metadata : handler_metadata)
@@ -625,7 +631,11 @@ Definition tests_of (i : nat) (made : list (variable * nat))
    expression, one after the other, with what is known at each: the
    applications are those that
    FlambdaUnboxParamsSpec.extend_applications_by extends, and what is
-   known at each is what it is there. *)
+   known at each is what it is there. That function gives nothing at a
+   binding of a set of closures; the applications under one are here
+   too, with what is known as it is in a handler whose parameters are
+   the variables of the binding
+   (FlambdaUnboxParamsSpec.facts_under_params). *)
 Definition tags_at_apply_cont (tag_of : facts -> list simple -> list Z)
     (known : facts) (k : continuation) (ac : apply_cont) : list Z :=
   if Pos.eqb (ac_continuation ac) k then tag_of known (ac_args ac) else [].
@@ -634,6 +644,8 @@ Fixpoint tags_given (tag_of : facts -> list simple -> list Z) (known : facts)
     (k : continuation) (e : expr) : list Z :=
   match e with
   | Let x _ d body => tags_given tag_of (facts_under_let known x d) k body
+  | Let_set_of_closures xs _ _ body =>
+    tags_given tag_of (facts_under_params known xs) k body
   | Let_static bindings body =>
     tags_given tag_of (facts_under_statics known bindings) k body
   | Let_cont_non_recursive k' h body =>
@@ -728,9 +740,10 @@ Definition read_of_same (f : variable) (same : list variable) (d : named)
 
 (* The expression with every other [Let] of a variable to the primitive
    [p] applied to [x] made a [Let] of that variable to [f], going down
-   through the bodies of [Let]s and through the handlers and the bodies
-   of non-recursive [Let_cont]s, as far as neither [x] nor [f] is
-   bound again. [same] is the variables so bound that are in scope:
+   through the bodies of [Let]s and of bindings of sets of closures,
+   and through the handlers and the bodies of non-recursive
+   [Let_cont]s, as far as neither [x] nor [f] is bound again. [same]
+   is the variables so bound that are in scope:
    each holds what [f] holds, so a unary primitive applied to one of
    them is applied to [f], and a [Switch] on one of them is on [f]. *)
 Fixpoint share_reads (p : unary_primitive) (x f : variable)
@@ -745,6 +758,11 @@ Fixpoint share_reads (p : unary_primitive) (x f : variable)
        else
          share_reads p x f
            (if shared then y :: same else without [y] same) body)
+  | Let_set_of_closures ys decls slots body =>
+    Let_set_of_closures ys decls slots
+      (if among x ys || among f ys
+       then body
+       else share_reads p x f (without ys same) body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     Let_cont_non_recursive k
       (Handler params metadata
@@ -870,6 +888,9 @@ Fixpoint unbox_variants_knowing (known : facts) (e : expr) : expr :=
   match e with
   | Let x kind d body =>
     Let x kind d (unbox_variants_knowing (facts_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (unbox_variants_knowing (facts_under_params known xs) body)
   | Let_static bindings body =>
     Let_static bindings
       (unbox_variants_knowing (facts_under_statics known bindings) body)

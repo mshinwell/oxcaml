@@ -191,6 +191,22 @@ Proof.
   apply incl_app_app; [ exact Hd | apply incl_without, Hv ].
 Qed.
 
+(* A binding of a set of closures that binds the same variables. *)
+Lemma scoped_let_set (xs : list variable)
+    (decls decls' : list (function_slot * code_id))
+    (slots slots' : list (value_slot * simple)) (body body' : expr) :
+  incl (free_variables_of_value_slots slots')
+    (free_variables_of_value_slots slots) ->
+  scoped body body' ->
+  scoped (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls' slots' body').
+Proof.
+  intros Hslots Hbody Hclosed. scope_in Hclosed. scope.
+  destruct (Hbody Hclosed) as (Hclosed' & Hv & Hk).
+  split; [ exact Hclosed' | split; [ | exact Hk ] ].
+  apply incl_app_app; [ exact Hslots | apply incl_without, Hv ].
+Qed.
+
 Lemma scoped_let_static (bindings bindings' : list static_binding)
     (body body' : expr) :
   scoped_bindings bindings bindings' ->
@@ -371,6 +387,7 @@ Qed.
 Ltac scoped_under_binders rec :=
   first
     [ apply scoped_let; [ apply incl_refl | apply rec ]
+    | apply scoped_let_set; [ apply incl_refl | apply rec ]
     | apply scoped_let_static; [ apply scoped_bindings_refl | apply rec ]
     | apply scoped_let_cont; [ apply scoped_handler_intro, rec | apply rec ]
     | apply scoped_let_cont_recursive;
@@ -580,10 +597,11 @@ with handler_binds_statics_code_closed (h : continuation_handler) :
   handler_binds_statics h = false -> handler_code_closed h = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [binds_statics handler_binds_statics]; scope; intros Hbinds;
       try reflexivity.
+    + exact (binds_statics_code_closed body Hbinds).
     + exact (binds_statics_code_closed body Hbinds).
     + apply orb_false_iff in Hbinds. destruct Hbinds as [Hgroup Hbody].
       rewrite (binds_statics_code_closed body Hbody), andb_true_r.
@@ -740,6 +758,56 @@ Proof.
     + apply in_app_or in Hy.
       destruct Hy as [Hy | Hy];
         [ right; exact Hy | left; apply in_or_app; left; exact Hy ].
+Qed.
+
+(* A binding of a set of closures: under it, what is known may hold
+   its variables too, and the variables of its value slots. *)
+Lemma scoped_under_let_set (names xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots slots' : list (value_slot * simple)) (body body' : expr) :
+  incl (free_variables_of_value_slots slots')
+    (free_variables_of_value_slots slots ++ names) ->
+  scoped_under (xs ++ names ++ free_variables_of_value_slots slots) body
+    body' ->
+  scoped_under names (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls slots' body').
+Proof.
+  intros Hslots Hbody Hclosed. scope_in Hclosed. scope.
+  destruct (Hbody Hclosed) as (Hclosed' & Hv & Hk).
+  split; [ exact Hclosed' | split; [ | exact Hk ] ].
+  intros y Hy. apply in_app_or in Hy. destruct Hy as [Hy | Hy].
+  - apply Hslots, in_app_or in Hy. apply in_or_app.
+    destruct Hy as [Hy | Hy];
+      [ left; apply in_or_app; left; exact Hy | right; exact Hy ].
+  - apply in_without in Hy. destruct Hy as [Hy Hxs].
+    apply Hv, in_app_or in Hy. apply in_or_app.
+    destruct Hy as [Hy | Hy].
+    + left. apply in_or_app. right. apply in_without. split; assumption.
+    + apply in_app_or in Hy. destruct Hy as [Hy | Hy];
+        [ destruct (Hxs Hy) | ].
+      apply in_app_or in Hy.
+      destruct Hy as [Hy | Hy];
+        [ right; exact Hy | left; apply in_or_app; left; exact Hy ].
+Qed.
+
+(* The same where what is known forgets the variables of the binding,
+   as it forgets the parameters of a handler. *)
+Lemma scoped_under_let_set_body (names xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) :
+  scoped_under names body body' ->
+  scoped_under names (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls slots body').
+Proof.
+  intros Hbody Hclosed. scope_in Hclosed. scope.
+  destruct (Hbody Hclosed) as (Hclosed' & Hv & Hk).
+  split; [ exact Hclosed' | split; [ | exact Hk ] ].
+  intros y Hy. apply in_app_or in Hy. apply in_or_app.
+  destruct Hy as [Hy | Hy]; [ left; apply in_or_app; left; exact Hy | ].
+  apply in_without in Hy. destruct Hy as [Hy Hxs].
+  apply Hv, in_app_or in Hy.
+  destruct Hy as [Hy | Hy]; [ left | right; exact Hy ].
+  apply in_or_app. right. apply in_without. split; assumption.
 Qed.
 
 (* A group of static bindings that may change. *)
@@ -1119,12 +1187,12 @@ with code_eqb_scope (c : code) :
     code_eqb c c' = true -> code_is_closed c = true -> code_is_closed c' = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros vm km e' Heq Hclosed;
       destruct e'
-        as [x' kind' d' body' | bindings' body' | k' h' body'
-           | handlers' body' | ap' | ac' | scrutinee' arms' | ];
+        as [x' kind' d' body' | xs' decls' slots' body' | bindings' body'
+           | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
       cbn [expr_eqb handler_eqb binding_eqb code_eqb] in Heq;
       try discriminate; scope_in Hclosed; scope.
     + apply andb_true_iff in Heq. destruct Heq as [Heq Hbody].
@@ -1135,6 +1203,17 @@ Proof.
       apply matched_app; [ apply named_eqb_matched, Hd | ].
       apply (matched_without vm ((x, x') :: vm) [x] [x']); [ | exact Hv ].
       intros a a'. apply names_match_other_one.
+    + destruct (bind_names xs xs' vm) as [vm' | ] eqn:Hbind;
+        [ | discriminate Heq ].
+      apply andb_true_iff in Heq. destruct Heq as [Heq Hbody].
+      apply andb_true_iff in Heq. destruct Heq as [_ Hslots].
+      destruct (expr_eqb_scope body vm' km body' Hbody Hclosed)
+        as (Hclosed' & Hv & Hk).
+      split; [ exact Hclosed' | split; [ | exact Hk ] ].
+      apply matched_app; [ apply value_slots_eqb_matched, Hslots | ].
+      apply (matched_without vm vm' xs xs'); [ | exact Hv ].
+      intros a a' Hmatch Hout.
+      exact (bind_names_other xs xs' vm vm' a a' Hbind Hmatch Hout).
     + assert (Hbindings :
         ∀ others : list static_binding,
           forall2b (binding_eqb vm) bindings others = true ->

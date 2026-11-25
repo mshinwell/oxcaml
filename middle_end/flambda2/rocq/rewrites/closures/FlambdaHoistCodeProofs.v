@@ -132,11 +132,15 @@ with code_closures_in_scope_le (bound bound' : code_id -> bool) (c : code)
 Proof.
   - intros Hle.
     destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [closures_in_scope]; try (intros _; reflexivity).
     + intros H. apply andb_true_iff in H as [Hd Hbody].
       rewrite (named_closures_bound_le bound bound' d Hle Hd),
+        (closures_in_scope_le bound bound' body Hle Hbody).
+      reflexivity.
+    + intros H. apply andb_true_iff in H as [Hdecls Hbody].
+      rewrite (decls_bound_le bound bound' decls Hle Hdecls),
         (closures_in_scope_le bound bound' body Hle Hbody).
       reflexivity.
     + intros H. apply andb_true_iff in H as [Hbindings Hbody].
@@ -809,12 +813,19 @@ Fixpoint observer_closures_in_scope (bound : code_id -> bool) (e : expr)
   closures_in_scope bound e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _ _; reflexivity).
   - intros Hno H. apply andb_true_iff in H as [Hd Hbody].
     rewrite (named_no_code_closures_bound bound [] d Hd).
     exact (observer_closures_in_scope bound body Hno Hbody).
+  - (* Let_set_of_closures: no code id is in scope, so the set has no
+       function *)
+    intros Hno H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls _].
+    rewrite (observer_closures_in_scope bound body Hno Hbody), andb_true_r.
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    simpl in Hdecls. discriminate Hdecls.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros Hno H.
     apply andb_true_iff in Hno as [Hno_h Hno_b].
@@ -937,12 +948,19 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep; cbn [closures_in_scope] in P.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. unfold terms_in_scope. simpl_state.
+    apply andb_true_iff in P as [_ Pbody].
+    exact (conj Pbody (conj C S)).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. unfold terms_in_scope. simpl_state.
     apply andb_true_iff in P as [_ Pbody].
     exact (conj Pbody (conj C S)).
@@ -1064,6 +1082,19 @@ Proof.
     exact (exec_named_ok (code_id_bound (state_statics s)) (state_statics s)
              Hstatics (state_heap s) hp' _ _ (state_vars s) d v Pd Hvars Hheap
              Hexec).
+  - (* the closures that a [Let_set_of_closures] binds: their code is
+       bound, by the check, and their value slots hold values of the
+       variables *)
+    intros xs decls slots body vs Hexpr Hslots. rewrite Hexpr in P.
+    cbn [closures_in_scope] in P. apply andb_true_iff in P as [Pdecls _].
+    destruct V as (Hvars & _).
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as [[slot id] [<- _]].
+    unfold value_ok. cbn [value_closures_bound].
+    rewrite Pdecls,
+      (eval_value_slots_ok (code_id_bound (state_statics s)) (state_vars s)
+         Hvars slots vs Hslots).
+    reflexivity.
   - intros bindings body statics' Hexpr Heval. rewrite Hexpr in P.
     cbn [closures_in_scope] in P. apply andb_true_iff in P as [Pbindings _].
     pose proof (eval_static_bindings_code_bound (state_vars s) bindings
@@ -1154,10 +1185,12 @@ with handler_without_code_nothing (h : continuation_handler) {struct h} :
   handler_without_code h = h ∧ handler_code_bindings h = [].
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [binds_statics without_code code_bindings];
       try (intros _; split; reflexivity).
+    + intros H. destruct (without_code_nothing body H) as [-> ->].
+      split; reflexivity.
     + intros H. destruct (without_code_nothing body H) as [-> ->].
       split; reflexivity.
     + intros H. apply orb_false_iff in H as [Hbindings Hbody].
@@ -1210,9 +1243,10 @@ with handler_code_bindings_are_code (h : continuation_handler) {struct h} :
   forallb is_code (handler_code_bindings h) = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [code_bindings]; try reflexivity.
+    + apply code_bindings_are_code.
     + apply code_bindings_are_code.
     + rewrite forallb_app, (code_bindings_are_code body), andb_true_r.
       apply forallb_forall. intros binding Hin.
@@ -1539,12 +1573,17 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep; cbn [code_bindings] in K.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. exact (conj K (conj C S)).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. exact (conj K (conj C S)).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
@@ -1935,14 +1974,19 @@ Proof.
     (W & ((Pe & _ & _) & (Vvars & Vconts & Vstatics & _)) & (_ & K & S)).
   simpl_state.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [without_code]; try rewrite !step_let_exec; autorewrite with step.
   - (* Let *)
     rewrite exec_named_hoist_statics.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
       [ | reflexivity ].
     destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+  - (* Let_set_of_closures: the closures are made of the values of the
+       variables, which the two states share, and of no code *)
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | reflexivity ].
+    destruct (bind_params xs _ vars) as [vars' | ]; reflexivity.
   - (* Let_static *)
     rewrite (eval_static_bindings_hoist vars bindings statics
                (inv_no_rebinding code_ids_of_binding code_id_bound

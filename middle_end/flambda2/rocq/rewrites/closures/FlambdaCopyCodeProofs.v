@@ -597,9 +597,10 @@ with copy_handler_binds_statics (h : continuation_handler) {struct h} :
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply copy_expr_binds_statics.
     + apply copy_expr_binds_statics.
     + rewrite copy_expr_binds_statics. f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
@@ -1196,14 +1197,20 @@ Lemma copy_step_components (e : expr) (vars : env) (conts : cont_env)
 Proof.
   intros Hbinds Hno.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl copy_expr; autorewrite with step.
   - (* Let *)
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hv;
       [ | exact I ].
     destruct (kind_eqb (kind_of_value v) xkind) eqn:Hkind; [ | exact I ].
     rewrite (exec_named_copy statics hp hp' rd rd' vars d v Hv), Hkind.
+    split; [ reflexivity | exact Hno ].
+  - (* Let_set_of_closures: the closures are made of the values of the
+       variables, which the two states share, and of no static name *)
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | exact I ].
     split; [ reflexivity | exact Hno ].
   - (* Let_static *)
     simpl in Hbinds. apply andb_true_iff in Hbinds as [Hbindings _].
@@ -1298,6 +1305,7 @@ Proof.
         (code_binds_no_code (map snd ids)) t).
   { intros t. revert Hterms. apply terms_inv_step.
     - intros x xkind d body H. exact H.
+    - intros xs decls slots body H. exact H.
     - intros bindings body H. simpl in H.
       apply andb_true_iff in H as [Hbindings Hbody].
       split; [ exact Hbody | ]. intros id c Hin.
@@ -1359,9 +1367,11 @@ Fixpoint copy_expr_nothing (e : expr) {struct e} :
   copy_expr ids symbols e = e.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _ _; reflexivity).
+  - intros Hno Hscope. apply andb_true_iff in Hscope as [_ Hscope].
+    rewrite (copy_expr_nothing body Hno Hscope). reflexivity.
   - intros Hno Hscope. apply andb_true_iff in Hscope as [_ Hscope].
     rewrite (copy_expr_nothing body Hno Hscope). reflexivity.
   - discriminate.
@@ -1399,9 +1409,10 @@ Fixpoint binds_no_static_no_code (e : expr) {struct e} :
   binds_no_static e = true -> binds_no_code (map snd ids) e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply binds_no_static_no_code.
   - apply binds_no_static_no_code.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros Hno.
@@ -1578,9 +1589,10 @@ with copy_handler_symbols (ids : list (code_id * code_id))
   = handler_static_names symbols_of_binding h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply copy_expr_symbols.
     + apply copy_expr_symbols.
     + rewrite copy_expr_symbols. f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
@@ -1604,9 +1616,10 @@ with copy_handler_code_ids (ids : list (code_id * code_id))
     (handler_static_names code_ids_of_binding (copy_handler ids symbols h)).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try apply incl_refl.
+    + apply copy_expr_code_ids.
     + apply copy_expr_code_ids.
     + apply incl_app_app; [ | apply copy_expr_code_ids ].
       induction bindings as [ | binding bindings IH]; [ apply incl_refl | ].

@@ -220,8 +220,8 @@ Lemma plain_simples_live (rs : region_state) :
 Proof.
   unfold region_places, regions_given. cbv zeta.
   destruct (state_expr (rs_state rs))
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ]
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ]
     eqn:Hexpr;
     intros Hlive Hgiven Hmarks;
     try (split;
@@ -261,6 +261,25 @@ Lemma find_arm_back (rconts : region_conts) (i : Z)
 Proof.
   induction arms as [ | [d ac0] arms IH]; simpl; [ discriminate | ].
   destruct (Z.eqb i d); [ intros _; eauto | exact IH ].
+Qed.
+
+Lemma bind_params_as_many (params : list variable) :
+  ∀ (vs : list value) (vars bound : env),
+    bind_params params vs vars = Some bound -> length params = length vs.
+Proof.
+  induction params as [ | x params IH]; intros [ | v vs] vars bound; simpl;
+    try discriminate; [ reflexivity | ].
+  intros Hbound. f_equal. exact (IH vs _ bound Hbound).
+Qed.
+
+Lemma bind_params_of_as_many (params : list variable) :
+  ∀ (vs : list value) (vars : env),
+    length params = length vs ->
+    ∃ bound : env, bind_params params vs vars = Some bound.
+Proof.
+  induction params as [ | p params IH]; intros [ | v vs] vars; simpl;
+    try discriminate; [ eauto | ].
+  intros [= Hlength]. apply IH, Hlength.
 Qed.
 
 (* One step of [step], at an expression at whose head the machine of
@@ -309,8 +328,8 @@ Proof.
   intros Hfresh Hlive Hreturns Hagree Hvars Hconts Hstatics Hheaps Hhead
     Hnot_static Hbelow Husable Hall Hspine_apply Hspine_cont.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* A [Let]. *)
     destruct (head_plain_let rconts x xkind d body Hhead) as [-> Hsimples].
     rewrite Hsimples in Husable, Hall. simpl in Hbelow.
@@ -326,6 +345,22 @@ Proof.
     rewrite (kind_of_value_erased rs v v' Hv).
     destruct (kind_eqb (kind_of_value v) xkind);
       [ intros _; discriminate | exact (fun H => H) ].
+  - (* A [Let_set_of_closures]. *)
+    cbn [erase]. rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact (fun H => H) | ].
+    destruct (eval_value_slots vars' slots) as [vs' | ] eqn:Hslots';
+      [ | intros H; contradiction (H eq_refl) ].
+    destruct (eval_value_slots_back rs vars vars' slots Hvars vs' Hslots')
+      as [vs ->].
+    destruct (bind_params xs _ vars') as [bound' | ] eqn:Hbind';
+      [ | intros H; contradiction (H eq_refl) ].
+    intros _.
+    assert (Hlength :
+      length xs = length (set_closure_values (decl :: decls) vs)).
+    { rewrite (bind_params_as_many xs _ vars' bound' Hbind').
+      unfold set_closure_values. rewrite !length_map. reflexivity. }
+    destruct (bind_params_of_as_many xs _ vars Hlength) as [bound ->].
+    discriminate.
   - (* A [Let_static]: not here. *)
     contradiction (Hnot_static bindings body eq_refl).
   - (* A non-recursive [Let_cont]. *)
@@ -681,25 +716,6 @@ Proof.
   - destruct (eval_simple vars s); [ | discriminate ].
     destruct (eval_simples vars args) as [rest | ]; [ | discriminate ].
     intros [= <-]. simpl. rewrite (IH rest eq_refl). reflexivity.
-Qed.
-
-Lemma bind_params_as_many (params : list variable) :
-  ∀ (vs : list value) (vars bound : env),
-    bind_params params vs vars = Some bound -> length params = length vs.
-Proof.
-  induction params as [ | x params IH]; intros [ | v vs] vars bound; simpl;
-    try discriminate; [ reflexivity | ].
-  intros Hbound. f_equal. exact (IH vs _ bound Hbound).
-Qed.
-
-Lemma bind_params_of_as_many (params : list variable) :
-  ∀ (vs : list value) (vars : env),
-    length params = length vs ->
-    ∃ bound : env, bind_params params vs vars = Some bound.
-Proof.
-  induction params as [ | p params IH]; intros [ | v vs] vars; simpl;
-    try discriminate; [ eauto | ].
-  intros [= Hlength]. apply IH, Hlength.
 Qed.
 
 (* The arguments have values on the machine of regions where those
@@ -1093,8 +1109,8 @@ Proof.
       (static_step_back (with_counts rs counts) s' bindings body Hfresh_c
          Hstate_c He Hstep'). }
   destruct (state_expr (rs_state rs))
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* A [Let]: the test of an allocation on the heap and the test of a
        store stop for a rule of regions, not for [step]. *)
     assert (Hnot_static :
@@ -1111,6 +1127,13 @@ Proof.
       (destruct (store_fault _ _) as [fault | ] eqn:Hstore;
        [ | exact (Hplain Hnot_static) ]);
       intros [= Heq]; exact (store_fault_not_plain _ _ _ Hstore Heq).
+  - (* A [Let_set_of_closures]: the test of what its set holds stops
+       for a rule of regions, not for [step]. *)
+    destruct
+      (existsb (simple_local (with_counts rs counts))
+         (evaluated_simples (Let_set_of_closures xs decls slots body)));
+      [ discriminate | ].
+    apply Hplain. intros bindings body0. discriminate.
   - (* A [Let_static]. *)
     destruct
       (existsb (simple_local (with_counts rs counts))
@@ -1152,8 +1175,8 @@ Proof.
     by (rewrite symbols_fresh_with_counts; exact Hfresh).
   unfold region_places in R1.
   destruct (state_expr (rs_state rs))
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ]
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ]
     eqn:Hexpr.
   - (* A [Let]. *)
     destruct (named_region_primitive_dec d) as [(p & args & ->) | Hnot].
@@ -1199,6 +1222,10 @@ Proof.
           [ intros [= Heq];
             exact (simples_fault_not_plain rs _ _ _ Hfault Heq)
           | discriminate ].
+  - apply (region_step_plain_back rs s' Herased Hfresh Hreads Hgiven);
+      [ rewrite Hexpr; reflexivity
+      | intros ac Heq; rewrite Hexpr in Heq; discriminate Heq
+      | exact Hstep' ].
   - apply (region_step_plain_back rs s' Herased Hfresh Hreads Hgiven);
       [ rewrite Hexpr; reflexivity
       | intros ac Heq; rewrite Hexpr in Heq; discriminate Heq

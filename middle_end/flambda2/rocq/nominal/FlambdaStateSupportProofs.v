@@ -324,11 +324,17 @@ with binding_supported (binding : static_binding) {struct binding} :
 with code_supported (c : code) {struct c} : supported rename_code c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ].
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ].
     + exact (supported3 _ _ _ rename_expr (fun x d body => Let x kind d body)
                x d body (fun r => eq_refl) (supported_variable x)
                (named_supported d) (expr_supported body)).
+    + exact (supported3 _ _ _ rename_expr
+               (fun bound_vars slots body =>
+                  Let_set_of_closures bound_vars decls slots body)
+               bound_vars slots body (fun r => eq_refl)
+               (variables_supported bound_vars) (value_slots_supported slots)
+               (expr_supported body)).
     + refine (supported2 (fun r => map (rename_static_binding r)) _
                 rename_expr Let_static bindings body (fun r => eq_refl) _
                 (expr_supported body)).

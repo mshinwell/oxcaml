@@ -95,9 +95,10 @@ with lift_around_handler_nothing (at_path : path)
   lift_around_handler [] [] at_path h = h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite lift_around_nothing. reflexivity.
     + rewrite lift_around_nothing. reflexivity.
     + rewrite lift_around_nothing. reflexivity.
     + rewrite lift_around_handler_nothing, lift_around_nothing. reflexivity.
@@ -128,9 +129,10 @@ with handler_around_ok_nothing (known : known_constants) (at_path : path)
   handler_around_ok [] [] known at_path h = true.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply around_ok_nothing.
     + apply around_ok_nothing.
     + apply around_ok_nothing.
     + rewrite handler_around_ok_nothing, around_ok_nothing. reflexivity.
@@ -172,9 +174,10 @@ with handler_lifted_out_bindings_nothing (at_path : path)
   handler_lifted_out_bindings [] at_path h = [].
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply lifted_out_bindings_nothing.
     + apply lifted_out_bindings_nothing.
     + apply lifted_out_bindings_nothing.
     + rewrite lifted_out_bindings_nothing,
@@ -200,9 +203,10 @@ with binding_lift_from_code_nothing (binding : static_binding)
   binding_lift_from_code [] binding = ([], binding).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite lift_from_code_nothing. reflexivity.
     + rewrite lift_from_code_nothing. reflexivity.
     + rewrite lift_from_code_nothing. f_equal.
       generalize (@nil static_binding).
@@ -1191,8 +1195,8 @@ Proof.
     [lets groups known at_path e vars vars' conts conts' statics statics' hp
             hp' rd rd' Hvars Hconts Hstatics Hvalid Hok Hheap] Hfault Hreads.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* Let *)
     rewrite step_let_exec.
     destruct (exec_named statics hp rd vars d) as [[[v hp1] rd1] | ] eqn:Hd;
@@ -1234,6 +1238,31 @@ Proof.
           [ apply env_lifted_cons; assumption | exact Hconts | exact Hstatics
           | apply known_valid_let; exact Hvalid | exact Hok_body
           | exact Hheap1 ].
+  - (* Let_set_of_closures *)
+    cbn [lift_around around_ok] in Hok |- *.
+    rewrite step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    destruct (eval_value_slots_lifted statics' vars vars' slots Hvars vs
+                Hslots)
+      as (vs' & Hslots' & Hvs).
+    destruct (bind_params_lifted statics' xs _ _ vars vars' bound
+                (set_closure_values_lifted statics' (decl :: decls) vs vs'
+                   Hvs)
+                Hvars Hbind)
+      as (bound' & Hbind' & Hbound).
+    exists 0, (State (lift_around lets groups (xO at_path) body) bound' conts'
+                 statics' hp' rd').
+    split;
+      [ simpl; rewrite step_let_set_of_closures, Hslots', Hbind';
+        reflexivity
+      | ].
+    apply (State_around lets groups (forget xs known));
+      [ exact Hbound | exact Hconts | exact Hstatics
+      | exact (known_valid_params _ _ _ _ _ _ Hbind' Hvalid) | exact Hok
+      | exact Hheap ].
   - (* Let_static *)
     cbn [lift_around around_ok] in Hok, Hfault |- *.
     rewrite step_let_static.
@@ -1516,12 +1545,14 @@ with lift_around_handler_code_closed (lets : list (path * lift_to))
   = handler_code_closed h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       try (intros _; reflexivity).
     + simpl. intros H. apply andb_true_iff in H as [_ Hbody].
       destruct (alias_of lets at_path d) as [[bs s] | ]; simpl;
         exact (lift_around_code_closed lets groups _ _ body Hbody).
+    + simpl. intros H.
+      exact (lift_around_code_closed lets groups _ _ body H).
     + simpl. intros H.
       rewrite (lift_around_code_closed lets groups _ _ body H). reflexivity.
     + simpl. intros H.
@@ -1889,13 +1920,14 @@ with lift_around_handler_renamed (r : renaming)
       (rename_handler r h).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [lift_around rename_expr]; try reflexivity.
     + rewrite alias_of_renamed.
       destruct (alias_of lets at_path d) as [[bindings s] | ];
         cbn [option_map rename_expr]; rewrite lift_around_renamed;
         reflexivity.
+    + rewrite lift_around_renamed. reflexivity.
     + rewrite lift_around_renamed. reflexivity.
     + cbv zeta. rewrite group_at_renamed.
       destruct (group_at groups at_path) as [ | binding bindings];
@@ -2118,14 +2150,15 @@ with handler_around_ok_renamed (r : renaming)
   = handler_around_ok lets groups known at_path h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [around_ok rename_expr]; try reflexivity.
     + rewrite alias_of_renamed.
       change [rename_variable r x] with (map (rename_variable r) [x]).
       rewrite forget_renamed, around_ok_renamed. f_equal.
       destruct (alias_of lets at_path d) as [[bindings s] | ];
         cbn [option_map]; [ apply all_known_renamed | reflexivity ].
+    + rewrite forget_renamed. apply around_ok_renamed.
     + rewrite constants_of_group_renamed, rename_known_app.
       apply around_ok_renamed.
     + cbv zeta.
@@ -2182,12 +2215,13 @@ with handler_bindings_of_lets_renamed (r : renaming)
   = map (rename_static_binding r)
       (handler_bindings_of_lets lets wanted at_path h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr bindings_of_lets]; try reflexivity.
     + rewrite map_app, bindings_of_lets_renamed, alias_of_renamed.
       destruct (among at_path wanted); [ | reflexivity ].
       destruct (alias_of lets at_path d) as [[bindings s] | ]; reflexivity.
+    + apply bindings_of_lets_renamed.
     + apply bindings_of_lets_renamed.
     + rewrite map_app, bindings_of_lets_renamed,
         handler_bindings_of_lets_renamed.

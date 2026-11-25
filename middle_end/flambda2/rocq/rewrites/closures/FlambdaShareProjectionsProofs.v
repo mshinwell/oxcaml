@@ -326,8 +326,8 @@ with share_projections_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let: the machine runs [d] with the heap; the pass runs the
          same or a variable that holds its value, and leaves the same
@@ -339,6 +339,12 @@ Proof.
       * intros v hp' rd' Hd _. apply share_projections_knowing_refines.
         exact (all_projected_under_let_exec known x d vars statics hp hp' rd rd'
           v Hhold Hd).
+    + (* Let_set_of_closures: the variables are bound as the parameters
+         of a handler are. *)
+      apply let_set_refines_step_bound.
+      intros vs vars' _ Hbind. apply share_projections_knowing_refines.
+      exact (all_projected_bind_params statics xs known _ vars vars' Hhold
+        Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

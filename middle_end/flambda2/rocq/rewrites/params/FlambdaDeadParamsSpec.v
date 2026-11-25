@@ -157,6 +157,9 @@ Fixpoint drop_dead (known : masks) (e : expr) : expr :=
     let body := drop_dead known body in
     if var_free_b x body || negb (named_may_go d) then Let x kind d body
     else body
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (drop_dead known body)
   | Let_static bindings body => Let_static bindings (drop_dead known body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let handler := drop_dead known handler in

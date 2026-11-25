@@ -73,9 +73,10 @@ with shadow_handler_binds_statics (sites : positions) (us : list nat)
     (h : continuation_handler) {struct h} :
   handler_binds_statics (shadow_handler sites us h) = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [shadow_expr binds_statics]; try reflexivity.
+    + apply shadow_expr_binds_statics.
     + apply shadow_expr_binds_statics.
     + rewrite shadow_expr_binds_statics. reflexivity.
     + rewrite shadow_handler_binds_statics, shadow_expr_binds_statics.
@@ -503,11 +504,17 @@ Lemma plain_step (e : expr) (vars : env) (conts conts' : cont_env)
     (step (State e vars conts' statics hp rd)).
 Proof.
   intros Hconts.
-  destruct e as [y kind1 d body | bindings body | k1 hh body
-                | handlers body | ap | ac | scrutinee arms | ].
+  destruct e as [y kind1 d body | xs decls slots body | bindings body
+                | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
   - rewrite !step_let_exec.
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+    exists 0. apply Rel_state_plain, Hconts.
+  - rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ]; [ | exact I ].
     exists 0. apply Rel_state_plain, Hconts.
   - rewrite !step_let_static.
     destruct (eval_static_bindings vars bindings statics); [ | exact I ].
@@ -564,8 +571,8 @@ Lemma shadow_step (e : expr) (vars vars' : env) (conts conts' : cont_env)
     (step (State (shadow_expr sites e) vars' conts' statics hp rd)).
 Proof.
   intros Hagree Hconts.
-  destruct e as [y kind1 d body | bindings body | k1 hh body
-                | handlers body | ap | ac | scrutinee arms | ];
+  destruct e as [y kind1 d body | xs decls slots body | bindings body
+                | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
     cbn [shadow_expr].
   - rewrite !step_let_exec,
       (exec_named_agree statics hp rd vars vars' d (fun x _ => Hagree x)).
@@ -574,6 +581,19 @@ Proof.
     destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
     exists 0. apply Rel_state_shadow; [ apply agree_cons, Hagree | ].
     exact Hconts.
+  - rewrite !step_let_set_of_closures,
+      (eval_value_slots_agree vars vars' slots Hagree).
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    pose proof
+      (bind_params_agree xs (set_closure_values (decl :: decls) vs) vars
+         vars' Hagree)
+      as Hbind.
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ],
+      (bind_params xs (set_closure_values (decl :: decls) vs) vars')
+      as [bound' | ]; try contradiction; [ | exact I ].
+    exists 0. apply Rel_state_shadow; [ exact Hbind | exact Hconts ].
   - rewrite !step_let_static,
       (eval_static_bindings_agree vars vars' bindings (fun x _ => Hagree x)).
     destruct (eval_static_bindings vars bindings statics); [ | exact I ].

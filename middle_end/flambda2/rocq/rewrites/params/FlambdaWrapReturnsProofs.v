@@ -68,9 +68,10 @@ with wrap_uses_in_handler_binds_statics (k : continuation) (i : nat)
   handler_binds_statics (wrap_uses_in_handler k i w h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [wrap_uses binds_statics]; try reflexivity.
+    + apply wrap_uses_binds_statics, Hw.
     + apply wrap_uses_binds_statics, Hw.
     + rewrite (wrap_uses_binds_statics k i w Hw). reflexivity.
     + rewrite (wrap_uses_in_handler_binds_statics k i w Hw),
@@ -651,11 +652,17 @@ Proof.
     | s0 s0' Hmatch].
   - (* outside the scope of [k] *)
     apply lagged_answers.
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec.
       destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+      apply lagged_step, Rel_state_plain, Hconts.
+    + rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ]; [ | exact I ].
       apply lagged_step, Rel_state_plain, Hconts.
     + rewrite !step_let_static.
       destruct (eval_static_bindings vars bindings statics); [ | exact I ].
@@ -703,12 +710,18 @@ Proof.
   - (* in the scope of [k] *)
     assert (Hinside : conts_inside conts conts')
       by (split; [ exact Hk | split; [ exact Hk' | exact Hconts ] ]).
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [wrap_uses only_applied_or_returned_to] in Hok |- *.
     + apply lagged_answers. rewrite !step_let_exec.
       destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+      apply lagged_step, Rel_state_inside; assumption.
+    + apply lagged_answers. rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ]; [ | exact I ].
       apply lagged_step, Rel_state_inside; assumption.
     + apply lagged_answers. rewrite !step_let_static.
       destruct (eval_static_bindings vars bindings statics); [ | exact I ].
@@ -924,11 +937,14 @@ Fixpoint wrap_returns_refines_aux (e : expr) :
   expr_refines e (wrap_returns e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [wrap_returns]; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (wrap_returns_refines_aux body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (wrap_returns_refines_aux body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (wrap_returns_refines_aux body)).
   - assert (Hlayers :

@@ -107,6 +107,10 @@
      only if neither it nor what it becomes binds something static: a
      call of code whose body does is undefined
      (FlambdaSemanticsSpec.binds_statics).
+   - At a binding of every closure of a set at once
+     ([Let_set_of_closures]): nothing. The term is left as it is from
+     there down: the variables of the binding are not defined in the
+     environment, and its body is not gone into.
    - The body of a [Let_cont] is gone into, and so is each handler
      ([simplify_handler]), under the environment of the [Let_cont]
      with the parameters of the handler defined at the kinds that the
@@ -993,8 +997,8 @@ Definition leaf_uses (tenv : Typing_env.t) (k : continuation) (e : expr)
             then [(arm_env tenv scrutinee (fst arm), ac_args (snd arm))]
             else [])
          arms)
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _ | Invalid =>
     None
   end.
 
@@ -1059,7 +1063,9 @@ Fixpoint find_use (scope tenv : Typing_env.t) (k : continuation)
       end
     | Handler _ _ _, (Some ([] | _ :: _ :: _) | None) => None
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => None
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    None
   end.
 
 (* None of the variables and none of the continuations given is free
@@ -1138,7 +1144,9 @@ Fixpoint gather_uses (tenv : Typing_env.t) (k : continuation)
     | Some uses => Some (uses, [], [])
     | None => None
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => None
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    None
   end.
 
 (* Where [gather_uses] gathers one application and no more, the
@@ -1190,6 +1198,7 @@ Fixpoint simplify_expr (tenv : Typing_env.t) (e : expr) : expr :=
       | None => e
       end
     end
+  | Let_set_of_closures _ _ _ _ => e
   | Let_static bindings body =>
     let tenv' := add_static_bindings tenv bindings in
     Let_static (map (simplify_static_binding tenv') bindings)

@@ -225,6 +225,12 @@ Lemma step_values (s : state) :
       (state_vars s) d
     = Some (v, hp', rd') ->
     P v) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)),
+    state_expr s = Let_set_of_closures xs decls slots body ->
+    eval_value_slots (state_vars s) slots = Some vs ->
+    Forall P (set_closure_values decls vs)) ->
   (∀ (sim : simple) (v : value),
     In sim (evaluated_simples (state_expr s)) ->
     eval_simple (state_vars s) sim = Some v ->
@@ -234,7 +240,7 @@ Proof using P_partial.
   destruct s as [e vars conts statics hp rd].
   cbn [state_expr state_vars state_conts state_statics state_heap
        state_reads].
-  intros Hfields [Hvars Hconts] Hlet Hsimples.
+  intros Hfields [Hvars Hconts] Hlet Hset Hsimples.
   cbn [state_vars state_conts] in Hvars, Hconts.
   assert (Hstate :
     ∀ (e' : expr) (vars' : env) (conts' : cont_env),
@@ -244,8 +250,8 @@ Proof using P_partial.
     by (intros e' vars' conts' Hv Hc; exact (conj Hv Hc)).
   unfold result_vals_ok.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - destruct (exec_named _ _ _ _ d) as [[[v hp'] rd'] | ] eqn:Hd;
       [ | exact I ].
@@ -253,6 +259,14 @@ Proof using P_partial.
     split; [ | exact Hconts ].
     apply Forall_cons; [ exact (Hlet x kind d body v hp' rd' eq_refl Hd) | ].
     exact Hvars.
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    split; [ | exact Hconts ].
+    exact
+      (bind_params_values_all P xs _ vars vars'
+         (Hset xs (decl :: decls) slots body vs eq_refl Hslots) Hvars Hbind).
   - destruct (eval_static_bindings vars bindings statics); [ | exact I ].
     exact (conj Hvars Hconts).
   - split; [ exact Hvars | ].
@@ -334,16 +348,22 @@ Lemma plain_step_values (rs : region_state) :
       (state_reads (rs_state rs)) (state_vars (rs_state rs)) d
     = Some (v, hp', rd') ->
     P v) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)),
+    state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+    eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+    Forall P (set_closure_values decls vs)) ->
   (∀ (sim : simple) (v : value),
     In sim (evaluated_simples (state_expr (rs_state rs))) ->
     eval_simple (state_vars (rs_state rs)) sim = Some v ->
     P v) ->
   region_result_vals_ok (plain_step rs).
 Proof.
-  intros Hfields Hvals Hlet Hsimples. unfold plain_step.
+  intros Hfields Hvals Hlet Hset Hsimples. unfold plain_step.
   pose proof
     (step_values (with_statics (rs_state rs) (live_statics rs)) Hfields Hvals
-       Hlet Hsimples)
+       Hlet Hset Hsimples)
     as Hstep.
   destruct (step (with_statics (rs_state rs) (live_statics rs)))
     as [s' | k vs hp rd | ];
@@ -370,6 +390,8 @@ Proof.
     try (apply plain_step_values;
          [ exact Hfields | exact Hvals
          | intros x kind d body v hp' rd' Hlet; rewrite He in Hlet;
+           discriminate
+         | intros xs decls slots body vs Hset; rewrite He in Hset;
            discriminate
          | rewrite He; exact Hsimples ]).
   destruct (eval_simples (state_vars (rs_state rs)) (ac_args ac)) as [vs | ]
@@ -405,6 +427,10 @@ Variable Pc : code -> bool.
 Hypothesis Pe_let :
   ∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr),
     Pe (Let x kind d body) = true -> Pe body = true.
+Hypothesis Pe_let_set :
+  ∀ (xs : list variable) (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr),
+    Pe (Let_set_of_closures xs decls slots body) = true -> Pe body = true.
 Hypothesis Pe_let_static :
   ∀ (bindings : list static_binding) (body : expr),
     Pe (Let_static bindings body) = true ->
@@ -436,13 +462,18 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     injection Hstep as <-. unfold terms_inv. simpl_state.
     exact (conj (Pe_let x kind d body P) (conj C S)).
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
+    injection Hstep as <-. unfold terms_inv. simpl_state.
+    exact (conj (Pe_let_set xs (decl :: decls) slots body P) (conj C S)).
   - destruct (eval_static_bindings vars bindings statics) as [statics' | ]
       eqn:Heval; [ | discriminate ].
     injection Hstep as <-. unfold terms_inv. simpl_state.
@@ -1080,6 +1111,13 @@ Hypothesis Q_let :
     = false ->
     store_fault rs d = None ->
     Q (plain_step (count_uses rs)).
+Hypothesis Q_let_set :
+  ∀ (xs : list variable) (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr),
+    state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+    forallb (simple_usable rs) (map snd slots) = true ->
+    existsb (simple_local rs) (map snd slots) = false ->
+    Q (plain_step (count_uses rs)).
 Hypothesis Q_static :
   ∀ (bindings : list static_binding) (body : expr),
     state_expr (rs_state rs) = Let_static bindings body ->
@@ -1095,6 +1133,9 @@ Hypothesis Q_region_apply_cont :
 Hypothesis Q_plain :
   (∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr),
     state_expr (rs_state rs) <> Let x kind d body) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr),
+    state_expr (rs_state rs) <> Let_set_of_closures xs decls slots body) ->
   (∀ (bindings : list static_binding) (body : expr),
     state_expr (rs_state rs) <> Let_static bindings body) ->
   Q (plain_step (count_uses rs)).
@@ -1108,8 +1149,8 @@ Proof.
     eqn:Hfault; [ apply Q_undefined | ].
   unfold region_places in Hfault.
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try (apply Q_plain; intros; discriminate).
   - assert (Hrest :
               forallb (simple_usable rs) (simples_of_named d) = true ->
@@ -1156,6 +1197,13 @@ Proof.
         | exact (Q_end x kind _ _ _ body eq_refl) ].
   - destruct
       (existsb (simple_local (count_uses rs))
+         (evaluated_simples (Let_set_of_closures xs decls slots body)))
+      eqn:Hlocal; [ apply Q_undefined | ].
+    exact
+      (Q_let_set xs decls slots body eq_refl
+         (simples_fault_no_place rs _ Hfault) Hlocal).
+  - destruct
+      (existsb (simple_local (count_uses rs))
          (evaluated_simples (Let_static bindings body)))
       eqn:Hlocal; [ apply Q_undefined | ].
     exact
@@ -1200,7 +1248,7 @@ Lemma marker_of_marker (x y : variable) (region : option simple)
     body = Let y kind (Prim (Region_primitive Local_allocation) args) body'.
 Proof.
   unfold marker_of.
-  destruct body as [y0 kind d body0 | | | | | | | ]; try discriminate.
+  destruct body as [y0 kind d body0 | | | | | | | | ]; try discriminate.
   destruct d as [ | p args | | | | | ]; try discriminate.
   destruct p as [ | | | | rp]; try discriminate.
   destruct rp; try discriminate.
@@ -1228,7 +1276,7 @@ Lemma marker_of_marker_args (x y : variable) (region : option simple)
     ∧ kind_eqb kind Value = true.
 Proof.
   unfold marker_of.
-  destruct body as [y0 kind d body0 | | | | | | | ]; try discriminate.
+  destruct body as [y0 kind d body0 | | | | | | | | ]; try discriminate.
   destruct d as [ | p args | | | | | ]; try discriminate.
   destruct p as [ | | | | rp]; try discriminate.
   destruct rp; try discriminate.
@@ -1409,9 +1457,10 @@ Proof.
   - intros x kind d body y region body' _ _ _ _ Hexit.
     contradiction (local_cell_allocation_no_exit _ _ _ _ _ _ _ _ _ Hexit).
   - intros x kind d body _ _ _ _. apply plain_step_exit.
+  - intros xs decls slots body _ _ _. apply plain_step_exit.
   - intros bindings body _ _ _. apply static_step_exit.
   - intros ac _. apply region_apply_cont_exit.
-  - intros _ _. apply plain_step_exit.
+  - intros _ _ _. apply plain_step_exit.
 Qed.
 
 (* ======================================================================== *)
@@ -1517,13 +1566,20 @@ Proof.
     rewrite He in He'. injection He' as <- <- <- <-.
     right. exists x, kind, d, body, v, rd'.
     split; [ exact He | ]. split; [ exact Husable | exact Hexec ].
+  - intros xs decls slots body He _ _ Hstep.
+    destruct (plain_step_heap _ _ Hstep)
+      as [Hsame | (x' & kind' & d' & body0 & v & rd' & He' & _)];
+      [ left; exact Hsame | ].
+    change (state_expr (rs_state (count_uses rs)))
+      with (state_expr (rs_state rs)) in He'.
+    rewrite He in He'. discriminate.
   - intros bindings body He _ _ Hstep.
     destruct (static_step_step (count_uses rs) rs' bindings body He Hstep)
       as (statics' & _ & ->).
     left. reflexivity.
   - intros ac He Hstep. left.
     exact (region_apply_cont_heap (count_uses rs) rs' ac He Hstep).
-  - intros Hnot_let _ Hstep.
+  - intros Hnot_let _ _ Hstep.
     destruct (plain_step_heap _ _ Hstep)
       as [Hsame | (x & kind & d & body & v & rd' & He & _)];
       [ left; exact Hsame | ].
@@ -1547,6 +1603,10 @@ Variable Pc : code -> bool.
 Hypothesis Pe_let :
   ∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr),
     Pe (Let x kind d body) = true -> Pe body = true.
+Hypothesis Pe_let_set :
+  ∀ (xs : list variable) (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr),
+    Pe (Let_set_of_closures xs decls slots body) = true -> Pe body = true.
 Hypothesis Pe_let_static :
   ∀ (bindings : list static_binding) (body : expr),
     Pe (Let_static bindings body) = true ->
@@ -1593,7 +1653,7 @@ Lemma plain_step_written (rs rs' : region_state) :
 Proof.
   intros Hw Hstep.
   destruct
-    (plain_step_terms Pe Ph Pc Pe_let Pe_let_static Pe_let_cont
+    (plain_step_terms Pe Ph Pc Pe_let Pe_let_set Pe_let_static Pe_let_cont
        Pe_let_cont_rec Pe_switch Ph_handler Pc_body rs rs'
        (written_terms_inv _ Hw) Hstep)
     as (He & Hconts & _).
@@ -1610,7 +1670,7 @@ Lemma static_step_written (rs rs' : region_state)
 Proof.
   intros He Hw Hstep.
   destruct
-    (static_step_terms Pe Ph Pc Pe_let Pe_let_static Pe_let_cont
+    (static_step_terms Pe Ph Pc Pe_let Pe_let_set Pe_let_static Pe_let_cont
        Pe_let_cont_rec Pe_switch Ph_handler Pc_body rs rs'
        (written_terms_inv _ Hw) Hstep)
     as (He' & Hconts & _).
@@ -1632,8 +1692,8 @@ Lemma region_apply_cont_written (rs rs' : region_state) (ac : apply_cont) :
 Proof.
   intros Hw Hstep.
   destruct
-    (region_apply_cont_terms Pe Ph Pc Pe_let Pe_let_static Pe_let_cont
-       Pe_let_cont_rec Pe_switch Ph_handler Pc_body rs rs' ac
+    (region_apply_cont_terms Pe Ph Pc Pe_let Pe_let_set Pe_let_static
+       Pe_let_cont Pe_let_cont_rec Pe_switch Ph_handler Pc_body rs rs' ac
        (written_terms_inv _ Hw) Hstep)
     as (He & Hconts & _).
   destruct (region_apply_cont_step rs rs' ac Hstep) as (_ & _ & _ & Hstatics).
@@ -1677,10 +1737,12 @@ Proof.
     exact (conj (Pe_let _ _ _ _ (Pe_let _ _ _ _ HPe)) (conj Hconts Hcode)).
   - intros x kind d body _ _ _ _.
     exact (plain_step_written (count_uses rs) rs' Hw).
+  - intros xs decls slots body _ _ _.
+    exact (plain_step_written (count_uses rs) rs' Hw).
   - intros bindings body He _ _.
     exact (static_step_written (count_uses rs) rs' bindings body He Hw).
   - intros ac _. exact (region_apply_cont_written (count_uses rs) rs' ac Hw).
-  - intros _ _. exact (plain_step_written (count_uses rs) rs' Hw).
+  - intros _ _ _. exact (plain_step_written (count_uses rs) rs' Hw).
 Qed.
 
 End Region_step_written.
@@ -1735,6 +1797,14 @@ Lemma region_step_values (rs : region_state) :
       (state_reads (rs_state rs)) (state_vars (rs_state rs)) d
     = Some (v, hp', rd') ->
     P v) ->
+  (∀ (xs : list variable) (decls : list (function_slot * code_id))
+     (slots : list (value_slot * simple)) (body : expr)
+     (vs : list (value_slot * value)),
+    state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+    forallb (simple_usable rs) (map snd slots) = true ->
+    existsb (simple_local rs) (map snd slots) = false ->
+    eval_value_slots (state_vars (rs_state rs)) slots = Some vs ->
+    Forall P (set_closure_values decls vs)) ->
   (∀ (sim : simple) (v : value),
     In sim (evaluated_simples (state_expr (rs_state rs))) ->
     eval_simple (state_vars (rs_state rs)) sim = Some v ->
@@ -1743,7 +1813,7 @@ Lemma region_step_values (rs : region_state) :
   (∀ l : location, P (Value_location l)) ->
   region_step_vals_ok rs (region_step rs).
 Proof.
-  intros Hfields Hvals Hlet Hsimples Hunit Hloc.
+  intros Hfields Hvals Hlet Hset Hsimples Hunit Hloc.
   pose proof Hvals as [Hvars Hconts].
   apply (region_step_cases rs (region_step_vals_ok rs)).
   - intros fault. exact I.
@@ -1795,12 +1865,31 @@ Proof.
   - intros x kind d body He Husable Hheap Hstore.
     assert (Hplain : region_result_vals_ok P (plain_step (count_uses rs))).
     { apply (plain_step_values P P_partial (count_uses rs) Hfields Hvals);
-        [ | exact Hsimples ].
-      intros x' kind' d' body0 v hp' rd' He' Hnamed.
-      change (state_expr (rs_state (count_uses rs)))
-        with (state_expr (rs_state rs)) in He'.
-      rewrite He in He'. injection He' as <- <- <- <-.
-      exact (Hlet x kind d body v hp' rd' He Husable Hheap Hstore Hnamed). }
+        [ | | exact Hsimples ].
+      - intros x' kind' d' body0 v hp' rd' He' Hnamed.
+        change (state_expr (rs_state (count_uses rs)))
+          with (state_expr (rs_state rs)) in He'.
+        rewrite He in He'. injection He' as <- <- <- <-.
+        exact (Hlet x kind d body v hp' rd' He Husable Hheap Hstore Hnamed).
+      - intros xs decls slots body0 vs He'.
+        change (state_expr (rs_state (count_uses rs)))
+          with (state_expr (rs_state rs)) in He'.
+        rewrite He in He'. discriminate. }
+    destruct (plain_step (count_uses rs)) as [rs' | k vs rs' | fault];
+      [ intros _; exact Hplain | exact Hplain | exact I ].
+  - intros xs decls slots body He Husable Hlocal.
+    assert (Hplain : region_result_vals_ok P (plain_step (count_uses rs))).
+    { apply (plain_step_values P P_partial (count_uses rs) Hfields Hvals);
+        [ | | exact Hsimples ].
+      - intros x kind d body0 v hp' rd' He'.
+        change (state_expr (rs_state (count_uses rs)))
+          with (state_expr (rs_state rs)) in He'.
+        rewrite He in He'. discriminate.
+      - intros xs' decls' slots' body0 vs He' Hslots.
+        change (state_expr (rs_state (count_uses rs)))
+          with (state_expr (rs_state rs)) in He'.
+        rewrite He in He'. injection He' as <- <- <- <-.
+        exact (Hset xs decls slots body vs He Husable Hlocal Hslots). }
     destruct (plain_step (count_uses rs)) as [rs' | k vs rs' | fault];
       [ intros _; exact Hplain | exact Hplain | exact I ].
   - intros bindings body He _ _.
@@ -1821,12 +1910,14 @@ Proof.
     destruct (region_apply_cont (count_uses rs) ac)
       as [rs' | k vs rs' | fault];
       [ intros _; exact Hac | exact Hac | exact I ].
-  - intros Hnot_let _.
+  - intros Hnot_let Hnot_set _.
     assert (Hplain : region_result_vals_ok P (plain_step (count_uses rs))).
     { apply (plain_step_values P P_partial (count_uses rs) Hfields Hvals);
-        [ | exact Hsimples ].
-      intros x kind d body v hp' rd' He.
-      contradiction (Hnot_let x kind d body He). }
+        [ | | exact Hsimples ].
+      - intros x kind d body v hp' rd' He.
+        contradiction (Hnot_let x kind d body He).
+      - intros xs decls slots body vs He.
+        contradiction (Hnot_set xs decls slots body He). }
     destruct (plain_step (count_uses rs)) as [rs' | k vs rs' | fault];
       [ intros _; exact Hplain | exact Hplain | exact I ].
 Qed.

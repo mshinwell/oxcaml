@@ -106,6 +106,9 @@
      closure of a new set of closures, or the projection of a value slot
      or of a function slot; the primitives ([Flambda_primitive.t]) are in
      FlambdaPrimitiveModel.v, a fragment of their own;
+   - [Let] with the bound pattern [Set_of_closures], here
+     [Let_set_of_closures]: one variable bound to each closure of a new
+     set of closures;
    - [Let] with the bound pattern [Static] ("let symbol"), here
      [Let_static]: a group of bindings of code ids to code and of symbols
      to static constants;
@@ -224,17 +227,21 @@
      of the closure it projects from ([project_from]).
    - A [Let] binds one variable. The compiler's [Let] of a set of closures
      binds one variable to each closure of the set
-     ([Bound_pattern.Set_of_closures]); here it is [let_closures]: a [Let]
-     of the first closure, and for each other closure a [Let] of its
-     projection from the first. Closures have no identity, so this is the
-     same.
+     ([Bound_pattern.Set_of_closures]). It has two forms here.
+     [Let_set_of_closures] is that binding: one form of [expr], which
+     binds the variables at once. [let_closures] is a term made of [Let]s:
+     a [Let] of the first closure, and for each other closure a [Let] of
+     its projection from the first. Closures have no identity, so where
+     the variables are distinct the two forms bind them to the same
+     closures.
    - Likewise a [Let_static] binds one symbol to each closure of a static
      set by a [Bind_symbol] of its own, which repeats the set and says
      which symbols its other closures are bound to; the compiler binds
      them all with one pattern ([Bound_static.Pattern.Set_of_closures]).
    - Of the names in the forms of a set, a renaming acts on the variables
      only: those of the value slots and of the closure projected from,
-     and the variables that [let_closures] binds, each by a [Let].
+     the variables that [Let_set_of_closures] binds, and the variables
+     that [let_closures] binds, each by a [Let].
      Function slots and value slots are not renamed, here or in the
      compiler. Nor are the code ids of the functions and the symbols of
      the closures of a static set, like every code id and symbol of the
@@ -838,10 +845,20 @@ Definition code_metadata_eqb (m m' : code_metadata) : bool :=
    A [Let] gives the kind of its variable. A handler and code give the
    kinds of their parameters, and code those of its results, in their
    metadata. [my_closure] has kind [Value], and an exception continuation
-   takes one argument of kind [Value]. *)
+   takes one argument of kind [Value].
+
+   A [Let_set_of_closures] makes a new set of closures and binds
+   [bound_vars] to its closures, in the order of [function_decls]: the
+   first variable to the closure at the first function slot, and so on.
+   [function_decls] and [value_slots] are those of [Closure_of_set]. The
+   variables are bound in [body] and not in [value_slots], and each has
+   kind [Value]. *)
 Inductive expr : Type :=
   | Let (x : variable) (kind : flambda_kind) (defining_expr : named)
       (body : expr)
+  | Let_set_of_closures (bound_vars : list variable)
+      (function_decls : list (function_slot * code_id))
+      (value_slots : list (value_slot * simple)) (body : expr)
   | Let_static (bindings : list static_binding) (body : expr)
   | Let_cont_non_recursive (k : continuation)
       (handler : continuation_handler) (body : expr)
@@ -964,11 +981,13 @@ Fixpoint let_projections (base : variable) (base_slot : function_slot)
       (let_projections base base_slot bound body)
   end.
 
-(* The compiler's [Let] of a set of closures: the variables [bound_vars]
-   ([Bound_pattern.Set_of_closures]) are bound, in the order of the
-   functions of the set, to its closures. The first closure is made and
-   the others are projected from it. There must be as many variables as
-   functions, and at least one; otherwise there is no such term. *)
+(* The compiler's [Let] of a set of closures as [Let]s of one variable
+   each ([Let_set_of_closures] is the binding itself): the variables
+   [bound_vars] ([Bound_pattern.Set_of_closures]) are bound, in the order
+   of the functions of the set, to its closures. The first closure is
+   made and the others are projected from it. There must be as many
+   variables as functions, and at least one; otherwise there is no such
+   term. *)
 Definition let_closures (bound_vars : list variable)
     (function_decls : list (function_slot * code_id))
     (value_slots : list (value_slot * simple)) (body : expr)

@@ -409,8 +409,9 @@ Definition stack_step (s : state) (st : stack) : stack_result :=
   | Apply_cont ac =>
     stack_apply_cont ac (state_vars s) (state_conts s) (state_statics s)
       (state_heap s) (state_reads s) st
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Switch _ _
+  | Invalid =>
     match step s with
     | Step s' => Stack_step s' st
     | Exit _ _ _ _ | Undefined => Stack_undefined
@@ -592,7 +593,8 @@ Definition raise_as_marked (exn_handlers : list continuation)
 Fixpoint raises_as_marked (exn_handlers : list continuation) (e : expr)
     : bool :=
   match e with
-  | Let _ _ _ body => raises_as_marked exn_handlers body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    raises_as_marked exn_handlers body
   | Let_static bindings body =>
     forallb binding_raises_as_marked bindings
     && raises_as_marked exn_handlers body

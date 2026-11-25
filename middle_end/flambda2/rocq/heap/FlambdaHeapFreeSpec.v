@@ -134,6 +134,7 @@ Import ListNotations.
 Fixpoint expr_free_of_heap (e : expr) : bool :=
   match e with
   | Let _ _ d body => negb (named_changes_heap d) && expr_free_of_heap body
+  | Let_set_of_closures _ _ _ body => expr_free_of_heap body
   | Let_static bindings body =>
     forallb binding_free_of_heap bindings && expr_free_of_heap body
   | Let_cont_non_recursive _ h body =>
@@ -174,7 +175,7 @@ Definition statics_free_of_heap (statics : static_env) : bool :=
    expression on its own enters no code. *)
 Fixpoint calls_nothing (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => calls_nothing body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => calls_nothing body
   | Let_static _ body => calls_nothing body
   | Let_cont_non_recursive _ h body =>
     handler_calls_nothing h && calls_nothing body
@@ -195,6 +196,7 @@ Fixpoint expr_free_of_heap_outside_code (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
     negb (named_changes_heap d) && expr_free_of_heap_outside_code body
+  | Let_set_of_closures _ _ _ body => expr_free_of_heap_outside_code body
   | Let_static _ body => expr_free_of_heap_outside_code body
   | Let_cont_non_recursive _ h body =>
     handler_free_of_heap_outside_code h

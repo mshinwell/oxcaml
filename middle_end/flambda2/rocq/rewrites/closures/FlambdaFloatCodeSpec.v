@@ -89,6 +89,8 @@ Definition float_over (wrap : expr -> expr) (inner : expr) : expr :=
 Fixpoint float_code (e : expr) : expr :=
   match e with
   | Let x kind d body => float_over (Let x kind d) (float_code body)
+  | Let_set_of_closures xs decls slots body =>
+    float_over (Let_set_of_closures xs decls slots) (float_code body)
   | Let_static bindings body =>
     match float_code body with
     | Let_static bindings' body' =>

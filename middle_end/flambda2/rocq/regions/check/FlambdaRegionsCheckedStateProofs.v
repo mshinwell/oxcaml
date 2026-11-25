@@ -56,9 +56,10 @@ Fixpoint no_statics_no_code (e : expr) {struct e} :
   binds_statics e = false -> code_of_expr e = [].
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try (intros _; reflexivity).
+  - exact (no_statics_no_code body).
   - exact (no_statics_no_code body).
   - cbn [binds_statics code_of_expr]. intros H.
     apply orb_false_iff in H as [Hbindings Hbody].

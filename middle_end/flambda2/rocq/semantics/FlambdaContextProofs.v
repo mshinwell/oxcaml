@@ -1017,8 +1017,8 @@ Proof.
     [ destruct b; contradiction | ].
   rewrite run_succ in Hended.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try rewrite step_let_exec in Hended;
     autorewrite with step in Hended; simpl in Hended.
   - (* Let *)
@@ -1048,6 +1048,33 @@ Proof.
       rewrite step_let_exec,
         <- (exec_named_related statics statics' hp rd vars d Hstatics), Hd.
       reflexivity.
+  - (* Let_set_of_closures: the same closures, in the same environment *)
+    destruct decls as [ | decl decls]; simpl in Hended;
+      [ apply ended_undefined in Hended; subst b; apply carried_undefined;
+        rewrite step_let_set_of_closures; reflexivity
+      | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      simpl in Hended;
+      [ | apply ended_undefined in Hended; subst b; apply carried_undefined;
+          exact (step_let_set_of_closures_no_values _ _ _ _ _ _ _ _ _ Hslots)
+      ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [vars' | ] eqn:Hbind; simpl in Hended;
+      [ | apply ended_undefined in Hended; subst b; apply carried_undefined;
+          exact
+            (step_let_set_of_closures_no_binding _ _ _ _ _ _ _ _ _ _ Hslots
+               Hbind)
+      ].
+    assert (Hstep :
+      step
+        (State (Let_set_of_closures xs (decl :: decls) slots body) vars conts'
+           statics' hp rd)
+      = Step (State body vars' conts' statics' hp rd)).
+    { apply (step_let_set_of_closures_binds _ _ _ _ _ _ _ _ _ vs);
+        [ discriminate | exact Hslots | exact Hbind ]. }
+    apply (carried_step _ _ _ Hstep).
+    exact
+      (IH _ _ _ _ _ _ _ _ _ Hrel Hstatics (inv_step _ _ Hinv Hstep) Hended).
   - (* Let_static: the same bindings, added to related environments *)
     pose proof (eval_static_bindings_related_where vars bindings bindings
       (bindings_related_where_refl bindings) statics statics' Hstatics)
@@ -2335,7 +2362,7 @@ Lemma plug_binds_statics (c : context) (e e' : expr) :
 Proof.
   intros Hbinds.
   induction c
-    as [ | x kind d c IH | bindings c IH
+    as [ | x kind d c IH | xs decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH
            after body
        | k h c IH | k params metadata c IH body | handlers c IH
@@ -2352,15 +2379,16 @@ Theorem plug_refines : plug_refines_statement.
 Proof.
   intros c source target Hbinds Hrefines.
   induction c
-    as [ | x kind d c IH | bindings c IH
+    as [ | x kind d c IH | xs decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH
            after body
        | k h c IH | k params metadata c IH body | handlers c IH
        | before k params metadata c IH after body ];
-    simpl in Hbinds |- *; [ exact Hrefines | | | | | | | ];
+    simpl in Hbinds |- *; [ exact Hrefines | | | | | | | | ];
     intros vars conts statics hp rd.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
     apply IH, Hbinds.
+  - apply let_set_refines_step. intros vars'. apply IH, Hbinds.
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [statics' | ];
       [ apply IH, Hbinds | exact I ].

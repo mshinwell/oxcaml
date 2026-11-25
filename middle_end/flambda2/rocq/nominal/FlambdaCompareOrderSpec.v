@@ -135,6 +135,14 @@ Fixpoint expr_says_at_least (vm km : name_map) (e e' : expr) {struct e}
   | Let x kind d body, Let x' kind' d' body' =>
     kind_eqb kind kind' && named_eqb vm d d'
     && expr_says_at_least ((x, x') :: vm) km body body'
+  | Let_set_of_closures bound_vars decls slots body,
+    Let_set_of_closures bound_vars' decls' slots' body' =>
+    match bind_names bound_vars bound_vars' vm with
+    | Some vm' =>
+      names_eqb decls decls' && value_slots_eqb vm slots slots'
+      && expr_says_at_least vm' km body body'
+    | None => false
+    end
   | Let_static bindings body, Let_static bindings' body' =>
     forall2b (binding_says_at_least vm) bindings bindings'
     && expr_says_at_least vm km body body'

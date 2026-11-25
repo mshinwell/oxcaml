@@ -60,6 +60,9 @@ Inductive context : Type :=
   | Hole
   | Let_body (x : variable) (kind : flambda_kind) (defining_expr : named)
       (body : context)
+  | Let_set_of_closures_body (bound_vars : list variable)
+      (function_decls : list (function_slot * code_id))
+      (value_slots : list (value_slot * simple)) (body : context)
   | Let_static_body (bindings : list static_binding) (body : context)
   | Let_static_code (before : list static_binding) (id : code_id)
       (params : list variable) (my_closure : variable)
@@ -85,6 +88,8 @@ Fixpoint plug (c : context) (e : expr) : expr :=
   | Hole => e
   | Let_body x kind defining_expr body =>
     Let x kind defining_expr (plug body e)
+  | Let_set_of_closures_body bound_vars function_decls value_slots body =>
+    Let_set_of_closures bound_vars function_decls value_slots (plug body e)
   | Let_static_body bindings body => Let_static bindings (plug body e)
   | Let_static_code before id params my_closure return_continuation
       exn_continuation metadata code_body after body =>
@@ -114,8 +119,8 @@ Fixpoint plug (c : context) (e : expr) : expr :=
 Fixpoint hole_runs_many_times (c : context) : bool :=
   match c with
   | Hole => false
-  | Let_body _ _ _ c | Let_static_body _ c
-  | Let_cont_non_recursive_body _ _ c
+  | Let_body _ _ _ c | Let_set_of_closures_body _ _ _ c
+  | Let_static_body _ c | Let_cont_non_recursive_body _ _ c
   | Let_cont_non_recursive_handler _ _ _ c _ | Let_cont_recursive_body _ c =>
     hole_runs_many_times c
   | Let_static_code _ _ _ _ _ _ _ _ _ _

@@ -241,17 +241,27 @@ with code_eqb_flip (c : code) :
   ∀ c' : code, code_eqb c c' = true -> code_eqb c' c = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm km
-        [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-        | ap' | ac' | scrutinee' arms' | ];
+        [ x' kind' d' body' | bound_vars' decls' slots' body'
+        | bindings' body' | k' h' body' | handlers' body' | ap' | ac'
+        | scrutinee' arms' | ];
       simpl; try discriminate; intros Heq.
     + (* Let *)
       apply andb_true_iff in Heq as [Hd Hbody].
       apply andb_true_iff in Hd as [Hkind Hd].
       apply kind_eqb_eq in Hkind. subst kind'.
       rewrite kind_eqb_refl, (named_eqb_flip vm d d' Hd).
+      exact (expr_eqb_flip body _ _ _ Hbody).
+    + (* Let_set_of_closures *)
+      rewrite bind_names_flip. revert Heq.
+      destruct (bind_names bound_vars bound_vars' vm) as [vm' | ];
+        [ | discriminate ].
+      intros Heq. simpl. apply andb_true_iff in Heq as [Hset Hbody].
+      apply andb_true_iff in Hset as [Hdecls Hslots].
+      apply names_eqb_eq in Hdecls. subst decls'.
+      rewrite names_eqb_refl, (value_slots_eqb_flip vm slots slots' Hslots).
       exact (expr_eqb_flip body _ _ _ Hbody).
     + (* Let_static *)
       apply andb_true_iff in Heq as [Hbindings Hbody].
@@ -651,14 +661,16 @@ with code_eqb_trans (c : code) :
     ∀ c'' : code, code_eqb c' c'' = true -> code_eqb c c'' = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm1 vm2 vm km1 km2 km Hvm Hkm
-        [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-        | ap' | ac' | scrutinee' arms' | ];
+        [ x' kind' d' body' | bound_vars' decls' slots' body'
+        | bindings' body' | k' h' body' | handlers' body' | ap' | ac'
+        | scrutinee' arms' | ];
       simpl; try discriminate; intros H1
-        [ x'' kind'' d'' body'' | bindings'' body'' | k'' h'' body''
-        | handlers'' body'' | ap'' | ac'' | scrutinee'' arms'' | ];
+        [ x'' kind'' d'' body'' | bound_vars'' decls'' slots'' body''
+        | bindings'' body'' | k'' h'' body'' | handlers'' body'' | ap''
+        | ac'' | scrutinee'' arms'' | ];
       simpl; try discriminate; intros H2.
     + (* Let *)
       apply andb_true_iff in H1 as [Hd1 Hbody1].
@@ -669,6 +681,24 @@ Proof.
       rewrite kind_eqb_refl, (named_eqb_trans _ _ _ Hvm _ _ _ Hd1 Hd2).
       exact (expr_eqb_trans body _ _ _ _ _ _
                (composes_cons _ _ _ x x' x'' Hvm) Hkm _ Hbody1 _ Hbody2).
+    + (* Let_set_of_closures *)
+      revert H1 H2.
+      destruct (bind_names bound_vars bound_vars' vm1) as [vm1' | ]
+        eqn:Hbind1; [ | discriminate ].
+      destruct (bind_names bound_vars' bound_vars'' vm2) as [vm2' | ]
+        eqn:Hbind2; [ | intros _; discriminate ].
+      intros H1 H2.
+      destruct
+        (bind_names_composes bound_vars _ _ _ _ _ _ _ Hvm Hbind1 Hbind2)
+        as (vm' & -> & Hvm').
+      apply andb_true_iff in H1 as [Hset1 Hbody1].
+      apply andb_true_iff in Hset1 as [Hdecls1 Hslots1].
+      apply andb_true_iff in H2 as [Hset2 Hbody2].
+      apply andb_true_iff in Hset2 as [Hdecls2 Hslots2].
+      apply names_eqb_eq in Hdecls1, Hdecls2. subst decls' decls''.
+      rewrite names_eqb_refl,
+        (value_slots_eqb_trans _ _ _ Hvm _ _ _ Hslots1 Hslots2).
+      exact (expr_eqb_trans body _ _ _ _ _ _ Hvm' Hkm _ Hbody1 _ Hbody2).
     + (* Let_static *)
       apply andb_true_iff in H1 as [Hbindings1 Hbody1].
       apply andb_true_iff in H2 as [Hbindings2 Hbody2].
@@ -800,7 +830,7 @@ Lemma plug_eqb (c : context) :
     expr_eqb vm km (plug c e) (plug c e') = true.
 Proof.
   induction c
-    as [ | x kind d c IH | bindings c IH
+    as [ | x kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH | k params metadata c IH body | handlers c IH
        | before k params metadata c IH after body ];
@@ -809,6 +839,9 @@ Proof.
              (composes_left km) e (expr_eqb_refl e vm km Hvm Hkm) e' Heq).
   - rewrite kind_eqb_refl, named_eqb_refl by exact Hvm.
     apply IH; [ apply reflexive_map_cons, Hvm | exact Hkm | exact Heq ].
+  - destruct (bind_names_refl bound_vars vm Hvm) as (vm0 & -> & Hvm0).
+    rewrite names_eqb_refl, value_slots_eqb_refl by exact Hvm.
+    apply IH; assumption.
   - rewrite (IH vm km e e' Hvm Hkm Heq), andb_true_r.
     apply forall2b_refl. intros binding. apply binding_eqb_refl, Hvm.
   - rewrite (expr_eqb_refl body vm km Hvm Hkm), andb_true_r.
@@ -877,6 +910,7 @@ Proof.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' _ IH
        | r e Hclosed Hvars Hconts | r x kind d body Hclosed Hvars Hconts
+       | r bound_vars decls slots body Hclosed Hvars Hconts
        | r k h body Hclosed Hvars Hconts
        | r k params metadata handler body Hclosed Hvars Hconts
        | r before k params metadata handler after body Hclosed Hvars Hconts
@@ -889,6 +923,7 @@ Proof.
     exact IH.
   - apply rename_expr_accepted; assumption.
   - apply rename_let_accepted; assumption.
+  - apply rename_let_set_accepted; assumption.
   - apply rename_let_cont_accepted; assumption.
   - apply rename_handler_params_accepted; assumption.
   - apply rename_recursive_handler_params_accepted; assumption.
@@ -939,8 +974,8 @@ Fixpoint open_lets (e : expr) : list variable :=
   match e with
   | Let x _ _ body =>
     (if code_closed body then [] else [x]) ++ open_lets body
-  | Let_static _ body | Let_cont_non_recursive _ _ body
-  | Let_cont_recursive _ body =>
+  | Let_set_of_closures _ _ _ body | Let_static _ body
+  | Let_cont_non_recursive _ _ body | Let_cont_recursive _ body =>
     open_lets body
   | Apply _ | Apply_cont _ | Switch _ _ | Invalid => []
   end.
@@ -949,10 +984,11 @@ Lemma closed_open_lets (e : expr) :
   code_closed e = true -> open_lets e = [].
 Proof.
   induction e
-    as [ x kind d body IH | bindings body IH | k h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body IH | bound_vars decls slots body IH | bindings body IH
+       | k h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     simpl; intros Hclosed; try reflexivity.
   - rewrite Hclosed. apply IH, Hclosed.
+  - apply IH, Hclosed.
   - apply andb_true_iff in Hclosed. apply IH, Hclosed.
   - apply andb_true_iff in Hclosed. apply IH, Hclosed.
   - apply andb_true_iff in Hclosed. apply IH, Hclosed.
@@ -965,7 +1001,7 @@ Lemma plug_open_lets (c : context) (e e' : expr) :
 Proof.
   intros Halpha Hsame.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH
        | k params metadata c IH body | handlers c IH
@@ -982,7 +1018,8 @@ Proof.
   intros Halpha.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' Halpha IH
-       | s e Hclosed _ _ | s x kind d body Hclosed _ _ | s k h body Hclosed _ _
+       | s e Hclosed _ _ | s x kind d body Hclosed _ _
+       | s bound_vars decls slots body Hclosed _ _ | s k h body Hclosed _ _
        | s k params metadata handler body _ _ _
        | s before k params metadata handler after body _ _ _
        | s before id c after body _ ]
@@ -994,6 +1031,9 @@ Proof.
   - rewrite !closed_open_lets;
       [ reflexivity | rewrite code_closed_renamed | ]; exact Hclosed.
   - simpl. rewrite code_closed_renamed, Hclosed. simpl.
+    rewrite !closed_open_lets;
+      [ reflexivity | rewrite code_closed_renamed | ]; exact Hclosed.
+  - simpl.
     rewrite !closed_open_lets;
       [ reflexivity | rewrite code_closed_renamed | ]; exact Hclosed.
   - simpl.
@@ -1194,15 +1234,22 @@ with code_eqb_renamed (c : code) {struct c} :
   ∀ c' : code, code_eqb (rename_code r c) (rename_code r c') = code_eqb c c'.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm km
-        [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-        | ap' | ac' | scrutinee' arms' | ];
+        [ x' kind' d' body' | bound_vars' decls' slots' body'
+        | bindings' body' | k' h' body' | handlers' body' | ap' | ac'
+        | scrutinee' arms' | ];
       simpl; try reflexivity.
     + (* Let *)
       rewrite named_eqb_equivariant. f_equal.
       exact (expr_eqb_renamed body ((x, x') :: vm) km body').
+    + (* Let_set_of_closures *)
+      rewrite (bind_names_renamed vf).
+      destruct (bind_names bound_vars bound_vars' vm) as [vm' | ]; simpl;
+        [ | reflexivity ].
+      rewrite value_slots_eqb_equivariant. f_equal.
+      exact (expr_eqb_renamed body vm' km body').
     + (* Let_static *)
       rewrite (expr_eqb_renamed body vm km body'). f_equal.
       revert bindings'.

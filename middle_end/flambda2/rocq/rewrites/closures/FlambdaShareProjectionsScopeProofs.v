@@ -115,14 +115,17 @@ Fixpoint share_projections_knowing_scoped (e : expr) :
     scoped_under names e (share_projections_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [share_projections_knowing share_projections_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply share_projection_free, Hknown | ].
     apply share_projections_knowing_scoped, projected_under_let_within,
       Hknown.
+  - apply scoped_under_let_set_body, share_projections_knowing_scoped,
+      forget_projected_vars_within, Hknown.
   - apply scoped_under_let_static. apply share_projections_knowing_scoped.
     intros entry Hentry. apply in_or_app. left. exact (Hknown entry Hentry).
   - apply scoped_under_let_cont; apply share_projections_knowing_scoped;

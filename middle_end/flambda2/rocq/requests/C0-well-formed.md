@@ -84,11 +84,15 @@ compiler").
 | 10 | The arms of a `Switch` have distinct discriminants | C0 | Type: a map |
 | 13 | The two continuations of the unit, and the exception continuation of code, are given one value wherever they are used: an `Apply_cont`, or an arm of a `Switch`, that applies one of them has one argument, a raise included, a call that returns to the return continuation of the unit has a return arity of one variable, unarized, and a call that has one of them as its exception continuation gives it no extra argument, which row 11f asks already of those that are free and is asked again here by the name (`unit_exits_one_value`). A count: no kind is asked | C2, with C0 | When visited, by accident: Simplify declares each of them with one parameter (`simplify.ml`, `run`; `simplify_expr.ml`, `simplify_toplevel_common`) and stops with `Invalid_argument` on a use that gives another number of values (`Continuation_uses_env.add_continuation_use`). Nothing where a unit is made (`Flambda_unit.create`; C0-6) |
 | 14 | A call with no callee is direct (`no_callee_calls_direct`) | C3 | Creation function (`Apply_expr.create`, and `Apply_expr.with_call_kind` where the kind of a call is changed; `apply_expr.ml`, `invariant`, "Missing callee"), which allows no callee for a direct call and for an effect operation, which the model has not. `Apply_expr.erase_callee` takes the callee away with no check; its one use, in `simplify_apply_expr.ml` (`rebuild_apply`), is switched off. The machine makes any other call with no callee undefined, with the row or without it |
+| 15 | A binding of a set of closures binds as many variables as the set has functions, which is at least one; the variables are distinct; its set is well-formed (rows 7a to 7c) | C0 (`sets_well_formed`), N1 (`binders_distinct`) | Not a type: the pattern is a plain list (`Bound_pattern.Set_of_closures`). At least one variable: creation function (`Bound_pattern.set_of_closures` stops on an empty list). As many variables as functions: no check where the `Let` is built (`Let.create` checks the constructors only); where the `Let` is read, the variables are paired with the function slots in order by list operations that fail if the lengths differ (`List.fold_left2` in `simplify_set_of_closures.ml` and in `to_cmm_set_of_closures.ml`) (C3-4, R2-9, as for row 7a). Distinct variables: nothing found. The set: rows 7a to 7c |
 
 I read the compiler's files for rows 1 to 6, 7d, 9c and the tags; R2
 read them for rows 2, 5, 7a to 7d and 9, and corrected 2, 5, 7a, 7d
 and 9; C3 gave the functions for 7a to 7f. C3 wrote row 14 and what
 row 6 says of `my_closure`, and read the compiler's files for both.
+The fourth column of row 15 is from a reading of `bound_pattern.ml`,
+`flambda.ml`, `simplify_set_of_closures.ml` and
+`to_cmm_set_of_closures.ml`.
 
 That an `Apply_cont` has as many arguments as the continuation has
 parameters is not a condition. The compiler checks it when the use is
@@ -161,6 +165,11 @@ the term that uses nothing of the machine; and their conjunction.
       && tags_in_range e               (* 8 *)
       && annotations_well_formed u e   (* 9 *)
       && switch_arms_distinct e.       (* 10 *)
+
+Row 15 has no conjunct of its own: `sets_well_formed` asks that the
+binding has as many variables as its set has functions, that there is
+one at least, and that the set is well-formed; `binders_distinct` asks
+that the variables are distinct.
 
 The record stands for `Flambda_unit.t`: a later field (the kinds of
 the value slots for C2, the module symbol) then changes no call.

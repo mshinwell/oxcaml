@@ -130,6 +130,8 @@
    with the binding of [k] so moved. The binding goes
    - past a [Let] whose variable is not free in the handler [h], which
      would otherwise come to mean that variable;
+   - past a [Let_set_of_closures] none of whose variables is free in
+     [h], for the same reason;
    - past a [Let_static], with no condition;
    - past a non-recursive [Let_cont] of another name, if [k] is not
      free in the handler of that one and its name is not free in [h];
@@ -139,10 +141,10 @@
      parameter of that handler is free in [h]. There it goes on, as
      far as it can.
    It stops above the first thing that it can neither pass nor enter:
-   a [Let] or a [Let_cont] that does not meet these conditions, a
-   [Let_cont] of recursive continuations, or the [Apply], the
-   [Apply_cont], the [Switch] or the [Invalid] that the bindings end
-   with. So the binding of the continuation that a call returns to
+   a [Let], a [Let_set_of_closures] or a [Let_cont] that does not meet
+   these conditions, a [Let_cont] of recursive continuations, or what
+   the bindings end with: an [Apply], an [Apply_cont], a [Switch] or
+   [Invalid]. So the binding of the continuation that a call returns to
    stands directly above the call, where only bindings that it can
    pass are between the two; that of a continuation that an arm of a
    test names, directly above the test or above the continuations of
@@ -195,6 +197,10 @@ Fixpoint sink_to_use (k : continuation) (h : continuation_handler)
   | Let x kind d rest =>
     if var_free_in_handler_b x h then Let_cont_non_recursive k h body
     else Let x kind d (sink_to_use k h rest)
+  | Let_set_of_closures xs decls slots rest =>
+    if existsb (fun x => var_free_in_handler_b x h) xs
+    then Let_cont_non_recursive k h body
+    else Let_set_of_closures xs decls slots (sink_to_use k h rest)
   | Let_static bindings rest => Let_static bindings (sink_to_use k h rest)
   | Let_cont_non_recursive k' (Handler params' metadata' handler') rest =>
     if negb (Pos.eqb k k')
@@ -220,6 +226,8 @@ Fixpoint sink_to_use (k : continuation) (h : continuation_handler)
 Fixpoint sink_conts_to_uses (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (sink_conts_to_uses body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (sink_conts_to_uses body)
   | Let_static bindings body =>
     Let_static bindings (sink_conts_to_uses body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

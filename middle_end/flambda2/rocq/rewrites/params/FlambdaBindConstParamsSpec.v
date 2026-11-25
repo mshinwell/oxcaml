@@ -158,7 +158,7 @@ Definition apply_cont_gives (k : continuation) (i : nat) (s : simple)
 Fixpoint all_give (k : continuation) (i : nat) (s : simple) (e : expr)
     {struct e} : bool :=
   match e with
-  | Let _ _ _ body => all_give k i s body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => all_give k i s body
   | Let_static _ body => all_give k i s body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k) && handler_all_give k i s h && all_give k i s body
@@ -190,7 +190,7 @@ Definition given_by (k : continuation) (i : nat) (ac : apply_cont)
 Fixpoint first_given (k : continuation) (i : nat) (e : expr) {struct e}
     : option (option simple) :=
   match e with
-  | Let _ _ _ body => first_given k i body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => first_given k i body
   | Let_static _ body => first_given k i body
   | Let_cont_non_recursive _ h body =>
     match handler_first_given k i h with
@@ -257,6 +257,8 @@ Fixpoint bind_const_from (i : nat) (k : continuation)
 Fixpoint bind_const_params (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_const_params body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (bind_const_params body)
   | Let_static bindings body => Let_static bindings (bind_const_params body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let h := Handler params metadata (bind_const_params handler) in

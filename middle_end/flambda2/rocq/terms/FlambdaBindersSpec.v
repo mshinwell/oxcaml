@@ -34,7 +34,8 @@
    against [Named.free_names], [Static_const_or_code.free_names] and
    [Static_const_group.free_names] (terms/flambda.ml) and
    [Code0.free_names] (terms/code0.ml); and the three checks against
-   rows 3, 5 and 6 of the table of well-formedness
+   rows 3, 5 and 6 of the table of well-formedness, and against the
+   part of its row 15 that is about names
    (requests/C0-well-formed.md).
 
    The compiler has no function that computes the free names of an
@@ -62,6 +63,8 @@
 
    The binders of the fragment, and where what they bind is in scope:
    - [Let x d body]: [x], in [body]; not in [d];
+   - [Let_set_of_closures bound_vars function_decls value_slots body]:
+     [bound_vars], in [body]; not in [value_slots];
    - [Handler params handler]: [params], in [handler];
    - [Let_cont_non_recursive k h body]: [k], in [body]; not in [h];
    - [Let_cont_recursive handlers body]: the continuations of
@@ -179,13 +182,17 @@ Definition free_variables_of_apply (ap : apply_expr) : list variable :=
   ++ free_variables_of_simples (ap_args ap)
   ++ free_variables_of_simples (exn_extra_simples ap).
 
-(* A [Let] binds its variable in its body, a handler its parameters, and
-   code its parameters and [my_closure]. *)
+(* A [Let] binds its variable in its body, a [Let_set_of_closures] its
+   variables in its body, a handler its parameters, and code its
+   parameters and [my_closure]. *)
 Fixpoint free_variables_of_expr (e : expr) : list variable :=
   match e with
   | Let x _ defining_expr body =>
     free_variables_of_named defining_expr
     ++ without [x] (free_variables_of_expr body)
+  | Let_set_of_closures bound_vars _ value_slots body =>
+    free_variables_of_value_slots value_slots
+    ++ without bound_vars (free_variables_of_expr body)
   | Let_static bindings body =>
     flat_map free_variables_of_binding bindings
     ++ free_variables_of_expr body
@@ -226,7 +233,8 @@ with free_variables_of_code (c : code) : list variable :=
    code binds its return and exception continuations. *)
 Fixpoint free_continuations_of_expr (e : expr) : list continuation :=
   match e with
-  | Let _ _ _ body => free_continuations_of_expr body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    free_continuations_of_expr body
   | Let_static bindings body =>
     flat_map free_continuations_of_binding bindings
     ++ free_continuations_of_expr body
@@ -301,18 +309,27 @@ Definition names_in_scope (unit_return unit_exn : continuation) (e : expr)
      and different kinds pass. Discrepancies N1-3 and R2-16.
    - The return and exception continuations of code differ. Nothing in
      the compiler checks it. Discrepancy N1-3.
+   - The variables of a [Let_set_of_closures] are distinct. Nothing was
+     found in the compiler that checks it: where the pattern is built,
+     the compiler checks that there is a variable and that the
+     variables have one name mode ([Bound_pattern.set_of_closures]).
+     Decision D82.
    A term that breaks one of these is not one the compiler builds: its
    binders are name abstractions, opened at fresh names. The machine
-   runs such a term (a later parameter shadows an earlier one, the first
-   of two handlers of one continuation counts), and the comparison of
+   runs such a term (a later parameter shadows an earlier one, and so
+   does a later variable of a [Let_set_of_closures]; the first of two
+   handlers of one continuation counts), and the comparison of
    FlambdaCompareSpec.v then accepts terms that no renaming relates. *)
 
-(* Row 5 of well-formedness. The names that one binder binds are
-   distinct, at every binder of the expression, those of handlers and of
-   code included; and a recursive [Let_cont] has a handler. *)
+(* Row 5 of well-formedness, and the part of row 15 that is about names.
+   The names that one binder binds are distinct, at every binder of the
+   expression, those of handlers and of code included; and a recursive
+   [Let_cont] has a handler. *)
 Fixpoint binders_distinct (e : expr) : bool :=
   match e with
   | Let _ _ _ body => binders_distinct body
+  | Let_set_of_closures bound_vars _ _ body =>
+    distinct bound_vars && binders_distinct body
   | Let_static bindings body =>
     forallb binding_binders_distinct bindings && binders_distinct body
   | Let_cont_non_recursive _ h body =>
@@ -374,7 +391,7 @@ with code_binders_distinct (c : code) : bool :=
    closure called (FlambdaSemanticsSpec.call_code). Decision D83. *)
 Fixpoint code_closed (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => code_closed body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => code_closed body
   | Let_static bindings body =>
     forallb binding_code_closed bindings && code_closed body
   | Let_cont_non_recursive _ h body =>

@@ -54,9 +54,10 @@
    and the alias is followed.
 
    The candidate. Every binder of the term is given a new name, and its
-   uses are renamed: the variable of a [Let], the parameters of a
-   handler, the continuation of a [Let_cont], and the binders of code
-   (its parameters, its closure, its two continuations). Symbols, code
+   uses are renamed: the variable of a [Let], the variables of a
+   [Let_set_of_closures], the parameters of a handler, the continuation
+   of a [Let_cont], and the binders of code (its parameters, its
+   closure, its two continuations). Symbols, code
    ids and slots are left alone. There are as many new names as the
    term has binders ([binders]), and they are made by
    FlambdaFreshQuantifierSpec.fresh_names, different from one another,
@@ -171,6 +172,8 @@ Definition variables_in_apply (ap : apply_expr) : list variable :=
 Fixpoint variables_of (e : expr) : list variable :=
   match e with
   | Let x _ d body => x :: variables_in_named d ++ variables_of body
+  | Let_set_of_closures bound_vars _ slots body =>
+    bound_vars ++ variables_in_slots slots ++ variables_of body
   | Let_static bindings body =>
     flat_map variables_in_binding bindings ++ variables_of body
   | Let_cont_non_recursive _ h body =>
@@ -207,7 +210,7 @@ Definition continuations_in_apply (ap : apply_expr) : list continuation :=
 (* Its continuations, likewise. *)
 Fixpoint continuations_of (e : expr) : list continuation :=
   match e with
-  | Let _ _ _ body => continuations_of body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => continuations_of body
   | Let_static bindings body =>
     flat_map continuations_in_binding bindings ++ continuations_of body
   | Let_cont_non_recursive k h body =>
@@ -250,6 +253,8 @@ Definition names_of (e : expr) : list positive :=
 Fixpoint binders (e : expr) : nat :=
   match e with
   | Let _ _ _ body => S (binders body)
+  | Let_set_of_closures bound_vars _ _ body =>
+    length bound_vars + binders body
   | Let_static bindings body =>
     list_sum (map binders_in_binding bindings) + binders body
   | Let_cont_non_recursive _ h body => binders_in_handler h + S (binders body)
@@ -345,6 +350,12 @@ Fixpoint apart (r : renaming) (news : list positive) (e : expr) {struct e}
     let x' := new_variable r news x in
     let '(rest, body') := apart (bind_variable r x x') (tl news) body in
     (rest, Let x' kind (rename_named r d) body')
+  | Let_set_of_closures bound_vars decls slots body =>
+    let '(rest, bound_vars', r') := bind_variables r news bound_vars in
+    let '(rest', body') := apart r' rest body in
+    (rest',
+     Let_set_of_closures bound_vars' decls
+       (map (fun slot => (fst slot, rename_simple r (snd slot))) slots) body')
   | Let_static bindings body =>
     let '(rest, bindings') := thread (apart_binding r) news bindings in
     let '(rest', body') := apart r rest body in

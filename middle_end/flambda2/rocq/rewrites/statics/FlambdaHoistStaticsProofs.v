@@ -82,10 +82,12 @@ with handler_without_hoisted_nothing (h : continuation_handler) {struct h} :
   handler_without_hoisted h = h ∧ handler_hoisted_bindings h = [].
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [binds_statics without_hoisted hoisted_bindings];
       try (intros _; split; reflexivity).
+    + intros H. destruct (without_hoisted_nothing body H) as [-> ->].
+      split; reflexivity.
     + intros H. destruct (without_hoisted_nothing body H) as [-> ->].
       split; reflexivity.
     + intros H. apply orb_false_iff in H as [Hbindings Hbody].
@@ -128,9 +130,10 @@ with handler_hoisted_bindings_are_hoisted (h : continuation_handler)
   forallb is_hoisted (handler_hoisted_bindings h) = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [hoisted_bindings]; try reflexivity.
+    + apply hoisted_bindings_are_hoisted.
     + apply hoisted_bindings_are_hoisted.
     + rewrite forallb_app, (hoisted_bindings_are_hoisted body), andb_true_r.
       apply forallb_forall. intros binding Hin.
@@ -398,7 +401,8 @@ Qed.
    in the order in which [hoisted_bindings] takes those that it takes. *)
 Fixpoint toplevel_bindings (e : expr) : list static_binding :=
   match e with
-  | Let _ _ _ body => toplevel_bindings body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    toplevel_bindings body
   | Let_static bindings body => bindings ++ toplevel_bindings body
   | Let_cont_non_recursive _ h body =>
     toplevel_bindings body ++ handler_toplevel_bindings h
@@ -418,9 +422,10 @@ with handler_hoisted_bindings_filter (h : continuation_handler) {struct h} :
   = filter is_hoisted (handler_toplevel_bindings h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [hoisted_bindings toplevel_bindings]; try reflexivity.
+    + apply hoisted_bindings_filter.
     + apply hoisted_bindings_filter.
     + rewrite filter_app, (hoisted_bindings_filter body). reflexivity.
     + rewrite filter_app, (hoisted_bindings_filter body),
@@ -443,9 +448,10 @@ with handler_toplevel_names_in (names_of : static_binding -> list positive)
     (handler_static_names names_of h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [toplevel_bindings static_names]; try (intros n []).
+    + apply toplevel_names_in.
     + apply toplevel_names_in.
     + rewrite flat_map_app.
       apply incl_app_app; [ apply incl_refl | apply toplevel_names_in ].
@@ -470,10 +476,11 @@ with handler_toplevel_names_nodup
   NoDup (flat_map names_of (handler_toplevel_bindings h)).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [toplevel_bindings static_names];
       try (intros _; apply NoDup_nil).
+    + apply toplevel_names_nodup.
     + apply toplevel_names_nodup.
     + intros H. rewrite flat_map_app. apply NoDup_app.
       * exact (nodup_app_l _ _ H).
@@ -663,7 +670,7 @@ Definition binding_known (binding : static_binding) : Prop :=
 
 Fixpoint expr_known (e : expr) : Prop :=
   match e with
-  | Let _ _ _ body => expr_known body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => expr_known body
   | Let_static bindings body =>
     Forall binding_known bindings ∧ expr_known body
   | Let_cont_non_recursive _ h body => handler_known h ∧ expr_known body
@@ -682,9 +689,10 @@ with handler_known_nothing (h : continuation_handler) {struct h} :
   handler_binds_statics h = false -> handler_known h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [binds_statics expr_known]; try (intros _; exact I).
+    + apply expr_known_nothing.
     + apply expr_known_nothing.
     + intros H. apply orb_false_iff in H as [Hbindings Hbody].
       split; [ | exact (expr_known_nothing body Hbody) ].
@@ -714,9 +722,10 @@ with handler_known_of_bindings (h : continuation_handler) {struct h} :
   Forall binding_known (handler_toplevel_bindings h) -> handler_known h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [toplevel_bindings expr_known]; try (intros _; exact I).
+    + apply expr_known_of_bindings.
     + apply expr_known_of_bindings.
     + intros H. apply Forall_app in H as [Hbindings Hbody].
       exact (conj Hbindings (expr_known_of_bindings body Hbody)).
@@ -882,12 +891,17 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep; cbn [expr_known] in K.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. exact (conj K (conj C S)).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. exact (conj K (conj C S)).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
@@ -1641,8 +1655,8 @@ Proof.
           & (K & Kc & S)).
   simpl_state.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [without_hoisted]; try rewrite !step_let_exec;
     autorewrite with step;
     cbn [expr_statics_in_scope expr_known] in Sc, K.
@@ -1652,6 +1666,10 @@ Proof.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
       [ | reflexivity ].
     destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | reflexivity ].
+    destruct (bind_params xs _ vars) as [vars' | ]; reflexivity.
   - (* Let_static *)
     rewrite (eval_static_bindings_hoist vars bindings statics (proj1 K)
                (inv_no_rebinding code_ids_of_binding code_id_bound

@@ -548,12 +548,13 @@ with inline_calls_in_code_scoped (c : code) :
     scoped_code c (inline_calls_in_code kept known c).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros kept known;
       cbn [inline_calls inline_calls_in_handler inline_calls_in_binding
            inline_calls_in_code].
     + apply scoped_let; [ apply incl_refl | apply inline_calls_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply inline_calls_scoped ].
     + apply scoped_let_static; [ | apply inline_calls_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].
@@ -634,10 +635,13 @@ Fixpoint inline_sibling_calls_scoped (kept : list code_id) (e : expr) :
   scoped e (inline_sibling_calls kept e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [inline_sibling_calls]; try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply inline_sibling_calls_scoped ].
+  - apply scoped_let_set;
+      [ apply incl_refl | apply inline_sibling_calls_scoped ].
   - apply scoped_let_static; [ | apply inline_sibling_calls_scoped ].
     exact (inline_in_group_scoped kept bindings []).
   - apply scoped_let_cont; [ | apply inline_sibling_calls_scoped ].

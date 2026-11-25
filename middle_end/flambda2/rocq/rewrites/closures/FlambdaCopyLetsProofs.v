@@ -76,9 +76,10 @@ with copy_lets_handler_nil (ids : list (code_id * code_id)) (at_path : path)
   copy_lets_handler ids [] at_path h = h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite copy_lets_expr_nil. reflexivity.
     + rewrite copy_lets_expr_nil. reflexivity.
     + rewrite copy_lets_expr_nil. reflexivity.
     + rewrite copy_lets_handler_nil, copy_lets_expr_nil. reflexivity.
@@ -101,9 +102,10 @@ with handler_binds_statics_copy_lets (ids : list (code_id * code_id))
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply binds_statics_copy_lets.
     + apply binds_statics_copy_lets.
     + rewrite binds_statics_copy_lets. reflexivity.
     + rewrite handler_binds_statics_copy_lets, binds_statics_copy_lets.
@@ -137,9 +139,10 @@ with handler_binds_statics_copy_lets_in_code
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply binds_statics_copy_lets_in_code.
     + apply binds_statics_copy_lets_in_code.
     + rewrite binds_statics_copy_lets_in_code. f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
@@ -167,9 +170,11 @@ with copy_lets_in_code_handler_none (ids : list (code_id * code_id))
   copy_lets_in_code_handler ids in_code h = h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + intros H. rewrite (copy_lets_in_code_none ids in_code body H).
+      reflexivity.
     + intros H. rewrite (copy_lets_in_code_none ids in_code body H).
       reflexivity.
     + intros H. apply orb_false_iff in H as [Hbindings Hbody].
@@ -779,6 +784,21 @@ Proof.
   - intros Hvars [= <-]. eauto.
   - intros Hvars. apply (IH vs vs' _ _ bound Hvs).
     apply env_copied_cons; assumption.
+Qed.
+
+(* The closures of a set made of related values of its value slots are
+   related: they are of the same functions. *)
+Lemma closures_of_set_copied (all decls : list (function_slot * code_id))
+    (vs vs' : list (value_slot * value)) :
+  Forall2 (slot_lifted value_copied) vs vs' ->
+  Forall2 value_copied
+    (map (fun '(slot, _) => Value_closure_of_set slot all vs) decls)
+    (map (fun '(slot, _) => Value_closure_of_set slot all vs') decls).
+Proof.
+  intros Hvs.
+  induction decls as [ | [slot id] decls IH]; simpl; constructor;
+    [ | exact IH ].
+  apply Copied_closure_of_set; [ left; reflexivity | exact Hvs ].
 Qed.
 
 Lemma eval_simple_copied (vars vars' : env) (s : simple) (v : value) :
@@ -1767,8 +1787,9 @@ Definition apply_ok (e : expr) : Prop :=
     | Indirect_known_arity (Some code_ids) =>
       names_copied ids code_ids = false
     end
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply_cont _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply_cont _
+  | Switch _ _ | Invalid =>
     True
   end.
 
@@ -1783,8 +1804,8 @@ Proof.
             Hvars Hconts Hstatics Hheap] Hfollows Hok.
   simpl_state. destruct He as (lets & at_path & ->).
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [copy_lets_expr copy_lets_in_code].
   - (* Let *)
     rewrite !step_let_exec.
@@ -1804,6 +1825,27 @@ Proof.
       [ exists lets, (xO at_path); reflexivity
       | apply env_copied_cons; assumption | exact Hconts | exact Hstatics
       | exact Hheap1 ].
+  - (* Let_set_of_closures: the value slots evaluate to related values
+       in the two runs, so the closures bound are related *)
+    rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (eval_value_slots_copied vars vars' slots Hvars vs Hslots)
+      as (vs' & -> & Hvs).
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ] eqn:Hbind;
+      [ | exact I ].
+    destruct
+      (bind_params_copied xs _ _ vars vars' bound
+         (closures_of_set_copied (decl :: decls) (decl :: decls) vs vs' Hvs)
+         Hvars Hbind)
+      as (bound' & Hbind' & Hbound).
+    unfold set_closure_values. rewrite Hbind'.
+    cbn [result_lets]. eexists. split; [ reflexivity | ].
+    apply State_copied;
+      [ exists lets, (xO at_path); reflexivity | exact Hbound | exact Hconts
+      | exact Hstatics | exact Hheap ].
   - (* Let_static *)
     rewrite !step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -1943,8 +1985,8 @@ Lemma apply_ok_copy_expr (e : expr) :
   apply_ok ids (copy_expr ids symbols e).
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try exact I.
   destruct ap as [callee kind args k exn extra args_arity return_arity].
   cbn [copy_expr]. unfold copy_call. cbn [ap_call_kind ap_callee].

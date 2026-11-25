@@ -351,6 +351,18 @@ Proof.
   apply IH, agree_cons, Hagree.
 Qed.
 
+(* The value slots of a set, under variables that agree. *)
+Lemma eval_value_slots_agree (vars vars' : env)
+    (slots : list (value_slot * simple)) :
+  agree vars vars' ->
+  eval_value_slots vars' slots = eval_value_slots vars slots.
+Proof.
+  intros Hagree.
+  induction slots as [ | [slot s] slots IH]; simpl; [ reflexivity | ].
+  rewrite (eval_simple_agree vars vars' s (fun z _ => Hagree z)), IH.
+  reflexivity.
+Qed.
+
 (* A variable that is not a parameter is what it was. *)
 Lemma lookup_bind_params_out (params : list variable) :
   ∀ (vs : list value) (vars bound : env) (y : variable),
@@ -435,9 +447,10 @@ with drop_arg_in_handler_binds_statics (k : continuation) (i : nat)
     (h : continuation_handler) {struct h} :
   handler_binds_statics (drop_arg_in_handler k i h) = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [drop_arg binds_statics]; try reflexivity.
+    + apply drop_arg_binds_statics.
     + apply drop_arg_binds_statics.
     + rewrite drop_arg_binds_statics. reflexivity.
     + rewrite drop_arg_in_handler_binds_statics, drop_arg_binds_statics.
@@ -592,6 +605,8 @@ Fixpoint all_give_simple (k : continuation) (i : nat) (s : simple)
   match e with
   | Let y _ _ body =>
     all_give_simple k i s (ok && negb (binds_simple s y)) body
+  | Let_set_of_closures ys _ _ body =>
+    all_give_simple k i s (ok && negb (simple_among s ys)) body
   | Let_static _ body => all_give_simple k i s ok body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k)
@@ -644,9 +659,11 @@ with handler_all_give_var_simple (k : continuation) (i : nat) (x : variable)
     (ok : bool) (h : continuation_handler) {struct h} :
   handler_all_give_var k i x ok h = handler_all_give_simple k i (Var x) ok h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
-      cbn [all_give_var all_give_simple binds_simple]; try reflexivity.
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
+      cbn [all_give_var all_give_simple binds_simple simple_among];
+      try reflexivity.
+    + apply all_give_var_simple.
     + apply all_give_var_simple.
     + apply all_give_var_simple.
     + rewrite handler_all_give_var_simple, all_give_var_simple. reflexivity.
@@ -1294,8 +1311,8 @@ Proof.
         (Hk & Hk' & Hconts)] Hext; cbn [state_statics] in Hext.
   - (* outside the scope of [k] *)
     left.
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec,
         (exec_named_agree statics hp rd vars vars' d (fun z _ => Hvars z)).
       destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
@@ -1303,6 +1320,20 @@ Proof.
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
       simpl. apply Rel_state_plain;
         [ apply agree_cons, Hvars | exact Hconts ].
+    + rewrite !step_let_set_of_closures,
+        (eval_value_slots_agree vars vars' slots Hvars).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      pose proof
+        (bind_params_agree xs (set_closure_values (decl :: decls) vs) vars
+           vars' Hvars)
+        as Hbind.
+      destruct
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ],
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars')
+        as [bound' | ]; try contradiction; [ | exact I ].
+      simpl. apply Rel_state_plain; [ exact Hbind | exact Hconts ].
     + rewrite !step_let_static,
         (eval_static_bindings_agree vars vars' bindings (fun z _ => Hvars z)
            statics).
@@ -1358,8 +1389,8 @@ Proof.
   - (* in the scope of [k] *)
     assert (Hinside : conts_in_site conts conts')
       by (split; [ exact Hk | split; [ exact Hk' | exact Hconts ] ]).
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [drop_arg all_give_simple] in Hgive |- *.
     + left.
       rewrite !step_let_exec,
@@ -1373,6 +1404,27 @@ Proof.
       intros Hboth. apply andb_true_iff in Hboth as [Hok' Hne].
       apply negb_true_iff in Hne.
       rewrite <- (Hok Hok'). apply eval_simple_cons_other, Hne.
+    + left.
+      rewrite !step_let_set_of_closures,
+        (eval_value_slots_agree vars vars' slots Hvars).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      pose proof
+        (bind_params_agree xs (set_closure_values (decl :: decls) vs) vars
+           vars' Hvars)
+        as Hbind.
+      destruct
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ] eqn:Hbound,
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars')
+        as [bound' | ]; try contradiction; [ | exact I ].
+      simpl.
+      apply (Rel_state_in_scope given (ok && negb (simple_among given xs)));
+        [ exact Hbind | | exact Hgive | exact Hinside ].
+      intros Hboth. apply andb_true_iff in Hboth as [Hok' Hnot].
+      apply negb_true_iff in Hnot.
+      rewrite (eval_simple_bind_params_out xs _ vars bound given Hnot Hbound).
+      exact (Hok Hok').
     + left.
       rewrite !step_let_static,
         (eval_static_bindings_agree vars vars' bindings (fun z _ => Hvars z)
@@ -1799,7 +1851,7 @@ Qed.
 Lemma unalias_node_equivalent (S : stated_in_scope) (e : expr) :
   expr_equivalent_stated S e (unalias_node S e).
 Proof.
-  destruct e as [ | | k [params metadata handler] body | | | | | ];
+  destruct e as [ | | | k [params metadata handler] body | | | | | ];
     try apply expr_equivalent_stated_refl.
   cbn [unalias_node].
   pose proof
@@ -1819,13 +1871,15 @@ Fixpoint unalias_params_under_equivalent (e : expr) :
     expr_equivalent_stated S e (unalias_params_under S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros S; cbn [unalias_params_under];
     (eapply expr_equivalent_stated_trans;
       [ | apply unalias_node_equivalent ]);
     try apply expr_equivalent_stated_refl.
   - apply let_equivalent_stated, unalias_params_under_equivalent.
+  - apply let_set_equivalent_stated, unalias_params_under_equivalent.
   - apply let_static_equivalent_stated, unalias_params_under_equivalent.
   - apply (expr_equivalent_stated_trans S _
       (Let_cont_non_recursive k

@@ -193,6 +193,20 @@ Proof.
   - intros x Hx. apply Hagree, Exists_cons_hd, Hx.
 Qed.
 
+Lemma eval_value_slots_agree (vars vars' : env)
+    (slots : list (value_slot * simple)) :
+  (∀ x : variable,
+    Exists (fun slot => var_free_in_simple x (snd slot)) slots ->
+    lookup x vars = lookup x vars') ->
+  eval_value_slots vars' slots = eval_value_slots vars slots.
+Proof.
+  induction slots as [ | [slot s] slots IH]; intros Hagree; simpl;
+    [ reflexivity | ].
+  rewrite (eval_simple_agree vars vars' s), IH; [ reflexivity | | ].
+  - intros x Hx. apply Hagree, Exists_cons_tl, Hx.
+  - intros x Hx. apply Hagree, Exists_cons_hd, Hx.
+Qed.
+
 (* The arguments kept, under variables that agree on them, have the
    values kept. *)
 Lemma eval_simples_keep (mask : list bool) :
@@ -466,6 +480,12 @@ Inductive drops : masks -> expr -> expr -> Prop :=
       (d : named) (body body' : expr) :
     drops known body body' ->
     drops known (Let x kind d body) (Let x kind d body')
+  | Drops_let_set (known : masks) (xs : list variable)
+      (decls : list (function_slot * code_id))
+      (slots : list (value_slot * simple)) (body body' : expr) :
+    drops known body body' ->
+    drops known (Let_set_of_closures xs decls slots body)
+      (Let_set_of_closures xs decls slots body')
   | Drops_let_static (known : masks) (bindings : list static_binding)
       (body body' : expr) :
     drops known body body' ->
@@ -560,10 +580,12 @@ Fixpoint drops_refl (e : expr) :
     (∀ k : continuation, mask_of known k = None) -> drops known e e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known Hnone.
   - apply Drops_let, drops_refl, Hnone.
+  - apply Drops_let_set, drops_refl, Hnone.
   - apply Drops_let_static, drops_refl, Hnone.
   - apply (Drops_let_cont known k params metadata metadata handler handler
       None body body);
@@ -655,6 +677,14 @@ Lemma drops_let_inv (known : masks) (x : variable) (kind : flambda_kind)
   ∨ (drops known body e' ∧ ~ var_free_in_expr x e').
 Proof. intros Hdrops. inversion Hdrops; subst; eauto. Qed.
 
+Lemma drops_let_set_inv (known : masks) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body e' : expr) :
+  drops known (Let_set_of_closures xs decls slots body) e' ->
+  ∃ body' : expr,
+    e' = Let_set_of_closures xs decls slots body' ∧ drops known body body'.
+Proof. intros Hdrops. inversion Hdrops; subst. eauto. Qed.
+
 Lemma drops_let_static_inv (known : masks) (bindings : list static_binding)
     (body e' : expr) :
   drops known (Let_static bindings body) e' ->
@@ -735,8 +765,9 @@ Fixpoint drops_free (e : expr) :
     drops known e e' -> var_free_in_expr x e' -> var_free_in_expr x e.
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known e' x Hdrops.
   - destruct (drops_let_inv _ _ _ _ _ _ Hdrops)
       as [(body' & -> & Hbody) | [Hbody Hunused]].
@@ -745,6 +776,9 @@ Proof.
     + simpl. intros Hfree. right.
       split; [ | exact (drops_free body known e' x Hbody Hfree) ].
       intros ->. exact (Hunused Hfree).
+  - destruct (drops_let_set_inv _ _ _ _ _ _ Hdrops) as (body' & -> & Hbody).
+    simpl. intros [Hslots | [Hnotin Hfree]]; [ left; exact Hslots | right ].
+    split; [ exact Hnotin | exact (drops_free body known body' x Hbody Hfree) ].
   - destruct (drops_let_static_inv _ _ _ _ Hdrops) as (body' & -> & Hbody).
     simpl. intros [Hbindings | Hfree]; [ left; exact Hbindings | right ].
     exact (drops_free body known body' x Hbody Hfree).
@@ -813,9 +847,11 @@ Fixpoint drop_params_binds_statics (e : expr) :
   ∀ known : masks, binds_statics (drop_params known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply drop_params_binds_statics.
   - apply drop_params_binds_statics.
   - rewrite drop_params_binds_statics. reflexivity.
   - rewrite !drop_params_binds_statics. reflexivity.
@@ -916,10 +952,12 @@ Fixpoint drop_params_drops (e : expr) :
   ∀ known : masks, safe known e -> drops known e (drop_params known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known Hsafe; simpl.
   - apply Drops_let, drop_params_drops. exact Hsafe.
+  - apply Drops_let_set, drop_params_drops. exact Hsafe.
   - apply Drops_let_static, drop_params_drops. exact Hsafe.
   - apply Drops_let_cont.
     + apply drop_params_drops. intros k1 mask Hmask.
@@ -1254,13 +1292,15 @@ Lemma drops_step (s s' : state) :
 Proof.
   intros [known e e' vars vars' conts conts' statics hp rd Hdrops Hvars Hconts].
   destruct Hdrops
-    as [ known x kind d body body' Hbody | known bindings body body' Hbody
+    as [ known x kind d body body' Hbody
+       | known xs decls slots body body' Hbody
+       | known bindings body body' Hbody
        | known k params metadata metadata' handler handler' mask body body'
            Hhandler Hfits Hkinds Hbody
        | known loop handlers handlers' body body' Hhandlers Hbinds Hbody
        | known ap Hret Hexn | known ac | known scrutinee arms | known
        | known x kind d body e' Hheap Hbody Hunused ];
-    [ left | left | left | left | left | left | left | left
+    [ left | left | left | left | left | left | left | left | left
     | right; do 13 eexists; repeat split; eassumption ];
     try rewrite !step_let_exec; autorewrite with step.
   - (* Let *)
@@ -1273,6 +1313,22 @@ Proof.
     intros y Hy. simpl.
     destruct (Pos.eqb_spec y x) as [-> | Hne]; [ reflexivity | ].
     apply Hvars. right. split; assumption.
+  - (* Let_set_of_closures: the same closures, bound to the same variables *)
+    rewrite (eval_value_slots_agree vars vars' slots)
+      by (intros y Hy; apply Hvars; left; exact Hy).
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    cbv beta iota.
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    destruct (bind_params_defined xs _ vars vars' bound Hbind)
+      as [bound' Hbind'].
+    rewrite Hbind'. simpl.
+    apply (State_drops known); [ exact Hbody | | exact Hconts ].
+    intros y Hy. symmetry.
+    apply (bind_params_agree xs _ vars vars' bound bound' Hbind Hbind').
+    destruct (in_dec Pos.eq_dec y xs) as [Hin | Hnotin];
+      [ left; exact Hin | ].
+    right. symmetry. apply Hvars. right. split; assumption.
   - (* Let_static *)
     rewrite (eval_static_bindings_agree vars vars' bindings)
       by (intros y Hy; apply Hvars; left; exact Hy).
@@ -1373,8 +1429,8 @@ Lemma drops_round_expr (e : expr) :
         (State e' vars' conts' statics' hp rd).
 Proof.
   induction e
-    as [ x kind d body IH | bindings body _ | k h body _ | handlers body _
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body IH | xs decls slots body _ | bindings body _
+       | k h body _ | handlers body _ | ap | ac | scrutinee arms | ];
     intros e' vars vars' conts conts' statics statics' hp rd Hrel;
     (destruct (drops_step _ _ Hrel)
        as [Hstep

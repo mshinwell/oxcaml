@@ -102,6 +102,9 @@ Fixpoint merge_alias_lets (e : expr) : expr :=
       else Let x kind d (Let y kind' (Simple (Var x')) body')
     | body' => Let x kind d body'
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (merge_alias_lets body)
   | Let_static bindings body => Let_static bindings (merge_alias_lets body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     Let_cont_non_recursive k

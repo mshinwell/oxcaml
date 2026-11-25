@@ -156,8 +156,9 @@
    it keeps, beside the kinds, what is known of the value of each
    variable bound around the point
    (FlambdaStatedScopeSpec.stated_in_scope: what the handler or the
-   code that binds a parameter states of it, and what the defining
-   expression of a [Let] makes), and asks that each argument be
+   code that binds a parameter states of it, what the defining
+   expression of a [Let] makes, and nothing of the variables of a
+   [Let_set_of_closures]), and asks that each argument be
    known, by that, to be of what the handler states of the parameter
    it is given to (FlambdaStatedScopeSpec.are_stated), so that the
    test which the machine makes of the values where the handler is
@@ -321,6 +322,11 @@ Fixpoint forward_to_arms_under (kinded : bool) (G : kinds_in_scope)
     Let x kind d
       (forward_to_arms_under kinded ((x, kind) :: G)
          ((x, stated_of_named S d) :: S) F body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (forward_to_arms_under kinded
+         (params_in_scope xs (map (fun _ => Value) xs) G)
+         (params_stated xs [] S) F body)
   | Let_static bindings body =>
     Let_static bindings (forward_to_arms_under kinded G S F body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
@@ -395,6 +401,8 @@ Definition forward_to_arms_in_binding (binding : static_binding)
 Fixpoint forward_to_arms_in_code (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (forward_to_arms_in_code body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (forward_to_arms_in_code body)
   | Let_static bindings body =>
     Let_static (map forward_to_arms_in_binding bindings)
       (forward_to_arms_in_code body)

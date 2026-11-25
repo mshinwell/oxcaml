@@ -62,9 +62,11 @@
    expression and their bodies are alpha-equivalent once both bound
    variables are exchanged for a fresh name. That is the equality of
    name abstractions of FlambdaFreshAbstractionSpec.v, said of the
-   terms. FlambdaAlphaFreshSpec.v says the same of the other binders
-   that are not recursive, and FlambdaAlphaGroupSpec.v of the
-   continuations of a recursive [Let_cont].
+   terms. FlambdaAlphaFreshSpec.v says the same of the continuation of
+   a non-recursive [Let_cont], of the parameters of a handler and of
+   the binders of code, and FlambdaAlphaGroupSpec.v of the
+   continuations of a recursive [Let_cont]. No file says it of the
+   variables of a [Let_set_of_closures].
 
    The proof follows the compiler's way of comparing two binders
    ([Name_abstraction.pattern_match_pair]): at each binder the bound

@@ -220,6 +220,9 @@ Fixpoint give_scrutinee (x : variable) (k : continuation) (i : nat)
   | Let y kind d body =>
     Let y kind d
       (give_scrutinee x k i (if Pos.eqb y x then None else known) body)
+  | Let_set_of_closures ys decls slots body =>
+    Let_set_of_closures ys decls slots
+      (give_scrutinee x k i (known_under x ys known) body)
   | Let_static bindings body =>
     Let_static bindings (give_scrutinee x k i known body)
   | Let_cont_non_recursive k' h body =>
@@ -303,7 +306,8 @@ Fixpoint first_scrutinee (k : continuation) (i : nat)
     (current : list variable) (e : expr) {struct e}
     : option (list variable) :=
   match e with
-  | Let _ _ _ body => first_scrutinee k i current body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    first_scrutinee k i current body
   | Let_static _ body => first_scrutinee k i current body
   | Let_cont_non_recursive _ h body =>
     match handler_first_scrutinee k i (scrutinee_of current body) h with
@@ -376,6 +380,9 @@ Fixpoint give_scrutinees_under (S : stated_in_scope) (e : expr) {struct e}
   | Let x kind d body =>
     Let x kind d
       (give_scrutinees_under ((x, stated_of_named S d) :: S) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (give_scrutinees_under (params_stated xs [] S) body)
   | Let_static bindings body =>
     Let_static bindings (give_scrutinees_under S body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

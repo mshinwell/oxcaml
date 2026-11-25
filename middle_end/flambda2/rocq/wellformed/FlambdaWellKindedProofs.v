@@ -228,6 +228,18 @@ Proof.
     exact (IH code vs' Hvars Hslots eq_refl).
 Qed.
 
+(* The closures of a set are well-kinded where a closure with their
+   value slots is. *)
+Lemma set_closure_values_well_kinded
+    (decls : list (function_slot * code_id)) (code : code_id)
+    (vs : list (value_slot * value)) :
+  value_wk (Value_closure code vs) = true ->
+  forallb value_wk (set_closure_values decls vs) = true.
+Proof.
+  intros Hvs. unfold set_closure_values. apply forallb_forall.
+  intros v Hin. apply in_map_iff in Hin as ([slot id] & <- & _). exact Hvs.
+Qed.
+
 (* What a value slot of a well-kinded closure holds. *)
 Lemma slot_well_kinded (code : code_id) (vs : list (value_slot * value))
     (slot : value_slot) (v : value) :
@@ -835,10 +847,13 @@ Fixpoint well_kinded_weaken (e : expr) :
     well_kinded slots kinds conts' e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros kinds conts conts' Hincluded; simpl.
   - intros H. apply andb_true_iff in H as [Hd Hbody]. rewrite Hd.
+    exact (well_kinded_weaken body _ _ _ Hincluded Hbody).
+  - intros H. apply andb_true_iff in H as [Hslots Hbody]. rewrite Hslots.
+    destruct (bind_param_kinds xs _ kinds); [ | discriminate ].
     exact (well_kinded_weaken body _ _ _ Hincluded Hbody).
   - intros H. apply andb_true_iff in H as [Hbindings Hbody].
     rewrite Hbindings. exact (well_kinded_weaken body _ _ _ Hincluded Hbody).
@@ -1383,8 +1398,8 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     simpl in He. apply andb_true_iff in He as [Hd Hbody].
@@ -1403,6 +1418,26 @@ Proof.
     change (kinds_of_env ((x, v) :: vars))
       with ((x, kind_of_value v) :: kinds_of_env vars).
     rewrite Hkind. exact Hbody.
+  - (* Let_set_of_closures *)
+    simpl in He. apply andb_true_iff in He as [Hslots Hbody].
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars vslots) as [vs | ] eqn:Hvs;
+      [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind;
+      [ | discriminate ].
+    injection Hstep as <-.
+    pose proof
+      (eval_value_slots_well_kinded vars vslots 1%positive vs Hvars Hslots
+         Hvs)
+      as Hwk.
+    apply state_well_kinded_intro;
+      [ | | exact Hconts | exact Hstatics | exact Hheap ].
+    + pose proof (bind_params_kinds _ _ _ _ Hbind) as Hkinds.
+      rewrite set_closure_values_kinds in Hkinds.
+      rewrite Hkinds in Hbody. exact Hbody.
+    + exact
+        (bind_params_well_kinded _ _ _ _
+           (set_closure_values_well_kinded _ _ _ Hwk) Hvars Hbind).
   - (* Let_static *)
     simpl in He. apply andb_true_iff in He as [Hbindings Hbody].
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
@@ -1613,8 +1648,8 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in He; try reflexivity.
   - (* Let *)
     apply andb_true_iff in He as [Hd _]. apply has_kind_eq in Hd.
@@ -1654,6 +1689,15 @@ Proof.
     + destruct (kind_of_simple (kinds_of_env vars) closure) as [k | ] eqn:Hk;
         [ | discriminate ].
       rewrite (bound_of_kind vars closure k Hk). reflexivity.
+  - (* Let_set_of_closures *)
+    apply andb_true_iff in He as [Hslots Hbody]. simpl.
+    apply orb_false_iff. split.
+    + apply none_unbound. exact (value_slots_each _ _ Hslots).
+    + destruct (bind_param_kinds xs _ (kinds_of_env vars))
+        as [body_kinds | ] eqn:Hkinds; [ | discriminate ].
+      rewrite (bind_param_kinds_length _ _ _ _ Hkinds), length_map,
+        Nat.eqb_refl.
+      reflexivity.
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings _]. rewrite orb_false_r.
     apply none_unbound. exact (bindings_each _ _ Hbindings).
@@ -1720,11 +1764,14 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k' h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); discriminate.
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars vslots) as [vs0 | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars); discriminate.
   - destruct (eval_static_bindings vars bindings statics); discriminate.
   - discriminate.
   - destruct (handlers_bind_statics handlers); discriminate.
@@ -2500,8 +2547,8 @@ Lemma untested_step (s s' : state) :
 Proof.
   intros [e vars conts conts' statics hp rd Hconts].
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - (* Let *)
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
@@ -2512,6 +2559,21 @@ Proof.
     apply conts_untested_weaken. intros (kinds & Hcheck & Henv).
     exists ((x, kind) :: kinds). split; [ exact Hcheck | ].
     apply env_at_kinds_cons; [ exact Henv | apply kind_eqb_eq, Hkind ].
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ apply result_untested_undefined | ].
+    destruct (eval_value_slots vars vslots) as [vs | ];
+      [ | apply result_untested_undefined ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind;
+      [ | apply result_untested_undefined ].
+    apply result_untested_step, State_untested. revert Hconts.
+    apply conts_untested_weaken. intros (kinds & Hcheck & Henv).
+    cbn [returns_at_kinds] in Hcheck.
+    destruct (bind_param_kinds xs _ kinds) as [body_kinds | ] eqn:Hkinds;
+      [ | discriminate ].
+    exists body_kinds. split; [ exact Hcheck | ].
+    exact
+      (bind_params_at_kinds _ _ _ _ _ _ _ Hkinds Hbind
+         (set_closure_values_kinds _ _) Henv).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ];
       [ | apply result_untested_undefined ].

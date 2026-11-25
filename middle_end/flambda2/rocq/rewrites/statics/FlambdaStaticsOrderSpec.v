@@ -124,6 +124,9 @@ Fixpoint order_statics_as (pattern e : expr) {struct e} : expr :=
   match e, pattern with
   | Let x kind d body, Let _ _ _ pattern =>
     Let x kind d (order_statics_as pattern body)
+  | Let_set_of_closures xs decls slots body,
+    Let_set_of_closures _ _ _ pattern =>
+    Let_set_of_closures xs decls slots (order_statics_as pattern body)
   | Let_static bindings body, Let_static pattern_bindings pattern =>
     Let_static (order_as pattern_bindings bindings)
       (order_statics_as pattern body)

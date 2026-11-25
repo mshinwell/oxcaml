@@ -480,6 +480,15 @@ Fixpoint well_kinded (kinds : kind_env) (conts : arity_env) (e : expr)
   | Let x kind defining_expr body =>
     has_kind (kind_of_named kinds defining_expr) kind
     && well_kinded ((x, kind) :: kinds) conts body
+  | Let_set_of_closures bound_vars function_decls value_slots body =>
+    value_slots_well_kinded kinds value_slots
+    && match
+         bind_param_kinds bound_vars (map (fun _ => Value) function_decls)
+           kinds
+       with
+       | Some body_kinds => well_kinded body_kinds conts body
+       | None => false
+       end
   | Let_static bindings body =>
     forallb (binding_well_kinded kinds) bindings
     && well_kinded kinds conts body
@@ -743,6 +752,7 @@ Definition simples_read (e : expr) : list simple :=
   | Let _ _ (Project_value_slot_from _ _ closure) _
   | Let _ _ (Project_function_slot _ _ closure) _ =>
     [closure]
+  | Let_set_of_closures _ _ value_slots _ => map snd value_slots
   | Let_static bindings _ => flat_map simples_of_binding bindings
   | Apply ap => callee_simples ap ++ ap_args ap ++ exn_extra_simples ap
   | Apply_cont ac => ac_args ac
@@ -818,15 +828,19 @@ Definition wrong_kinds_of_arguments (ac : apply_cont) (vars : env)
 
 (* The state is undefined for a reason that kinds rule out: it reads an
    unbound variable; it is a [Let] of a value of another kind than its
-   own; it applies a handler to the wrong number of arguments, or to
-   values of other kinds than those of its parameters; or it is a
-   [Switch] on a value that is not of kind naked immediate. *)
+   own; it binds the closures of a set to another number of variables
+   than the set has functions; it applies a handler to the wrong number
+   of arguments, or to values of other kinds than those of its
+   parameters; or it is a [Switch] on a value that is not of kind naked
+   immediate. *)
 Definition kind_fault (s : state) : bool :=
   existsb (unbound (state_vars s)) (simples_read (state_expr s))
   || match state_expr s with
      | Let _ kind d _ =>
        wrong_kind_bound (state_statics s) (state_heap s) (state_reads s)
          (state_vars s) kind d
+     | Let_set_of_closures bound_vars function_decls _ _ =>
+       negb (Nat.eqb (length bound_vars) (length function_decls))
      | Apply_cont ac =>
        wrong_number_of_arguments ac (state_conts s)
        || wrong_kinds_of_arguments ac (state_vars s) (state_conts s)
@@ -1046,8 +1060,11 @@ Definition call_returns_at_kinds_statement : Prop :=
    at their kinds, of which there must be one for each: the machine
    binds them to values of those kinds, and to no others
    ([let_binds_at_kind_statement],
-   [handler_binds_at_kinds_statement]). The bodies of code that a
-   [Let_static] binds are not looked at: [ret] is not in scope there.
+   [handler_binds_at_kinds_statement]). A binding of a set of closures
+   adds its variables at [Value], of which there must be one for each
+   function of the set: the machine binds them to closures. The bodies
+   of code that a [Let_static] binds are not looked at: [ret] is not in
+   scope there.
 
    The test is a sufficient condition. It looks at every branch, also
    one that is never run; it does not follow a variable to the value
@@ -1072,6 +1089,13 @@ Fixpoint returns_at_kinds (ret : continuation) (result : list flambda_kind)
     (kinds : kind_env) (e : expr) : bool :=
   match e with
   | Let x kind _ body => returns_at_kinds ret result ((x, kind) :: kinds) body
+  | Let_set_of_closures bound_vars function_decls _ body =>
+    match
+      bind_param_kinds bound_vars (map (fun _ => Value) function_decls) kinds
+    with
+    | Some body_kinds => returns_at_kinds ret result body_kinds body
+    | None => false
+    end
   | Let_static _ body => returns_at_kinds ret result kinds body
   | Let_cont_non_recursive k h body =>
     negb (Pos.eqb k ret)

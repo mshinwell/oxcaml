@@ -227,9 +227,10 @@ Fixpoint call_closures_knowing_binds_statics (e : expr) :
     binds_statics (call_closures_knowing known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply call_closures_knowing_binds_statics.
   - apply call_closures_knowing_binds_statics.
   - rewrite call_closures_knowing_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -264,14 +265,20 @@ Fixpoint call_closures_knowing_refines (e : expr) :
       (State (call_closures_knowing known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hhold; cbn [call_closures_knowing].
   - (* Let *)
     apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' Hd _. apply call_closures_knowing_refines.
     exact (closures_hold_under_let_exec known x d statics hp hp' rd rd' vars
              v Hhold Hd).
+  - (* Let_set_of_closures: what is known less its variables holds
+       under the variables bound, as under the parameters of a
+       handler *)
+    apply let_set_refines_step_bound.
+    intros vs vars' _ Hbind. apply call_closures_knowing_refines.
+    exact (closures_hold_bind_params xs known _ vars vars' Hhold Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

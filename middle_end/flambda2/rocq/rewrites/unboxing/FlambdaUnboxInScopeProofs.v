@@ -285,12 +285,13 @@ Fixpoint rewrite_code_in_scope_binds_statics (e : expr) :
     binds_statics (rewrite_code_in_scope f known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known;
     cbn [rewrite_code_in_scope rewrite_code_in_scope_in_handler
          binds_statics];
     cbv zeta; try reflexivity.
+  - apply rewrite_code_in_scope_binds_statics.
   - apply rewrite_code_in_scope_binds_statics.
   - rewrite rewrite_code_in_scope_binds_statics. f_equal.
     generalize (f (symbols_under_statics known bindings)). intros g.
@@ -333,11 +334,13 @@ Fixpoint rewrite_code_in_scope_refines_aux (e : expr) :
       (State (rewrite_code_in_scope f known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Honly Hbound;
     cbn [rewrite_code_in_scope]; cbv zeta; try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply rewrite_code_in_scope_refines_aux; assumption.
+  - apply let_set_refines_step. intros vars'.
     apply rewrite_code_in_scope_refines_aux; assumption.
   - (* the code of the group is rewritten with the symbols of the group
        known: the body under the one static environment refines it
@@ -422,12 +425,13 @@ Fixpoint rewrite_rec_handlers_in_scope_binds_statics (e : expr) :
     = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known;
     cbn [rewrite_rec_handlers_in_scope
          rewrite_rec_handlers_in_scope_in_handler binds_statics];
     try reflexivity.
+  - apply rewrite_rec_handlers_in_scope_binds_statics.
   - apply rewrite_rec_handlers_in_scope_binds_statics.
   - rewrite rewrite_rec_handlers_in_scope_binds_statics. reflexivity.
   - destruct h as [params metadata handler].
@@ -466,11 +470,13 @@ Fixpoint rewrite_rec_handlers_in_scope_refines_aux (e : expr) :
          hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Honly Hbound;
     cbn [rewrite_rec_handlers_in_scope]; try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply rewrite_rec_handlers_in_scope_refines_aux; assumption.
+  - apply let_set_refines_step. intros vars'.
     apply rewrite_rec_handlers_in_scope_refines_aux; assumption.
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]

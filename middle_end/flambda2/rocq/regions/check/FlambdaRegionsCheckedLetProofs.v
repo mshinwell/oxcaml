@@ -864,6 +864,42 @@ Proof.
     destruct (Hparts w Hin) as (s & _ & Hw). exact (proj2 (simple_good s w Hw)).
 Qed.
 
+(* The closures that a [Let_set_of_closures] binds, of values that live
+   for ever, are good, and live for ever. *)
+Lemma set_closures_good (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (vs : list (value_slot * value))
+    (v : value) :
+  (∀ s : simple,
+     In s (map snd slots) -> simple_below (rs_base rs) s = true) ->
+  forallb (fun s => is_forever (lifetime_of cs s)) (map snd slots) = true ->
+  eval_value_slots vars slots = Some vs ->
+  In v (set_closure_values decls vs) ->
+  good cert codes rs v ∧ value_for_ever rs v = true.
+Proof.
+  intros Hbelow Hforever Hslots Hin.
+  destruct (set_closure_values_made vars decls slots vs v Hslots Hin)
+    as [Hmade Hparts].
+  assert (Hpart :
+    ∀ w : value, In w (value_parts v) -> value_for_ever rs w = true).
+  { intros w Hw. destruct (Hparts w Hw) as (s & Hs & Heval).
+    exact
+      (simple_forever s w (Hbelow s Hs) (forallb_in _ _ s Hforever Hs)
+         Heval). }
+  assert (Hheap : value_for_ever rs v = true).
+  { unfold value_for_ever. apply andb_true_iff. split.
+    - apply (made_all _ v Hmade). intros w Hw.
+      pose proof (Hpart w Hw) as H. unfold value_for_ever in H.
+      apply andb_true_iff in H as [H _]. exact H.
+    - apply (made_all_cells _ v Hmade). intros w Hw.
+      pose proof (Hpart w Hw) as H. unfold value_for_ever in H.
+      apply andb_true_iff in H as [_ H]. exact H. }
+  split; [ | exact Hheap ]. split.
+  - rewrite (made_plain _ _ v Hmade). exact Hheap.
+  - apply (made_paps _ v Hmade). intros w Hw.
+    destruct (Hparts w Hw) as (s & _ & Heval).
+    exact (proj2 (simple_good s w Heval)).
+Qed.
+
 End Named.
 
 (* ======================================================================== *)

@@ -296,8 +296,8 @@ Lemma twin_names_length (e : expr) :
     length (twin_names pending e) <= length pending.
 Proof.
   induction e
-    as [x kind d body IH | bindings body IH | k h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [x kind d body IH | xs decls slots body IH | bindings body IH
+       | k h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     intros [ | p rest]; cbn [twin_names length]; try lia.
   destruct (alias_of d) as [q | ]; [ | cbn [length]; lia ].
   destruct (Pos.eqb q p).
@@ -370,8 +370,8 @@ with twin_handler_code_closed (sites active : positions) (pairs : twinned)
   handler_code_closed (twin_handler sites active pairs ts h)
   = handler_code_closed h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [twin_expr code_closed]; try reflexivity.
     + destruct pending as [ | p rest];
         [ cbn [code_closed]; apply twin_expr_code_closed | ].
@@ -379,6 +379,7 @@ Proof.
         [ | cbn [code_closed]; apply twin_expr_code_closed ].
       destruct (Pos.eqb q p); [ | cbn [code_closed] ];
         apply twin_expr_code_closed.
+    + apply twin_expr_code_closed.
     + rewrite twin_expr_code_closed. reflexivity.
     + rewrite twin_handler_code_closed, twin_expr_code_closed. reflexivity.
     + rewrite twin_expr_code_closed. f_equal.
@@ -398,8 +399,8 @@ with twin_handler_free_continuations (sites active : positions)
   free_continuations_of_handler (twin_handler sites active pairs ts h)
   = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [twin_expr free_continuations_of_expr]; try reflexivity.
     + destruct pending as [ | p rest];
         [ cbn [free_continuations_of_expr];
@@ -409,6 +410,7 @@ Proof.
             apply twin_expr_free_continuations ].
       destruct (Pos.eqb q p); [ | cbn [free_continuations_of_expr] ];
         apply twin_expr_free_continuations.
+    + apply twin_expr_free_continuations.
     + rewrite twin_expr_free_continuations. reflexivity.
     + rewrite twin_handler_free_continuations, twin_expr_free_continuations.
       reflexivity.
@@ -445,8 +447,8 @@ with twin_handler_free_variables (sites : positions) (a : variable)
     In a (free_variables_of_handler (twin_handler sites active pairs ts h)) ->
     In a (free_variables_of_handler h) ∨ In a (map snd pairs).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros active pairs pending;
       cbn [twin_expr free_variables_of_expr];
       try (intros Hin; left; exact Hin).
@@ -508,6 +510,15 @@ Proof.
         apply in_app_or in Hin as [Hin | Hin].
         -- left. apply in_or_app. left. exact Hin.
         -- exact (Hunder (p :: rest) Hin).
+    + (* [Let_set_of_closures] *)
+      intros Hin. apply in_app_or in Hin as [Hin | Hin];
+        [ left; apply in_or_app; left; exact Hin | ].
+      apply in_without in Hin as [Hin Hxs].
+      destruct (twin_expr_free_variables sites a body _ _ _ Hin)
+        as [Hin' | [Hin' | Hin']].
+      * left. apply in_or_app. right. apply in_without. split; assumption.
+      * right. left. exact (in_snd_tags_without xs pairs a Hin').
+      * rewrite twin_names_nil in Hin'. contradiction.
     + (* [Let_static] *)
       intros Hin. apply in_app_or in Hin as [Hin | Hin];
         [ left; apply in_or_app; left; exact Hin | ].

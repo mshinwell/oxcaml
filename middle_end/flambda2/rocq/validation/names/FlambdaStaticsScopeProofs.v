@@ -135,10 +135,11 @@ with erase_handler_scoped (D : dropped) (h : continuation_handler)
 with erase_code_scoped (D : dropped) (c : code) {struct c} :
   scoped_code c (erase_code D c).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [erase_expr]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply erase_expr_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply erase_expr_scoped ].
     + apply scoped_let_static; [ | apply erase_expr_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [keep_map];
         [ apply scoped_bindings_nil | ].
@@ -207,17 +208,19 @@ Fixpoint order_statics_as_scoped (e : expr) :
   ∀ pattern : expr, scoped e (order_statics_as pattern e).
 Proof.
   intros pattern.
-  destruct e as [x kind d body | bindings body | k h body | handlers body
-                | ap | ac | scrutinee arms | ];
+  destruct e as [x kind d body | xs decls slots body | bindings body
+                | k h body | handlers body | ap | ac | scrutinee arms | ];
     try apply scoped_refl.
   - destruct pattern; cbn [order_statics_as]; try apply scoped_refl.
     apply scoped_let; [ apply incl_refl | apply order_statics_as_scoped ].
-  - destruct pattern as [ | pattern_bindings pattern | | | | | | ];
+  - destruct pattern; cbn [order_statics_as]; try apply scoped_refl.
+    apply scoped_let_set; [ apply incl_refl | apply order_statics_as_scoped ].
+  - destruct pattern as [ | | pattern_bindings pattern | | | | | | ];
       cbn [order_statics_as]; try apply scoped_refl.
     apply scoped_let_static; [ | apply order_statics_as_scoped ].
     apply scoped_bindings_permutation, order_as_permutation.
   - destruct h as [params metadata handler].
-    destruct pattern as [ | | pattern_k pattern_h pattern | | | | | ];
+    destruct pattern as [ | | | pattern_k pattern_h pattern | | | | | ];
       cbn [order_statics_as]; try apply scoped_refl.
     destruct pattern_h as [pattern_params pattern_metadata pattern_handler].
     apply scoped_let_cont; [ | apply order_statics_as_scoped ].
@@ -316,8 +319,8 @@ with lift_handler_scoped (lets : list (path * lift_to))
   ∀ at_path : path, scoped_handler h (lift_handler lets at_path h).
 Proof.
   - intros at_path.
-    destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+    destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [lift_expr]; try apply scoped_refl.
     + destruct (lookup at_path lets) as [target | ];
         [ | apply scoped_let; [ apply incl_refl | apply lift_expr_scoped ] ].
@@ -326,6 +329,7 @@ Proof.
       apply scoped_let_lifted;
         [ exact (lift_named_stands_for _ _ _ _ Hlift)
         | apply lift_expr_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply lift_expr_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply lift_expr_scoped ].
     + apply scoped_let_cont;
@@ -353,10 +357,11 @@ with bind_my_closure_scoped (known : list (code_id * symbol)) (id : code_id)
     (c : code) {struct c} :
   scoped_code c (bind_my_closure known id c).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [bind_my_closures]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply bind_my_closures_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply bind_my_closures_scoped ].
     + apply scoped_let_static; [ | apply bind_my_closures_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].
@@ -475,12 +480,13 @@ with handler_lifted_out_bindings_no_free_names
     (h : continuation_handler) {struct h} :
   no_free_names (handler_lifted_out_bindings lets at_path h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [lifted_out_bindings]; try solve [ repeat split ].
     + apply no_free_names_app;
         [ apply lifted_out_no_free_names
         | apply lifted_out_bindings_no_free_names ].
+    + apply lifted_out_bindings_no_free_names.
     + apply lifted_out_bindings_no_free_names.
     + apply no_free_names_app;
         [ apply lifted_out_bindings_no_free_names
@@ -553,12 +559,13 @@ with binding_lift_from_code_scoped (K : lets_in_code)
   no_free_names (fst (binding_lift_from_code K binding))
   ∧ scoped_bindings [binding] [snd (binding_lift_from_code K binding)].
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [lift_from_code]; try apply scoped_refl.
     + destruct (lifted_out lets at_path d) as [[bindings s] | ];
         (apply scoped_let; [ | apply lift_from_code_scoped ]);
         [ apply incl_nil_l | apply incl_refl ].
+    + apply scoped_let_set; [ apply incl_refl | apply lift_from_code_scoped ].
     + apply scoped_let_static; [ | apply lift_from_code_scoped ].
       generalize (@nil static_binding).
       induction bindings as [ | binding bindings IH]; intros seen;
@@ -740,14 +747,16 @@ with handler_lift_around_scoped (lets : list (path * lift_to))
   handler_around_ok lets groups known at_path h = true ->
   scoped_handler h (lift_around_handler lets groups at_path h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [around_ok lift_around]; intros Hok; try apply scoped_refl.
     + apply andb_true_iff in Hok. destruct Hok as [_ Hbody].
       destruct (alias_of lets at_path d) as [[bindings s] | ];
         (apply scoped_let;
          [ | exact (lift_around_scoped _ _ _ _ _ Hbody) ]);
         [ intros x' Hx'; cbn in Hx'; destruct Hx' | apply incl_refl ].
+    + apply scoped_let_set;
+        [ apply incl_refl | exact (lift_around_scoped _ _ _ _ _ Hok) ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl
         | exact (lift_around_scoped _ _ _ _ _ Hok) ].
@@ -913,10 +922,11 @@ with copy_code_scoped (ids : list (code_id * code_id))
     (symbols : list symbol) (c : code) {struct c} :
   scoped_code c (copy_code ids symbols c).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [copy_expr]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply copy_expr_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply copy_expr_scoped ].
     + apply scoped_let_static; [ | apply copy_expr_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [flat_map];
         [ apply scoped_bindings_nil | ].
@@ -1099,13 +1109,14 @@ with fold_known_code_scoped (statics sets : static_env) (c : code)
     {struct c} :
   scoped_code c (fold_known_code statics sets c).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [fold_known]; try apply scoped_refl.
     + apply scoped_let; [ | apply fold_known_scoped ].
       exact (incl_tran (fold_block_load_free sets _)
                (incl_tran (fold_function_slot_free sets _)
                   (fold_known_named_free statics d))).
+    + apply scoped_let_set; [ apply incl_refl | apply fold_known_scoped ].
     + apply scoped_let_static; [ | apply fold_known_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].
@@ -1173,11 +1184,13 @@ with read_slots_in_handler_scoped (known : known_slots)
   ∀ syms : list symbol,
     scoped_handler h (read_slots_in_handler known syms h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [read_slots]; try apply scoped_refl.
     + apply scoped_let;
         [ apply read_slot_free, Hclosed | apply read_slots_scoped, Hclosed ].
+    + apply scoped_let_set;
+        [ apply incl_refl | apply read_slots_scoped, Hclosed ].
     + apply scoped_let_static; [ | apply read_slots_scoped, Hclosed ].
       match goal with
       | |- scoped_bindings _ (map (read_slots_in_binding known ?all) _) =>
@@ -1267,10 +1280,11 @@ with demote_calls_in_handler_scoped (ids : list code_id)
     (h : continuation_handler) {struct h} :
   scoped_handler h (demote_calls_in_handler ids h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [demote_calls]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply demote_calls_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply demote_calls_scoped ].
     + apply scoped_let_static; [ | apply demote_calls_scoped ].
       induction bindings as [ | binding bindings IH];
         [ apply scoped_bindings_nil | apply scoped_bindings_cons_same, IH ].
@@ -1294,10 +1308,11 @@ with demote_in_stubs_of_handler_scoped (ids : list code_id)
     (h : continuation_handler) {struct h} :
   scoped_handler h (demote_in_stubs_of_handler ids h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [demote_in_stubs]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply demote_in_stubs_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply demote_in_stubs_scoped ].
     + apply scoped_let_static; [ | apply demote_in_stubs_scoped ].
       induction bindings
         as [ | [id [params my_closure ret exn metadata code_body] | id
@@ -1358,10 +1373,12 @@ with demote_full_calls_in_handler_scoped (known : list (code_id * code))
     (h : continuation_handler) {struct h} :
   scoped_handler h (demote_full_calls_in_handler known h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [demote_full_calls]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply demote_full_calls_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply demote_full_calls_scoped ].
     + apply scoped_let_static; [ | apply demote_full_calls_scoped ].
       induction bindings as [ | binding bindings IH];
@@ -1392,10 +1409,12 @@ with demote_full_in_stubs_of_handler_scoped (h : continuation_handler)
   ∀ known : list (code_id * code),
     scoped_handler h (demote_full_in_stubs_of_handler known h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [demote_full_in_stubs]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply demote_full_in_stubs_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply demote_full_in_stubs_scoped ].
     + apply scoped_let_static; [ | apply demote_full_in_stubs_scoped ].
       generalize (codes_of bindings known). intros known'.
@@ -1459,10 +1478,11 @@ with drop_slots_code_scoped (dropped : list value_slot) (c : code)
     {struct c} :
   scoped_code c (drop_slots_code dropped c).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [drop_slots]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply drop_slots_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply drop_slots_scoped ].
     + apply scoped_let_static; [ | apply drop_slots_scoped ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].
@@ -1611,13 +1631,17 @@ Fixpoint use_closures_knowing_scoped (e : expr) :
     scoped_under names e (use_closures_knowing known e).
 Proof.
   intros known names Hknown.
-  destruct e as [x kind d body | bindings body | k h body | handlers body
-                | ap | ac | scrutinee arms | ];
+  destruct e as [x kind d body | xs decls slots body | bindings body
+                | k h body | handlers body | ap | ac | scrutinee arms | ];
     cbn [use_closures_knowing]; try apply scoped_under_refl.
   - apply scoped_under_let; [ apply read_slot_named_free, Hknown | ].
     apply use_closures_knowing_scoped.
     intros y Hy. right. apply in_or_app. left.
     exact (Hknown y (forget_slot_var_variables x known y Hy)).
+  - apply scoped_under_let_set; [ apply incl_appl, incl_refl | ].
+    apply use_closures_knowing_scoped.
+    intros y Hy. apply in_or_app. right. apply in_or_app. left.
+    exact (Hknown y (forget_slot_vars_variables xs known y Hy)).
   - apply scoped_under_let_static. apply use_closures_knowing_scoped.
     unfold closures_under_statics, known_closures_variables.
     rewrite flat_map_app.
@@ -1716,8 +1740,8 @@ Lemma float_over_scoped (wrap : expr -> expr) (closed : bool)
   scoped (wrap inner) (float_over wrap inner).
 Proof.
   intros Hclosed Hv Hk.
-  destruct inner as [x kind d body | bindings body | k h body
-                    | handlers body | ap | ac | scrutinee arms | ];
+  destruct inner as [x kind d body | xs decls slots body | bindings body
+                    | k h body | handlers body | ap | ac | scrutinee arms | ];
     cbn [float_over]; try apply scoped_refl.
   intros Hwrap. rewrite Hclosed in Hwrap. scope_in Hwrap.
   apply andb_true_iff in Hwrap. destruct Hwrap as [Hwrap Hinner].
@@ -1741,6 +1765,19 @@ Lemma float_over_let_scoped (x : variable) (kind : flambda_kind) (d : named)
   scoped (Let x kind d inner) (float_over (Let x kind d) inner).
 Proof.
   apply (float_over_scoped (Let x kind d) true).
+  - intros e. reflexivity.
+  - intros e e' He. scope.
+    apply incl_app_app; [ apply incl_refl | apply incl_without, He ].
+  - intros e e' He. exact He.
+Qed.
+
+Lemma float_over_let_set_scoped (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (inner : expr) :
+  scoped (Let_set_of_closures xs decls slots inner)
+    (float_over (Let_set_of_closures xs decls slots) inner).
+Proof.
+  apply (float_over_scoped (Let_set_of_closures xs decls slots) true).
   - intros e. reflexivity.
   - intros e e' He. scope.
     apply incl_app_app; [ apply incl_refl | apply incl_without, He ].
@@ -1776,7 +1813,7 @@ Qed.
 
 Fixpoint float_code_scoped (e : expr) : scoped e (float_code e).
 Proof.
-  destruct e as [x kind d body | bindings body
+  destruct e as [x kind d body | xs decls slots body | bindings body
                 | k [params metadata handler] body | handlers body | ap | ac
                 | scrutinee arms | ];
     cbn [float_code]; try apply scoped_refl.
@@ -1784,12 +1821,15 @@ Proof.
       [ apply scoped_let; [ apply incl_refl | apply float_code_scoped ]
       | apply float_over_let_scoped ].
   - eapply scoped_trans;
+      [ apply scoped_let_set; [ apply incl_refl | apply float_code_scoped ]
+      | apply float_over_let_set_scoped ].
+  - eapply scoped_trans;
       [ apply scoped_let_static;
         [ apply scoped_bindings_refl | apply (float_code_scoped body) ]
       | ].
     destruct (float_code body)
-      as [x' kind' d' body' | bindings' body' | k' h' body'
-         | handlers' body' | ap' | ac' | scrutinee' arms' | ];
+      as [x' kind' d' body' | xs decls slots body' | bindings' body'
+         | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
       try
         (apply scoped_let_static;
          [ apply scoped_bindings_code_first | apply scoped_refl ]).
@@ -1822,8 +1862,8 @@ Lemma group_over_let_cont_scoped (k : continuation)
   scoped (Let_cont_non_recursive k h inner)
     (group_over (Let_cont_non_recursive k h) inner).
 Proof.
-  destruct inner as [x kind d body | bindings body | k' h' body
-                    | handlers body | ap | ac | scrutinee arms | ];
+  destruct inner as [x kind d body | xs decls slots body | bindings body
+                    | k' h' body | handlers body | ap | ac | scrutinee arms | ];
     cbn [group_over]; try apply scoped_refl.
   intros Hclosed. scope_in Hclosed.
   apply andb_true_iff in Hclosed. destruct Hclosed as [Hh Hinner].
@@ -1841,8 +1881,9 @@ Lemma group_over_let_cont_recursive_scoped
   scoped (Let_cont_recursive handlers inner)
     (group_over (Let_cont_recursive handlers) inner).
 Proof.
-  destruct inner as [x kind d body | bindings body | k' h' body
-                    | handlers' body | ap | ac | scrutinee arms | ];
+  destruct inner as [x kind d body | xs decls slots body | bindings body
+                    | k' h' body | handlers' body | ap | ac | scrutinee arms
+                    | ];
     cbn [group_over]; try apply scoped_refl.
   intros Hclosed. scope_in Hclosed.
   apply andb_true_iff in Hclosed. destruct Hclosed as [Hh Hinner].
@@ -1857,18 +1898,19 @@ Qed.
 
 Fixpoint groups_up_scoped (e : expr) : scoped e (groups_up e).
 Proof.
-  destruct e as [x kind d body | bindings body
+  destruct e as [x kind d body | xs decls slots body | bindings body
                 | k [params metadata handler] body | handlers body | ap | ac
                 | scrutinee arms | ];
     cbn [groups_up]; try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply groups_up_scoped ].
+  - apply scoped_let_set; [ apply incl_refl | apply groups_up_scoped ].
   - eapply scoped_trans;
       [ apply scoped_let_static;
         [ apply scoped_bindings_refl | apply (groups_up_scoped body) ]
       | ].
     destruct (groups_up body)
-      as [x' kind' d' body' | bindings' body' | k' h' body'
-         | handlers' body' | ap' | ac' | scrutinee' arms' | ];
+      as [x' kind' d' body' | xs decls slots body' | bindings' body'
+         | k' h' body' | handlers' body' | ap' | ac' | scrutinee' arms' | ];
       try
         (apply scoped_let_static;
          [ apply scoped_bindings_code_first | apply scoped_refl ]).
@@ -1990,10 +2032,11 @@ with handler_hoisted_bindings_no_free_names (h : continuation_handler)
   handler_code_closed h = true ->
   no_free_names (handler_hoisted_bindings h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [hoisted_bindings]; intros Hclosed; scope_in Hclosed;
       try solve [ repeat split ].
+    + exact (hoisted_bindings_no_free_names body Hclosed).
     + exact (hoisted_bindings_no_free_names body Hclosed).
     + apply andb_true_iff in Hclosed. destruct Hclosed as [Hfirst Hrest].
       apply no_free_names_app;
@@ -2016,10 +2059,11 @@ Fixpoint without_hoisted_scoped (e : expr) {struct e} :
 with handler_without_hoisted_scoped (h : continuation_handler) {struct h} :
   scoped_handler h (handler_without_hoisted h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [without_hoisted]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply without_hoisted_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply without_hoisted_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_filter | apply without_hoisted_scoped ].
     + apply scoped_let_cont;

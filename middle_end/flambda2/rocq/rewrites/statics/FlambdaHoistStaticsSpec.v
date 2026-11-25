@@ -113,7 +113,7 @@ Definition is_hoisted (binding : static_binding) : bool :=
    run comes to them. *)
 Fixpoint hoisted_bindings (e : expr) : list static_binding :=
   match e with
-  | Let _ _ _ body => hoisted_bindings body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => hoisted_bindings body
   | Let_static bindings body =>
     filter is_hoisted bindings ++ hoisted_bindings body
   | Let_cont_non_recursive _ h body =>
@@ -132,6 +132,8 @@ with handler_hoisted_bindings (h : continuation_handler)
 Fixpoint without_hoisted (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (without_hoisted body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (without_hoisted body)
   | Let_static bindings body =>
     Let_static (filter (fun binding => negb (is_hoisted binding)) bindings)
       (without_hoisted body)

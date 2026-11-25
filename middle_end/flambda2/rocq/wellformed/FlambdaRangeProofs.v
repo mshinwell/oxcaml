@@ -788,8 +788,8 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *. set (hp := state_heap s) in *.
   destruct (state_expr s)
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step; simpl in Hexpr.
   - apply andb_true_iff in Hexpr as [Hd Hbody].
     destruct (exec_named _ _ _ _ d) as [[[v hp'] rd'] | ] eqn:Heval;
@@ -801,6 +801,21 @@ Proof.
       as [Hv Hheap'].
     repeat split; simpl; try assumption; try apply Hstatics.
     intros y w [[= <- <-] | Hin]; [ exact Hv | exact (Hvars y w Hin) ].
+  - (* Let_set_of_closures: the closures that it binds hold the values
+       of the value slots, which are in range. *)
+    apply andb_true_iff in Hexpr as [Hslots Hbody].
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [evaluated | ] eqn:Heval;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    repeat split; simpl; try assumption; try apply Hstatics.
+    apply
+      (bind_params_in_range xs (set_closure_values (decl :: decls) evaluated)
+         vars vars');
+      [ | exact Hvars | exact Hbind ].
+    apply forallb_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as ([slot id] & <- & _).
+    exact (eval_value_slots_in_range vars Hvars slots evaluated Hslots Heval).
   - apply andb_true_iff in Hexpr as [Hbindings Hbody].
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Heval;

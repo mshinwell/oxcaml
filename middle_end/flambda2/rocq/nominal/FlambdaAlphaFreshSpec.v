@@ -39,7 +39,7 @@
    bound names of both are exchanged for the same fresh names.
    FlambdaCompareConverseSpec.v says that for [Let] the rule can be
    read both ways ([alpha_let_iff_statement]). Here the same is said of
-   the other binders that are not recursive:
+   these other binders that are not recursive:
    - the continuation of a non-recursive [Let_cont], whose scope is the
      body ([alpha_let_cont_body_iff_statement]);
    - the parameters of its handler, whose scope is the handler
@@ -51,6 +51,13 @@
    A [Let_static] binds no name that a renaming moves. Two are
    alpha-equivalent exactly when their bindings are, one by one, and
    their bodies are ([alpha_let_static_iff_statement]).
+   The variables of a [Let_set_of_closures] are not among these
+   binders: no statement reads the rule both ways for two such
+   bindings. (That the comparison decides whether two terms are
+   alpha-equivalent is
+   FlambdaCompareConverseSpec.expr_eqb_iff_alpha_equivalent_statement,
+   which is of terms of every form whose code is closed and whose
+   binders repeat no name.)
 
    So at each of these binders, of the terms said below,
    alpha-equivalence is the equality of name abstractions of

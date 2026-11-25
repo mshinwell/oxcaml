@@ -104,9 +104,10 @@ with number_in_handler_binds_statics (x : variable)
   handler_binds_statics (number_in_handler x source known h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [number_in_region binds_statics]; try reflexivity.
+    + apply number_in_region_binds_statics.
     + apply number_in_region_binds_statics.
     + rewrite number_in_region_binds_statics. reflexivity.
     + rewrite number_in_handler_binds_statics, number_in_region_binds_statics.
@@ -736,8 +737,8 @@ Proof.
     | e vars conts conts' statics hp rd Hconts
     | known ac vars conts conts' statics hp rd Hholds Hk].
   - (* an expression and the same rewritten *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [number_in_region].
     + assert (Hnil : dead = [])
         by (apply (no_dead dead (Let y kind1 d body) vars);
@@ -755,6 +756,24 @@ Proof.
         rewrite lookup_other by congruence. exact (Hholds c Hc).
       * exact
           (sourced_let source statics hp hp' rd rd' vars y d v Hsourced Hv).
+      * intros k2 c [].
+      * intros k1 Hk1 _. apply Hconts; [ exact Hk1 | intros [] ].
+    + assert (Hnil : dead = [])
+        by (apply
+              (no_dead dead (Let_set_of_closures xs decls slots body) vars);
+            [ intros k2; reflexivity | exact Hdead ]).
+      subst dead.
+      rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ] eqn:Hbound; [ | exact I ].
+      cbn [result_related]. apply (Rel_state []).
+      * unfold known_under. destruct (among x xs) eqn:Hx; intros c Hc;
+          [ discriminate | ].
+        rewrite (lookup_bind_params_out xs _ vars bound x Hx Hbound).
+        exact (Hholds c Hc).
+      * exact (sourced_params source xs _ vars bound Hsourced Hbound).
       * intros k2 c [].
       * intros k1 Hk1 _. apply Hconts; [ exact Hk1 | intros [] ].
     + assert (Hnil : dead = [])
@@ -928,12 +947,18 @@ Proof.
              (find_arm_in j arms ac Hfind) Hjc eq_refl).
     + rewrite !step_invalid. exact I.
   - (* the same expression *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec.
       destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
         [ | exact I ].
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+      cbn [result_related]. apply Rel_state_same. exact Hconts.
+    + rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ]; [ | exact I ].
       cbn [result_related]. apply Rel_state_same. exact Hconts.
     + rewrite !step_let_static.
       destruct (eval_static_bindings vars bindings statics); [ | exact I ].

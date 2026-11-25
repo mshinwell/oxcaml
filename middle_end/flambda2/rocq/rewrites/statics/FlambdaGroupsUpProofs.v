@@ -50,8 +50,8 @@ Lemma group_over_equivalent (wrap : expr -> expr) :
 Proof.
   intros Hover inner.
   destruct inner
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     unfold group_over; try
       (intros vars conts statics hp rd; apply equivalent_refl).
   apply Hover.
@@ -61,18 +61,21 @@ Fixpoint groups_up_equivalent_aux (e : expr) :
   expr_equivalent e (groups_up e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [groups_up];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (groups_up_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (groups_up_equivalent_aux body)).
   - pose proof (plug_equivalent (Let_static_body bindings Hole) _ _
       (not_many _) (groups_up_equivalent_aux body)) as Hbody.
     simpl in Hbody.
     destruct (groups_up body)
-      as [ x kind' d body' | bindings' body' | k h body' | handlers body' | ap
-         | ac | scrutinee arms | ];
+      as [ x kind' d body' | xs decls slots body' | bindings' body'
+         | k h body' | handlers body' | ap | ac | scrutinee arms | ];
       try (apply (expr_equivalent_trans _ _ _ Hbody), code_first_equivalent).
     apply (expr_equivalent_trans _ _ _ Hbody).
     apply (expr_equivalent_trans _

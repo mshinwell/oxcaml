@@ -403,13 +403,18 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:Hexpr.
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:Hexpr.
   - rewrite step_let_exec in Hstep.
     destruct (exec_named statics (state_heap s) (state_reads s) vars d) as
       [[[v hp'] rd'] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. left. reflexivity.
+  - rewrite step_let_set_of_closures in Hstep.
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. left. reflexivity.
   - rewrite step_let_static in Hstep.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -462,6 +467,7 @@ Lemma groups_inv_step (s s' : state) :
 Proof.
   apply terms_inv_step.
   - intros x xkind d body H. exact H.
+  - intros xs decls slots body H. exact H.
   - intros bindings body H. simpl in H.
     apply andb_true_iff in H as [H Hbody].
     apply andb_true_iff in H as [_ Hcode].
@@ -681,12 +687,13 @@ with share_reads_groups_hold_handler (held held' : held_places)
     = handler_groups_hold held' h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made; cbn [share_reads groups_hold]; try reflexivity.
     + destruct (read_class held d) as [c | ];
         [ destruct (read_before made c) | ];
         cbn [groups_hold]; apply share_reads_groups_hold_expr.
+    + apply share_reads_groups_hold_expr.
     + rewrite (share_reads_groups_hold_expr held held' body),
         share_reads_group_holds.
       f_equal. f_equal.
@@ -746,12 +753,13 @@ Fixpoint share_reads_binds_statics (held : held_places) (e : expr) :
     binds_statics (share_reads held made e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros made; cbn [share_reads binds_statics]; try reflexivity.
   - destruct (read_class held d) as [c | ];
       [ destruct (read_before made c) | ];
       cbn [binds_statics]; apply share_reads_binds_statics.
+  - apply share_reads_binds_statics.
   - rewrite (share_reads_binds_statics held body). f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH];
       cbn [map existsb share_reads_in_binding];
@@ -820,8 +828,8 @@ Fixpoint share_reads_refines_aux (e : expr) {struct e} :
       (State (share_reads held made e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros made vars conts statics hp rd Hinv Hreads; cbn [share_reads];
     try apply refines_refl.
   - (* Let *)
@@ -880,6 +888,35 @@ Proof.
         | ].
       apply share_reads_refines_aux;
         [ exact Hnext | apply reads_hold_forget, Hreads ].
+  - (* Let_set_of_closures *)
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hvs;
+      [ | apply step_undefined_refines, step_let_set_of_closures_no_values;
+          exact Hvs ].
+    destruct (bind_params xs (set_closure_values decls vs) vars)
+      as [vars' | ] eqn:Hbind;
+      [ | apply step_undefined_refines;
+          exact
+            (step_let_set_of_closures_no_binding _ _ _ _ _ _ _ _ _ vs Hvs
+               Hbind) ].
+    destruct decls as [ | decl decls];
+      [ apply step_undefined_refines; reflexivity | ].
+    assert (Hdecls : decl :: decls <> []) by discriminate.
+    eapply refines_step;
+      [ exact
+          (step_let_set_of_closures_binds _ _ _ _ _ _ _ _ _ _ _ Hdecls Hvs
+             Hbind)
+      | exact
+          (step_let_set_of_closures_binds _ _ _ _ _ _ _ _ _ _ _ Hdecls Hvs
+             Hbind)
+      | ].
+    apply share_reads_refines_aux.
+    + apply (Hkept _ _ Hinv).
+      exact
+        (step_let_set_of_closures_binds _ _ _ _ _ _ _ _ _ _ _ Hdecls Hvs
+           Hbind).
+    + exact
+        (reads_hold_bind_params held statics xs made _ vars vars' Hreads
+           Hbind).
   - (* Let_static *)
     apply (refines_trans _
       (State (Let_static (map (share_reads_in_binding held) bindings) body)
@@ -1139,9 +1176,10 @@ Fixpoint no_static_groups_hold (held : held_places) (e : expr) {struct e} :
   binds_no_static e = true -> groups_hold held e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Hno; cbn [groups_hold]; try reflexivity.
+  - exact (no_static_groups_hold held body Hno).
   - exact (no_static_groups_hold held body Hno).
   - discriminate Hno.
   - destruct h as [params metadata handler].
@@ -1311,12 +1349,13 @@ with share_reads_handler_static_names (held : held_places)
     = handler_static_names names_of h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made; cbn [share_reads static_names]; try reflexivity.
     + destruct (read_class held d) as [c | ];
         [ destruct (read_before made c) | ];
         cbn [static_names]; apply share_reads_static_names.
+    + apply share_reads_static_names.
     + rewrite share_reads_bindings_names,
         (share_reads_static_names held body).
       reflexivity.
@@ -1344,12 +1383,13 @@ with share_reads_handler_exits (held : held_places)
     = handler_exits names_of h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made; cbn [share_reads]; try reflexivity.
     + destruct (read_class held d) as [c | ];
         [ destruct (read_before made c) | ];
         cbn [exits]; apply share_reads_exits.
+    + cbn [exits]. apply share_reads_exits.
     + cbn [exits].
       rewrite share_reads_bindings_names, (share_reads_exits held body).
       reflexivity.
@@ -1413,8 +1453,8 @@ with share_reads_in_scope_handler (held : held_places)
     = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made syms ids He; cbn [share_reads]; try exact He.
     + (* Let *)
       cbn [expr_statics_in_scope] in He.
@@ -1425,6 +1465,10 @@ Proof.
                simple_statics_in_scope];
         rewrite ?Hd;
         exact (share_reads_in_scope_expr held body _ syms ids Hbody).
+    + (* Let_set_of_closures *)
+      cbn [expr_statics_in_scope] in He |- *.
+      apply andb_true_iff in He as [Hset Hbody]. rewrite Hset.
+      exact (share_reads_in_scope_expr held body _ syms ids Hbody).
     + (* Let_static *)
       assert (Hbindings :
         ∀ (all : list symbol) (ids' : list code_id),
@@ -1576,8 +1620,8 @@ with share_reads_handler_free_variables (held : held_places)
       (free_variables_of_handler h ++ names).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made names Hmade; cbn [share_reads];
       try (apply incl_appl, incl_refl).
     + (* Let *)
@@ -1619,6 +1663,19 @@ Proof.
         apply in_app_or in Hy.
         destruct Hy as [Hy | Hy];
           [ left; apply in_or_app; right; exact Hy | right; exact Hy ].
+    + (* Let_set_of_closures *)
+      cbn [free_variables_of_expr].
+      intros y Hy. apply in_app_or in Hy. apply in_or_app.
+      destruct Hy as [Hy | Hy];
+        [ left; apply in_or_app; left; exact Hy | ].
+      apply
+        (incl_without_names xs names _ _
+           (share_reads_free_variables held body _ names
+              (incl_tran (forget_reads_vars xs made) Hmade)))
+        in Hy.
+      apply in_app_or in Hy.
+      destruct Hy as [Hy | Hy];
+        [ left; apply in_or_app; right; exact Hy | right; exact Hy ].
     + (* Let_static *)
       cbn [free_variables_of_expr].
       assert (Hbindings :
@@ -1710,14 +1767,15 @@ with share_reads_handler_free_continuations (held : held_places)
     = free_continuations_of_handler h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made; cbn [share_reads free_continuations_of_expr];
       try reflexivity.
     + destruct (read_class held d) as [c | ];
         [ destruct (read_before made c) | ];
         cbn [free_continuations_of_expr];
         apply share_reads_free_continuations.
+    + apply share_reads_free_continuations.
     + rewrite (share_reads_free_continuations held body). f_equal.
       induction bindings
         as [ | [id [params my_closure ret exn metadata code_body] | id
@@ -1755,13 +1813,15 @@ with share_reads_handler_code_closed (held : held_places)
     handler_code_closed (share_reads_in_handler held made h) = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros made He; cbn [share_reads]; try exact He.
     + cbn [code_closed] in He.
       destruct (read_class held d) as [c | ];
         [ destruct (read_before made c) | ];
         cbn [code_closed]; exact (share_reads_code_closed held body _ He).
+    + cbn [code_closed] in He |- *.
+      exact (share_reads_code_closed held body _ He).
     + cbn [code_closed] in He |- *.
       apply andb_true_iff in He as [Hbindings Hbody].
       rewrite (share_reads_code_closed held body made Hbody), andb_true_r.

@@ -919,12 +919,16 @@ Lemma step_exit_forms (s : state) (k : continuation) (vs : list value)
   ∨ (∃ ac : apply_cont, state_expr s = Apply_cont ac).
 Proof.
   destruct s as [e vars conts statics hp0 rd0].
-  destruct e as [x kind d body | bindings body | k0 h body | handlers body
-                | ap | ac | scrutinee arms | ];
+  destruct e as [x kind d body | xs decls slots body | bindings body
+                | k0 h body | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step; cbn [state_expr]; intros Hstep.
   - destruct (exec_named statics hp0 rd0 vars d) as [[[v hp'] rd'] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); discriminate.
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs0 | ]; [ | discriminate ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs0) vars);
+      discriminate.
   - destruct (eval_static_bindings vars bindings statics); discriminate.
   - discriminate.
   - destruct (handlers_bind_statics handlers); discriminate.

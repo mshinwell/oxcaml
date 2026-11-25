@@ -78,6 +78,8 @@ Definition group_over (wrap : expr -> expr) (inner : expr) : expr :=
 Fixpoint groups_up (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (groups_up body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (groups_up body)
   | Let_static bindings body =>
     match groups_up body with
     | Let_static bindings' body' =>

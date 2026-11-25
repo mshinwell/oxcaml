@@ -372,6 +372,35 @@ Proof.
   split; [ exact Hin | apply var_in_static_binding_sound, Hfree ].
 Qed.
 
+(* The value slots of a set, under variables that hold the same where
+   the slots name them. *)
+Lemma eval_value_slots_alike (vars vars' : env)
+    (slots : list (value_slot * simple)) :
+  (∀ x : variable,
+    var_in_value_slots x slots = true -> lookup x vars = lookup x vars') ->
+  eval_value_slots vars' slots = eval_value_slots vars slots.
+Proof.
+  unfold var_in_value_slots.
+  induction slots as [ | [slot s] slots IH]; intros Hagree; simpl;
+    [ reflexivity | ].
+  rewrite (eval_simple_agree vars vars' s), IH; [ reflexivity | | ].
+  - intros x Hx. apply Hagree. cbn [existsb snd]. rewrite Hx.
+    apply orb_true_r.
+  - intros x Hx. apply Hagree. cbn [existsb snd].
+    rewrite (var_in_simple_sound x s Hx). reflexivity.
+Qed.
+
+Lemma eval_value_slots_plain (untagged : list variable) (vars vars' : env)
+    (slots : list (value_slot * simple)) :
+  vars_rel untagged vars vars' ->
+  none_in untagged (fun p => var_in_value_slots p slots) = true ->
+  eval_value_slots vars' slots = eval_value_slots vars slots.
+Proof.
+  intros Hvars Hnone. apply eval_value_slots_alike. intros x Hx.
+  pose proof (Hvars x) as Hx'.
+  rewrite (none_in_not_among untagged _ x Hnone Hx) in Hx'. exact Hx'.
+Qed.
+
 (* ======================================================================== *)
 (* The arguments of an application                                          *)
 (* ======================================================================== *)
@@ -706,6 +735,70 @@ Proof.
     split; assumption.
 Qed.
 
+(* The variables of a [Let_set_of_closures], bound to the same values
+   in the two runs: outside them each run holds what it held, and each
+   of them holds the same in both. *)
+Lemma bind_params_alike (xs : list variable) :
+  ∀ (vs : list value) (vars vars' bound : env),
+    bind_params xs vs vars = Some bound ->
+    ∃ bound' : env,
+      bind_params xs vs vars' = Some bound'
+      ∧ ∀ x : variable,
+          if among x xs then lookup x bound = lookup x bound'
+          else
+            lookup x bound = lookup x vars ∧ lookup x bound' = lookup x vars'.
+Proof.
+  induction xs as [ | p xs IH]; intros [ | v vs] vars vars' bound;
+    cbn [bind_params]; try discriminate.
+  - intros [= <-]. exists vars'. split; [ reflexivity | ].
+    intros x. cbn [among existsb]. split; reflexivity.
+  - intros Hbind.
+    destruct (IH vs ((p, v) :: vars) ((p, v) :: vars') bound Hbind)
+      as (bound' & Hbind' & Hlookup).
+    exists bound'. split; [ exact Hbind' | ].
+    intros x. specialize (Hlookup x). rewrite among_cons.
+    destruct (among x xs); [ rewrite orb_true_r; exact Hlookup | ].
+    rewrite orb_false_r. rewrite !lookup_cons in Hlookup.
+    destruct (Pos.eqb x p); [ | exact Hlookup ].
+    destruct Hlookup as [-> ->]. reflexivity.
+Qed.
+
+Lemma vars_rel_set (untagged xs : list variable) (vs : list value)
+    (vars vars' bound : env) :
+  vars_rel untagged vars vars' ->
+  bind_params xs vs vars = Some bound ->
+  ∃ bound' : env,
+    bind_params xs vs vars' = Some bound'
+    ∧ vars_rel (without xs untagged) bound bound'.
+Proof.
+  intros Hvars Hbind.
+  destruct (bind_params_alike xs vs vars vars' bound Hbind)
+    as (bound' & Hbind' & Hlookup).
+  exists bound'. split; [ exact Hbind' | ].
+  intros x. specialize (Hlookup x). rewrite among_without.
+  destruct (among x xs).
+  - rewrite andb_false_r. exact Hlookup.
+  - rewrite andb_true_r. destruct Hlookup as [-> ->]. exact (Hvars x).
+Qed.
+
+Lemma tags_ok_set (untagged : list variable) (tagged : tags)
+    (xs : list variable) (vs : list value) (vars bound : env) :
+  tags_ok untagged tagged vars ->
+  bind_params xs vs vars = Some bound ->
+  tags_ok (without xs untagged) (tags_without xs tagged) bound.
+Proof.
+  intros Htags Hbind v n Hin.
+  apply in_tags_without in Hin as (Hin & Hv & Hn).
+  destruct (Htags v n Hin) as (Hnot & i & Hv' & Hn').
+  destruct (bind_params_alike xs vs vars vars bound Hbind)
+    as (bound' & _ & Hlookup).
+  pose proof (Hlookup v) as Hv_out. pose proof (Hlookup n) as Hn_out.
+  rewrite Hv in Hv_out. rewrite Hn in Hn_out.
+  split.
+  - rewrite among_without, Hnot. reflexivity.
+  - exists i. rewrite (proj1 Hv_out), (proj1 Hn_out). split; assumption.
+Qed.
+
 (* The kinds of the values in the order of the rewrite are those of the
    metadata rewritten. *)
 Lemma kinds_untagged (us : list nat) (vs : list value)
@@ -800,9 +893,10 @@ with untag_handler_binds_statics (sites active : positions)
   handler_binds_statics (untag_handler sites active untagged tagged us h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [untag_expr binds_statics]; try reflexivity.
+    + apply untag_expr_binds_statics.
     + apply untag_expr_binds_statics.
     + rewrite untag_expr_binds_statics. reflexivity.
     + rewrite untag_handler_binds_statics, untag_expr_binds_statics.
@@ -1229,12 +1323,18 @@ Proof.
     | e vars vars' conts conts' statics hp rd active untagged tagged Hok
         Hvars Htags Hconts].
   - (* the same expression *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec.
       destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
         [ | exact I ].
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+      apply Rel_state_plain, Hconts.
+    + rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ]; [ | exact I ].
       apply Rel_state_plain, Hconts.
     + rewrite !step_let_static.
       destruct (eval_static_bindings vars bindings statics); [ | exact I ].
@@ -1280,8 +1380,8 @@ Proof.
       apply Rel_state_plain, Hconts.
     + rewrite !step_invalid. exact I.
   - (* an expression and the same rewritten *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [untag_expr untag_ok] in Hok |- *.
     + apply andb_true_iff in Hok as [Hd Hbody].
       rewrite !step_let_exec.
@@ -1320,6 +1420,18 @@ Proof.
       exact
         (tags_ok_let untagged tagged statics hp hp' rd rd' vars y d v Hd
            Htags Hv).
+    + apply andb_true_iff in Hok as [Hslots Hbody].
+      rewrite !step_let_set_of_closures,
+        (eval_value_slots_plain untagged vars vars' slots Hvars Hslots).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ] eqn:Hbound; [ | exact I ].
+      destruct (vars_rel_set untagged xs _ vars vars' bound Hvars Hbound)
+        as (bound' & Hbound' & Hrel).
+      rewrite Hbound'.
+      apply Rel_state_inside; [ exact Hbody | exact Hrel | | exact Hconts ].
+      exact (tags_ok_set untagged tagged xs _ vars bound Htags Hbound).
     + apply andb_true_iff in Hok as [Hbindings Hbody].
       rewrite !step_let_static,
         (eval_static_bindings_plain untagged vars vars' bindings statics Hvars

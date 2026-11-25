@@ -31,15 +31,15 @@
    This file is to be reviewed: [walk_spine] and the two statements.
 
    Many rewrites of the validation go down a term in the same way:
-   into the body of a [Let] and of a [Let_static], into the handler
-   and the body of a non-recursive [Let_cont], into the body of a
-   recursive one, and not into the handlers of recursive continuations
-   nor into the bodies of code (FlambdaRecHandlersSpec.v and
-   FlambdaNormaliseSpec.rewrite_code take a rewrite there). Each is
-   written as a [Fixpoint] of its own, and each of its laws is proved
-   by an induction of its own that says the same thing: a context
-   around what the induction gives, then what the rewrite does at the
-   node.
+   into the body of a [Let], of a [Let_set_of_closures] and of a
+   [Let_static], into the handler and the body of a non-recursive
+   [Let_cont], into the body of a recursive one, and not into the
+   handlers of recursive continuations nor into the bodies of code
+   (FlambdaRecHandlersSpec.v and FlambdaNormaliseSpec.rewrite_code take
+   a rewrite there). Each is written as a [Fixpoint] of its own, and
+   each of its laws is proved by an induction of its own that says the
+   same thing: a context around what the induction gives, then what the
+   rewrite does at the node.
 
    [walk_spine step] is that way of going down, with the rewrite of
    one node, [step], as an argument: [step] is applied to a node once
@@ -62,6 +62,8 @@ Fixpoint walk_spine (step : expr -> expr) (e : expr) {struct e} : expr :=
   step
     match e with
     | Let x kind d body => Let x kind d (walk_spine step body)
+    | Let_set_of_closures xs decls slots body =>
+      Let_set_of_closures xs decls slots (walk_spine step body)
     | Let_static bindings body => Let_static bindings (walk_spine step body)
     | Let_cont_non_recursive k (Handler params metadata handler) body =>
       Let_cont_non_recursive k

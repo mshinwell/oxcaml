@@ -319,10 +319,12 @@ with binding_avoids_nothing (binding : static_binding) :
 with code_avoids_nothing (c : code) : code_avoids nothing c = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + rewrite named_avoids_nothing. apply expr_avoids_nothing.
+    + rewrite function_decls_avoid_nothing, value_slots_avoid_nothing.
+      apply expr_avoids_nothing.
     + rewrite (expr_avoids_nothing body), andb_true_r.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -355,9 +357,10 @@ with code_binds_only_kept_nothing (c : code) :
   code_binds_only_kept nothing c = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply binds_only_kept_nothing.
     + apply binds_only_kept_nothing.
     + rewrite (binds_only_kept_nothing body), andb_true_r.
       induction bindings as [ | binding bindings IH]; simpl;
@@ -521,16 +524,19 @@ Fixpoint order_statics_as_equivalent_aux (e : expr) :
   ∀ pattern : expr, expr_equivalent e (order_statics_as pattern e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros pattern;
     destruct pattern
-      as [ px pkind pd pbody | pbindings pbody
+      as [ px pkind pd pbody | pxs pdecls pslots pbody | pbindings pbody
          | pk [pparams pmetadata phandler] pbody | phandlers pbody | pap | pac
          | pscrutinee parms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (order_statics_as_equivalent_aux body pbody)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (order_statics_as_equivalent_aux body pbody)).
   - apply (expr_equivalent_trans _
       (Let_static bindings (order_statics_as pbody body))).
     + exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
@@ -599,14 +605,16 @@ Fixpoint order_statics_as_equivariant_aux (r r' : renaming) (e : expr) :
     = rename_expr r (order_statics_as pattern e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros pattern;
     destruct pattern
-      as [ px pkind pd pbody | pbindings pbody
+      as [ px pkind pd pbody | pxs pdecls pslots pbody | pbindings pbody
          | pk [pparams pmetadata phandler] pbody | phandlers pbody | pap | pac
          | pscrutinee parms | ];
     simpl; try reflexivity.
+  - rewrite order_statics_as_equivariant_aux. reflexivity.
   - rewrite order_statics_as_equivariant_aux. reflexivity.
   - rewrite order_as_renamed, order_statics_as_equivariant_aux. reflexivity.
   - rewrite !order_statics_as_equivariant_aux. reflexivity.

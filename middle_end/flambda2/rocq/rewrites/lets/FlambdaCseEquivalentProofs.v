@@ -66,8 +66,8 @@ with share_primitives_in_handler_refined (h : continuation_handler) :
       (State (Let_cont_non_recursive k h body) vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       pose proof (share_named_same known vars statics hp rd d Hhold)
@@ -78,6 +78,12 @@ Proof.
       exact
         (all_computed_or_made_under_let known x d vars statics hp hp' rd rd'
            v Hhold Hd).
+    + (* Let_set_of_closures *)
+      apply let_set_refines_step_bound. intros vs vars' _ Hbind.
+      apply share_primitives_knowing_refined.
+      exact
+        (all_computed_or_made_bind_params statics hp rd xs known _ vars vars'
+           Hhold Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

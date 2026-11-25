@@ -57,17 +57,20 @@
      into code;
    - the defining property of an abstraction: a permutation that fixes the
      free names of a binder with its scope may be applied to the bound name
-     and the scope. For a [Let], a [Let_cont] and a handler the
-     statements are in FlambdaCanonicalFreeNamesSpec.v
-     ([rename_let_canonical_statement] and the four after it); the
+     and the scope. For a [Let], a [Let_set_of_closures], a [Let_cont]
+     and a handler the statements are in
+     FlambdaCanonicalFreeNamesSpec.v ([rename_let_canonical_statement],
+     [rename_let_set_canonical_statement] and the four after it); the
      concretion at a fresh name that [pattern_match] performs is the
-     case of a swap ([freshen_let_canonical_statement]). The binders of
-     code are the case with no condition on the permutation: closed code
-     has no free name ([rename_code_binders_statement], here);
+     case of a swap ([freshen_let_canonical_statement], which is of a
+     [Let]). The binders of code are the case with no condition on the
+     permutation: closed code has no free name
+     ([rename_code_binders_statement], here);
    - that behaviour depends on the free names only, by which a binding
      that is not used may be removed ([unused_let_statement] and the two
-     after it, here), a [Let] of a primitive of the heap excepted: what
-     that does is seen in the heap of an exit.
+     after it, here: a [Let], a [Let_cont] and a recursive [Let_cont];
+     none is of a [Let_set_of_closures]), a [Let] of a primitive of the
+     heap excepted: what that does is seen in the heap of an exit.
    With FlambdaContextSpec.v these apply to any subterm.
 
    Each statement that renames takes as a premise that the code bound in
@@ -216,6 +219,10 @@ Fixpoint rename_expr (r : renaming) (e : expr) : expr :=
   | Let x kind defining_expr body =>
     Let (rename_variable r x) kind (rename_named r defining_expr)
       (rename_expr r body)
+  | Let_set_of_closures bound_vars function_decls value_slots body =>
+    Let_set_of_closures (map (rename_variable r) bound_vars) function_decls
+      (map (fun slot => (fst slot, rename_simple r (snd slot))) value_slots)
+      (rename_expr r body)
   | Let_static bindings body =>
     Let_static (map (rename_static_binding r) bindings) (rename_expr r body)
   | Let_cont_non_recursive k handler body =>
@@ -334,12 +341,15 @@ Definition var_free_in_static_binding (x : variable)
   | Bind_symbol _ const => var_free_in_static_const x const
   end.
 
-(* A [Let] binds its variable in its body; a handler binds its
-   parameters. *)
+(* A [Let] binds its variable in its body, and a [Let_set_of_closures]
+   its variables; a handler binds its parameters. *)
 Fixpoint var_free_in_expr (x : variable) (e : expr) : Prop :=
   match e with
   | Let y _ defining_expr body =>
     var_free_in_named x defining_expr ∨ (x <> y ∧ var_free_in_expr x body)
+  | Let_set_of_closures bound_vars _ value_slots body =>
+    Exists (fun slot => var_free_in_simple x (snd slot)) value_slots
+    ∨ (x ∉ bound_vars ∧ var_free_in_expr x body)
   | Let_static bindings body =>
     Exists (var_free_in_static_binding x) bindings ∨ var_free_in_expr x body
   | Let_cont_non_recursive _ handler body =>
@@ -370,7 +380,8 @@ with var_free_in_handler (x : variable) (h : continuation_handler) : Prop :=
    ([Name_occurrences] counts the two apart). *)
 Fixpoint cont_free_in_expr (k : continuation) (e : expr) : Prop :=
   match e with
-  | Let _ _ _ body | Let_static _ body => cont_free_in_expr k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    cont_free_in_expr k body
   | Let_cont_non_recursive bound handler body =>
     cont_free_in_handler k handler ∨ (k <> bound ∧ cont_free_in_expr k body)
   | Let_cont_recursive handlers body =>
@@ -393,9 +404,9 @@ with cont_free_in_handler (k : continuation) (h : continuation_handler)
 (* Binders are name abstractions                                            *)
 (* ======================================================================== *)
 
-(* The binders of a [Let], of a [Let_cont] and of a handler: that a
-   renaming which fixes the free names of the scope may be applied to
-   the bound names and the scope is said in
+(* The binders of a [Let], of a [Let_set_of_closures], of a [Let_cont]
+   and of a handler: that a renaming which fixes the free names of the
+   scope may be applied to the bound names and the scope is said in
    FlambdaCanonicalFreeNamesSpec.v, with the free names of
    FlambdaBindersSpec.v. *)
 

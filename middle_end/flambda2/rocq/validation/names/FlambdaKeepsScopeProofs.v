@@ -116,8 +116,9 @@ Qed.
 Fixpoint fold_constants_scoped (e : expr) : scoped e (fold_constants e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [fold_constants];
     first
       [ apply scoped_let;
@@ -147,8 +148,9 @@ Fixpoint collapse_switches_scoped (e : expr) :
   scoped e (collapse_switches e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [collapse_switches];
     first
       [ apply collapse_switch_scoped
@@ -558,8 +560,9 @@ Fixpoint merge_switches_knowing_scoped (known : known_continuations)
   scoped e (merge_switches_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [merge_switches_knowing];
     first
       [ apply merge_switch_knowing_scoped
@@ -578,8 +581,9 @@ Fixpoint remove_unused_conts_scoped (e : expr) :
   scoped e (remove_unused_conts e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [remove_unused_conts remove_unused_conts_in_handler];
     try (scoped_under_binders remove_unused_conts_scoped).
   destruct (cont_free_b k (remove_unused_conts body)) eqn:Hfree.
@@ -598,8 +602,9 @@ Fixpoint remove_unused_lets_scoped (e : expr) :
   scoped e (remove_unused_lets e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [remove_unused_lets remove_unused_lets_in_handler];
     try (scoped_under_binders remove_unused_lets_scoped).
   destruct (var_free_b x (remove_unused_lets body)) eqn:Hfree; cbn [orb];
@@ -617,8 +622,9 @@ Fixpoint remove_unused_defined_lets_scoped (e : expr) :
   ∀ kinds : kinds_in_scope, scoped e (remove_unused_defined_lets kinds e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinds; cbn [remove_unused_defined_lets];
     try (scoped_under_binders remove_unused_defined_lets_scoped).
   destruct (named_defined kinds kind d); cbn [andb];
@@ -700,8 +706,9 @@ Qed.
 Fixpoint apply_identities_scoped (e : expr) : scoped e (apply_identities e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [apply_identities apply_identities_in_handler];
     first
       [ apply scoped_let;
@@ -728,7 +735,8 @@ Lemma inline_cont_at_tail_scoped (k : continuation) (params : list variable)
         (free_continuations_of_expr handler).
 Proof.
   induction body
-    as [x kind d body IH | bindings body IH | | | | ac | | ];
+    as [x kind d body IH | xs decls slots body IH | bindings body IH | | |
+       | ac | | ];
     intros inlined Hinlined Hhandler Hbody;
     cbn [inline_cont_at_tail] in Hinlined; try discriminate; scope_in Hbody.
   - destruct (var_free_in_handler_b x (Handler params metadata handler));
@@ -780,8 +788,9 @@ Qed.
 Fixpoint inline_tail_conts_scoped (e : expr) : scoped e (inline_tail_conts e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [inline_tail_conts];
     try (scoped_under_binders inline_tail_conts_scoped).
   destruct
@@ -908,8 +917,9 @@ Qed.
 Fixpoint thread_switches_scoped (e : expr) : scoped e (thread_switches e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [thread_switches];
     try (scoped_under_binders thread_switches_scoped).
   eapply scoped_trans; [ | apply thread_switch_scoped ].
@@ -924,8 +934,9 @@ Proof. apply keeps_scope_intro, thread_switches_scoped. Qed.
 Fixpoint drop_deleted_code_scoped (e : expr) : scoped e (drop_deleted_code e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [drop_deleted_code];
     first
       [ apply scoped_let_static_if_any;
@@ -939,12 +950,13 @@ Proof. apply keeps_scope_intro, drop_deleted_code_scoped. Qed.
 Fixpoint merge_statics_scoped (e : expr) : scoped e (merge_statics e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [merge_statics]; try (scoped_under_binders merge_statics_scoped).
   pose proof (merge_statics_scoped body) as Hbody.
   destruct (merge_statics body)
-    as [ | bindings' body' | | | | | | ];
+    as [ | | bindings' body' | | | | | | ];
     try (apply scoped_let_static;
          [ apply scoped_bindings_code_first | exact Hbody ]).
   eapply scoped_trans;
@@ -992,10 +1004,11 @@ with rewrite_code_in_handler_scoped (h : continuation_handler) :
   scoped_handler h (rewrite_code_in_handler f h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rewrite_code rewrite_code_in_handler].
     + apply scoped_let; [ apply incl_refl | apply rewrite_code_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply rewrite_code_scoped ].
     + apply scoped_let_static;
         [ apply rewrite_code_in_bindings_scoped | apply rewrite_code_scoped ].
     + apply scoped_let_cont;
@@ -1195,13 +1208,16 @@ Fixpoint load_blocks_knowing_scoped (e : expr) :
     scoped_under names e (load_blocks_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [load_blocks_knowing load_blocks_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply load_known_named_free, Hknown | ].
     apply load_blocks_knowing_scoped, known_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply load_blocks_knowing_scoped, forget_vars_within, Hknown.
   - apply scoped_under_let_static.
     apply load_blocks_knowing_scoped, known_under_statics_within, Hknown.
   - apply scoped_under_let_cont; apply load_blocks_knowing_scoped;
@@ -1329,13 +1345,16 @@ Fixpoint unbox_numbers_knowing_scoped (e : expr) :
     scoped_under names e (unbox_numbers_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [unbox_numbers_knowing unbox_numbers_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply unbox_known_named_free, Hknown | ].
     apply unbox_numbers_knowing_scoped, numbers_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply unbox_numbers_knowing_scoped, forget_wrapped_vars_within, Hknown.
   - apply scoped_under_let_static. apply unbox_numbers_knowing_scoped.
     intros entry Hentry.
     eapply incl_tran; [ exact (Hknown entry Hentry) | ].
@@ -1494,14 +1513,18 @@ Fixpoint share_primitives_knowing_scoped (e : expr) :
     scoped_under names e (share_primitives_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [share_primitives_knowing share_primitives_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply share_named_free, Hknown | ].
     apply share_primitives_knowing_scoped,
       computed_or_made_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply share_primitives_knowing_scoped, forget_computed_vars_within,
+      Hknown.
   - apply scoped_under_let_static. apply share_primitives_knowing_scoped.
     intros entry Hentry. apply in_or_app. left. exact (Hknown entry Hentry).
   - apply scoped_under_let_cont; apply share_primitives_knowing_scoped;
@@ -1539,14 +1562,16 @@ Fixpoint lengths_knowing_scoped (e : expr) :
     scoped_under names e (lengths_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known;
     cbn [lengths_knowing lengths_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ | apply lengths_knowing_scoped ].
     destruct (made_length_named known d) as [d' | ] eqn:Hlength;
       [ rewrite (made_length_named_closed known d d' Hlength) | ]; names.
+  - apply scoped_under_let_set_body. apply lengths_knowing_scoped.
   - apply scoped_under_let_static. apply lengths_knowing_scoped.
   - apply scoped_under_let_cont; apply lengths_knowing_scoped.
   - apply scoped_under_let_cont_recursive. apply lengths_knowing_scoped.
@@ -1800,8 +1825,9 @@ Fixpoint follow_aliases_scoped_under (e : expr) :
     tenv_within names tenv -> scoped_under names e (follow_aliases tenv e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names tenv Htenv; cbn [follow_aliases follow_aliases_in_handler].
   - apply scoped_under_let; [ apply canonical_named_free, Htenv | ].
     apply follow_aliases_scoped_under.
@@ -1810,6 +1836,7 @@ Proof.
     destruct Hy as [Hy | Hy]; [ left; exact Hy | ].
     apply (canonical_named_free names tenv Htenv d), in_app_or in Hy.
     destruct Hy as [Hy | Hy]; [ right; exact Hy | left; exact Hy ].
+  - apply scoped_under_refl.
   - destruct (canonical_static_bindings_scope names tenv Htenv bindings)
       as (Hcode & Hv & Hk).
     apply scoped_under_let_static_bindings;

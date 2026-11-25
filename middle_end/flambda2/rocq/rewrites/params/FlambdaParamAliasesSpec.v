@@ -109,11 +109,12 @@ Import ListNotations.
 Definition simple_eqb (s s' : simple) : bool :=
   if simple_eq_dec s s' then true else false.
 
-(* Whether an expression may bind the variable: by a [Let], or as a
-   parameter of a handler. *)
+(* Whether an expression may bind the variable: by a [Let], by a
+   [Let_set_of_closures], or as a parameter of a handler. *)
 Fixpoint binds_var (x : variable) (e : expr) : bool :=
   match e with
   | Let y _ _ body => Pos.eqb x y || binds_var x body
+  | Let_set_of_closures ys _ _ body => among x ys || binds_var x body
   | Let_static _ body => binds_var x body
   | Let_cont_non_recursive _ h body =>
     binds_var_in_handler x h || binds_var x body
@@ -150,7 +151,8 @@ Definition first_some {A : Type} (a b : option A) : option A :=
 
 Fixpoint some_args (k : continuation) (e : expr) : option (list simple) :=
   match e with
-  | Let _ _ _ body | Let_static _ body => some_args k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    some_args k body
   | Let_cont_non_recursive _ h body =>
     first_some (some_args k body) (some_args_in_handler k h)
   | Let_cont_recursive handlers body =>
@@ -185,7 +187,8 @@ Definition given (k : continuation) (i : nat) (ok : simple -> bool)
 Fixpoint always_given (k : continuation) (i : nat) (ok : simple -> bool)
     (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => always_given k i ok body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    always_given k i ok body
   | Let_cont_non_recursive _ h body =>
     always_given_in_handler k i ok h && always_given k i ok body
   | Let_cont_recursive handlers body =>
@@ -277,6 +280,8 @@ Definition alone {A : Type} (l : list A) : bool :=
 Fixpoint bind_aliased_params (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_aliased_params body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (bind_aliased_params body)
   | Let_static bindings body => Let_static bindings (bind_aliased_params body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     Let_cont_non_recursive k

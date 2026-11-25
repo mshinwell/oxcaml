@@ -91,10 +91,11 @@
 
    - [u] is the variable of the first [Let] of the handler that
      untags [x] at the kind of a naked immediate ([first_untagging]):
-     the first in one walk, through [Let]s and [Let_static]s, into
-     the handler of a continuation before the body of its [Let_cont],
-     into the handlers of recursive continuations; not into the
-     bodies of code; and not under a binder of [x].
+     the first in one walk, through [Let]s, [Let_set_of_closures]s
+     and [Let_static]s, into the handler of a continuation before the
+     body of its [Let_cont], into the handlers of recursive
+     continuations; not into the bodies of code; and not under a
+     binder of [x].
    - A [Let] of [u] to that untagging is put at the head of the
      handler, and every [Let] of [u] to the untagging of [x] that is
      reached from the head with no other binder of [u] and no binder
@@ -106,10 +107,11 @@
      that variable or of [x].
    - The first untagging gives the name [u], and no more: it need not
      be one of the [Let]s that are taken away. If it is under another
-     binder of [u] (a [Let] of [u] to something else, a handler with
-     the parameter [u]), it stays in its place, and the [Let] at the
-     head may then be read by nothing. A use of [u] under another
-     binder of [u] keeps the value of that binder.
+     binder of [u] (a [Let] of [u] to something else, a
+     [Let_set_of_closures] that binds [u], a handler with the
+     parameter [u]), it stays in its place, and the [Let] at the head
+     may then be read by nothing. A use of [u] under another binder of
+     [u] keeps the value of that binder.
    - Nothing is done for [x] where [u] has a free use in the handler
      ([untagging_at_head]): the [Let] at the head would capture that
      use. Nothing is done either where [u] is a parameter of the
@@ -225,6 +227,8 @@ Fixpoint untaggings (x : variable) (e : expr) {struct e} : list variable :=
   | Let y kind d body =>
     (if untags x kind d then [y] else [])
     ++ (if Pos.eqb y x then [] else untaggings x body)
+  | Let_set_of_closures ys _ _ body =>
+    if among x ys then [] else untaggings x body
   | Let_static _ body => untaggings x body
   | Let_cont_non_recursive _ h body =>
     untaggings_in_handler x h ++ untaggings x body
@@ -260,6 +264,9 @@ Fixpoint drop_untagging (x u : variable) (e : expr) {struct e} : expr :=
     then if untags x kind d then drop_untagging x u body else e
     else if Pos.eqb y x then e
     else Let y kind d (drop_untagging x u body)
+  | Let_set_of_closures ys decls slots body =>
+    if among x ys || among u ys then e
+    else Let_set_of_closures ys decls slots (drop_untagging x u body)
   | Let_static bindings body => Let_static bindings (drop_untagging x u body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k (drop_untagging_in_handler x u h)
@@ -302,7 +309,8 @@ Definition untagging_at_head (params : list variable) (x : variable)
    one in its handlers too. *)
 Fixpoint returns_to (k : continuation) (e : expr) {struct e} : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => returns_to k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    returns_to k body
   | Let_cont_non_recursive k' h body =>
     returns_to_in_handler k h
     || (negb (Pos.eqb k' k) && returns_to k body)
@@ -328,6 +336,8 @@ with returns_to_in_handler (k : continuation) (h : continuation_handler)
 Fixpoint bind_untaggings (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_untaggings body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (bind_untaggings body)
   | Let_static bindings body => Let_static bindings (bind_untaggings body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k

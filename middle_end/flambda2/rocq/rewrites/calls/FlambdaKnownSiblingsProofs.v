@@ -192,11 +192,15 @@ Fixpoint inline_known_sibling_calls_equivalent_aux (kept : list code_id)
   expr_equivalent e (inline_known_sibling_calls kept e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [inline_known_sibling_calls];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
+      (inline_known_sibling_calls_equivalent_aux kept body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _)
       (inline_known_sibling_calls_equivalent_aux kept body)).
   - eapply expr_equivalent_trans.
     + exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
@@ -262,10 +266,13 @@ Fixpoint inline_known_sibling_calls_renamed_aux (r : renaming)
   = rename_expr r (inline_known_sibling_calls kept e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [inline_known_sibling_calls rename_expr rename_handler];
     try reflexivity.
+  - rewrite (inline_known_sibling_calls_renamed_aux r kept body).
+    reflexivity.
   - rewrite (inline_known_sibling_calls_renamed_aux r kept body).
     reflexivity.
   - rewrite (inline_known_sibling_calls_renamed_aux r kept body).

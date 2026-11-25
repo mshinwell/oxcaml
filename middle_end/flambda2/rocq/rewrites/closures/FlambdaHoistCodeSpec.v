@@ -110,7 +110,7 @@ Definition is_code (binding : static_binding) : bool :=
    body, as a run comes to them. *)
 Fixpoint code_bindings (e : expr) : list static_binding :=
   match e with
-  | Let _ _ _ body => code_bindings body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => code_bindings body
   | Let_static bindings body => filter is_code bindings ++ code_bindings body
   | Let_cont_non_recursive _ h body =>
     code_bindings body ++ handler_code_bindings h
@@ -128,6 +128,8 @@ with handler_code_bindings (h : continuation_handler)
 Fixpoint without_code (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (without_code body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (without_code body)
   | Let_static bindings body =>
     Let_static (filter (fun binding => negb (is_code binding)) bindings)
       (without_code body)
@@ -231,6 +233,8 @@ Fixpoint closures_in_scope (bound : code_id -> bool) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
     named_closures_bound bound d && closures_in_scope bound body
+  | Let_set_of_closures _ decls _ body =>
+    decls_bound bound decls && closures_in_scope bound body
   | Let_static bindings body =>
     let bound := bound_with (flat_map code_ids_of_binding bindings) bound in
     forallb (binding_closures_in_scope bound) bindings

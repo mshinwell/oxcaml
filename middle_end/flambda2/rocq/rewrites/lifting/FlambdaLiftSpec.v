@@ -429,6 +429,8 @@ Fixpoint lift_expr (lets : list (path * lift_to)) (at_path : path) (e : expr)
       end
     | None => Let x kind d body
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (lift_expr lets (xO at_path) body)
   | Let_static bindings body =>
     Let_static bindings (lift_expr lets (xO at_path) body)
   | Let_cont_non_recursive k h body =>
@@ -488,7 +490,7 @@ Definition apply_cont_exits_plain (scope : list continuation)
    the expression and, in code, the return continuation. *)
 Fixpoint exits_plain (scope : list continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => exits_plain scope body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => exits_plain scope body
   | Let_static bindings body =>
     forallb binding_exits_plain bindings && exits_plain scope body
   | Let_cont_non_recursive k h body =>
@@ -688,6 +690,7 @@ Fixpoint params_known (k : continuation) (sp : spoilt) (i : nat)
 Fixpoint spoils (plain : list variable) (e : expr) {struct e} : spoilt :=
   match e with
   | Let x _ _ body => spoils (without [x] plain) body
+  | Let_set_of_closures xs _ _ body => spoils (without xs plain) body
   | Let_static _ body => spoils plain body
   | Let_cont_non_recursive k (Handler params _ handler) body =>
     let sp := spoils plain body in
@@ -723,6 +726,8 @@ Fixpoint exits_plain_knowing (scope : list continuation)
     (plain : list variable) (e : expr) {struct e} : bool :=
   match e with
   | Let x _ _ body => exits_plain_knowing scope (without [x] plain) body
+  | Let_set_of_closures xs _ _ body =>
+    exits_plain_knowing scope (without xs plain) body
   | Let_static bindings body =>
     forallb binding_exits_plain_knowing bindings
     && exits_plain_knowing scope plain body
@@ -823,6 +828,8 @@ Definition strip_binding (binding : static_binding) : static_binding :=
 Fixpoint strip (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (strip body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (strip body)
   | Let_static bindings body =>
     Let_static (map strip_binding bindings) (strip body)
   | Let_cont_non_recursive k h body =>

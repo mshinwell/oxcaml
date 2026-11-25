@@ -127,8 +127,9 @@ Definition simplify_switch_and_arms (tenv : Typing_env.t) (scrutinee : simple)
   match simplify_switch tenv scrutinee arms with
   | Switch scrutinee' arms' =>
     Switch scrutinee' (map (simplify_arm_args tenv scrutinee') arms')
-  | (Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-    | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Invalid) as e =>
+  | (Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+    | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+    | Apply_cont _ | Invalid) as e =>
     e
   end.
 

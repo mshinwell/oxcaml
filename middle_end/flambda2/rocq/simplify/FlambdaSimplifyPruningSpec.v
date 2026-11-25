@@ -616,8 +616,9 @@ Definition leaf_uses_keep_fit (tenv : Typing_env.t) (k : continuation)
          negb (Pos.eqb (ac_continuation (snd arm)) k)
          || arm_env_keeps_fit tenv scrutinee (fst arm))
       arms
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+  | Apply_cont _ | Invalid =>
     true
   end.
 
@@ -649,7 +650,9 @@ Fixpoint find_use_keeps_fit (scope tenv : Typing_env.t) (k : continuation)
       && use_env_keeps_fit scope tenv_use params metadata args
     | Handler _ _ _, (Some ([] | _ :: _ :: _) | None) => true
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => true
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    true
   end.
 
 (* The environment that [find_use] answers has the two conditions if
@@ -706,7 +709,9 @@ Fixpoint gather_uses_keeps_fit (tenv : Typing_env.t) (k : continuation)
           end
         else true)
   | Apply_cont _ | Switch _ _ => leaf_uses_keep_fit tenv k body
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => true
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    true
   end.
 
 (* The environments gathered have the two conditions if the
@@ -809,8 +814,8 @@ Definition after_pruning (tenv : Typing_env.t) (e : expr) : expr :=
   match e with
   | Switch scrutinee arms => simplify_switch tenv scrutinee arms
   | Apply_cont ac => Apply_cont (simplify_apply_cont tenv ac)
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _ | Invalid =>
     e
   end.
 
@@ -852,6 +857,7 @@ Fixpoint simplify_expr_pruning (prune : switch_rewrite) (tenv : Typing_env.t)
       | None => e
       end
     end
+  | Let_set_of_closures _ _ _ _ => e
   | Let_static bindings body =>
     let tenv' := add_static_bindings tenv bindings in
     let fit' := fit && statics_keep_fit tenv bindings in

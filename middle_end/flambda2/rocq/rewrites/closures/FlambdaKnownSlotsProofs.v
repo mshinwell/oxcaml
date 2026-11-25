@@ -107,10 +107,23 @@ Definition named_slots_checked (d : named) : list (value_slot * simple) :=
     named_slots_made d
   end.
 
+(* The same of a [Let_set_of_closures]: one whose set has no function
+   has no step, and nothing is asked of its value slots. *)
+Definition set_slots_checked (decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple))
+    : list (value_slot * simple) :=
+  match decls with
+  | [] => []
+  | _ :: _ => value_slots
+  end.
+
 Fixpoint slots_checked (known : known_slots) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
     value_slots_as known (named_slots_checked d) && slots_checked known body
+  | Let_set_of_closures _ decls value_slots body =>
+    value_slots_as known (set_slots_checked decls value_slots)
+    && slots_checked known body
   | Let_static bindings body =>
     forallb (binding_slots_checked known) bindings && slots_checked known body
   | Let_cont_non_recursive _ h body =>
@@ -169,13 +182,16 @@ with handler_slots_as_checked (known : known_slots)
   handler_slots_as known h = true -> handler_slots_checked known h = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [slots_as slots_checked]; try (intros _; reflexivity).
     + intros H. apply andb_true_iff in H as [Hd Hbody].
       rewrite (named_slots_checked_as known d Hd),
         (slots_as_checked known body Hbody).
       reflexivity.
+    + intros H. apply andb_true_iff in H as [Hslots Hbody].
+      rewrite (slots_as_checked known body Hbody), andb_true_r.
+      destruct decls as [ | decl decls]; [ reflexivity | exact Hslots ].
     + intros H. apply andb_true_iff in H as [Hbindings Hbody].
       rewrite (slots_as_checked known body Hbody), andb_true_r.
       induction bindings
@@ -220,8 +236,8 @@ Fixpoint no_static_slots_checked (known : known_slots) (e : expr) {struct e} :
     slots_checked known e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls value_slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms Hno Hscope; cbn [slots_checked]; try reflexivity.
   - cbn [binds_no_static] in Hno. cbn [expr_statics_in_scope] in Hscope.
     apply andb_true_iff in Hscope as [Hd Hbody].
@@ -229,6 +245,14 @@ Proof.
     destruct d as [a | p args | code slots | slot [ | decl decls] slots
       | slot closure | project_from slot closure | move_from move_to closure];
       try reflexivity; discriminate Hd.
+  - (* Let_set_of_closures: no code id is in scope, so the set has no
+       function *)
+    cbn [binds_no_static] in Hno. cbn [expr_statics_in_scope] in Hscope.
+    apply andb_true_iff in Hscope as [Hscope Hbody].
+    apply andb_true_iff in Hscope as [Hdecls _].
+    rewrite (no_static_slots_checked known body syms Hno Hbody), andb_true_r.
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    simpl in Hdecls. discriminate Hdecls.
   - discriminate Hno.
   - destruct h as [params metadata handler].
     cbn [binds_no_static handler_binds_no_static] in Hno.
@@ -308,6 +332,8 @@ Proof.
   apply terms_inv_step.
   - intros x kind d body H. simpl in H. apply andb_true_iff in H as [_ H].
     exact H.
+  - intros xs decls value_slots body H. cbn [slots_checked] in H.
+    apply andb_true_iff in H as [_ H]. exact H.
   - intros bindings body H. simpl in H.
     apply andb_true_iff in H as [Hbindings Hbody].
     split; [ exact Hbody | ]. intros id code Hin.
@@ -693,6 +719,22 @@ Proof.
       exact (eval_named_slots_known (state_statics s) (state_vars s) d w
                (named_slots_checked_made known _ _ d w Heval Pd) Hvars
                Hstatics Heval).
+  - (* the closures that a [Let_set_of_closures] binds: there is one
+       only where the set has a function, and then the check asked its
+       value slots to be as [known] says *)
+    intros xs decls value_slots body slot_values Hexpr Hslots.
+    rewrite Hexpr in P. cbn [slots_checked] in P.
+    apply andb_true_iff in P as [Pset _].
+    destruct Hvalid as (Hvars & _).
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as [[at_slot id] [<- Hin]].
+    destruct decls as [ | decl decls]; [ destruct Hin | ].
+    cbn [set_slots_checked] in Pset.
+    destruct
+      (eval_value_slots_slots_known (state_vars s) Hvars value_slots
+         slot_values Pset Hslots)
+      as [Has Hknown].
+    cbn [value_slots_known]. rewrite Has, Hknown. reflexivity.
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. simpl in P. apply andb_true_iff in P as [Pbindings _].
@@ -934,12 +976,13 @@ with read_slots_slots_as_handler (known known' : known_slots)
     = handler_slots_as known' h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [read_slots slots_as]; try reflexivity.
     + rewrite read_slot_slots_made,
         (read_slots_slots_as_expr known known' body).
       reflexivity.
+    + rewrite (read_slots_slots_as_expr known known' body). reflexivity.
     + rewrite (read_slots_slots_as_expr known known' body). f_equal.
       generalize (flat_map symbols_of_binding bindings ++ syms).
       intros all.
@@ -1017,11 +1060,13 @@ with read_slots_slots_checked_handler (known known' : known_slots)
     = handler_slots_checked known' h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [read_slots slots_checked]; try reflexivity.
     + rewrite read_slot_slots_checked,
         (read_slots_slots_checked_expr known known' body).
+      reflexivity.
+    + rewrite (read_slots_slots_checked_expr known known' body).
       reflexivity.
     + rewrite (read_slots_slots_checked_expr known known' body). f_equal.
       generalize (flat_map symbols_of_binding bindings ++ syms).
@@ -1079,9 +1124,10 @@ Fixpoint read_slots_binds_statics (known : known_slots) (e : expr) :
     binds_statics (read_slots known syms e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls value_slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms; cbn [read_slots binds_statics]; try reflexivity.
+  - apply read_slots_binds_statics.
   - apply read_slots_binds_statics.
   - rewrite (read_slots_binds_statics known body). f_equal.
     generalize (flat_map symbols_of_binding bindings ++ syms). intros all.
@@ -1192,8 +1238,8 @@ Fixpoint read_slots_refines_aux (e : expr) {struct e} :
       (State (read_slots known syms e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls value_slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms vars conts statics hp rd Hinv; cbn [read_slots];
     try apply refines_refl.
   - (* Let *)
@@ -1205,6 +1251,29 @@ Proof.
     + intros v hp' rd' Hd Hkind. apply read_slots_refines_aux.
       apply (Hkept _ _ Hinv).
       rewrite step_let_exec, Hd, Hkind, kind_eqb_refl. reflexivity.
+  - (* Let_set_of_closures: the two bindings step alike, to states of
+       which the first has the invariant *)
+    destruct
+      (step
+         (State (Let_set_of_closures xs decls value_slots body) vars conts
+            statics hp rd))
+      as [s | k' vs' hp' rd' | ] eqn:Hstep.
+    + pose proof (Hkept _ _ Hinv Hstep) as Hinv'.
+      apply step_let_set_of_closures_inv in Hstep
+        as (slot_values & vars' & Hdecls & Hslots & Hbind & ->).
+      eapply refines_step;
+        [ exact
+            (step_let_set_of_closures_binds xs decls value_slots _ vars conts
+               statics hp rd slot_values vars' Hdecls Hslots Hbind)
+        | exact
+            (step_let_set_of_closures_binds xs decls value_slots _ vars conts
+               statics hp rd slot_values vars' Hdecls Hslots Hbind)
+        | ].
+      apply read_slots_refines_aux. exact Hinv'.
+    + exfalso.
+      exact (step_let_set_of_closures_no_exit _ _ _ _ _ _ _ _ _ _ _ _ _
+        Hstep).
+    + apply step_undefined_refines. exact Hstep.
   - (* Let_static *)
     generalize (flat_map symbols_of_binding bindings ++ syms). intros all.
     apply (refines_trans _
@@ -1589,9 +1658,10 @@ with read_slots_handler_static_names (known : known_slots)
     = handler_static_names names_of h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [read_slots static_names]; try reflexivity.
+    + apply read_slots_static_names.
     + apply read_slots_static_names.
     + rewrite read_slots_bindings_names,
         (read_slots_static_names known body).
@@ -1623,9 +1693,10 @@ with read_slots_handler_exits (known : known_slots)
     = handler_exits names_of h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [read_slots]; try reflexivity.
+    + cbn [exits]. apply read_slots_exits.
     + cbn [exits]. apply read_slots_exits.
     + cbn [exits].
       rewrite read_slots_bindings_names, (read_slots_exits known body).
@@ -1698,13 +1769,17 @@ with read_slots_in_scope_handler (known : known_slots)
     = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls value_slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms syms' ids Hincl He; cbn [read_slots]; try exact He.
     + (* Let *)
       cbn [expr_statics_in_scope] in He |- *.
       apply andb_true_iff in He as [Hd Hbody].
       rewrite (read_slot_in_scope known syms syms' ids d Hincl Hd).
+      exact (read_slots_in_scope_expr known body syms syms' ids Hincl Hbody).
+    + (* Let_set_of_closures *)
+      cbn [expr_statics_in_scope] in He |- *.
+      apply andb_true_iff in He as [Hset Hbody]. rewrite Hset.
       exact (read_slots_in_scope_expr known body syms syms' ids Hincl Hbody).
     + (* Let_static *)
       assert (Hbindings :
@@ -1929,10 +2004,20 @@ Proof.
   reflexivity.
 Qed.
 
+(* The same of the value slots of a [Let_set_of_closures], which the
+   renaming of a term renames in place. *)
+Lemma value_slots_as_slots_renamed (r : renaming) (known : known_slots)
+    (value_slots : list (value_slot * simple)) :
+  closed_slots known = true ->
+  value_slots_as known
+    (map (fun slot => (fst slot, rename_simple r (snd slot))) value_slots)
+  = value_slots_as known value_slots.
+Proof. exact (value_slots_as_renamed r known value_slots). Qed.
+
 #[local] Hint Rewrite named_slots_made_renamed
   static_const_slots_made_renamed : equivariance.
-#[local] Hint Rewrite value_slots_as_renamed using assumption
-  : equivariance.
+#[local] Hint Rewrite value_slots_as_renamed value_slots_as_slots_renamed
+  using assumption : equivariance.
 
 Lemma slots_as_renamed (r : renaming) (known : known_slots)
     (Hclosed : closed_slots known = true) (e : expr) :

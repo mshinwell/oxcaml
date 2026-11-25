@@ -283,6 +283,9 @@ Fixpoint know_in_body (sets : list set_made) (syms : list symbol)
   | Let x kind d body =>
     Let x kind (read_code_slot sets syms known d)
       (know_in_body sets syms (codes_under_let sets known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (know_in_body sets syms (forget_code_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings (know_in_body sets syms known body)
   | Let_cont_non_recursive k h body =>
@@ -340,6 +343,8 @@ Fixpoint know_code_closures (sets : list set_made) (syms : list symbol)
     (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (know_code_closures sets syms body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (know_code_closures sets syms body)
   | Let_static bindings body =>
     let all := flat_map symbols_of_binding bindings ++ syms in
     Let_static (map (know_code_in_binding sets all) bindings)
@@ -422,6 +427,9 @@ Fixpoint know_slots_in_body (sets : list set_made) (seen : list set_seen)
     Let x kind d
       (know_slots_in_body sets seen (codes_under_read sets seen known x d)
          body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (know_slots_in_body sets seen (forget_code_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings (know_slots_in_body sets seen known body)
   | Let_cont_non_recursive k h body =>
@@ -471,6 +479,8 @@ Fixpoint know_code_slots (sets : list set_made) (seen : list set_seen)
     (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (know_code_slots sets seen body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (know_code_slots sets seen body)
   | Let_static bindings body =>
     Let_static (map (know_slots_in_binding sets seen) bindings)
       (know_code_slots sets seen body)
@@ -498,7 +508,7 @@ with know_code_slots_in_handler (sets : list set_made)
    the closure of the set at that symbol's function slot. *)
 Fixpoint groups_whole (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => groups_whole body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => groups_whole body
   | Let_static bindings body =>
     forallb (static_set_whole bindings) bindings
     && forallb binding_groups_whole bindings

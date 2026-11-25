@@ -180,6 +180,9 @@ Fixpoint share_projections_knowing (known : projected) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind (share_projection known d)
       (share_projections_knowing (projected_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (share_projections_knowing (forget_projected_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings (share_projections_knowing known body)
   | Let_cont_non_recursive k h body =>

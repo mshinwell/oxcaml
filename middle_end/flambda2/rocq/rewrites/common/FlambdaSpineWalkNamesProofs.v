@@ -57,6 +57,7 @@ Proof.
   induction e using expr_deep_ind; cbn [walk_spine];
     refine (scoped_trans _ _ _ _ (Hstep _)); try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | assumption ].
+  - apply scoped_let_set; [ apply incl_refl | assumption ].
   - apply scoped_let_static; [ apply scoped_bindings_refl | assumption ].
   - apply scoped_let_cont; [ apply scoped_handler_intro | ]; assumption.
   - apply scoped_let_cont_recursive;

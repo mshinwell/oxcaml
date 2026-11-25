@@ -124,7 +124,7 @@ Proof.
   unfold shortcut_switch.
   destruct h as [[ | param params] metadata handler];
     try (intros vars conts statics hp rd; apply equivalent_refl).
-  destruct handler as [ | | | | | target | | ];
+  destruct handler as [ | | | | | | target | | ];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   destruct body; try (intros vars conts statics hp rd; apply equivalent_refl).
   destruct (hm_params_kinds metadata) eqn:Hno_kinds;
@@ -153,11 +153,14 @@ Fixpoint shortcut_switches_equivalent_aux (e : expr) :
   expr_equivalent e (shortcut_switches e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (shortcut_switches_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (shortcut_switches_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (shortcut_switches_equivalent_aux body)).
   - apply (expr_equivalent_trans _

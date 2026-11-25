@@ -174,8 +174,8 @@ Proof.
                  ∧ (∀ ac : apply_cont,
                       state_expr (rs_state rs) <> Apply_cont ac))).
     { destruct (state_expr (rs_state rs))
-        as [x kind d body | bindings body | k h body | handlers body | ap
-           | ac | scrutinee arms | ];
+        as [x kind d body | xs decls slots body | bindings body | k h body
+           | handlers body | ap | ac | scrutinee arms | ];
         try (right; split; intros; discriminate).
       - left. left. exists ap. reflexivity.
       - left. right. exists ac. reflexivity. }

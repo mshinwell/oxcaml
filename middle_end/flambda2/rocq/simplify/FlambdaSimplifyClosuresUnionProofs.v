@@ -687,8 +687,8 @@ Fixpoint gather_uses_in_scope (body : expr) {struct body} :
       in_scope_in_terms (fst use) y.
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k h uses xs ks Hgather; cbn [gather_uses] in Hgather;
     try discriminate.
   - destruct (var_free_in_handler_b x h); [ discriminate | ].

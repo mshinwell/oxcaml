@@ -63,6 +63,10 @@ Section Deep.
 
   Hypothesis H_let :
     ∀ x kind d body, P body -> P (Let x kind d body).
+  Hypothesis H_let_set :
+    ∀ bound_vars function_decls value_slots body,
+      P body ->
+      P (Let_set_of_closures bound_vars function_decls value_slots body).
   Hypothesis H_let_static :
     ∀ bindings body,
       Forall (holds_of_code P) bindings -> P body ->
@@ -83,6 +87,9 @@ Section Deep.
   Fixpoint expr_deep_ind (e : expr) : P e :=
     match e with
     | Let x kind d body => H_let x kind d body (expr_deep_ind body)
+    | Let_set_of_closures bound_vars function_decls value_slots body =>
+      H_let_set bound_vars function_decls value_slots body
+        (expr_deep_ind body)
     | Let_static bindings body =>
       H_let_static bindings body
         ((fix bindings_ind (bs : list static_binding)
@@ -125,6 +132,10 @@ Section Mutual.
 
   Hypothesis H_let :
     ∀ x kind d body, P body -> P (Let x kind d body).
+  Hypothesis H_let_set :
+    ∀ bound_vars function_decls value_slots body,
+      P body ->
+      P (Let_set_of_closures bound_vars function_decls value_slots body).
   Hypothesis H_let_static :
     ∀ bindings body,
       Forall S bindings -> P body -> P (Let_static bindings body).
@@ -152,6 +163,9 @@ Section Mutual.
   Fixpoint expr_mutual_ind (e : expr) : P e :=
     match e with
     | Let x kind d body => H_let x kind d body (expr_mutual_ind body)
+    | Let_set_of_closures bound_vars function_decls value_slots body =>
+      H_let_set bound_vars function_decls value_slots body
+        (expr_mutual_ind body)
     | Let_static bindings body =>
       H_let_static bindings body
         ((fix bindings_ind (bs : list static_binding) : Forall S bs :=

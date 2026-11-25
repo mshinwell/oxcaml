@@ -113,6 +113,8 @@ Fixpoint rewrite_code_stated (g : stated_in_scope -> expr -> expr)
     (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (rewrite_code_stated g body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (rewrite_code_stated g body)
   | Let_static bindings body =>
     Let_static (map (rewrite_code_stated_in_binding g) bindings)
       (rewrite_code_stated g body)

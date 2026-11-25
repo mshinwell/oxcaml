@@ -356,6 +356,13 @@ Inductive aliased : fates -> expr -> expr -> Prop :=
     unfrozen K x ->
     aliased K body body' ->
     aliased K (Let x kind d body) (Let x kind d body')
+  | Aliased_let_set (K : fates) (xs : list variable)
+      (decls : list (function_slot * code_id))
+      (slots : list (value_slot * simple)) (body body' : expr) :
+    (∀ x : variable, x ∈ xs -> unfrozen K x) ->
+    aliased K body body' ->
+    aliased K (Let_set_of_closures xs decls slots body)
+      (Let_set_of_closures xs decls slots body')
   | Aliased_let_static (K : fates) (bindings : list static_binding)
       (body body' : expr) :
     aliased K body body' ->
@@ -463,11 +470,14 @@ Fixpoint aliased_refl (e : expr) :
   ∀ K : fates, (∀ k : continuation, no_alias (fate_of K k)) -> aliased K e e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros K Hno.
   - apply Aliased_let; [ | apply aliased_refl, Hno ].
     intros k. apply no_alias_unfrozen, Hno.
+  - apply Aliased_let_set; [ | apply aliased_refl, Hno ].
+    intros x _ k. apply no_alias_unfrozen, Hno.
   - apply Aliased_let_static, aliased_refl, Hno.
   - pose proof (Aliased_let_cont K k params metadata metadata handler handler
       [] [] body body) as Hlet.
@@ -1063,7 +1073,8 @@ Lemma aliased_step (st st' : state) :
 Proof.
   intros [K e e' vars vars' conts conts' statics hp rd Haliased Hvars Hconts].
   destruct Haliased
-    as [ K x kind d body body' Hx Hbody | K bindings body body' Hbody
+    as [ K x kind d body body' Hx Hbody
+       | K xs decls slots body body' Hxs Hbody | K bindings body body' Hbody
        | K k params metadata metadata' handler handler' kinds aliases body
            body' Hhandler Hparams Hfit Hmeta Hkinds Hbody
        | K handlers handlers' body body' Hhandlers Hbinds Hbody
@@ -1088,6 +1099,29 @@ Proof.
         intros y Hy. simpl.
         destruct (Pos.eqb_spec y x) as [-> | _]; [ | reflexivity ].
         exfalso. exact (Hx k Hy).
+  - (* Let_set_of_closures: the same closures, bound to the same variables,
+       none of which a fate depends on *)
+    rewrite step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    cbv beta iota.
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    destruct (bind_params_defined xs _ vars vars' bound Hbind)
+      as [bound' Hbind'].
+    apply (answered_one _ (State body' bound' conts' statics hp rd)).
+    + rewrite step_let_set_of_closures,
+        (eval_value_slots_agree vars vars' slots), Hslots, Hbind'
+        by (intros y _; apply Hvars).
+      reflexivity.
+    + apply (State_aliased K); [ exact Hbody | | ].
+      * intros y. symmetry.
+        apply (bind_params_agree xs _ vars vars' bound bound' Hbind Hbind').
+        right. symmetry. apply Hvars.
+      * intros k. apply (cont_aliased_env vars); [ apply Hconts | ].
+        intros y Hy.
+        apply (lookup_bind_params_other xs _ vars bound y Hbind).
+        intros Hin. exact (Hxs y Hin k Hy).
   - (* Let_static *)
     rewrite step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -1301,9 +1335,11 @@ Fixpoint bind_aliased_params_binds_statics (e : expr) :
   binds_statics (bind_aliased_params e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply bind_aliased_params_binds_statics.
   - apply bind_aliased_params_binds_statics.
   - rewrite bind_aliased_params_binds_statics. reflexivity.
   - rewrite bind_aliases_binds_statics, !bind_aliased_params_binds_statics.
@@ -1368,9 +1404,11 @@ Fixpoint always_given_weaken (k : continuation) (i : nat)
 Proof.
   intros Hok.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl.
+  - apply always_given_weaken, Hok.
   - apply always_given_weaken, Hok.
   - apply always_given_weaken, Hok.
   - intros Hgiven. apply andb_true_iff in Hgiven as [Hhandler Hbody].
@@ -1441,6 +1479,23 @@ Proof.
   - intros k Hx. destruct (Hsafe k) as (_ & Hbinds & _).
     specialize (Hbinds x Hx). simpl in Hbinds.
     rewrite Pos.eqb_refl in Hbinds. discriminate Hbinds.
+Qed.
+
+Lemma safe_let_set (K : fates) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  safe K (Let_set_of_closures xs decls slots body) ->
+  safe K body ∧ ∀ x : variable, x ∈ xs -> unfrozen K x.
+Proof.
+  intros Hsafe. split.
+  - intros k. destruct (Hsafe k) as (Hgiven & Hbinds & Hret).
+    split; [ exact Hgiven | ]. split; [ | exact Hret ].
+    intros y Hy. specialize (Hbinds y Hy). simpl in Hbinds.
+    apply orb_false_iff in Hbinds. apply Hbinds.
+  - intros x Hin k Hx. destruct (Hsafe k) as (_ & Hbinds & _).
+    specialize (Hbinds x Hx). simpl in Hbinds.
+    apply orb_false_iff in Hbinds as [Hamong _].
+    apply among_In in Hin. congruence.
 Qed.
 
 Lemma safe_let_cont (K : fates) (k0 : continuation) (params : list variable)
@@ -1640,11 +1695,15 @@ Fixpoint bind_aliased_params_aliased (e : expr) :
   ∀ K : fates, safe K e -> aliased K e (bind_aliased_params e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros K Hsafe.
   - destruct (safe_let K x kind d body Hsafe) as [Hbody Hx].
     apply Aliased_let; [ exact Hx | apply bind_aliased_params_aliased, Hbody ].
+  - destruct (safe_let_set K xs decls slots body Hsafe) as [Hbody Hxs].
+    apply Aliased_let_set;
+      [ exact Hxs | apply bind_aliased_params_aliased, Hbody ].
   - apply Aliased_let_static, bind_aliased_params_aliased. exact Hsafe.
   - destruct (safe_let_cont K k params metadata handler body Hsafe)
       as (Hhandler & Hbody & Hparams).

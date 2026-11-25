@@ -803,6 +803,14 @@ a `CR` at the place in the `Spec` file.
   of a call against the kinds that the call gives them. Both are asked
   of the human, each with a review comment in
   `FlambdaSemanticsSpec.v`.
+- **D82.** The closures of a set bound at once (`Let_set_of_closures`,
+  beside `Let`), as the compiler's `Let` with the pattern
+  `Set_of_closures` binds them. A binding that has not as many variables
+  as its set has functions, or whose set has no function, is undefined;
+  one that binds a variable twice binds it to the later closure.
+  Well-formedness refuses both (row 15 of the table of
+  `requests/C0-well-formed.md`). Decided. Open: whether the form should
+  be the compiler's own, a `Let` with a pattern.
 - **D83.** Whether the body of code may use `my_closure` is in its
   metadata (`cm_is_my_closure_used`, the compiler's
   `Code_metadata.is_my_closure_used`), and the machine reads it. A

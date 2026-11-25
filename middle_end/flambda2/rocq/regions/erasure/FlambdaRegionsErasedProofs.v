@@ -1093,6 +1093,24 @@ Proof.
     constructor; [ split; [ reflexivity | exact Hv ] | exact Hrest ].
 Qed.
 
+(* The closures of a set, of erased value slots, are erased. *)
+Lemma set_closure_values_erased (rs : region_state)
+    (decls : list (function_slot * code_id))
+    (vs vs' : list (value_slot * value)) :
+  Forall2 (slot_erased (value_erased rs)) vs vs' ->
+  Forall2 (value_erased rs) (set_closure_values decls vs)
+    (set_closure_values decls vs').
+Proof.
+  intros Hvs. unfold set_closure_values.
+  assert (H : ∀ l : list (function_slot * code_id),
+    Forall2 (value_erased rs)
+      (map (fun '(slot, _) => Value_closure_of_set slot decls vs) l)
+      (map (fun '(slot, _) => Value_closure_of_set slot decls vs') l)).
+  { induction l as [ | [slot code] l IH]; simpl; constructor;
+      [ apply Erased_closure_of_set, Hvs | exact IH ]. }
+  apply H.
+Qed.
+
 (* A defining expression that has a value on the machine of regions,
    under the static environment that [step] is given there, has one in
    the second state: that value erased. *)

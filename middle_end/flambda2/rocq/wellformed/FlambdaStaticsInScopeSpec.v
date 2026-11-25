@@ -330,7 +330,7 @@ Fixpoint group_entry (group : list continuation) (l : exit_names)
 Fixpoint exits (names_of : static_binding -> list positive) (e : expr)
     {struct e} : exit_names :=
   match e with
-  | Let _ _ _ body => exits names_of body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => exits names_of body
   | Let_static bindings body =>
     with_bound (flat_map names_of bindings) (exits names_of body)
   | Let_cont_non_recursive k h body =>
@@ -496,6 +496,10 @@ Fixpoint expr_statics_in_scope (syms : list symbol) (ids : list code_id)
   | Let _ _ defining_expr body =>
     named_statics_in_scope syms ids defining_expr
     && expr_statics_in_scope syms ids body
+  | Let_set_of_closures _ function_decls value_slots body =>
+    all_among (map snd function_decls) ids
+    && value_slots_statics_in_scope syms value_slots
+    && expr_statics_in_scope syms ids body
   | Let_static bindings body =>
     let all := flat_map symbols_of_binding bindings ++ syms in
     let ids' := flat_map declared_code_ids_of_binding bindings ++ ids in
@@ -566,7 +570,7 @@ Definition static_names_apart (imports : list symbol) (e : expr) : bool :=
    those that the code binds in turn. *)
 Fixpoint bound_continuations (e : expr) : list continuation :=
   match e with
-  | Let _ _ _ body => bound_continuations body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => bound_continuations body
   | Let_static bindings body =>
     flat_map binding_bound_continuations bindings ++ bound_continuations body
   | Let_cont_non_recursive k h body =>
@@ -878,8 +882,9 @@ Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
       end
     | None => false
     end
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Switch _ _
+  | Invalid =>
     false
   end.
 
@@ -951,6 +956,10 @@ Fixpoint expr_statics_in_scope_of_whole_bodies (syms : list symbol)
   match e with
   | Let _ _ defining_expr body =>
     named_statics_in_scope syms ids defining_expr
+    && expr_statics_in_scope_of_whole_bodies syms ids body
+  | Let_set_of_closures _ function_decls value_slots body =>
+    all_among (map snd function_decls) ids
+    && value_slots_statics_in_scope syms value_slots
     && expr_statics_in_scope_of_whole_bodies syms ids body
   | Let_static bindings body =>
     let all := flat_map symbols_of_binding bindings ++ syms in

@@ -86,10 +86,11 @@ with code_slots_unused_none (c : code) {struct c} :
   code_slots_unused [] c = true.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
     + rewrite slots_unused_none. destruct d; reflexivity.
+    + apply slots_unused_none.
     + rewrite slots_unused_none, andb_true_r.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
       rewrite binding_slots_unused_none, IH. reflexivity.

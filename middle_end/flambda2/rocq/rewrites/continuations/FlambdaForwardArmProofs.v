@@ -415,6 +415,15 @@ Inductive arm_fwd
     arm_fwd ((x, kind) :: G) ((x, stated_of_named St d) :: St) F body
       body' ->
     arm_fwd G St F (Let x kind d body) (Let x kind d body')
+  | Arm_fwd_let_set (G : kinds_in_scope) (St : stated_in_scope)
+      (F : arm_forwards) (xs : list variable)
+      (decls : list (function_slot * code_id))
+      (slots : list (value_slot * simple)) (body body' : expr) :
+    (∀ x : variable, x ∈ xs -> arm_var_unfrozen F x) ->
+    arm_fwd (params_in_scope xs (map (fun _ => Value) xs) G)
+      (params_stated xs [] St) F body body' ->
+    arm_fwd G St F (Let_set_of_closures xs decls slots body)
+      (Let_set_of_closures xs decls slots body')
   | Arm_fwd_let_static (G : kinds_in_scope) (St : stated_in_scope)
       (F : arm_forwards) (bindings : list static_binding)
       (body body' : expr) :
@@ -559,11 +568,14 @@ Fixpoint arm_fwd_refl (e : expr) :
     (∀ k : continuation, arm_forward_of F k = None) -> arm_fwd G St F e e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros G St F Hnone.
   - apply Arm_fwd_let;
       [ apply arm_var_unfrozen_none, Hnone | apply arm_fwd_refl, Hnone ].
+  - apply Arm_fwd_let_set; [ | apply arm_fwd_refl, Hnone ].
+    intros x _. apply arm_var_unfrozen_none, Hnone.
   - apply Arm_fwd_let_static, arm_fwd_refl, Hnone.
   - apply (Arm_fwd_let_cont G St F k params metadata metadata handler
       handler None);
@@ -1285,6 +1297,7 @@ Proof.
        Hscope].
   destruct Hfwd
     as [ G St F x kind d body body' Hx Hbody
+       | G St F xs decls slots body body' Hxs Hbody
        | G St F bindings body body' Hbody
        | G St F k params metadata metadata' handler handler' entry body body'
            Hhandler Hmeta Hparams Hk Hfits Hbody
@@ -1308,6 +1321,28 @@ Proof.
       exact
         (stated_of_named_sound statics hp hp' rd rd' St vars d v Hscope
            Hexec).
+  - (* Let_set_of_closures: the variables are bound as the parameters of a
+       handler that states nothing are, to values *)
+    exists 0. rewrite run_one, !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ apply arm_answer_undefined | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | apply arm_answer_undefined ].
+    cbv beta iota.
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind;
+      [ | apply arm_answer_undefined ].
+    eexists. split; [ reflexivity | ].
+    apply
+      (Arm_state_fwd (params_in_scope xs (map (fun _ => Value) xs) G)
+         (params_stated xs [] St) F);
+      [ exact Hbody | exact Hconts | | | ].
+    + exact (arm_held_bind F xs _ vars bound conts' Hxs Hbind Hheld).
+    + rewrite
+        <- (set_closure_values_kinds_bound xs (decl :: decls) vs vars bound
+              Hbind).
+      exact (params_in_scope_hold xs _ G vars bound Htyped Hbind).
+    + exact
+        (params_stated_bound statics xs _ [] St vars bound Hscope
+           (values_of_subkinds_nil statics _) Hbind).
   - (* Let_static: the static environment grows *)
     exists 0. rewrite run_one, !step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -1499,9 +1534,11 @@ Fixpoint forward_to_arms_binds_statics (e : expr) :
     binds_statics (forward_to_arms_under kinded G St F e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinded G St F; simpl; try reflexivity.
+  - apply forward_to_arms_binds_statics.
   - apply forward_to_arms_binds_statics.
   - rewrite forward_to_arms_binds_statics. reflexivity.
   - rewrite !forward_to_arms_binds_statics. reflexivity.
@@ -1621,7 +1658,7 @@ Proof.
       [ intros x Hx; destruct (arm_frozen_var_none k x Hx)
       | intros k0 Hk0; destruct (arm_frozen_cont_none k k0 Hk0) ]. }
   unfold arm_entry_of.
-  destruct handler' as [ | | | | | | scrutinee arms | ]; try exact Hnone.
+  destruct handler' as [ | | | | | | | scrutinee arms | ]; try exact Hnone.
   destruct scrutinee as [p | sym | c]; try exact Hnone.
   destruct
     (kinded
@@ -1663,6 +1700,23 @@ Proof.
   - intros k Hx. destruct (Hsafe k) as [Hvars _].
     specialize (Hvars x Hx). simpl in Hvars.
     rewrite Pos.eqb_refl in Hvars. discriminate Hvars.
+Qed.
+
+Lemma arm_safe_let_set (F : arm_forwards) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  arm_safe F (Let_set_of_closures xs decls slots body) ->
+  arm_safe F body ∧ ∀ x : variable, x ∈ xs -> arm_var_unfrozen F x.
+Proof.
+  intros Hsafe. split.
+  - intros k. destruct (Hsafe k) as [Hvars Hconts].
+    split; [ | exact Hconts ].
+    intros y Hy. specialize (Hvars y Hy). simpl in Hvars.
+    apply orb_false_iff in Hvars. apply Hvars.
+  - intros x Hin k Hx. destruct (Hsafe k) as [Hvars _].
+    specialize (Hvars x Hx). simpl in Hvars.
+    apply orb_false_iff in Hvars as [Hamong _].
+    apply among_In in Hin. congruence.
 Qed.
 
 Lemma arm_safe_let_cont (F : arm_forwards) (k0 : continuation)
@@ -1752,11 +1806,14 @@ Fixpoint forward_to_arms_fwd (e : expr) :
     arm_fwd kinded G St F e (forward_to_arms_under kinded G St F e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinded G St F Hsafe; simpl.
   - destruct (arm_safe_let F x kind d body Hsafe) as [Hbody Hx].
     apply Arm_fwd_let; [ exact Hx | apply forward_to_arms_fwd, Hbody ].
+  - destruct (arm_safe_let_set F xs decls slots body Hsafe) as [Hbody Hxs].
+    apply Arm_fwd_let_set; [ exact Hxs | apply forward_to_arms_fwd, Hbody ].
   - apply Arm_fwd_let_static, forward_to_arms_fwd. exact Hsafe.
   - destruct (arm_safe_let_cont F k params metadata handler body Hsafe)
       as (Hhandler & Hbody & Hparams & Hk).
@@ -1879,9 +1936,10 @@ Fixpoint forward_to_arms_in_code_binds_statics (e : expr) :
   binds_statics (forward_to_arms_in_code e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply forward_to_arms_in_code_binds_statics.
   - apply forward_to_arms_in_code_binds_statics.
   - rewrite forward_to_arms_in_code_binds_statics. f_equal.
     induction bindings
@@ -1960,10 +2018,13 @@ Fixpoint forward_to_arms_in_code_equivalent_aux (e : expr) :
   expr_equivalent e (forward_to_arms_in_code e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; intros vars conts statics hp rd; try apply equivalent_refl.
   - apply let_equivalent_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply forward_to_arms_in_code_equivalent_aux.
+  - apply let_set_equivalent_step. intros vars'.
     apply forward_to_arms_in_code_equivalent_aux.
   - (* down the body, then the code of the group *)
     apply (equivalent_trans _

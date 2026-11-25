@@ -495,9 +495,10 @@ with order_args_in_handler_binds_statics (k : continuation)
   handler_binds_statics (order_args_in_handler k order h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [order_args binds_statics]; try reflexivity.
+    + apply order_args_binds_statics.
     + apply order_args_binds_statics.
     + rewrite order_args_binds_statics. reflexivity.
     + rewrite order_args_in_handler_binds_statics, order_args_binds_statics.
@@ -910,8 +911,8 @@ Proof.
     | e vars vars' conts conts' statics hp rd Hvars Happly
         (Hk & Hk' & Hconts)].
   - (* outside the scope of [k] *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec,
         (exec_named_agree statics hp rd vars vars' d (fun z _ => Hvars z)).
       destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
@@ -919,6 +920,21 @@ Proof.
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
       simpl. apply Order_state_plain;
         [ apply agree_cons, Hvars | exact Hconts ].
+    + rewrite !step_let_set_of_closures,
+        (FlambdaUnusedParamsProofs.eval_value_slots_agree vars vars' slots
+           (fun z _ => Hvars z)).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      pose proof
+        (bind_params_agree xs (set_closure_values (decl :: decls) vs) vars
+           vars' Hvars)
+        as Hbind.
+      destruct
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ],
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars')
+        as [bound' | ]; try contradiction; [ | exact I ].
+      simpl. apply Order_state_plain; [ exact Hbind | exact Hconts ].
     + rewrite !step_let_static,
         (eval_static_bindings_agree vars vars' bindings (fun z _ => Hvars z)
            statics).
@@ -974,8 +990,8 @@ Proof.
   - (* in the scope of [k] *)
     assert (Hinside : order_conts_in_site conts conts')
       by (split; [ exact Hk | split; [ exact Hk' | exact Hconts ] ]).
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [order_args all_apply_with] in Happly |- *.
     + rewrite !step_let_exec,
         (exec_named_agree statics hp rd vars vars' d (fun z _ => Hvars z)).
@@ -984,6 +1000,22 @@ Proof.
       destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
       simpl. apply Order_state_in_scope;
         [ apply agree_cons, Hvars | exact Happly | exact Hinside ].
+    + rewrite !step_let_set_of_closures,
+        (FlambdaUnusedParamsProofs.eval_value_slots_agree vars vars' slots
+           (fun z _ => Hvars z)).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+      pose proof
+        (bind_params_agree xs (set_closure_values (decl :: decls) vs) vars
+           vars' Hvars)
+        as Hbind.
+      destruct
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+        as [bound | ],
+        (bind_params xs (set_closure_values (decl :: decls) vs) vars')
+        as [bound' | ]; try contradiction; [ | exact I ].
+      simpl. apply Order_state_in_scope;
+        [ exact Hbind | exact Happly | exact Hinside ].
     + rewrite !step_let_static,
         (eval_static_bindings_agree vars vars' bindings (fun z _ => Hvars z)
            statics).
@@ -1097,7 +1129,7 @@ End Site.
 (* The rewrite of one node. *)
 Lemma order_node_equivalent (e : expr) : expr_equivalent e (order_node e).
 Proof.
-  destruct e as [ | | k [params metadata handler] body | | | | | ];
+  destruct e as [ | | | k [params metadata handler] body | | | | | ];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   cbn [order_node].
   destruct

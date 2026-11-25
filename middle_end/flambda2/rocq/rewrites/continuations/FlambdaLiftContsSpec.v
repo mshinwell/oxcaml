@@ -228,6 +228,8 @@ Fixpoint give (j : continuation) (ps : list variable) (e : expr) {struct e}
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (give j ps body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (give j ps body)
   | Let_static bindings body => Let_static bindings (give j ps body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k (give_in_handler j ps h) (give j ps body)
@@ -266,6 +268,8 @@ Fixpoint only_applied (j : continuation) (ps : list variable) (ok : bool)
     (e : expr) {struct e} : bool :=
   match e with
   | Let y _ _ body => only_applied j ps (ok && negb (among y ps)) body
+  | Let_set_of_closures ys _ _ body =>
+    only_applied j ps (ok && negb (existsb (fun y => among y ps) ys)) body
   | Let_static _ body => only_applied j ps ok body
   | Let_cont_non_recursive k h body =>
     negb (Pos.eqb k j)
@@ -357,8 +361,8 @@ Fixpoint lift_spine (body : expr) (params : list variable)
     else None
   | Switch (Var p) _ =>
     if among p params then Some ([], give_all moved handler) else None
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _ | Apply _
-  | Apply_cont _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid =>
     None
   end.
 
@@ -376,8 +380,8 @@ Fixpoint tested (params : list variable) (handler : expr) {struct handler}
   match handler with
   | Let_cont_non_recursive _ _ rest => tested params rest
   | Switch (Var p) _ => position p params
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _ | Apply _
-  | Apply_cont _ | Switch _ _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid =>
     None
   end.
 
@@ -402,7 +406,8 @@ Definition gives_immediate (k : continuation) (i : nat) (ac : apply_cont)
 Fixpoint all_give_immediate (k : continuation) (i : nat) (e : expr)
     {struct e} : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => all_give_immediate k i body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    all_give_immediate k i body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k)
     && handler_all_give_immediate k i h
@@ -448,7 +453,8 @@ with handler_all_give_immediate (k : continuation) (i : nat)
 Fixpoint tested_through (e : expr) : option variable :=
   match e with
   | Switch (Var x) _ => Some x
-  | Let _ _ _ body | Let_static _ body | Let_cont_non_recursive _ _ body =>
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body
+  | Let_cont_non_recursive _ _ body =>
     tested_through body
   | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid =>
     None
@@ -462,7 +468,8 @@ Fixpoint arm_through (k' : continuation) (body : expr) {struct body}
     | Some c => if only_arm k' c arms then Some c else None
     | None => None
     end
-  | Let _ _ _ body | Let_static _ body => arm_through k' body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    arm_through k' body
   | Let_cont_non_recursive k'' h body =>
     if Pos.eqb k'' k' || cont_free_in_handler_b k' h then None
     else arm_through k' body
@@ -512,6 +519,8 @@ Fixpoint still_known (k : continuation) (i : nat)
     {struct e} : list variable :=
   match e with
   | Let y _ _ body => still_known k i (forgetting [y] known) body cands
+  | Let_set_of_closures ys _ _ body =>
+    still_known k i (forgetting ys known) body cands
   | Let_static _ body => still_known k i known body cands
   | Let_cont_non_recursive k' h body =>
     still_known k i known body
@@ -541,7 +550,8 @@ with handler_still_known (k : continuation) (i : nat)
    are not gone into. *)
 Fixpoint scrutinees (e : expr) {struct e} : list variable :=
   match e with
-  | Let _ _ _ body | Let_static _ body => scrutinees body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    scrutinees body
   | Let_cont_non_recursive _ h body =>
     handler_scrutinees h ++ scrutinees body
   | Let_cont_recursive handlers body =>
@@ -619,7 +629,8 @@ Fixpoint all_give_read (k : continuation) (i : nat)
     (params : list variable) (arms : list (Z * apply_cont)) (e : expr)
     {struct e} : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => all_give_read k i params arms body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    all_give_read k i params arms body
   | Let_cont_non_recursive _ h body =>
     handler_all_give_read k i params arms h
     && all_give_read k i params arms body
@@ -645,8 +656,9 @@ Definition read_where_given (k : continuation) (i : nat)
     (params : list variable) (switch body : expr) : bool :=
   match switch with
   | Switch _ arms => all_give_read k i params arms body
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+  | Apply_cont _ | Invalid =>
     true
   end.
 
@@ -703,6 +715,8 @@ Definition lift_conts (k : continuation) (h : continuation_handler)
 Fixpoint lift_handler_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (lift_handler_conts body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (lift_handler_conts body)
   | Let_static bindings body => Let_static bindings (lift_handler_conts body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let h := Handler params metadata (lift_handler_conts handler) in

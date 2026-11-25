@@ -152,10 +152,11 @@ with handler_only_applied_equivariant (r : renaming) (j : continuation)
     ok (rename_handler r h)
   = handler_only_applied j ps ok h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr only_applied]; try reflexivity.
     + rewrite among_rename_variable. apply only_applied_equivariant.
+    + rewrite any_among_renamed. apply only_applied_equivariant.
     + apply only_applied_equivariant.
     + rewrite rename_continuation_eqb, handler_only_applied_equivariant,
         only_applied_equivariant.
@@ -244,8 +245,8 @@ Lemma lift_spine_equivariant (r : renaming) (body : expr)
     = rename_spine r (lift_spine body params kinds moved handler).
 Proof.
   induction handler
-    as [ y kind d rest _ | bindings rest _ | j [q mdj h] rest IH
-       | handlers rest _ | ap | ac | scrutinee arms | ];
+    as [ y kind d rest _ | ys decls slots rest _ | bindings rest _
+       | j [q mdj h] rest IH | handlers rest _ | ap | ac | scrutinee arms | ];
     intros moved; cbn [rename_expr rename_handler lift_spine];
     try reflexivity.
   - (* a continuation of the handler *)

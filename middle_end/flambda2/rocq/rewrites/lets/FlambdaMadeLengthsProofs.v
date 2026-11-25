@@ -108,8 +108,8 @@ with lengths_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       pose proof (made_length_folded_same known vars statics hp rd d Hhold)
@@ -119,6 +119,28 @@ Proof.
       apply lengths_knowing_refines.
       exact
         (all_made_under_let known x d vars statics hp hp' rd rd' v Hhold Hd).
+    + (* Let_set_of_closures: the two bindings step alike, and what was
+         known of the variables that they bind is forgotten. *)
+      pose proof
+        (step_let_set_of_closures_same xs decls slots body
+           (lengths_knowing (forget_computed_vars xs known) body) vars conts
+           conts statics statics hp rd)
+        as Hsame.
+      destruct
+        (step
+           (State (Let_set_of_closures xs decls slots body) vars conts
+              statics hp rd))
+        as [s | k vs hp' rd' | ] eqn:Hstep.
+      * destruct Hsame as (vars' & -> & Hstep').
+        apply (refines_step _ _ _ _ Hstep Hstep').
+        apply lengths_knowing_refines.
+        apply step_let_set_of_closures_inv in Hstep
+          as (vs & vars'' & _ & _ & Hbind & [= <-]).
+        exact
+          (all_computed_or_made_bind_params statics hp rd xs known _ vars
+             vars' Hhold Hbind).
+      * contradiction.
+      * apply step_undefined_refines. exact Hstep.
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)
@@ -173,8 +195,8 @@ with lengths_in_handler_refined (h : continuation_handler) :
       (State (Let_cont_non_recursive k h body) vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       pose proof (made_length_folded_same known vars statics hp rd d Hhold)
@@ -184,6 +206,29 @@ Proof.
       apply lengths_knowing_refined.
       exact
         (all_made_under_let known x d vars statics hp hp' rd rd' v Hhold Hd).
+    + (* Let_set_of_closures *)
+      pose proof
+        (step_let_set_of_closures_same xs decls slots
+           (lengths_knowing (forget_computed_vars xs known) body) body vars
+           conts conts statics statics hp rd)
+        as Hsame.
+      destruct
+        (step
+           (State
+              (Let_set_of_closures xs decls slots
+                 (lengths_knowing (forget_computed_vars xs known) body))
+              vars conts statics hp rd))
+        as [s | k vs hp' rd' | ] eqn:Hstep.
+      * destruct Hsame as (vars' & -> & Hstep').
+        apply (refines_step _ _ _ _ Hstep Hstep').
+        apply lengths_knowing_refined.
+        apply step_let_set_of_closures_inv in Hstep
+          as (vs & vars'' & _ & _ & Hbind & [= <-]).
+        exact
+          (all_computed_or_made_bind_params statics hp rd xs known _ vars
+             vars' Hhold Hbind).
+      * contradiction.
+      * apply step_undefined_refines. exact Hstep.
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

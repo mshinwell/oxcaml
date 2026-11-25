@@ -644,8 +644,8 @@ with recover_comparisons_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       apply let_refines_step_forward.
@@ -655,6 +655,12 @@ Proof.
       * intros v hp' rd' Hd _. apply recover_comparisons_knowing_refines.
         exact (comparisons_hold_under_let known x d vars statics hp hp' rd
           rd' v Hhold Hd).
+    + (* Let_set_of_closures: the variables are bound as the parameters
+         of a handler are. *)
+      apply let_set_refines_step_bound.
+      intros vs vars' _ Hbind. apply recover_comparisons_knowing_refines.
+      exact (comparisons_hold_bind_params statics xs known _ vars vars'
+        Hhold Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

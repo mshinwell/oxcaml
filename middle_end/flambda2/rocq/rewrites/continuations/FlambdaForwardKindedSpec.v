@@ -93,8 +93,9 @@
    [forward_kinded] forwards an application where the four things
    that the application does cannot fail and cannot be seen:
    - every argument has a value. An argument is a constant, a symbol,
-     or a variable that a [Let] or the parameters of a handler bind
-     around the application, inside the term;
+     or a variable that a [Let], a [Let_set_of_closures] or the
+     parameters of a handler bind around the application, inside the
+     term;
    - the values have the kinds of the parameters. The machine tests
      the kind of what a [Let] binds against the kind of the [Let], and
      the kinds of what a handler is applied to against the kinds of
@@ -104,7 +105,9 @@
      value of the kind that the binder gives. Going down the term the
      pass keeps those kinds (FlambdaNormaliseSpec.kinds_in_scope:
      the most recently bound first, as the variables of the machine
-     are; [params_in_scope] for the parameters of a handler), and
+     are; [params_in_scope] for the parameters of a handler, and for
+     the variables of a [Let_set_of_closures] at the kind [Value],
+     which is that of the closures they are bound to), and
      asks that each argument have, by them, the kind that the handler
      gives the parameter it is given to ([have_kinds], with
      FlambdaNormaliseSpec.kind_of_simple_in_scope). A constant has
@@ -119,7 +122,8 @@
      makes. Going down the term the pass keeps what is so known of
      the variables in scope (FlambdaStatedScopeSpec.stated_in_scope:
      [params_stated] for the parameters of a handler,
-     [stated_of_named] for a [Let]), and what the [Let_static]s
+     [stated_of_named] for a [Let], nothing for the variables of a
+     [Let_set_of_closures]), and what the [Let_static]s
      passed on the way make known of the symbols that they bind
      (FlambdaStatedSymbolsSpec.symbols_stated: [statics_stated]; a
      symbol bound to a block of symbols and tagged immediates is
@@ -386,6 +390,11 @@ Fixpoint forward_kinded_under (Y : symbols_stated) (G : kinds_in_scope)
     Let x kind d
       (forward_kinded_under Y ((x, kind) :: G)
          ((x, stated_of_named S d) :: S) K F body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (forward_kinded_under Y
+         (params_in_scope xs (map (fun _ => Value) xs) G)
+         (params_stated xs [] S) K F body)
   | Let_static bindings body =>
     Let_static bindings
       (forward_kinded_under (statics_stated bindings Y) G S K F body)
@@ -456,6 +465,8 @@ Fixpoint forward_kinded_in_code_under (Y : symbols_stated) (e : expr)
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (forward_kinded_in_code_under Y body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (forward_kinded_in_code_under Y body)
   | Let_static bindings body =>
     Let_static
       (map (forward_kinded_in_binding (statics_stated bindings Y)) bindings)

@@ -147,9 +147,10 @@ Fixpoint rename_binds_no_static (r : renaming) (e : expr) :
   binds_no_static (rename_expr r e) = binds_no_static e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply rename_binds_no_static.
   - apply rename_binds_no_static.
   - destruct h as [params metadata handler]. simpl.
     rewrite !rename_binds_no_static. reflexivity.

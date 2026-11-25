@@ -564,9 +564,9 @@ Fixpoint first_read_equivariant_aux (r : renaming) (e : expr) :
     = option_map (rename_read r) (first_read wanted params bound e).
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [handler_params metadata handler]
-           body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [handler_params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros wanted params bound; cbn [rename_expr rename_handler first_read];
     try reflexivity.
   - rewrite param_read_renamed.
@@ -613,7 +613,7 @@ Lemma head_read_equivariant (r : renaming) (params : list variable)
   head_read (map (rename_variable r) params) (rename_expr r e)
   = option_map (rename_read r) (head_read params e).
 Proof.
-  destruct e as [ f kind d rest | | | | | | | ]; try reflexivity.
+  destruct e as [ f kind d rest | | | | | | | | ]; try reflexivity.
   cbn [rename_expr head_read].
   pose proof (param_read_renamed r reads_any params [] f d) as Hread.
   cbn [map] in Hread. rewrite Hread.
@@ -998,10 +998,13 @@ Fixpoint unbox_variants_knowing_equivariant_aux (r : renaming) (e : expr) :
     = rename_expr r (unbox_variants_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; cbn [rename_expr unbox_variants_knowing]; try reflexivity.
   - rewrite facts_under_let_equivariant,
+      unbox_variants_knowing_equivariant_aux.
+    reflexivity.
+  - rewrite facts_under_params_equivariant,
       unbox_variants_knowing_equivariant_aux.
     reflexivity.
   - rewrite facts_under_statics_equivariant,
@@ -1388,8 +1391,8 @@ with extend_in_handler_scoped (h : continuation_handler) :
         (free_continuations_of_handler h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k0 h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k0 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros names known k i p e' Hknown; cbn [extend_applications].
     + destruct (extend_applications (facts_under_let known x d) k i p body)
         as [body' | ] eqn:Hbody; [ | discriminate ].
@@ -1397,6 +1400,7 @@ Proof.
       apply scoped_under_let; [ apply incl_appl, incl_refl | ].
       exact (extend_applications_scoped body _ _ k i p body'
         (facts_under_let_within names known x d Hknown) Hbody).
+    + discriminate.
     + destruct
         (extend_applications (facts_under_statics known bindings) k i p body)
         as [body' | ] eqn:Hbody; [ | discriminate ].
@@ -1588,8 +1592,8 @@ Lemma unbox_heads_scoped (handler : expr) :
       (unbox_heads known k params metadata handler body).
 Proof.
   induction handler
-    as [ f kind d rest IH | bindings rest _ | k0 h rest _ | handlers rest _
-       | ap | ac | scrutinee arms | ];
+    as [ f kind d rest IH | xs decls slots rest _ | bindings rest _
+       | k0 h rest _ | handlers rest _ | ap | ac | scrutinee arms | ];
     intros names known k params metadata body Hknown;
     try (simpl; apply scoped_under_refl).
   destruct d
@@ -1617,12 +1621,15 @@ Fixpoint unbox_params_knowing_scoped (e : expr) :
     scoped_under names e (unbox_params_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown; cbn [unbox_params_knowing];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply incl_appl, incl_refl | ].
     apply unbox_params_knowing_scoped, facts_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply unbox_params_knowing_scoped, facts_under_params_within, Hknown.
   - apply scoped_under_let_static.
     apply unbox_params_knowing_scoped, facts_under_statics_within, Hknown.
   - eapply scoped_under_trans; [ | apply unbox_heads_scoped, Hknown ].
@@ -1724,8 +1731,8 @@ with extend_in_handler_by_scoped (h : continuation_handler) :
         (free_continuations_of_handler h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k0 h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k0 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros names known k e' Hknown; cbn [extend_applications_by].
     + destruct
         (extend_applications_by extend (facts_under_let known x d) k body)
@@ -1734,6 +1741,7 @@ Proof.
       apply scoped_under_let; [ apply incl_appl, incl_refl | ].
       exact (extend_applications_by_scoped body _ _ k body'
         (facts_under_let_within names known x d Hknown) Hbody).
+    + discriminate.
     + destruct
         (extend_applications_by extend (facts_under_statics known bindings) k
            body)
@@ -2098,8 +2106,9 @@ Fixpoint share_reads_scoped (p : unary_primitive) (x f : variable)
       = free_continuations_of_expr e.
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros same; cbn [share_reads];
     try (split; [ reflexivity
                 | split; [ apply incl_tl, incl_refl | reflexivity ] ]).
@@ -2139,6 +2148,42 @@ Proof.
     intros z Hz. apply in_app_or in Hz. destruct Hz as [Hz | Hz].
     + destruct (shared_named_free p x f same d z Hz) as [<- | Hin];
         [ left; reflexivity | right; apply in_or_app; left; exact Hin ].
+    + destruct (Hv z Hz) as [<- | Hin];
+        [ left; reflexivity | right; apply in_or_app; right; exact Hin ].
+  - assert (Hbody :
+      code_closed
+        (if among x xs || among f xs
+         then body
+         else share_reads p x f (without xs same) body)
+      = code_closed body
+      ∧ incl
+          (without xs
+             (free_variables_of_expr
+                (if among x xs || among f xs
+                 then body
+                 else share_reads p x f (without xs same) body)))
+          (f :: without xs (free_variables_of_expr body))
+      ∧ free_continuations_of_expr
+          (if among x xs || among f xs
+           then body
+           else share_reads p x f (without xs same) body)
+        = free_continuations_of_expr body).
+    { destruct (among x xs) eqn:Hxs; cbn [orb];
+        [ split; [ reflexivity
+                 | split; [ apply incl_tl, incl_refl | reflexivity ] ] | ].
+      destruct (among f xs) eqn:Hfs;
+        [ split; [ reflexivity
+                 | split; [ apply incl_tl, incl_refl | reflexivity ] ] | ].
+      destruct (share_reads_scoped p x f body (without xs same))
+        as (Hc & Hv & Hk).
+      split; [ exact Hc | split; [ | exact Hk ] ].
+      intros z Hz. apply in_without in Hz. destruct Hz as [Hz Hbound].
+      destruct (Hv z Hz) as [<- | Hin]; [ left; reflexivity | right ].
+      apply in_without. split; assumption. }
+    destruct Hbody as (Hc & Hv & Hk). scope.
+    split; [ exact Hc | split; [ | exact Hk ] ].
+    intros z Hz. apply in_app_or in Hz. destruct Hz as [Hz | Hz].
+    + right. apply in_or_app. left. exact Hz.
     + destruct (Hv z Hz) as [<- | Hin];
         [ left; reflexivity | right; apply in_or_app; right; exact Hin ].
   - destruct (share_reads_scoped p x f body same) as (Hc & Hv & Hk).
@@ -2362,7 +2407,7 @@ Proof.
     [ | apply scoped_under_refl ].
   eapply scoped_under_trans; [ | apply IH; exact Hknown ].
   unfold head_read in Hhead.
-  destruct handler as [ f kind d rest | | | | | | | ]; try discriminate.
+  destruct handler as [ f kind d rest | | | | | | | | ]; try discriminate.
   destruct (param_read reads_any params [] f d) as [[p i] | ] eqn:Hread;
     [ | discriminate ].
   simpl in Hhead. injection Hhead as <-.
@@ -2380,12 +2425,15 @@ Fixpoint unbox_variants_knowing_scoped (e : expr) :
     scoped_under names e (unbox_variants_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown; cbn [unbox_variants_knowing];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply incl_appl, incl_refl | ].
     apply unbox_variants_knowing_scoped, facts_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply unbox_variants_knowing_scoped, facts_under_params_within, Hknown.
   - apply scoped_under_let_static.
     apply unbox_variants_knowing_scoped, facts_under_statics_within, Hknown.
   - eapply scoped_under_trans; [ | apply unbox_reads_scoped, Hknown ].
@@ -2542,12 +2590,15 @@ Fixpoint unbox_loops_knowing_scoped (e : expr) :
     scoped_under names e (unbox_loops_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown; cbn [unbox_loops_knowing];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply incl_appl, incl_refl | ].
     apply unbox_loops_knowing_scoped, facts_under_let_within, Hknown.
+  - apply scoped_under_let_set_body.
+    apply unbox_loops_knowing_scoped, facts_under_params_within, Hknown.
   - apply scoped_under_let_static.
     apply unbox_loops_knowing_scoped, facts_under_statics_within, Hknown.
   - apply scoped_under_let_cont; apply unbox_loops_knowing_scoped;

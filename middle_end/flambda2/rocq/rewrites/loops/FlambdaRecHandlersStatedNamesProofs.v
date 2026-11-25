@@ -114,12 +114,14 @@ with rewrite_rec_handler_stated_scoped (h : continuation_handler) :
     scoped_handler h (rewrite_rec_handler_stated f S h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros S;
       cbn [rewrite_rec_handlers_stated rewrite_rec_handlers_stated_in_handler
            rewrite_rec_handler_stated].
     + apply scoped_let;
+        [ apply incl_refl | apply rewrite_rec_handlers_stated_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply rewrite_rec_handlers_stated_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl

@@ -1278,8 +1278,8 @@ Fixpoint find_use_refines_aux (body : expr) {struct body} :
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros scope tenv k params metadata handler handler' target xs ks Hfind
       Hfree Hhandler;
     cbn [find_use] in Hfind; try discriminate.
@@ -1474,8 +1474,8 @@ Fixpoint gather_uses_refines_aux (body : expr) {struct body} :
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k params metadata handler handler' target uses xs ks Hgather
       Hfree Huses Hhandler;
     cbn [gather_uses] in Hgather; try discriminate.
@@ -1784,8 +1784,8 @@ Fixpoint simplify_expr_sound (e : expr) {struct e} :
   ∀ tenv : Typing_env.t, expr_refines_under tenv e (simplify_expr tenv e).
 Proof.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     intros tenv; cbn [simplify_expr].
   - pose proof (resolve_value_slot_refines tenv x declared d body)
       as Hresolve.
@@ -1808,6 +1808,8 @@ Proof.
       destruct Htests as [Hwf Hfresh]. apply negb_true_iff in Hfresh.
       apply (let_declared_refines_under tenv x declared d body _ Hwf Hfresh).
       apply simplify_expr_sound.
+  - (* Let_set_of_closures: the binding is left as it is *)
+    apply expr_refines_under_refl.
   - cbv zeta.
     assert (Hbindings :
       ∀ (tenv' : Typing_env.t) (before : list static_binding),

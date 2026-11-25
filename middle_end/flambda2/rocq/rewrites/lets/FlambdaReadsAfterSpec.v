@@ -191,6 +191,9 @@ Fixpoint load_blocks_knowing_surely (known : known_blocks) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind (load_known_named_surely known d)
       (load_blocks_knowing_surely (known_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (load_blocks_knowing_surely (forget_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings
       (load_blocks_knowing_surely (known_under_statics known bindings) body)
@@ -244,6 +247,9 @@ Fixpoint remove_constant_allocations (e : expr) : expr :=
        && negb (var_free_b x body')
     then body'
     else Let x kind d body'
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (remove_constant_allocations body)
   | Let_static bindings body =>
     Let_static bindings (remove_constant_allocations body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

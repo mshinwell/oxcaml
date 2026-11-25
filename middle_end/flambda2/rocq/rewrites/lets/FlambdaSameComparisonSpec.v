@@ -164,6 +164,9 @@ Fixpoint fold_same_comparisons (e : expr) : expr :=
   match e with
   | Let x kind d body =>
     Let x kind (fold_same_comparison d) (fold_same_comparisons body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (fold_same_comparisons body)
   | Let_static bindings body =>
     Let_static bindings (fold_same_comparisons body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

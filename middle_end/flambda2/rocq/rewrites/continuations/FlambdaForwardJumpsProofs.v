@@ -60,9 +60,11 @@ Fixpoint forward_jumps_binds_statics (e : expr) :
     binds_statics (forward_jumps_under F e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros F; simpl; try reflexivity.
+  - apply forward_jumps_binds_statics.
   - apply forward_jumps_binds_statics.
   - rewrite forward_jumps_binds_statics. reflexivity.
   - rewrite !forward_jumps_binds_statics. reflexivity.
@@ -185,11 +187,14 @@ Fixpoint forward_jumps_fwd (e : expr) :
     safe F e -> jumps K F -> fwd true Y G T K F e (forward_jumps_under F e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros Y G T K F Hsafe Hjumps; simpl.
   - destruct (safe_let F x kind d body Hsafe) as [Hbody Hx].
     apply Fwd_let; [ exact Hx | apply forward_jumps_fwd; assumption ].
+  - destruct (safe_let_set F xs decls slots body Hsafe) as [Hbody Hxs].
+    apply Fwd_let_set; [ exact Hxs | apply forward_jumps_fwd; assumption ].
   - apply Fwd_let_static, forward_jumps_fwd; assumption.
   - destruct (safe_let_cont F k params metadata handler body Hsafe)
       as (Hhandler & Hbody & Hparams & Hk).

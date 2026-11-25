@@ -168,6 +168,9 @@ Definition apply_avoids (D : dropped) (ap : apply_expr) : bool :=
 Fixpoint expr_avoids (D : dropped) (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_avoids D d && expr_avoids D body
+  | Let_set_of_closures _ decls slots body =>
+    function_decls_avoid D decls && value_slots_avoid D slots
+    && expr_avoids D body
   | Let_static bindings body =>
     forallb (binding_avoids D) bindings && expr_avoids D body
   | Let_cont_non_recursive _ h body =>
@@ -220,6 +223,8 @@ Fixpoint keep_map {A : Type} (keep : A -> bool) (f : A -> A) (l : list A)
 Fixpoint erase_expr (D : dropped) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (erase_expr D body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (erase_expr D body)
   | Let_static bindings body =>
     Let_static (keep_map (binding_kept D) (erase_binding D) bindings)
       (erase_expr D body)
@@ -258,7 +263,7 @@ Definition drop_statics (D : dropped) (e : expr) : option expr :=
    one that is kept: the expression binds none of the names removed. *)
 Fixpoint binds_only_kept (D : dropped) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => binds_only_kept D body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_only_kept D body
   | Let_static bindings body =>
     forallb (binding_binds_only_kept D) bindings && binds_only_kept D body
   | Let_cont_non_recursive _ h body =>

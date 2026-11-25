@@ -182,7 +182,7 @@ Fixpoint arm_fact_free (x : variable) (k : continuation) (body : expr)
     (c : Z) {struct body} :
   arm_fact x k body = Some c -> In x (free_variables_of_expr body).
 Proof.
-  destruct body as [ | | k' hh body | | | | scrutinee arms | ];
+  destruct body as [ | | | k' hh body | | | | scrutinee arms | ];
     try discriminate.
   - cbn [arm_fact].
     destruct (Pos.eqb k' k || cont_free_in_handler_b k hh);
@@ -234,9 +234,10 @@ with give_in_handler_code_closed (x : variable) (k : continuation)
     (i : nat) (known : option Z) (h : continuation_handler) {struct h} :
   handler_code_closed (give_in_handler x k i known h) = handler_code_closed h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give_scrutinee code_closed]; try reflexivity.
+    + apply give_scrutinee_code_closed.
     + apply give_scrutinee_code_closed.
     + rewrite give_scrutinee_code_closed. reflexivity.
     + rewrite give_in_handler_code_closed, give_scrutinee_code_closed.
@@ -259,9 +260,10 @@ with give_in_handler_free_continuations (x : variable) (k : continuation)
   free_continuations_of_handler (give_in_handler x k i known h)
   = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give_scrutinee free_continuations_of_expr]; try reflexivity.
+    + apply give_scrutinee_free_continuations.
     + apply give_scrutinee_free_continuations.
     + rewrite give_scrutinee_free_continuations. reflexivity.
     + rewrite give_in_handler_free_continuations,
@@ -296,8 +298,8 @@ with give_in_handler_free_variables (x : variable) (k : continuation)
     In a (free_variables_of_handler (give_in_handler x k i known h)) ->
     In a (free_variables_of_handler h) ∨ (a = x ∧ known <> None).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [give_scrutinee free_variables_of_expr];
       try (intros Hin; left; exact Hin).
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
@@ -308,6 +310,15 @@ Proof.
       * left. apply in_or_app. right. apply in_without. split; assumption.
       * right. split; [ reflexivity | ].
         destruct (Pos.eqb y x); [ contradiction | exact Hknown ].
+    + intros Hin. apply in_app_or in Hin as [Hin | Hin];
+        [ left; apply in_or_app; left; exact Hin | ].
+      apply in_without in Hin as [Hin Hxs].
+      destruct (give_scrutinee_free_variables x k i a body _ Hin)
+        as [Hin' | [-> Hknown]].
+      * left. apply in_or_app. right. apply in_without. split; assumption.
+      * right. split; [ reflexivity | ].
+        unfold known_under in Hknown.
+        destruct (among x xs); [ contradiction | exact Hknown ].
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
         [ left; apply in_or_app; left; exact Hin | ].
       destruct (give_scrutinee_free_variables x k i a body known Hin)
@@ -419,10 +430,13 @@ Fixpoint give_scrutinees_under_scoped (e : expr) :
   ∀ S : stated_in_scope, scoped e (give_scrutinees_under S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros S; cbn [give_scrutinees_under]; try apply scoped_refl.
   - apply scoped_let;
+      [ apply incl_refl | apply give_scrutinees_under_scoped ].
+  - apply scoped_let_set;
       [ apply incl_refl | apply give_scrutinees_under_scoped ].
   - apply scoped_let_static;
       [ apply scoped_bindings_refl | apply give_scrutinees_under_scoped ].

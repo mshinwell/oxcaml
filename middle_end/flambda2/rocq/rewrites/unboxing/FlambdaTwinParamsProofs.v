@@ -342,8 +342,8 @@ Lemma head_ok_names_length (avoid : list variable) (e : expr) :
     length (twin_names pending e) = length pending.
 Proof.
   induction e
-    as [x kind d body IH | bindings body IH | k h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [x kind d body IH | xs decls slots body IH | bindings body IH
+       | k h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     intros [ | p rest]; cbn [head_ok twin_names];
     try (intros _; reflexivity); try discriminate.
   destruct (alias_of d) as [q | ]; [ | discriminate ].
@@ -365,8 +365,8 @@ Proof.
   { intros z Hz. destruct (among z avoid') eqn:Hz'; [ | reflexivity ].
     rewrite (Hsub z Hz') in Hz. discriminate Hz. }
   induction e
-    as [x kind d body IH | bindings body IH | k h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [x kind d body IH | xs decls slots body IH | bindings body IH
+       | k h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     intros [ | p rest]; cbn [head_ok];
     try (intros _; reflexivity); try discriminate.
   destruct (alias_of d) as [q | ]; [ | discriminate ].
@@ -497,6 +497,31 @@ Proof.
     rewrite among_cons in Hay, Hby. cbn [among existsb] in Hay, Hby.
     rewrite orb_false_r in Hay, Hby.
     rewrite !lookup_cons, Hay, Hby. exact (Hpairs a b Hin Ha Hb).
+Qed.
+
+(* The variables of a [Let_set_of_closures], which both runs bind to
+   the same values. *)
+Lemma vars_rel_set (xs : list variable) (pairs : twinned) (vs : list value)
+    (vars vars' bound : env) :
+  vars_rel [] [] pairs vars vars' ->
+  bind_params xs vs vars = Some bound ->
+  ∃ bound' : env,
+    bind_params xs vs vars' = Some bound'
+    ∧ vars_rel [] [] (tags_without xs pairs) bound bound'.
+Proof.
+  intros (Hapart & Hagree & Hcoming & Hpairs) Hbind.
+  destruct (bind_params_alike xs vs vars vars' bound Hbind)
+    as (bound' & Hbind' & Hlookup).
+  exists bound'. split; [ exact Hbind' | ].
+  split; [ exact Hapart | split; [ | split; [ constructor | ] ] ].
+  - intros z _. specialize (Hlookup z).
+    destruct (among z xs); [ exact Hlookup | ].
+    destruct Hlookup as [-> ->]. exact (Hagree z eq_refl).
+  - intros a b Hin _ _. apply in_tags_without in Hin as (Hin & Ha & Hb).
+    pose proof (Hlookup a) as Ha'. pose proof (Hlookup b) as Hb'.
+    rewrite Ha in Ha'. rewrite Hb in Hb'.
+    rewrite (proj2 Ha'), (proj2 Hb').
+    exact (Hpairs a b Hin eq_refl eq_refl).
 Qed.
 
 (* ======================================================================== *)
@@ -741,8 +766,8 @@ with twin_handler_binds_statics (sites active : positions) (pairs : twinned)
   handler_binds_statics (twin_handler sites active pairs ts h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [twin_expr binds_statics]; try reflexivity.
     + destruct pending as [ | p rest];
         [ cbn [binds_statics]; apply twin_expr_binds_statics | ].
@@ -750,6 +775,7 @@ Proof.
         [ | cbn [binds_statics]; apply twin_expr_binds_statics ].
       destruct (Pos.eqb q p); [ | cbn [binds_statics] ];
         apply twin_expr_binds_statics.
+    + apply twin_expr_binds_statics.
     + rewrite twin_expr_binds_statics. reflexivity.
     + rewrite twin_handler_binds_statics, twin_expr_binds_statics.
       reflexivity.
@@ -1150,11 +1176,17 @@ Lemma plain_step (e : expr) (vars : env) (conts conts' : cont_env)
     (step (State e vars conts' statics hp rd)).
 Proof.
   intros Hconts.
-  destruct e as [y kind1 d body | bindings body | k1 hh body
-                | handlers body | ap | ac | scrutinee arms | ].
+  destruct e as [y kind1 d body | xs decls slots body | bindings body
+                | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
   - rewrite !step_let_exec.
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind1); [ | exact I ].
+    exists 0. apply Rel_state_plain, Hconts.
+  - rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ]; [ | exact I ].
     exists 0. apply Rel_state_plain, Hconts.
   - rewrite !step_let_static.
     destruct (eval_static_bindings vars bindings statics); [ | exact I ].
@@ -1215,8 +1247,8 @@ Lemma inside_step (e : expr) (vars vars' : env) (conts conts' : cont_env)
     (State (twin_expr sites active pairs pending e) vars' conts' statics hp rd).
 Proof.
   intros Hok Hhead Hvars Hconts.
-  destruct e as [y kind1 d body | bindings body | k1 hh body
-                | handlers body | ap | ac | scrutinee arms | ];
+  destruct e as [y kind1 d body | xs decls slots body | bindings body
+                | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
     [ | destruct pending as [ | p rest];
         [ | cbn [head_ok] in Hhead; discriminate Hhead ] .. ].
   - (* a [Let] *)
@@ -1259,6 +1291,21 @@ Proof.
         exists (length (p :: rest)).
         apply Rel_state_inside; [ exact Hok | exact Hbody | | exact Hconts ].
         exact (vars_rel_kept y _ _ pairs vars vars' v Hvars Hy).
+  - (* [Let_set_of_closures] *)
+    cbn [twin_ok twin_expr twin_names] in Hok, Hvars |- *.
+    apply answer_together.
+    pose proof (vars_rel_agree pairs vars vars' Hvars) as Hagree.
+    rewrite !step_let_set_of_closures,
+      (eval_value_slots_alike vars vars' slots (fun x _ => Hagree x)).
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ] eqn:Hbound; [ | exact I ].
+    destruct (vars_rel_set xs pairs _ vars vars' bound Hvars Hbound)
+      as (bound' & Hbound' & Hrel).
+    rewrite Hbound'.
+    exists 0.
+    apply state_rel_settled; [ exact Hok | exact Hrel | exact Hconts ].
   - (* [Let_static] *)
     cbn [twin_ok twin_expr twin_names] in Hok, Hvars |- *.
     apply answer_together.

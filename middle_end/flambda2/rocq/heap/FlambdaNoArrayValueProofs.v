@@ -871,8 +871,8 @@ Proof.
   set (statics := state_statics s) in *. set (hp := state_heap s) in *.
   set (rd := state_reads s) in *.
   destruct (state_expr s)
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step; simpl in Hexpr.
   - apply orb_false_iff in Hexpr as [Hd Hbody].
     destruct (exec_named _ _ _ _ d) as [[[v hp'] rd'] | ] eqn:Heval;
@@ -884,6 +884,15 @@ Proof.
       as [Hv Hheap'].
     repeat split; simpl; try assumption.
     intros y w [[= <- <-] | Hin]; [ exact Hv | exact (Hvars y w Hin) ].
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    repeat split; simpl; try assumption.
+    refine (bind_params_no_array_value xs _ vars vars' _ Hvars Hbind).
+    apply forallb_forall. intros v Hv. unfold set_closure_values in Hv.
+    apply in_map_iff in Hv as ([slot id] & <- & _).
+    exact (eval_value_slots_no_array_value vars Hvars slots vs Hslots).
   - apply orb_false_iff in Hexpr as [Hbindings Hbody].
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Heval;
@@ -1003,7 +1012,7 @@ Lemma heap_step_result_free_of_arrays (s : heap_state) :
 Proof.
   intros Hs. destruct (is_let_prim (hs_expr s)) eqn:Hprim.
   - destruct s as [e vars conts statics h]. simpl in Hprim.
-    destruct e as [x kind d body | | | | | | | ]; try discriminate.
+    destruct e as [x kind d body | | | | | | | | ]; try discriminate.
     destruct d as [ | p args | | | | | ]; try discriminate.
     destruct Hs as (Hexpr & Hvars & Hconts & Hcode & Hstatics & Hheap).
     simpl in Hexpr, Hvars, Hconts, Hcode, Hstatics, Hheap.

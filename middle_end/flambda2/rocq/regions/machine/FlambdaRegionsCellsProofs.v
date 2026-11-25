@@ -972,11 +972,13 @@ Proof.
       (local_cell_allocation_bound (count_uses rs) rs' x y d region body' Hb).
   - intros x kind d body _ _ _ _ rs'.
     exact (plain_step_bound (count_uses rs) rs' Hb).
+  - intros xs decls slots body _ _ _ rs'.
+    exact (plain_step_bound (count_uses rs) rs' Hb).
   - intros bindings body He _ _ rs'.
     exact (static_step_bound (count_uses rs) rs' bindings body He Hb).
   - intros ac He rs'.
     exact (region_apply_cont_bound (count_uses rs) rs' ac He Hb).
-  - intros _ _ rs'. exact (plain_step_bound (count_uses rs) rs' Hb).
+  - intros _ _ _ rs'. exact (plain_step_bound (count_uses rs) rs' Hb).
 Qed.
 
 (* ======================================================================== *)

@@ -766,6 +766,8 @@ Fixpoint merge_switches_knowing (known : known_continuations) (e : expr)
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (merge_switches_knowing known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (merge_switches_knowing known body)
   | Let_static bindings body =>
     Let_static bindings (merge_switches_knowing known body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

@@ -103,6 +103,243 @@ Lemma step_let_exec (x : variable) (kind : flambda_kind)
     end.
 Proof. reflexivity. Qed.
 
+Lemma step_let_set_of_closures (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  = match function_decls, eval_value_slots vars value_slots with
+    | _ :: _, Some vs =>
+      match
+        bind_params bound_vars (set_closure_values function_decls vs) vars
+      with
+      | Some vars' => Step (State body vars' conts statics hp rd)
+      | None => Undefined
+      end
+    | [], _ | _, None => Undefined
+    end.
+Proof. reflexivity. Qed.
+
+(* The step of a [Let_set_of_closures], taken apart. *)
+Lemma step_let_set_of_closures_inv (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) (s' : state) :
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  = Step s' ->
+  ∃ (vs : list (value_slot * value)) (vars' : env),
+    function_decls <> []
+    ∧ eval_value_slots vars value_slots = Some vs
+    ∧ bind_params bound_vars (set_closure_values function_decls vs) vars
+      = Some vars'
+    ∧ s' = State body vars' conts statics hp rd.
+Proof.
+  rewrite step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ discriminate | ].
+  destruct (eval_value_slots vars value_slots) as [vs | ]; [ | discriminate ].
+  destruct (bind_params bound_vars _ vars) as [vars' | ] eqn:Hbind;
+    [ | discriminate ].
+  intros [= <-]. exists vs, vars'.
+  repeat split; [ discriminate | exact Hbind ].
+Qed.
+
+(* It does not exit. *)
+Lemma step_let_set_of_closures_no_exit (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) (k : continuation) (vs : list value) (hp' : heap)
+    (rd' : read_record) :
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  <> Exit k vs hp' rd'.
+Proof.
+  rewrite step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ discriminate | ].
+  destruct (eval_value_slots vars value_slots) as [vs0 | ]; [ | discriminate ].
+  destruct (bind_params bound_vars _ vars); discriminate.
+Qed.
+
+(* Its step, from what it binds. *)
+Lemma step_let_set_of_closures_binds (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) (vs : list (value_slot * value)) (vars' : env) :
+  function_decls <> [] ->
+  eval_value_slots vars value_slots = Some vs ->
+  bind_params bound_vars (set_closure_values function_decls vs) vars
+  = Some vars' ->
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  = Step (State body vars' conts statics hp rd).
+Proof.
+  intros Hdecls. rewrite step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ contradiction | ].
+  destruct (eval_value_slots vars value_slots) as [vs0 | ];
+    [ | discriminate ].
+  intros [= ->].
+  destruct (bind_params bound_vars _ vars) as [vars0 | ]; [ | discriminate ].
+  intros [= ->]. reflexivity.
+Qed.
+
+(* It has no step where a value slot has no value, and where the
+   variables are not as many as the functions. *)
+Lemma step_let_set_of_closures_no_values (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  eval_value_slots vars value_slots = None ->
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  = Undefined.
+Proof.
+  intros Hslots. rewrite step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ reflexivity | ].
+  rewrite Hslots. reflexivity.
+Qed.
+
+Lemma step_let_set_of_closures_no_binding (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) (vs : list (value_slot * value)) :
+  eval_value_slots vars value_slots = Some vs ->
+  bind_params bound_vars (set_closure_values function_decls vs) vars = None ->
+  step
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+  = Undefined.
+Proof.
+  rewrite step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ intros; reflexivity | ].
+  destruct (eval_value_slots vars value_slots) as [vs0 | ];
+    [ | discriminate ].
+  intros [= ->].
+  destruct (bind_params bound_vars _ vars) as [vars0 | ];
+    [ discriminate | intros; reflexivity ].
+Qed.
+
+(* Two [Let_set_of_closures] of the same set and the same variables,
+   under the same environment, step alike, whatever their bodies, their
+   continuations and their static environments are. *)
+Lemma step_let_set_of_closures_same (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  match
+    step
+      (State (Let_set_of_closures bound_vars function_decls value_slots body)
+         vars conts statics hp rd)
+  with
+  | Step s =>
+    ∃ vars' : env,
+      s = State body vars' conts statics hp rd
+      ∧ step
+          (State
+             (Let_set_of_closures bound_vars function_decls value_slots body')
+             vars conts' statics' hp rd)
+        = Step (State body' vars' conts' statics' hp rd)
+  | Exit _ _ _ _ => False
+  | Undefined =>
+    step
+      (State (Let_set_of_closures bound_vars function_decls value_slots body')
+         vars conts' statics' hp rd)
+    = Undefined
+  end.
+Proof.
+  rewrite !step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ reflexivity | ].
+  destruct (eval_value_slots vars value_slots) as [vs | ]; [ | reflexivity ].
+  destruct (bind_params bound_vars _ vars) as [vars' | ]; [ | reflexivity ].
+  exists vars'. split; reflexivity.
+Qed.
+
+(* The same, with what is bound. *)
+Lemma step_let_set_of_closures_same_bound (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  match
+    step
+      (State (Let_set_of_closures bound_vars function_decls value_slots body)
+         vars conts statics hp rd)
+  with
+  | Step s =>
+    ∃ (vs : list (value_slot * value)) (vars' : env),
+      eval_value_slots vars value_slots = Some vs
+      ∧ bind_params bound_vars (set_closure_values function_decls vs) vars
+        = Some vars'
+      ∧ s = State body vars' conts statics hp rd
+      ∧ step
+          (State
+             (Let_set_of_closures bound_vars function_decls value_slots body')
+             vars conts' statics' hp rd)
+        = Step (State body' vars' conts' statics' hp rd)
+  | Exit _ _ _ _ => False
+  | Undefined =>
+    step
+      (State (Let_set_of_closures bound_vars function_decls value_slots body')
+         vars conts' statics' hp rd)
+    = Undefined
+  end.
+Proof.
+  rewrite !step_let_set_of_closures.
+  destruct function_decls as [ | decl decls]; [ reflexivity | ].
+  destruct (eval_value_slots vars value_slots) as [vs | ]; [ | reflexivity ].
+  destruct (bind_params bound_vars _ vars) as [vars' | ] eqn:Hbind;
+    [ | reflexivity ].
+  exists vs, vars'. repeat split. exact Hbind.
+Qed.
+
+(* The closures of a set are of the kind [Value], one for each
+   function; where they are bound, one for each variable. *)
+Lemma set_closure_values_kinds (decls : list (function_slot * code_id))
+    (vs : list (value_slot * value)) :
+  map kind_of_value (set_closure_values decls vs)
+  = map (fun _ => Value) decls.
+Proof.
+  unfold set_closure_values. rewrite map_map. apply map_ext.
+  intros [slot id]. reflexivity.
+Qed.
+
+Lemma bind_params_same_length (params : list variable) :
+  ∀ (vs : list value) (vars vars' : env),
+    bind_params params vs vars = Some vars' -> length params = length vs.
+Proof.
+  induction params as [ | x params IH]; intros [ | v vs] vars vars'; simpl;
+    try discriminate; [ reflexivity | ].
+  intros Hbind. f_equal. exact (IH _ _ _ Hbind).
+Qed.
+
+Lemma set_closure_values_kinds_bound (bound_vars : list variable)
+    (decls : list (function_slot * code_id)) (vs : list (value_slot * value))
+    (vars vars' : env) :
+  bind_params bound_vars (set_closure_values decls vs) vars = Some vars' ->
+  map kind_of_value (set_closure_values decls vs)
+  = map (fun _ => Value) bound_vars.
+Proof.
+  intros Hbind. apply bind_params_same_length in Hbind.
+  rewrite set_closure_values_kinds.
+  unfold set_closure_values in Hbind. rewrite length_map in Hbind.
+  revert decls Hbind.
+  induction bound_vars as [ | x bound_vars IH]; intros [ | decl decls]; simpl;
+    try discriminate; [ reflexivity | ].
+  intros [= Hlength]. f_equal. exact (IH decls Hlength).
+Qed.
+
 Lemma step_let_static (bindings : list static_binding) (body : expr)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record) :
@@ -1653,13 +1890,17 @@ Theorem step_evolves : step_evolves_statement.
 Proof.
   intros [e vars conts statics hp rd] s'.
   destruct e
-    as [x kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     [ rewrite step_let_exec | simpl .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hexec;
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     intros [= <-]. simpl. exact (exec_named_evolves _ _ _ rd_ rd_ _ _ _ Hexec).
+  - intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & _ & _ & ->).
+    apply FlambdaHeapProofs.heap_evolves_refl.
   - destruct (eval_static_bindings vars bindings statics);
       [ | discriminate ].
     intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
@@ -1692,14 +1933,18 @@ Theorem step_heap : step_heap_statement.
 Proof.
   intros [e vars conts statics hp rd] s'.
   destruct e
-    as [x kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     [ rewrite step_let_exec | simpl .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hexec;
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     intros [= <-]. right. exists x, kind, d, body, v.
     split; [ reflexivity | exact Hexec ].
+  - intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & _ & _ & ->).
+    left. reflexivity.
   - destruct (eval_static_bindings vars bindings statics);
       [ | discriminate ].
     intros [= <-]. left. reflexivity.
@@ -1730,12 +1975,14 @@ Theorem step_exit_heap : step_exit_heap_statement.
 Proof.
   intros [e vars conts statics hp rd] k vs hp' rd'.
   destruct e
-    as [x kind d body | bindings body | k0 handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k0 handler body | handlers body | ap | ac | scrutinee arms | ];
     [ rewrite step_let_exec | simpl .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp1] rd1] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); discriminate.
+  - intros Hstep. exfalso.
+    exact (step_let_set_of_closures_no_exit _ _ _ _ _ _ _ _ _ _ _ _ _ Hstep).
   - destruct (eval_static_bindings vars bindings statics); discriminate.
   - discriminate.
   - destruct (handlers_bind_statics handlers); discriminate.
@@ -1761,9 +2008,9 @@ Qed.
 (* For a proof by cases on the construct of a state:
    [autorewrite with step] rewrites the step of each case. *)
 Create Rewrite HintDb step.
-#[global] Hint Rewrite step_let_exec step_let_static step_let_cont_non_recursive
-  step_let_cont_recursive step_apply step_apply_cont step_switch
-  step_invalid : step.
+#[global] Hint Rewrite step_let_exec step_let_set_of_closures step_let_static
+  step_let_cont_non_recursive step_let_cont_recursive step_apply
+  step_apply_cont step_switch step_invalid : step.
 
 (* ======================================================================== *)
 (* Closures of sets                                                         *)
@@ -4084,6 +4331,137 @@ Proof.
     | rewrite step_let_static, Hbindings'; reflexivity | exact Hbodies ].
 Qed.
 
+(* Two [Let_set_of_closures] of the same set and the same variables,
+   under the same environment: their bodies are related under the
+   environment that the step makes. *)
+Lemma let_set_equivalent_step_bound (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  (∀ (vs : list (value_slot * value)) (vars' : env),
+    eval_value_slots vars value_slots = Some vs ->
+    bind_params bound_vars (set_closure_values function_decls vs) vars
+    = Some vars' ->
+    equivalent (State body vars' conts statics hp rd)
+      (State body' vars' conts' statics' hp rd)) ->
+  equivalent
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+    (State (Let_set_of_closures bound_vars function_decls value_slots body')
+       vars conts' statics' hp rd).
+Proof.
+  intros Hbodies.
+  pose proof
+    (step_let_set_of_closures_same_bound bound_vars function_decls value_slots
+       body body' vars conts conts' statics statics' hp rd)
+    as Hsame.
+  destruct
+    (step
+       (State (Let_set_of_closures bound_vars function_decls value_slots body)
+          vars conts statics hp rd))
+    as [s | k vs hp' rd' | ] eqn:Hstep.
+  - destruct Hsame as (vs & vars' & Hslots & Hbind & -> & Hstep').
+    exact
+      (equivalent_step _ _ _ _ Hstep Hstep' (Hbodies vs vars' Hslots Hbind)).
+  - contradiction.
+  - apply step_eq_equivalent. rewrite Hstep, Hsame. reflexivity.
+Qed.
+
+Lemma let_set_refines_step_bound (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  (∀ (vs : list (value_slot * value)) (vars' : env),
+    eval_value_slots vars value_slots = Some vs ->
+    bind_params bound_vars (set_closure_values function_decls vs) vars
+    = Some vars' ->
+    refines (State body vars' conts statics hp rd)
+      (State body' vars' conts' statics' hp rd)) ->
+  refines
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+    (State (Let_set_of_closures bound_vars function_decls value_slots body')
+       vars conts' statics' hp rd).
+Proof.
+  intros Hbodies.
+  pose proof
+    (step_let_set_of_closures_same_bound bound_vars function_decls value_slots
+       body body' vars conts conts' statics statics' hp rd)
+    as Hsame.
+  destruct
+    (step
+       (State (Let_set_of_closures bound_vars function_decls value_slots body)
+          vars conts statics hp rd))
+    as [s | k vs hp' rd' | ] eqn:Hstep.
+  - destruct Hsame as (vs & vars' & Hslots & Hbind & -> & Hstep').
+    exact (refines_step _ _ _ _ Hstep Hstep' (Hbodies vs vars' Hslots Hbind)).
+  - contradiction.
+  - apply step_undefined_refines. exact Hstep.
+Qed.
+
+(* The same where the bodies are related under every environment. *)
+Lemma let_set_equivalent_step (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  (∀ vars' : env,
+    equivalent (State body vars' conts statics hp rd)
+      (State body' vars' conts' statics' hp rd)) ->
+  equivalent
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+    (State (Let_set_of_closures bound_vars function_decls value_slots body')
+       vars conts' statics' hp rd).
+Proof.
+  intros Hbodies.
+  pose proof
+    (step_let_set_of_closures_same bound_vars function_decls value_slots body
+       body' vars conts conts' statics statics' hp rd)
+    as Hsame.
+  destruct
+    (step
+       (State (Let_set_of_closures bound_vars function_decls value_slots body)
+          vars conts statics hp rd))
+    as [s | k vs hp' rd' | ] eqn:Hstep.
+  - destruct Hsame as (vars' & -> & Hstep').
+    exact (equivalent_step _ _ _ _ Hstep Hstep' (Hbodies vars')).
+  - contradiction.
+  - apply step_eq_equivalent. rewrite Hstep, Hsame. reflexivity.
+Qed.
+
+Lemma let_set_refines_step (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body body' : expr)
+    (vars : env) (conts conts' : cont_env) (statics statics' : static_env)
+    (hp : heap) (rd : read_record) :
+  (∀ vars' : env,
+    refines (State body vars' conts statics hp rd)
+      (State body' vars' conts' statics' hp rd)) ->
+  refines
+    (State (Let_set_of_closures bound_vars function_decls value_slots body)
+       vars conts statics hp rd)
+    (State (Let_set_of_closures bound_vars function_decls value_slots body')
+       vars conts' statics' hp rd).
+Proof.
+  intros Hbodies.
+  pose proof
+    (step_let_set_of_closures_same bound_vars function_decls value_slots body
+       body' vars conts conts' statics statics' hp rd)
+    as Hsame.
+  destruct
+    (step
+       (State (Let_set_of_closures bound_vars function_decls value_slots body)
+          vars conts statics hp rd))
+    as [s | k vs hp' rd' | ] eqn:Hstep.
+  - destruct Hsame as (vars' & -> & Hstep').
+    exact (refines_step _ _ _ _ Hstep Hstep' (Hbodies vars')).
+  - contradiction.
+  - apply step_undefined_refines. exact Hstep.
+Qed.
+
 (* Two [Let_cont_non_recursive]s always step to their bodies. *)
 Lemma let_cont_non_recursive_equivalent_step (k k' : continuation)
     (h h' : continuation_handler) (body body' : expr) (vars vars' : env)
@@ -4604,8 +4982,8 @@ Qed.
 Theorem step_values_all : step_values_all_statement.
 Proof.
   intros P Q [e vars conts statics hp rd] Hpartial
-    (Hvars & Hconts & Hstatics & Hheap) Hfields Hlet Hlet_static Happly
-    Happly_cont.
+    (Hvars & Hconts & Hstatics & Hheap) Hfields Hlet Hlet_set Hlet_static
+    Happly Happly_cont.
   simpl in *.
   assert (Hstate :
     ∀ (e' : expr) (vars' : env) (conts' : cont_env),
@@ -4614,8 +4992,8 @@ Proof.
       state_values_all P Q (State e' vars' conts' statics hp rd))
     by (intros e' vars' conts' Hvars' Hconts'; repeat split; assumption).
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     [ rewrite step_let_exec | autorewrite with step .. ].
   - (* Let *)
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd;
@@ -4625,6 +5003,15 @@ Proof.
     split; [ | split; [ | split ] ]; simpl;
       [ apply Forall_cons; [ exact Hv | exact Hvars ] | exact Hconts
       | exact Hstatics | exact Hheap' ].
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    apply Hstate; [ | exact Hconts ].
+    exact
+      (bind_params_values_all _ _ _ _ _
+         (Hlet_set xs _ slots body vs eq_refl Hslots) Hvars Hbind).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
       eqn:Hbindings; [ | exact I ].
@@ -4796,13 +5183,16 @@ Theorem step_ignores_reads : step_ignores_reads_statement.
 Proof.
   intros rd [e vars conts statics hp rd0]. unfold with_reads. simpl.
   destruct e
-    as [x kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - rewrite (exec_named_ignores_reads statics hp rd0 rd vars d).
     destruct (exec_named statics hp rd0 vars d) as [[[v hp'] rd'] | ];
       [ | reflexivity ].
     destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+  - destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | reflexivity ].
+    destruct (bind_params xs _ vars); reflexivity.
   - destruct (eval_static_bindings vars bindings statics); reflexivity.
   - reflexivity.
   - destruct (handlers_bind_statics handlers); reflexivity.

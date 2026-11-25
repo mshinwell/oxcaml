@@ -319,8 +319,8 @@ Fixpoint find_use_carried_spec (body : expr) {struct body} :
     end.
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | xs decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros fit scope tenv k h Hknown; cbn [find_use_carried find_use];
     try reflexivity.
   - destruct (var_free_in_handler_b x h); [ reflexivity | ].
@@ -404,8 +404,8 @@ Fixpoint gather_uses_carried_spec (body : expr) {struct body} :
     end.
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | xs decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros fit tenv k h Hknown; cbn [gather_uses_carried gather_uses];
     try reflexivity.
   - destruct (var_free_in_handler_b x h); [ reflexivity | ].
@@ -532,8 +532,8 @@ Fixpoint simplify_expr_carried_eq_aux (e : expr) {struct e} :
     simplify_expr_carried fit tenv e = simplify_expr tenv e.
 Proof.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     intros fit tenv Hknown; cbn [simplify_expr_carried simplify_expr].
   - destruct (simplify_let_carried_spec fit tenv x
                 (resolve_value_slot tenv declared d) Hknown)
@@ -552,6 +552,8 @@ Proof.
       f_equal. apply simplify_expr_carried_eq_aux.
       exact (declare_variable_known_to_fit fit tenv tenv' x declared Hknown
                Hdeclare).
+  - (* Let_set_of_closures: the binding is left as it is *)
+    reflexivity.
   - cbv zeta.
     pose proof (statics_keep_fit_sound tenv fit bindings Hknown) as Hknown'.
     f_equal; [ | apply simplify_expr_carried_eq_aux; exact Hknown' ].

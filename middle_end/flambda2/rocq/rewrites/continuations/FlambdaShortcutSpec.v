@@ -124,6 +124,8 @@ Definition shortcut_switch (k : continuation) (h : continuation_handler)
 Fixpoint shortcut_switches (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (shortcut_switches body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (shortcut_switches body)
   | Let_static bindings body => Let_static bindings (shortcut_switches body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     shortcut_switch k (Handler params metadata (shortcut_switches handler))

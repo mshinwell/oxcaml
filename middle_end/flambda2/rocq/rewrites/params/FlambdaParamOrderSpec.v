@@ -203,7 +203,7 @@ Definition apply_cont_with (k : continuation) (n : nat) (ac : apply_cont)
 Fixpoint all_apply_with (k : continuation) (n : nat) (e : expr) {struct e}
     : bool :=
   match e with
-  | Let _ _ _ body => all_apply_with k n body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => all_apply_with k n body
   | Let_static _ body => all_apply_with k n body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k)
@@ -246,6 +246,8 @@ Fixpoint order_args (k : continuation) (order : list nat) (e : expr)
     {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (order_args k order body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (order_args k order body)
   | Let_static bindings body =>
     Let_static bindings (order_args k order body)
   | Let_cont_non_recursive k' h body =>
@@ -329,8 +331,8 @@ Definition order_node (e : expr) : expr :=
       | _, _ => e
       end
     else e
-  | Let _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _ | Apply _
-  | Apply_cont _ | Switch _ _ | Invalid => e
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
 (* The pass: that step at each non-recursive [Let_cont] that

@@ -370,8 +370,8 @@ Proof.
        (region_places rs));
     [ apply View_undefined | ].
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try (apply view_plain; intros; rewrite He; discriminate).
   - assert (Hrest :
               region_named d = false ->
@@ -411,6 +411,11 @@ Proof.
     + exact (view_begin x kind Begin_try_region Try_mark body He eq_refl).
     + exact (view_end x kind End_region Plain_mark region body He eq_refl).
     + exact (view_end x kind End_try_region Try_mark region body He eq_refl).
+  - destruct
+      (existsb (simple_local (count_uses rs))
+         (evaluated_simples (Let_set_of_closures xs decls slots body)));
+      [ apply View_undefined | ].
+    apply view_plain; intros; rewrite He; discriminate.
   - destruct
       (existsb (simple_local (count_uses rs))
          (evaluated_simples (Let_static bindings body)));

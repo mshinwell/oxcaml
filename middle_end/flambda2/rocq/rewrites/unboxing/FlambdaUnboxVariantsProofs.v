@@ -298,14 +298,17 @@ Fixpoint take_arms_refines (e : expr) :
       (State (take_arms consts e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [handler_params metadata handler]
-           body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [handler_params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros consts vars conts statics hp rd Hhold; cbn [take_arms];
     try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' _ _. apply take_arms_refines, immediates_hold_under_let,
       Hhold.
+  - apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply take_arms_refines.
+    exact (immediates_hold_bind_params consts xs _ vars vars' Hhold Hbind).
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];
       [ | exact I ].
@@ -341,14 +344,17 @@ Fixpoint take_arms_refined (e : expr) :
       (State e vars conts statics hp rd).
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [handler_params metadata handler]
-           body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [handler_params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros consts vars conts statics hp rd Hhold; cbn [take_arms];
     try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' _ _. apply take_arms_refined, immediates_hold_under_let,
       Hhold.
+  - apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply take_arms_refined.
+    exact (immediates_hold_bind_params consts xs _ vars vars' Hhold Hbind).
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];
       [ | exact I ].
@@ -639,9 +645,9 @@ Fixpoint first_read_removes (e : expr) :
           (read_without r).
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [handler_params metadata handler]
-           body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [handler_params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros wanted params bound r; simpl; try discriminate.
   - destruct (param_read wanted params bound y d) as [[p i] | ] eqn:Hread.
     + destruct (param_read_spec wanted params bound y d p i Hread)
@@ -757,8 +763,9 @@ Fixpoint share_reads_refines (p : unary_primitive) (x f : variable)
       (State (share_reads p x f same e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ y kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ y kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros same vars conts statics hp rd Hx Hf Hgives Hsame;
     cbn [share_reads]; try apply refines_refl.
   - pose proof (read_of_same_exec f same u vars statics hp rd d Hf Hsame)
@@ -807,6 +814,17 @@ Proof.
       apply andb_true_iff in Hz as [Hz Hy].
       rewrite lookup_other; [ exact (Hsame z Hz) | ].
       intros ->. rewrite among_cons, Pos.eqb_refl in Hy. discriminate.
+  - destruct (among x xs) eqn:Hxs; cbn [orb]; [ apply refines_refl | ].
+    destruct (among f xs) eqn:Hfs; [ apply refines_refl | ].
+    apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply (share_reads_refines p x f v u); [ | | exact Hgives | ].
+    + rewrite (bind_params_other xs x _ vars vars' Hxs Hbind). exact Hx.
+    + rewrite (bind_params_other xs f _ vars vars' Hfs Hbind). exact Hf.
+    + intros z Hz. rewrite among_without in Hz.
+      apply andb_true_iff in Hz as [Hz Hbound].
+      apply negb_true_iff in Hbound.
+      rewrite (bind_params_other xs z _ vars vars' Hbound Hbind).
+      exact (Hsame z Hz).
   - apply (refines_trans _
       (State
          (Let_cont_non_recursive k
@@ -1049,7 +1067,7 @@ Lemma head_step_refines (known : facts) (k : continuation)
        vars conts statics hp rd).
 Proof.
   intros Hhead Hstep Hfacts. unfold head_read in Hhead.
-  destruct handler as [ f kind d rest | | | | | | | ]; try discriminate.
+  destruct handler as [ f kind d rest | | | | | | | | ]; try discriminate.
   destruct (param_read reads_any params [] f d) as [[p i] | ] eqn:Hread;
     [ | discriminate ].
   simpl in Hhead. injection Hhead as <-.
@@ -1242,14 +1260,20 @@ Fixpoint unbox_variants_knowing_refines (e : expr) :
       (State (unbox_variants_knowing known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hfacts; simpl.
   - (* Let *)
     apply let_refines_step_exec; [ reflexivity | ].
     intros v hp' rd' Hd _. apply unbox_variants_knowing_refines.
     exact (facts_hold_under_let known x d vars statics hp hp' rd rd' v
       Hfacts Hd).
+  - (* Let_set_of_closures: its variables are bound as the parameters
+       of a handler are. *)
+    apply let_set_refines_step_bound. intros slot_values vars' _ Hbind.
+    apply unbox_variants_knowing_refines.
+    exact (facts_hold_bind_params statics hp rd xs known _ vars vars'
+      Hfacts Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]

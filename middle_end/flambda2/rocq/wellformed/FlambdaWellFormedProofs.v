@@ -77,11 +77,15 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. apply statics_extend_refl.
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. apply statics_extend_refl.
   - destruct (eval_static_bindings vars bindings statics) as [extended | ]
       eqn:Heval; [ | discriminate ].
@@ -137,9 +141,10 @@ Fixpoint outside_weaken (e : expr) {struct e} :
   statics_outside_loops_and_code true e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [statics_outside_loops_and_code]; try reflexivity.
+  - apply outside_weaken.
   - apply outside_weaken.
   - discriminate.
   - destruct h as [params metadata handler].
@@ -164,9 +169,10 @@ Fixpoint outside_nowhere (names_of : static_binding -> list positive)
   static_names names_of e = [].
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [statics_outside_loops_and_code static_names]; try reflexivity.
+  - apply outside_nowhere.
   - apply outside_nowhere.
   - discriminate.
   - destruct h as [params metadata handler].
@@ -190,11 +196,13 @@ Fixpoint continuations_used_in_free (e : expr) {struct e} :
   ∀ k : continuation, k ∈ continuations_used e -> k ∈ free_continuations e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k0 [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k0 [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k;
     cbn [continuations_used handler_continuations_used free_continuations
          handler_free_continuations].
+  - apply continuations_used_in_free.
   - apply continuations_used_in_free.
   - apply continuations_used_in_free.
   - intros H. apply in_app_or in H as [H | H]; apply in_or_app.
@@ -240,11 +248,12 @@ Fixpoint at_unit_toplevel_outside (unit_exn : continuation) (e : expr)
     statics_outside_loops_and_code toplevel e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros toplevel;
     cbn [statics_at_unit_toplevel statics_outside_loops_and_code];
     try reflexivity.
+  - apply at_unit_toplevel_outside.
   - apply at_unit_toplevel_outside.
   - rewrite !andb_true_iff. intros [[Htop Hbindings] Hbody].
     split;
@@ -343,9 +352,10 @@ Fixpoint statics_nowhere (e : expr) :
   ∧ static_names names_of e = [].
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; repeat split; reflexivity).
+  - apply statics_nowhere.
   - apply statics_nowhere.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.
@@ -723,12 +733,18 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. unfold inv. simpl_state. simpl in P, D, X, F.
+    exact (conj P (conj D (conj C (conj X (conj F S))))).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. unfold inv. simpl_state. simpl in P, D, X, F.
     exact (conj P (conj D (conj C (conj X (conj F S))))).
   - (* Let_static *)
@@ -1068,8 +1084,8 @@ Proof.
     Hrun) as Hsymbols.
   rewrite (state_eta s) in Hcode, Hsymbols. unfold static_fault.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try reflexivity.
   - rewrite (inv_no_rebinding _ _ _ _ _ _ _ _ rd_ Hcode),
       (inv_no_rebinding _ _ _ _ _ _ _ _ rd_ Hsymbols).
@@ -1103,9 +1119,10 @@ Fixpoint gives_one_value_no_extra_args (k : continuation) (e : expr)
   gives_one_value k e = true -> gives_extra_args k e = false.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k' h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls vslots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply gives_one_value_no_extra_args.
   - apply gives_one_value_no_extra_args.
   - apply gives_one_value_no_extra_args.
   - destruct h as [params metadata handler]. simpl. intros H.

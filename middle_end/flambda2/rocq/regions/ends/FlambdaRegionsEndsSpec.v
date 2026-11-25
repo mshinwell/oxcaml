@@ -410,7 +410,7 @@ Fixpoint ends_first (e : expr) : bool :=
     | (End_region | End_try_region), [Var _] => true
     | _, _ => false
     end
-  | Let _ _ _ body => ends_first body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => ends_first body
   | Let_static _ body => ends_first body
   | _ => false
   end.
@@ -492,6 +492,8 @@ Fixpoint ends_expr (es : ends_state) (e : expr) {struct e} : bool :=
        | _, _ => false
        end
   | Let x _ _ body => negb (among x (es_regions es)) && ends_expr es body
+  | Let_set_of_closures xs _ _ body =>
+    negb (existsb (fun x => among x (es_regions es)) xs) && ends_expr es body
   | Let_static bindings body =>
     forallb ends_binding bindings && ends_expr es body
   | Let_cont_non_recursive k h body =>

@@ -37,7 +37,7 @@
    - a renaming that fixes the free names of the scope of a binder,
      other than the names bound (FlambdaAlphaSpec.fixes_names), may be
      applied to the bound names and the scope
-     ([rename_let_canonical_statement] and the five after it);
+     ([rename_let_canonical_statement] and the six after it);
    - a binding whose name is not among the free names of its scope may
      be removed ([unused_let_canonical_statement] and the two after
      it). These three are corollaries of the statements of
@@ -56,7 +56,10 @@
    file. They are lemmas of FlambdaNominalProofs.v and
    FlambdaAlphaProofs.v, under the names they had ([rename_let] and so
    on, which is why the names here end in [_canonical]), because proofs
-   use them. Each statement here is proved from the older one and from
+   use them. The statement about a [Let_set_of_closures] was written
+   here first; a lemma in the older form was written with it
+   (FlambdaNominalProofs.rename_let_set), so that it is proved as the
+   others are. Each statement here is proved from the older one and from
    FlambdaFreeNamesSpec.var_free_among_statement and
    cont_free_among_statement: what is free by the relation is among the
    list, whatever the code. So the premise about names here asks at
@@ -114,6 +117,23 @@ Definition freshen_let_canonical_statement : Prop :=
     expr_equivalent (Let x kind defining_expr body)
       (Let fresh kind defining_expr
          (rename_expr (Renaming [(x, fresh)] []) body)).
+
+(* The variables of a [Let_set_of_closures]: a renaming that fixes the
+   free names of the body other than the bound variables may be applied
+   to the bound variables and the body. The value slots are outside the
+   scope and are left as they are, as the defining expression of a
+   [Let] is. *)
+Definition rename_let_set_canonical_statement : Prop :=
+  ∀ (r : renaming) (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr),
+    code_closed body = true ->
+    fixes_names r (without bound_vars (free_variables_of_expr body))
+      (free_continuations_of_expr body) ->
+    expr_equivalent
+      (Let_set_of_closures bound_vars function_decls value_slots body)
+      (Let_set_of_closures (map (rename_variable r) bound_vars)
+         function_decls value_slots (rename_expr r body)).
 
 (* The continuation of a non-recursive [Let_cont]. *)
 Definition rename_let_cont_canonical_statement : Prop :=

@@ -459,8 +459,8 @@ with load_arrays_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hhold; simpl.
     + (* Let: the machine runs [d] with the heap; the pass runs the
          same or what is known of the array, and leaves the same heap
@@ -474,6 +474,28 @@ Proof.
         exact
           (arrays_hold_under_let_exec known x d vars statics hp hp' rd rd' v
              Hhold Hd).
+    + (* Let_set_of_closures: the two bindings step alike, and what was
+         known of the variables that they bind is forgotten. *)
+      pose proof
+        (step_let_set_of_closures_same xs decls slots body
+           (load_arrays_knowing (forget_array_vars xs known) body) vars
+           conts conts statics statics hp rd)
+        as Hsame.
+      destruct
+        (step
+           (State (Let_set_of_closures xs decls slots body) vars conts
+              statics hp rd))
+        as [s | k vs hp' rd' | ] eqn:Hstep.
+      * destruct Hsame as (vars' & -> & Hstep').
+        apply (refines_step _ _ _ _ Hstep Hstep').
+        apply load_arrays_knowing_refines.
+        apply step_let_set_of_closures_inv in Hstep
+          as (vs & vars'' & _ & _ & Hbind & [= <-]).
+        exact
+          (arrays_hold_bind_params statics xs known _ vars vars' Hhold
+             Hbind).
+      * contradiction.
+      * apply step_undefined_refines. exact Hstep.
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)
@@ -639,12 +661,15 @@ with load_arrays_in_handler_equivariant (r : renaming)
     = rename_handler r (load_arrays_in_handler known h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; try reflexivity;
       cbn [rename_expr load_arrays_knowing].
     + rewrite load_known_array_named_equivariant,
         arrays_under_let_equivariant, load_arrays_knowing_equivariant_aux.
+      reflexivity.
+    + rewrite forget_array_vars_equivariant,
+        load_arrays_knowing_equivariant_aux.
       reflexivity.
     + rewrite arrays_under_statics_equivariant,
         load_arrays_knowing_equivariant_aux.

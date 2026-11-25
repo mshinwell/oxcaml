@@ -98,9 +98,11 @@ Fixpoint forward_kinded_binds_statics (e : expr) :
     binds_statics (forward_kinded_under Y G T K F e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros Y G T K F; simpl; try reflexivity.
+  - apply forward_kinded_binds_statics.
   - apply forward_kinded_binds_statics.
   - rewrite forward_kinded_binds_statics. reflexivity.
   - rewrite !forward_kinded_binds_statics. reflexivity.
@@ -229,11 +231,14 @@ Fixpoint forward_kinded_fwd (e : expr) :
     safe F e -> fwd true Y G T K F e (forward_kinded_under Y G T K F e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros Y G T K F Hsafe; simpl.
   - destruct (safe_let F x kind d body Hsafe) as [Hbody Hx].
     apply Fwd_let; [ exact Hx | apply forward_kinded_fwd, Hbody ].
+  - destruct (safe_let_set F xs decls slots body Hsafe) as [Hbody Hxs].
+    apply Fwd_let_set; [ exact Hxs | apply forward_kinded_fwd, Hbody ].
   - apply Fwd_let_static, forward_kinded_fwd. exact Hsafe.
   - destruct (safe_let_cont F k params metadata handler body Hsafe)
       as (Hhandler & Hbody & Hparams & Hk).
@@ -338,9 +343,10 @@ Fixpoint forward_kinded_in_code_binds_statics (e : expr) :
     binds_statics (forward_kinded_in_code_under Y e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Y; simpl; try reflexivity.
+  - apply forward_kinded_in_code_binds_statics.
   - apply forward_kinded_in_code_binds_statics.
   - rewrite forward_kinded_in_code_binds_statics. f_equal.
     generalize (statics_stated bindings Y). intros Z.
@@ -488,11 +494,14 @@ Fixpoint forward_kinded_in_code_equivalent_knowing (e : expr) :
       (State (forward_kinded_in_code_under Y e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros Y vars conts statics hp rd Hsymbols; simpl;
     try apply equivalent_refl.
   - apply let_equivalent_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply forward_kinded_in_code_equivalent_knowing, Hsymbols.
+  - apply let_set_equivalent_step. intros vars'.
     apply forward_kinded_in_code_equivalent_knowing, Hsymbols.
   - (* the body under the static environment of the group as it is,
        then the code of the group: what the group makes known of its

@@ -79,7 +79,8 @@
    - the instances that need no term: a type with no names in it
      ([no_names]: run-time values are one), a name and a list of names
      as bindables ([single_name], [list_of_names]: the variable of a
-     [Let], the parameters of a handler);
+     [Let]; the parameters of a handler, the variables of a
+     [Let_set_of_closures]);
    - [pattern_match_well_defined_statement]: a function defined through
      [pattern_match] gives equal results on equal abstractions, whichever
      permutation opens each, if it is equivariant and no bound name is

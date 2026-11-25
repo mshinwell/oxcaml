@@ -444,6 +444,9 @@ Fixpoint sets_through (known : made_sight) (e : expr) : list set_through :=
   match e with
   | Let x _ d body =>
     named_sets_through known d ++ sets_through (made_under_let known x d) body
+  | Let_set_of_closures bound_vars function_decls value_slots body =>
+    (function_decls, slots_through known value_slots)
+    :: sets_through (made_without_all bound_vars known) body
   | Let_static bindings body =>
     flat_map (binding_sets_through known) bindings ++ sets_through known body
   | Let_cont_non_recursive _ h body =>
@@ -760,6 +763,10 @@ Fixpoint know_through_in_body (sets : list set_made) (codes : list set_seen)
       (know_through_in_body sets codes seen
          (codes_under_read sets codes known x d)
          (through_under_let through x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (know_through_in_body sets codes seen (forget_code_vars xs known)
+         (through_without_all xs through) body)
   | Let_static bindings body =>
     Let_static bindings
       (know_through_in_body sets codes seen known through body)
@@ -820,6 +827,8 @@ Fixpoint know_code_through (sets : list set_made) (codes : list set_seen)
     (seen : list set_through) (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (know_code_through sets codes seen body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (know_code_through sets codes seen body)
   | Let_static bindings body =>
     Let_static (map (know_through_in_binding sets codes seen) bindings)
       (know_code_through sets codes seen body)

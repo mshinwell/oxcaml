@@ -67,6 +67,26 @@ Proof.
   apply in_or_app. right. apply in_without. split; assumption.
 Qed.
 
+Lemma scoped_let_cont_past_let_set (k : continuation)
+    (h : continuation_handler) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body sunk : expr) :
+  scoped (Let_cont_non_recursive k h body) sunk ->
+  scoped
+    (Let_cont_non_recursive k h (Let_set_of_closures xs decls slots body))
+    (Let_set_of_closures xs decls slots sunk).
+Proof.
+  intros Hsunk Hclosed. scope_in Hclosed. scope.
+  destruct (Hsunk Hclosed) as (Hclosed' & Hv & Hk). scope_in Hv. scope_in Hk.
+  split; [ exact Hclosed' | split; [ | exact Hk ] ].
+  intros y Hy. apply in_app_or in Hy. apply in_or_app.
+  destruct Hy as [Hy | Hy]; [ right; apply in_or_app; left; exact Hy | ].
+  apply in_without in Hy. destruct Hy as [Hy Hxs].
+  apply Hv, in_app_or in Hy.
+  destruct Hy as [Hy | Hy]; [ left; exact Hy | right ].
+  apply in_or_app. right. apply in_without. split; assumption.
+Qed.
+
 Lemma scoped_let_cont_past_let_static (k : continuation)
     (h : continuation_handler) (bindings : list static_binding)
     (body sunk : expr) :
@@ -172,8 +192,9 @@ Fixpoint sink_into_handler_scoped (k : continuation)
     scoped (Let_cont_non_recursive k h body) sunk.
 Proof.
   destruct body
-    as [x kind d body | bindings body | k' [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k' [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [sink_into_handler]; intros sunk;
     try (intros Hsunk; discriminate Hsunk).
   - destruct (var_free_in_handler_b x h);
@@ -218,8 +239,9 @@ Qed.
 Fixpoint sink_let_conts_scoped (e : expr) : scoped e (sink_let_conts e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [sink_let_conts]; try (scoped_under_binders sink_let_conts_scoped).
   cbv zeta.
   destruct
@@ -242,11 +264,15 @@ Fixpoint sink_to_use_scoped (k : continuation)
   scoped (Let_cont_non_recursive k h body) (sink_to_use k h body).
 Proof.
   destruct body
-    as [x kind d body | bindings body | k' [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k' [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [sink_to_use]; try apply scoped_refl.
   - destruct (var_free_in_handler_b x h); [ apply scoped_refl | ].
     apply scoped_let_cont_past_let, sink_to_use_scoped.
+  - destruct (existsb (fun x => var_free_in_handler_b x h) xs);
+      [ apply scoped_refl | ].
+    apply scoped_let_cont_past_let_set, sink_to_use_scoped.
   - apply scoped_let_cont_past_let_static, sink_to_use_scoped.
   - match goal with
     | |- scoped _ (if ?test then _ else _) => destruct test eqn:Hpast
@@ -271,8 +297,9 @@ Fixpoint sink_conts_to_uses_scoped (e : expr) :
   scoped e (sink_conts_to_uses e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [sink_conts_to_uses];
     try (scoped_under_binders sink_conts_to_uses_scoped).
   eapply scoped_trans; [ | apply sink_to_use_scoped ].
@@ -366,8 +393,9 @@ Fixpoint shortcut_switches_scoped (e : expr) :
   scoped e (shortcut_switches e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [shortcut_switches];
     try (scoped_under_binders shortcut_switches_scoped).
   eapply scoped_trans; [ | apply shortcut_switch_scoped ].
@@ -394,11 +422,13 @@ with rewrite_rec_handler_scoped (h : continuation_handler) :
   scoped_handler h (rewrite_rec_handler f h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rewrite_rec_handlers rewrite_rec_handlers_in_handler
            rewrite_rec_handler].
     + apply scoped_let;
+        [ apply incl_refl | apply rewrite_rec_handlers_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply rewrite_rec_handlers_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply rewrite_rec_handlers_scoped ].
@@ -543,8 +573,9 @@ with follow_aliases_in_loop_scoped_under (h : continuation_handler) :
     scoped_handler_under names h (follow_aliases_in_loop tenv h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k [params metadata handler] body
-         | handlers body | ap | ac | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body
+         | k [params metadata handler] body | handlers body | ap | ac
+         | scrutinee arms | ];
       intros names tenv Htenv;
       cbn [follow_aliases_in_loops follow_aliases_in_loops_in_handler
            follow_aliases_in_loop].
@@ -553,6 +584,8 @@ Proof.
       eapply tenv_within_weaken;
         [ | apply typing_env_under_let_within, Htenv ].
       apply incl_tl, incl_refl.
+    + apply scoped_under_let_set_body.
+      apply follow_aliases_in_loops_scoped_under, drop_vars_within, Htenv.
     + apply scoped_under_let_static.
       apply follow_aliases_in_loops_scoped_under.
       eapply tenv_within_weaken; [ | exact Htenv ]. apply incl_appl, incl_refl.
@@ -689,10 +722,12 @@ with drop_params_in_loop_scoped (h : continuation_handler) :
       (drop_params_in_loop known (used_params_in_loop k h whole) h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k [params metadata handler] body
-         | handlers body | ap | ac | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body
+         | k [params metadata handler] body | handlers body | ap | ac
+         | scrutinee arms | ];
       intros known; cbn [drop_params drop_params_in_loop]; cbv zeta.
     + apply scoped_let; [ apply incl_refl | apply drop_params_scoped ].
+    + apply scoped_let_set; [ apply incl_refl | apply drop_params_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply drop_params_scoped ].
     + apply scoped_let_cont; [ | apply drop_params_scoped ].
@@ -760,7 +795,8 @@ Lemma drop_dead_scoped (e : expr) :
   ∀ known : masks, scoped e (drop_dead known e).
 Proof.
   induction e using expr_deep_ind; intros known;
-    cbn [drop_dead drop_dead_in_loop]; cbv zeta; scoped_congruence; auto.
+    cbn [drop_dead drop_dead_in_loop]; cbv zeta; scoped_congruence; auto;
+    try (apply scoped_let_set; [ apply incl_refl | solve [ auto ] ]).
   - FlambdaScopeTactic.goal_tests; [ scoped_congruence; auto | ].
     match goal with
     | H : _ || _ = false |- _ => apply orb_false_iff in H as [Hfree _]
@@ -804,8 +840,8 @@ with remove_unused_defined_lets_in_handler_scoped
     scoped_handler h (remove_unused_defined_lets_in_handler kinds h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros kinds;
       cbn [remove_unused_defined_lets_in_loops
            remove_unused_defined_lets_in_handler].
@@ -823,6 +859,9 @@ Proof.
         | ].
       apply scoped_let_unused;
         [ apply remove_unused_defined_lets_in_loops_scoped | exact Hfree ].
+    + apply scoped_let_set;
+        [ apply incl_refl
+        | apply remove_unused_defined_lets_in_loops_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl
         | apply remove_unused_defined_lets_in_loops_scoped ].
@@ -966,8 +1005,8 @@ with some_args_in_handler_free (h : continuation_handler) :
     In x (free_variables_of_handler h).
 Proof.
   - destruct e
-      as [y kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [y kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros k args s x;
       cbn [some_args some_args_in_handler binds_var binds_var_in_handler];
       scope; intros Hargs Hs Hx Hbinds; try discriminate Hargs.
@@ -975,6 +1014,11 @@ Proof.
       apply in_or_app. right. apply in_without. split.
       * exact (some_args_free body k args s x Hargs Hs Hx Hbinds).
       * intros [<- | []]. rewrite Pos.eqb_refl in Hne. discriminate Hne.
+    + apply orb_false_iff in Hbinds. destruct Hbinds as [Hout Hbinds].
+      apply in_or_app. right. apply in_without. split.
+      * exact (some_args_free body k args s x Hargs Hs Hx Hbinds).
+      * intros Hin. apply among_In in Hin. rewrite Hin in Hout.
+        discriminate Hout.
     + apply in_or_app. right.
       exact (some_args_free body k args s x Hargs Hs Hx Hbinds).
     + apply orb_false_iff in Hbinds. destruct Hbinds as [Hh Hbody].
@@ -1109,10 +1153,13 @@ with bind_aliased_params_in_loop_scoped (h : continuation_handler) :
       (bind_aliased_params_in_loop lone k body whole h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k [params metadata handler] body
-         | handlers body | ap | ac | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body
+         | k [params metadata handler] body | handlers body | ap | ac
+         | scrutinee arms | ];
       cbn [bind_aliased_params bind_aliased_params_in_loop].
     + apply scoped_let; [ apply incl_refl | apply bind_aliased_params_scoped ].
+    + apply scoped_let_set;
+        [ apply incl_refl | apply bind_aliased_params_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply bind_aliased_params_scoped ].
     + apply scoped_let_cont_handler_under;
@@ -1205,6 +1252,24 @@ Proof.
   intros y Hy. apply in_app_or in Hy. apply in_or_app.
   destruct Hy as [Hy | Hy]; [ left; apply in_or_app; left; exact Hy | ].
   apply in_without in Hy. destruct Hy as [Hy Hx].
+  apply Hv, in_app_or in Hy.
+  destruct Hy as [Hy | Hy]; [ left | right; exact Hy ].
+  apply in_or_app. right. apply in_without. split; assumption.
+Qed.
+
+Lemma scoped_among_let_set (vs : list variable) (ks : list continuation)
+    (xs : list variable) (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) :
+  scoped_among vs ks body body' ->
+  scoped_among vs ks (Let_set_of_closures xs decls slots body)
+    (Let_set_of_closures xs decls slots body').
+Proof.
+  intros Hbody Hclosed. scope_in Hclosed. scope.
+  destruct (Hbody Hclosed) as (Hclosed' & Hv & Hk).
+  split; [ exact Hclosed' | split; [ | exact Hk ] ].
+  intros y Hy. apply in_app_or in Hy. apply in_or_app.
+  destruct Hy as [Hy | Hy]; [ left; apply in_or_app; left; exact Hy | ].
+  apply in_without in Hy. destruct Hy as [Hy Hxs].
   apply Hv, in_app_or in Hy.
   destruct Hy as [Hy | Hy]; [ left | right; exact Hy ].
   apply in_or_app. right. apply in_without. split; assumption.
@@ -1545,12 +1610,14 @@ Fixpoint forward_applications_scoped_among (e : expr) :
       (forward_applications_under calls F e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros calls F;
     cbn [forward_applications_under forward_applications_in_handler];
     cbv zeta.
   - apply scoped_among_let, forward_applications_scoped_among.
+  - apply scoped_among_let_set, forward_applications_scoped_among.
   - apply scoped_among_let_static, forward_applications_scoped_among.
   - pose proof (forward_applications_scoped_among handler calls F)
       as Hhandler.
@@ -1774,12 +1841,14 @@ Fixpoint forward_to_arms_scoped_among (e : expr) :
       (forward_to_arms_under kinded G St F e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinded G St F;
     cbn [forward_to_arms_under forward_to_arms_in_handler];
     cbv zeta.
   - apply scoped_among_let, forward_to_arms_scoped_among.
+  - apply scoped_among_let_set, forward_to_arms_scoped_among.
   - apply scoped_among_let_static, forward_to_arms_scoped_among.
   - pose proof
       (forward_to_arms_scoped_among handler kinded
@@ -1890,10 +1959,12 @@ Fixpoint share_with_scoped (k : continuation) (h : continuation_handler)
     scoped_among [] [k] e (share_with k h xs ks e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k' [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | ys decls slots body | bindings body
+       | k' [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros xs ks; cbn [share_with]; try apply scoped_among_refl.
   - apply scoped_among_let, share_with_scoped.
+  - apply scoped_among_let_set, share_with_scoped.
   - apply scoped_among_let_static, share_with_scoped.
   - destruct (Pos.eqb k' k); [ apply scoped_among_refl | ].
     destruct (same_handler h xs ks (Handler params metadata handler)).
@@ -1942,8 +2013,9 @@ Qed.
 Fixpoint share_handlers_scoped (e : expr) : scoped e (share_handlers e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [share_handlers]; cbv zeta;
     try (scoped_under_binders share_handlers_scoped).
   destruct (sharable (Handler params metadata (share_handlers handler))).
@@ -2002,9 +2074,13 @@ with loop_calls_in_handler_scope (my_closure : variable)
       (self :: free_continuations_of_handler h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [loop_calls loop_calls_in_handler].
+    + destruct (loop_calls_scope my_closure a ret exn self body)
+        as (Hc & Hv & Hk).
+      scope. split; [ exact Hc | split; [ | exact Hk ] ].
+      apply incl_app_app; [ apply incl_refl | apply incl_without, Hv ].
     + destruct (loop_calls_scope my_closure a ret exn self body)
         as (Hc & Hv & Hk).
       scope. split; [ exact Hc | split; [ | exact Hk ] ].
@@ -2183,8 +2259,9 @@ Fixpoint loopify_unit_scoped (G : loopified) (e : expr) :
   scoped e (loopify_unit G e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [loopify_unit];
     first
       [ apply scoped_let_static;

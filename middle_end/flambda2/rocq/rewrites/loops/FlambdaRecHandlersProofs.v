@@ -58,9 +58,10 @@ Fixpoint rewrite_rec_handlers_binds_statics (f : expr -> expr) (e : expr) :
   binds_statics (rewrite_rec_handlers f e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply rewrite_rec_handlers_binds_statics.
   - apply rewrite_rec_handlers_binds_statics.
   - rewrite rewrite_rec_handlers_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -117,6 +118,13 @@ Ltac rewrite_rec_handlers_cases IH :=
           (IH body))
       | exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
           (IH body')) ]
+  | |- expr_refines (Let_set_of_closures ?xs ?decls ?slots ?body)
+         (Let_set_of_closures _ _ _ ?body') =>
+    first
+      [ exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+          (not_many _) (IH body))
+      | exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+          (not_many _) (IH body')) ]
   | |- expr_refines (Let_static ?bindings ?body) (Let_static _ ?body') =>
     first
       [ exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
@@ -151,8 +159,8 @@ Fixpoint rewrite_rec_handlers_refines_aux (f : expr -> expr)
   expr_refines e (rewrite_rec_handlers f e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_rec_handlers_cases (rewrite_rec_handlers_refines_aux f Hf);
@@ -187,8 +195,8 @@ Fixpoint rewrite_rec_handlers_refined_aux (f : expr -> expr)
   expr_refines (rewrite_rec_handlers f e) e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_rec_handlers_cases (rewrite_rec_handlers_refined_aux f Hf);

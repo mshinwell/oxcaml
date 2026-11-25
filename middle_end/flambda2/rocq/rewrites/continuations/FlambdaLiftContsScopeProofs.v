@@ -84,14 +84,21 @@ with give_in_handler_scope (j : continuation) (ps : list variable)
   ∧ free_continuations_of_handler (give_in_handler j ps h)
     = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [give code_closed free_variables_of_expr
            free_continuations_of_expr].
     + destruct (give_scope j ps body) as (Hc & Hv & Hk).
       split; [ exact Hc | split; [ | exact Hk ] ].
       apply incl_app_under; [ apply incl_appl, incl_refl | ].
       intros a Ha. apply in_without in Ha as [Ha Hy].
+      apply Hv, in_app_or in Ha. apply in_or_app.
+      destruct Ha as [Ha | Ha]; [ left | right; exact Ha ].
+      apply in_without. split; assumption.
+    + destruct (give_scope j ps body) as (Hc & Hv & Hk).
+      split; [ exact Hc | split; [ | exact Hk ] ].
+      apply incl_app_under; [ apply incl_appl, incl_refl | ].
+      intros a Ha. apply in_without in Ha as [Ha Hxs].
       apply Hv, in_app_or in Ha. apply in_or_app.
       destruct Ha as [Ha | Ha]; [ left | right; exact Ha ].
       apply in_without. split; assumption.
@@ -248,8 +255,8 @@ Lemma lift_spine_scoped (k : continuation) (params : list variable)
 Proof.
   intros Hlength handler.
   induction handler
-    as [ y kind d rest _ | bindings rest _ | j [q mdj h] rest IH
-       | handlers rest _ | ap | ac | scrutinee arms | ];
+    as [ y kind d rest _ | ys decls slots rest _ | bindings rest _
+       | j [q mdj h] rest IH | handlers rest _ | ap | ac | scrutinee arms | ];
     intros moved lifted switch; cbn [lift_spine]; try discriminate.
   - (* a continuation of the handler *)
     set (h' := give_all moved h).
@@ -327,10 +334,13 @@ Fixpoint lift_handler_conts_scoped (e : expr) :
   scoped e (lift_handler_conts e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [lift_handler_conts]; try apply scoped_refl.
   - apply scoped_let; [ apply incl_refl | apply lift_handler_conts_scoped ].
+  - apply scoped_let_set;
+      [ apply incl_refl | apply lift_handler_conts_scoped ].
   - apply scoped_let_static;
       [ apply scoped_bindings_refl | apply lift_handler_conts_scoped ].
   - assert (Hlayers :

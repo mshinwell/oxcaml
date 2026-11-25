@@ -137,8 +137,8 @@ with handler_in_scope_sound (h : continuation_handler) :
     ∧ (∀ k : continuation, cont_free_in_handler k h -> k ∈ ks).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros vs ks Hscope; simpl in Hscope.
     + (* Let *)
       apply andb_true_iff in Hscope as [Hd Hbody].
@@ -147,6 +147,14 @@ Proof.
       intros x [Hx | [Hne Hx]];
         [ exact (named_in_scope_sound vs d x Hd Hx) | ].
       destruct (Hvars x Hx) as [Heq | Hin]; [ congruence | exact Hin ].
+    + (* Let_set_of_closures *)
+      apply andb_true_iff in Hscope as [Hslots Hbody].
+      destruct (expr_in_scope_sound body _ _ Hbody) as [Hvars Hconts].
+      split; [ | exact Hconts ].
+      intros x [Hx | [Hnotin Hx]];
+        [ exact (value_slots_in_scope_sound vs slots x Hslots Hx) | ].
+      destruct (in_app_or _ _ _ (Hvars x Hx)) as [Hin | Hin];
+        [ contradiction | exact Hin ].
     + (* Let_static *)
       apply andb_true_iff in Hscope as [Hbindings Hbody].
       destruct (expr_in_scope_sound body _ _ Hbody) as [Hvars Hconts].
@@ -670,9 +678,10 @@ Fixpoint inline_calls_binds_statics (e : expr) :
     binds_statics (inline_calls kept known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply inline_calls_binds_statics.
   - apply inline_calls_binds_statics.
   - rewrite inline_calls_binds_statics. f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH]; simpl;
@@ -719,11 +728,13 @@ Fixpoint inline_calls_refines_knowing (e : expr) :
       (State (inline_calls kept known e) vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body
-         | ap | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known vars conts statics hp rd Hknow; simpl;
       try apply refines_refl.
     + apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+      apply inline_calls_refines_knowing, Hknow.
+    + apply let_set_refines_step. intros vars'.
       apply inline_calls_refines_knowing, Hknow.
     + (* the code of the group is rewritten: the body under the one
          static environment refines it under the other; then down the
@@ -882,13 +893,19 @@ with var_free_in_handler_b_sound (x : variable) (h : continuation_handler)
   var_free_in_handler x h -> var_free_in_handler_b x h = true.
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + intros [Hx | [Hne Hx]]; apply orb_true_iff;
         [ left; apply var_in_named_sound, Hx | right ].
       apply andb_true_iff. split.
       * apply negb_true_iff, Pos.eqb_neq, Hne.
+      * apply (var_free_b_sound x body), Hx.
+    + intros [Hx | [Hnotin Hx]]; apply orb_true_iff;
+        [ left; apply var_in_value_slots_sound, Hx | right ].
+      apply andb_true_iff. split.
+      * apply negb_true_iff. destruct (among x xs) eqn:Hin; [ | reflexivity ].
+        apply among_In in Hin. contradiction.
       * apply (var_free_b_sound x body), Hx.
     + intros [Hx | Hx]; apply orb_true_iff;
         [ left | right; apply (var_free_b_sound x body), Hx ].
@@ -947,8 +964,8 @@ with remove_unused_lets_in_handler_refines (h : continuation_handler) :
       (Let_cont_non_recursive k (remove_unused_lets_in_handler h) body).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try apply expr_refines_refl.
     + pose proof (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
         (remove_unused_lets_refines_aux body)) as Hbody.
@@ -963,6 +980,8 @@ Proof.
           try reflexivity.
         discriminate Hgo.
       * intros Hx. apply var_free_b_sound in Hx. congruence.
+    + exact (plug_refines (Let_set_of_closures_body xs decls slots Hole)
+        _ _ (not_many _) (remove_unused_lets_refines_aux body)).
     + exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
         (remove_unused_lets_refines_aux body)).
     + apply (expr_refines_trans _ _ _
@@ -1037,8 +1056,8 @@ Lemma inline_cont_at_tail_refines (k : continuation) (params : list variable)
         (State inlined vars conts statics hp rd).
 Proof.
   induction body
-    as [ x kind d body IH | bindings body IH | k' h body IH | handlers body IH
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body IH | xs decls slots body IH | bindings body IH
+       | k' h body IH | handlers body IH | ap | ac | scrutinee arms | ];
     intros inlined Heq vars def_vars conts statics hp rd Hagree; simpl in Heq;
     try discriminate.
   - (* Let *)
@@ -1128,11 +1147,14 @@ Fixpoint inline_tail_conts_refines_aux (e : expr) :
   expr_refines e (inline_tail_conts e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (inline_tail_conts_refines_aux body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (inline_tail_conts_refines_aux body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (inline_tail_conts_refines_aux body)).
   - assert (Hlayers :
@@ -1223,11 +1245,14 @@ Fixpoint drop_deleted_code_equivalent_aux (e : expr) :
   expr_equivalent e (drop_deleted_code e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (drop_deleted_code_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (drop_deleted_code_equivalent_aux body)).
   - apply (expr_equivalent_trans _
       (Let_static bindings (drop_deleted_code body))).
     + exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
@@ -1386,8 +1411,9 @@ Fixpoint fold_constants_equivalent_aux (e : expr) :
   expr_equivalent e (fold_constants e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - apply (expr_equivalent_trans _ (Let x kind (fold_named d) body)).
     + intros vars conts statics hp rd.
@@ -1395,6 +1421,8 @@ Proof.
         [ apply fold_named_exec | intros v hp' rd' _ _; apply equivalent_refl ].
     + exact (plug_equivalent (Let_body x kind (fold_named d) Hole) _ _
         (not_many _) (fold_constants_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (fold_constants_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (fold_constants_equivalent_aux body)).
   - apply (expr_equivalent_trans _
@@ -1455,8 +1483,9 @@ Fixpoint remove_unused_total_lets_equivalent_aux (e : expr) :
   expr_equivalent e (remove_unused_total_lets e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - pose proof (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (remove_unused_total_lets_equivalent_aux body)) as Hbody.
@@ -1470,6 +1499,8 @@ Proof.
     apply (expr_equivalent_trans _ _ _ Hbody), unused_total_let;
       [ exact Htotal | ].
     intros Hx. apply var_free_b_sound in Hx. congruence.
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (remove_unused_total_lets_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (remove_unused_total_lets_equivalent_aux body)).
   - apply (expr_equivalent_trans _
@@ -1681,8 +1712,9 @@ Fixpoint remove_unused_defined_lets_equivalent_bound (e : expr) :
     expr_equivalent_bound kinds e (remove_unused_defined_lets kinds e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinds; simpl;
     try (intros vars conts statics hp rd _; apply equivalent_refl).
   - pose proof (let_equivalent_bound kinds x kind d _ _
@@ -1701,6 +1733,11 @@ Proof.
       unused_defined_let;
       [ exact Hdefined | ].
     intros Hx. apply var_free_b_sound in Hx. congruence.
+  - intros vars conts statics hp rd Hhold.
+    apply let_set_equivalent_step_bound. intros vs vars' Hslots Hbind.
+    apply remove_unused_defined_lets_equivalent_bound.
+    rewrite <- (set_closure_values_kinds_bound _ _ _ _ _ Hbind).
+    exact (params_in_scope_hold xs _ kinds vars vars' Hhold Hbind).
   - intros vars conts statics hp rd Hhold.
     apply let_static_equivalent_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];
@@ -1915,9 +1952,10 @@ Fixpoint inline_known_calls_binds_statics (e : expr) :
     = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros S known_code known_symbols Y; simpl; try reflexivity.
+  - apply inline_known_calls_binds_statics.
   - apply inline_known_calls_binds_statics.
   - rewrite inline_known_calls_binds_statics. f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH]; simpl;
@@ -1988,8 +2026,8 @@ Fixpoint inline_known_calls_equivalent_knowing (e : expr) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body
-         | ap | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros S known_code known_symbols Y vars conts statics hp rd Hcode
         Hsymbols HY Hhold;
       simpl; try apply equivalent_refl.
@@ -2000,6 +2038,11 @@ Proof.
       exact
         (FlambdaStatedScopeProofs.stated_of_named_sound statics hp hp' rd rd'
            S vars d v Hhold Hexec).
+    + apply let_set_equivalent_step_bound. intros vs vars' Hslots Hbind.
+      apply inline_known_calls_equivalent_knowing; try assumption.
+      exact
+        (FlambdaStatedScopeProofs.params_stated_bound statics xs _ [] S vars
+           vars' Hhold eq_refl Hbind).
     + (* The body of code is compared where it is entered: there its
          parameters are of what the code states and its closure is no
          null, which is what is known in it. *)
@@ -2270,17 +2313,20 @@ Fixpoint merge_statics_equivalent_aux (e : expr) :
   expr_equivalent e (merge_statics e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (merge_statics_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (merge_statics_equivalent_aux body)).
   - pose proof (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (merge_statics_equivalent_aux body)) as Hbody.
     simpl in Hbody.
     destruct (merge_statics body)
-      as [ x kind' d body' | bindings' body' | k h body' | handlers body' | ap
-         | ac | scrutinee arms | ];
+      as [ x kind' d body' | xs decls slots body' | bindings' body'
+         | k h body' | handlers body' | ap | ac | scrutinee arms | ];
       try (apply (expr_equivalent_trans _ _ _ Hbody), code_first_equivalent).
     apply (expr_equivalent_trans _ _ _ Hbody).
     apply (expr_equivalent_trans _
@@ -2332,11 +2378,14 @@ Fixpoint collapse_switches_refines_aux (e : expr) :
   expr_refines e (collapse_switches e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (collapse_switches_refines_aux body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (collapse_switches_refines_aux body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (collapse_switches_refines_aux body)).
   - apply (expr_refines_trans _
@@ -2366,9 +2415,10 @@ Fixpoint rewrite_code_binds_statics (f : expr -> expr) (e : expr) :
   binds_statics (rewrite_code f e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply rewrite_code_binds_statics.
   - apply rewrite_code_binds_statics.
   - rewrite rewrite_code_binds_statics. f_equal.
     induction bindings
@@ -2479,6 +2529,16 @@ Ltac rewrite_code_cases IH Hf :=
       | exact
           (plug_refines (Let_body x kind d Hole) _ _ (not_many _) (IH body'))
       ]
+  | |- expr_refines (Let_set_of_closures ?xs ?decls ?slots ?body)
+         (Let_set_of_closures _ _ _ ?body') =>
+    first
+      [ exact
+          (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+             (not_many _) (IH body))
+      | exact
+          (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+             (not_many _) (IH body'))
+      ]
   | |- expr_refines (Let_static _ ?body) (Let_static _ ?body') =>
     eapply expr_refines_trans;
       [ apply let_static_bindings_refine;
@@ -2515,8 +2575,8 @@ Fixpoint rewrite_code_refines_aux (f : expr -> expr)
   expr_refines e (rewrite_code f e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_code_cases (rewrite_code_refines_aux f Hf) Hf; fail).
@@ -2547,8 +2607,8 @@ Fixpoint rewrite_code_refined_aux (f : expr -> expr)
   expr_refines (rewrite_code f e) e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_code_cases (rewrite_code_refined_aux f Hf) Hf; fail).
@@ -2757,11 +2817,14 @@ Fixpoint thread_switches_equivalent_aux (e : expr) :
   expr_equivalent e (thread_switches e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (thread_switches_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (thread_switches_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (thread_switches_equivalent_aux body)).
   - apply (expr_equivalent_trans _

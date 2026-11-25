@@ -226,6 +226,7 @@ Definition static_const_slots_made (const : static_const)
 Fixpoint slots_made (e : expr) : list (value_slot * simple) :=
   match e with
   | Let _ _ d body => named_slots_made d ++ slots_made body
+  | Let_set_of_closures _ _ value_slots body => value_slots ++ slots_made body
   | Let_static bindings body =>
     flat_map binding_slots_made bindings ++ slots_made body
   | Let_cont_non_recursive _ h body =>
@@ -285,6 +286,8 @@ Fixpoint slots_as (known : known_slots) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
     value_slots_as known (named_slots_made d) && slots_as known body
+  | Let_set_of_closures _ _ value_slots body =>
+    value_slots_as known value_slots && slots_as known body
   | Let_static bindings body =>
     forallb (binding_slots_as known) bindings && slots_as known body
   | Let_cont_non_recursive _ h body =>
@@ -347,6 +350,9 @@ Fixpoint read_slots (known : known_slots) (syms : list symbol) (e : expr)
   match e with
   | Let x kind d body =>
     Let x kind (read_slot known syms d) (read_slots known syms body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (read_slots known syms body)
   | Let_static bindings body =>
     let all := flat_map symbols_of_binding bindings ++ syms in
     Let_static (map (read_slots_in_binding known all) bindings)

@@ -678,6 +678,107 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
+(* A [Let_set_of_closures]                                                  *)
+(* ======================================================================== *)
+
+(* Its variables are bound as the parameters of a handler are; its value
+   slots are renamed by the renaming so far, which the rule leaves as
+   they are. *)
+Lemma let_set_apart_alpha (bound_vars : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  apart_alpha body ->
+  apart_alpha (Let_set_of_closures bound_vars decls slots body).
+Proof.
+  intros IH r news Hclosed Hdistinct (Hnodup & Houtside & Hcount).
+  cbn [code_closed binders_distinct binders] in Hclosed, Hdistinct, Hcount.
+  apply andb_true_iff in Hdistinct as [Hbound_vars Hdistinct].
+  apply distinct_NoDup in Hbound_vars.
+  cbn [rename_expr variables_of continuations_of] in Houtside.
+  assert (Hlength : length bound_vars <= length news) by lia.
+  (* What the renaming with the variables bound does. *)
+  pose proof (bind_variables_rest bound_vars r news) as Hrest.
+  pose proof (bind_variables_taken bound_vars r news Hlength) as Htaken.
+  pose proof (bind_variables_unbound bound_vars r news) as Hunbound.
+  pose proof (bind_variables_continuations bound_vars r news) as Hconts.
+  assert (Hbound :
+    map (rename_variable (snd (bind_variables r news bound_vars))) bound_vars
+    = firstn (length bound_vars) news).
+  { apply (bind_variables_bound bound_vars r news Hlength Hbound_vars);
+      [ apply NoDup_firstn, Hnodup | ].
+    intros a Ha Hin.
+    apply (proj1 (Houtside a (in_firstn a _ news Ha))), in_or_app.
+    left. exact Hin. }
+  assert (Hready :
+    ready (skipn (length bound_vars) news) (binders body)
+      (map (rename_variable (snd (bind_variables r news bound_vars)))
+         (variables_of body))
+      (map (rename_continuation (snd (bind_variables r news bound_vars)))
+         (continuations_of body))).
+  { apply (ready_after_variables bound_vars r news);
+      [ exact Hnodup | lia | ].
+    intros a Ha. destruct (Houtside a Ha) as [Hv Hk]. split.
+    - intros Hin. apply Hv. rewrite map_app in Hin.
+      apply in_app_or in Hin. apply in_or_app.
+      destruct Hin as [Hin | Hin]; [ left; exact Hin | ].
+      right. apply in_or_app. right. rewrite variables_of_renamed.
+      exact Hin.
+    - rewrite <- continuations_of_renamed. exact Hk. }
+  cbn [rename_expr apart].
+  destruct (bind_variables r news bound_vars) as [[rest bound_vars'] r'].
+  cbn [fst snd] in Hrest, Htaken, Hunbound, Hconts, Hbound, Hready.
+  subst rest bound_vars'.
+  rewrite <- variables_of_renamed, <- continuations_of_renamed in Hready.
+  specialize
+    (IH r' (skipn (length bound_vars) news) Hclosed Hdistinct Hready).
+  destruct (apart r' (skipn (length bound_vars) news) body)
+    as [rest' body'].
+  cbn [snd] in IH |- *.
+  apply Alpha_trans
+    with (Let_set_of_closures (firstn (length bound_vars) news) decls
+            (map (fun slot => (fst slot, rename_simple r (snd slot))) slots)
+            (rename_expr r' body)).
+  - (* The rule for the variables, at the renaming that undoes [r] and
+       does [r']. *)
+    pose proof
+      (Alpha_let_set (moved r r') (map (rename_variable r) bound_vars) decls
+         (map (fun slot => (fst slot, rename_simple r (snd slot))) slots)
+         (rename_expr r body))
+      as Hstep.
+    rewrite moved_expr in Hstep.
+    replace
+      (map (rename_variable (moved r r'))
+         (map (rename_variable r) bound_vars))
+      with (firstn (length bound_vars) news) in Hstep
+      by (rewrite map_map, <- Hbound; apply map_ext; intros x; symmetry;
+          apply moved_variable).
+    apply Hstep; [ rewrite code_closed_renamed; exact Hclosed | ].
+    split.
+    + intros y Hy. apply among_without_in in Hy as [Hfree Hnot].
+      change (rename_variable (moved r r') y = y).
+      pose proof (variable_renamed r y) as Hy0.
+      remember (rename_variable (inverse_renaming r) y) as y0 eqn:Hdef.
+      clear Hdef. subst y. apply moved_fixes_variable, Hunbound;
+        [ exact Hlength | | ].
+      * intros Hin. apply Hnot, in_map, Hin.
+      * intros Hin.
+        apply (proj1 (Houtside _ (in_firstn _ _ news Hin))), in_or_app.
+        right. apply in_or_app. right.
+        apply free_variables_in_variables_of, Hfree.
+    + intros k _. change (rename_continuation (moved r r') k = k).
+      pose proof (continuation_renamed r k) as Hk0.
+      remember (rename_continuation (inverse_renaming r) k) as k0 eqn:Hdef.
+      clear Hdef. subst k. apply moved_fixes_continuation.
+      unfold rename_continuation. rewrite Hconts. reflexivity.
+  - exact
+      (Alpha_context
+         (Let_set_of_closures_body (firstn (length bound_vars) news) decls
+            (map (fun slot => (fst slot, rename_simple r (snd slot))) slots)
+            Hole)
+         _ _ IH).
+Qed.
+
+(* ======================================================================== *)
 (* A handler                                                                *)
 (* ======================================================================== *)
 
@@ -1469,6 +1570,7 @@ Lemma apart_alpha_all :
 Proof.
   apply term_mutual_ind.
   - exact let_apart_alpha.
+  - exact let_set_apart_alpha.
   - exact let_static_apart_alpha.
   - exact let_cont_apart_alpha.
   - exact let_cont_recursive_apart_alpha.

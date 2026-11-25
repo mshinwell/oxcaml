@@ -300,6 +300,9 @@ Fixpoint twin_expr (sites active : positions) (pairs : twinned)
       Let x kind (twin_named pairs d)
         (twin_expr sites active (tags_without [x] pairs) [] body)
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (twin_expr sites active (tags_without xs pairs) [] body)
   | Let_static bindings body =>
     Let_static bindings (twin_expr sites active pairs [] body)
   | Let_cont_non_recursive k h body =>
@@ -374,7 +377,8 @@ Definition handler_twins_fit (ts : list nat) (params : list variable)
 
 Fixpoint twin_ok (sites active : positions) (e : expr) {struct e} : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => twin_ok sites active body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    twin_ok sites active body
   | Let_cont_non_recursive k h body =>
     twin_handler_ok sites active (positions_of sites k) h
     && twin_ok sites ((k, positions_of sites k) :: active) body
@@ -415,7 +419,8 @@ Definition twin_at_refines_statement : Prop :=
    as many as it has twins, after the parameters that it had. *)
 Fixpoint twin_sites (sites : positions) (e : expr) {struct e} : positions :=
   match e with
-  | Let _ _ _ body | Let_static _ body => twin_sites sites body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    twin_sites sites body
   | Let_cont_non_recursive k h body =>
     handler_twin_sites sites k h ++ twin_sites sites body
   | Let_cont_recursive handlers body =>
@@ -479,7 +484,8 @@ Fixpoint head_positions (i : nat) (params : list variable)
 
 Fixpoint twin_candidates (e : expr) {struct e} : positions :=
   match e with
-  | Let _ _ _ body | Let_static _ body => twin_candidates body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    twin_candidates body
   | Let_cont_non_recursive k h body =>
     handler_twin_candidates k h ++ twin_candidates body
   | Let_cont_recursive handlers body =>
@@ -503,7 +509,8 @@ with handler_twin_candidates (k : continuation) (h : continuation_handler)
 Fixpoint twin_blame (sites active : positions) (e : expr) {struct e}
     : list (continuation * nat) :=
   match e with
-  | Let _ _ _ body | Let_static _ body => twin_blame sites active body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    twin_blame sites active body
   | Let_cont_non_recursive k h body =>
     twin_handler_blame sites active k h
     ++ twin_blame sites ((k, positions_of sites k) :: active) body

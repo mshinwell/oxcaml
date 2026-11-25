@@ -248,8 +248,9 @@ Fixpoint remove_projections_knowing_equivalent (e : expr) :
     expr_equivalent_knowing known e (remove_projections_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros known; simpl;
     try (intros vars conts statics hp rd _; apply equivalent_refl).
   - pose proof (let_equivalent_knowing known x kind d _ _
@@ -268,6 +269,11 @@ Proof.
     apply (expr_equivalent_knowing_trans known _ _ _ Hbody),
       unused_projection_let; [ exact Hkind | exact Hdefined | ].
     intros Hx. apply var_free_b_sound in Hx. congruence.
+  - intros vars conts statics hp rd Hholds.
+    apply let_set_equivalent_step_bound.
+    intros vs vars' _ Hbind.
+    apply (remove_projections_knowing_equivalent body (forget_sets xs known)).
+    exact (sets_hold_bind_params known xs _ vars vars' Hholds Hbind).
   - intros vars conts statics hp rd Hholds.
     apply let_static_equivalent_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

@@ -866,11 +866,14 @@ Fixpoint merge_switches_knowing_refines (known : known_continuations)
   expr_refines e (merge_switches_knowing known e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (merge_switches_knowing_refines known body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (merge_switches_knowing_refines known body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (merge_switches_knowing_refines known body)).
   - apply (expr_refines_trans _

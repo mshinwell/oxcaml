@@ -359,13 +359,19 @@ Proof.
   simpl in He, Hvars, Hstatics_eq, Hhp, Hrd. subst e' vars' statics' hp' rd'.
   simpl state_expr in *. simpl state_conts in *. simpl state_statics in *.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* Let *)
     rewrite !step_let_exec.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
       [ | exact eq_refl ].
     destruct (kind_eqb (kind_of_value v) kind); [ | exact eq_refl ].
+    apply result_under_step; [ exact Hconts | exact Hcode | exact Hstatics ].
+  - (* Let_set_of_closures *)
+    rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact eq_refl | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact eq_refl ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | exact eq_refl ].
     apply result_under_step; [ exact Hconts | exact Hcode | exact Hstatics ].
   - (* Let_static *)
     rewrite !step_let_static.

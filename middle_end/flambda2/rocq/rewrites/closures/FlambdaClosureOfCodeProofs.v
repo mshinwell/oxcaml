@@ -46,6 +46,50 @@ From OxCamlFlambda2 Require Import FlambdaBindersSpec FlambdaNominalProofs
 Import ListNotations.
 
 (* ======================================================================== *)
+(* A [Let_set_of_closures] around a body that is rewritten                  *)
+(* ======================================================================== *)
+
+(* Two [Let_set_of_closures] of the same set and the same variables,
+   under the same environment: where the first steps to its body, the
+   two bodies are related under the variables bound. The step is given
+   with them, for a proof that goes by an invariant that a step keeps. *)
+Lemma let_set_refines_stepped (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body body' : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) :
+  (∀ (slot_values : list (value_slot * value)) (vars' : env),
+    step
+      (State (Let_set_of_closures xs decls slots body) vars conts statics hp
+         rd)
+    = Step (State body vars' conts statics hp rd) ->
+    bind_params xs (set_closure_values decls slot_values) vars = Some vars' ->
+    refines (State body vars' conts statics hp rd)
+      (State body' vars' conts statics hp rd)) ->
+  refines
+    (State (Let_set_of_closures xs decls slots body) vars conts statics hp rd)
+    (State (Let_set_of_closures xs decls slots body') vars conts statics hp
+       rd).
+Proof.
+  destruct
+    (step
+       (State (Let_set_of_closures xs decls slots body) vars conts statics hp
+          rd))
+    as [s | k vs hp' rd' | ] eqn:Hstep;
+    intros Hbodies.
+  - pose proof Hstep as Hstep0.
+    apply step_let_set_of_closures_inv in Hstep0
+      as (slot_values & vars' & Hdecls & Hslots & Hbind & ->).
+    apply (refines_step _ _ _ _ Hstep
+             (step_let_set_of_closures_binds xs decls slots body' vars conts
+                statics hp rd slot_values vars' Hdecls Hslots Hbind)).
+    exact (Hbodies slot_values vars' eq_refl Hbind).
+  - exfalso.
+    exact (step_let_set_of_closures_no_exit _ _ _ _ _ _ _ _ _ _ _ _ _ Hstep).
+  - apply step_undefined_refines. exact Hstep.
+Qed.
+
+(* ======================================================================== *)
 (* What the rewrite keeps                                                   *)
 (* ======================================================================== *)
 
@@ -81,12 +125,13 @@ with know_in_body_handler_sets_made (sets : list set_made)
     = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros syms known; cbn [know_in_body sets_made]; try reflexivity.
     + rewrite read_code_slot_sets_made,
         (know_in_body_sets_made sets body).
       reflexivity.
+    + rewrite (know_in_body_sets_made sets body). reflexivity.
     + rewrite (know_in_body_sets_made sets body). reflexivity.
     + rewrite (know_in_body_handler_sets_made sets h),
         (know_in_body_sets_made sets body).
@@ -111,9 +156,10 @@ with know_in_body_handler_groups_whole (sets : list set_made)
     = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros syms known; cbn [know_in_body groups_whole]; try reflexivity.
+    + apply know_in_body_groups_whole.
     + apply know_in_body_groups_whole.
     + rewrite (know_in_body_groups_whole sets body). reflexivity.
     + rewrite (know_in_body_handler_groups_whole sets h),
@@ -135,9 +181,10 @@ Fixpoint know_in_body_binds_statics (sets : list set_made) (e : expr) :
     binds_statics (know_in_body sets syms known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms known; simpl; try reflexivity.
+  - apply know_in_body_binds_statics.
   - apply know_in_body_binds_statics.
   - rewrite know_in_body_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -184,9 +231,10 @@ with know_code_in_handler_sets_made (sets : list set_made)
     = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [know_code_closures sets_made]; try reflexivity.
+    + rewrite (know_code_closures_sets_made sets body). reflexivity.
     + rewrite (know_code_closures_sets_made sets body). reflexivity.
     + rewrite (know_code_closures_sets_made sets body),
         know_code_in_bindings_sets_made.
@@ -290,9 +338,10 @@ with know_code_in_handler_groups_whole (sets : list set_made)
     = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [know_code_closures groups_whole]; try reflexivity.
+    + apply know_code_closures_groups_whole.
     + apply know_code_closures_groups_whole.
     + rewrite (know_code_closures_groups_whole sets body),
         know_code_in_bindings_whole, know_code_in_bindings_groups_whole.
@@ -317,9 +366,10 @@ Fixpoint know_code_closures_binds_statics (sets : list set_made) (e : expr) :
     binds_statics (know_code_closures sets syms e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms; cbn [know_code_closures binds_statics]; try reflexivity.
+  - apply know_code_closures_binds_statics.
   - apply know_code_closures_binds_statics.
   - rewrite (know_code_closures_binds_statics sets body). f_equal.
     generalize (flat_map symbols_of_binding bindings ++ syms). intros all.
@@ -404,6 +454,7 @@ Lemma groups_whole_terms_inv_step (s s' : state) :
 Proof.
   apply terms_inv_step.
   - intros x kind d body H. exact H.
+  - intros xs decls slots body H. exact H.
   - intros bindings body H. cbn [groups_whole] in H.
     apply andb_true_iff in H as [H Hbody].
     apply andb_true_iff in H as [_ Hbindings].
@@ -815,8 +866,8 @@ Fixpoint know_in_body_refines (e : expr) {struct e} :
       (State (know_in_body sets syms known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms known vars conts statics hp rd Hinv Hhold; cbn [know_in_body];
     try apply refines_refl.
   - (* Let *)
@@ -830,6 +881,14 @@ Proof.
         rewrite step_let_exec, Hd, Hkind, kind_eqb_refl. reflexivity.
       * exact (codes_hold_under_let_exec known x d vars statics hp hp' rd
                  rd' v Hread Hhold Hd).
+  - (* Let_set_of_closures: what is known less its variables holds
+       under the variables bound, as under the parameters of a
+       handler *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep Hbind.
+    apply know_in_body_refines.
+    + exact (code_inv_kept _ _ Hinv Hstep).
+    + exact (codes_hold_bind_params statics xs known _ vars vars' Hhold
+               Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -987,8 +1046,8 @@ Fixpoint know_code_closures_refines_aux (e : expr) {struct e} :
       (State (know_code_closures sets syms e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros syms vars conts statics hp rd Hinv; cbn [know_code_closures];
     try apply refines_refl.
   - (* Let *)
@@ -996,6 +1055,10 @@ Proof.
     intros v hp' rd' Hv Hkind. apply know_code_closures_refines_aux.
     apply (code_inv_kept _ _ Hinv).
     rewrite step_let_exec, Hv, Hkind, kind_eqb_refl. reflexivity.
+  - (* Let_set_of_closures *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep _.
+    apply know_code_closures_refines_aux.
+    exact (code_inv_kept _ _ Hinv Hstep).
   - (* Let_static *)
     generalize (flat_map symbols_of_binding bindings ++ syms). intros all.
     apply (refines_trans _
@@ -1327,12 +1390,21 @@ Fixpoint observer_sets_have (c : code_id) (f : function_slot)
   sets_made_have c f fact (sets_made e) = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [sets_made]; try (intros _ _; reflexivity).
   - intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [Hd Hbody].
     rewrite sets_made_have_app, (named_no_code_sets_have c f fact [] d Hd).
     exact (observer_sets_have c f fact body Hno Hbody).
+  - (* Let_set_of_closures: no code id is in scope, so the set has no
+       function, and no code *)
+    intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls _].
+    destruct decls as [ | decl decls];
+      [ | simpl in Hdecls; discriminate Hdecls ].
+    rewrite sets_made_have_cons,
+      (observer_sets_have c f fact body Hno Hbody), andb_true_r.
+    reflexivity.
   - discriminate.
   - destruct h as [params metadata handler]. cbn [handler_sets_made].
     intros Hno H. simpl in Hno, H.
@@ -1370,9 +1442,10 @@ Fixpoint binds_no_static_groups_whole (e : expr) {struct e} :
   binds_no_static e = true -> groups_whole e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply binds_no_static_groups_whole.
   - apply binds_no_static_groups_whole.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros Hno.
@@ -1488,9 +1561,10 @@ with know_slots_in_handler_sets_made (sets : list set_made)
     = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [know_slots_in_body sets_made]; try reflexivity.
+    + rewrite (know_slots_in_body_sets_made sets seen body). reflexivity.
     + rewrite (know_slots_in_body_sets_made sets seen body). reflexivity.
     + rewrite (know_slots_in_body_sets_made sets seen body). reflexivity.
     + rewrite (know_slots_in_handler_sets_made sets seen h),
@@ -1516,10 +1590,11 @@ with know_slots_in_handler_sets_seen (sets : list set_made)
     = handler_sets_seen sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known sight; cbn [know_slots_in_body sets_seen];
       try reflexivity.
+    + rewrite (know_slots_in_body_sets_seen sets seen body). reflexivity.
     + rewrite (know_slots_in_body_sets_seen sets seen body). reflexivity.
     + rewrite (know_slots_in_body_sets_seen sets seen body). reflexivity.
     + rewrite (know_slots_in_handler_sets_seen sets seen h),
@@ -1545,9 +1620,10 @@ with know_slots_in_handler_groups_whole (sets : list set_made)
     = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [know_slots_in_body groups_whole]; try reflexivity.
+    + apply know_slots_in_body_groups_whole.
     + apply know_slots_in_body_groups_whole.
     + rewrite (know_slots_in_body_groups_whole sets seen body). reflexivity.
     + rewrite (know_slots_in_handler_groups_whole sets seen h),
@@ -1569,9 +1645,10 @@ Fixpoint know_slots_in_body_binds_statics (sets : list set_made)
     binds_statics (know_slots_in_body sets seen known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply know_slots_in_body_binds_statics.
   - apply know_slots_in_body_binds_statics.
   - rewrite know_slots_in_body_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -1616,9 +1693,10 @@ with know_code_slots_in_handler_sets_made (sets : list set_made)
   = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_slots sets_made]; try reflexivity.
+    + rewrite (know_code_slots_sets_made sets seen body). reflexivity.
     + rewrite (know_code_slots_sets_made sets seen body). reflexivity.
     + rewrite (know_code_slots_sets_made sets seen body),
         know_slots_in_bindings_sets_made.
@@ -1673,9 +1751,10 @@ with know_code_slots_in_handler_sets_seen (sets : list set_made)
     = handler_sets_seen sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros sight; cbn [know_code_slots sets_seen]; try reflexivity.
+    + rewrite (know_code_slots_sets_seen sets seen body). reflexivity.
     + rewrite (know_code_slots_sets_seen sets seen body). reflexivity.
     + rewrite (know_code_slots_sets_seen sets seen body),
         know_slots_in_bindings_sets_seen.
@@ -1776,9 +1855,10 @@ with know_code_slots_in_handler_groups_whole (sets : list set_made)
   = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_slots groups_whole]; try reflexivity.
+    + apply know_code_slots_groups_whole.
     + apply know_code_slots_groups_whole.
     + rewrite (know_code_slots_groups_whole sets seen body),
         know_slots_in_bindings_whole, know_slots_in_bindings_groups_whole.
@@ -1801,9 +1881,10 @@ Fixpoint know_code_slots_binds_statics (sets : list set_made)
   binds_statics (know_code_slots sets seen e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [know_code_slots binds_statics]; try reflexivity.
+  - apply know_code_slots_binds_statics.
   - apply know_code_slots_binds_statics.
   - rewrite (know_code_slots_binds_statics sets seen body). f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH];
@@ -2015,8 +2096,8 @@ Fixpoint know_slots_in_body_refines (e : expr) {struct e} :
       (State (know_slots_in_body sets seen known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hinv Hhold;
     cbn [know_slots_in_body]; try apply refines_refl.
   - (* Let *)
@@ -2028,6 +2109,12 @@ Proof.
       rewrite step_let_exec, Hd, Hkind, kind_eqb_refl. reflexivity.
     + exact (codes_hold_under_read_exec known x d vars statics hp hp' rd
                rd' v Hread Hslots Hhold Hd).
+  - (* Let_set_of_closures *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep Hbind.
+    apply know_slots_in_body_refines.
+    + exact (slots_inv_kept _ _ Hinv Hstep).
+    + exact (codes_hold_bind_params statics xs known _ vars vars' Hhold
+               Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -2194,8 +2281,8 @@ Fixpoint know_code_slots_refines_aux (e : expr) {struct e} :
       (State (know_code_slots sets seen e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros vars conts statics hp rd Hinv; cbn [know_code_slots];
     try apply refines_refl.
   - (* Let *)
@@ -2203,6 +2290,10 @@ Proof.
     intros v hp' rd' Hv Hkind. apply know_code_slots_refines_aux.
     apply (slots_inv_kept _ _ Hinv).
     rewrite step_let_exec, Hv, Hkind, kind_eqb_refl. reflexivity.
+  - (* Let_set_of_closures *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep _.
+    apply know_code_slots_refines_aux.
+    exact (slots_inv_kept _ _ Hinv Hstep).
   - (* Let_static *)
     apply (refines_trans _
       (State
@@ -2532,13 +2623,22 @@ Fixpoint observer_sets_seen (c : code_id) (f : function_slot)
     sets_seen_give c f slot d (sets_seen sight e) = true.
 Proof.
   destruct e
-    as [ x xkind defining body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x xkind defining body | xs decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     intros sight; cbn [sets_seen]; try (intros _ _; reflexivity).
   - intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [Hd Hbody].
     rewrite sets_seen_give_app,
       (named_no_code_sets_seen c f slot d sight [] defining Hd).
     exact (observer_sets_seen c f slot d body _ Hno Hbody).
+  - (* Let_set_of_closures: no code id is in scope, so the set has no
+       function, and no code *)
+    intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls _].
+    destruct decls as [ | decl decls];
+      [ | simpl in Hdecls; discriminate Hdecls ].
+    rewrite sets_seen_give_cons,
+      (observer_sets_seen c f slot d body _ Hno Hbody), andb_true_r.
+    reflexivity.
   - discriminate.
   - destruct h as [params metadata handler]. cbn [handler_sets_seen].
     intros Hno H. simpl in Hno, H.
@@ -2746,11 +2846,13 @@ with know_in_body_handler_scoped (sets : list set_made)
   ∀ (syms : list symbol) (known : closure_codes),
     scoped_handler h (know_in_body_handler sets syms known h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms known; cbn [know_in_body]; try apply scoped_refl.
     + apply scoped_let;
         [ apply read_code_slot_free | apply know_in_body_scoped ].
+    + apply scoped_let_set;
+        [ apply incl_refl | apply know_in_body_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply know_in_body_scoped ].
     + apply scoped_let_cont;
@@ -2777,10 +2879,12 @@ with know_code_in_handler_scoped (sets : list set_made)
   ∀ syms : list symbol,
     scoped_handler h (know_code_in_handler sets syms h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros syms; cbn [know_code_closures]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply know_code_closures_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply know_code_closures_scoped ].
     + apply scoped_let_static; [ | apply know_code_closures_scoped ].
       generalize (flat_map symbols_of_binding bindings ++ syms).
@@ -2827,10 +2931,12 @@ with know_slots_in_handler_scoped (sets : list set_made)
   ∀ known : closure_codes,
     scoped_handler h (know_slots_in_handler sets seen known h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [know_slots_in_body]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply know_slots_in_body_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply know_slots_in_body_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply know_slots_in_body_scoped ].
@@ -2859,10 +2965,12 @@ with know_code_slots_in_handler_scoped (sets : list set_made)
     (seen : list set_seen) (h : continuation_handler) {struct h} :
   scoped_handler h (know_code_slots_in_handler sets seen h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_slots]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply know_code_slots_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply know_code_slots_scoped ].
     + apply scoped_let_static; [ | apply know_code_slots_scoped ].
       induction bindings

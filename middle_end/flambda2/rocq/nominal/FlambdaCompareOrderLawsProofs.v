@@ -136,14 +136,16 @@ with code_says_at_least_trans (c : code) :
       code_says_at_least c' c'' = true -> code_says_at_least c c'' = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm1 vm2 vm km1 km2 km Hvm Hkm
-        [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-        | ap' | ac' | scrutinee' arms' | ];
+        [ x' kind' d' body' | bound_vars' decls' slots' body'
+        | bindings' body' | k' h' body' | handlers' body' | ap' | ac'
+        | scrutinee' arms' | ];
       simpl; try discriminate; intros H1
-        [ x'' kind'' d'' body'' | bindings'' body'' | k'' h'' body''
-        | handlers'' body'' | ap'' | ac'' | scrutinee'' arms'' | ];
+        [ x'' kind'' d'' body'' | bound_vars'' decls'' slots'' body''
+        | bindings'' body'' | k'' h'' body'' | handlers'' body'' | ap''
+        | ac'' | scrutinee'' arms'' | ];
       simpl; try discriminate; intros H2.
     + (* Let *)
       apply andb_true_iff in H1 as [Hd1 Hbody1].
@@ -154,6 +156,25 @@ Proof.
       rewrite kind_eqb_refl, (named_eqb_trans _ _ _ Hvm _ _ _ Hd1 Hd2).
       exact (expr_says_at_least_trans body _ _ _ _ _ _
                (composes_cons _ _ _ x x' x'' Hvm) Hkm _ Hbody1 _ Hbody2).
+    + (* Let_set_of_closures *)
+      revert H1 H2.
+      destruct (bind_names bound_vars bound_vars' vm1) as [vm1' | ]
+        eqn:Hbind1; [ | discriminate ].
+      destruct (bind_names bound_vars' bound_vars'' vm2) as [vm2' | ]
+        eqn:Hbind2; [ | intros _; discriminate ].
+      intros H1 H2.
+      destruct
+        (bind_names_composes bound_vars _ _ _ _ _ _ _ Hvm Hbind1 Hbind2)
+        as (vm' & -> & Hvm').
+      apply andb_true_iff in H1 as [Hset1 Hbody1].
+      apply andb_true_iff in Hset1 as [Hdecls1 Hslots1].
+      apply andb_true_iff in H2 as [Hset2 Hbody2].
+      apply andb_true_iff in Hset2 as [Hdecls2 Hslots2].
+      apply names_eqb_eq in Hdecls1, Hdecls2. subst decls' decls''.
+      rewrite names_eqb_refl,
+        (value_slots_eqb_trans _ _ _ Hvm _ _ _ Hslots1 Hslots2).
+      exact (expr_says_at_least_trans body _ _ _ _ _ _ Hvm' Hkm _ Hbody1 _
+               Hbody2).
     + (* Let_static *)
       apply andb_true_iff in H1 as [Hbindings1 Hbody1].
       apply andb_true_iff in H2 as [Hbindings2 Hbody2].
@@ -308,15 +329,22 @@ with code_says_at_least_renamed (c : code) {struct c} :
     = code_says_at_least c c'.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vm km
-        [ x' kind' d' body' | bindings' body' | k' h' body' | handlers' body'
-        | ap' | ac' | scrutinee' arms' | ];
+        [ x' kind' d' body' | bound_vars' decls' slots' body'
+        | bindings' body' | k' h' body' | handlers' body' | ap' | ac'
+        | scrutinee' arms' | ];
       simpl; try reflexivity.
     + (* Let *)
       rewrite named_eqb_equivariant. f_equal.
       exact (expr_says_at_least_renamed body ((x, x') :: vm) km body').
+    + (* Let_set_of_closures *)
+      rewrite (bind_names_renamed (rename_variable r)).
+      destruct (bind_names bound_vars bound_vars' vm) as [vm' | ]; simpl;
+        [ | reflexivity ].
+      rewrite value_slots_eqb_equivariant. f_equal.
+      exact (expr_says_at_least_renamed body vm' km body').
     + (* Let_static *)
       rewrite (expr_says_at_least_renamed body vm km body'). f_equal.
       revert bindings'.

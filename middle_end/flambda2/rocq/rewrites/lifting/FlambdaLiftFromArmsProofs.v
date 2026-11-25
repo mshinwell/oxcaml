@@ -146,12 +146,13 @@ Lemma first_step_no_exit (k : continuation) (vs : list value) (hp : heap)
 Proof.
   unfold bindings in Hsome.
   destruct e
-    as [ x xkind d body | group body | k0 h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | group body | k0 h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Hsome; try (exfalso; apply Hsome; reflexivity).
   - rewrite step_let_exec.
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) xkind); discriminate.
+  - apply step_let_set_of_closures_no_exit.
   - rewrite step_let_static.
     destruct (eval_static_bindings [] group statics0); discriminate.
   - rewrite step_let_cont_non_recursive. discriminate.

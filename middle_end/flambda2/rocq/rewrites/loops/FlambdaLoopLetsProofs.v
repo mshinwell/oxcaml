@@ -52,8 +52,9 @@ Fixpoint remove_unused_defined_lets_in_loops_binds_statics (e : expr) :
     = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinds; simpl; try reflexivity.
   - destruct
       (named_defined kinds kind d
@@ -62,6 +63,7 @@ Proof.
                (remove_unused_defined_lets_in_loops ((x, kind) :: kinds)
                   body)));
       simpl; apply remove_unused_defined_lets_in_loops_binds_statics.
+  - apply remove_unused_defined_lets_in_loops_binds_statics.
   - rewrite remove_unused_defined_lets_in_loops_binds_statics. reflexivity.
   - rewrite !remove_unused_defined_lets_in_loops_binds_statics. reflexivity.
   - rewrite remove_unused_defined_lets_in_loops_binds_statics. f_equal.
@@ -147,8 +149,9 @@ Fixpoint remove_unused_defined_lets_in_loops_equivalent_bound (e : expr) :
       (remove_unused_defined_lets_in_loops kinds e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros kinds; simpl;
     try (intros vars conts statics hp rd _; apply equivalent_refl).
   - pose proof (let_equivalent_bound kinds x kind d _ _
@@ -168,6 +171,12 @@ Proof.
       unused_defined_let;
       [ exact Hdefined | ].
     intros Hx. apply var_free_b_sound in Hx. congruence.
+  - (* Let_set_of_closures: its variables are bound to values *)
+    intros vars conts statics hp rd Hhold.
+    apply let_set_equivalent_step_bound. intros vs bound _ Hbind.
+    apply (remove_unused_defined_lets_in_loops_equivalent_bound body).
+    rewrite <- (set_closure_values_kinds_bound xs decls vs vars bound Hbind).
+    exact (params_in_scope_hold xs _ kinds vars bound Hhold Hbind).
   - intros vars conts statics hp rd Hhold.
     apply let_static_equivalent_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

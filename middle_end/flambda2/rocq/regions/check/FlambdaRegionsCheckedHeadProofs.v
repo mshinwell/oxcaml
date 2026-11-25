@@ -340,14 +340,17 @@ Lemma check_usable_simples (cert : certificate)
   end.
 Proof.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try reflexivity; try exact (fun _ => I).
   - destruct d as [s | [u | b | v | hp | rp] args | | | | | ];
       try reflexivity;
       cbn [check_expr evaluated_simples]; intros H;
       apply andb_true_iff in H as [H _]; apply andb_true_iff in H as [_ H];
       exact H.
+  - cbn [check_expr evaluated_simples]. intros H.
+    apply andb_true_iff in H as [H _]. apply andb_true_iff in H as [H _].
+    apply andb_true_iff in H as [_ H]. exact H.
   - cbn [check_expr evaluated_simples]. intros H.
     apply andb_true_iff in H as [H _]. apply andb_true_iff in H as [H _].
     apply forallb_forall. intros s Hin.
@@ -386,8 +389,8 @@ Proof.
   pose proof (check_usable_simples cert codes cs _ Hcheck) as Husable.
   unfold region_places.
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try exact (usable_simples_ok rs cs ms _ Hrun Hbelow Husable).
   clear Husable. cbn [check_expr] in Hcheck. cbn [evaluated_simples] in *.
   set (k := ac_continuation ac) in *.

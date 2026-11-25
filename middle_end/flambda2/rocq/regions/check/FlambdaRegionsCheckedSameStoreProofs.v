@@ -80,6 +80,90 @@ Proof.
     (lookup_map_entry (fun _ h => Closure h vars conts recursive) k group).
 Qed.
 
+(* The variables of a [Let_set_of_closures], bound in the state of the
+   check to what lives for ever: the rest of the state is as it was,
+   the variables have that lifetime, and the state stays in scope. *)
+Lemma bind_forever_same (xs : list variable) (cs : check_state) :
+  cs_open (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs)
+  = cs_open cs
+  ∧ cs_regions (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs)
+    = cs_regions cs
+  ∧ cs_conts (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs)
+    = cs_conts cs.
+Proof.
+  induction xs as [ | x xs IH]; [ repeat split | ].
+  cbn [fold_right bind_lifetime bind_lifetimes cs_open cs_regions cs_conts].
+  exact IH.
+Qed.
+
+Lemma bind_forever_env (xs : list variable) (cs : check_state)
+    (y : variable) :
+  lookup y
+    (cs_env (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs))
+  = (if among y xs then Some Forever else lookup y (cs_env cs))
+  ∧ lookup y
+      (cs_contents
+         (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs))
+    = if among y xs then Some Forever else lookup y (cs_contents cs).
+Proof.
+  induction xs as [ | x xs [IHenv IHcontents]]; [ split; reflexivity | ].
+  cbn [fold_right bind_lifetime bind_lifetimes cs_env cs_contents].
+  rewrite !lookup_cons, among_cons, IHenv, IHcontents.
+  destruct (Pos.eqb y x); split; reflexivity.
+Qed.
+
+Lemma bind_forever_scoped (xs : list variable) (cs : check_state) :
+  check_state_scoped cs = true ->
+  check_state_scoped
+    (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs)
+  = true.
+Proof.
+  intros Hscoped. induction xs as [ | x xs IH]; [ exact Hscoped | ].
+  cbn [fold_right].
+  apply bind_lifetimes_scoped;
+    [ exact IH | intros r H; discriminate H | intros r H; discriminate H ].
+Qed.
+
+(* What a variable is bound to once the variables are: what it was, or,
+   for one of the variables, one of the values. *)
+Lemma bind_params_lookup (xs : list variable) :
+  ∀ (vals : list value) (vars vars' : env) (y : variable),
+    bind_params xs vals vars = Some vars' ->
+    (among y xs = false ∧ lookup y vars' = lookup y vars)
+    ∨ (among y xs = true
+       ∧ ∃ w : value, lookup y vars' = Some w ∧ In w vals).
+Proof.
+  induction xs as [ | x xs IH]; intros [ | v vals] vars vars' y;
+    cbn [bind_params]; try discriminate.
+  - intros [= <-]. left. split; reflexivity.
+  - intros Hbind. rewrite among_cons.
+    destruct (IH vals _ vars' y Hbind)
+      as [[Hout Hsame] | (Hin & w & Hw & Hwin)].
+    + rewrite Hout, orb_false_r. rewrite lookup_cons in Hsame.
+      destruct (Pos.eqb y x).
+      * right. split; [ reflexivity | ].
+        exists v. split; [ exact Hsame | left; reflexivity ].
+      * left. split; [ reflexivity | exact Hsame ].
+    + right. rewrite Hin, orb_true_r. split; [ reflexivity | ].
+      exists w. split; [ exact Hw | right; exact Hwin ].
+Qed.
+
+(* Variables that are no open region are bound: the marks of the open
+   regions are found as they were. *)
+Lemma open_marks_bind_params (xs opens : list variable) :
+  ∀ (vals : list value) (vars vars' : env),
+    (∀ x : variable, In x xs -> among x opens = false) ->
+    bind_params xs vals vars = Some vars' ->
+    open_marks vars' opens = open_marks vars opens.
+Proof.
+  induction xs as [ | x xs IH]; intros [ | v vals] vars vars' Hout;
+    cbn [bind_params]; try discriminate.
+  - intros [= <-]. reflexivity.
+  - intros Hbind.
+    rewrite (IH vals _ vars' (fun x0 Hin => Hout x0 (or_intror Hin)) Hbind).
+    apply open_marks_bind. apply Hout. left. reflexivity.
+Qed.
+
 Section Same.
 
 Variable cert : certificate.
@@ -779,6 +863,94 @@ Proof.
         (named_good cert codes rs Hgood_statics Hgood_heap vars Hgood_vars d
            v _ _ _ Halloc Hsame Hv).
     + exact Hbody.
+Qed.
+
+(* ======================================================================== *)
+(* A [Let_set_of_closures]                                                  *)
+(* ======================================================================== *)
+
+Lemma let_set_entered (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) (s' : state) :
+  state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+  step (with_statics (rs_state rs) (live_statics rs)) = Step s' ->
+  entered s'.
+Proof.
+  intros He Hstep.
+  unfold with_statics in Hstep. rewrite He in Hstep.
+  apply step_let_set_of_closures_inv in Hstep
+    as (vs & vars' & _ & Hslots & Hbind & ->).
+  pose proof Hcheck as Hc. rewrite He in Hc. cbn [check_expr] in Hc.
+  apply andb_true_iff in Hc as [Hc Hbody].
+  apply andb_true_iff in Hc as [Hc Hforever].
+  apply andb_true_iff in Hc as [Hxs Husable].
+  pose proof Hincl as Hi. rewrite He in Hi. cbn [code_of_expr] in Hi.
+  assert (Hb :
+    ∀ s : simple,
+      In s (map snd slots) -> simple_below (rs_base rs) s = true).
+  { intros s Hin. apply head_below. rewrite He. exact Hin. }
+  pose proof Hrun as (Hopen & Hplaced & Hscoped & Hvalues & Hcontents).
+  assert (Hclosures :
+    ∀ w : value,
+      In w (set_closure_values decls vs) ->
+      good w ∧ value_for_ever rs w = true).
+  { intros w Hw.
+    exact
+      (set_closures_good cert codes rs vars cs ms Hrun Hgood_vars decls
+         slots vs w Hb Hforever Hslots Hw). }
+  destruct (bind_forever_same xs cs) as (Hopen' & Hregions' & Hconts').
+  assert (Hxs_open :
+    ∀ x : variable, In x xs -> among x (cs_open cs) = false).
+  { intros x Hin.
+    exact (not_region_not_open cs x Hscoped (forallb_in _ _ x Hxs Hin)). }
+  exists (fold_right (fun x cs0 => bind_lifetime x Forever cs0) cs xs), ms.
+  cbn [state_expr state_vars state_conts].
+  split; [ exact Hbody | ]. split; [ exact Hi | ]. split; [ | split ].
+  - split.
+    { rewrite Hopen',
+        (open_marks_bind_params xs (cs_open cs) _ vars vars' Hxs_open Hbind).
+      exact Hopen. }
+    split; [ exact Hplaced | ].
+    split; [ exact (bind_forever_scoped xs cs Hscoped) | ].
+    rewrite Hopen'. split.
+    + intros y l0 w Hl Hw.
+      rewrite (proj1 (bind_forever_env xs cs y)) in Hl.
+      destruct (bind_params_lookup xs _ vars vars' y Hbind)
+        as [[Hout Hsame] | (Hin & w' & Hw' & Hwin)].
+      * rewrite Hout in Hl. rewrite Hsame in Hw.
+        exact (Hvalues y l0 w Hl Hw).
+      * rewrite Hin in Hl. cbv beta iota in Hl. injection Hl as <-.
+        rewrite Hw' in Hw. injection Hw as <-.
+        exact (proj2 (Hclosures w' Hwin)).
+    + intros y l0 w Hl Hw.
+      rewrite (proj2 (bind_forever_env xs cs y)) in Hl.
+      destruct (bind_params_lookup xs _ vars vars' y Hbind)
+        as [[Hout Hsame] | (Hin & w' & Hw' & Hwin)].
+      * rewrite Hout in Hl. rewrite Hsame in Hw.
+        exact (Hcontents y l0 w Hl Hw).
+      * rewrite Hin in Hl. cbv beta iota in Hl. injection Hl as <-.
+        rewrite Hw' in Hw. injection Hw as <-.
+        exact
+          (holds_contents rs _ ms Forever w' Hordered Hcells Hplaced
+             (proj2 (Hclosures w' Hwin))).
+  - rewrite Hregions', Hconts'.
+    destruct Hconts as [Hsome Hnone]. split; [ | exact Hnone ].
+    intros k ce Hk.
+    apply (user_conts cert codes rs (running_user rs cs ms));
+      [ | exact (Hsome k ce Hk) ].
+    split; [ | split ].
+    + intros r Hr. cbn [u_vars u_regions running_user] in Hr |- *.
+      split; [ | exact Hr ].
+      destruct (bind_params_lookup xs _ vars vars' r Hbind)
+        as [[_ Hsame] | (Hin & _)]; [ exact Hsame | ].
+      apply among_In in Hin.
+      pose proof (forallb_in _ _ r Hxs Hin) as Hnot.
+      unfold not_a_region in Hnot. rewrite Hr in Hnot. discriminate Hnot.
+    + intros m Hin. left. exact Hin.
+    + apply Pos.le_refl.
+  - split; [ | exact Hgood_conts ].
+    refine (bind_params_values_all good xs _ vars vars' _ Hgood_vars Hbind).
+    apply Forall_forall. intros w Hw. exact (proj1 (Hclosures w Hw)).
 Qed.
 
 End Same.

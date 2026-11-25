@@ -210,13 +210,16 @@ Fixpoint fold_same_comparisons_refines_aux (e : expr) :
   expr_refines e (fold_same_comparisons e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [fold_same_comparisons]; try apply expr_refines_refl.
   - apply (expr_refines_trans _ (Let x kind (fold_same_comparison d) body)).
     + apply let_fold_same_comparison_refines.
     + exact (plug_refines (Let_body x kind (fold_same_comparison d) Hole) _ _
         (not_many _) (fold_same_comparisons_refines_aux body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (fold_same_comparisons_refines_aux body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (fold_same_comparisons_refines_aux body)).
   - apply (expr_refines_trans _

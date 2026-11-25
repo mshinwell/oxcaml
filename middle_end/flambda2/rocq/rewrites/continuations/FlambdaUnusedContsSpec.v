@@ -69,7 +69,8 @@ Import ListNotations.
 (* Whether a continuation may be free in an expression. *)
 Fixpoint cont_free_b (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => cont_free_b k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    cont_free_b k body
   | Let_cont_non_recursive bound h body =>
     cont_free_in_handler_b k h
     || (negb (Pos.eqb k bound) && cont_free_b k body)
@@ -92,6 +93,8 @@ with cont_free_in_handler_b (k : continuation) (h : continuation_handler)
 Fixpoint remove_unused_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (remove_unused_conts body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (remove_unused_conts body)
   | Let_static bindings body => Let_static bindings (remove_unused_conts body)
   | Let_cont_non_recursive k h body =>
     let body' := remove_unused_conts body in

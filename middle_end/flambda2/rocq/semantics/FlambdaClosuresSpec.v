@@ -826,6 +826,9 @@ Fixpoint sets_are (c : code_id)
   | Let _ _ d body =>
     named_set_is c function_decls closure_symbols d
     && sets_are c function_decls closure_symbols body
+  | Let_set_of_closures _ decls _ body =>
+    set_is c function_decls closure_symbols decls None
+    && sets_are c function_decls closure_symbols body
   | Let_static bindings body =>
     forallb (binding_sets_are c function_decls closure_symbols) bindings
     && sets_are c function_decls closure_symbols body

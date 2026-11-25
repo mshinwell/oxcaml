@@ -537,9 +537,10 @@ with bind_my_closure_nothing (id : code_id) (c : code) {struct c} :
   bind_my_closure [] id c = c.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite bind_my_closures_nothing. reflexivity.
     + rewrite bind_my_closures_nothing. reflexivity.
     + rewrite bind_my_closures_nothing. f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
@@ -581,12 +582,17 @@ Fixpoint observer_only_closure_of (id : code_id) (s : symbol) (e : expr)
   only_closure_of id s e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _ _; reflexivity).
   - intros Hno H. apply andb_true_iff in H as [Hd Hbody].
     rewrite (named_in_scope_makes_no_closure id [] d Hd).
     exact (observer_only_closure_of id s body Hno Hbody).
+  - intros Hno H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls _].
+    rewrite (observer_only_closure_of id s body Hno Hbody), andb_true_r.
+    destruct (map snd decls) as [ | code codes];
+      [ reflexivity | discriminate Hdecls ].
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros Hno H.
     apply andb_true_iff in Hno as [Hno_h Hno_b].
@@ -1038,6 +1044,24 @@ Proof.
     destruct (IH rest eq_refl) as (rest' & -> & Hrest).
     exists ((slot, v') :: rest'). split; [ reflexivity | ].
     constructor; [ split; [ reflexivity | exact Hv ] | exact Hrest ].
+Qed.
+
+(* The closures of a set, of lifted value slots, are lifted. *)
+Lemma set_closure_values_lifted (statics' : static_env)
+    (decls : list (function_slot * code_id))
+    (vs vs' : list (value_slot * value)) :
+  Forall2 (slot_lifted (value_lifted statics')) vs vs' ->
+  Forall2 (value_lifted statics') (set_closure_values decls vs)
+    (set_closure_values decls vs').
+Proof.
+  intros Hvs. unfold set_closure_values.
+  assert (H : ∀ l : list (function_slot * code_id),
+    Forall2 (value_lifted statics')
+      (map (fun '(slot, _) => Value_closure_of_set slot decls vs) l)
+      (map (fun '(slot, _) => Value_closure_of_set slot decls vs') l)).
+  { induction l as [ | [slot code] l IH]; simpl; constructor;
+      [ apply Lifted_closure_of_set, Hvs | exact IH ]. }
+  apply H.
 Qed.
 
 (* A defining expression that has a value in the first run has one in
@@ -1562,9 +1586,10 @@ with lift_handler_nil (at_path : path) (h : continuation_handler)
   lift_handler [] at_path h = h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite lift_expr_nil. reflexivity.
     + rewrite lift_expr_nil. reflexivity.
     + rewrite lift_expr_nil. reflexivity.
     + rewrite lift_handler_nil, lift_expr_nil. reflexivity.
@@ -1584,9 +1609,10 @@ Fixpoint bind_my_closures_no_static (e : expr) {struct e} :
   binds_no_static e = true -> bind_my_closures known e = e.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - intros H. rewrite (bind_my_closures_no_static body H). reflexivity.
   - intros H. rewrite (bind_my_closures_no_static body H). reflexivity.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.
@@ -2515,8 +2541,8 @@ Proof.
   { intros id sym Hsym. exact (proj1 (proj2 (proj2 (Hknown id sym Hsym)))). }
   clear Hknown.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* Let *)
     rewrite step_let_exec.
     destruct (exec_named statics hp rd vars d) as [[[v hp1] rd1] | ] eqn:Hd;
@@ -2574,6 +2600,30 @@ Proof.
       * exact (conts_lifted_extend _ _ _ _ Hextend Hconts).
       * exact (statics_lifted_extend _ _ _ Hstatics Hextend Hcode).
       * exact (heap_lifted_extend _ _ _ _ Hextend Hheap).
+  - (* Let_set_of_closures *)
+    simpl lift_expr. simpl bind_my_closures.
+    rewrite step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    destruct (eval_value_slots_lifted statics' vars vars' slots Hvars vs
+                Hslots)
+      as (vs' & Hslots' & Hvs).
+    destruct (bind_params_lifted statics' xs _ _ vars vars' bound
+                (set_closure_values_lifted statics' (decl :: decls) vs vs'
+                   Hvs)
+                Hvars Hbind)
+      as (bound' & Hbind' & Hbound).
+    exists 0, (State
+                 (bind_my_closures known (lift_expr lets (xO at_path) body))
+                 bound' conts' statics' hp' rd').
+    split;
+      [ simpl; rewrite step_let_set_of_closures, Hslots', Hbind';
+        reflexivity
+      | ].
+    apply State_lifted;
+      [ exact Hbound | exact Hconts | exact Hstatics | exact Hheap ].
   - (* Let_static *)
     simpl lift_expr in *. simpl bind_my_closures in *.
     rewrite step_let_static.
@@ -3153,10 +3203,11 @@ with handler_knowing_spoils_none (scope : list continuation)
   spoils_at k i (handler_spoils plain h) = false.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body
+      as [ x xkind d body | xs decls slots body | bindings body
          | k0 [params metadata handler] body | handlers body | ap | ac
          | scrutinee arms | ];
       simpl; intros He Hk.
+    + exact (knowing_spoils_none scope _ body k i He Hk).
     + exact (knowing_spoils_none scope _ body k i He Hk).
     + apply andb_true_iff in He as [_ He].
       exact (knowing_spoils_none scope _ body k i He Hk).
@@ -3813,8 +3864,9 @@ Lemma plain_step_components (scope : list continuation)
 Proof.
   intros He Hvars Hscope Hconts Hcode.
   destruct e
-    as [ x xkind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl in He, Hconts.
   - (* Let *)
     rewrite step_let_exec.
@@ -3823,6 +3875,16 @@ Proof.
     exists scope, (without [x] plain). simpl.
     split; [ exact He | ].
     split; [ exact (vars_plain_forgotten plain vars x v Hvars) | auto ].
+  - (* Let_set_of_closures *)
+    rewrite step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    exists scope, (without xs plain). simpl.
+    split; [ exact He | ].
+    split;
+      [ exact (bind_params_forgotten xs _ vars bound plain Hbind Hvars)
+      | auto ].
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings Hbody]. rewrite step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -4097,10 +4159,11 @@ with code_exits_plain_accepted (c : code) {struct c} :
   code_exits_plain c = true -> code_exits_plain_knowing c = true.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body
+      as [ x xkind d body | xs decls slots body | bindings body
          | k [params metadata handler] body | handlers body | ap | ac
          | scrutinee arms | ];
       simpl; intros He.
+    + exact (exits_plain_accepted scope _ body He).
     + exact (exits_plain_accepted scope _ body He).
     + apply andb_true_iff in He as [Hbindings Hbody].
       rewrite (exits_plain_accepted scope plain body Hbody), andb_true_r.
@@ -4189,6 +4252,7 @@ Lemma binds_statics_strip (e : expr) :
   binds_statics (strip e) = binds_statics e.
 Proof.
   induction e using expr_deep_ind; simpl.
+  - assumption.
   - assumption.
   - rewrite IHe. f_equal.
     clear. induction bindings as [ | b bindings IH]; simpl; [ reflexivity | ].
@@ -4358,14 +4422,20 @@ Lemma stripped_step (s s' : state) :
 Proof.
   intros Hs. destruct Hs as [e vars conts conts' statics hp rd Hcalls Hconts].
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Hcalls; simpl strip.
   - (* Let *)
     rewrite !step_let_exec, exec_named_strip.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
       [ | exact I ].
     destruct (kind_eqb (kind_of_value v) xkind); [ | exact I ].
+    simpl. apply State_stripped; assumption.
+  - (* Let_set_of_closures *)
+    rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [bound | ]; [ | exact I ].
     simpl. apply State_stripped; assumption.
   - (* Let_static *)
     rewrite !step_let_static, eval_static_bindings_strip.

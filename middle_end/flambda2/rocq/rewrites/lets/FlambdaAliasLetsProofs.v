@@ -66,14 +66,15 @@ Fixpoint merge_alias_lets_equivalent_aux (e : expr) :
   expr_equivalent e (merge_alias_lets e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - pose proof (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (merge_alias_lets_equivalent_aux body)) as Hbody.
     simpl in Hbody.
     destruct (merge_alias_lets body)
-      as [ y kind' d' body' | | | | | | | ]; try exact Hbody.
+      as [ y kind' d' body' | | | | | | | | ]; try exact Hbody.
     destruct d' as [[x' | | ] | | | | | | ]; try exact Hbody.
     destruct
       (Pos.eqb x' x && kind_eqb kind' kind && negb (var_free_b x body'))
@@ -84,6 +85,8 @@ Proof.
     apply negb_true_iff in Hunused.
     apply (expr_equivalent_trans _ _ _ Hbody), merged_alias_let.
     intros Hfree. apply var_free_b_sound in Hfree. congruence.
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+      _ _ (not_many _) (merge_alias_lets_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (merge_alias_lets_equivalent_aux body)).
   - apply (expr_equivalent_trans _
@@ -111,18 +114,20 @@ Fixpoint merge_alias_lets_renamed_aux (r : renaming) (e : expr) :
   merge_alias_lets (rename_expr r e) = rename_expr r (merge_alias_lets e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
   - rewrite merge_alias_lets_renamed_aux.
     destruct (merge_alias_lets body)
-      as [ y kind' d' body' | | | | | | | ]; try reflexivity.
+      as [ y kind' d' body' | | | | | | | | ]; try reflexivity.
     destruct d' as [[x' | | ] | | | | | | ]; try reflexivity.
     simpl.
     rewrite rename_variable_eqb, var_free_b_equivariant_aux.
     destruct
       (Pos.eqb x' x && kind_eqb kind' kind && negb (var_free_b x body'));
       reflexivity.
+  - rewrite merge_alias_lets_renamed_aux. reflexivity.
   - rewrite merge_alias_lets_renamed_aux. reflexivity.
   - rewrite !merge_alias_lets_renamed_aux. reflexivity.
   - rewrite merge_alias_lets_renamed_aux. reflexivity.

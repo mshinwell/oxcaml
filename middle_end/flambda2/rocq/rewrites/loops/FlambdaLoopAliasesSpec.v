@@ -53,8 +53,10 @@
    [follow_aliases] with what is known where the [Let_cont] is, less
    what mentions the parameters of the handler
    (FlambdaAliasesSpec.drop_vars), after the loops inside it have been
-   done in the same way. A handler is left alone if that would change
-   whether it binds something static
+   done in the same way. Under a [Let_set_of_closures], where
+   [follow_aliases] stops, it goes on with what is known less what
+   mentions the variables of that binding. A handler is left alone if
+   that would change whether it binds something static
    (FlambdaNormaliseSpec.rewrite_code_body); [follow_aliases] never
    does, but that is not needed here.
 
@@ -85,6 +87,9 @@ Fixpoint follow_aliases_in_loops (tenv : typing_env) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind d
       (follow_aliases_in_loops (typing_env_under_let tenv x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (follow_aliases_in_loops (drop_vars xs tenv) body)
   | Let_static bindings body =>
     Let_static bindings (follow_aliases_in_loops tenv body)
   | Let_cont_non_recursive k h body =>

@@ -180,6 +180,9 @@ Fixpoint unalias_rec_params_under (S : stated_in_scope) (e : expr)
   | Let x kind d body =>
     Let x kind d
       (unalias_rec_params_under ((x, stated_of_named S d) :: S) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (unalias_rec_params_under (params_stated xs [] S) body)
   | Let_static bindings body =>
     Let_static bindings (unalias_rec_params_under S body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

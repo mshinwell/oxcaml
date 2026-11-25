@@ -116,6 +116,8 @@ Definition drop_slots_static_const (dropped : list value_slot)
 Fixpoint drop_slots (dropped : list value_slot) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (drop_slots dropped body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (drop_slots dropped body)
   | Let_static bindings body =>
     Let_static (map (drop_slots_binding dropped) bindings)
       (drop_slots dropped body)
@@ -169,6 +171,7 @@ Fixpoint slots_unused (dropped : list value_slot) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
     named_projects_none dropped d && slots_unused dropped body
+  | Let_set_of_closures _ _ _ body => slots_unused dropped body
   | Let_static bindings body =>
     forallb (binding_slots_unused dropped) bindings
     && slots_unused dropped body

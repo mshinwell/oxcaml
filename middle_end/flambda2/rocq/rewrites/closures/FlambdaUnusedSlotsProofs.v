@@ -465,9 +465,10 @@ with drop_slots_handler_binds_statics (h : continuation_handler)
   handler_binds_statics (drop_slots_handler D h) = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply drop_slots_binds_statics.
     + apply drop_slots_binds_statics.
     + rewrite drop_slots_binds_statics. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
@@ -812,8 +813,8 @@ Lemma drop_step_components (e : expr) (vars : env) (conts : cont_env)
 Proof.
   intros Hunused.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl drop_slots; autorewrite with step.
   - (* Let *)
     simpl in Hunused. apply andb_true_iff in Hunused as [Hd _].
@@ -821,6 +822,12 @@ Proof.
       [ | exact I ].
     destruct (kind_eqb (kind_of_value v) xkind) eqn:Hkind; [ | exact I ].
     rewrite (exec_named_drop statics hp hp' rd rd' vars d v Hd Hv), Hkind.
+    reflexivity.
+  - (* Let_set_of_closures: the closures are made of the values of the
+       variables, which the two states share, and of no static name *)
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | exact I ].
     reflexivity.
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
@@ -896,6 +903,7 @@ Lemma slots_unused_inv_step (s s' : state) :
 Proof.
   apply terms_inv_step.
   - intros x xkind d body H. simpl in H. apply andb_true_iff in H. tauto.
+  - intros xs decls slots body H. exact H.
   - intros bindings body H. simpl in H.
     apply andb_true_iff in H as [Hbindings Hbody].
     split; [ exact Hbody | ]. intros id c Hin.
@@ -997,10 +1005,11 @@ with drop_slots_slots_unused_code (dropped dropped' : list value_slot)
   = code_slots_unused dropped' c.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
     + rewrite drop_slots_slots_unused_expr. reflexivity.
+    + apply drop_slots_slots_unused_expr.
     + rewrite drop_slots_slots_unused_expr. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
       rewrite drop_slots_slots_unused_binding, IH. reflexivity.

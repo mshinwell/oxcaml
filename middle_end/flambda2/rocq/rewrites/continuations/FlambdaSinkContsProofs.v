@@ -31,11 +31,11 @@
    Each move of a [Let_cont] is an equivalence of two expressions on
    their own, and FlambdaContextProofs.plug_equivalent puts it where it
    is made.
-   - Past a [Let], past a [Let_static] and past another [Let_cont] the
-     two expressions step to the same body, under continuation
-     environments whose closures hold the same handlers under
-     environments that agree on the free names of those handlers
-     (FlambdaNominalProofs.coincide_equivalent).
+   - Past a [Let], past a [Let_set_of_closures], past a [Let_static] and
+     past another [Let_cont] the two expressions step to the same body,
+     under continuation environments whose closures hold the same
+     handlers under environments that agree on the free names of those
+     handlers (FlambdaNominalProofs.coincide_equivalent).
    - Into a handler the handler changes, so that lemma does not apply.
      The [Let_cont] moved is first copied to the head of the handler,
      the original being kept: the closure of the handler with the copy
@@ -133,6 +133,31 @@ Proof.
   apply head_matches_equivalent, closures_match.
   - intros y Hy. simpl.
     destruct (Pos.eqb_spec y x) as [-> | _]; [ contradiction | reflexivity ].
+  - intros k' _. apply Same_matches.
+Qed.
+
+(* Past a [Let_set_of_closures] none of whose variables is free in the
+   handler. The pass of this file does not make this move;
+   FlambdaSinkUsesSpec.sink_to_use does. *)
+Lemma let_cont_past_let_set (k : continuation) (h : continuation_handler)
+    (xs : list variable) (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  (∀ x : variable, x ∈ xs -> ~ var_free_in_handler x h) ->
+  expr_equivalent
+    (Let_cont_non_recursive k h (Let_set_of_closures xs decls slots body))
+    (Let_set_of_closures xs decls slots (Let_cont_non_recursive k h body)).
+Proof.
+  intros Hxs vars conts statics hp rd.
+  eapply equivalent_trans;
+    [ apply step_equivalent, step_let_cont_non_recursive | ].
+  apply let_set_equivalent_step_bound. intros vs bound _ Hbind.
+  apply equivalent_sym.
+  eapply equivalent_trans;
+    [ apply step_equivalent, step_let_cont_non_recursive | ].
+  apply head_matches_equivalent, closures_match.
+  - intros y Hy.
+    apply (lookup_bind_params_other xs _ vars bound y Hbind).
+    intros Hin. exact (Hxs y Hin Hy).
   - intros k' _. apply Same_matches.
 Qed.
 
@@ -260,8 +285,9 @@ Fixpoint sink_into_handler_equivalent (body : expr) {struct body} :
     expr_equivalent (Let_cont_non_recursive k h body) sunk.
 Proof.
   destruct body
-    as [ x kind d body | bindings body | k' [params' metadata' handler'] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k' [params' metadata' handler'] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k h sunk; simpl; try discriminate.
   - (* Let *)
     destruct (var_free_in_handler_b x h) eqn:Hfree; [ discriminate | ].
@@ -344,11 +370,14 @@ Fixpoint sink_let_conts_equivalent_aux (e : expr) :
   expr_equivalent e (sink_let_conts e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (sink_let_conts_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (sink_let_conts_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (sink_let_conts_equivalent_aux body)).
   - assert (Hlayers :

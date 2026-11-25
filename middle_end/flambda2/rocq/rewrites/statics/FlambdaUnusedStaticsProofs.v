@@ -802,9 +802,10 @@ Fixpoint erase_binds_statics (e : expr) :
   binds_statics e = false -> binds_statics (erase_expr D e) = false.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply erase_binds_statics.
   - apply erase_binds_statics.
   - intros Hbinds. apply orb_false_iff in Hbinds as [Hbindings Hbody].
     rewrite (erase_binds_statics body Hbody), orb_false_r.
@@ -1247,8 +1248,8 @@ Proof.
     Hfree.
   simpl in Hfree.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in He |- *; autorewrite with step; simpl.
   - (* Let *)
     apply andb_true_iff in He as [Hd Hbody].
@@ -1264,6 +1265,21 @@ Proof.
       | apply env_avoids_cons;
         [ exact (proj1 (Hvalue v hp' rd_ eq_refl)) | auto ]
       | exact Hconts | exact Hstatics ].
+  - (* Let_set_of_closures *)
+    apply andb_true_iff in He as [He Hbody].
+    apply andb_true_iff in He as [Hdecls Hslots].
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Heval;
+      [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind; [ | exact I ].
+    simpl.
+    apply State_erased; [ exact Hbody | | exact Hconts | exact Hstatics ].
+    refine (bind_params_avoids xs _ vars vars' _ Hvars Hbind).
+    unfold set_closure_values. apply forallb_forall. intros v Hin.
+    apply in_map_iff in Hin as ([slot code] & <- & _).
+    cbn [value_avoids]. apply andb_true_iff.
+    split; [ exact Hdecls | ].
+    exact (eval_value_slots_avoid vars slots Hvars vs Hslots Heval).
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings Hbody].
     pose proof (eval_static_bindings_erased vars Hvars bindings statics
@@ -1357,9 +1373,10 @@ with erase_code_binds_only_kept (D : dropped) (c : code) :
   code_binds_only_kept D c = true -> erase_code D c = c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity; intros Hkept.
+    + rewrite (erase_binds_only_kept D body Hkept). reflexivity.
     + rewrite (erase_binds_only_kept D body Hkept). reflexivity.
     + apply andb_true_iff in Hkept as [Hbindings Hbody].
       rewrite (erase_binds_only_kept D body Hbody). f_equal.

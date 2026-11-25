@@ -603,8 +603,8 @@ with apply_identities_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros vars conts statics hp rd; simpl.
     + (* Let: the machine runs [d] with the heap; what replaces the
          operation runs to the same value, heap and record. *)
@@ -612,6 +612,9 @@ Proof.
       * intros v hp' rd' Hd.
         exact (identity_named_exec statics hp hp' rd rd' vars d v Hd).
       * intros v hp' rd' _ _. apply apply_identities_refines_at.
+    + (* Let_set_of_closures: the binding is left as it is. *)
+      apply let_set_refines_step. intros vars'.
+      apply apply_identities_refines_at.
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)

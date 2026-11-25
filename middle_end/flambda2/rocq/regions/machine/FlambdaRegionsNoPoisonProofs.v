@@ -63,10 +63,12 @@ Lemma evaluated_simples_no_region_poison (e : expr) (sim : simple) :
   simple_no_region_poison sim = true.
 Proof.
   destruct e
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - intros He Hin. apply evaluated_simples_let in Hin. simpl in He.
     apply andb_true_iff in He as [Hd _]. exact (forallb_in _ _ sim Hd Hin).
+  - intros He Hin. simpl in He, Hin. apply andb_true_iff in He as [Hs _].
+    exact (forallb_in _ _ sim Hs Hin).
   - intros He Hin. simpl in He, Hin. apply andb_true_iff in He as [Hb _].
     apply in_flat_map in Hin as (binding & Hbinding & Hin).
     pose proof (forallb_in _ _ binding Hb Hbinding) as Hsimples.
@@ -104,6 +106,13 @@ Qed.
 Lemma no_region_poison_let (x : variable) (kind : flambda_kind) (d : named)
     (body : expr) :
   no_region_poison (Let x kind d body) = true -> no_region_poison body = true.
+Proof. simpl. intros H. apply andb_true_iff in H as [_ H]. exact H. Qed.
+
+Lemma no_region_poison_let_set (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) :
+  no_region_poison (Let_set_of_closures xs decls slots body) = true ->
+  no_region_poison body = true.
 Proof. simpl. intros H. apply andb_true_iff in H as [_ H]. exact H. Qed.
 
 Lemma no_region_poison_let_static (bindings : list static_binding)
@@ -165,7 +174,8 @@ Lemma region_step_keeps_written_no_poison (rs rs' : region_state) :
 Proof.
   exact
     (region_step_written no_region_poison handler_no_region_poison
-       code_no_region_poison no_region_poison_let no_region_poison_let_static
+       code_no_region_poison no_region_poison_let no_region_poison_let_set
+       no_region_poison_let_static
        no_region_poison_let_cont no_region_poison_let_cont_rec
        no_region_poison_switch handler_no_region_poison_handler
        code_no_region_poison_body rs rs').
@@ -324,6 +334,16 @@ Proof.
           [ | exact Hexec ].
         intros sim l c w _ _ Hl Hw.
         exact (Hcells l c w (lookup_in _ _ _ Hl) Hw).
+  - intros xs decls slots body vs Hexpr _ _ Hslots. rewrite Hexpr in He.
+    simpl in He. apply andb_true_iff in He as [Hs _].
+    apply Forall_forall. intros v Hin.
+    destruct (set_closure_values_made _ decls slots vs v Hslots Hin)
+      as [Hmade Hparts].
+    apply (value_no_region_poison_made v Hmade). apply forallb_forall.
+    intros w Hw. destruct (Hparts w Hw) as (sim & Hsim & Heval).
+    exact
+      (eval_simple_no_region_poison _ sim w (forallb_in _ _ sim Hs Hsim)
+         (proj1 Hheld) Heval).
   - intros sim v Hin Hv.
     exact
       (eval_simple_no_region_poison _ sim v
@@ -427,6 +447,8 @@ Proof.
     rewrite Hstate, Hf. exact Hbound.
   - intros x kind d body _ _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hbound.
+  - intros xs decls slots body _ _ _ Hstep.
+    destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hbound.
   - intros bindings body Hexpr _ _ Hstep.
     destruct (static_step_step (count_uses rs) rs' bindings body Hexpr Hstep)
       as (statics' & Heval & ->).
@@ -453,7 +475,7 @@ Proof.
   - intros ac _ Hstep.
     destruct (region_apply_cont_step _ _ ac Hstep) as (Hf & _ & _ & Hs).
     rewrite Hf, Hs. exact Hbound.
-  - intros _ _ Hstep.
+  - intros _ _ _ Hstep.
     destruct (plain_step_step _ _ Hstep) as (s' & _ & ->). exact Hbound.
 Qed.
 

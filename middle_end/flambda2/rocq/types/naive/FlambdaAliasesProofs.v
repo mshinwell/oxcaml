@@ -503,8 +503,8 @@ with follow_aliases_in_handler_equivalent_in (h : continuation_handler) :
       (Let_cont_non_recursive k (follow_aliases_in_handler tenv h) body).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros tenv; simpl.
     + (* Let *)
       apply (expr_equivalent_in_trans tenv _
@@ -514,6 +514,8 @@ Proof.
           [ apply (canonical_named_sound_exec tenv vars statics hp rd d Hsat)
           | intros v hp' rd' _ _; apply equivalent_refl ].
       * apply let_equivalent_in, follow_aliases_equivalent_in.
+    + (* Let_set_of_closures: the binding is left as it is *)
+      intros vars conts statics hp rd Hsat. apply equivalent_refl.
     + (* Let_static *)
       apply (expr_equivalent_in_trans tenv _
         (Let_static (map (canonical_static_binding tenv) bindings) body)).

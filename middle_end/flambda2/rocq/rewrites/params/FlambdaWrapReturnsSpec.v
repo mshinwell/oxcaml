@@ -145,7 +145,8 @@ Definition trap_free_of (k : continuation) (ac : apply_cont) : bool :=
 Fixpoint only_applied_or_returned_to (k : continuation) (e : expr)
     {struct e} : bool :=
   match e with
-  | Let _ _ _ body => only_applied_or_returned_to k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    only_applied_or_returned_to k body
   | Let_static _ body => only_applied_or_returned_to k body
   | Let_cont_non_recursive k' h body =>
     negb (Pos.eqb k' k)
@@ -175,7 +176,7 @@ Definition one_if_same (k k' : continuation) : nat :=
 
 Fixpoint uses_of (k : continuation) (e : expr) {struct e} : nat :=
   match e with
-  | Let _ _ _ body => uses_of k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => uses_of k body
   | Let_static _ body => uses_of k body
   | Let_cont_non_recursive _ h body =>
     uses_in_handler k h + uses_of k body
@@ -213,6 +214,8 @@ Fixpoint wrap_uses (k : continuation) (i : nat) (w : continuation_handler)
     (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (wrap_uses k i w body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (wrap_uses k i w body)
   | Let_static bindings body => Let_static bindings (wrap_uses k i w body)
   | Let_cont_non_recursive k' h body =>
     Let_cont_non_recursive k' (wrap_uses_in_handler k i w h)
@@ -287,6 +290,8 @@ Fixpoint wrap_from (i : nat) (k : continuation) (h : continuation_handler)
 Fixpoint wrap_returns (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (wrap_returns body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (wrap_returns body)
   | Let_static bindings body => Let_static bindings (wrap_returns body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let h := Handler params metadata (wrap_returns handler) in

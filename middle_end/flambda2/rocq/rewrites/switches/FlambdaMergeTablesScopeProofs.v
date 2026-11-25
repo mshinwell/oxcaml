@@ -351,11 +351,13 @@ with merge_tables_in_handler_scoped (h : continuation_handler) :
     scoped_handler h (merge_tables_in_handler known tables h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known tables;
       cbn [merge_tables_under merge_tables_in_handler].
     + apply scoped_let;
+        [ apply incl_refl | apply merge_tables_under_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply merge_tables_under_scoped ].
     + apply scoped_let_static;
         [ apply scoped_bindings_refl | apply merge_tables_under_scoped ].
@@ -396,12 +398,14 @@ with merge_tables_in_code_in_handler_scoped (h : continuation_handler) :
     scoped_handler h (merge_tables_in_code_in_handler tables h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros tables;
       cbn [merge_tables_in_code merge_tables_in_code_in_handler];
       cbv zeta.
     + apply scoped_let;
+        [ apply incl_refl | apply merge_tables_in_code_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply merge_tables_in_code_scoped ].
     + apply scoped_let_static;
         [ apply rewrite_code_in_bindings_scoped, keeps_scope_intro;

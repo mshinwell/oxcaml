@@ -530,9 +530,10 @@ with known_bindings_of_handler_have_values (h : continuation_handler)
   all_have_values (known_bindings_of_handler h).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try constructor.
+    + apply known_bindings_have_values.
     + apply known_bindings_have_values.
     + apply Forall_app. split; [ | apply known_bindings_have_values ].
       induction bindings as [ | binding bindings IH]; simpl;
@@ -633,9 +634,10 @@ with known_sets_of_handler_have_values (h : continuation_handler)
   all_have_values (known_sets_of_handler h).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try constructor.
+    + apply known_sets_have_values.
     + apply known_sets_have_values.
     + apply Forall_app. split; [ | apply known_sets_have_values ].
       induction bindings as [ | binding bindings IH]; simpl;
@@ -1066,9 +1068,10 @@ with fold_known_handler_binds_statics (h : continuation_handler)
   handler_binds_statics (fold_known_handler S T h) = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply fold_known_binds_statics.
     + apply fold_known_binds_statics.
     + rewrite fold_known_binds_statics. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
@@ -1208,6 +1211,7 @@ Lemma bound_as_inv_step (s s' : state) :
 Proof.
   apply terms_inv_step.
   - intros x xkind d body H. exact H.
+  - intros xs decls slots body H. exact H.
   - intros bindings body H. simpl in H.
     apply andb_true_iff in H as [H Hbody].
     apply andb_true_iff in H as [_ Hcode].
@@ -1565,8 +1569,8 @@ Lemma kept_step_components (e e' : expr) (vars : env) (conts conts' : cont_env)
 Proof.
   intros He Hconts Hbound Hagrees.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* Let *)
     rewrite step_let_exec.
     destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hv;
@@ -1583,6 +1587,30 @@ Proof.
       eexists. split; [ reflexivity | ].
       apply State_kept; [ right; split; [ reflexivity | exact Hno ] | ].
       exact Hconts.
+  - (* Let_set_of_closures *)
+    assert (He' :
+      ∃ body' : expr,
+        e' = Let_set_of_closures xs decls slots body'
+        ∧ expr_kept body body').
+    { destruct He as [-> | [-> Hno]].
+      - exists (fold_known S T body).
+        split; [ reflexivity | left; reflexivity ].
+      - exists body.
+        split; [ reflexivity | right; split; [ reflexivity | exact Hno ] ]. }
+    destruct He' as (body' & -> & Hbody).
+    pose proof
+      (step_let_set_of_closures_same xs decls slots body body' vars conts
+         conts' statics (fold_statics statics) hp rd)
+      as Hsame.
+    destruct
+      (step
+         (State (Let_set_of_closures xs decls slots body) vars conts statics
+            hp rd))
+      as [t | k vs hp' rd' | ]; [ | destruct Hsame | exact I ].
+    destruct Hsame as (vars' & -> & Hstep').
+    split; [ | exact Hagrees ].
+    eexists. split; [ exact Hstep' | ].
+    apply State_kept; [ exact Hbody | exact Hconts ].
   - (* Let_static *)
     rewrite step_let_static.
     simpl in Hbound. apply andb_true_iff in Hbound as [Hbound _].
@@ -1804,9 +1832,10 @@ with known_bindings_of_handler_symbols (h : continuation_handler)
   In s (handler_static_names symbols_of_binding h).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try tauto.
+    + apply known_bindings_symbols.
     + apply known_bindings_symbols.
     + rewrite map_app, !in_app_iff.
       intros [H | H];
@@ -1842,9 +1871,10 @@ with known_sets_of_handler_symbols (h : continuation_handler) (s : symbol)
   In s (handler_static_names symbols_of_binding h).
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try tauto.
+    + apply known_sets_symbols.
     + apply known_sets_symbols.
     + rewrite map_app, !in_app_iff.
       intros [H | H]; [ left | right; exact (known_sets_symbols body s H) ].
@@ -1913,9 +1943,10 @@ Fixpoint no_static_bound_as (known sets : list (symbol * static_const))
   binds_no_static e = true -> bound_as known sets e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply no_static_bound_as.
   - apply no_static_bound_as.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.

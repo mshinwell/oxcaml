@@ -887,8 +887,8 @@ with follow_aliases_in_handler_equivalent_where (h : continuation_handler) :
       (Let_cont_non_recursive k (follow_aliases_in_handler known h) body).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; simpl.
     + (* Let *)
       apply (equivalent_where_trans known _
@@ -899,6 +899,8 @@ Proof.
               Hrespected)
           | intros v hp' rd' _ _; apply equivalent_refl ].
       * apply let_equivalent_where, follow_aliases_equivalent_where.
+    + (* Let_set_of_closures: the binding is left as it is *)
+      intros vars conts statics hp rd Hrespected. apply equivalent_refl.
     + (* Let_static *)
       apply (equivalent_where_trans known _
         (Let_static (map (canonical_static_binding known) bindings) body)).
@@ -1710,13 +1712,14 @@ with follow_aliases_in_handler_renamed (r : renaming)
     = rename_handler r (follow_aliases_in_handler known h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; simpl.
     + rewrite canonical_named_renamed,
         (rename_under_let r known x (canonical_named known d)),
         (follow_aliases_renamed r body).
       reflexivity.
+    + reflexivity.
     + assert (Hbindings :
         map (canonical_static_binding (rename_known r known))
           (map (rename_static_binding r) bindings)

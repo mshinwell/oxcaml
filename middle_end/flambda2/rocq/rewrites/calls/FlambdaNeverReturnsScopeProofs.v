@@ -71,10 +71,11 @@ with scoped_cut_returns_code (c : code) :
     scoped_code c (cut_returns_in_code known c).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [cut_returns]; try apply scoped_refl.
     + apply scoped_let; [ apply incl_refl | apply scoped_cut_returns ].
+    + apply scoped_let_set; [ apply incl_refl | apply scoped_cut_returns ].
     + apply scoped_let_static; [ | apply scoped_cut_returns ].
       induction bindings as [ | binding bindings IH]; cbn [map];
         [ apply scoped_bindings_nil | ].

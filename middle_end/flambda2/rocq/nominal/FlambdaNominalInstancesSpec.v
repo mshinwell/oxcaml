@@ -78,6 +78,11 @@
    not stated here as an abstraction
    (FlambdaAlphaSpec.alpha_let_cont_recursive_canonical_statement says
    that a renaming of them gives an alpha-equivalent term).
+   The variables of a [Let_set_of_closures] bind in its body, as the
+   parameters of a handler bind in the handler. That binder is not
+   stated here as an abstraction either (the rule
+   FlambdaAlphaSpec.Alpha_let_set says that a renaming of them gives
+   an alpha-equivalent term).
 
    A state is not made an instance: the action on states and the
    equivariance of the machine are in FlambdaEquivarianceSpec.v, stated

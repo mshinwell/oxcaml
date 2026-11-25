@@ -349,7 +349,9 @@ Fixpoint find_use_carried (fit : bool) (scope tenv : Typing_env.t)
       end
     | Handler _ _ _, (Some ([] | _ :: _ :: _) | None) => None
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => None
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    None
   end.
 
 (* FlambdaSimplifyPassSpec.gather_uses, each application with the
@@ -412,7 +414,9 @@ Fixpoint gather_uses_carried (fit : bool) (tenv : Typing_env.t)
          [], [])
     | None => None
     end
-  | Let_static _ _ | Let_cont_recursive _ _ | Apply _ | Invalid => None
+  | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
+  | Apply _ | Invalid =>
+    None
   end.
 
 (* FlambdaSimplifyPassSpec.find_gathered_use, with the boolean of the
@@ -462,6 +466,7 @@ Fixpoint simplify_expr_carried (fit : bool) (tenv : Typing_env.t) (e : expr)
       | None => e
       end
     end
+  | Let_set_of_closures _ _ _ _ => e
   | Let_static bindings body =>
     let tenv' := add_static_bindings tenv bindings in
     let fit' := fit && statics_keep_fit tenv bindings in

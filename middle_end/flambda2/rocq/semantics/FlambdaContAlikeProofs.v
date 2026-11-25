@@ -337,8 +337,8 @@ Proof.
     [ destruct b; contradiction | ].
   rewrite run_succ in Hended.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hended.
   - (* Let *)
     eapply behaves_of_step; [ apply step_let_exec | ].
@@ -348,6 +348,15 @@ Proof.
     destruct (kind_eqb (kind_of_value v) kind); simpl in Hended |- *;
       [ exact (IH _ _ _ _ _ _ _ _ Hrel Hended) | apply ended_undefined, Hended
        ].
+  - (* Let_set_of_closures *)
+    eapply behaves_of_step; [ apply step_let_set_of_closures | ].
+    destruct decls as [ | decl decls]; simpl in Hended |- *;
+      [ apply ended_undefined, Hended | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; simpl in Hended |- *;
+      [ | apply ended_undefined, Hended ].
+    destruct (bind_params xs _ vars) as [vars' | ]; simpl in Hended |- *;
+      [ exact (IH _ _ _ _ _ _ _ _ Hrel Hended) | apply ended_undefined, Hended
+      ].
   - (* Let_static *)
     eapply behaves_of_step; [ apply step_let_static | ].
     destruct (eval_static_bindings vars bindings statics) as [extended | ];

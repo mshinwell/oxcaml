@@ -605,9 +605,11 @@ Fixpoint drop_deleted_code_equivariant_aux (r : renaming) (e : expr) :
   drop_deleted_code (rename_expr r e) = rename_expr r (drop_deleted_code e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
+  - rewrite drop_deleted_code_equivariant_aux. reflexivity.
   - rewrite drop_deleted_code_equivariant_aux. reflexivity.
   - rewrite (filter_map_with _ _ _ _ (binds_something_renamed r)),
       drop_deleted_code_equivariant_aux.
@@ -729,9 +731,9 @@ Lemma thread_switch_equivariant (r : renaming) (k : continuation)
   = rename_expr r (thread_switch k h body).
 Proof.
   destruct h as [[ | param params] metadata handler]; [ | reflexivity ].
-  destruct handler as [ | | | | | | inner_scrutinee inner | ];
+  destruct handler as [ | | | | | | | inner_scrutinee inner | ];
     try reflexivity.
-  destruct body as [ | | | | | | scrutinee arms | ]; try reflexivity.
+  destruct body as [ | | | | | | | scrutinee arms | ]; try reflexivity.
   cbn [thread_switch rename_handler rename_expr map].
   destruct (hm_params_kinds metadata); [ | reflexivity ].
   rewrite (dec_injective simple_eq_dec (rename_simple r))
@@ -1305,9 +1307,10 @@ with handler_free_continuations_renamed (r : renaming)
   = map (rename_continuation r) (handler_free_continuations h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr free_continuations].
+    + apply well_formed_free_continuations_renamed.
     + apply well_formed_free_continuations_renamed.
     + apply well_formed_free_continuations_renamed.
     + rewrite map_app, handler_free_continuations_renamed,
@@ -1352,9 +1355,10 @@ with handler_continuations_used_renamed (r : renaming)
   = map (rename_continuation r) (handler_continuations_used h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr continuations_used].
+    + apply continuations_used_renamed.
     + apply continuations_used_renamed.
     + apply continuations_used_renamed.
     + rewrite map_app, handler_continuations_used_renamed,
@@ -2049,9 +2053,10 @@ with code_traps_well_formed_renamed (r : renaming) (c : code) {struct c} :
   code_traps_well_formed (rename_code r c) = code_traps_well_formed c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros ts.
+    + cbn [rename_expr trap_demands]. apply trap_demands_renamed.
     + cbn [rename_expr trap_demands]. apply trap_demands_renamed.
     + cbn [rename_expr trap_demands].
       replace
@@ -2233,8 +2238,8 @@ Proof.
   intros r s. unfold static_fault, rename_state.
   cbn [state_expr state_vars state_statics].
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [rename_expr]; try reflexivity.
   - rewrite
       (rebinds_renamed r _ (code_ids_of_binding_renamed r)
@@ -2316,7 +2321,19 @@ Proof. equivariance. Qed.
 Lemma sink_let_conts_equivariant : rewrite_equivariant sink_let_conts.
 Proof. exact sink_let_conts_equivariant_aux. Qed.
 
-(* Moving a continuation down past the bindings under it. *)
+(* Moving a continuation down past the bindings under it. The test at
+   a [Let_set_of_closures] is of a function of each variable, which the
+   one pass does not see: its law is stated. *)
+Lemma some_free_in_handler_equivariant (r : renaming) (xs : list variable)
+    (h : continuation_handler) :
+  existsb (fun x => var_free_in_handler_b x (rename_handler r h))
+    (map (rename_variable r) xs)
+  = existsb (fun x => var_free_in_handler_b x h) xs.
+Proof.
+  apply existsb_map_with. intros x. apply var_free_in_handler_b_equivariant.
+Qed.
+#[local] Hint Rewrite some_free_in_handler_equivariant : equivariance.
+
 Lemma sink_conts_to_uses_equivariant_aux (r : renaming) (e : expr) :
   sink_conts_to_uses (rename_expr r e)
   = rename_expr r (sink_conts_to_uses e).
@@ -2353,8 +2370,8 @@ Lemma shortcut_switch_equivariant (r : renaming) (k : continuation)
   = rename_expr r (shortcut_switch k h body).
 Proof.
   destruct h as [[ | param params] metadata handler]; [ | reflexivity ].
-  destruct handler as [ | | | | | target | | ]; try reflexivity.
-  destruct body as [ | | | | | | scrutinee arms | ]; try reflexivity.
+  destruct handler as [ | | | | | | target | | ]; try reflexivity.
+  destruct body as [ | | | | | | | scrutinee arms | ]; try reflexivity.
   cbn [shortcut_switch rename_handler rename_expr map].
   destruct (hm_params_kinds metadata); [ | reflexivity ].
   change (ac_continuation (rename_apply_cont r target))
@@ -2381,9 +2398,11 @@ Fixpoint shortcut_switches_equivariant_aux (r : renaming) (e : expr) :
   shortcut_switches (rename_expr r e) = rename_expr r (shortcut_switches e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
+  - rewrite shortcut_switches_equivariant_aux. reflexivity.
   - rewrite shortcut_switches_equivariant_aux. reflexivity.
   - rewrite shortcut_switches_equivariant_aux. reflexivity.
   - rewrite !shortcut_switches_equivariant_aux.
@@ -2710,9 +2729,10 @@ with some_args_in_handler_equivariant (r : renaming) (k : continuation)
   = option_map (map (rename_simple r)) (some_args_in_handler k h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | bound h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply some_args_equivariant.
     + apply some_args_equivariant.
     + apply some_args_equivariant.
     + rewrite some_args_equivariant, some_args_in_handler_equivariant.
@@ -2754,9 +2774,10 @@ with always_given_in_handler_equivariant (r : renaming) (k : continuation)
 Proof.
   - intros Hok.
     destruct e
-      as [ x kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | bound h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply always_given_equivariant, Hok.
     + apply always_given_equivariant, Hok.
     + apply always_given_equivariant, Hok.
     + rewrite (always_given_in_handler_equivariant r k i ok ok' h Hok),
@@ -3043,7 +3064,7 @@ Lemma forwarding_equivariant (r : renaming) (k : continuation)
     metadata (rename_expr r handler) (rename_expr r body)
   = rename_forward_entry r (forwarding k params metadata handler body).
 Proof.
-  destruct handler as [ | | | | | target | | ]; try reflexivity.
+  destruct handler as [ | | | | | | target | | ]; try reflexivity.
   cbn [rename_expr forwarding].
   rewrite among_apply_cont_continuations_renamed,
     (distinct_map_injective _ (rename_variable_eqb r)),
@@ -3426,7 +3447,7 @@ Lemma arm_entry_of_equivariant (r : renaming) (kinded : bool)
     (rename_expr r handler) (rename_expr r body)
   = rename_arm_entry r (arm_entry_of kinded params metadata handler body).
 Proof.
-  destruct handler as [ | | | | | | scrutinee arms | ]; try reflexivity.
+  destruct handler as [ | | | | | | | scrutinee arms | ]; try reflexivity.
   destruct scrutinee as [p | sym | c]; try reflexivity.
   cbn [rename_expr rename_simple arm_entry_of].
   rewrite length_map, position_of_renamed.
@@ -3679,10 +3700,11 @@ with loop_safe_handler_equivariant (r : renaming) (my_closure : variable)
   = loop_safe_handler my_closure ret exn self h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr loop_safe]; try reflexivity.
     + rewrite rename_variable_eqb, loop_safe_equivariant. reflexivity.
+    + rewrite among_rename_variable, loop_safe_equivariant. reflexivity.
     + apply loop_safe_equivariant.
     + rewrite !rename_continuation_eqb, loop_safe_handler_equivariant,
         loop_safe_equivariant.
@@ -4820,9 +4842,10 @@ with known_bindings_of_handler_renamed (r : renaming)
   = known_bindings_of_handler h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply known_bindings_renamed.
     + apply known_bindings_renamed.
     + rewrite known_bindings_renamed. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
@@ -4861,9 +4884,10 @@ with known_sets_of_handler_renamed (r : renaming)
   known_sets_of_handler (rename_handler r h) = known_sets_of_handler h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply known_sets_renamed.
     + apply known_sets_renamed.
     + rewrite known_sets_renamed. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
@@ -4912,9 +4936,10 @@ with code_bound_as_renamed (r : renaming)
   code_bound_as known sets (rename_code r c) = code_bound_as known sets c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply bound_as_renamed.
     + apply bound_as_renamed.
     + rewrite bound_as_renamed. f_equal. f_equal.
       * induction bindings as [ | binding bindings IH]; simpl;
@@ -5090,11 +5115,14 @@ with code_statics_in_scope_renamed (r : renaming) (c : code) {struct c} :
     = code_statics_in_scope syms ids c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros syms ids; cbn [rename_expr expr_statics_in_scope];
       try reflexivity.
     + rewrite named_statics_in_scope_renamed, expr_statics_in_scope_renamed.
+      reflexivity.
+    + rewrite value_slots_statics_in_scope_renamed,
+        expr_statics_in_scope_renamed.
       reflexivity.
     + cbv zeta.
       rewrite

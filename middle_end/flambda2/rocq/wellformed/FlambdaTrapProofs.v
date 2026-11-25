@@ -410,7 +410,7 @@ Qed.
    ([full_demands_eq], below). *)
 Fixpoint full_demands (ts : trap_stack) (e : expr) : option demands :=
   match e with
-  | Let _ _ _ body => full_demands ts body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => full_demands ts body
   | Let_static bindings body =>
     if forallb binding_full_well_formed bindings
     then full_demands ts body
@@ -914,10 +914,12 @@ with code_full_well_formed_eq (c : code) :
   code_full_well_formed c = code_traps_well_formed c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros Hd ts; try reflexivity.
     + exact (full_demands_eq body Hd ts).
+    + simpl in Hd. apply andb_true_iff in Hd as [_ Hd].
+      exact (full_demands_eq body Hd ts).
     + simpl in Hd |- *. apply andb_true_iff in Hd as [Hbindings Hbody].
       rewrite (full_demands_eq body Hbody ts).
       assert (Heq : forallb binding_full_well_formed bindings
@@ -1722,13 +1724,26 @@ Proof.
   set (conts_s := state_conts s_s) in *.
   revert Hdemands.
   destruct (state_expr s_s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Hdemands; cbv iota beta.
   - (* Let *)
     rewrite !step_let_exec.
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | exact I ].
     destruct (kind_eqb (kind_of_value v) kind); [ | exact I ].
+    simpl. unfold inv. simpl_state.
+    split; [ reflexivity | ]. split; [ reflexivity | ].
+    split; [ reflexivity | ]. split; [ reflexivity | ].
+    split; [ reflexivity | ].
+    exists f, bottom, ts, ds.
+    split; [ exact Henv | ]. split; [ exact Hdemands | ].
+    split; [ exact Hcorr | ]. split; [ exact Hweak | ].
+    split; [ exact Hsim_n | exact Hcode ].
+  - (* Let_set_of_closures *)
+    rewrite !step_let_set_of_closures.
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | exact I ].
     simpl. unfold inv. simpl_state.
     split; [ reflexivity | ]. split; [ reflexivity | ].
     split; [ reflexivity | ]. split; [ reflexivity | ].
@@ -2225,10 +2240,12 @@ with code_raises_as_marked_aux (c : code) :
   code_exn_handlers_well_formed c = true -> code_raises_as_marked c = true.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros exn_handlers Hwf Happ Hraise; simpl in Hwf, Happ, Hraise |- *.
     + (* Let *)
+      exact (raises_as_marked_aux body exn_handlers Hwf Happ Hraise).
+    + (* Let_set_of_closures *)
       exact (raises_as_marked_aux body exn_handlers Hwf Happ Hraise).
     + (* Let_static *)
       apply andb_true_iff in Hwf as [Hbindings Hbody].
@@ -2628,8 +2645,8 @@ Proof.
   unfold stack_step. rewrite (state_eta s). unfold rename_state.
   simpl_state.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros Hstep;
     try (cbn [rename_expr]; cbn [rename_expr] in Hstep; rewrite Hstep;
          match goal with

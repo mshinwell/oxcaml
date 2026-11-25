@@ -69,6 +69,12 @@
      name and is the one to use when a proof has a fresh name in hand;
      the second is the first with the side conditions hidden. These are
      rules that [alpha_equivalent] obeys, not new constructors of it.
+   - The variables of a [Let_set_of_closures] have no statement in this
+     file. The general form for them is
+     FlambdaCanonicalFreeNamesSpec.rename_let_set_canonical_statement,
+     and the rule that compares two such bindings at the same new
+     names is a lemma of FlambdaCompareConverseProofs.v
+     ([alpha_let_set_at]).
    - The comparison of FlambdaCompareSpec.v pairs the two bound names
      of a binder where the compiler's comparison opens both binders at
      one fresh name. On names the two do the same

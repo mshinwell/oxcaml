@@ -56,15 +56,16 @@
    has both arms at one, or is gone.
 
    [share_with k h] goes down the body of the [Let_cont] that binds [k]
-   to the handler [h]: under its [Let]s and [Let_static]s, and into the
-   bodies of its non-recursive [Let_cont]s. The handler of such a
-   [Let_cont] that is the same as [h] up to bound names
-   (FlambdaCompareSpec.handler_eqb, with the parameters in the same
-   order) becomes the application of [k] to its own parameters
+   to the handler [h]: under its [Let]s, [Let_set_of_closures]s and
+   [Let_static]s, and into the bodies of its non-recursive [Let_cont]s.
+   The handler of such a [Let_cont] that is the same as [h] up to bound
+   names (FlambdaCompareSpec.handler_eqb, with the parameters in the
+   same order) becomes the application of [k] to its own parameters
    ([same_handler]). For that, the names free in the handler must be,
    where it is, what they are where [k] is bound: none is a variable
-   that a [Let] has bound on the way ([xs]), and none is a continuation
-   bound on the way or [k] itself ([ks]). The parameters must be
+   that a [Let] or a [Let_set_of_closures] has bound on the way
+   ([xs]), and none is a continuation bound on the way or [k] itself
+   ([ks]). The parameters must be
    distinct, for the application to give each the value that it was
    given. Where [k] is bound again, the name is another continuation,
    and what is under that [Let_cont] is left. The pass does not go into
@@ -155,8 +156,9 @@ Fixpoint straight (lets : nat) (e : expr) {struct e} : bool :=
       | S lets => straight lets body
       end
   | Apply_cont ac => no_trap_action ac
-  | Let_static _ _ | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _
-  | Apply _ | Switch _ _ | Invalid =>
+  | Let_set_of_closures _ _ _ _ | Let_static _ _
+  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+  | Switch _ _ | Invalid =>
     false
   end.
 
@@ -190,6 +192,8 @@ Fixpoint share_with (k : continuation) (h : continuation_handler)
     (xs : list variable) (ks : list continuation) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (share_with k h (x :: xs) ks body)
+  | Let_set_of_closures ys decls slots body =>
+    Let_set_of_closures ys decls slots (share_with k h (ys ++ xs) ks body)
   | Let_static bindings body => Let_static bindings (share_with k h xs ks body)
   | Let_cont_non_recursive k' (Handler params metadata handler) body =>
     if Pos.eqb k' k
@@ -209,6 +213,8 @@ Fixpoint share_with (k : continuation) (h : continuation_handler)
 Fixpoint share_handlers (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (share_handlers body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (share_handlers body)
   | Let_static bindings body => Let_static bindings (share_handlers body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let h := Handler params metadata (share_handlers handler) in

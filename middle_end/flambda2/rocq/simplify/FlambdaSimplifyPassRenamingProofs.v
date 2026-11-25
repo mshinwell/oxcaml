@@ -629,8 +629,8 @@ Theorem leaf_uses_equivariant : leaf_uses_equivariant_statement.
 Proof.
   intros r tenv k e.
   destruct e
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [rename_expr leaf_uses option_map]; try reflexivity.
   - cbn [rename_apply_cont ac_continuation ac_args].
     rewrite rename_continuation_eqb.
@@ -658,8 +658,8 @@ Theorem find_use_equivariant : find_use_equivariant_statement.
 Proof.
   intros r scope tenv k h body. revert tenv.
   induction body
-    as [x declared d rest IH | bindings rest _ | k' h' rest IH
-        | handlers rest _ | ap | ac | scrutinee arms | ];
+    as [x declared d rest IH | bound decls slots rest _ | bindings rest _
+        | k' h' rest IH | handlers rest _ | ap | ac | scrutinee arms | ];
     intros tenv; cbn [rename_expr find_use option_map]; try reflexivity.
   - rewrite var_free_in_handler_b_equivariant.
     destruct (var_free_in_handler_b x h); [ reflexivity | ].
@@ -720,8 +720,8 @@ Fixpoint gather_uses_equivariant_aux (r : renaming) (body : expr)
     = option_map (rename_gathered r) (gather_uses tenv k h body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | xs decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k h; cbn [rename_expr gather_uses option_map];
     try reflexivity.
   - rewrite var_free_in_handler_b_equivariant.
@@ -831,8 +831,8 @@ with simplify_code_equivariant (r : renaming) (c : code) {struct c} :
     = rename_code r (simplify_code tenv c).
 Proof.
   - destruct e
-      as [x declared d body | bindings body | k handler body
-          | handlers body | ap | ac | scrutinee arms | ];
+      as [x declared d body | xs decls slots body | bindings body
+         | k handler body | handlers body | ap | ac | scrutinee arms | ];
       intros tenv; cbn [rename_expr simplify_expr].
     + rewrite resolve_value_slot_equivariant, simplify_let_equivariant.
       destruct (simplify_let tenv x (resolve_value_slot tenv declared d))
@@ -843,6 +843,8 @@ Proof.
         destruct (declare_variable tenv x declared) as [tenv' | ];
           cbn [option_map rename_expr]; [ | reflexivity ].
         rewrite (simplify_expr_equivariant_aux r body tenv'). reflexivity.
+    + (* Let_set_of_closures: the binding is left as it is *)
+      reflexivity.
     + cbv zeta. rewrite add_static_bindings_rename.
       rewrite (simplify_expr_equivariant_aux r body). f_equal.
       generalize (add_static_bindings tenv bindings). intros tenv'.

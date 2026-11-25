@@ -925,6 +925,13 @@ Fixpoint check_expr (cs : check_state) (e : expr) {struct e} : bool :=
                    (named_contents cs defining_expr) cs)
                 body
        end
+  | Let_set_of_closures xs _ value_slots body =>
+    (* The closures of a set, allocated in the heap: decision D46. *)
+    forallb (not_a_region cs) xs
+    && forallb (check_usable cs) (map snd value_slots)
+    && forallb (fun s => is_forever (lifetime_of cs s)) (map snd value_slots)
+    && check_expr (fold_right (fun x cs => bind_lifetime x Forever cs) cs xs)
+         body
   | Let_static bindings body =>
     (* Decision D46. *)
     forallb (fun s => is_forever (lifetime_of cs s))
@@ -1026,7 +1033,7 @@ End Check.
 (* The code that an expression binds. *)
 Fixpoint code_of_expr (e : expr) : list (code_id * code) :=
   match e with
-  | Let _ _ _ body => code_of_expr body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => code_of_expr body
   | Let_static bindings body =>
     flat_map code_of_binding bindings ++ code_of_expr body
   | Let_cont_non_recursive _ h body => code_of_handler h ++ code_of_expr body

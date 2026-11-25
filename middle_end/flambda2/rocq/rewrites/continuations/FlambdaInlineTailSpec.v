@@ -97,14 +97,16 @@ Fixpoint tail_args_stated (S : stated_in_scope) (sks : list param_subkind)
   | Let x _ d body => tail_args_stated ((x, stated_of_named S d) :: S) sks body
   | Let_static _ body => tail_args_stated S sks body
   | Apply_cont ac => are_stated S (ac_args ac) sks
-  | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
-  | Switch _ _ | Invalid =>
+  | Let_set_of_closures _ _ _ _ | Let_cont_non_recursive _ _ _
+  | Let_cont_recursive _ _ | Apply _ | Switch _ _ | Invalid =>
     false
   end.
 
 Fixpoint inline_tail_conts_kinded (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (inline_tail_conts_kinded body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (inline_tail_conts_kinded body)
   | Let_static bindings body =>
     Let_static bindings (inline_tail_conts_kinded body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

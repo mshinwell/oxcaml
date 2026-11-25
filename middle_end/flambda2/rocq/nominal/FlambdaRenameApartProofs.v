@@ -138,8 +138,8 @@ with apart_code_rest (c : code) :
     fst (apart_code r news c) = skipn (binders_in_code c) news.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros r news;
       cbn [apart apart_handler apart_binding apart_code binders
            binders_in_handler binders_in_binding binders_in_code].
@@ -151,6 +151,13 @@ Proof.
         (apart (bind_variable r x (new_variable r news x)) (tl news) body)
         as [rest body'].
       cbn [fst] in Hbody |- *. rewrite Hbody. apply skipn_tl.
+    + pose proof (bind_variables_rest bound_vars r news) as Hbound.
+      destruct (bind_variables r news bound_vars)
+        as [[rest bound_vars'] r'].
+      pose proof (apart_rest body r' rest) as Hbody.
+      destruct (apart r' rest body) as [rest' body'].
+      cbn [fst] in Hbound, Hbody |- *.
+      rewrite Hbody, Hbound, skipn_skipn. f_equal. apply Nat.add_comm.
     + assert (Hthread :
         ∀ news' : list positive,
           fst (thread (apart_binding r) news' bindings)
@@ -495,14 +502,22 @@ with rename_code_agree (c : code) :
   rename_code r c = rename_code r' c.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl; intros Hv Hk.
     + rewrite (Hv x (or_introl eq_refl)). f_equal.
       * apply rename_named_agree. intros y Hy. apply Hv. right.
         apply in_or_app. left. exact Hy.
       * apply (rename_expr_agree body);
           [ intros y Hy; apply Hv; right; apply in_or_app; right; exact Hy
+          | exact Hk ].
+    + f_equal.
+      * apply map_ext_in. intros y Hy. apply Hv, in_or_app. left. exact Hy.
+      * apply rename_slots_agree. intros y Hy.
+        apply Hv, in_or_app. right. apply in_or_app. left. exact Hy.
+      * apply (rename_expr_agree body);
+          [ intros y Hy; apply Hv, in_or_app; right; apply in_or_app; right;
+            exact Hy
           | exact Hk ].
     + f_equal.
       * assert (Hv' :
@@ -830,6 +845,17 @@ Proof.
     first [ exact carried_variables | exact carried_continuations ].
 Qed.
 
+Lemma rename_value_slots_carried (slots : list (value_slot * simple)) :
+  map (fun slot => (fst slot, rename_simple r' (snd slot)))
+    (map (fun slot => (fst slot, rename_simple p (snd slot))) slots)
+  = map (fun slot => (fst slot, rename_simple p (snd slot)))
+      (map (fun slot => (fst slot, rename_simple r (snd slot))) slots).
+Proof.
+  rewrite !map_map. apply map_ext. intros [slot s]. cbn [fst snd].
+  f_equal. rewrite <- !rename_simple_compose.
+  apply rename_simple_ext. exact carried_variables.
+Qed.
+
 Lemma rename_static_const_carried (const : static_const) :
   rename_static_const r' (rename_static_const p const)
   = rename_static_const p (rename_static_const r const).
@@ -882,8 +908,8 @@ with apart_code_renamed (c : code) :
        rename_code p (snd (apart_code r news c))).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros r r' news Hcarries Hagree;
       cbn [rename_expr rename_handler rename_static_binding rename_code
            apart apart_handler apart_binding apart_code].
@@ -897,6 +923,22 @@ Proof.
         as [rest body'].
       cbn [fst snd rename_expr].
       rewrite (rename_named_carried r r' Hcarries). reflexivity.
+    + pose proof (bind_variables_renamed bound_vars r r' news Hcarries)
+        as [Hbound Hcarries'].
+      pose proof (bind_variables_rest bound_vars r news) as Hrest.
+      destruct (bind_variables r news bound_vars)
+        as [[rest bound_vars'] r1].
+      destruct
+        (bind_variables r' (map (rename_variable p) news)
+           (map (rename_variable p) bound_vars))
+        as [[rest2 bound_vars2] r2].
+      cbn [fst snd] in Hbound, Hcarries', Hrest |- *.
+      injection Hbound as -> ->.
+      rewrite (apart_renamed body r1 r2 rest Hcarries')
+        by (rewrite Hrest; apply agree_skipn; exact Hagree).
+      destruct (apart r1 rest body) as [rest' body'].
+      cbn [fst snd rename_expr].
+      rewrite (rename_value_slots_carried r r' Hcarries). reflexivity.
     + assert (Hthread :
         ∀ news' : list positive,
           agree news' ->
@@ -1393,14 +1435,18 @@ with var_free_in_variables_in_handler (x : variable)
   var_free_in_handler x h -> In x (variables_in_handler h).
 Proof.
   - destruct e
-      as [y kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [var_free_in_expr var_free_in_handler variables_of
            variables_in_handler variables_in_binding variables_in_code];
       intros Hx.
     + right. apply in_or_app.
       destruct Hx as [Hx | [_ Hx]];
         [ left; apply var_free_in_named_variables, Hx
+        | right; exact (var_free_in_variables_of x body Hx) ].
+    + apply in_or_app. right. apply in_or_app.
+      destruct Hx as [Hx | [_ Hx]];
+        [ left; apply var_free_in_slots_variables, Hx
         | right; exact (var_free_in_variables_of x body Hx) ].
     + apply in_or_app.
       destruct Hx as [Hx | Hx];
@@ -1451,12 +1497,13 @@ with cont_free_in_continuations_in_handler (k : continuation)
   cont_free_in_handler k h -> In k (continuations_in_handler h).
 Proof.
   - destruct e
-      as [y kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+         | bound h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [cont_free_in_expr cont_free_in_handler continuations_of
            continuations_in_handler continuations_in_binding
            continuations_in_code];
       intros Hk.
+    + exact (cont_free_in_continuations_of k body Hk).
     + exact (cont_free_in_continuations_of k body Hk).
     + apply in_or_app. right.
       exact (cont_free_in_continuations_of k body Hk).
@@ -1504,8 +1551,8 @@ with free_variables_in_variables_in_code (c : code) :
   incl (free_variables_of_code c) (variables_in_code c).
 Proof.
   - destruct e
-      as [y kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [free_variables_of_expr free_variables_of_handler
            free_variables_of_binding free_variables_of_code variables_of
            variables_in_handler variables_in_binding variables_in_code].
@@ -1513,6 +1560,11 @@ Proof.
       destruct Hx as [Hx | Hx];
         [ left; rewrite <- free_variables_of_named_variables; exact Hx
         | right ].
+      unfold without in Hx. apply filter_In in Hx.
+      exact (free_variables_in_variables_of body x (proj1 Hx)).
+    + intros x Hx. apply in_or_app. right. apply in_or_app.
+      apply in_app_or in Hx.
+      destruct Hx as [Hx | Hx]; [ left; exact Hx | right ].
       unfold without in Hx. apply filter_In in Hx.
       exact (free_variables_in_variables_of body x (proj1 Hx)).
     + apply incl_app_app; [ | apply free_variables_in_variables_of ].
@@ -1568,12 +1620,13 @@ with free_continuations_in_continuations_in_code (c : code) :
   incl (free_continuations_of_code c) (continuations_in_code c).
 Proof.
   - destruct e
-      as [y kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+         | bound h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [free_continuations_of_expr free_continuations_of_handler
            free_continuations_of_binding free_continuations_of_code
            continuations_of continuations_in_handler
            continuations_in_binding continuations_in_code].
+    + apply free_continuations_in_continuations_of.
     + apply free_continuations_in_continuations_of.
     + apply incl_app_app; [ | apply free_continuations_in_continuations_of ].
       induction bindings as [ | binding bindings IH]; cbn [flat_map];

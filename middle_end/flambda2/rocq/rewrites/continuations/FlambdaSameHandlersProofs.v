@@ -154,8 +154,9 @@ Fixpoint share_with_equivalent (e : expr) {struct e} :
       (State (share_with k h xs ks e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k' [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | ys decls slots body | bindings body
+       | k' [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k h xs ks vars vars0 conts conts0 statics hp rd Hk Hvars Hconts;
     cbn [share_with]; try apply equivalent_refl.
   - (* Let *)
@@ -166,6 +167,14 @@ Proof.
     destruct (Pos.eqb_spec y x) as [-> | _];
       [ exfalso; apply Hy; left; reflexivity | ].
     apply Hvars. intros Hin. apply Hy. right. exact Hin.
+  - (* Let_set_of_closures *)
+    apply let_set_equivalent_step_bound. intros vs bound _ Hbind.
+    apply (share_with_equivalent body k h (ys ++ xs) ks _ vars0 _ conts0);
+      [ exact Hk | | exact Hconts ].
+    intros y Hy.
+    rewrite (lookup_bind_params_other ys _ vars bound y Hbind).
+    + apply Hvars. intros Hin. apply Hy, in_or_app. right. exact Hin.
+    + intros Hin. apply Hy, in_or_app. left. exact Hin.
   - (* Let_static *)
     apply let_static_equivalent_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ];
@@ -220,12 +229,15 @@ Fixpoint share_handlers_equivalent_aux (e : expr) :
   expr_equivalent e (share_handlers e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [share_handlers]; cbv zeta;
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (share_handlers_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (share_handlers_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (share_handlers_equivalent_aux body)).
   - apply (expr_equivalent_trans _

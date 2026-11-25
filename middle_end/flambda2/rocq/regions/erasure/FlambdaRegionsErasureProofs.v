@@ -2309,8 +2309,8 @@ Proof.
     by (unfold rsc; rewrite no_poison_with_counts; exact Hpoison).
   assert (Honce_c : locals_once rsc) by exact Honce.
   destruct (state_expr (rs_state rs))
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ]
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ]
     eqn:Hexpr.
   - (* A [Let]. *)
     destruct (named_region_primitive_dec d) as [(p & args & ->) | Hnot].
@@ -2360,6 +2360,9 @@ Proof.
         rewrite simples_fault_with_counts. exact Hfault.
       * rewrite (region_step_let rs x kind d body Hexpr Hnot), Hmarker.
         destruct (simples_fault rs (simples_of_named d) []); exact I.
+  - apply (region_step_shared_sim rs s' Herased Hfresh Hpoison);
+      [ rewrite Hexpr; reflexivity
+      | intros ac Heq; rewrite Hexpr in Heq; discriminate Heq ].
   - apply (region_step_shared_sim rs s' Herased Hfresh Hpoison);
       [ rewrite Hexpr; reflexivity
       | intros ac Heq; rewrite Hexpr in Heq; discriminate Heq ].

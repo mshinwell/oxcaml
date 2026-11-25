@@ -167,9 +167,10 @@ with number_in_handler_code_closed (x : variable)
   handler_code_closed (number_in_handler x source known h)
   = handler_code_closed h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [number_in_region code_closed]; try reflexivity.
+    + apply number_in_region_code_closed.
     + apply number_in_region_code_closed.
     + rewrite number_in_region_code_closed. reflexivity.
     + rewrite number_in_handler_code_closed, number_in_region_code_closed.
@@ -193,9 +194,10 @@ with number_in_handler_free_continuations (x : variable)
   free_continuations_of_handler (number_in_handler x source known h)
   = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [number_in_region free_continuations_of_expr]; try reflexivity.
+    + apply number_in_region_free_continuations.
     + apply number_in_region_free_continuations.
     + rewrite number_in_region_free_continuations. reflexivity.
     + rewrite number_in_handler_free_continuations,
@@ -229,8 +231,8 @@ with number_in_handler_free_variables (x a : variable)
     In a (free_variables_of_handler (number_in_handler x source known h)) ->
     In a (free_variables_of_handler h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       intros source known; cbn [number_in_region free_variables_of_expr];
       try (intros Hin; exact Hin).
     + intros Hin. apply in_app_or in Hin as [Hin | Hin].
@@ -239,6 +241,11 @@ Proof.
       * apply in_without in Hin as [Hin Hy].
         apply in_or_app. right. apply in_without. split; [ | exact Hy ].
         exact (number_in_region_free_variables x a body _ _ Hin).
+    + intros Hin. apply in_app_or in Hin as [Hin | Hin];
+        [ apply in_or_app; left; exact Hin | ].
+      apply in_without in Hin as [Hin Hxs].
+      apply in_or_app. right. apply in_without. split; [ | exact Hxs ].
+      exact (number_in_region_free_variables x a body _ _ Hin).
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
         [ apply in_or_app; left; exact Hin | ].
       apply in_or_app. right.

@@ -52,9 +52,10 @@ Fixpoint rewrite_code_stated_binds_statics
   binds_statics (rewrite_code_stated g e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply rewrite_code_stated_binds_statics.
   - apply rewrite_code_stated_binds_statics.
   - rewrite rewrite_code_stated_binds_statics. f_equal.
     induction bindings
@@ -193,8 +194,8 @@ Fixpoint rewrite_code_stated_refines_aux
   expr_refines e (rewrite_code_stated g e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_rec_handlers_cases (rewrite_code_stated_refines_aux g Hg);
@@ -235,8 +236,8 @@ Fixpoint rewrite_code_stated_refined_aux
   expr_refines (rewrite_code_stated g e) e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl;
     try (destruct h as [params metadata handler]; simpl);
     try (rewrite_rec_handlers_cases (rewrite_code_stated_refined_aux g Hg);

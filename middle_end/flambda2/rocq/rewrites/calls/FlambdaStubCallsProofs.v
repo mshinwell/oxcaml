@@ -164,9 +164,10 @@ Fixpoint demote_calls_binds_statics (ids : list code_id) (e : expr) :
   binds_statics (demote_calls ids e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply demote_calls_binds_statics.
   - apply demote_calls_binds_statics.
   - rewrite demote_calls_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -193,9 +194,10 @@ Fixpoint demote_in_stubs_binds_statics (ids : list code_id) (e : expr) :
   binds_statics (demote_in_stubs ids e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply demote_in_stubs_binds_statics.
   - apply demote_in_stubs_binds_statics.
   - rewrite demote_in_stubs_binds_statics. f_equal.
     induction bindings
@@ -232,11 +234,13 @@ Fixpoint demote_calls_refines_aux (ids : list code_id) (e : expr)
     {struct e} : expr_refines e (demote_calls ids e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (demote_calls_refines_aux ids body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (demote_calls_refines_aux ids body)).
   - exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)
       (demote_calls_refines_aux ids body)).
   - destruct h as [params metadata handler]. simpl.
@@ -307,11 +311,13 @@ Fixpoint demote_in_stubs_refines_aux (ids : list code_id) (e : expr)
     {struct e} : expr_refines e (demote_in_stubs ids e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (demote_in_stubs_refines_aux ids body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (demote_in_stubs_refines_aux ids body)).
   - eapply expr_refines_trans;
       [ apply let_static_bindings_refine, demote_bindings_refine
       | exact (plug_refines (Let_static_body _ Hole) _ _ (not_many _)
@@ -608,9 +614,10 @@ Fixpoint demote_full_calls_binds_statics (known : list (code_id * code))
   binds_statics (demote_full_calls known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply demote_full_calls_binds_statics.
   - apply demote_full_calls_binds_statics.
   - rewrite demote_full_calls_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -639,9 +646,10 @@ Fixpoint demote_full_in_stubs_binds_statics (e : expr) :
     binds_statics (demote_full_in_stubs known e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known; simpl; try reflexivity.
+  - apply demote_full_in_stubs_binds_statics.
   - apply demote_full_in_stubs_binds_statics.
   - rewrite demote_full_in_stubs_binds_statics. f_equal.
     generalize (codes_of bindings known) as known'. intros known'.
@@ -691,11 +699,13 @@ Fixpoint demote_full_calls_refines_aux (e : expr) :
       (State (demote_full_calls known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hknow; simpl;
     try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply demote_full_calls_refines_aux, Hknow.
+  - apply let_set_refines_step. intros vars'.
     apply demote_full_calls_refines_aux, Hknow.
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -796,11 +806,13 @@ Fixpoint demote_full_in_stubs_refines_aux (e : expr) :
       (State (demote_full_in_stubs known e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known vars conts statics hp rd Hknow; simpl;
     try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply demote_full_in_stubs_refines_aux, Hknow.
+  - apply let_set_refines_step. intros vars'.
     apply demote_full_in_stubs_refines_aux, Hknow.
   - pose proof (demote_full_bindings_refine (codes_of bindings known)
       bindings) as [Hforwards Hbackwards].

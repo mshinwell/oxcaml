@@ -159,7 +159,8 @@ Definition drop_args (known : masks) (ac : apply_cont) : apply_cont :=
    looked at. *)
 Fixpoint returned_to (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => returned_to k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    returned_to k body
   | Let_cont_non_recursive _ h body =>
     returned_to_in_handler k h || returned_to k body
   | Let_cont_recursive handlers body =>
@@ -220,6 +221,8 @@ Definition used_params_in_loop (k : continuation) (h : continuation_handler)
 Fixpoint drop_params (known : masks) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (drop_params known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (drop_params known body)
   | Let_static bindings body => Let_static bindings (drop_params known body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
     let handler := drop_params known handler in

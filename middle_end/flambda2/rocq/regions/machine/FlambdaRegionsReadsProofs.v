@@ -918,6 +918,25 @@ Proof.
     exact (H l c v Hin Hv).
 Qed.
 
+(* The closures that a [Let_set_of_closures] binds are made, and hold
+   directly the values of the simples of its value slots. *)
+Lemma set_closure_values_made (vars : env)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (vs : list (value_slot * value))
+    (v : value) :
+  eval_value_slots vars slots = Some vs ->
+  In v (set_closure_values decls vs) ->
+  is_made v = true
+  ∧ ∀ w : value,
+      In w (value_parts v) ->
+      ∃ s : simple, In s (map snd slots) ∧ eval_simple vars s = Some w.
+Proof.
+  intros Hslots Hin. unfold set_closure_values in Hin.
+  apply in_map_iff in Hin as ([slot code] & <- & _).
+  split; [ reflexivity | ].
+  intros w Hw. exact (eval_value_slots_in vars slots vs w Hslots Hw).
+Qed.
+
 (* What an allocation makes holds directly the values of its simples. *)
 Lemma eval_named_makes (statics : static_env) (vars : env) (d : named)
     (v : value) :

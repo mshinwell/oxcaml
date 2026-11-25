@@ -200,6 +200,15 @@ Lemma sets_seen_give_app (c : code_id) (f : function_slot) (slot : value_slot)
   = sets_seen_give c f slot d seen && sets_seen_give c f slot d seen'.
 Proof. unfold sets_seen_give. apply forallb_app. Qed.
 
+(* The test of a set and of the sets after it, as a [Let_set_of_closures]
+   has them. *)
+Lemma sets_seen_give_cons (c : code_id) (f : function_slot)
+    (slot : value_slot) (d : code_id) (set : set_seen)
+    (seen : list set_seen) :
+  sets_seen_give c f slot d (set :: seen)
+  = sets_seen_give c f slot d [set] && sets_seen_give c f slot d seen.
+Proof. exact (sets_seen_give_app c f slot d [set] seen). Qed.
+
 Lemma bindings_sets_seen_give (c : code_id) (f : function_slot)
     (slot : value_slot) (d : code_id) (known : closure_sight)
     (bindings : list static_binding) :
@@ -763,6 +772,22 @@ Proof.
     + intros _ w Heval.
       exact (eval_named_slots_give (state_statics s) known (state_vars s)
                defining w Hhold Pd Hvars Hstatics Heval).
+  - (* the closures that a [Let_set_of_closures] binds: their set
+       passes the test as it is seen, under a sight that holds, and
+       its value slots hold values of the variables *)
+    intros xs decls value_slots body slot_values Hexpr Hslots.
+    rewrite Hexpr in P. cbn [sets_seen] in P.
+    rewrite sets_seen_give_cons in P. apply andb_true_iff in P as [Pset _].
+    destruct Hvalid as (Hvars & _).
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as [[at_slot id] [<- _]].
+    unfold Pv. cbn [value_slots_give].
+    rewrite
+      (set_seen_held c f slot d known (state_vars s) decls value_slots
+         slot_values Hhold Hslots Pset),
+      (eval_value_slots_slots_give (state_vars s) Hvars value_slots
+         slot_values Hslots).
+    reflexivity.
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. cbn [sets_seen] in P.
@@ -940,8 +965,8 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind defining body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind defining body | xs decls value_slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ defining) as [[[v hp'] rd'] | ] eqn:Hexec;
@@ -955,6 +980,19 @@ Proof.
       exact (exec_named_sight _ _ _ _ _ known vars defining seen v Hhold
                Hmade Hexec).
     + cbn [sets_seen] in P. rewrite sets_seen_give_app in P.
+      apply andb_true_iff in P as [_ P]. exact P.
+  - (* Let_set_of_closures: its variables are no longer in sight, as
+       the parameters of a handler are not *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars value_slots) as [slot_values | ];
+      [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind;
+      [ | discriminate ].
+    injection Hstep as <-. unfold terms_give. simpl_state.
+    refine (conj _ (conj C S)).
+    exists (sight_without xs known). split.
+    + exact (sight_holds_bind_params xs known _ vars vars' Hhold Hbind).
+    + cbn [sets_seen] in P. rewrite sets_seen_give_cons in P.
       apply andb_true_iff in P as [_ P]. exact P.
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]

@@ -132,6 +132,9 @@ Fixpoint rewrite_rec_handlers_stated (f : stated_in_scope -> expr -> expr)
   | Let x kind d body =>
     Let x kind d
       (rewrite_rec_handlers_stated f ((x, stated_of_named S d) :: S) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (rewrite_rec_handlers_stated f (params_stated xs [] S) body)
   | Let_static bindings body =>
     Let_static bindings (rewrite_rec_handlers_stated f S body)
   | Let_cont_non_recursive k h body =>

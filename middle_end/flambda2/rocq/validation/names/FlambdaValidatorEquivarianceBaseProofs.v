@@ -106,10 +106,13 @@ with var_free_in_handler_b_equivariant (r : renaming) (x : variable)
   = var_free_in_handler_b x h.
 Proof.
   - destruct e
-      as [ y d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ y d body | ys decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + rewrite var_in_named_equivariant, rename_variable_eqb,
+        var_free_b_equivariant_aux.
+      reflexivity.
+    + rewrite var_in_value_slots_equivariant, among_rename_variable,
         var_free_b_equivariant_aux.
       reflexivity.
     + rewrite var_free_b_equivariant_aux. f_equal.
@@ -140,9 +143,10 @@ with cont_free_in_handler_b_equivariant (r : renaming) (k : continuation)
   = cont_free_in_handler_b k h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | bound h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | bound h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl.
+    + apply cont_free_b_equivariant_aux.
     + apply cont_free_b_equivariant_aux.
     + apply cont_free_b_equivariant_aux.
     + rewrite cont_free_in_handler_b_equivariant, rename_continuation_eqb,
@@ -260,10 +264,13 @@ with handler_returns_at_kinds_renamed (r : renaming) (ret : continuation)
     = handler_returns_at_kinds ret result kinds h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls vslots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros kinds; simpl.
     + exact (returns_at_kinds_renamed r ret result body ((x, kind) :: kinds)).
+    + rewrite bind_param_kinds_renamed.
+      destruct (bind_param_kinds xs _ kinds) as [body_kinds | ]; simpl;
+        [ apply returns_at_kinds_renamed | reflexivity ].
     + apply returns_at_kinds_renamed.
     + rewrite rename_continuation_eqb, handler_returns_at_kinds_renamed,
         returns_at_kinds_renamed.
@@ -391,16 +398,18 @@ with inline_known_calls_in_code_knowing_equivariant (r : renaming)
            c).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros S known_code;
-      [ | | | | exact
-                  (inline_known_apply_equivariant r S kept known_code
-                     known_symbols Y ap)
+      [ | | | | | exact
+                    (inline_known_apply_equivariant r S kept known_code
+                       known_symbols Y ap)
       | | | ];
       simpl; try reflexivity.
     + rewrite stated_of_named_equivariant, stated_in_scope_cons_renamed,
         inline_known_calls_equivariant_under.
+      reflexivity.
+    + rewrite params_stated_equivariant, inline_known_calls_equivariant_under.
       reflexivity.
     + (* Let_static: what is known in the body is what the group, as
          rewritten, makes known *)

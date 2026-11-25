@@ -161,6 +161,7 @@ Import ListNotations.
 Fixpoint bound_names (e : expr) : list positive :=
   match e with
   | Let x _ _ body => x :: bound_names body
+  | Let_set_of_closures bound_vars _ _ body => bound_vars ++ bound_names body
   | Let_static bindings body =>
     flat_map bound_names_in_binding bindings ++ bound_names body
   | Let_cont_non_recursive k h body =>

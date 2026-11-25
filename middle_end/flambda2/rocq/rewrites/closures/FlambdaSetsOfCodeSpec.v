@@ -133,6 +133,8 @@ Definition static_const_sets_made (const : static_const) : list set_made :=
 Fixpoint sets_made (e : expr) : list set_made :=
   match e with
   | Let _ _ d body => named_sets_made d ++ sets_made body
+  | Let_set_of_closures _ function_decls value_slots body =>
+    (function_decls, value_slots) :: sets_made body
   | Let_static bindings body =>
     flat_map binding_sets_made bindings ++ sets_made body
   | Let_cont_non_recursive _ h body => handler_sets_made h ++ sets_made body

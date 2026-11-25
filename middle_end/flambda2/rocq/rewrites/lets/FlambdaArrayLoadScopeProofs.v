@@ -229,13 +229,18 @@ Fixpoint load_arrays_knowing_scoped (e : expr) :
     scoped_under names e (load_arrays_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [load_arrays_knowing load_arrays_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply load_known_array_named_free, Hknown | ].
     apply load_arrays_knowing_scoped, arrays_under_let_within, Hknown.
+  - apply scoped_under_let_set; [ apply incl_appl, incl_refl | ].
+    apply load_arrays_knowing_scoped, forget_array_vars_within.
+    eapply arrays_within_weaken; [ | exact Hknown ].
+    apply incl_appr, incl_appl, incl_refl.
   - apply scoped_under_let_static.
     apply load_arrays_knowing_scoped, arrays_under_statics_within, Hknown.
   - apply scoped_under_let_cont; apply load_arrays_knowing_scoped;

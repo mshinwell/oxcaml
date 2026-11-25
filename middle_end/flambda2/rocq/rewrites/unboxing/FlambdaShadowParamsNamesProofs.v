@@ -174,9 +174,10 @@ with shadow_handler_code_closed (sites : positions) (us : list nat)
     (h : continuation_handler) {struct h} :
   handler_code_closed (shadow_handler sites us h) = handler_code_closed h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [shadow_expr code_closed]; try reflexivity.
+    + apply shadow_expr_code_closed.
     + apply shadow_expr_code_closed.
     + rewrite shadow_expr_code_closed. reflexivity.
     + rewrite shadow_handler_code_closed, shadow_expr_code_closed.
@@ -200,9 +201,10 @@ with shadow_handler_free_continuations (sites : positions) (us : list nat)
   free_continuations_of_handler (shadow_handler sites us h)
   = free_continuations_of_handler h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [shadow_expr free_continuations_of_expr]; try reflexivity.
+    + apply shadow_expr_free_continuations.
     + apply shadow_expr_free_continuations.
     + rewrite shadow_expr_free_continuations. reflexivity.
     + rewrite shadow_handler_free_continuations,
@@ -231,14 +233,19 @@ with shadow_handler_free_variables (sites : positions) (a : variable)
   In a (free_variables_of_handler (shadow_handler sites us h)) ->
   In a (free_variables_of_handler h).
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [shadow_expr free_variables_of_expr];
       try (intros Hin; exact Hin).
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
         apply in_or_app; [ left; exact Hin | right ].
       apply in_without in Hin as [Hin Hy]. apply in_without.
       split; [ exact (shadow_expr_free_variables sites a body Hin) | exact Hy ].
+    + intros Hin. apply in_app_or in Hin as [Hin | Hin];
+        apply in_or_app; [ left; exact Hin | right ].
+      apply in_without in Hin as [Hin Hxs]. apply in_without.
+      split;
+        [ exact (shadow_expr_free_variables sites a body Hin) | exact Hxs ].
     + intros Hin. apply in_app_or in Hin as [Hin | Hin];
         apply in_or_app; [ left; exact Hin | right ].
       exact (shadow_expr_free_variables sites a body Hin).

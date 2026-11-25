@@ -37,8 +37,10 @@
    Simplify (simplify/simplify_let_cont_expr.ml, at_unit_toplevel, and
    Downwards_env.at_unit_toplevel), [sets_well_formed] against what the
    compiler checks of a set of closures (terms/static_const.ml,
-   match_against_bound_static_pattern) and what it assumes
-   (terms/function_declarations.ml, create), [numbers_in_range] against
+   match_against_bound_static_pattern; terms/flambda.ml, Let_expr.create;
+   bound_identifiers/bound_pattern.ml, set_of_closures) and what it
+   assumes (terms/function_declarations.ml, create), [numbers_in_range]
+   against
    the types of the compiler's numbers (the comment of its section says
    which), [unit_exn_handlers_well_formed] and [traps_well_formed]
    against what the backend requires of the terms it is given
@@ -122,7 +124,8 @@
    - the names that one binder binds are distinct: the parameters of a
      handler; the parameters of code and its [my_closure], which is so
      not one of them; the two continuations of code; the continuations
-     of a recursive group, which is not empty ([binders_distinct]);
+     of a recursive group, which is not empty; the variables of a
+     [Let_set_of_closures] ([binders_distinct]);
    - code is closed: its body has no free variable but its parameters
      and [my_closure], and no free continuation but its two; what the
      body binds itself it may use ([code_closed]).
@@ -143,6 +146,12 @@
    may lack:
    - a closure is at a function slot of its set, and the function slots
      of a set are distinct;
+   - a [Let_set_of_closures] binds as many variables as its set has
+     functions, and the set has a function. The compiler binds the
+     closures of a set by position, and does not check the number of
+     the variables where the [Let] is built (row 15 of the table of
+     requests/C0-well-formed.md, which also asks that the variables are
+     distinct: that is [binders_distinct]);
    - the functions of a set have each their own code id. The compiler
      builds a set in which two have the same, and Simplify fails on it;
      such a term is not well-formed Flambda 2 (the human's ruling);
@@ -255,7 +264,8 @@ Import ListNotations.
    does not bind itself. Code is closed, so bindings of code have none. *)
 Fixpoint free_continuations (e : expr) : list continuation :=
   match e with
-  | Let _ _ _ body | Let_static _ body => free_continuations body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    free_continuations body
   | Let_cont_non_recursive k h body =>
     handler_free_continuations h ++ without [k] (free_continuations body)
   | Let_cont_recursive handlers body =>
@@ -285,7 +295,8 @@ with handler_free_continuations (h : continuation_handler)
    to it. So this is [free_continuations] without those handlers. *)
 Fixpoint continuations_used (e : expr) : list continuation :=
   match e with
-  | Let _ _ _ body | Let_static _ body => continuations_used body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    continuations_used body
   | Let_cont_non_recursive k h body =>
     handler_continuations_used h ++ without [k] (continuations_used body)
   | Let_cont_recursive handlers body =>
@@ -340,7 +351,8 @@ Definition traps (k : continuation) (ac : apply_cont) : bool :=
 
 Fixpoint raises_to (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => raises_to k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    raises_to k body
   | Let_cont_non_recursive _ h body =>
     handler_raises_to k h || raises_to k body
   | Let_cont_recursive handlers body =>
@@ -386,7 +398,8 @@ Definition handler_at_unit_toplevel (unit_exn k : continuation)
 Fixpoint statics_at_unit_toplevel (unit_exn : continuation) (toplevel : bool)
     (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => statics_at_unit_toplevel unit_exn toplevel body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    statics_at_unit_toplevel unit_exn toplevel body
   | Let_static bindings body =>
     toplevel
     && forallb (binding_statics_at_unit_toplevel unit_exn) bindings
@@ -526,7 +539,8 @@ Definition try_body_at_unit_toplevel_statement : Prop :=
    group that binds a symbol is. *)
 Fixpoint statics_outside_loops_and_code (outside : bool) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => statics_outside_loops_and_code outside body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    statics_outside_loops_and_code outside body
   | Let_static bindings body =>
     outside
     && forallb binding_statics_outside_loops_and_code bindings
@@ -585,7 +599,8 @@ Definition symbols_of_binding (binding : static_binding) : list symbol :=
 Fixpoint static_names (names_of : static_binding -> list positive)
     (e : expr) : list positive :=
   match e with
-  | Let _ _ _ body => static_names names_of body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    static_names names_of body
   | Let_static bindings body =>
     flat_map names_of bindings ++ static_names names_of body
   | Let_cont_non_recursive _ h body =>
@@ -622,6 +637,18 @@ Definition named_sets_well_formed (d : named) : bool :=
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     true
   end.
+
+(* The set of a [Let_set_of_closures]: it has as many functions as the
+   binding has variables, and at least one; its function slots are
+   distinct, and its functions have each their own code. So each of the
+   closures that the binding makes is at a function slot of the set, as
+   [set_well_formed] asks of a closure. *)
+Definition bound_set_well_formed (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id)) : bool :=
+  Nat.eqb (length bound_vars) (length function_decls)
+  && negb (Nat.eqb (length function_decls) 0)
+  && forallb (fun '(slot, _) => set_well_formed slot function_decls)
+       function_decls.
 
 (* Whether a binding binds the symbol to the constant. *)
 Definition binds_symbol_to (s : symbol) (const : static_const)
@@ -724,12 +751,16 @@ Fixpoint static_sets_code_disjoint (bindings : list static_binding) : bool :=
 
 (* Every closure of a set that the expression makes is at a function slot
    of its set, whose function slots are distinct and whose functions
-   have each their own code; every static set is bound whole by the
-   group that binds one of its symbols; and the static sets of one group
-   have no code in common. Code and handlers are looked into. *)
+   have each their own code; a [Let_set_of_closures] binds as many
+   variables as its set has functions, of which there is one at least;
+   every static set is bound whole by the group that binds one of its
+   symbols; and the static sets of one group have no code in common.
+   Code and handlers are looked into. *)
 Fixpoint sets_well_formed (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_sets_well_formed d && sets_well_formed body
+  | Let_set_of_closures bound_vars function_decls _ body =>
+    bound_set_well_formed bound_vars function_decls && sets_well_formed body
   | Let_static bindings body =>
     forallb (static_set_whole bindings) bindings
     && static_sets_code_disjoint bindings
@@ -837,6 +868,8 @@ Definition arm_in_range (arm : Z * apply_cont) : bool :=
 Fixpoint numbers_in_range (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_in_range d && numbers_in_range body
+  | Let_set_of_closures _ _ value_slots body =>
+    value_slots_in_range value_slots && numbers_in_range body
   | Let_static bindings body =>
     forallb binding_numbers_in_range bindings && numbers_in_range body
   | Let_cont_non_recursive _ h body =>
@@ -879,7 +912,8 @@ Definition applies (k : continuation) (ac : apply_cont) : bool :=
    call. *)
 Fixpoint applies_cont (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => applies_cont k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    applies_cont k body
   | Let_cont_non_recursive _ h body =>
     handler_applies_cont k h || applies_cont k body
   | Let_cont_recursive handlers body =>
@@ -900,7 +934,8 @@ with handler_applies_cont (k : continuation) (h : continuation_handler)
    exception continuation. *)
 Fixpoint gives_extra_args (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => gives_extra_args k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    gives_extra_args k body
   | Let_cont_non_recursive _ h body =>
     handler_gives_extra_args k h || gives_extra_args k body
   | Let_cont_recursive handlers body =>
@@ -924,7 +959,8 @@ Definition traps_apart (k : continuation) (ac : apply_cont) : bool :=
 
 Fixpoint installs_or_removes (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => installs_or_removes k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    installs_or_removes k body
   | Let_cont_non_recursive _ h body =>
     handler_installs_or_removes k h || installs_or_removes k body
   | Let_cont_recursive handlers body =>
@@ -1027,7 +1063,8 @@ Definition takes_exception (h : continuation_handler) : bool :=
    handler. *)
 Fixpoint exn_handlers_well_formed (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => exn_handlers_well_formed body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    exn_handlers_well_formed body
   | Let_static bindings body =>
     forallb binding_exn_handlers_well_formed bindings
     && exn_handlers_well_formed body
@@ -1231,7 +1268,7 @@ Fixpoint iterate {A : Type} (n : nat) (f : A -> option A) (x : A)
    closure_conversion.ml, [close_raise0]). Discrepancy C5-1. *)
 Fixpoint trap_demands (ts : trap_stack) (e : expr) : option demands :=
   match e with
-  | Let _ _ _ body => trap_demands ts body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => trap_demands ts body
   | Let_static bindings body =>
     if forallb binding_traps_well_formed bindings
     then trap_demands ts body
@@ -1349,7 +1386,8 @@ Definition gives_one (k : continuation) (ac : apply_cont) : bool :=
    rebinding. *)
 Fixpoint gives_one_value (k : continuation) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => gives_one_value k body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    gives_one_value k body
   | Let_cont_non_recursive _ h body =>
     handler_gives_one_value k h && gives_one_value k body
   | Let_cont_recursive handlers body =>
@@ -1378,7 +1416,8 @@ with handler_gives_one_value (k : continuation) (h : continuation_handler)
    gives the exception and nothing else. *)
 Fixpoint code_raises_one_value (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => code_raises_one_value body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    code_raises_one_value body
   | Let_static bindings body =>
     forallb binding_raises_one_value bindings && code_raises_one_value body
   | Let_cont_non_recursive _ h body =>
@@ -1492,7 +1531,8 @@ Definition call_callee_well_formed (ap : apply_expr) : bool :=
 (* Every call of the expression, in handlers and in code too. *)
 Fixpoint no_callee_calls_direct (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => no_callee_calls_direct body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    no_callee_calls_direct body
   | Let_static bindings body =>
     forallb binding_no_callee_calls_direct bindings
     && no_callee_calls_direct body
@@ -1730,8 +1770,8 @@ Definition static_fault (s : state) : bool :=
   | Let_cont_recursive handlers _ => handlers_bind_statics handlers
   | Apply ap =>
     calls_code_binding_statics ap (state_vars s) (state_statics s)
-  | Let _ _ _ _ | Let_cont_non_recursive _ _ _ | Apply_cont _ | Switch _ _
-  | Invalid =>
+  | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_cont_non_recursive _ _ _
+  | Apply_cont _ | Switch _ _ | Invalid =>
     false
   end.
 

@@ -470,6 +470,15 @@ Proof.
   apply eval_static_const_renamed. intros x _. apply lookup_rename_env.
 Qed.
 
+Lemma eval_value_slots_equivariant (r : renaming) (vars : env)
+    (slots : list (value_slot * simple)) :
+  eval_value_slots (rename_env r vars)
+    (map (fun slot => (fst slot, rename_simple r (snd slot))) slots)
+  = eval_value_slots vars slots.
+Proof.
+  apply eval_value_slots_renamed. intros x _. apply lookup_rename_env.
+Qed.
+
 Lemma lookup_rename_code (r : renaming) (id : code_id)
     (statics : static_env) :
   lookup id (static_code (rename_static_env r statics))
@@ -818,8 +827,8 @@ Proof.
   intros r s. rewrite (state_eta s). unfold rename_state.
   simpl_state.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     simpl; autorewrite with step.
   - (* Let *)
     rewrite exec_named_equivariant.
@@ -829,6 +838,16 @@ Proof.
       as [[[v hp'] rd'] | ];
       [ | reflexivity ].
     destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+  - (* Let_set_of_closures *)
+    rewrite eval_value_slots_equivariant.
+    destruct decls as [ | decl decls]; [ reflexivity | ].
+    destruct (eval_value_slots (state_vars s) slots) as [vs | ];
+      [ | reflexivity ].
+    rewrite bind_params_equivariant.
+    destruct
+      (bind_params bound_vars (set_closure_values (decl :: decls) vs)
+         (state_vars s));
+      reflexivity.
   - (* Let_static *)
     rewrite eval_static_bindings_equivariant.
     destruct
@@ -1051,11 +1070,13 @@ Fixpoint fold_constants_equivariant_aux (r : renaming) (e : expr) :
   = rename_expr r (fold_constants e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | bound_vars decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
   - rewrite fold_named_equivariant, fold_constants_equivariant_aux.
     reflexivity.
+  - rewrite fold_constants_equivariant_aux. reflexivity.
   - rewrite fold_constants_equivariant_aux. reflexivity.
   - rewrite !fold_constants_equivariant_aux. reflexivity.
   - rewrite fold_constants_equivariant_aux. reflexivity.
@@ -1180,13 +1201,16 @@ with handler_in_scope_equivariant (r : renaming) (h : continuation_handler) :
     = handler_in_scope vs ks h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros vs ks; simpl.
     + rewrite named_in_scope_equivariant.
       change (rename_variable r x :: map (rename_variable r) vs)
         with (map (rename_variable r) (x :: vs)).
       rewrite expr_in_scope_equivariant. reflexivity.
+    + rewrite value_slots_in_scope_equivariant, <- map_app,
+        expr_in_scope_equivariant.
+      reflexivity.
     + rewrite (expr_in_scope_equivariant r body vs ks). f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -1507,12 +1531,14 @@ with inline_calls_in_code_equivariant (r : renaming) (kept : list code_id)
     = rename_code r (inline_calls_in_code kept known c).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros known;
-      [ | | | | exact (inline_apply_equivariant r kept known ap) | | | ];
+      [ | | | | | exact (inline_apply_equivariant r kept known ap) | | | ];
       simpl; try reflexivity.
     + (* Let *)
+      rewrite inline_calls_equivariant_aux. reflexivity.
+    + (* Let_set_of_closures *)
       rewrite inline_calls_equivariant_aux. reflexivity.
     + (* Let_static: the code known in the body is that of the group,
          rewritten *)

@@ -352,8 +352,8 @@ Fixpoint erase_binds_statics (e : expr) {struct e} :
   ∀ rconts : region_conts, binds_statics (erase rconts e) = binds_statics e.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros rconts; try reflexivity.
   - assert (H :
       binds_statics (erase rconts (Let x xkind d body))
@@ -362,6 +362,7 @@ Proof.
       destruct p; try reflexivity. simpl.
       destruct (erase_region_primitive x _ args); reflexivity. }
     rewrite H. exact (erase_binds_statics body rconts).
+  - simpl. exact (erase_binds_statics body rconts).
   - simpl. rewrite (erase_binds_statics body rconts). f_equal.
     induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
     rewrite IH. destruct binding; reflexivity.
@@ -1160,8 +1161,8 @@ Proof.
     Hbelow Husable Hkinds.
   pose proof (proj1 (proj2 (proj2 Hstatics))) as Hsymbols.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* A [Let]. *)
     destruct (head_plain_let rconts x xkind d body Hhead) as [-> Hsimples].
     rewrite Hsimples in Husable. simpl in Hbelow.
@@ -1179,6 +1180,26 @@ Proof.
     eexists. split; [ reflexivity | ].
     apply state_erased_plain_next; try assumption.
     apply env_erased_cons; [ intros _; exact Hrelated | exact Hvars ].
+  - (* A [Let_set_of_closures]. *)
+    cbn [erase]. rewrite !step_let_set_of_closures.
+    simpl in Hbelow, Hreturns, Husable.
+    apply andb_true_iff in Hbelow as [Hslots_below _].
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+      [ | exact I ].
+    destruct
+      (eval_value_slots_erased rs vars vars' slots Hvars Hslots_below Husable
+         vs Hslots)
+      as (vs' & -> & Hvs).
+    destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+    destruct
+      (bind_params_erased rs xs _ _ vars vars' bound
+         (values_erased_if_usable_intro rs _ _
+            (set_closure_values_erased rs (decl :: decls) vs vs' Hvs))
+         Hvars Hbind)
+      as (bound' & -> & Hbound).
+    eexists. split; [ reflexivity | ].
+    apply state_erased_plain_next; assumption.
   - (* A [Let_static]: not here. *)
     contradiction (Hnot_static bindings body eq_refl).
   - (* A non-recursive [Let_cont]. *)
@@ -1570,8 +1591,8 @@ Proof.
       (static_step_erased (with_counts rs counts) s' bindings body Hstate_c
          He Hbelow Husable_c). }
   destruct (state_expr (rs_state rs))
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ].
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ].
   - (* A [Let]: after the test of an allocation on the heap and the test
        of a store, the step is that of [plain_step]. *)
     assert (Hnot_static :
@@ -1586,6 +1607,13 @@ Proof.
       (destruct ((is_allocation _ || is_cell_allocation _) && existsb _ _);
        [ exact I | ]);
       (destruct (store_fault _ _); [ exact I | exact (Hplain Hnot_static) ]).
+  - (* A [Let_set_of_closures]: after the test of what its set holds,
+       the step is that of [plain_step]. *)
+    destruct
+      (existsb (simple_local (with_counts rs counts))
+         (evaluated_simples (Let_set_of_closures xs decls slots body)));
+      [ exact I | ].
+    apply Hplain. intros bindings body0. discriminate.
   - (* A [Let_static]. *)
     destruct
       (existsb (simple_local (with_counts rs counts))

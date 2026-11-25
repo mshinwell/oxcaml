@@ -158,14 +158,17 @@ Fixpoint recover_comparisons_knowing_scoped (e : expr) :
     scoped_under names e (recover_comparisons_knowing known e).
 Proof.
   destruct e
-    as [x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros names known Hknown;
     cbn [recover_comparisons_knowing recover_comparisons_in_handler];
     try apply scoped_under_refl.
   - apply scoped_under_let; [ apply recover_comparison_free, Hknown | ].
     apply recover_comparisons_knowing_scoped,
       computed_under_let_operands_within, Hknown.
+  - apply scoped_under_let_set_body, recover_comparisons_knowing_scoped,
+      forget_computed_vars_operands_within, Hknown.
   - apply scoped_under_let_static. apply recover_comparisons_knowing_scoped.
     intros entry Hentry. apply incl_appl. exact (Hknown entry Hentry).
   - apply scoped_under_let_cont; apply recover_comparisons_knowing_scoped;

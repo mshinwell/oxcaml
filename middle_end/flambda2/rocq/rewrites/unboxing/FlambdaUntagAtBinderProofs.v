@@ -215,14 +215,16 @@ with drop_untagging_in_handler_binds_statics (h : continuation_handler) :
     = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros x u; simpl; try reflexivity.
     + destruct (Pos.eqb y u).
       * destruct (untags x kind d);
           [ apply drop_untagging_binds_statics | reflexivity ].
       * destruct (Pos.eqb y x); [ reflexivity | ].
         simpl. apply drop_untagging_binds_statics.
+    + destruct (among x xs || among u xs); [ reflexivity | ].
+      simpl. apply drop_untagging_binds_statics.
     + rewrite drop_untagging_binds_statics. reflexivity.
     + rewrite drop_untagging_in_handler_binds_statics,
         drop_untagging_binds_statics.
@@ -292,8 +294,8 @@ with drop_untagging_in_handler_refines (h : continuation_handler) :
          vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros x u vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       destruct (Pos.eqb y u) eqn:Hyu.
@@ -313,6 +315,15 @@ Proof.
         exact
           (all_computed_evolves _ vars statics hp hp' rd rd' Hhold
              (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hd)).
+    + (* Let_set_of_closures *)
+      destruct (among x xs || among u xs) eqn:Hp; [ apply refines_refl | ].
+      apply orb_false_iff in Hp as [Hx Hu].
+      apply let_set_refines_step_bound. intros vs bound _ Hbind.
+      apply drop_untagging_refines.
+      rewrite <- (untagged_known_forget_vars x u xs Hx Hu).
+      exact
+        (all_computed_bind_params statics hp rd xs (untagged_known x u) _
+           vars bound Hhold Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)
@@ -403,8 +414,8 @@ with drop_untagging_in_handler_refined (h : continuation_handler) :
       (State (Let_cont_non_recursive k h body) vars conts statics hp rd).
 Proof.
   - destruct e
-      as [ y kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ y kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros x u vars conts statics hp rd Hhold; simpl.
     + (* Let *)
       destruct (Pos.eqb y u) eqn:Hyu.
@@ -425,6 +436,15 @@ Proof.
         exact
           (all_computed_evolves _ vars statics hp hp' rd rd' Hhold
              (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hd)).
+    + (* Let_set_of_closures *)
+      destruct (among x xs || among u xs) eqn:Hp; [ apply refines_refl | ].
+      apply orb_false_iff in Hp as [Hx Hu].
+      apply let_set_refines_step_bound. intros vs bound _ Hbind.
+      apply drop_untagging_refined.
+      rewrite <- (untagged_known_forget_vars x u xs Hx Hu).
+      exact
+        (all_computed_bind_params statics hp rd xs (untagged_known x u) _
+           vars bound Hhold Hbind).
     + (* Let_static *)
       apply let_static_refines_step.
       destruct (eval_static_bindings vars bindings statics)
@@ -658,12 +678,15 @@ with bind_untaggings_in_handler_equivalent (h : continuation_handler) :
          body).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap
-         | ac | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try apply expr_equivalent_same.
     + exact
         (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
            (bind_untaggings_equivalent_aux body)).
+    + exact
+        (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+           (not_many _) (bind_untaggings_equivalent_aux body)).
     + exact
         (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
            (bind_untaggings_equivalent_aux body)).

@@ -177,6 +177,11 @@
    projecting a function slot from a symbol gives the symbol of that
    slot. A closure has no identity: two sets made alike are equal.
 
+   A [Let_set_of_closures] makes the closures of a new set and binds its
+   variables to them in one step, the first variable to the closure at
+   the first function slot of the set and so on ([set_closure_values]).
+   It changes no heap. The CRs before [step] say where it has no step.
+
    The closures of a set of one function whose function slot is not named
    ([Value_closure], [Static_closure]) are those of the fragment before
    function slots. They are read as the closure at
@@ -598,7 +603,7 @@ Definition binding_binds (binding : static_binding) : bool :=
 
 Fixpoint binds_statics (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => binds_statics body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_statics body
   | Let_static bindings body =>
     existsb binding_binds bindings || binds_statics body
   | Let_cont_non_recursive _ h body =>
@@ -625,6 +630,14 @@ Fixpoint bind_params (params : list variable) (vs : list value) (vars : env)
   | x :: params, v :: vs => bind_params params vs ((x, v) :: vars)
   | _, _ => None
   end.
+
+(* The closures of a set, in the order of its functions: for each
+   function slot, the closure of the set at that slot. *)
+Definition set_closure_values (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * value)) : list value :=
+  map
+    (fun '(slot, _) => Value_closure_of_set slot function_decls value_slots)
+    function_decls.
 
 Fixpoint find_arm (i : Z) (arms : list (Z * apply_cont)) : option apply_cont :=
   match arms with
@@ -1436,6 +1449,32 @@ Definition call_no_callee (kind : call_kind) (vs : list value)
    then by the handler that they return to, against its own kinds.
    Decision D10. *)
 
+(* CR mshinwell: a [Let_set_of_closures] that has not as many variables
+   as its set has functions, or whose set has no function, is undefined
+   (in [step], the test that [function_decls] is not empty, and
+   [bind_params], which gives nothing where the two lists differ in
+   length). The compiler has no check of the number where the [Let] is
+   built ([Let_expr.create], terms/flambda.ml, checks the constructors
+   only), and pairs the variables with the function slots in order where
+   it reads the [Let] ([List.fold_left2] in
+   simplify/simplify_set_of_closures.ml and in
+   to_cmm/to_cmm_set_of_closures.ml), which fails where the lengths
+   differ; a pattern with no variable cannot be built
+   ([Bound_pattern.set_of_closures]). The other choice is to bind as many
+   variables as there are closures for and to go on.
+   FlambdaWellFormedSpec.well_formed_unit refuses a unit that has such a
+   binding (row 15 of the table of requests/C0-well-formed.md). Decision
+   D82. *)
+
+(* CR mshinwell: a [Let_set_of_closures] that binds one variable twice
+   binds it to the later of its closures ([bind_params] binds the
+   variables in order, so a later one hides an earlier one), as a handler
+   that has one parameter twice binds it to the later argument. The other
+   choice is that such a binding is undefined. No term of the compiler is
+   known to have one, and nothing in the compiler was found that checks
+   it; FlambdaWellFormedSpec.well_formed_unit refuses a unit that has one
+   (FlambdaBindersSpec.binders_distinct). Decision D82. *)
+
 Definition step (s : state) : step_result :=
   match s with
   | State (Let x kind defining_expr body) vars conts statics hp rd =>
@@ -1445,6 +1484,18 @@ Definition step (s : state) : step_result :=
       then Step (State body ((x, v) :: vars) conts statics hp' rd')
       else Undefined
     | None => Undefined
+    end
+  | State (Let_set_of_closures bound_vars function_decls value_slots body)
+      vars conts statics hp rd =>
+    match function_decls, eval_value_slots vars value_slots with
+    | _ :: _, Some vs =>
+      match
+        bind_params bound_vars (set_closure_values function_decls vs) vars
+      with
+      | Some vars' => Step (State body vars' conts statics hp rd)
+      | None => Undefined
+      end
+    | [], _ | _, None => Undefined
     end
   | State (Let_static bindings body) vars conts statics hp rd =>
     match eval_static_bindings vars bindings statics with
@@ -1891,6 +1942,8 @@ Definition state_values_all_empty_heap_statement : Prop :=
    - at a [Let], [P] of the value of the defining expression and of the
      values of the heap after ([exec_named_preserves_statement] gives
      both for a primitive);
+   - at a [Let_set_of_closures] whose value slots evaluate, [P] of the
+     closures that it binds;
    - at a [Let_static] whose bindings evaluate, that [P] is kept by the
      static environment that results, and [Q] of everything bound in it;
    - at an [Apply] and at an [Apply_cont], [P] of the values of the
@@ -1928,6 +1981,14 @@ Definition step_values_all_statement : Prop :=
         defining_expr
       = Some (v, hp', rd') ->
       P (state_statics s) v ∧ heap_values_all (P (state_statics s)) hp') ->
+    (∀ (bound_vars : list variable)
+       (function_decls : list (function_slot * code_id))
+       (value_slots : list (value_slot * simple)) (body : expr)
+       (vs : list (value_slot * value)),
+      state_expr s
+      = Let_set_of_closures bound_vars function_decls value_slots body ->
+      eval_value_slots (state_vars s) value_slots = Some vs ->
+      Forall (P (state_statics s)) (set_closure_values function_decls vs)) ->
     (∀ (bindings : list static_binding) (body : expr)
        (statics' : static_env),
       state_expr s = Let_static bindings body ->

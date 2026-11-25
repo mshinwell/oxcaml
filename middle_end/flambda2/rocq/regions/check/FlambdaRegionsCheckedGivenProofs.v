@@ -86,8 +86,8 @@ Proof.
      & Houter).
   unfold regions_given.
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He;
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He;
     try reflexivity.
   cbn [check_expr] in Hcheck.
   set (k := ac_continuation ac) in *.

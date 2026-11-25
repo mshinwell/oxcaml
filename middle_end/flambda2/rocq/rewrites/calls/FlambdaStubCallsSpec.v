@@ -220,7 +220,7 @@ Definition binding_non_stub_code (binding : static_binding) : list code_id :=
    (FlambdaSemanticsSpec.call_code), and is not looked into. *)
 Fixpoint non_stub_code (e : expr) : list code_id :=
   match e with
-  | Let _ _ _ body => non_stub_code body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => non_stub_code body
   | Let_static bindings body =>
     flat_map binding_non_stub_code bindings ++ non_stub_code body
   | Let_cont_non_recursive _ h body =>
@@ -257,6 +257,8 @@ Definition demote_call (ids : list code_id) (ap : apply_expr) : apply_expr :=
 Fixpoint demote_calls (ids : list code_id) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_calls ids body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (demote_calls ids body)
   | Let_static bindings body => Let_static bindings (demote_calls ids body)
   | Let_cont_non_recursive k h body =>
     Let_cont_non_recursive k (demote_calls_in_handler ids h)
@@ -297,6 +299,8 @@ Definition demote_in_stub_binding (ids : list code_id)
 Fixpoint demote_in_stubs (ids : list code_id) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_in_stubs ids body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (demote_in_stubs ids body)
   | Let_static bindings body =>
     Let_static (map (demote_in_stub_binding ids) bindings)
       (demote_in_stubs ids body)
@@ -396,6 +400,8 @@ Fixpoint demote_full_calls (known : list (code_id * code)) (e : expr)
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_full_calls known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (demote_full_calls known body)
   | Let_static bindings body =>
     Let_static bindings (demote_full_calls known body)
   | Let_cont_non_recursive k h body =>
@@ -445,6 +451,8 @@ Fixpoint demote_full_in_stubs (known : list (code_id * code)) (e : expr)
     : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_full_in_stubs known body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (demote_full_in_stubs known body)
   | Let_static bindings body =>
     let known := codes_of bindings known in
     Let_static (map (demote_full_in_stub_binding known) bindings)

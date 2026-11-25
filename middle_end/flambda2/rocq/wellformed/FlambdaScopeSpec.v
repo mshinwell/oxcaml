@@ -170,13 +170,16 @@ Definition step_in_scope_statement : Prop :=
 
 (* The variables whose values the step of an expression may ask for:
    those of the simples that it evaluates. They are the free variables
-   of the defining expression of a [Let], of the static constants of a
-   [Let_static] (code is bound, not evaluated), of the callee and the
-   arguments of an [Apply], of the arguments of an [Apply_cont], and of
-   the scrutinee of a [Switch]. A [Let_cont] reads none. *)
+   of the defining expression of a [Let], of the value slots of a
+   [Let_set_of_closures], of the static constants of a [Let_static]
+   (code is bound, not evaluated), of the callee and the arguments of
+   an [Apply], of the arguments of an [Apply_cont], and of the
+   scrutinee of a [Switch]. A [Let_cont] reads none. *)
 Definition variables_read (e : expr) : list variable :=
   match e with
   | Let _ _ defining_expr _ => free_variables_of_named defining_expr
+  | Let_set_of_closures _ _ value_slots _ =>
+    free_variables_of_value_slots value_slots
   | Let_static bindings _ =>
     flat_map
       (fun binding =>

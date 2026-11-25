@@ -179,6 +179,9 @@ Fixpoint copy_lets_expr (ids : list (code_id * code_id)) (lets : list path)
   | Let x kind d body =>
     Let x kind (if among at_path lets then copy_named ids d else d)
       (copy_lets_expr ids lets (xO at_path) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (copy_lets_expr ids lets (xO at_path) body)
   | Let_static bindings body =>
     Let_static bindings (copy_lets_expr ids lets (xO at_path) body)
   | Let_cont_non_recursive k h body =>
@@ -222,6 +225,8 @@ Fixpoint copy_lets_in_code (ids : list (code_id * code_id))
     (in_code : list (code_id * list path)) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (copy_lets_in_code ids in_code body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (copy_lets_in_code ids in_code body)
   | Let_static bindings body =>
     Let_static (map (copy_lets_binding ids in_code) bindings)
       (copy_lets_in_code ids in_code body)

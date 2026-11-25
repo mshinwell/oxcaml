@@ -966,8 +966,9 @@ Lemma merge_switch_with_tables_unfold (known : known_continuations)
     | Some merged =>
       match merge_switch scrutinee arms with
       | Switch _ _ => merged
-      | Let _ _ _ _ | Let_static _ _ | Let_cont_non_recursive _ _ _
-      | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Invalid =>
+      | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
+      | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _
+      | Apply_cont _ | Invalid =>
         Switch scrutinee arms
       end
     | None =>
@@ -1104,11 +1105,12 @@ Fixpoint merge_tables_under_binds_statics (e : expr) :
     binds_statics (merge_tables_under known tables e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known tables;
     cbn [merge_tables_under merge_tables_in_handler binds_statics];
     try reflexivity.
+  - apply merge_tables_under_binds_statics.
   - apply merge_tables_under_binds_statics.
   - rewrite merge_tables_under_binds_statics. reflexivity.
   - destruct h as [params metadata handler].
@@ -1148,11 +1150,13 @@ Fixpoint merge_tables_under_refines_aux (e : expr) :
       (State (merge_tables_under known tables e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known tables vars conts statics hp rd Hbound;
     cbn [merge_tables_under]; try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply merge_tables_under_refines_aux, Hbound.
+  - apply let_set_refines_step. intros vars'.
     apply merge_tables_under_refines_aux, Hbound.
   - apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -1288,11 +1292,12 @@ Fixpoint merge_tables_in_code_binds_statics (e : expr) :
     binds_statics (merge_tables_in_code tables e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros tables;
     cbn [merge_tables_in_code merge_tables_in_code_in_handler binds_statics];
     cbv zeta; try reflexivity.
+  - apply merge_tables_in_code_binds_statics.
   - apply merge_tables_in_code_binds_statics.
   - rewrite merge_tables_in_code_binds_statics. f_equal.
     generalize
@@ -1335,11 +1340,13 @@ Fixpoint merge_tables_in_code_refines_aux (e : expr) :
       (State (merge_tables_in_code tables e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros tables vars conts statics hp rd Hbound;
     cbn [merge_tables_in_code]; cbv zeta; try apply refines_refl.
   - apply let_refines_step_exec; [ reflexivity | intros v hp' rd' _ _ ].
+    apply merge_tables_in_code_refines_aux, Hbound.
+  - apply let_set_refines_step. intros vars'.
     apply merge_tables_in_code_refines_aux, Hbound.
   - (* the code of the group is rewritten with the tables of the group
        in scope: the body under the one static environment refines it
@@ -2040,10 +2047,12 @@ with merge_tables_in_handler_equivariant (r : renaming)
     = rename_handler r (merge_tables_in_handler known tables h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known tables Hclosed; cbn [rename_expr merge_tables_under];
       try reflexivity.
+    + rewrite (merge_tables_under_equivariant r body known tables Hclosed).
+      reflexivity.
     + rewrite (merge_tables_under_equivariant r body known tables Hclosed).
       reflexivity.
     + rewrite tables_under_statics_renamed,
@@ -2129,10 +2138,12 @@ with merge_tables_in_code_in_handler_equivariant (r : renaming)
     = rename_handler r (merge_tables_in_code_in_handler tables h).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros tables Hclosed; cbn [rename_expr merge_tables_in_code];
       cbv zeta; try reflexivity.
+    + rewrite (merge_tables_in_code_equivariant r body tables Hclosed).
+      reflexivity.
     + rewrite (merge_tables_in_code_equivariant r body tables Hclosed).
       reflexivity.
     + rewrite tables_under_statics_renamed,
@@ -2189,10 +2200,12 @@ with merge_tables_in_handler_without_tables (h : continuation_handler) :
     merge_tables_in_handler known [] h = h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known; cbn [binds_no_table merge_tables_under]; intros Hnone;
       try reflexivity.
+    + rewrite (merge_tables_under_without_tables body known Hnone).
+      reflexivity.
     + rewrite (merge_tables_under_without_tables body known Hnone).
       reflexivity.
     + apply andb_prop in Hnone as [Hbindings Hbody].
@@ -2247,10 +2260,11 @@ with merge_tables_in_code_in_handler_without_tables
   merge_tables_in_code_in_handler [] h = h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [binds_no_table merge_tables_in_code]; cbv zeta; intros Hnone;
       try reflexivity.
+    + rewrite (merge_tables_in_code_without_tables body Hnone). reflexivity.
     + rewrite (merge_tables_in_code_without_tables body Hnone). reflexivity.
     + apply andb_prop in Hnone as [Hbindings Hbody].
       rewrite (no_tables_under_statics bindings Hbindings),

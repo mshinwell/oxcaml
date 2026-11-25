@@ -217,9 +217,13 @@
      machine has no meaning for a region as a value.
    - Decision D46. An allocation on the heap one of whose arguments is
      a local value that is in a frame ([value_local]): a [Let] of an
-     allocation with no [Local_allocation] after it, and every
-     [Let_static]. A local allocation is not asked this: what it holds
-     is in a frame at or below its own, and lives as long.
+     allocation with no [Local_allocation] after it, every
+     [Let_set_of_closures], and every [Let_static]. A local allocation
+     is not asked this: what it holds is in a frame at or below its
+     own, and lives as long. The closures of a [Let_set_of_closures]
+     are always on the heap here: the machine has no local allocation
+     of them, and a [Local_allocation] after the binding is not of the
+     conversion.
    - Decision D47. The end of a region whose mark is in no frame; a
      [Local_allocation] that names such a region; and an [Apply_cont]
      that gives, at a parameter that is a region, a symbol that the
@@ -689,6 +693,7 @@ Definition evaluated_simples (e : expr) : list simple :=
   match e with
   | Let _ _ (Prim (Region_primitive _) _) _ => []
   | Let _ _ defining_expr _ => simples_of_named defining_expr
+  | Let_set_of_closures _ _ value_slots _ => map snd value_slots
   | Let_static bindings _ => flat_map simples_of_binding bindings
   | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Invalid => []
   | Apply ap => callee_simples ap ++ ap_args ap ++ exn_extra_simples ap
@@ -1290,8 +1295,9 @@ Definition count_uses (rs : region_state) : region_state :=
 
 (* CR mshinwell: an allocation on the heap one of whose arguments is a
    local value in a frame is undefined: a block, an array or a closure
-   made by a [Let] with no [Local_allocation] after it, and every
-   constant that a [Let_static] binds. The program makes the block.
+   made by a [Let] with no [Local_allocation] after it, the closures of
+   a [Let_set_of_closures], and every constant that a [Let_static]
+   binds. The program makes the block.
    It goes wrong if the argument is reached through it after its
    region is gone, and it can go wrong if a collection runs while the
    local value is reachable only through the heap block: the collector
@@ -1413,8 +1419,9 @@ Definition region_apply_cont (rs : region_state) (ac : apply_cont)
    that begins or ends a region; a [Let] with a [Local_allocation]
    after it; another [Let], with the test of D46 if it allocates or
    makes a cell, and otherwise the test of a store ([store_fault]); a
-   [Let_static], with the test of D46; an [Apply_cont] that gives a
-   region ([region_apply_cont]); and for the rest the step of [step]. *)
+   [Let_set_of_closures] and a [Let_static], each with the test of
+   D46; an [Apply_cont] that gives a region ([region_apply_cont]); and
+   for the rest the step of [step]. *)
 Definition region_step (rs : region_state) : region_step_result :=
   let e := state_expr (rs_state rs) in
   match simples_fault rs (evaluated_simples e) (region_places rs) with
@@ -1445,6 +1452,10 @@ Definition region_step (rs : region_state) : region_step_result :=
           | None => plain_step rs
           end
       end
+    | Let_set_of_closures _ _ _ _ =>
+      if existsb (simple_local rs) (evaluated_simples e)
+      then Region_undefined Heap_holds_local
+      else plain_step rs
     | Let_static _ _ =>
       if existsb (simple_local rs) (evaluated_simples e)
       then Region_undefined Heap_holds_local
@@ -1505,6 +1516,8 @@ Fixpoint expr_below (base : symbol) (e : expr) : bool :=
   | Let _ _ defining_expr body =>
     forallb (simple_below base) (simples_of_named defining_expr)
     && expr_below base body
+  | Let_set_of_closures _ _ value_slots body =>
+    forallb (simple_below base) (map snd value_slots) && expr_below base body
   | Let_static bindings body =>
     forallb (binding_below base) bindings && expr_below base body
   | Let_cont_non_recursive _ h body =>
@@ -1660,6 +1673,8 @@ Fixpoint erase (conts : region_conts) (e : expr) : expr :=
     end
   | Let x kind defining_expr body =>
     Let x kind defining_expr (erase conts body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (erase conts body)
   | Let_static bindings body =>
     Let_static (map erase_binding bindings) (erase conts body)
   | Let_cont_non_recursive k h body =>
@@ -1735,7 +1750,8 @@ Fixpoint regions_state_nothing (places : list bool)
    meant for such a term only. *)
 Fixpoint calls_return_no_region (conts : region_conts) (e : expr) : bool :=
   match e with
-  | Let _ _ _ body => calls_return_no_region conts body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
+    calls_return_no_region conts body
   | Let_static bindings body =>
     forallb binding_returns_no_region bindings
     && calls_return_no_region conts body
@@ -1797,6 +1813,9 @@ Fixpoint no_region_poison (e : expr) : bool :=
   match e with
   | Let _ _ defining_expr body =>
     forallb simple_no_region_poison (simples_of_named defining_expr)
+    && no_region_poison body
+  | Let_set_of_closures _ _ value_slots body =>
+    forallb simple_no_region_poison (map snd value_slots)
     && no_region_poison body
   | Let_static bindings body =>
     forallb binding_no_region_poison bindings && no_region_poison body

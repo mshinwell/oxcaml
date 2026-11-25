@@ -68,7 +68,7 @@ Lemma marker_body (x : variable) (body : expr) (y : variable)
     body = Let y0 kind0 d0 body'.
 Proof.
   unfold marker_of.
-  destruct body as [y0 kind0 d0 body0 | | | | | | | ]; try discriminate.
+  destruct body as [y0 kind0 d0 body0 | | | | | | | | ]; try discriminate.
   intros H. exists y0, kind0, d0.
   destruct d0 as [ | [ | | | | [ | | | | ]] args | | | | | ];
     try discriminate.
@@ -148,8 +148,8 @@ Proof.
   pose proof (proj1 (heap_values_all_Forall _ _) Hgood_heap_c)
     as Hgood_heap_all.
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He.
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He.
   - assert (He_c :
       state_expr (rs_state (count_uses rs)) = Let x kind d body)
       by exact He.
@@ -262,6 +262,23 @@ Proof.
                 Hconts_c x y kind d region _ body' rs' He_c Hi Hx Hy Hno_cell
                 Husable Hb Hclosures Hbody Hstep Hinv' Hordered').
       * discriminate.
+  - (* A [Let_set_of_closures]. *)
+    assert (He_c :
+      state_expr (rs_state (count_uses rs))
+      = Let_set_of_closures xs decls slots body)
+      by exact He.
+    unfold region_step in Hstep. cbv zeta in Hstep.
+    rewrite He, Hnofault in Hstep.
+    destruct (existsb _ _); [ discriminate | ].
+    assert (Hheap' :
+      state_heap (rs_state rs') = state_heap (rs_state (count_uses rs))).
+    { apply (plain_step_same_heap _ _ Hstep). intros ? ? ? ? H.
+      rewrite He_c in H. discriminate H. }
+    destruct (plain_step_step (count_uses rs) rs' Hstep) as (s' & Hs' & ->).
+    apply (same_store_checked cert codes (count_uses rs)); try reflexivity;
+      [ exact Hheap' | exact Hinv' | exact Hordered' | exact Hcounted | ].
+    change (entered cert codes (count_uses rs) s').
+    eapply let_set_entered; eassumption.
   - (* A [Let_static]. *)
     assert (He_c :
       state_expr (rs_state (count_uses rs)) = Let_static bindings body)

@@ -254,6 +254,8 @@ Fixpoint lifted_out_bindings (lets : list (path * lift_to)) (at_path : path)
     | None => []
     end
     ++ lifted_out_bindings lets (xO at_path) body
+  | Let_set_of_closures _ _ _ body =>
+    lifted_out_bindings lets (xO at_path) body
   | Let_static _ body => lifted_out_bindings lets (xO at_path) body
   | Let_cont_non_recursive _ h body =>
     lifted_out_bindings lets (xO at_path) body
@@ -331,6 +333,9 @@ Fixpoint lift_from_code (K : lets_in_code) (lets : list (path * lift_to))
     | Some (_, s) => Let x kind (Simple (Symbol s)) body
     | None => Let x kind d body
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (lift_from_code K lets (xO at_path) body)
   | Let_static bindings body =>
     Let_static
       (put_once_each [] (map (binding_lift_from_code K) bindings))

@@ -116,7 +116,7 @@ Definition code_age_of (statics : static_env) : Code_age_relation.t :=
    in the order of the term: in handlers, and in the body of code. *)
 Fixpoint links_of_expr (e : expr) : list (code_id * code_id) :=
   match e with
-  | Let _ _ _ body => links_of_expr body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => links_of_expr body
   | Let_static bindings body =>
     flat_map links_of_binding bindings ++ links_of_expr body
   | Let_cont_non_recursive _ h body =>

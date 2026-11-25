@@ -64,6 +64,14 @@ Proof.
   intros Hfree. apply var_free_among in Hfree. congruence.
 Qed.
 
+Theorem rename_let_set_canonical : rename_let_set_canonical_statement.
+Proof.
+  intros r bound_vars decls slots body Hclosed [Hvars Hconts].
+  apply rename_let_set;
+    [ exact Hclosed | apply variables_fixed_but_params, Hvars
+    | apply continuations_fixed, Hconts ].
+Qed.
+
 Theorem rename_let_cont_canonical : rename_let_cont_canonical_statement.
 Proof.
   intros r k h body Hclosed [Hvars Hconts].

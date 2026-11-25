@@ -103,9 +103,10 @@ Fixpoint no_static_nowhere (e : expr) {struct e} :
   binds_no_static e = true -> statics_outside_loops_and_code false e = true.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply no_static_nowhere.
   - apply no_static_nowhere.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.
@@ -293,8 +294,8 @@ Proof.
   intros Hcode Hsymbols.
   rewrite (state_eta s) in Hcode, Hsymbols. unfold static_fault.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try reflexivity.
   - rewrite (inv_no_rebinding _ _ _ _ _ _ _ _ rd_ Hcode),
       (inv_no_rebinding _ _ _ _ _ _ _ _ rd_ Hsymbols).

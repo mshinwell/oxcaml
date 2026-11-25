@@ -787,12 +787,19 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
+    injection Hstep as <-. unfold sets_inv. simpl_state. simpl in P.
+    apply andb_true_iff in P as [_ Pbody].
+    exact (conj Pbody (conj C (conj S B))).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
     injection Hstep as <-. unfold sets_inv. simpl_state. simpl in P.
     apply andb_true_iff in P as [_ Pbody].
     exact (conj Pbody (conj C (conj S B))).
@@ -894,8 +901,8 @@ Proof.
   destruct (well_formed_sets_inv u e n s Hwf Hrun) as (P & _).
   unfold makes_closure_outside_set.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     try reflexivity.
   - simpl in P. apply andb_true_iff in P as [Pd _].
     destruct d as [smp | p args | code slots | fslot decls slots
@@ -1364,6 +1371,17 @@ Proof.
     + intros _ w Heval.
       exact (eval_named_valid (state_statics s) (state_vars s) d w Pd Hvars
                Hstatics Heval).
+  - intros xs decls slots body vs Hexpr Hslots. rewrite Hexpr in P.
+    simpl in P. apply andb_true_iff in P as [Pset _].
+    apply andb_true_iff in Pset as [_ Pset].
+    destruct Hvalid as (Hvars & _).
+    pose proof (eval_value_slots_valid (state_vars s) Hvars slots vs Hslots)
+      as Hvs.
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as ([slot id] & <- & Hin). simpl.
+    apply andb_true_iff.
+    split; [ exact (proj1 (forallb_forall _ _) Pset (slot, id) Hin) | ].
+    exact Hvs.
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. simpl in P.
@@ -1528,6 +1546,13 @@ Variable Pc : code -> bool.
 Hypothesis Pe_let :
   ∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr),
     Pe (Let x kind d body) = true -> Pe body = true.
+Hypothesis Pe_let_set :
+  ∀ (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr),
+    Pe (Let_set_of_closures bound_vars function_decls value_slots body)
+    = true ->
+    Pe body = true.
 Hypothesis Pe_let_static :
   ∀ (bindings : list static_binding) (body : expr),
     Pe (Let_static bindings body) = true ->
@@ -1695,14 +1720,20 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     injection Hstep as <-. unfold terms_inv. simpl_state.
     exact (conj (Pe_let x kind d body P) (conj C S)).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
+    injection Hstep as <-. unfold terms_inv. simpl_state.
+    exact (conj (Pe_let_set xs _ slots body P) (conj C S)).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
       eqn:Heval; [ | discriminate ].
@@ -1798,9 +1829,11 @@ Proof.
       code_binders_distinct s).
   { refine
       (terms_inv_run binders_distinct handler_binders_distinct
-         code_binders_distinct _ _ _ _ _ _ _ n _ s
+         code_binders_distinct _ _ _ _ _ _ _ _ n _ s
          (terms_inv_initial _ _ _ e Hbinders) Hrun).
     - intros x kind d body H. exact H.
+    - intros xs decls slots body H. simpl in H.
+      apply andb_true_iff in H as [_ H]. exact H.
     - intros bindings body H. simpl in H.
       apply andb_true_iff in H as [Hbindings Hbody].
       split; [ exact Hbody | ]. intros id' c' Hin.
@@ -1898,6 +1931,8 @@ Proof.
   apply terms_inv_step.
   - intros x kind d body H. simpl in H. apply andb_true_iff in H as [_ H].
     exact H.
+  - intros xs decls slots body H. simpl in H.
+    apply andb_true_iff in H as [_ H]. exact H.
   - intros bindings body H. simpl in H.
     apply andb_true_iff in H as [Hbindings Hbody].
     split; [ exact Hbody | ]. intros id code Hin.
@@ -2291,6 +2326,15 @@ Proof.
     + intros _ w Heval.
       exact (eval_named_sets_are (state_statics s) (state_vars s) d w Pd
                Hvars Hstatics Heval).
+  - intros xs decls slots body vs Hexpr Hslots. rewrite Hexpr in P.
+    simpl in P. apply andb_true_iff in P as [Pset _].
+    destruct Hvalid as (Hvars & _).
+    pose proof
+      (eval_value_slots_sets_are (state_vars s) Hvars slots vs Hslots)
+      as Hvs.
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as ([slot id] & <- & _). simpl.
+    apply andb_true_iff. split; [ exact Pset | exact Hvs ].
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. simpl in P. apply andb_true_iff in P as [Pbindings _].

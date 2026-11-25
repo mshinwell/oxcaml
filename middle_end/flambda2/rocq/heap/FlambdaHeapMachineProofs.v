@@ -408,12 +408,16 @@ Theorem heap_step_evolves : heap_step_evolves_statement.
 Proof.
   intros [e vars conts statics h] s'.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ]; simpl.
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ]; simpl.
   - destruct (heap_exec_named statics h vars d) as [[v h'] | ] eqn:Hexec;
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) x_kind); [ | discriminate ].
     intros [= <-]. simpl. exact (heap_exec_named_evolves _ _ _ _ _ _ Hexec).
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ]; [ | discriminate ].
+    intros [= <-]. apply heap_evolves_refl.
   - repeat break_match; try discriminate. intros [= <-].
     apply heap_evolves_refl.
   - intros [= <-]. apply heap_evolves_refl.
@@ -444,10 +448,13 @@ Proof.
   intros [e vars conts statics h].
   unfold forget_heap. simpl.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ]; simpl.
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ]; simpl.
   - destruct d; try discriminate; intros _; unfold exec_named; simpl;
       repeat (break_innermost; simpl; auto).
+  - intros _. destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars' | ]; simpl; auto.
   - intros _. destruct (eval_static_bindings vars bindings statics); auto.
   - intros _. auto.
   - intros _. destruct (handlers_bind_statics handlers); auto.
@@ -4667,10 +4674,51 @@ Proof.
   - apply (related_shape_of_call D r _ _ h h'); assumption.
 Qed.
 
+(* The closures of a set whose value slots are related to those of
+   another set of the same functions are related to its closures, each to
+   the one at its function slot. *)
+Lemma related_set_closure_values (r : correspondence)
+    (st st' : static_env) (decls : list (function_slot * code_id))
+    (vs vs' : list (value_slot * value)) :
+  map fst vs = map fst vs' ->
+  Forall2 (value_related false r st st') (map snd vs) (map snd vs') ->
+  Forall2 (value_related false r st st') (set_closure_values decls vs)
+    (set_closure_values decls vs').
+Proof.
+  intros Hnames Hvs. unfold set_closure_values.
+  assert (Hall :
+            ∀ part : list (function_slot * code_id),
+              (∀ decl : function_slot * code_id,
+                decl ∈ part -> decl ∈ decls) ->
+              Forall2 (value_related false r st st')
+                (map (fun '(slot, _) => Value_closure_of_set slot decls vs)
+                   part)
+                (map (fun '(slot, _) => Value_closure_of_set slot decls vs')
+                   part)).
+  { induction part as [ | [slot code] part IH]; intros Hpart; simpl;
+      constructor.
+    - assert (Hclosure :
+                ∀ (statics : static_env) (ws : list (value_slot * value)),
+                  closure_in_set statics (Value_closure_of_set slot decls ws)
+                  = Some (slot, decls, ws)).
+      { intros statics ws. simpl.
+        destruct (lookup slot decls) as [code0 | ] eqn:Hslot;
+          [ reflexivity | ].
+        exfalso. apply (lookup_none_not_in _ _ Hslot).
+        exact (in_map fst _ _ (Hpart _ (or_introl eq_refl))). }
+      apply (related_closure _ _ _ _ _ _ slot decls vs vs');
+        [ apply Hclosure | apply Hclosure | exact Hnames | exact Hvs
+        | left; split; exact I ].
+    - apply IH. intros decl Hdecl. apply Hpart. right. exact Hdecl. }
+  apply Hall. auto.
+Qed.
+
 (* What the next step of an expression names: no symbol left out. *)
 Definition head_avoids (D : dropped) (e : expr) : bool :=
   match e with
   | Let _ _ d _ => named_avoids D d
+  | Let_set_of_closures _ decls slots _ =>
+    function_decls_avoid D decls && value_slots_avoid D slots
   | Let_static bindings _ => forallb (binding_names_kept D) bindings
   | Apply ap => apply_avoids D ap
   | Apply_cont ac => apply_cont_avoids D ac
@@ -4690,8 +4738,8 @@ Proof.
     in He, Hcode, Hmemories, Henv, Hconts, Hhead.
   subst e'.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ]; simpl in Hhead |- *.
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ]; simpl in Hhead |- *.
   - (* Let *)
     destruct (heap_exec_named st h vars d) as [[v h1] | ] eqn:Hexec;
       [ | exact I ].
@@ -4725,6 +4773,39 @@ Proof.
         destruct (Henv y w Hfree Hw) as (w' & Hw' & Hrelated).
         exists w'. split; [ exact Hw' | exact (Hgrow _ _ Hrelated) ].
     + revert Hconts. apply conts_related_mono. exact Hgrow.
+  - (* Let_set_of_closures *)
+    apply andb_true_iff in Hhead as [_ Hhead].
+    destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hvs; [ | exact I ].
+    destruct (bind_params xs _ vars) as [vars1 | ] eqn:Hbind; [ | exact I ].
+    assert (Hneeded :
+              ∀ y : variable,
+                var_in_value_slots y slots = true ->
+                var_free_b y
+                  (Let_set_of_closures xs (decl :: decls) slots body)
+                = true).
+    { intros y Hy. simpl. rewrite Hy. reflexivity. }
+    destruct
+      (related_eval_value_slots D r st st' h h' Hmemories _ _ _ _ _ Henv
+         Hneeded Hhead Hvs)
+      as (vs' & Hvs_eq & Hnames & Hvs').
+    assert (Henv0 :
+              env_related (value_related false r st st')
+                (fun y => var_free_b y body && negb (among y xs)) vars vars').
+    { revert Henv. apply env_related_mono; [ auto | ].
+      intros y Hy. cbv beta in Hy. simpl. rewrite andb_comm in Hy.
+      rewrite Hy. apply orb_true_r. }
+    destruct
+      (related_bind_params _ (fun y => var_free_b y body) _ _ _ _ _ _
+         (related_set_closure_values r st st' (decl :: decls) vs vs' Hnames
+            Hvs')
+         Henv0 Hbind)
+      as (vars1' & Hbind' & Henv1).
+    exists (Heap_state body vars1' conts' st' h').
+    split.
+    + rewrite Hvs_eq. cbv beta iota. rewrite Hbind'. reflexivity.
+    + apply (states_related_except_intro D r);
+        [ exact Hmemories | exact Hcode | exact Henv1 | exact Hconts ].
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings st) as [st1 | ] eqn:Heval;
       [ | exact I ].
@@ -4986,13 +5067,15 @@ Proof. apply forallb_forall. intros a _. apply simple_avoids_nothing. Qed.
 Lemma head_avoids_nothing (e : expr) : head_avoids nothing_dropped e = true.
 Proof.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ]; simpl; try reflexivity.
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ]; simpl; try reflexivity.
   - destruct d; simpl;
       rewrite ?simple_avoids_nothing, ?simples_avoid_nothing,
         ?value_slots_avoid_nothing;
       try reflexivity.
     rewrite andb_true_r. apply forallb_forall. intros decl _. reflexivity.
+  - rewrite value_slots_avoid_nothing, andb_true_r. apply forallb_forall.
+    intros decl _. reflexivity.
   - apply forallb_forall. intros [id c | id | s const] _; try reflexivity.
     destruct const; simpl;
       rewrite ?simple_avoids_nothing, ?simples_avoid_nothing,
@@ -6006,8 +6089,8 @@ Proof.
   intros [e vars conts st h] s' (Hmemory & Hvars & Hconts).
   cbn [hs_expr hs_vars hs_conts hs_statics hs_heap] in Hmemory, Hvars, Hconts.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ]; simpl.
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ]; simpl.
   - (* Let *)
     destruct (heap_exec_named st h vars d) as [[v h1] | ] eqn:Hexec;
       [ | discriminate ].
@@ -6022,6 +6105,21 @@ Proof.
         | exact (value_closed_evolves _ _ _ Hevolves (Hvars y w Hin)) ].
     + intros k c Hin.
       exact (cont_value_closed_evolves _ _ _ Hevolves (Hconts k c Hin)).
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ] eqn:Hvs;
+      [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars1 | ] eqn:Hbind;
+      [ | discriminate ].
+    intros [= <-]. split; [ exact Hmemory | split; [ | exact Hconts ] ].
+    cbn [hs_vars hs_conts hs_heap].
+    refine (bind_params_closed h _ _ _ _ _ Hvars Hbind).
+    intros v Hv. unfold set_closure_values in Hv.
+    apply in_map_iff in Hv as ([slot code] & <- & _).
+    intros l Hl. simpl in Hl. apply in_flat_map in Hl as (entry & Hentry & Hl).
+    exact
+      (eval_value_slots_closed _ _ _ _ Hvars Hvs (snd entry)
+         (in_map snd _ _ Hentry) l Hl).
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings st) as [st1 | ] eqn:Heval;
       [ | discriminate ].
@@ -6478,12 +6576,19 @@ Proof.
   intros (Havoid & Hbinds & Hconts & Hcode).
   cbn [hs_expr hs_conts hs_statics] in Havoid, Hbinds, Hconts, Hcode.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Havoid, Hbinds |- *.
   - (* Let *)
     destruct (heap_exec_named st h vars d) as [[v h1] | ]; [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) x_kind); [ | discriminate ].
+    intros [= <-]. apply andb_true_iff in Havoid as [_ Havoid].
+    split; [ exact Havoid | ]. split; [ exact Hbinds | ].
+    split; [ exact Hconts | exact Hcode ].
+  - (* Let_set_of_closures *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars1 | ]; [ | discriminate ].
     intros [= <-]. apply andb_true_iff in Havoid as [_ Havoid].
     split; [ exact Havoid | ]. split; [ exact Hbinds | ].
     split; [ exact Hconts | exact Hcode ].
@@ -6582,10 +6687,11 @@ Proof.
   destruct s as [e vars conts st h]. intros (Havoid & Hbinds & _).
   cbn [hs_expr] in Havoid, Hbinds |- *.
   destruct e
-    as [x x_kind d body | bindings body | k handler body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [x x_kind d body | xs decls slots body | bindings body | k handler body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in Havoid, Hbinds |- *; try reflexivity.
   - apply andb_true_iff in Havoid as [Hd _]. exact Hd.
+  - apply andb_true_iff in Havoid as [Hhead _]. exact Hhead.
   - apply andb_true_iff in Havoid as [Havoid _].
     apply andb_true_iff in Hbinds as [Hbinds _].
     apply forallb_forall. intros binding Hin.

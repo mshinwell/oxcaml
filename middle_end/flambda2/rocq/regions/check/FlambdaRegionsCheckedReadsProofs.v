@@ -210,8 +210,8 @@ Proof.
   - exact (bindings_live rs Hframes Hstatics).
   - unfold head_conts.
     destruct (state_expr (rs_state rs))
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       try reflexivity.
     + cbn [check_expr] in Hcheck.
       apply andb_true_iff in Hcheck as [_ Hcheck].

@@ -697,8 +697,8 @@ Proof.
                        Hvars Hheap Hd Hexec)). }
   revert Hstep.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl in He.
   - (* Let *)
     apply andb_true_iff in He as [Hd Hbody]. rewrite step_let_exec.
@@ -710,6 +710,16 @@ Proof.
     apply env_free_cons; [ | exact Hvars ].
     exact (proj1 (exec_named_free statics hp hp' rd rd' vars d v Hstatics
                     Hvars Hheap Hd Hv)).
+  - (* Let_set_of_closures *)
+    apply andb_true_iff in He as [Hdecls Hbody]. intros Hstep.
+    apply step_let_set_of_closures_inv in Hstep
+      as (vs & vars' & _ & Hslots & Hbind & ->).
+    split; [ exact Hbody | ]. split; [ | split; assumption ].
+    refine (bind_params_free xs _ vars vars' _ Hvars Hbind).
+    unfold set_closure_values. apply forallb_forall. intros v Hin.
+    apply in_map_iff in Hin as ([slot code] & <- & _). simpl.
+    rewrite Hdecls. simpl.
+    exact (eval_value_slots_free vars slots Hvars vs Hslots).
   - (* Let_static *)
     apply andb_true_iff in He as [Hbindings Hbody]. rewrite step_let_static.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -886,9 +896,10 @@ with bind_my_closures_only_closure_code
   = code_only_closure_of id s c.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + rewrite bind_my_closures_only_closure_expr. reflexivity.
     + rewrite bind_my_closures_only_closure_expr. reflexivity.
     + rewrite bind_my_closures_only_closure_expr. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].
@@ -925,9 +936,10 @@ with bind_my_closures_handler_binds_statics
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x xkind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply bind_my_closures_binds_statics.
     + apply bind_my_closures_binds_statics.
     + rewrite bind_my_closures_binds_statics. f_equal.
       induction bindings as [ | binding bindings IH]; simpl; [ reflexivity | ].

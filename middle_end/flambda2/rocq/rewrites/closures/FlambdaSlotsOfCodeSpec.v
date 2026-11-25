@@ -251,6 +251,9 @@ Fixpoint sets_seen (known : closure_sight) (e : expr) : list set_seen :=
   match e with
   | Let x _ d body =>
     named_sets_seen known d ++ sets_seen (sight_under_let known x d) body
+  | Let_set_of_closures bound_vars function_decls value_slots body =>
+    (function_decls, slots_seen known value_slots)
+    :: sets_seen (sight_without bound_vars known) body
   | Let_static bindings body =>
     flat_map (binding_sets_seen known) bindings ++ sets_seen known body
   | Let_cont_non_recursive _ h body =>

@@ -239,6 +239,14 @@ Lemma sets_through_give_app (c : code_id) (f : function_slot)
   = sets_through_give c f a b d seen && sets_through_give c f a b d seen'.
 Proof. unfold sets_through_give. apply forallb_app. Qed.
 
+(* The test of a set and of the sets after it, as a [Let_set_of_closures]
+   has them. *)
+Lemma sets_through_give_cons (c : code_id) (f : function_slot)
+    (a b d : value_slot) (set : set_through) (seen : list set_through) :
+  sets_through_give c f a b d (set :: seen)
+  = sets_through_give c f a b d [set] && sets_through_give c f a b d seen.
+Proof. exact (sets_through_give_app c f a b d [set] seen). Qed.
+
 Lemma bindings_sets_through_give (c : code_id) (f : function_slot)
     (a b d : value_slot) (known : made_sight)
     (bindings : list static_binding) :
@@ -744,6 +752,20 @@ Proof.
     + intros _ w Heval.
       exact (eval_named_through (state_statics s) known (state_vars s)
                defining w Hhold Pd Hvars Hstatics Heval).
+  - (* the closures that a [Let_set_of_closures] binds: their set
+       passes the test as it is seen, under a sight that holds, and
+       its value slots hold values of the variables *)
+    intros xs decls slots body vs Hexpr Hslots. rewrite Hexpr in P.
+    cbn [sets_through] in P. rewrite sets_through_give_cons in P.
+    apply andb_true_iff in P as [Pd _].
+    destruct Hvalid as (Hvars & _).
+    apply Forall_forall. intros v Hin. unfold set_closure_values in Hin.
+    apply in_map_iff in Hin as [[at_slot id] [<- _]].
+    unfold Pv. cbn [value_slots_through]. split.
+    + exact (set_through_held c f a b d known (state_vars s) _ slots vs Hhold
+               Hslots Pd).
+    + apply slots_through_Forall.
+      exact (eval_value_slots_through (state_vars s) Hvars slots vs Hslots).
   - intros bindings body statics' Hexpr Heval.
     split; [ exact (fun v H => H) | ].
     rewrite Hexpr in P. cbn [sets_through] in P.
@@ -920,8 +942,8 @@ Proof.
   set (vars := state_vars s) in *. set (conts := state_conts s) in *.
   set (statics := state_statics s) in *.
   destruct (state_expr s)
-    as [ x kind defining body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x kind defining body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep.
   - (* Let *)
     destruct (exec_named _ _ rd_ _ defining) as [[[v hp'] rd'] | ] eqn:Hexec;
@@ -933,6 +955,19 @@ Proof.
     + exact (made_sight_holds_exec _ _ _ _ _ known vars x defining v Hhold
                Hexec).
     + cbn [sets_through] in P. rewrite sets_through_give_app in P.
+      apply andb_true_iff in P as [_ P]. exact P.
+  - (* Let_set_of_closures: its variables are no longer in sight, as
+       the parameters of a handler are not *)
+    destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [slot_values | ];
+      [ | discriminate ].
+    destruct (bind_params xs _ vars) as [vars' | ] eqn:Hbind;
+      [ | discriminate ].
+    injection Hstep as <-. unfold terms_through. simpl_state.
+    refine (conj _ (conj C S)).
+    exists (made_without_all xs known). split.
+    + exact (made_sight_holds_bind_params xs known _ vars vars' Hhold Hbind).
+    + cbn [sets_through] in P. rewrite sets_through_give_cons in P.
       apply andb_true_iff in P as [_ P]. exact P.
   - (* Let_static *)
     destruct (eval_static_bindings vars bindings statics) as [statics' | ]
@@ -1219,12 +1254,14 @@ with know_through_in_handler_sets_made (sets : list set_made)
     = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known through; cbn [know_through_in_body sets_made];
       try reflexivity.
     + rewrite (know_through_in_body_sets_made sets codes seen body),
         read_through_sets_made.
+      reflexivity.
+    + rewrite (know_through_in_body_sets_made sets codes seen body).
       reflexivity.
     + rewrite (know_through_in_body_sets_made sets codes seen body).
       reflexivity.
@@ -1256,12 +1293,14 @@ with know_through_in_handler_sets_through (sets : list set_made)
     = handler_sets_through sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known through sight; cbn [know_through_in_body sets_through];
       try reflexivity.
     + rewrite read_through_sets_through, read_through_made_under_let,
         (know_through_in_body_sets_through sets codes seen body).
+      reflexivity.
+    + rewrite (know_through_in_body_sets_through sets codes seen body).
       reflexivity.
     + rewrite (know_through_in_body_sets_through sets codes seen body).
       reflexivity.
@@ -1293,12 +1332,14 @@ with know_through_in_handler_sets_seen (sets : list set_made)
     = handler_sets_seen sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known through sight; cbn [know_through_in_body sets_seen];
       try reflexivity.
     + rewrite read_through_sets_seen, read_through_sight_under_let,
         (know_through_in_body_sets_seen sets codes seen body).
+      reflexivity.
+    + rewrite (know_through_in_body_sets_seen sets codes seen body).
       reflexivity.
     + rewrite (know_through_in_body_sets_seen sets codes seen body).
       reflexivity.
@@ -1330,10 +1371,11 @@ with know_through_in_handler_groups_whole (sets : list set_made)
     = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known through; cbn [know_through_in_body groups_whole];
       try reflexivity.
+    + apply know_through_in_body_groups_whole.
     + apply know_through_in_body_groups_whole.
     + rewrite (know_through_in_body_groups_whole sets codes seen body).
       reflexivity.
@@ -1358,9 +1400,10 @@ Fixpoint know_through_in_body_binds_statics (sets : list set_made)
     = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known through; simpl; try reflexivity.
+  - apply know_through_in_body_binds_statics.
   - apply know_through_in_body_binds_statics.
   - rewrite know_through_in_body_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -1410,9 +1453,10 @@ with know_code_through_in_handler_sets_made (sets : list set_made)
   = handler_sets_made h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_through sets_made]; try reflexivity.
+    + rewrite (know_code_through_sets_made sets codes seen body). reflexivity.
     + rewrite (know_code_through_sets_made sets codes seen body). reflexivity.
     + rewrite (know_code_through_sets_made sets codes seen body),
         know_through_in_bindings_sets_made.
@@ -1502,9 +1546,11 @@ with know_code_through_in_handler_sets_through (sets : list set_made)
     = handler_sets_through sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros sight; cbn [know_code_through sets_through]; try reflexivity.
+    + rewrite (know_code_through_sets_through sets codes seen body).
+      reflexivity.
     + rewrite (know_code_through_sets_through sets codes seen body).
       reflexivity.
     + rewrite (know_code_through_sets_through sets codes seen body),
@@ -1536,9 +1582,10 @@ with know_code_through_in_handler_sets_seen (sets : list set_made)
     = handler_sets_seen sight h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros sight; cbn [know_code_through sets_seen]; try reflexivity.
+    + rewrite (know_code_through_sets_seen sets codes seen body). reflexivity.
     + rewrite (know_code_through_sets_seen sets codes seen body). reflexivity.
     + rewrite (know_code_through_sets_seen sets codes seen body),
         know_through_in_bindings_sets_seen.
@@ -1648,9 +1695,10 @@ with know_code_through_in_handler_groups_whole (sets : list set_made)
   = handler_groups_whole h.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_through groups_whole]; try reflexivity.
+    + apply know_code_through_groups_whole.
     + apply know_code_through_groups_whole.
     + rewrite (know_code_through_groups_whole sets codes seen body),
         know_through_in_bindings_whole, know_through_in_bindings_groups_whole.
@@ -1674,9 +1722,10 @@ Fixpoint know_code_through_binds_statics (sets : list set_made)
   binds_statics (know_code_through sets codes seen e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     cbn [know_code_through binds_statics]; try reflexivity.
+  - apply know_code_through_binds_statics.
   - apply know_code_through_binds_statics.
   - rewrite (know_code_through_binds_statics sets codes seen body). f_equal.
     induction bindings as [ | [id c | id | sym const] bindings IH];
@@ -2030,8 +2079,8 @@ Fixpoint know_through_in_body_refines (e : expr) {struct e} :
          statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros known through vars conts statics hp rd Hinv Hhold Hpaths;
     cbn [know_through_in_body]; try apply refines_refl.
   - (* Let *)
@@ -2049,6 +2098,16 @@ Proof.
                  hp' rd rd' v Hread Hslots Hhold Hd).
       * exact (paths_hold_under_let_exec through x d vars statics hp hp' rd
                  rd' v Hpaths Hd).
+  - (* Let_set_of_closures: what is known and what is remembered, less
+       its variables, hold under the variables bound, as under the
+       parameters of a handler *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep Hbind.
+    apply know_through_in_body_refines.
+    + exact (through_inv_kept _ _ Hinv Hstep).
+    + exact (codes_hold_bind_params statics xs known _ vars vars' Hhold
+               Hbind).
+    + exact (paths_hold_bind_params statics xs through _ vars vars' Hpaths
+               Hbind).
   - (* Let_static *)
     apply let_static_refines_step.
     destruct (eval_static_bindings vars bindings statics) as [extended | ]
@@ -2240,8 +2299,8 @@ Fixpoint know_code_through_refines_aux (e : expr) {struct e} :
       (State (know_code_through sets codes seen e) vars conts statics hp rd).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros vars conts statics hp rd Hinv; cbn [know_code_through];
     try apply refines_refl.
   - (* Let *)
@@ -2249,6 +2308,10 @@ Proof.
     intros v hp' rd' Hv Hkind. apply know_code_through_refines_aux.
     apply (through_inv_kept _ _ Hinv).
     rewrite step_let_exec, Hv, Hkind, kind_eqb_refl. reflexivity.
+  - (* Let_set_of_closures *)
+    apply let_set_refines_stepped. intros slot_values vars' Hstep _.
+    apply know_code_through_refines_aux.
+    exact (through_inv_kept _ _ Hinv Hstep).
   - (* Let_static *)
     apply (refines_trans _
       (State
@@ -2605,13 +2668,22 @@ Fixpoint observer_sets_through (c : code_id) (f : function_slot)
     sets_through_give c f a b d (sets_through sight e) = true.
 Proof.
   destruct e
-    as [ x xkind defining body | bindings body | k h body | handlers body | ap
-       | ac | scrutinee arms | ];
+    as [ x xkind defining body | xs decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
     intros sight; cbn [sets_through]; try (intros _ _; reflexivity).
   - intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [Hd Hbody].
     rewrite sets_through_give_app,
       (named_no_code_sets_through c f a b d sight [] defining Hd).
     exact (observer_sets_through c f a b d body _ Hno Hbody).
+  - (* Let_set_of_closures: no code id is in scope, so the set has no
+       function, and no code *)
+    intros Hno H. simpl in Hno, H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls _].
+    destruct decls as [ | decl decls];
+      [ | simpl in Hdecls; discriminate Hdecls ].
+    rewrite sets_through_give_cons,
+      (observer_sets_through c f a b d body _ Hno Hbody), andb_true_r.
+    reflexivity.
   - discriminate.
   - destruct h as [params metadata handler]. cbn [handler_sets_through].
     intros Hno H. simpl in Hno, H.
@@ -2843,12 +2915,14 @@ with know_through_in_handler_scoped (sets : list set_made)
     scoped_handler_under names h
       (know_through_in_handler sets codes seen known through h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       intros known through names Hbases; cbn [know_through_in_body];
       try apply scoped_under_refl.
     + apply scoped_under_let; [ apply read_through_free, Hbases | ].
       apply know_through_in_body_scoped, bases_among_under_let, Hbases.
+    + apply scoped_under_let_set_body, know_through_in_body_scoped,
+        bases_among_without_all, Hbases.
     + apply scoped_under_let_static, know_through_in_body_scoped.
       exact (bases_among_more names _ through (incl_appl _ (incl_refl _))
                Hbases).
@@ -2882,10 +2956,12 @@ with know_code_through_in_handler_scoped (sets : list set_made)
     (seen : list set_through) (h : continuation_handler) {struct h} :
   scoped_handler h (know_code_through_in_handler sets codes seen h).
 Proof.
-  - destruct e as [x kind d body | bindings body | k h body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [x kind d body | xs decls slots body | bindings body
+                  | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [know_code_through]; try apply scoped_refl.
     + apply scoped_let;
+        [ apply incl_refl | apply know_code_through_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply know_code_through_scoped ].
     + apply scoped_let_static; [ | apply know_code_through_scoped ].
       induction bindings
@@ -3132,6 +3208,7 @@ Qed.
 
 #[local] Hint Rewrite made_under_let_renamed made_without_all_renamed
   named_sets_through_renamed static_const_sets_through_renamed
+  slots_through_renamed
   : equivariance.
 
 Lemma sets_through_renamed (r : renaming) (e : expr) :

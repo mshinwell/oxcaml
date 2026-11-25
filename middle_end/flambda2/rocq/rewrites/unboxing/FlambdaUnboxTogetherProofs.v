@@ -307,6 +307,34 @@ Proof.
   - rewrite andb_true_r. exact (Hvars x).
 Qed.
 
+(* The variables of a binding of a set of closures, which the two runs
+   bind to the same values: none of them is unboxed from then on. *)
+Lemma vars_rel_bind_params (statics : static_env) (xs : list variable) :
+  ∀ (unboxed : list variable) (vs : list value) (vars vars' bound : env),
+    vars_rel statics unboxed vars vars' ->
+    bind_params xs vs vars = Some bound ->
+    ∃ bound' : env,
+      bind_params xs vs vars' = Some bound'
+      ∧ vars_rel statics (without xs unboxed) bound bound'.
+Proof.
+  induction xs as [ | x xs IH];
+    intros unboxed [ | v vs] vars vars' bound Hvars; cbn [bind_params];
+    try discriminate.
+  - intros [= <-]. exists vars'. split; [ reflexivity | ].
+    intros z. specialize (Hvars z). revert Hvars. rewrite among_without.
+    destruct (among z unboxed); exact (fun H => H).
+  - intros Hbind.
+    destruct
+      (IH (without [x] unboxed) vs ((x, v) :: vars) ((x, v) :: vars') bound
+         (vars_rel_cons statics unboxed vars vars' x v Hvars) Hbind)
+      as (bound' & Hbind' & Hbound).
+    exists bound'. split; [ exact Hbind' | ].
+    intros z. specialize (Hbound z). revert Hbound.
+    rewrite !among_without, !among_cons.
+    destruct (among z unboxed), (Pos.eqb z x), (among z xs);
+      exact (fun H => H).
+Qed.
+
 Lemma vars_rel_extend (statics statics' : static_env)
     (unboxed : list variable) (vars vars' : env) :
   vars_rel statics unboxed vars vars' ->
@@ -394,6 +422,22 @@ Proof.
   apply Exists_exists in Hx. destruct Hx as (binding & Hin & Hfree).
   apply existsb_exists. exists binding.
   split; [ exact Hin | apply var_in_static_binding_sound, Hfree ].
+Qed.
+
+Lemma eval_value_slots_plain (statics : static_env)
+    (unboxed : list variable) (vars vars' : env)
+    (slots : list (value_slot * simple)) :
+  vars_rel statics unboxed vars vars' ->
+  none_in unboxed (fun p => var_in_value_slots p slots) = true ->
+  eval_value_slots vars' slots = eval_value_slots vars slots.
+Proof.
+  intros Hvars Hnone. apply eval_value_slots_agree. intros x Hx.
+  pose proof (Hvars x) as Hx'.
+  rewrite
+    (Untag.none_in_not_among unboxed _ x Hnone
+       (var_in_value_slots_sound x slots Hx))
+    in Hx'.
+  exact Hx'.
 Qed.
 
 (* The unboxing of an unboxed variable, and the variable itself. *)
@@ -629,9 +673,10 @@ with together_handler_binds_statics (sites active : positions)
   handler_binds_statics (together_handler boxed sites active unboxed known us h)
   = handler_binds_statics h.
 Proof.
-  - destruct e as [y kind d body | bindings body | k' hh body | handlers body
-                  | ap | ac | scrutinee arms | ];
+  - destruct e as [y kind d body | xs decls slots body | bindings body
+                  | k' hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [together_expr binds_statics]; try reflexivity.
+    + apply together_expr_binds_statics.
     + apply together_expr_binds_statics.
     + rewrite together_expr_binds_statics. reflexivity.
     + rewrite together_handler_binds_statics, together_expr_binds_statics.
@@ -1099,8 +1144,8 @@ Proof using Type.
     | e vars vars' conts conts' statics hp rd active unboxed known Hok Hvars
         Hfacts Hconts].
   - (* the same expression *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ].
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ].
     + rewrite !step_let_exec.
       destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ] eqn:Hv;
         [ | exact I ].
@@ -1108,6 +1153,12 @@ Proof using Type.
       apply Rel_state_plain.
       exact (conts_rel_evolves statics hp hp' rd rd' [] conts conts' Hconts
         (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hv)).
+    + rewrite !step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [slot_values | ];
+        [ | exact I ].
+      destruct (bind_params xs _ vars) as [bound | ]; [ | exact I ].
+      apply Rel_state_plain, Hconts.
     + rewrite !step_let_static.
       destruct (eval_static_bindings vars bindings statics) as [extended | ]
         eqn:Hextended; [ | exact I ].
@@ -1155,8 +1206,8 @@ Proof using Type.
       apply Rel_state_plain, Hconts.
     + rewrite !step_invalid. exact I.
   - (* an expression and the same rewritten *)
-    destruct e as [y kind1 d body | bindings body | k1 hh body
-                  | handlers body | ap | ac | scrutinee arms | ];
+    destruct e as [y kind1 d body | xs decls slots body | bindings body
+                  | k1 hh body | handlers body | ap | ac | scrutinee arms | ];
       cbn [together_expr together_ok] in Hok |- *.
     + (* Let: the unboxing of an unboxed variable reads no cell, and is
          the variable in the second run; any other defining expression
@@ -1201,6 +1252,26 @@ Proof using Type.
       * exact (conts_rel_evolves statics hp hp' rd rd' active conts conts'
           Hconts
           (exec_named_memory_evolves statics hp hp' rd rd' vars d v Hv)).
+    + (* Let_set_of_closures: no value slot names an unboxed variable, so
+         the two runs make the same closures; the variables that they
+         are bound to are not unboxed from then on. *)
+      apply andb_true_iff in Hok as [Hslots Hbody].
+      rewrite !step_let_set_of_closures,
+        (eval_value_slots_plain statics unboxed vars vars' slots Hvars
+           Hslots).
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [slot_values | ];
+        [ | exact I ].
+      destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind;
+        [ | exact I ].
+      destruct
+        (vars_rel_bind_params statics xs unboxed _ vars vars' bound Hvars
+           Hbind)
+        as (bound' & Hbind' & Hbound).
+      rewrite Hbind'.
+      apply Rel_state_inside; [ exact Hbody | exact Hbound | | exact Hconts ].
+      exact (facts_hold_bind_params statics hp rd xs known _ vars bound
+        Hfacts Hbind).
     + apply andb_true_iff in Hok as [Hbindings Hbody].
       rewrite !step_let_static,
         (eval_static_bindings_plain statics unboxed vars vars' bindings

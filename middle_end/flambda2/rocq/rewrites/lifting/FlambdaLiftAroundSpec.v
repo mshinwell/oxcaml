@@ -284,6 +284,9 @@ Fixpoint lift_around (lets : list (path * lift_to))
     | Some (_, s) => Let x kind (Simple (Symbol s)) body
     | None => Let x kind d body
     end
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (lift_around lets groups (xO at_path) body)
   | Let_static bindings body =>
     Let_static bindings (lift_around lets groups (xO at_path) body)
   | Let_cont_non_recursive k h body =>
@@ -369,6 +372,8 @@ Fixpoint around_ok (lets : list (path * lift_to))
     | None => true
     end
     && around_ok lets groups (forget [x] known) (xO at_path) body
+  | Let_set_of_closures xs _ _ body =>
+    around_ok lets groups (forget xs known) (xO at_path) body
   | Let_static bindings body =>
     around_ok lets groups (constants_of_group bindings ++ known)
       (xO at_path) body
@@ -421,6 +426,8 @@ Fixpoint bindings_of_lets (lets : list (path * lift_to))
        end
      else [])
     ++ bindings_of_lets lets wanted (xO at_path) body
+  | Let_set_of_closures _ _ _ body =>
+    bindings_of_lets lets wanted (xO at_path) body
   | Let_static _ body => bindings_of_lets lets wanted (xO at_path) body
   | Let_cont_non_recursive _ h body =>
     bindings_of_lets lets wanted (xO at_path) body

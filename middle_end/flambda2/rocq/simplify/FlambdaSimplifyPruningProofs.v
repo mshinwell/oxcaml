@@ -874,8 +874,8 @@ Lemma after_pruning_sound (tenv : Typing_env.t) (e : expr) :
 Proof.
   intros Hsets.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     cbn [after_pruning];
     try (split; [ exact Hsets | apply expr_refines_under_refl ]).
   - split; [ reflexivity | ].
@@ -1358,8 +1358,8 @@ Lemma leaf_uses_carried (tenv : Typing_env.t) (k : continuation) (e : expr)
 Proof.
   intros Hcarried.
   destruct e
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try discriminate.
   - intros [= <-] _. destruct (Pos.eqb (ac_continuation ac) k);
       [ | intros [] ].
@@ -1404,8 +1404,8 @@ Fixpoint find_use_known_to_fit_aux (body : expr) {struct body} :
     known_to_fit target (fit && find_use_keeps_fit scope tenv k h body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros scope tenv fit k h target xs ks Hknown Hfind;
     cbn [find_use] in Hfind; cbn [find_use_keeps_fit]; try discriminate.
   - destruct (var_free_in_handler_b x h); [ discriminate | ].
@@ -1483,8 +1483,8 @@ Fixpoint find_use_refines_valid (body : expr) {struct body} :
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros scope tenv k params metadata handler handler' target xs ks Hfind
       Hfree Hhandler_sets Hbody_sets Hhandler;
     cbn [find_use] in Hfind; try discriminate.
@@ -1788,8 +1788,8 @@ Lemma leaf_uses_weakens (tenv : Typing_env.t) (k : continuation) (e : expr)
 Proof.
   intros Hcarried.
   destruct e
-    as [x declared d body | bindings body | k' h body | handlers body | ap
-        | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body | k' h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try discriminate.
   - intros [= <-] _. destruct (Pos.eqb (ac_continuation ac) k);
       [ | intros [] ].
@@ -1855,8 +1855,8 @@ Fixpoint gather_uses_carried_aux (body : expr) {struct body} :
           typing_env_satisfied_strictly statics valuation tenv.
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k h uses xs ks Hcarried Hgather Hkeeps;
     cbn [gather_uses] in Hgather; cbn [gather_uses_keeps_fit] in Hkeeps;
     try discriminate.
@@ -1974,8 +1974,8 @@ Fixpoint gather_uses_refines_valid (body : expr) {struct body} :
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 Proof.
   destruct body
-    as [x declared d rest | bindings rest | k' h' rest | handlers rest | ap
-        | ac | scrutinee arms | ];
+    as [x declared d rest | bound decls slots rest | bindings rest | k' h' rest
+       | handlers rest | ap | ac | scrutinee arms | ];
     intros tenv k params metadata handler handler' target uses xs ks Hgather
       Hfree Hhandler_sets Hhandler_sets' Hbody_sets Huses Hhandler;
     cbn [gather_uses] in Hgather; try discriminate.
@@ -2370,8 +2370,8 @@ Fixpoint simplify_expr_pruning_sound (prune : switch_rewrite)
     ∧ refines_valid tenv e (simplify_expr_pruning prune tenv fit e).
 Proof.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     intros tenv fit Hknown Hsets; cbn [simplify_expr_pruning].
   - pose proof Hsets as H. cbn [sets_well_formed] in H.
     apply andb_true_iff in H. destruct H as [Hd Hbody].
@@ -2417,6 +2417,9 @@ Proof.
                     Hfresh Hd Hbody Hrefines).
       * split; [ exact Hsets | ].
         apply refines_under_valid, expr_refines_under_refl.
+  - (* Let_set_of_closures: the binding is left as it is *)
+    split; [ exact Hsets | ].
+    apply refines_under_valid, expr_refines_under_refl.
   - assert (Hbody : sets_well_formed body = true).
     { pose proof Hsets as H. cbn [sets_well_formed] in H.
       apply andb_true_iff in H. exact (proj2 H). }
@@ -2800,8 +2803,8 @@ Fixpoint simplify_expr_no_pruning_eq (e : expr) {struct e} :
     simplify_expr_pruning no_pruning tenv fit e = simplify_expr tenv e.
 Proof.
   destruct e
-    as [x declared d body | bindings body | k handler body
-        | handlers body | ap | ac | scrutinee arms | ];
+    as [x declared d body | xs decls slots body | bindings body
+       | k handler body | handlers body | ap | ac | scrutinee arms | ];
     intros tenv fit; cbn [simplify_expr_pruning simplify_expr].
   - cbv zeta.
     destruct (simplify_let tenv x (resolve_value_slot tenv declared d))
@@ -2810,6 +2813,8 @@ Proof.
     + destruct (declare_variable tenv x declared) as [tenv' | ];
         [ | reflexivity ].
       f_equal. apply simplify_expr_no_pruning_eq.
+  - (* Let_set_of_closures: the binding is left as it is *)
+    reflexivity.
   - cbv zeta. f_equal; [ | apply simplify_expr_no_pruning_eq ].
     generalize (add_static_bindings tenv bindings).
     generalize (fit && statics_keep_fit tenv bindings).

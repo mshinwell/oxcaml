@@ -216,11 +216,14 @@ with rename_static_binding_ext (binding : static_binding) :
 with rename_code_ext (c : code) : rename_code r c = rename_code r' c.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+      as [x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + rewrite same_variables, rename_named_ext, (rename_expr_ext body).
       reflexivity.
+    + rewrite (map_ext _ _ same_variables), (rename_expr_ext body).
+      f_equal. apply map_ext. intros [slot s]. simpl.
+      rewrite rename_simple_ext. reflexivity.
     + rewrite (rename_expr_ext body). f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -360,11 +363,14 @@ with rename_code_compose (c : code) :
   = rename_code second (rename_code first c).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+      as [x kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + rewrite rename_variable_compose, rename_named_compose,
         (rename_expr_compose_aux body). reflexivity.
+    + rewrite rename_variables_compose, (rename_expr_compose_aux body).
+      f_equal. rewrite map_map. apply map_ext. intros [slot s]. simpl.
+      rewrite rename_simple_compose. reflexivity.
     + rewrite (rename_expr_compose_aux body). f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -513,12 +519,16 @@ with var_free_in_handler_equivariant (r : renaming) (x : variable)
   <-> var_free_in_handler x h.
 Proof.
   - destruct e
-      as [y kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+       | k h body | handlers body | ap | ac | scrutinee arms | ];
       simpl.
     + apply or_iff; [ apply var_free_in_named_equivariant | ].
       apply and_iff;
         [ apply rename_variable_neq
+        | apply (var_free_in_expr_equivariant r x body) ].
+    + apply or_iff; [ apply var_free_in_value_slots_equivariant | ].
+      apply and_iff;
+        [ apply not_iff_compat, in_map_rename_variable
         | apply (var_free_in_expr_equivariant r x body) ].
     + apply or_iff;
         [ apply var_free_in_static_bindings_equivariant
@@ -587,9 +597,10 @@ with cont_free_in_handler_equivariant (r : renaming) (k : continuation)
   <-> cont_free_in_handler k h.
 Proof.
   - destruct e
-      as [y kind d body | bindings body | k' h body | handlers body | ap | ac
-       | scrutinee arms | ];
+      as [y kind d body | bound_vars decls slots body | bindings body
+       | k' h body | handlers body | ap | ac | scrutinee arms | ];
       simpl.
+    + apply (cont_free_in_expr_equivariant r k body).
     + apply (cont_free_in_expr_equivariant r k body).
     + apply (cont_free_in_expr_equivariant r k body).
     + apply or_iff; [ apply (cont_free_in_handler_equivariant r k h) | ].
@@ -773,13 +784,18 @@ with free_variables_of_code_renamed (c : code) {struct c} :
   = map (rename_variable r) (free_variables_of_code c).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr free_variables_of_expr].
     + rewrite map_app, free_variables_of_named_renamed,
         (free_variables_of_expr_renamed body).
       rewrite <- (without_map_injective (rename_variable r)
                     (rename_variable_eqb r) [x]).
+      reflexivity.
+    + rewrite map_app, free_variables_of_value_slots_renamed,
+        (free_variables_of_expr_renamed body).
+      rewrite (without_map_injective (rename_variable r)
+                 (rename_variable_eqb r)).
       reflexivity.
     + rewrite map_app, (free_variables_of_expr_renamed body). f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
@@ -834,9 +850,10 @@ with free_continuations_of_code_renamed (c : code) {struct c} :
   = map (rename_continuation r) (free_continuations_of_code c).
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr free_continuations_of_expr].
+    + apply free_continuations_of_expr_renamed.
     + apply free_continuations_of_expr_renamed.
     + rewrite map_app, (free_continuations_of_expr_renamed body). f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
@@ -895,9 +912,10 @@ with code_is_closed_renamed (c : code) {struct c} :
   code_is_closed (rename_code r c) = code_is_closed c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr code_closed]; try reflexivity.
+    + apply code_closed_renamed.
     + apply code_closed_renamed.
     + rewrite (code_closed_renamed body). f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
@@ -945,10 +963,13 @@ with code_binders_distinct_renamed (c : code) {struct c} :
   code_binders_distinct (rename_code r c) = code_binders_distinct c.
 Proof.
   - destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | bound_vars decls slots body | bindings body
+         | k h body | handlers body | ap | ac | scrutinee arms | ];
       cbn [rename_expr binders_distinct]; try reflexivity.
     + apply binders_distinct_renamed.
+    + rewrite (distinct_map_injective _ (rename_variable_eqb r)),
+        (binders_distinct_renamed body).
+      reflexivity.
     + rewrite (binders_distinct_renamed body). f_equal.
       induction bindings as [ | binding bindings IH]; [ reflexivity | ].
       cbn [map forallb].
@@ -1205,6 +1226,25 @@ Proof.
     assumption.
 Qed.
 
+Lemma Alpha_let_set_by_relation (r : renaming) (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) :
+  code_closed body = true ->
+  (∀ y : variable,
+    y ∉ bound_vars -> var_free_in_expr y body -> rename_variable r y = y) ->
+  (∀ k : continuation,
+    cont_free_in_expr k body -> rename_continuation r k = k) ->
+  alpha_equivalent
+    (Let_set_of_closures bound_vars function_decls value_slots body)
+    (Let_set_of_closures (map (rename_variable r) bound_vars) function_decls
+       value_slots (rename_expr r body)).
+Proof.
+  intros Hclosed Hvars Hconts. apply Alpha_let_set; [ exact Hclosed | ].
+  split;
+    [ exact (free_variables_fixed_but_params r bound_vars body Hclosed Hvars)
+    | apply free_continuations_fixed; assumption ].
+Qed.
+
 Lemma Alpha_let_cont_by_relation (r : renaming) (k : continuation)
     (handler : continuation_handler) (body : expr) :
   code_closed body = true ->
@@ -1292,6 +1332,17 @@ Lemma alpha_equivalent_by_relation_ind (P : expr -> expr -> Prop) :
       cont_free_in_expr k body -> rename_continuation r k = k) ->
     P (Let x kind defining_expr body)
       (Let (rename_variable r x) kind defining_expr (rename_expr r body))) ->
+  (∀ (r : renaming) (bound_vars : list variable)
+     (function_decls : list (function_slot * code_id))
+     (value_slots : list (value_slot * simple)) (body : expr),
+    code_closed body = true ->
+    (∀ y : variable,
+      y ∉ bound_vars -> var_free_in_expr y body -> rename_variable r y = y) ->
+    (∀ k : continuation,
+      cont_free_in_expr k body -> rename_continuation r k = k) ->
+    P (Let_set_of_closures bound_vars function_decls value_slots body)
+      (Let_set_of_closures (map (rename_variable r) bound_vars)
+         function_decls value_slots (rename_expr r body))) ->
   (∀ (r : renaming) (k : continuation) (handler : continuation_handler)
      (body : expr),
     code_closed body = true ->
@@ -1336,12 +1387,13 @@ Lemma alpha_equivalent_by_relation_ind (P : expr -> expr -> Prop) :
   ->
   ∀ e e' : expr, alpha_equivalent e e' -> P e e'.
 Proof.
-  intros Hrefl Hsym Htrans Hcontext Hrename Hlet Hlet_cont Hhandler
+  intros Hrefl Hsym Htrans Hcontext Hrename Hlet Hlet_set Hlet_cont Hhandler
     Hrecursive Hcode e e' Halpha.
   induction Halpha
     as [ e | e e' Halpha IH | e e' e'' Halpha IH Halpha' IH'
        | c e e' Halpha IH
        | r e Hclosed [Hvars Hconts] | r x kind d body Hclosed [Hvars Hconts]
+       | r bound_vars decls slots body Hclosed [Hvars Hconts]
        | r k h body Hclosed [Hvars Hconts]
        | r k params metadata handler body Hclosed [Hvars Hconts]
        | r before k params metadata handler after body Hclosed
@@ -1356,6 +1408,9 @@ Proof.
       | apply continuations_fixed, Hconts ].
   - apply Hlet;
       [ exact Hclosed | apply variables_fixed_but_one, Hvars
+      | apply continuations_fixed, Hconts ].
+  - apply Hlet_set;
+      [ exact Hclosed | apply variables_fixed_but_params, Hvars
       | apply continuations_fixed, Hconts ].
   - apply Hlet_cont;
       [ exact Hclosed | apply variables_fixed, Hvars
@@ -1380,6 +1435,7 @@ Proof.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' _ IH
        | r e _ Hvars Hconts | r x kind d body _ Hvars Hconts
+       | r bound_vars decls slots body _ Hvars Hconts
        | r k h body _ Hvars Hconts
        | r k params metadata handler body _ Hvars Hconts
        | r before k params metadata handler after body _ Hvars Hconts
@@ -1398,6 +1454,7 @@ Proof.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' Hinner IH
        | r e Hclosed Hvars Hconts | r x kind d body Hclosed Hvars Hconts
+       | r bound_vars decls slots body Hclosed Hvars Hconts
        | r k h body Hclosed Hvars Hconts
        | r k params metadata handler body Hclosed Hvars Hconts
        | r before k params metadata handler after body Hclosed Hvars Hconts
@@ -1414,6 +1471,7 @@ Proof.
     + intros x Hx. rewrite (Hvars x Hx). reflexivity.
     + intros k Hk. apply conts_agree_same, Hconts, Hk.
   - apply rename_let; assumption.
+  - apply rename_let_set; assumption.
   - apply rename_let_cont; assumption.
   - apply rename_handler_params; assumption.
   - apply rename_recursive_handler_params; assumption.
@@ -1431,6 +1489,10 @@ Fixpoint rename_context (r : renaming) (c : context) : context :=
   | Hole => Hole
   | Let_body x kind d body =>
     Let_body (rename_variable r x) kind (rename_named r d)
+      (rename_context r body)
+  | Let_set_of_closures_body bound_vars decls slots body =>
+    Let_set_of_closures_body (map (rename_variable r) bound_vars) decls
+      (map (fun slot => (fst slot, rename_simple r (snd slot))) slots)
       (rename_context r body)
   | Let_static_body bindings body =>
     Let_static_body (map (rename_static_binding r) bindings)
@@ -1464,7 +1526,7 @@ Lemma rename_plug (r : renaming) (c : context) (e : expr) :
   rename_expr r (plug c e) = plug (rename_context r c) (rename_expr r e).
 Proof.
   induction c
-    as [ | x kind d c IH | bindings c IH
+    as [ | x kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH | k params metadata c IH body | handlers c IH
        | before k params metadata c IH after body ];
@@ -1543,6 +1605,7 @@ Proof.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' Halpha IH
        | s e Hclosed Hvars Hconts | s x kind d body Hclosed Hvars Hconts
+       | s bound_vars decls slots body Hclosed Hvars Hconts
        | s k h body Hclosed Hvars Hconts
        | s k params metadata handler body Hclosed Hvars Hconts
        | s before k params metadata handler after body Hclosed Hvars Hconts
@@ -1566,6 +1629,21 @@ Proof.
         [ | apply var_free_in_renamed, Hy ].
       intros Heq. apply Hne. rewrite <- Heq.
       symmetry. apply rename_variable_inverse_r.
+    + intros k Hk.
+      apply conjugate_fixes_continuation, Hconts, cont_free_in_renamed, Hk.
+  - simpl. rewrite <- conjugate_expr.
+    replace (map (rename_variable r) (map (rename_variable s) bound_vars))
+      with (map (rename_variable (conjugate r s))
+              (map (rename_variable r) bound_vars))
+      by (rewrite !map_map; apply map_ext; intros x;
+          apply conjugate_variable).
+    apply Alpha_let_set_by_relation.
+    + rewrite code_closed_renamed. exact Hclosed.
+    + intros y Hnotin Hy.
+      apply conjugate_fixes_variable, Hvars;
+        [ | apply var_free_in_renamed, Hy ].
+      intros Hin. apply Hnotin.
+      rewrite <- (rename_variable_inverse_r r y). apply in_map, Hin.
     + intros k Hk.
       apply conjugate_fixes_continuation, Hconts, cont_free_in_renamed, Hk.
   - simpl. rewrite <- conjugate_continuation, <- conjugate_expr.
@@ -1672,12 +1750,13 @@ Lemma plug_var_free (c : context) (e e' : expr) :
 Proof.
   intros Hfree.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH | k params metadata c IH body | handlers c IH
        | before k params metadata c IH after body ];
     intros x; simpl.
   - apply Hfree.
+  - apply or_iff; [ reflexivity | ]. apply and_iff; [ reflexivity | apply IH ].
   - apply or_iff; [ reflexivity | ]. apply and_iff; [ reflexivity | apply IH ].
   - apply or_iff; [ reflexivity | apply IH ].
   - apply or_iff; [ | reflexivity ]. rewrite !Exists_app, !Exists_cons.
@@ -1698,12 +1777,13 @@ Lemma plug_cont_free (c : context) (e e' : expr) :
 Proof.
   intros Hfree.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k' h c IH | k' params metadata c IH body | handlers c IH
        | before k' params metadata c IH after body ];
     intros k; simpl.
   - apply Hfree.
+  - apply IH.
   - apply IH.
   - apply IH.
   - reflexivity.
@@ -1726,6 +1806,7 @@ Proof.
     as [ e | e e' _ [IHv IHk] | e e' e'' _ [IHv IHk] _ [IHv' IHk']
        | c e e' _ [IHv IHk]
        | s e _ Hvars Hconts | s x kind d body _ Hvars Hconts
+       | s bound_vars decls slots body _ Hvars Hconts
        | s k h body _ Hvars Hconts
        | s k params metadata handler body _ Hvars Hconts
        | s before k params metadata handler after body _ Hvars Hconts
@@ -1760,6 +1841,22 @@ Proof.
         (fun y =>
            conj (rename_variable_injective s y x)
              (fun Heq : y = x => f_equal (rename_variable s) Heq))
+        (fun y => var_free_in_expr_equivariant s y body) Hvars y).
+    + exact (fixed_free (rename_continuation s)
+        (rename_continuation (inverse_renaming s))
+        (fun k => cont_free_in_expr k body)
+        (fun k => cont_free_in_expr k (rename_expr s body))
+        (rename_continuation_inverse_r s)
+        (fun k => cont_free_in_expr_equivariant s k body) Hconts).
+  - split.
+    + intros y. simpl. apply or_iff; [ reflexivity | ].
+      exact (abstraction_free (rename_variable s)
+        (rename_variable (inverse_renaming s))
+        (fun y => y ∈ bound_vars) (fun y => var_free_in_expr y body)
+        (fun y => y ∈ map (rename_variable s) bound_vars)
+        (fun y => var_free_in_expr y (rename_expr s body))
+        (rename_variable_inverse_r s)
+        (fun y => in_map_rename_variable s y bound_vars)
         (fun y => var_free_in_expr_equivariant s y body) Hvars y).
     + exact (fixed_free (rename_continuation s)
         (rename_continuation (inverse_renaming s))
@@ -1905,7 +2002,7 @@ Lemma plug_binders_distinct (c : context) (e e' : expr) :
 Proof.
   intros Hsame.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH
        | k params metadata c IH body | handlers c IH
@@ -1913,6 +2010,7 @@ Proof.
     simpl.
   - exact Hsame.
   - exact IH.
+  - rewrite IH. reflexivity.
   - rewrite IH. reflexivity.
   - rewrite !forallb_app. simpl. rewrite IH. reflexivity.
   - rewrite IH. reflexivity.
@@ -1928,7 +2026,8 @@ Proof.
   intros e e' Halpha.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' _ IH
-       | s e _ _ _ | s x kind d body _ _ _ | s k h body _ _ _
+       | s e _ _ _ | s x kind d body _ _ _
+       | s bound_vars decls slots body _ _ _ | s k h body _ _ _
        | s k params metadata handler body _ _ _
        | s before k params metadata handler after body _ _ _
        | s before id c after body _ ]
@@ -1939,6 +2038,10 @@ Proof.
   - apply plug_binders_distinct, IH.
   - symmetry. apply binders_distinct_renamed.
   - simpl. symmetry. apply binders_distinct_renamed.
+  - simpl.
+    rewrite (distinct_map_injective _ (rename_variable_eqb s)),
+      binders_distinct_renamed.
+    reflexivity.
   - simpl. rewrite binders_distinct_renamed. reflexivity.
   - change (binders_distinct (Let_cont_non_recursive k ?h body))
       with (handler_binders_distinct h && binders_distinct body).
@@ -2002,7 +2105,7 @@ Lemma plug_same_free_names (c : context) (e e' : expr) :
 Proof.
   intros Hsame.
   induction c
-    as [ | y kind d c IH | bindings c IH
+    as [ | y kind d c IH | bound_vars decls slots c IH | bindings c IH
        | before id params my_closure ret exn metadata c IH after body
        | k h c IH
        | k params metadata c IH body | handlers c IH
@@ -2060,6 +2163,7 @@ Proof.
   induction Halpha
     as [ e | e e' _ IH | e e' e'' _ IH _ IH' | c e e' _ IH
        | s e Hclosed Hvars Hconts | s x kind d body Hclosed Hvars Hconts
+       | s bound_vars decls slots body Hclosed Hvars Hconts
        | s k h body Hclosed Hvars Hconts
        | s k params metadata handler body Hclosed Hvars Hconts
        | s before k params metadata handler after body Hclosed Hvars Hconts
@@ -2095,6 +2199,19 @@ Proof.
       intros z Hz Hnot.
       apply Hvars;
         [ apply not_among_singleton, Hnot
+        | apply (var_free_agrees z body Hclosed), Hz ].
+    + intros k. simpl. rewrite free_continuations_of_expr_renamed, map_fixed;
+        [ reflexivity | ].
+      intros k' Hk'. apply Hconts, (cont_free_agrees k' body Hclosed), Hk'.
+    + simpl. symmetry. apply code_closed_renamed.
+  - (* The variables of a [Let_set_of_closures]. *)
+    split; [ | split ].
+    + intros y. simpl. rewrite free_variables_of_expr_renamed.
+      rewrite (without_map_fixed _ _ _ (rename_variable_eqb s));
+        [ reflexivity | ].
+      intros z Hz Hnot.
+      apply Hvars;
+        [ apply not_among_in, Hnot
         | apply (var_free_agrees z body Hclosed), Hz ].
     + intros k. simpl. rewrite free_continuations_of_expr_renamed, map_fixed;
         [ reflexivity | ].

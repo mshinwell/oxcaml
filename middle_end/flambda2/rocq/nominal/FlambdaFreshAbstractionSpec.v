@@ -69,8 +69,9 @@
      then a lemma about it.
 
    A list of bound names. One fresh name does not open an abstraction
-   that binds a list (the parameters of a handler, the continuations of
-   a recursive group). What does is a list of as many fresh names, all
+   that binds a list (the parameters of a handler, the variables of a
+   [Let_set_of_closures], the continuations of a recursive group).
+   What does is a list of as many fresh names, all
    different, and the quantifier for that is [И[n] fresh, ...]. The
    permutation is the swaps of each bound name with the fresh name at
    its position ([concretion_names]). It sends the bound names to the

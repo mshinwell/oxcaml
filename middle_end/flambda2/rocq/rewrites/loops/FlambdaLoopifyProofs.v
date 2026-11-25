@@ -103,9 +103,11 @@ Fixpoint loop_calls_binds_statics (my_closure : variable)
   = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try reflexivity.
+  - apply loop_calls_binds_statics.
   - apply loop_calls_binds_statics.
   - rewrite loop_calls_binds_statics. reflexivity.
   - rewrite !loop_calls_binds_statics. reflexivity.
@@ -1363,8 +1365,8 @@ Proof.
   - (* outside a loop *)
     pose proof (statics_loop_related statics statics' Hstatics) as Hrelated.
     destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ].
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ].
     + (* Let *)
       rewrite step_let_exec.
       destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd;
@@ -1379,6 +1381,16 @@ Proof.
                 hp rd_ vars d Hrelated),
           Hd.
         cbv beta iota. rewrite Hkind. reflexivity.
+      * apply Loops_out; assumption.
+    + (* Let_set_of_closures *)
+      rewrite step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+        [ | exact I ].
+      cbv beta iota.
+      destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+      apply (answered_one _ _ (State body bound conts' statics' hp rd)).
+      * rewrite step_let_set_of_closures, Hslots, Hbind. reflexivity.
       * apply Loops_out; assumption.
     + (* Let_static *)
       rewrite step_let_static.
@@ -1511,8 +1523,8 @@ Proof.
     pose proof (statics_loop_related statics statics' Hstatics) as Hrelated.
     pose proof Hvars as [Hagree Hmy].
     destruct e
-      as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [ x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       unfold safe in Hsafe; simpl in Hsafe; unfold looped; cbn [loop_calls].
     + (* Let *)
       apply andb_true_iff in Hsafe as [Hx Hbody].
@@ -1532,6 +1544,29 @@ Proof.
           Hd.
         cbv beta iota. rewrite Hkind. reflexivity.
       * apply (Loops_in F); try assumption. apply vars_rel_let; assumption.
+    + (* Let_set_of_closures: the same closures, bound to variables of
+         which [my_closure] is none *)
+      apply andb_true_iff in Hsafe as [Hxs Hbody].
+      apply negb_true_iff in Hxs.
+      rewrite step_let_set_of_closures.
+      destruct decls as [ | decl decls]; [ exact I | ].
+      destruct (eval_value_slots vars slots) as [vs | ] eqn:Hslots;
+        [ | exact I ].
+      cbv beta iota.
+      destruct (bind_params xs _ vars) as [bound | ] eqn:Hbind; [ | exact I ].
+      destruct (bind_params_ext xs _ vars vars' bound Hagree Hbind)
+        as (bound' & Hbind' & Hbound).
+      apply
+        (answered_one _ _
+           (State (looped F body) bound' conts' statics' hp rd)).
+      * rewrite step_let_set_of_closures,
+          (eval_value_slots_agree vars vars' slots), Hslots, Hbind'
+          by (intros y _; apply Hagree).
+        reflexivity.
+      * apply (Loops_in F); try assumption. split; [ exact Hbound | ].
+        rewrite (lookup_bind_params_other xs _ vars bound _ Hbind);
+          [ exact Hmy | ].
+        intros Hmine. apply among_In in Hmine. congruence.
     + (* Let_static *)
       rewrite step_let_static.
       pose proof
@@ -1792,11 +1827,14 @@ Fixpoint loopify_unit_refines_aux (G : loopified) (e : expr) :
   expr_refines e (loopify_unit G e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     simpl; try apply expr_refines_refl.
   - exact (plug_refines (Let_body x kind d Hole) _ _ (not_many _)
       (loopify_unit_refines_aux G body)).
+  - exact (plug_refines (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (loopify_unit_refines_aux G body)).
   - apply (expr_refines_trans _ (Let_static bindings (loopify_unit G body)));
       [ | apply let_static_loopify ].
     exact (plug_refines (Let_static_body bindings Hole) _ _ (not_many _)

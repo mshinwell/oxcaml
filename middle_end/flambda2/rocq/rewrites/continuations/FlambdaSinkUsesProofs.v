@@ -29,8 +29,9 @@
    review.
 
    Each move of a [Let_cont] is one of those of
-   FlambdaSinkContsProofs.v: past a [Let], past a [Let_static], past
-   another [Let_cont], into the handler of another [Let_cont].
+   FlambdaSinkContsProofs.v: past a [Let], past a
+   [Let_set_of_closures], past a [Let_static], past another [Let_cont],
+   into the handler of another [Let_cont].
    FlambdaContextProofs.plug_equivalent puts it where it is made. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -49,8 +50,9 @@ Fixpoint sink_to_use_equivalent (body : expr) {struct body} :
     expr_equivalent (Let_cont_non_recursive k h body) (sink_to_use k h body).
 Proof.
   destruct body
-    as [ x kind d body | bindings body | k' [params' metadata' handler'] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k' [params' metadata' handler'] body | handlers body | ap | ac
+       | scrutinee arms | ];
     intros k h hp rd; cbn [sink_to_use];
     try (intros vars conts statics; apply equivalent_refl).
   - (* Let *)
@@ -62,6 +64,18 @@ Proof.
       apply var_free_in_handler_b_sound in Hx. congruence.
     + exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
         (sink_to_use_equivalent body k h)).
+  - (* Let_set_of_closures *)
+    destruct (existsb (fun x => var_free_in_handler_b x h) xs) eqn:Hfree;
+      [ intros vars conts statics; apply equivalent_refl | ].
+    apply (expr_equivalent_trans _
+      (Let_set_of_closures xs decls slots (Let_cont_non_recursive k h body))).
+    + apply let_cont_past_let_set. intros x Hin Hx.
+      apply var_free_in_handler_b_sound in Hx.
+      assert (Hsome : existsb (fun x => var_free_in_handler_b x h) xs = true)
+        by (apply existsb_exists; exists x; split; assumption).
+      congruence.
+    + exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole)
+        _ _ (not_many _) (sink_to_use_equivalent body k h)).
   - (* Let_static *)
     apply (expr_equivalent_trans _
       (Let_static bindings (Let_cont_non_recursive k h body))).
@@ -118,12 +132,15 @@ Fixpoint sink_conts_to_uses_equivalent_aux (e : expr) :
   expr_equivalent e (sink_conts_to_uses e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k [params metadata handler] body
-       | handlers body | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body
+       | k [params metadata handler] body | handlers body | ap | ac
+       | scrutinee arms | ];
     cbn [sink_conts_to_uses];
     try (intros vars conts statics hp rd; apply equivalent_refl).
   - exact (plug_equivalent (Let_body x kind d Hole) _ _ (not_many _)
       (sink_conts_to_uses_equivalent_aux body)).
+  - exact (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) _ _
+      (not_many _) (sink_conts_to_uses_equivalent_aux body)).
   - exact (plug_equivalent (Let_static_body bindings Hole) _ _ (not_many _)
       (sink_conts_to_uses_equivalent_aux body)).
   - assert (Hlayers :

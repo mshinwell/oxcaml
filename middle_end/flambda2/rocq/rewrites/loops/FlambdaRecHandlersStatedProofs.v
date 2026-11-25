@@ -53,9 +53,10 @@ Fixpoint rewrite_rec_handlers_stated_binds_statics
     binds_statics (rewrite_rec_handlers_stated f S e) = binds_statics e.
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros S; simpl; try reflexivity.
+  - apply rewrite_rec_handlers_stated_binds_statics.
   - apply rewrite_rec_handlers_stated_binds_statics.
   - rewrite rewrite_rec_handlers_stated_binds_statics. reflexivity.
   - destruct h as [params metadata handler]. simpl.
@@ -89,10 +90,12 @@ Fixpoint rewrite_rec_handlers_stated_equivalent_aux
     expr_equivalent_stated S e (rewrite_rec_handlers_stated f S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros S; simpl; try apply expr_equivalent_stated_refl.
   - apply let_equivalent_stated,
+      (rewrite_rec_handlers_stated_equivalent_aux f Hf).
+  - apply let_set_equivalent_stated,
       (rewrite_rec_handlers_stated_equivalent_aux f Hf).
   - apply let_static_equivalent_stated,
       (rewrite_rec_handlers_stated_equivalent_aux f Hf).
@@ -188,10 +191,12 @@ Fixpoint rewrite_rec_handlers_stated_refines_aux
     expr_refines_stated S e (rewrite_rec_handlers_stated f S e).
 Proof.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body
-       | ap | ac | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     intros S; simpl; try apply expr_refines_stated_refl.
   - apply let_stated_refines,
+      (rewrite_rec_handlers_stated_refines_aux f Hf).
+  - apply let_set_stated_refines,
       (rewrite_rec_handlers_stated_refines_aux f Hf).
   - apply let_static_stated_refines,
       (rewrite_rec_handlers_stated_refines_aux f Hf).

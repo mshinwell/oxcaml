@@ -129,12 +129,14 @@ with rewrite_code_in_scope_in_handler_scoped (h : continuation_handler) :
     scoped_handler h (rewrite_code_in_scope_in_handler f known h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known;
       cbn [rewrite_code_in_scope rewrite_code_in_scope_in_handler];
       cbv zeta.
     + apply scoped_let;
+        [ apply incl_refl | apply rewrite_code_in_scope_scoped ].
+    + apply scoped_let_set;
         [ apply incl_refl | apply rewrite_code_in_scope_scoped ].
     + apply scoped_let_static;
         [ apply rewrite_code_in_bindings_scoped, f_keeps_scope,
@@ -174,13 +176,16 @@ with rewrite_rec_handler_in_scope_scoped (h : continuation_handler) :
     scoped_handler h (rewrite_rec_handler_in_scope f known h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros known Honly;
       cbn [rewrite_rec_handlers_in_scope
            rewrite_rec_handlers_in_scope_in_handler
            rewrite_rec_handler_in_scope].
     + apply scoped_let;
+        [ apply incl_refl
+        | apply rewrite_rec_handlers_in_scope_scoped, Honly ].
+    + apply scoped_let_set;
         [ apply incl_refl
         | apply rewrite_rec_handlers_in_scope_scoped, Honly ].
     + apply scoped_let_static;

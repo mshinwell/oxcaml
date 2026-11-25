@@ -110,9 +110,10 @@ with strip_traps_handler_binds_statics (k : continuation)
   handler_binds_statics (strip_traps_handler k h) = handler_binds_statics h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply strip_traps_binds_statics.
     + apply strip_traps_binds_statics.
     + rewrite (strip_traps_binds_statics k body). reflexivity.
     + rewrite (strip_traps_handler_binds_statics k h),
@@ -165,11 +166,16 @@ with strip_traps_handler_equivalent (k : continuation)
     (h : continuation_handler) : handler_stripped k h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [strip_traps].
     + exact
         (plug_equivalent (Let_body x kind d Hole) body (strip_traps k body)
+           (fun H => False_ind _ (Bool.diff_false_true H))
+           (strip_traps_equivalent k body)).
+    + exact
+        (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) body
+           (strip_traps k body)
            (fun H => False_ind _ (Bool.diff_false_true H))
            (strip_traps_equivalent k body)).
     + exact
@@ -230,9 +236,10 @@ with demote_handlers_handler_binds_statics (scope : list continuation)
   = handler_binds_statics h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       cbn [demote_handlers]; try reflexivity.
+    + simpl. apply demote_handlers_binds_statics.
     + simpl. apply demote_handlers_binds_statics.
     + simpl. rewrite (demote_handlers_binds_statics scope body). f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
@@ -347,11 +354,16 @@ with demote_handlers_binding_equivalent (binding : static_binding) :
 with demote_handlers_code_equivalent (c : code) : code_demoted c.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try apply expr_equivalent_same.
     + exact
         (plug_equivalent (Let_body x kind d Hole) body
+           (demote_handlers scope body)
+           (fun H => False_ind _ (Bool.diff_false_true H))
+           (demote_handlers_equivalent_aux body scope)).
+    + exact
+        (plug_equivalent (Let_set_of_closures_body xs decls slots Hole) body
            (demote_handlers scope body)
            (fun H => False_ind _ (Bool.diff_false_true H))
            (demote_handlers_equivalent_aux body scope)).
@@ -449,10 +461,11 @@ with strip_traps_handler_binders_distinct (k : continuation)
   = handler_binders_distinct h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
     + apply strip_traps_binders_distinct.
+    + rewrite (strip_traps_binders_distinct k body). reflexivity.
     + rewrite (strip_traps_binders_distinct k body). reflexivity.
     + rewrite (strip_traps_handler_binders_distinct k h),
         (strip_traps_binders_distinct k body).
@@ -484,10 +497,11 @@ with demote_handlers_code_binders (c : code) :
   code_binders_distinct (demote_handlers_code c) = code_binders_distinct c.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try reflexivity.
     + simpl. apply demote_handlers_binders_aux.
+    + simpl. rewrite (demote_handlers_binders_aux body scope). reflexivity.
     + simpl. rewrite (demote_handlers_binders_aux body scope). f_equal.
       induction bindings as [ | binding bindings IH]; simpl;
         [ reflexivity | ].
@@ -533,7 +547,8 @@ Variable pc : apply_cont -> bool.
 
 Fixpoint any_leaf (e : expr) : bool :=
   match e with
-  | Let _ _ _ body | Let_static _ body => any_leaf body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
+    any_leaf body
   | Let_cont_non_recursive _ h body => any_leaf_handler h || any_leaf body
   | Let_cont_recursive handlers body =>
     existsb (fun '(_, h) => any_leaf_handler h) handlers || any_leaf body
@@ -567,9 +582,10 @@ with handler_raises_to_any_leaf (k : continuation)
       h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply raises_to_any_leaf.
     + apply raises_to_any_leaf.
     + apply raises_to_any_leaf.
     + rewrite (handler_raises_to_any_leaf k h), (raises_to_any_leaf k body).
@@ -589,9 +605,10 @@ with handler_installs_or_removes_any_leaf (k : continuation)
   = any_leaf_handler (fun _ => false) (traps_apart k) h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply installs_or_removes_any_leaf.
     + apply installs_or_removes_any_leaf.
     + apply installs_or_removes_any_leaf.
     + rewrite (handler_installs_or_removes_any_leaf k h),
@@ -613,9 +630,10 @@ with handler_applies_cont_any_leaf (k : continuation)
   = any_leaf_handler (fun ap => Pos.eqb k (ap_continuation ap)) (applies k) h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply applies_cont_any_leaf.
     + apply applies_cont_any_leaf.
     + apply applies_cont_any_leaf.
     + rewrite (handler_applies_cont_any_leaf k h),
@@ -643,9 +661,10 @@ with handler_gives_extra_args_any_leaf (k : continuation)
       (fun _ => false) h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply gives_extra_args_any_leaf.
     + apply gives_extra_args_any_leaf.
     + apply gives_extra_args_any_leaf.
     + rewrite (handler_gives_extra_args_any_leaf k h),
@@ -669,9 +688,10 @@ with handler_called_with_exn_any_leaf (k : continuation)
       (fun _ => false) h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply called_with_exn_any_leaf.
     + apply called_with_exn_any_leaf.
     + apply called_with_exn_any_leaf.
     + rewrite (handler_called_with_exn_any_leaf k h),
@@ -702,9 +722,10 @@ with any_leaf_handler_strip (h : continuation_handler) :
   any_leaf_handler pa pc h = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k' h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k' h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try exact (fun H => H).
+    + apply any_leaf_strip.
     + apply any_leaf_strip.
     + apply any_leaf_strip.
     + rewrite !orb_true_iff.
@@ -832,9 +853,10 @@ with any_leaf_handler_demote (h : continuation_handler) :
     any_leaf_handler pa pc h = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope Hscope; cbn [demote_handlers]; try exact (fun H => H).
+    + simpl. apply any_leaf_demote, Hscope.
     + simpl. apply any_leaf_demote, Hscope.
     + simpl. apply any_leaf_demote, Hscope.
     + assert (Hbody :
@@ -933,9 +955,10 @@ with handler_binds_continuation_strip (k k' : continuation)
   = handler_binds_continuation k' h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k1 h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k1 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply binds_continuation_strip.
     + apply binds_continuation_strip.
     + apply binds_continuation_strip.
     + rewrite (handler_binds_continuation_strip k k' h),
@@ -964,9 +987,10 @@ with handler_binds_continuation_demote (k' : continuation)
     = handler_binds_continuation k' h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try reflexivity.
+    + simpl. apply binds_continuation_demote.
     + simpl. apply binds_continuation_demote.
     + simpl. apply binds_continuation_demote.
     + destruct (demotable scope k h body); simpl.
@@ -1022,9 +1046,10 @@ with handler_free_continuations_strip (k : continuation)
   = without [k] (handler_free_continuations h).
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k1 h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k1 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try reflexivity.
+    + apply free_continuations_strip.
     + apply free_continuations_strip.
     + apply free_continuations_strip.
     + rewrite !without_app, (handler_free_continuations_strip k h),
@@ -1058,9 +1083,10 @@ with handler_free_continuations_demote (h : continuation_handler) :
     = handler_free_continuations h.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try reflexivity.
+    + simpl. apply free_continuations_demote.
     + simpl. apply free_continuations_demote.
     + simpl. apply free_continuations_demote.
     + destruct (demotable scope k h body); simpl.
@@ -1228,9 +1254,10 @@ with handler_exn_handlers_strip (k : continuation)
   handler_exn_handlers_well_formed (strip_traps_handler k h) = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k1 h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k1 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       simpl; try (intros _; exact (fun H => H)).
+    + apply exn_handlers_strip.
     + apply exn_handlers_strip.
     + intros Hbinds. rewrite !andb_true_iff. intros [Hbindings Hbody].
       split;
@@ -1292,9 +1319,10 @@ with code_exn_handlers_demote (c : code) :
   code_exn_handlers_well_formed (demote_handlers_code c) = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros scope; cbn [demote_handlers]; try exact (fun H => H).
+    + simpl. apply exn_handlers_demote.
     + simpl. apply exn_handlers_demote.
     + simpl. rewrite !andb_true_iff. intros [Hbindings Hbody].
       split; [ | exact (exn_handlers_demote body scope Hbody) ].
@@ -2205,10 +2233,12 @@ with handler_trap_demands_strip (k : continuation)
       ∧ sub (erase k) ds ds'.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k1 h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k1 h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros Hcalled Hbinds Hdistinct ts ds.
     + simpl in *.
+      exact (trap_demands_strip k body Hcalled Hbinds Hdistinct ts ds).
+    + simpl in *. apply andb_true_iff in Hdistinct as [_ Hdistinct].
       exact (trap_demands_strip k body Hcalled Hbinds Hdistinct ts ds).
     + simpl in *. apply andb_true_iff in Hdistinct as [_ Hdistinct].
       destruct (forallb binding_traps_well_formed bindings);
@@ -2371,12 +2401,14 @@ with code_traps_demote (c : code) :
   code_traps_well_formed (demote_handlers_code c) = true.
 Proof.
   - destruct e
-      as [x kind d body | bindings body | k h body | handlers body | ap | ac
-         | scrutinee arms | ];
+      as [x kind d body | xs decls slots body | bindings body | k h body
+         | handlers body | ap | ac | scrutinee arms | ];
       intros Hdistinct scope ts ds; cbn [demote_handlers];
       try (intros Hds; exists ds;
            split; [ exact Hds | apply among_demands_refl ]).
     + simpl in *. exact (trap_demands_demote body Hdistinct scope ts ds).
+    + simpl in *. apply andb_true_iff in Hdistinct as [_ Hdistinct].
+      exact (trap_demands_demote body Hdistinct scope ts ds).
     + simpl in *. apply andb_true_iff in Hdistinct as [Hd_bindings Hd_body].
       destruct (forallb binding_traps_well_formed bindings) eqn:Hbindings;
         [ | discriminate ].

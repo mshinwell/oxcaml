@@ -68,11 +68,12 @@
    otherwise. The conditions, all checked:
    - the code says that [my_closure] is used
      (FlambdaModel.code_is_my_closure_used), [my_closure] is not a
-     parameter, and no [Let] or handler of the body binds it
-     ([loop_safe]): then a callee that is [Var my_closure] is the
-     closure the code was called with. Where the code says that
-     [my_closure] is not used, a call adds no binding of it to the
-     closure called (FlambdaSemanticsSpec.call_code);
+     parameter, and no [Let], [Let_set_of_closures] or handler of the
+     body binds it ([loop_safe]): then a callee that is
+     [Var my_closure] is the closure the code was called with. Where
+     the code says that [my_closure] is not used, a call adds no
+     binding of it to the closure called
+     (FlambdaSemanticsSpec.call_code);
    - no name is two of the parameters (FlambdaMapSpec.distinct): the
      loop is entered by a jump to [self] with the parameters as its
      arguments, and the handler of [self] has no step unless their
@@ -194,6 +195,9 @@ Fixpoint loop_calls (my_closure : variable) (params_arity : arity)
   match e with
   | Let x kind d body =>
     Let x kind d (loop_calls my_closure params_arity ret exn self body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (loop_calls my_closure params_arity ret exn self body)
   | Let_static bindings body =>
     Let_static bindings (loop_calls my_closure params_arity ret exn self body)
   | Let_cont_non_recursive k h body =>
@@ -222,15 +226,17 @@ with loop_calls_in_handler (my_closure : variable) (params_arity : arity)
       (loop_calls my_closure params_arity ret exn self handler)
   end.
 
-(* No [Let] or handler of the expression binds [my_closure]; no
-   [Let_cont] binds [ret], [exn] or [self]; and [self] is not a
-   continuation of any [Apply], nor the continuation or the name in the
-   trap action of any [Apply_cont] or arm of a [Switch]. *)
+(* No [Let], [Let_set_of_closures] or handler of the expression binds
+   [my_closure]; no [Let_cont] binds [ret], [exn] or [self]; and [self]
+   is not a continuation of any [Apply], nor the continuation or the
+   name in the trap action of any [Apply_cont] or arm of a [Switch]. *)
 Fixpoint loop_safe (my_closure : variable) (ret exn self : continuation)
     (e : expr) : bool :=
   match e with
   | Let x _ _ body =>
     negb (Pos.eqb x my_closure) && loop_safe my_closure ret exn self body
+  | Let_set_of_closures xs _ _ body =>
+    negb (among my_closure xs) && loop_safe my_closure ret exn self body
   | Let_static _ body => loop_safe my_closure ret exn self body
   | Let_cont_non_recursive k h body =>
     negb (Pos.eqb k ret) && negb (Pos.eqb k exn) && negb (Pos.eqb k self)
@@ -332,6 +338,8 @@ Definition loopify_binding (G : loopified) (binding : static_binding)
 Fixpoint loopify_unit (G : loopified) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (loopify_unit G body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots (loopify_unit G body)
   | Let_static bindings body =>
     Let_static (map (loopify_binding G) bindings) (loopify_unit G body)
   | Let_cont_non_recursive k (Handler params metadata handler) body =>

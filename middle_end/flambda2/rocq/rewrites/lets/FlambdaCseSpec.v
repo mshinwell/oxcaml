@@ -481,6 +481,9 @@ Fixpoint share_primitives_knowing (known : computed) (e : expr) : expr :=
   | Let x kind d body =>
     Let x kind (share_named known d)
       (share_primitives_knowing (computed_or_made_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (share_primitives_knowing (forget_computed_vars xs known) body)
   | Let_static bindings body =>
     Let_static bindings (share_primitives_knowing known body)
   | Let_cont_non_recursive k h body =>

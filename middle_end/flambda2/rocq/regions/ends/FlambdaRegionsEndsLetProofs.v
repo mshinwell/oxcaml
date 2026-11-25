@@ -113,6 +113,52 @@ Proof.
   - intros r Hr. exact Hr.
 Qed.
 
+(* The variables of a [Let_set_of_closures], none of which is the
+   variable of a region, bound one after the other. *)
+Lemma ends_placed_bind_params (frames : list frame) (es : ends_state)
+    (ms : list mark) (floor : symbol) (xs : list variable) :
+  ∀ (vs : list value) (vars bound : env),
+    existsb (fun x => among x (es_regions es)) xs = false ->
+    bind_params xs vs vars = Some bound ->
+    ends_placed vars frames es ms floor ->
+    ends_placed bound frames es ms floor.
+Proof.
+  induction xs as [ | x xs IH]; intros [ | v vs] vars bound Hnew;
+    cbn [bind_params]; try discriminate.
+  - intros [= <-] Hplaced. exact Hplaced.
+  - cbn [existsb] in Hnew. apply orb_false_iff in Hnew.
+    destruct Hnew as [Hx Hxs]. intros Hbind Hplaced.
+    exact
+      (IH vs _ bound Hxs Hbind
+         (ends_placed_bind vars frames es ms floor x v Hx Hplaced)).
+Qed.
+
+Lemma user_extends_bind_params (regions tries : list variable)
+    (floor : symbol) (xs : list variable) :
+  ∀ (vs : list value) (vars bound : env),
+    existsb (fun x => among x regions) xs = false ->
+    bind_params xs vs vars = Some bound ->
+    ends_user_extends (Ends_user vars regions tries floor)
+      (Ends_user bound regions tries floor).
+Proof.
+  induction xs as [ | x xs IH]; intros [ | v vs] vars bound Hnew;
+    cbn [bind_params]; try discriminate.
+  - intros [= <-]. split; [ | split; [ | reflexivity ] ].
+    + intros r Hr. split; [ reflexivity | exact Hr ].
+    + intros r Hr. exact Hr.
+  - cbn [existsb] in Hnew. apply orb_false_iff in Hnew.
+    destruct Hnew as [Hx Hxs]. intros Hbind.
+    destruct (user_extends_bind vars regions tries floor x v Hx)
+      as (Hfirst & _ & _).
+    destruct (IH vs _ bound Hxs Hbind) as (Hrest & _ & _).
+    split; [ | split; [ | reflexivity ] ].
+    + intros r Hr. cbn [eu_vars eu_regions] in *.
+      destruct (Hfirst r Hr) as [Hlookup _].
+      destruct (Hrest r Hr) as [Hlookup' _].
+      split; [ rewrite Hlookup'; exact Hlookup | exact Hr ].
+    + intros r Hr. exact Hr.
+Qed.
+
 (* ======================================================================== *)
 (* What the check says of a [Let]                                           *)
 (* ======================================================================== *)
@@ -592,6 +638,42 @@ Proof.
     rewrite Hframes'. reflexivity.
 Qed.
 
+(* A [Let_set_of_closures]: its variables more, none of which the
+   check takes for the variable of a region. *)
+Lemma let_set_keeps (rs rs' : region_state) (es : ends_state)
+    (ms : list mark) (floor : symbol) (xs : list variable)
+    (decls : list (function_slot * code_id))
+    (slots : list (value_slot * simple)) (body : expr) (vs : list value) :
+  ends_at rs es ms floor ->
+  state_expr (rs_state rs) = Let_set_of_closures xs decls slots body ->
+  state_expr (rs_state rs') = body ->
+  bind_params xs vs (state_vars (rs_state rs))
+  = Some (state_vars (rs_state rs')) ->
+  state_conts (rs_state rs') = state_conts (rs_state rs) ->
+  rs_frames rs' = rs_frames rs ->
+  rs_next rs' = rs_next rs ->
+  ends_at rs' es ms floor.
+Proof.
+  intros (Hexpr & Hbottom & Hnext & [Hplaced Htight] & Hconts) He Hexpr'
+    Hvars' Hconts' Hframes' Hnext'.
+  rewrite He in Hexpr. cbn [ends_expr] in Hexpr.
+  apply andb_true_iff in Hexpr. destruct Hexpr as [Hxs Hbody].
+  apply negb_true_iff in Hxs.
+  unfold ends_at, ends_running.
+  rewrite Hexpr', Hconts', Hframes', Hnext'.
+  split; [ exact Hbody | ]. split; [ exact Hbottom | ].
+  split; [ exact Hnext | ]. split.
+  - split; [ | exact Htight ].
+    exact
+      (ends_placed_bind_params _ es ms floor xs vs _ _ Hxs Hvars' Hplaced).
+  - apply (conts_ends_moved rs rs'
+             (Ends_user (state_vars (rs_state rs)) (es_regions es)
+                (es_tries es) floor));
+      [ | exact (user_extends_bind_params _ _ floor xs vs _ _ Hxs Hvars')
+      | exact Hconts ].
+    rewrite Hframes'. reflexivity.
+Qed.
+
 (* A step that changes the expression only. *)
 Lemma expr_keeps (rs rs' : region_state) (es : ends_state) (ms : list mark)
     (floor : symbol) :
@@ -831,6 +913,11 @@ Lemma step_leaves (s s1 : state) (live : static_env) (s' : state) :
       state_expr s1 = body
       ∧ state_vars s1 = (x, v) :: state_vars s
       ∧ state_conts s1 = state_conts s
+  | Let_set_of_closures xs _ _ body =>
+    ∃ vs : list value,
+      state_expr s1 = body
+      ∧ bind_params xs vs (state_vars s) = Some (state_vars s1)
+      ∧ state_conts s1 = state_conts s
   | Let_cont_non_recursive k h body =>
     state_expr s1 = body
     ∧ state_vars s1 = state_vars s
@@ -856,13 +943,18 @@ Proof.
   cbn [state_expr state_vars state_conts state_statics state_heap
          state_reads].
   intros Hstep ->.
-  destruct e as [x kind d body | bindings body | k h body | handlers body
-                | ap | ac | scrutinee arms | ];
+  destruct e as [x kind d body | xs decls slots body | bindings body
+                | k h body | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step in Hstep; try exact I.
   - destruct (exec_named live hp rd vars d) as [[[v hp'] rd'] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
     injection Hstep as <-. exists v. repeat split.
+  - destruct decls as [ | decl decls]; [ discriminate | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | discriminate ].
+    destruct (bind_params xs (set_closure_values (decl :: decls) vs) vars)
+      as [bound | ] eqn:Hbind; [ | discriminate ].
+    injection Hstep as <-. eexists. repeat split. exact Hbind.
   - injection Hstep as <-. repeat split.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
     injection Hstep as <-. repeat split.
@@ -899,8 +991,8 @@ Proof.
   pose proof (step_leaves (rs_state rs) (rs_state rs') live s' Hstep Hstate)
     as Hleaves.
   destruct (state_expr (rs_state rs))
-    as [x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ] eqn:He.
+    as [x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ] eqn:He.
   - destruct Hleaves as (v & Hexpr' & Hvars' & Hconts').
     exists es. split; [ reflexivity | ].
     apply (let_keeps rs rs' es ms floor x kind d body v Hat He);
@@ -909,6 +1001,11 @@ Proof.
     destruct d as [s | [u | b | va | hp | rp] args | | | | | ];
       try reflexivity.
     exfalso. exact (Hnot_region x kind rp args body eq_refl).
+  - destruct Hleaves as (vs & Hexpr' & Hvars' & Hconts').
+    exists es. split; [ reflexivity | ].
+    exact
+      (let_set_keeps rs rs' es ms floor xs decls slots body vs Hat He Hexpr'
+         Hvars' Hconts' Hframes' Hnext').
   - exfalso. exact (Hnot_static bindings body eq_refl).
   - destruct Hleaves as (Hexpr' & Hvars' & Hconts').
     exists (ends_with_conts es [(k, ends_cont_of cert opts k h)]).

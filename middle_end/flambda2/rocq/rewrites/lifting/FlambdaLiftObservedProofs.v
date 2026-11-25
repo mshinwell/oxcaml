@@ -286,12 +286,18 @@ Fixpoint observer_avoids (e : expr) {struct e} :
   expr_avoids D e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl.
   - intros Hno H. apply andb_true_iff in H as [Hd Hbody].
     rewrite (named_nowhere_avoids d Hd).
     exact (observer_avoids body Hno Hbody).
+  - intros Hno H. apply andb_true_iff in H as [H Hbody].
+    apply andb_true_iff in H as [Hdecls Hslots].
+    rewrite (observer_avoids body Hno Hbody), andb_true_r.
+    destruct decls as [ | decl decls];
+      [ | simpl in Hdecls; discriminate Hdecls ].
+    exact (value_slots_nowhere_avoid slots Hslots).
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros Hno H.
     apply andb_true_iff in Hno as [Hno_h Hno_b].
@@ -332,9 +338,10 @@ Fixpoint no_static_binds_only_kept (e : expr) {struct e} :
   binds_no_static e = true -> binds_only_kept D e = true.
 Proof.
   destruct e
-    as [ x xkind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x xkind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     simpl; try (intros _; reflexivity).
+  - apply no_static_binds_only_kept.
   - apply no_static_binds_only_kept.
   - discriminate.
   - destruct h as [params metadata handler]. simpl. intros H.

@@ -323,13 +323,16 @@ Lemma step_more (e : expr) (vars : env) (conts : cont_env) (hp : heap)
 Proof.
   intros Hnot.
   destruct e
-    as [ x kind d body | bindings body | k h body | handlers body | ap | ac
-       | scrutinee arms | ];
+    as [ x kind d body | xs decls slots body | bindings body | k h body
+       | handlers body | ap | ac | scrutinee arms | ];
     autorewrite with step.
   - destruct (exec_named _ _ rd_ _ d) as [[[v hp'] rd'] | ] eqn:Hd;
     [ | exact I ].
     rewrite (exec_named_more hp hp' rd rd' vars d v Hd).
     destruct (kind_eqb _ _); simpl; auto.
+  - destruct decls as [ | decl decls]; [ exact I | ].
+    destruct (eval_value_slots vars slots) as [vs | ]; [ | exact I ].
+    destruct (bind_params xs _ vars); simpl; auto.
   - exfalso. exact (Hnot bindings body eq_refl).
   - simpl. auto.
   - destruct (handlers_bind_statics handlers); simpl; auto.

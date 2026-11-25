@@ -194,7 +194,7 @@ Definition known_of_binding (binding : static_binding)
    code, with the constants. *)
 Fixpoint known_bindings (e : expr) : list (symbol * static_const) :=
   match e with
-  | Let _ _ _ body => known_bindings body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => known_bindings body
   | Let_static bindings body =>
     flat_map known_of_binding bindings ++ known_bindings body
   | Let_cont_non_recursive _ h body =>
@@ -259,7 +259,7 @@ Definition set_of_binding (binding : static_binding)
    to static blocks, outside code, with that. *)
 Fixpoint known_sets (e : expr) : list (symbol * static_const) :=
   match e with
-  | Let _ _ _ body => known_sets body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => known_sets body
   | Let_static bindings body =>
     flat_map set_of_binding bindings ++ known_sets body
   | Let_cont_non_recursive _ h body =>
@@ -425,6 +425,9 @@ Fixpoint fold_known (statics sets : static_env) (e : expr) : expr :=
       (fold_block_load sets
          (fold_function_slot sets (fold_known_named statics d)))
       (fold_known statics sets body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (fold_known statics sets body)
   | Let_static bindings body =>
     Let_static (map (fold_known_binding statics sets) bindings)
       (fold_known statics sets body)
@@ -501,7 +504,7 @@ Definition binding_bound_as (known sets : list (symbol * static_const))
 Fixpoint bound_as (known sets : list (symbol * static_const)) (e : expr)
     : bool :=
   match e with
-  | Let _ _ _ body => bound_as known sets body
+  | Let _ _ _ body | Let_set_of_closures _ _ _ body => bound_as known sets body
   | Let_static bindings body =>
     forallb (binding_bound_as known sets) bindings
     && forallb (code_of_binding_bound_as known sets) bindings

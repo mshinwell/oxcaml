@@ -274,6 +274,10 @@ Fixpoint together_expr (boxed : boxable_number) (sites active : positions)
     Let x kind (together_named boxed unboxed d)
       (together_expr boxed sites active (without [x] unboxed)
          (facts_under_let known x d) body)
+  | Let_set_of_closures xs decls slots body =>
+    Let_set_of_closures xs decls slots
+      (together_expr boxed sites active (without xs unboxed)
+         (facts_under_params known xs) body)
   | Let_static bindings body =>
     Let_static bindings
       (together_expr boxed sites active unboxed
@@ -358,6 +362,10 @@ Fixpoint together_ok (boxed : boxable_number) (sites active : positions)
     together_named_ok boxed unboxed d
     && together_ok boxed sites active (without [x] unboxed)
          (facts_under_let known x d) body
+  | Let_set_of_closures xs _ slots body =>
+    none_in unboxed (fun p => var_in_value_slots p slots)
+    && together_ok boxed sites active (without xs unboxed)
+         (facts_under_params known xs) body
   | Let_static bindings body =>
     none_in unboxed (fun p => existsb (var_in_static_binding p) bindings)
     && together_ok boxed sites active unboxed
@@ -443,6 +451,11 @@ Fixpoint together_blame (boxed : boxable_number) (sites active : positions)
      else origins origin (fun y => var_in_named y d))
     ++ together_blame boxed sites active (unbind x origin)
          (facts_under_let known x d) body
+  | Let_set_of_closures xs _ slots body =>
+    origins origin (fun y => var_in_value_slots y slots)
+    ++ together_blame boxed sites active
+         (filter (fun '(x, _) => negb (among x xs)) origin)
+         (facts_under_params known xs) body
   | Let_static bindings body =>
     origins origin (fun y => existsb (var_in_static_binding y) bindings)
     ++ together_blame boxed sites active origin
@@ -522,7 +535,7 @@ Fixpoint unboxed_sorts (e : expr) {struct e} : list boxable_number :=
     | Prim (Unary (Unbox_number boxed)) [Var _] => boxed :: unboxed_sorts body
     | _ => unboxed_sorts body
     end
-  | Let_static _ body => unboxed_sorts body
+  | Let_set_of_closures _ _ _ body | Let_static _ body => unboxed_sorts body
   | Let_cont_non_recursive _ h body =>
     handler_unboxed_sorts h ++ unboxed_sorts body
   | Let_cont_recursive handlers body =>

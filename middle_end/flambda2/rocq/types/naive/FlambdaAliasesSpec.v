@@ -62,7 +62,9 @@
    something else from there on. So nothing is asked of the names of the
    term. Handlers of non-recursive continuations are gone into, with what
    is known where they are defined; those of recursive ones and code are
-   left as they are.
+   left as they are. A binding of every closure of a set at once
+   ([Let_set_of_closures]) is left as it is, with its body: nothing is
+   followed in it or under it.
 
    The result is equivalent to the term, not only a refinement of it
    ([follow_aliases_equivalent_statement]), so it may be applied on both
@@ -236,6 +238,7 @@ Fixpoint follow_aliases (tenv : typing_env) (e : expr) : expr :=
   | Let x kind d body =>
     let d' := canonical_named tenv d in
     Let x kind d' (follow_aliases (typing_env_under_let tenv x d') body)
+  | Let_set_of_closures _ _ _ _ => e
   | Let_static bindings body =>
     Let_static (map (canonical_static_binding tenv) bindings)
       (follow_aliases tenv body)
