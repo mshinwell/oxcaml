@@ -329,9 +329,11 @@ Definition known_arity_forget_statement : Prop :=
    is [x], tupled), and of five more pieces of code: [constant], which
    has no parameter and returns 1; [of_void], which returns 1 and has
    one parameter that stands for no variable; [newer_first], another
-   code id bound to the code of [first], as a newer version of it would
-   be; [tupled_one], tupled code of one parameter, which returns it; and
-   [tupled_none], tupled code of no parameter, which returns 1. *)
+   code id bound to the code of [first] (the same code, which states no
+   older version: [newer_first] is a newer version of [first] by no
+   link that code states); [tupled_one], tupled code of one parameter,
+   which returns it; and [tupled_none], tupled code of no parameter,
+   which returns 1. *)
 Section Examples.
 
 Let x : variable := 1%positive.
@@ -524,8 +526,9 @@ Definition known_arity_examples_run_statement : Prop :=
    - By the list: of [first] with the empty list, and with a list that
      has other code only; of [newer_first] with a list that has the
      code id of [first] and not its own, though the two are bound to
-     the same code (the model has no relation of code to its newer
-     versions: decision D59).
+     the same code (the machine reads the list as it stands, and
+     reads no relation of code to its newer versions: decision D59;
+     and this code states no older version).
    - By the arity: with one group of arguments, of [first]; with three,
      of [identity]; with no group, of [constant].
    - Of a partial application, given exactly what is left.

@@ -147,8 +147,11 @@ Definition heap_call_code (closure : value) (c : code) (vs : list value)
     end.
 
 (* FlambdaSemanticsSpec.run_call, with the heap carried along. What a
-   call is ([FlambdaSemanticsSpec.shape_of_call]) does not depend on the
-   heap: no closure and no partial application is a location. *)
+   call is ([FlambdaSemanticsSpec.shape_of_call], and
+   [shape_of_no_callee_call] of a call with no callee) does not depend
+   on the heap: no closure and no partial application is a location,
+   and the value written for the closure of a call with no callee
+   ([no_closure]) is a constant. *)
 Definition heap_run_call (return_partial : value -> heap_step_result)
     (shape : option call_shape) (return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env) (h : heap)

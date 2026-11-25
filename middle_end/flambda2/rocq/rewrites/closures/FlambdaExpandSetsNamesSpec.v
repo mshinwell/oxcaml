@@ -34,11 +34,14 @@
    The rewrite makes no name. The term that FlambdaModel.let_closures
    gives binds the variables of the [Let_set_of_closures], each by a
    [Let], and names the first of them where it projects the others; it
-   names no other variable and no continuation. Whether the rewrite
-   expands a binding depends on how many variables and how many
-   functions the binding has and on whether its variables are
-   distinct, and a renaming changes none of the three. So the rewrite
-   of a renamed term is the rewrite of the term, renamed
+   names no other variable and no continuation. The rewrite does not
+   come to every binding: it does not go into code that is bound in
+   the body of code (FlambdaExpandSetsSpec.v). Whether it expands a
+   binding that it comes to depends on how many variables and how
+   many functions the binding has and on whether its variables are
+   distinct. A renaming changes none of the three, nor where a
+   binding is in the term. So the rewrite of a renamed term is the
+   rewrite of the term, renamed
    ([expand_sets_equivariant_statement]).
 
    "Keeps scope" is FlambdaValidatorEquivarianceSpec.keeps_scope: on a

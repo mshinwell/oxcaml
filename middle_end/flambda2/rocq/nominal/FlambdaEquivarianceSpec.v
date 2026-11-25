@@ -63,9 +63,9 @@
      [behaves_equivariant_statement]). They hold of every state and have
      no premise: nothing is asked of the code, which need not be
      closed. The renaming has to go into code for this: a call takes the
-     parameters, [my_closure] and the two continuations out of the code
-     and binds them in the environments
-     (FlambdaSemanticsSpec.call_function);
+     parameters, the two continuations and, where the code says that
+     [my_closure] is used, [my_closure] out of the code and binds them
+     in the environments (FlambdaSemanticsSpec.call_function);
    - so equivalence and refinement, of states and of expressions, are
      preserved by renaming, and a renaming that fixes the continuations
      through which a state leaves gives an equivalent state
