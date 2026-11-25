@@ -14,6 +14,7 @@ open PeanoNat
 
 let rec free_continuations = function
   | Let (_, _, _, body) -> free_continuations body
+  | Let_set_of_closures (_, _, _, body) -> free_continuations body
   | Let_static (_, body) -> free_continuations body
   | Let_cont_non_recursive (k, h, body) ->
     app
@@ -43,6 +44,7 @@ and handler_free_continuations = function
 
 let rec continuations_used = function
   | Let (_, _, _, body) -> continuations_used body
+  | Let_set_of_closures (_, _, _, body) -> continuations_used body
   | Let_static (_, body) -> continuations_used body
   | Let_cont_non_recursive (k, h, body) ->
     app
@@ -78,6 +80,7 @@ let traps k ac =
 
 let rec raises_to k = function
   | Let (_, _, _, body) -> raises_to k body
+  | Let_set_of_closures (_, _, _, body) -> raises_to k body
   | Let_static (_, body) -> raises_to k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_raises_to k h || raises_to k body
@@ -109,6 +112,8 @@ let handler_at_unit_toplevel unit_exn0 k h body =
 
 let rec statics_outside_loops_and_code outside = function
   | Let (_, _, _, body) -> statics_outside_loops_and_code outside body
+  | Let_set_of_closures (_, _, _, body) ->
+    statics_outside_loops_and_code outside body
   | Let_static (bindings, body) ->
     (outside && forallb binding_statics_outside_loops_and_code bindings)
     && statics_outside_loops_and_code outside body
@@ -154,6 +159,7 @@ let symbols_of_binding = function Bind_symbol (s, _) -> s :: [] | _ -> []
 
 let rec static_names names_of = function
   | Let (_, _, _, body) -> static_names names_of body
+  | Let_set_of_closures (_, _, _, body) -> static_names names_of body
   | Let_static (bindings, body) ->
     app (flat_map names_of bindings) (static_names names_of body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -187,6 +193,18 @@ let named_sets_well_formed = function
   | Closure_of_set (slot, function_decls, _) ->
     set_well_formed slot function_decls
   | _ -> true
+
+(** val bound_set_well_formed : variable list -> (function_slot * code_id) list
+    -> bool **)
+
+let bound_set_well_formed bound_vars function_decls =
+  (Nat.eqb (length bound_vars) (length function_decls)
+  && negb (Nat.eqb (length function_decls) O))
+  && forallb
+       (fun pat ->
+         let slot, _ = pat in
+         set_well_formed slot function_decls)
+       function_decls
 
 (** val binds_symbol_to : symbol -> static_const -> static_binding -> bool **)
 
@@ -270,6 +288,8 @@ let rec static_sets_code_disjoint = function
 
 let rec sets_well_formed = function
   | Let (_, _, d, body) -> named_sets_well_formed d && sets_well_formed body
+  | Let_set_of_closures (bound_vars, function_decls, _, body) ->
+    bound_set_well_formed bound_vars function_decls && sets_well_formed body
   | Let_static (bindings, body) ->
     ((forallb (static_set_whole bindings) bindings
      && static_sets_code_disjoint bindings)
@@ -358,6 +378,8 @@ let arm_in_range arm =
 
 let rec numbers_in_range = function
   | Let (_, _, d, body) -> named_in_range d && numbers_in_range body
+  | Let_set_of_closures (_, _, value_slots, body) ->
+    value_slots_in_range value_slots && numbers_in_range body
   | Let_static (bindings, body) ->
     forallb binding_numbers_in_range bindings && numbers_in_range body
   | Let_cont_non_recursive (_, h, body) ->
@@ -400,6 +422,7 @@ let applies k ac = Pos.eqb k ac.ac_continuation && negb (is_raise ac)
 
 let rec applies_cont k = function
   | Let (_, _, _, body) -> applies_cont k body
+  | Let_set_of_closures (_, _, _, body) -> applies_cont k body
   | Let_static (_, body) -> applies_cont k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_applies_cont k h || applies_cont k body
@@ -424,6 +447,7 @@ and handler_applies_cont k = function
 
 let rec gives_extra_args k = function
   | Let (_, _, _, body) -> gives_extra_args k body
+  | Let_set_of_closures (_, _, _, body) -> gives_extra_args k body
   | Let_static (_, body) -> gives_extra_args k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_gives_extra_args k h || gives_extra_args k body
@@ -451,6 +475,7 @@ let traps_apart k ac = traps k ac && negb (is_raise ac)
 
 let rec installs_or_removes k = function
   | Let (_, _, _, body) -> installs_or_removes k body
+  | Let_set_of_closures (_, _, _, body) -> installs_or_removes k body
   | Let_static (_, body) -> installs_or_removes k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_installs_or_removes k h || installs_or_removes k body
@@ -492,6 +517,7 @@ let takes_exception = function
 
 let rec exn_handlers_well_formed = function
   | Let (_, _, _, body) -> exn_handlers_well_formed body
+  | Let_set_of_closures (_, _, _, body) -> exn_handlers_well_formed body
   | Let_static (bindings, body) ->
     forallb binding_exn_handlers_well_formed bindings
     && exn_handlers_well_formed body
@@ -638,6 +664,7 @@ let rec iterate n f x =
 
 let rec trap_demands ts = function
   | Let (_, _, _, body) -> trap_demands ts body
+  | Let_set_of_closures (_, _, _, body) -> trap_demands ts body
   | Let_static (bindings, body) ->
     if forallb binding_traps_well_formed bindings
     then trap_demands ts body
@@ -751,6 +778,7 @@ let gives_one k ac =
 
 let rec gives_one_value k = function
   | Let (_, _, _, body) -> gives_one_value k body
+  | Let_set_of_closures (_, _, _, body) -> gives_one_value k body
   | Let_static (_, body) -> gives_one_value k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_gives_one_value k h && gives_one_value k body
@@ -778,6 +806,7 @@ and handler_gives_one_value k = function
 
 let rec code_raises_one_value = function
   | Let (_, _, _, body) -> code_raises_one_value body
+  | Let_set_of_closures (_, _, _, body) -> code_raises_one_value body
   | Let_static (bindings, body) ->
     forallb binding_raises_one_value bindings && code_raises_one_value body
   | Let_cont_non_recursive (_, h, body) ->
@@ -825,6 +854,7 @@ let call_callee_well_formed ap =
 
 let rec no_callee_calls_direct = function
   | Let (_, _, _, body) -> no_callee_calls_direct body
+  | Let_set_of_closures (_, _, _, body) -> no_callee_calls_direct body
   | Let_static (bindings, body) ->
     forallb binding_no_callee_calls_direct bindings
     && no_callee_calls_direct body

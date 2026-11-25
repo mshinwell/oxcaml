@@ -11,6 +11,7 @@ open PeanoNat
 
 let rec binds_cont k = function
   | Let (_, _, _, body) -> binds_cont k body
+  | Let_set_of_closures (_, _, _, body) -> binds_cont k body
   | Let_static (_, body) -> binds_cont k body
   | Let_cont_non_recursive (k', h, body) ->
     (Pos.eqb k k' || binds_cont_in_handler k h) || binds_cont k body
@@ -168,6 +169,9 @@ let rec forward_applications_under calls f e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, forward_applications_under calls f body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, forward_applications_under calls f body)
   | Let_static (bindings, body) ->
     Let_static (bindings, forward_applications_under calls f body)
   | Let_cont_non_recursive (k, handler0, body) ->

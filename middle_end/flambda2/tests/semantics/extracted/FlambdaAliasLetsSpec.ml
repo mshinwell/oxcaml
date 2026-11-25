@@ -21,6 +21,8 @@ let rec merge_alias_lets e =
         | x0 -> Let (x, kind, d, Let (y, kind', Simple x0, body')))
       | x0 -> Let (x, kind, d, Let (y, kind', x0, body')))
     | x0 -> Let (x, kind, d, x0))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, merge_alias_lets body)
   | Let_static (bindings, body) -> Let_static (bindings, merge_alias_lets body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

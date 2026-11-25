@@ -32,6 +32,7 @@ let apply_cont_gives k i s ac =
 
 let rec all_give k i s = function
   | Let (_, _, _, body) -> all_give k i s body
+  | Let_set_of_closures (_, _, _, body) -> all_give k i s body
   | Let_static (_, body) -> all_give k i s body
   | Let_cont_non_recursive (k', h, body) ->
     (negb (Pos.eqb k' k) && handler_all_give k i s h) && all_give k i s body
@@ -69,6 +70,7 @@ let given_by k i ac =
 
 let rec first_given k i = function
   | Let (_, _, _, body) -> first_given k i body
+  | Let_set_of_closures (_, _, _, body) -> first_given k i body
   | Let_static (_, body) -> first_given k i body
   | Let_cont_non_recursive (_, h, body) -> (
     match handler_first_given k i h with
@@ -152,6 +154,8 @@ let rec bind_const_from i k h body =
 let rec bind_const_params e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, bind_const_params body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, bind_const_params body)
   | Let_static (bindings, body) -> Let_static (bindings, bind_const_params body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

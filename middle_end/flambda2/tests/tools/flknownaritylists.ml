@@ -115,7 +115,7 @@ let bind (ids : Code_id.t list) (rest : Model.expr) : Model.expr =
 let rec lists (e : Model.expr) : Model.code_id list option list =
   let in_handler (Model.Handler (_, _, handler)) = lists handler in
   match e with
-  | Let (_, _, _, body) -> lists body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) -> lists body
   | Let_static (bindings, body) -> lists_of_bindings bindings @ lists body
   | Let_cont_non_recursive (_, handler, body) -> in_handler handler @ lists body
   | Let_cont_recursive (handlers, body) ->

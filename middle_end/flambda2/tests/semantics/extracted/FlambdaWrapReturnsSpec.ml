@@ -19,6 +19,7 @@ let trap_free_of k ac =
 
 let rec only_applied_or_returned_to k = function
   | Let (_, _, _, body) -> only_applied_or_returned_to k body
+  | Let_set_of_closures (_, _, _, body) -> only_applied_or_returned_to k body
   | Let_static (_, body) -> only_applied_or_returned_to k body
   | Let_cont_non_recursive (k', h, body) ->
     (negb (Pos.eqb k' k) && handler_only_applied_or_returned_to k h)
@@ -54,6 +55,7 @@ let one_if_same k k' = if Pos.eqb k' k then S O else O
 
 let rec uses_of k = function
   | Let (_, _, _, body) -> uses_of k body
+  | Let_set_of_closures (_, _, _, body) -> uses_of k body
   | Let_static (_, body) -> uses_of k body
   | Let_cont_non_recursive (_, h, body) ->
     add (uses_in_handler k h) (uses_of k body)
@@ -100,6 +102,8 @@ let wrapper k i params metadata =
 let rec wrap_uses k i w e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, wrap_uses k i w body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, wrap_uses k i w body)
   | Let_static (bindings, body) -> Let_static (bindings, wrap_uses k i w body)
   | Let_cont_non_recursive (k', h, body) ->
     Let_cont_non_recursive
@@ -175,6 +179,8 @@ let rec wrap_from i k h body =
 let rec wrap_returns e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, wrap_returns body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, wrap_returns body)
   | Let_static (bindings, body) -> Let_static (bindings, wrap_returns body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

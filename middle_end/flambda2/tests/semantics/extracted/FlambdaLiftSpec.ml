@@ -126,6 +126,8 @@ let rec lift_expr lets at_path e =
         Let_static (bindings, Let (x, kind, Simple (Symbol s), body0))
       | None -> Let (x, kind, d, body0))
     | None -> Let (x, kind, d, body0))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, lift_expr lets (Coq_xO at_path) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, lift_expr lets (Coq_xO at_path) body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -201,6 +203,7 @@ let rec params_known k sp i params known =
 
 let rec spoils plain = function
   | Let (x, _, _, body) -> spoils (without (x :: []) plain) body
+  | Let_set_of_closures (xs, _, _, body) -> spoils (without xs plain) body
   | Let_static (_, body) -> spoils plain body
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, _, handler)) = handler0 in
@@ -245,6 +248,8 @@ let apply_cont_exits_plain_knowing scope plain ac =
 let rec exits_plain_knowing scope plain = function
   | Let (x, _, _, body) ->
     exits_plain_knowing scope (without (x :: []) plain) body
+  | Let_set_of_closures (xs, _, _, body) ->
+    exits_plain_knowing scope (without xs plain) body
   | Let_static (bindings, body) ->
     forallb binding_exits_plain_knowing bindings
     && exits_plain_knowing scope plain body
@@ -306,6 +311,8 @@ let strip_binding = function
 
 let rec strip = function
   | Let (x, kind, d, body) -> Let (x, kind, d, strip body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, strip body)
   | Let_static (bindings, body) ->
     Let_static (map strip_binding bindings, strip body)
   | Let_cont_non_recursive (k, h, body) ->

@@ -159,6 +159,7 @@ let rec group_entry group l =
 
 let rec exits names_of = function
   | Let (_, _, _, body) -> exits names_of body
+  | Let_set_of_closures (_, _, _, body) -> exits names_of body
   | Let_static (bindings, body) ->
     with_bound (flat_map names_of bindings) (exits names_of body)
   | Let_cont_non_recursive (k, h, body) -> (
@@ -218,6 +219,10 @@ let recursive_scope names_of group body =
 let rec expr_statics_in_scope syms ids = function
   | Let (_, _, defining_expr, body) ->
     named_statics_in_scope syms ids defining_expr
+    && expr_statics_in_scope syms ids body
+  | Let_set_of_closures (_, function_decls, value_slots, body) ->
+    (all_among (map snd function_decls) ids
+    && value_slots_statics_in_scope syms value_slots)
     && expr_statics_in_scope syms ids body
   | Let_static (bindings, body) ->
     let all = app (flat_map symbols_of_binding bindings) syms in
@@ -287,6 +292,7 @@ let static_names_apart imports e =
 
 let rec bound_continuations = function
   | Let (_, _, _, body) -> bound_continuations body
+  | Let_set_of_closures (_, _, _, body) -> bound_continuations body
   | Let_static (bindings, body) ->
     app
       (flat_map binding_bound_continuations bindings)

@@ -17,6 +17,7 @@ let is_hoisted = function
 
 let rec hoisted_bindings = function
   | Let (_, _, _, body) -> hoisted_bindings body
+  | Let_set_of_closures (_, _, _, body) -> hoisted_bindings body
   | Let_static (bindings, body) ->
     app (filter is_hoisted bindings) (hoisted_bindings body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -34,6 +35,8 @@ and handler_hoisted_bindings = function
 let rec without_hoisted e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, without_hoisted body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, without_hoisted body)
   | Let_static (bindings, body) ->
     Let_static
       ( filter (fun binding -> negb (is_hoisted binding)) bindings,

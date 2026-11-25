@@ -22,6 +22,8 @@ let rec inline_known_sibling_calls kept e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, inline_known_sibling_calls kept body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, inline_known_sibling_calls kept body)
   | Let_static (bindings, body) ->
     Let_static
       ( inline_known_in_group kept [] bindings,

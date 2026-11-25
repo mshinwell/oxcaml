@@ -12,6 +12,7 @@ let is_code = function Bind_code (_, _) -> true | _ -> false
 
 let rec code_bindings = function
   | Let (_, _, _, body) -> code_bindings body
+  | Let_set_of_closures (_, _, _, body) -> code_bindings body
   | Let_static (bindings, body) ->
     app (filter is_code bindings) (code_bindings body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -29,6 +30,8 @@ and handler_code_bindings = function
 let rec without_code e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, without_code body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, without_code body)
   | Let_static (bindings, body) ->
     Let_static
       ( filter (fun binding -> negb (is_code binding)) bindings,
@@ -81,6 +84,8 @@ let bound_with ids bound id = among id ids || bound id
 let rec closures_in_scope bound = function
   | Let (_, _, d, body) ->
     named_closures_bound bound d && closures_in_scope bound body
+  | Let_set_of_closures (_, decls, _, body) ->
+    decls_bound bound decls && closures_in_scope bound body
   | Let_static (bindings, body) ->
     let bound0 = bound_with (flat_map code_ids_of_binding bindings) bound in
     forallb (binding_closures_in_scope bound0) bindings

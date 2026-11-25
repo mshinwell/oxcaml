@@ -65,6 +65,8 @@ let rec sink_into_handler k h = function
 let rec sink_let_conts e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, sink_let_conts body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, sink_let_conts body)
   | Let_static (bindings, body) -> Let_static (bindings, sink_let_conts body)
   | Let_cont_non_recursive (k, handler0, body) -> (
     let (Handler (params, metadata, handler)) = handler0 in

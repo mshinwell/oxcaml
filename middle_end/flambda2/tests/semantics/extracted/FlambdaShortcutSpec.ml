@@ -47,6 +47,8 @@ let shortcut_switch k h body =
 let rec shortcut_switches e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, shortcut_switches body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, shortcut_switches body)
   | Let_static (bindings, body) -> Let_static (bindings, shortcut_switches body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

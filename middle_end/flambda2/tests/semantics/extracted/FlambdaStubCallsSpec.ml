@@ -42,6 +42,8 @@ let demote_full_call known ap =
 let rec demote_full_calls known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, demote_full_calls known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, demote_full_calls known body)
   | Let_static (bindings, body) ->
     Let_static (bindings, demote_full_calls known body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -87,6 +89,8 @@ let demote_full_in_stub_binding known binding =
 let rec demote_full_in_stubs known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, demote_full_in_stubs known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, demote_full_in_stubs known body)
   | Let_static (bindings, body) ->
     let known0 = codes_of bindings known in
     Let_static

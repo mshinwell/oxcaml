@@ -99,6 +99,9 @@ let rec sets_through known = function
     app
       (named_sets_through known d)
       (sets_through (made_under_let known x d) body)
+  | Let_set_of_closures (bound_vars, function_decls, value_slots, body) ->
+    (function_decls, slots_through known value_slots)
+    :: sets_through (made_without_all bound_vars known) body
   | Let_static (bindings, body) ->
     app
       (flat_map (binding_sets_through known) bindings)
@@ -237,6 +240,15 @@ let rec know_through_in_body sets codes seen known through e =
           (codes_under_read sets codes known x d)
           (through_under_let through x d)
           body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        know_through_in_body sets codes seen
+          (forget_code_vars xs known)
+          (through_without_all xs through)
+          body )
   | Let_static (bindings, body) ->
     Let_static
       (bindings, know_through_in_body sets codes seen known through body)
@@ -305,6 +317,9 @@ let rec know_code_through sets codes seen e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, know_code_through sets codes seen body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, know_code_through sets codes seen body)
   | Let_static (bindings, body) ->
     Let_static
       ( map (know_through_in_binding sets codes seen) bindings,

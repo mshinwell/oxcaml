@@ -93,6 +93,9 @@ let apply_avoids d ap =
 
 let rec expr_avoids d = function
   | Let (_, _, d0, body) -> named_avoids d d0 && expr_avoids d body
+  | Let_set_of_closures (_, decls, slots, body) ->
+    (function_decls_avoid d decls && value_slots_avoid d slots)
+    && expr_avoids d body
   | Let_static (bindings, body) ->
     forallb (binding_avoids d) bindings && expr_avoids d body
   | Let_cont_non_recursive (_, h, body) ->
@@ -146,6 +149,8 @@ let rec keep_map keep f = function
 let rec erase_expr d e =
   match e with
   | Let (x, kind, d0, body) -> Let (x, kind, d0, erase_expr d body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, erase_expr d body)
   | Let_static (bindings, body) ->
     Let_static
       (keep_map (binding_kept d) (erase_binding d) bindings, erase_expr d body)
@@ -189,6 +194,7 @@ let drop_statics d e = if expr_avoids d e then Some (erase_expr d e) else None
 
 let rec binds_only_kept d = function
   | Let (_, _, _, body) -> binds_only_kept d body
+  | Let_set_of_closures (_, _, _, body) -> binds_only_kept d body
   | Let_static (bindings, body) ->
     forallb (binding_binds_only_kept d) bindings && binds_only_kept d body
   | Let_cont_non_recursive (_, h, body) ->

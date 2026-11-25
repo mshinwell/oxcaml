@@ -54,6 +54,9 @@ let rec remove_projections_knowing known e =
       && negb (var_free_b x body')
     then body'
     else Let (x, kind, d, body')
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, remove_projections_knowing (forget_sets xs known) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, remove_projections_knowing known body)
   | Let_cont_non_recursive (k, handler0, body) ->

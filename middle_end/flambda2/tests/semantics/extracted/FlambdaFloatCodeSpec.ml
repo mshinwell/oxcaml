@@ -22,6 +22,10 @@ let rec float_code e =
   match e with
   | Let (x, kind, d, body) ->
     float_over (fun x0 -> Let (x, kind, d, x0)) (float_code body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    float_over
+      (fun x -> Let_set_of_closures (xs, decls, slots, x))
+      (float_code body)
   | Let_static (bindings, body) -> (
     match float_code body with
     | Let_static (bindings', body') ->

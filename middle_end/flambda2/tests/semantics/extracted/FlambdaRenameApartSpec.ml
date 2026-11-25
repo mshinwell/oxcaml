@@ -13,6 +13,8 @@ open Nat
 
 let rec binders = function
   | Let (_, _, _, body) -> S (binders body)
+  | Let_set_of_closures (bound_vars, _, _, body) ->
+    add (length bound_vars) (binders body)
   | Let_static (bindings, body) ->
     add (list_sum (map binders_in_binding bindings)) (binders body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -105,6 +107,16 @@ let rec apart r news = function
     let x' = new_variable r news x in
     let rest, body' = apart (bind_variable r x x') (tl news) body in
     rest, Let (x', kind, rename_named r d, body')
+  | Let_set_of_closures (bound_vars, decls, slots, body) ->
+    let p, r' = bind_variables r news bound_vars in
+    let rest, bound_vars' = p in
+    let rest', body' = apart r' rest body in
+    ( rest',
+      Let_set_of_closures
+        ( bound_vars',
+          decls,
+          map (fun slot -> fst slot, rename_simple r (snd slot)) slots,
+          body' ) )
   | Let_static (bindings, body) ->
     let rest, bindings' = thread (apart_binding r) news bindings in
     let rest', body' = apart r rest body in

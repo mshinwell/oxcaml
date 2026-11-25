@@ -189,6 +189,11 @@ val code_metadata_eqb : code_metadata -> code_metadata -> bool
 
 type expr =
   | Let of variable * flambda_kind * named * expr
+  | Let_set_of_closures of
+      variable list
+      * (function_slot * code_id) list
+      * (value_slot * simple) list
+      * expr
   | Let_static of static_binding list * expr
   | Let_cont_non_recursive of continuation * continuation_handler * expr
   | Let_cont_recursive of (continuation * continuation_handler) list * expr

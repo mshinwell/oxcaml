@@ -40,6 +40,8 @@ let rec untaggings x = function
     app
       (if untags x kind d then y :: [] else [])
       (if Pos.eqb y x then [] else untaggings x body)
+  | Let_set_of_closures (ys, _, _, body) ->
+    if among x ys then [] else untaggings x body
   | Let_static (_, body) -> untaggings x body
   | Let_cont_non_recursive (_, h, body) ->
     app (untaggings_in_handler x h) (untaggings x body)
@@ -75,6 +77,10 @@ let rec drop_untagging x u e =
     else if Pos.eqb y x
     then e
     else Let (y, kind, d, drop_untagging x u body)
+  | Let_set_of_closures (ys, decls, slots, body) ->
+    if among x ys || among u ys
+    then e
+    else Let_set_of_closures (ys, decls, slots, drop_untagging x u body)
   | Let_static (bindings, body) -> Let_static (bindings, drop_untagging x u body)
   | Let_cont_non_recursive (k, h, body) ->
     Let_cont_non_recursive
@@ -118,6 +124,7 @@ let untagging_at_head params x handler =
 
 let rec returns_to k = function
   | Let (_, _, _, body) -> returns_to k body
+  | Let_set_of_closures (_, _, _, body) -> returns_to k body
   | Let_static (_, body) -> returns_to k body
   | Let_cont_non_recursive (k', h, body) ->
     returns_to_in_handler k h || (negb (Pos.eqb k' k) && returns_to k body)
@@ -142,6 +149,8 @@ and returns_to_in_handler k = function
 let rec bind_untaggings e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, bind_untaggings body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, bind_untaggings body)
   | Let_static (bindings, body) -> Let_static (bindings, bind_untaggings body)
   | Let_cont_non_recursive (k, h, body) ->
     Let_cont_non_recursive

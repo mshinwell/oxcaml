@@ -45,6 +45,8 @@ let rec lifted_out_bindings lets at_path = function
         bindings
       | None -> [])
       (lifted_out_bindings lets (Coq_xO at_path) body)
+  | Let_set_of_closures (_, _, _, body) ->
+    lifted_out_bindings lets (Coq_xO at_path) body
   | Let_static (_, body) -> lifted_out_bindings lets (Coq_xO at_path) body
   | Let_cont_non_recursive (_, h, body) ->
     app
@@ -107,6 +109,9 @@ let rec lift_from_code k lets at_path e =
       let _, s = p in
       Let (x, kind, Simple (Symbol s), body0)
     | None -> Let (x, kind, d, body0))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, lift_from_code k lets (Coq_xO at_path) body)
   | Let_static (bindings, body) ->
     Let_static
       ( put_once_each [] (map (binding_lift_from_code k) bindings),

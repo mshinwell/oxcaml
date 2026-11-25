@@ -67,6 +67,10 @@ let rec free_variables_of_expr = function
     app
       (free_variables_of_named defining_expr)
       (without (x :: []) (free_variables_of_expr body))
+  | Let_set_of_closures (bound_vars, _, value_slots, body) ->
+    app
+      (free_variables_of_value_slots value_slots)
+      (without bound_vars (free_variables_of_expr body))
   | Let_static (bindings, body) ->
     app
       (flat_map free_variables_of_binding bindings)
@@ -112,6 +116,7 @@ and free_variables_of_code = function
 
 let rec free_continuations_of_expr = function
   | Let (_, _, _, body) -> free_continuations_of_expr body
+  | Let_set_of_closures (_, _, _, body) -> free_continuations_of_expr body
   | Let_static (bindings, body) ->
     app
       (flat_map free_continuations_of_binding bindings)
@@ -170,6 +175,8 @@ let names_in_scope unit_return unit_exn e =
 
 let rec binders_distinct = function
   | Let (_, _, _, body) -> binders_distinct body
+  | Let_set_of_closures (bound_vars, _, _, body) ->
+    distinct bound_vars && binders_distinct body
   | Let_static (bindings, body) ->
     forallb binding_binders_distinct bindings && binders_distinct body
   | Let_cont_non_recursive (_, h, body) ->
@@ -207,6 +214,7 @@ and code_binders_distinct = function
 
 let rec code_closed = function
   | Let (_, _, _, body) -> code_closed body
+  | Let_set_of_closures (_, _, _, body) -> code_closed body
   | Let_static (bindings, body) ->
     forallb binding_code_closed bindings && code_closed body
   | Let_cont_non_recursive (_, h, body) ->

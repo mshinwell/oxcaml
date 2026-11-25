@@ -159,6 +159,12 @@ let rec recover_comparisons_knowing known e =
         kind,
         recover_comparison known d,
         recover_comparisons_knowing (computed_under_let known x d) body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        recover_comparisons_knowing (forget_computed_vars xs known) body )
   | Let_static (bindings, body) ->
     Let_static (bindings, recover_comparisons_knowing known body)
   | Let_cont_non_recursive (k, h, body) ->

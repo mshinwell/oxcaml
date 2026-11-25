@@ -30,6 +30,8 @@ let static_const_sets_made = function
 
 let rec sets_made = function
   | Let (_, _, d, body) -> app (named_sets_made d) (sets_made body)
+  | Let_set_of_closures (_, function_decls, value_slots, body) ->
+    (function_decls, value_slots) :: sets_made body
   | Let_static (bindings, body) ->
     app (flat_map binding_sets_made bindings) (sets_made body)
   | Let_cont_non_recursive (_, h, body) ->

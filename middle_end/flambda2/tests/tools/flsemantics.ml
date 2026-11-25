@@ -423,6 +423,7 @@ module Lift_from_code = Flambda2_rocq_semantics.FlambdaLiftFromCodeSpec
 module Lift_from_arms = Flambda2_rocq_semantics.FlambdaLiftFromArmsSpec
 module Heap_free = Flambda2_rocq_semantics.FlambdaHeapFreeSpec
 module Statics_in_scope = Flambda2_rocq_semantics.FlambdaStaticsInScopeSpec
+module Expand_sets = Flambda2_rocq_semantics.FlambdaExpandSetsSpec
 module Numbers = Flambda2_rocq_library.BinNums
 module Value_approximation = Flambda2_classic_mode_types.Value_approximation
 module P = Flambda_primitive
@@ -947,6 +948,7 @@ let array_stores_by_kind (e : Model.expr) : int * int * int =
         | Array_values -> incr values)
       | _ -> ());
       expr body
+    | Let_set_of_closures (_, _, _, body) -> expr body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -1218,6 +1220,62 @@ let no_check_while_poisoning what =
        poison callee is undefined on the machine of the model, and the check \
        would say nothing of Simplify"
       what
+
+(* How a [Let] of a set of closures is converted. The model has two terms for it
+   (FlambdaModel.v): [Let_set_of_closures], which binds every closure of the set
+   at once, as the compiler's [Let] does; and the term that
+   FlambdaModel.let_closures gives, a [Let] of the first closure and, for each
+   other closure, a [Let] of its projection from the first.
+
+   Unset, as the command line leaves it unless [-sets-bound-at-once] is given:
+   the conversion gives the term of [let_closures].
+
+   Set: the conversion gives [Let_set_of_closures], with the variables in the
+   order of the compiler's pattern, which is the order of the function slots of
+   the set, and [convert_unit] returns a term that has such bindings. That is
+   for a program that links this file and wants the binding itself: it sets this
+   before it calls [convert_unit].
+
+   The check of this file is not made of such a term. The rewrites that the
+   validation is made of know little of a [Let_set_of_closures]
+   (FlambdaExpandSetsSpec.v says what they do of one), and the guesses of this
+   file are written for the term of [let_closures]. Where this is set, the check
+   takes each unit through FlambdaExpandSetsSpec.expand_sets as soon as the unit
+   is converted ([convert_unit_expanded]), and the prefix that it makes from the
+   [.cmx] files of other units likewise ([prefix_expanded]): what it runs,
+   compares and validates is the result. [expand_sets] puts, for a binding that
+   it comes to, the term that [let_closures] gives of its variables, its set and
+   its body, where there is one and the variables are distinct. It does not come
+   to every binding of every term (it does not go into code that is bound in the
+   body of code), and no theorem says that none is left: [expanded] looks for
+   one in each result, and the tool stops where it finds one, before any check.
+
+   That the result is the term that the conversion gives with this unset, and so
+   that the check prints what it prints with this unset, is not a theorem
+   either. The control sets_at_once_control.ml compares the two terms and the
+   prefix, of a unit and of what Simplify makes of it, and the rules of
+   tests/semantics/sets_at_once/ compare what the tool prints, each on the units
+   that it is run on. What the check comes to is then said of the term with the
+   bindings by FlambdaExpandSetsSpec.expand_sets_equivalent_statement, which
+   says that a term and what [expand_sets] gives of it are equivalent on the
+   machine of FlambdaSemanticsSpec.v. It says nothing of the conversion.
+
+   The round trip through fexpr ([conversion_for_round_trip]) is not the check:
+   it is given the term as [convert_unit] returns it, with its bindings where
+   this is set.
+
+   With [keep_regions] set too, a set of closures whose mode is [Local] is
+   refused: the model has no local allocation for the closures of a
+   [Let_set_of_closures], which its machine of regions allocates in the heap
+   (FlambdaRegionsSpec.region_step). The check of this file does not come there:
+   its conversion that keeps regions is made with this unset ([check_regions]).
+
+   Every function of this file that goes by cases on a term of the model has the
+   case of the binding. One that gathers what a term mentions or makes reads the
+   set of the binding. One that guesses for a rewrite of the model does at a
+   binding what that rewrite does: it goes on in the body, one step further
+   along the path where it counts paths, and proposes nothing at the binding. *)
+let sets_bound_at_once : bool ref = ref false
 
 (* A region as a parameter of a continuation. Simplify makes one where it lifts
    a handler out of another: the region that the handler ends, or allocates in,
@@ -2270,6 +2328,38 @@ and convert_let (pattern : Bound_pattern.t) (defining_expr : Flambda.Named.t)
   | Singleton bound_var, Prim (prim, _) ->
     let var, kind = convert_bound_var bound_var in
     Model.Let (var, kind, convert_prim prim, convert_expr body)
+  | Set_of_closures bound_vars, Set_of_closures (set, mode)
+    when !sets_bound_at_once ->
+    (* See [sets_bound_at_once]. Of the form of the pattern and of the kinds,
+       what is refused is what the case below refuses: a variable of another
+       kind than [Value], and a pattern for which [let_closures] gives no term,
+       which is one that has not as many variables as the set has functions, or
+       none. One thing more is refused here: a set whose mode is [Local] where
+       regions are kept, for which the case below puts a [Local_allocation]
+       after the [Let] of the first closure. Neither case tests that the
+       variables are distinct. *)
+    let function_decls, slots = convert_set_of_closures set in
+    let bound_vars =
+      List.map
+        (fun bound_var ->
+          match convert_bound_var bound_var with
+          | var, Kinds.Value -> var
+          | _, (Naked_number _ | Region | Rec_info) ->
+            unsupported "the binding %a" Bound_pattern.print pattern)
+        bound_vars
+    in
+    let body = convert_expr body in
+    if
+      List.compare_lengths bound_vars function_decls <> 0
+      || List.compare_length_with bound_vars 0 = 0
+    then unsupported "the binding %a" Bound_pattern.print pattern;
+    (match local_region mode with
+    | Some _ when !keep_regions ->
+      regions_met := true;
+      unsupported "the local set of closures %a, bound at once"
+        Bound_pattern.print pattern
+    | Some _ | None -> ());
+    Model.Let_set_of_closures (bound_vars, function_decls, slots, body)
   | Set_of_closures bound_vars, Set_of_closures (set, mode) -> (
     let function_decls, slots = convert_set_of_closures set in
     (* [let_closures] gives each variable the kind [Value]. *)
@@ -2890,7 +2980,10 @@ let fuel = 1_000_000
 let rec calls_outside_code (e : Model.expr) =
   let in_handler (Model.Handler (_, _, handler)) = calls_outside_code handler in
   match e with
-  | Let (_, _, _, body) | Let_static (_, body) -> calls_outside_code body
+  | Let (_, _, _, body)
+  | Let_set_of_closures (_, _, _, body)
+  | Let_static (_, body) ->
+    calls_outside_code body
   | Let_cont_non_recursive (_, handler, body) ->
     in_handler handler + calls_outside_code body
   | Let_cont_recursive (handlers, body) ->
@@ -2908,7 +3001,10 @@ let rec calls_outside_code (e : Model.expr) =
 let rec direct_callees (e : Model.expr) : Model.code_id list =
   let in_handler (Model.Handler (_, _, handler)) = direct_callees handler in
   match e with
-  | Let (_, _, _, body) | Let_static (_, body) -> direct_callees body
+  | Let (_, _, _, body)
+  | Let_set_of_closures (_, _, _, body)
+  | Let_static (_, body) ->
+    direct_callees body
   | Let_cont_non_recursive (_, handler, body) ->
     in_handler handler @ direct_callees body
   | Let_cont_recursive (handlers, body) ->
@@ -2923,7 +3019,7 @@ let rec direct_callees (e : Model.expr) : Model.code_id list =
 let rec code_bound (e : Model.expr) : (Model.code_id * Model.expr) list =
   let in_handler (Model.Handler (_, _, handler)) = code_bound handler in
   match e with
-  | Let (_, _, _, body) -> code_bound body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) -> code_bound body
   | Let_static (bindings, body) ->
     List.concat_map
       (fun (binding : Model.static_binding) ->
@@ -2948,7 +3044,8 @@ let rec lets_closure_of_set (e : Model.expr) : bool =
   in
   match e with
   | Let (_, _, Closure_of_set _, _) -> true
-  | Let (_, _, _, body) -> lets_closure_of_set body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+    lets_closure_of_set body
   | Let_static (bindings, body) ->
     List.exists
       (fun (binding : Model.static_binding) ->
@@ -2968,7 +3065,7 @@ let rec lets_closure_of_set (e : Model.expr) : bool =
 let rec stub_code (e : Model.expr) : Model.code_id list =
   let in_handler (Model.Handler (_, _, handler)) = stub_code handler in
   match e with
-  | Let (_, _, _, body) -> stub_code body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) -> stub_code body
   | Let_static (bindings, body) ->
     List.concat_map
       (fun (binding : Model.static_binding) ->
@@ -3109,6 +3206,62 @@ let convert_unit (unit : Flambda_unit.t) : converted =
     exn_continuation = Continuations.find (Flambda_unit.exn_continuation unit)
   }
 
+(* Whether a term has a [Let_set_of_closures], in the handlers of its
+   continuations and in the bodies of its code too. *)
+let rec binds_a_set_at_once (e : Model.expr) : bool =
+  let in_handler (Model.Handler (_, _, handler)) =
+    binds_a_set_at_once handler
+  in
+  match e with
+  | Let (_, _, _, body) -> binds_a_set_at_once body
+  | Let_set_of_closures _ -> true
+  | Let_static (bindings, body) ->
+    List.exists
+      (fun (binding : Model.static_binding) ->
+        match binding with
+        | Bind_code (_, Code (_, _, _, _, _, body)) -> binds_a_set_at_once body
+        | Bind_deleted_code _ | Bind_symbol _ -> false)
+      bindings
+    || binds_a_set_at_once body
+  | Let_cont_non_recursive (_, handler, body) ->
+    in_handler handler || binds_a_set_at_once body
+  | Let_cont_recursive (handlers, body) ->
+    List.exists (fun (_, handler) -> in_handler handler) handlers
+    || binds_a_set_at_once body
+  | Apply _ | Apply_cont _ | Switch _ | Invalid -> false
+
+(* FlambdaExpandSetsSpec.expand_sets of a term, which must then have no
+   [Let_set_of_closures] left. The rewrite leaves a binding as it is where
+   FlambdaModel.let_closures gives no term of it (its variables are not as many
+   as the functions of its set, or it has none), where its variables are not
+   distinct, and where it is in code that is bound in the body of code, into
+   which the rewrite does not go. The conversion refuses the first
+   ([convert_let]). It does not test that the variables are distinct: they are
+   expected to be in a term that the compiler made, and nothing here checks it.
+   A well-formed unit binds no code in the body of code, and the conversion does
+   not test that either. So no binding is expected to be left, and nothing
+   proves it: one is looked for here in every result, in the bodies of code at
+   any depth too ([binds_a_set_at_once]), and a binding that is left stops the
+   tool. *)
+let expanded (e : Model.expr) : Model.expr =
+  let e = Expand_sets.expand_sets e in
+  if binds_a_set_at_once e
+  then
+    Misc.fatal_error
+      "flsemantics: expand_sets has left a set of closures bound at once";
+  e
+
+(* [convert_unit] for the check of this file: where [sets_bound_at_once] is set,
+   the term converted is taken through FlambdaExpandSetsSpec.expand_sets, which
+   puts the term of FlambdaModel.let_closures for the bindings that it comes to,
+   and no [Let_set_of_closures] may be left ([expanded]); see
+   [sets_bound_at_once]. *)
+let convert_unit_expanded (unit : Flambda_unit.t) : converted =
+  let converted = convert_unit unit in
+  if !sets_bound_at_once
+  then { converted with body = expanded converted.body }
+  else converted
+
 (* What other units read of a unit is the data of its own symbol
    ([Flambda_unit.module_symbol]); the backend does not use what the unit gives
    its return continuation, whose handler returns the unit value
@@ -3150,7 +3303,10 @@ let return_not_of_own_symbol (unit : Flambda_unit.t) (converted : converted) =
   let first_of reasons = List.find_map (fun reason -> reason) reasons in
   let rec in_expr (e : Model.expr) =
     match e with
-    | Let (_, _, _, body) | Let_static (_, body) -> in_expr body
+    | Let (_, _, _, body)
+    | Let_set_of_closures (_, _, _, body)
+    | Let_static (_, body) ->
+      in_expr body
     | Let_cont_non_recursive (_, handler, body) ->
       first_of [in_handler handler; in_expr body]
     | Let_cont_recursive (handlers, body) ->
@@ -3529,6 +3685,10 @@ let rec print_expr ppf (e : Model.expr) =
   | Let (x, _, d, body) ->
     Format.fprintf ppf "@[<hov 2>let %a =@ %a in@]@ %a" print_var x print_named
       d print_expr body
+  | Let_set_of_closures (xs, function_decls, slots, body) ->
+    Format.fprintf ppf "@[<hov 2>let %a =@ closures of@ {%a}@ {%a} in@]@ %a"
+      (print_list print_var) xs print_function_decls function_decls
+      print_value_slots slots print_expr body
   | Let_static (bindings, body) ->
     Format.fprintf ppf "@[<v 2>let static@ %a@]@ in@ %a"
       (Format.pp_print_list print_binding)
@@ -3652,6 +3812,10 @@ let static_names (e : Model.expr) :
         List.iter (fun (_, code) -> refer owner (Code_name code)) decls;
         in_slots owner slots);
       in_expr owner body
+    | Let_set_of_closures (_, decls, slots, body) ->
+      List.iter (fun (_, code) -> refer owner (Code_name code)) decls;
+      in_slots owner slots;
+      in_expr owner body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -3730,6 +3894,9 @@ let static_blocks (e : Model.expr) =
       | Prim _ | Simple _ | Project_value_slot _ | Project_value_slot_from _
       | Project_function_slot _ ->
         ());
+      in_expr body
+    | Let_set_of_closures (xs, _, _, body) ->
+      made := List.rev_append xs !made;
       in_expr body
     | Let_static (bindings, body) ->
       List.iter
@@ -3829,6 +3996,7 @@ let let_copies_guess (before : Model.expr) (after : Model.expr) =
       | Some decls -> made := (place, decls) :: !made
       | None -> ());
       collect place body
+    | Let_set_of_closures (_, _, _, body) -> collect place body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -3888,6 +4056,8 @@ let let_copies_guess (before : Model.expr) (after : Model.expr) =
           copies := (ids, place, path) :: !copies
         | Some _ | None -> ())
       | None -> ());
+      walk place (Numbers.Coq_xO path) body
+    | Let_set_of_closures (_, _, _, body) ->
       walk place (Numbers.Coq_xO path) body
     | Let_static (bindings, body) ->
       List.iter
@@ -3971,6 +4141,7 @@ let let_sets_newly_coded (before : Model.expr) (after : Model.expr) =
         | Project_function_slot _ ->
           false)
       || in_term body
+    | Let_set_of_closures (_, _, _, body) -> in_term body
     | Let_static (bindings, body) ->
       List.exists
         (fun (binding : Model.static_binding) ->
@@ -4164,7 +4335,8 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
      the term runs: the body of a [Let_cont] before its handler. *)
   let rec bound_symbols (e : Model.expr) =
     match e with
-    | Let (_, _, _, body) -> bound_symbols body
+    | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+      bound_symbols body
     | Let_static (bindings, body) ->
       List.filter_map
         (fun (binding : Model.static_binding) ->
@@ -4260,6 +4432,7 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
           made := Model.Static_const_boxed_number contents :: !made
         | _ -> ());
         in_term body
+      | Let_set_of_closures (_, _, _, body) -> in_term body
       | Let_static (bindings, body) ->
         List.iter
           (fun (binding : Model.static_binding) ->
@@ -4330,6 +4503,9 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
           boxes := (kind, contents) :: !boxes
         | _ -> ());
         in_term body
+      | Let_set_of_closures (_, decls, _, body) ->
+        made := decls :: !made;
+        in_term body
       | Let_static (bindings, body) ->
         List.iter
           (fun (binding : Model.static_binding) ->
@@ -4369,6 +4545,9 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
         | Closure_of_set (_, _, slots) | Set_of_closures (_, slots) ->
           of_slots slots
         | _ -> ());
+        in_term body
+      | Let_set_of_closures (_, _, slots, body) ->
+        of_slots slots;
         in_term body
       | Let_static (bindings, body) ->
         List.iter
@@ -4596,7 +4775,8 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
         | None -> ())
       | _ -> ());
       in_code where (Numbers.Coq_xO path) body
-    | Let_static (_, body) -> in_code where (Numbers.Coq_xO path) body
+    | Let_set_of_closures (_, _, _, body) | Let_static (_, body) ->
+      in_code where (Numbers.Coq_xO path) body
     | Let_cont_non_recursive (_, Handler (_, _, handler), body) ->
       in_code where (Numbers.Coq_xO path) body;
       in_code where (Numbers.Coq_xI path) handler
@@ -4838,7 +5018,8 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
           | Symbol _ | Var _ -> ()))
       | _ -> ());
       in_expr (Numbers.Coq_xO path) body
-    | Let_static (_, body) -> in_expr (Numbers.Coq_xO path) body
+    | Let_set_of_closures (_, _, _, body) | Let_static (_, body) ->
+      in_expr (Numbers.Coq_xO path) body
     | Let_cont_non_recursive (k, (Handler (_, _, handler) as h), body) ->
       in_expr (Numbers.Coq_xO path) body;
       if Well_formed.handler_at_unit_toplevel unit.Well_formed.unit_exn k h body
@@ -4860,7 +5041,8 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
   let out_of_code = ref [] in
   let rec in_groups (e : Model.expr) =
     match e with
-    | Let (_, _, _, body) -> in_groups body
+    | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+      in_groups body
     | Let_static (bindings, body) ->
       let given = ref [] in
       List.iter
@@ -5054,6 +5236,11 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
         Option.map (fun (arm_path, bound) -> arm_path, x :: bound) arm
       in
       scan (forget [x] known) arm (Numbers.Coq_xO path) body
+    | Let_set_of_closures (xs, _, _, body) ->
+      let arm =
+        Option.map (fun (arm_path, bound) -> arm_path, xs @ bound) arm
+      in
+      scan (forget xs known) arm (Numbers.Coq_xO path) body
     | Let_static (bindings, body) ->
       let known =
         List.filter_map
@@ -5150,7 +5337,7 @@ let tables_guess (before : Model.expr) (after : Model.expr) :
   let tables = ref [] in
   let rec in_expr (e : Model.expr) =
     match e with
-    | Let (_, _, _, body) -> in_expr body
+    | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) -> in_expr body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -5190,8 +5377,9 @@ let tables_bound (tables : (Model.symbol * Model.simple list) list)
           Model.Bind_symbol (sym, Static_const_immutable_value_array elements))
         tables
   | ( _ :: _,
-      ( Let _ | Let_cont_non_recursive _ | Let_cont_recursive _ | Apply _
-      | Apply_cont _ | Switch _ | Invalid ) ) ->
+      ( Let _ | Let_set_of_closures _ | Let_cont_non_recursive _
+      | Let_cont_recursive _ | Apply _ | Apply_cont _ | Switch _ | Invalid ) )
+    ->
     false
 
 (* ---- Value slots that Simplify removed --------------------------------- *)
@@ -5204,7 +5392,8 @@ let unused_slots_guess (before : Model.expr) (after : Model.expr) :
     Model.value_slot list =
   let rec static_slots (e : Model.expr) =
     match e with
-    | Let (_, _, _, body) -> static_slots body
+    | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+      static_slots body
     | Let_static (bindings, body) ->
       List.concat_map
         (fun (binding : Model.static_binding) ->
@@ -5255,7 +5444,8 @@ let rec code_id_used (id : Model.code_id) (e : Model.expr) =
   match e with
   | Let (_, _, Set_of_closures (code, _), body) ->
     code = id || code_id_used id body
-  | Let (_, _, Closure_of_set (_, function_decls, _), body) ->
+  | Let (_, _, Closure_of_set (_, function_decls, _), body)
+  | Let_set_of_closures (_, function_decls, _, body) ->
     List.exists (fun (_, code) -> code = id) function_decls
     || code_id_used id body
   | Let
@@ -5868,6 +6058,10 @@ let make_prefix_refusing ~(refused : int list) ~(found : int list ref)
         in_function_decls function_decls;
         in_slots slots);
       in_expr body
+    | Let_set_of_closures (_, function_decls, slots, body) ->
+      in_function_decls function_decls;
+      in_slots slots;
+      in_expr body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -6405,7 +6599,8 @@ let older_version (code_id : Code_id.t) : Code_id.t option option =
 let rec code_bound_in (e : Model.expr) : Model.code_id list =
   let in_handler (Model.Handler (_, _, handler)) = code_bound_in handler in
   match e with
-  | Let (_, _, _, body) -> code_bound_in body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+    code_bound_in body
   | Let_static (bindings, body) ->
     code_bound_in_bindings bindings @ code_bound_in body
   | Let_cont_non_recursive (_, handler, body) ->
@@ -6506,6 +6701,8 @@ let close_known_arity_lists (prefix : prefix) (before : converted)
     match e with
     | Let (var, kind, named, body) ->
       Let (var, kind, named, in_expr ~bound ids body)
+    | Let_set_of_closures (vars, function_decls, slots, body) ->
+      Let_set_of_closures (vars, function_decls, slots, in_expr ~bound ids body)
     | Let_static (bindings, body) ->
       let ids =
         List.concat_map Statics_in_scope.declared_code_ids_of_binding bindings
@@ -6623,8 +6820,8 @@ let undefined_by_an_open_list (state : Semantics.state) :
                 ( called,
                   "may be a newer version of listed code: the metadata of one \
                    of its older versions are not at hand" )))))
-  | Let _ | Let_static _ | Let_cont_non_recursive _ | Let_cont_recursive _
-  | Apply _ | Apply_cont _ | Switch _ | Invalid ->
+  | Let _ | Let_set_of_closures _ | Let_static _ | Let_cont_non_recursive _
+  | Let_cont_recursive _ | Apply _ | Apply_cont _ | Switch _ | Invalid ->
     None
 
 (* Whether the conversion of the term after met a function slot named
@@ -6688,8 +6885,9 @@ let undefined_at_a_c_call (state : Semantics.state) : c_function option =
   match state.state_expr with
   | Apply { ap_call_kind = Direct id; _ } ->
     Hashtbl.find_opt c_functions_by_id (int_of_positive id)
-  | Apply _ | Let _ | Let_static _ | Let_cont_non_recursive _
-  | Let_cont_recursive _ | Apply_cont _ | Switch _ | Invalid ->
+  | Apply _ | Let _ | Let_set_of_closures _ | Let_static _
+  | Let_cont_non_recursive _ | Let_cont_recursive _ | Apply_cont _ | Switch _
+  | Invalid ->
     None
 
 (* Where a run is undefined and why, read off the state that has no step: the
@@ -6711,6 +6909,26 @@ let undefined_at (state : Semantics.state) : (string * string) option =
          either" )
   | None -> None
 
+(* The prefix for the check of this file. Its code is converted from the [.cmx]
+   files as the code of a unit is, so where [sets_bound_at_once] is set a body
+   may have a [Let_set_of_closures]: each group is then taken through
+   FlambdaExpandSetsSpec.expand_sets, as the two terms are
+   ([convert_unit_expanded]), in front of a term that does nothing. *)
+let prefix_expanded (prefix : prefix) : prefix =
+  if not !sets_bound_at_once
+  then prefix
+  else
+    let group_expanded (bindings : Model.static_binding list) =
+      match expanded (Let_static (bindings, Invalid)) with
+      | Let_static (bindings, Invalid) -> bindings
+      | Let _ | Let_set_of_closures _ | Let_static _ | Let_cont_non_recursive _
+      | Let_cont_recursive _ | Apply _ | Apply_cont _ | Switch _ | Invalid ->
+        Misc.fatal_error
+          "flsemantics: expand_sets gave, of a group of static bindings, \
+           something else"
+    in
+    { prefix with prefix_groups = List.map group_expanded prefix.prefix_groups }
+
 let convert_both ~(units : (Compilation_unit.t * Digest.t) list)
     (before : Flambda_unit.t) (after : Flambda_unit.t) =
   let loader =
@@ -6719,7 +6937,7 @@ let convert_both ~(units : (Compilation_unit.t * Digest.t) list)
   superseded_code := [];
   lists_met := false;
   let has_tupled_code () = match !tupled_code with [] -> false | _ -> true in
-  let before_converted = convert_unit before in
+  let before_converted = convert_unit_expanded before in
   let named_as_a_wrapper slot =
     String.equal (Function_slot.name slot) "partial_app_closure"
   in
@@ -6743,7 +6961,7 @@ let convert_both ~(units : (Compilation_unit.t * Digest.t) list)
   newer_versions := [];
   deleted_code := [];
   superseded_code := [];
-  let first_pass = convert_unit after in
+  let first_pass = convert_unit_expanded after in
   List.iter
     (fun (newer, older) ->
       if
@@ -6756,7 +6974,7 @@ let convert_both ~(units : (Compilation_unit.t * Digest.t) list)
   let after_converted =
     Fun.protect
       ~finally:(fun () -> superseded_code := [])
-      (fun () -> convert_unit after)
+      (fun () -> convert_unit_expanded after)
   in
   (* Before the prefix is made: a slot of another unit is not of the term
      after. *)
@@ -6770,6 +6988,7 @@ let convert_both ~(units : (Compilation_unit.t * Digest.t) list)
       ~units_have_tupled_code:(before_has_tupled_code || has_tupled_code ())
       [before_converted.body; after_converted.body]
   in
+  let prefix = prefix_expanded prefix in
   let prefix =
     with_c_function_declarations prefix
       [before_converted.body; after_converted.body]
@@ -7125,7 +7344,7 @@ let result_arity_lost_message =
    compiler's own run asks the two tests when the compiler's Simplify has
    returned. *)
 let well_formed_before ~filename (before : Flambda_unit.t) =
-  match convert_unit before with
+  match convert_unit_expanded before with
   | exception Unsupported _ -> true
   | before -> (
     if not (well_formed before)
@@ -7294,7 +7513,9 @@ let rec call_paths (choose : Lift.path -> Model.apply_expr -> bool)
     call_paths choose here handler
   in
   match e with
-  | Let (_, _, _, body) | Let_static (_, body) ->
+  | Let (_, _, _, body)
+  | Let_set_of_closures (_, _, _, body)
+  | Let_static (_, body) ->
     call_paths choose (Numbers.Coq_xO here) body
   | Let_cont_non_recursive (_, handler, body) ->
     in_handler (Numbers.Coq_xI here) handler
@@ -8078,7 +8299,8 @@ and validate_or_leave ~(demoted : bool)
       let arrays_after =
         let rec arrays (e : Model.expr) =
           match e with
-          | Let (_, _, _, body) -> arrays body
+          | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+            arrays body
           | Let_static (bindings, body) ->
             List.filter_map
               (fun (binding : Model.static_binding) ->
@@ -9734,7 +9956,8 @@ let drop_ghost_regions (e : Model.expr) : Model.expr =
     let uses : Model.apply_cont list ref = ref [] in
     let rec collect (e : Model.expr) =
       match e with
-      | Let (_, _, _, body) -> collect body
+      | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+        collect body
       | Let_static (bindings, body) ->
         List.iter
           (fun (binding : Model.static_binding) ->
@@ -9827,6 +10050,9 @@ let drop_ghost_regions (e : Model.expr) : Model.expr =
       | Let (x, kind, defining_expr, body) ->
         no_ghost (Regions.simples_of_named defining_expr);
         Let (x, kind, defining_expr, rewrite body)
+      | Let_set_of_closures (xs, function_decls, slots, body) ->
+        no_ghost (List.map snd slots);
+        Let_set_of_closures (xs, function_decls, slots, rewrite body)
       | Let_static (bindings, body) ->
         let bindings =
           List.map
@@ -10182,7 +10408,8 @@ let guess_ends_certificate (statics : Values.static_env) (e : Model.expr) :
         | y :: rest -> if y = v r then rest else below rest
       in
       expr conts (below opened, in_scope) body
-    | Let (_, _, _, body) -> expr conts st body
+    | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+      expr conts st body
     | Let_static (bindings, body) ->
       List.iter
         (fun (binding : Model.static_binding) ->
@@ -10344,9 +10571,19 @@ let check_regions ~(units : (Compilation_unit.t * Digest.t) list)
   let compared = !terms_compared in
   regions_met := false;
   keep_regions := true;
+  (* The conversion that keeps regions is made with [sets_bound_at_once] unset,
+     whatever it is: the model has no local allocation for the closures of a
+     [Let_set_of_closures], and the check keeps no term. Where the option was
+     set, the test below that [erase] of the term with its regions is the term
+     compared is then of a term converted without it and a term that
+     [expand_sets] gave. *)
+  let at_once = !sets_bound_at_once in
+  sets_bound_at_once := false;
   let converted =
     Fun.protect
-      ~finally:(fun () -> keep_regions := false)
+      ~finally:(fun () ->
+        keep_regions := false;
+        sets_bound_at_once := at_once)
       (fun () ->
         reset_conversion ();
         match
@@ -10445,6 +10682,25 @@ let check ~filename ~(units : (Compilation_unit.t * Digest.t) list)
   | Some validation ->
     check_regions ~units before after;
     Compared validation
+
+(* For a program that links this file to control the conversion on the units
+   that the command line reads (sets_at_once_control.ml). Where it is set,
+   [check_file] gives it the two terms of the unit, which it would give to
+   [check], and makes no check of them. *)
+let in_place_of_check :
+    (filename:string ->
+    units:(Compilation_unit.t * Digest.t) list ->
+    Flambda_unit.t ->
+    Flambda_unit.t ->
+    checked)
+    option
+    ref =
+  ref None
+
+let check_or_control ~filename ~units before after : checked =
+  match !in_place_of_check with
+  | Some control -> control ~filename ~units before after
+  | None -> check ~filename ~units before after
 
 (* The text of fexpr has no syntax for the mode of a parameter of code, and the
    reader gives every parameter the mode heap ([Fexpr_to_flambda]). In the
@@ -11093,8 +11349,8 @@ let check_file ?after filename : checked =
                     "%s: the term after is read from %s; Simplify is not run@."
                     filename_shown
                     (Filename.basename after_filename);
-                  check ~filename:filename_shown ~units:(units_read ()) before
-                    after))
+                  check_or_control ~filename:filename_shown
+                    ~units:(units_read ()) before after))
           | None ->
             let null_formatter =
               Format.make_formatter (fun _ _ _ -> ()) (fun () -> ())
@@ -11117,8 +11373,8 @@ let check_file ?after filename : checked =
             Fun.protect
               ~finally:(fun () -> older_version_in_run := fun _ -> None)
               (fun () ->
-                check ~filename:filename_shown ~units:(units_read ()) before
-                  result.flambda)))
+                check_or_control ~filename:filename_shown ~units:(units_read ())
+                  before result.flambda)))
 
 (* The conversion, for the check that takes a term of the model through fexpr
    and back (flroundtrip.ml). *)
@@ -11173,7 +11429,7 @@ let simplify_for_round_trip ~filename (text : Fexpr.flambda_unit)
       (* The two tests of the guard, of the term alone, as [well_formed_before]
          asks them. *)
       let refused =
-        match convert_unit before with
+        match convert_unit_expanded before with
         | exception Unsupported _ -> None
         | before ->
           if not (well_formed before)
@@ -11199,8 +11455,8 @@ let simplify_for_round_trip ~filename (text : Fexpr.flambda_unit)
         Ok result.flambda)
 
 (* The command line: the options of the compiler, [-round-trip], [-after] with
-   the text of a term after, and one [.fl] file. It exits 1 where the check has
-   failed ([checked]). *)
+   the text of a term after, [-sets-bound-at-once] (see [sets_bound_at_once]),
+   and one [.fl] file. It exits 1 where the check has failed ([checked]). *)
 let main () =
   (* No colours in what the tool prints. The compiler colours the names and
      kinds that it prints unless that was decided otherwise before the first is
@@ -11241,6 +11497,12 @@ let main () =
           For controls of the guard: the texts are read independently, code \
           and slots of one printed name are not the same in the two, and \"not \
           validated\" is then no evidence of a difference" )
+    :: ( "-sets-bound-at-once",
+         Arg.Set sets_bound_at_once,
+         " Convert a Let of a set of closures to the binding of the model that \
+          binds every closure of the set at once, and not to a Let for each \
+          closure; the check is then made of the terms with each such binding \
+          expanded to those Lets" )
     :: (Arch.command_line_options @ Options.list));
   Clflags.Opt_flag_handler.set Oxcaml_flags.opt_flag_handler;
   Compenv.parse_arguments (ref Sys.argv) defer_file "flsemantics";

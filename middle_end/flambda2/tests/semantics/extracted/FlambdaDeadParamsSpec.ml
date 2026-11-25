@@ -65,6 +65,8 @@ let rec drop_dead known e =
     if var_free_b x body0 || negb (named_may_go d)
     then Let (x, kind, d, body0)
     else body0
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, drop_dead known body)
   | Let_static (bindings, body) -> Let_static (bindings, drop_dead known body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

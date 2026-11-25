@@ -160,6 +160,7 @@ let rec ends_first = function
         | _ -> false)
       | _ -> ends_first body)
     | _ -> ends_first body)
+  | Let_set_of_closures (_, _, _, body) -> ends_first body
   | Let_static (_, body) -> ends_first body
   | _ -> false
 
@@ -276,6 +277,8 @@ let ends_expr cert opts =
               | _ -> false)))
         | _ -> negb (among x es.es_regions) && ends_expr0 es body)
       | _ -> negb (among x es.es_regions) && ends_expr0 es body)
+    | Let_set_of_closures (xs, _, _, body) ->
+      negb (existsb (fun x -> among x es.es_regions) xs) && ends_expr0 es body
     | Let_static (bindings, body) ->
       forallb ends_binding bindings && ends_expr0 es body
     | Let_cont_non_recursive (k, h, body) ->
@@ -398,6 +401,8 @@ let ends_code cert opts =
               | _ -> false)))
         | _ -> negb (among x es.es_regions) && ends_expr0 es body)
       | _ -> negb (among x es.es_regions) && ends_expr0 es body)
+    | Let_set_of_closures (xs, _, _, body) ->
+      negb (existsb (fun x -> among x es.es_regions) xs) && ends_expr0 es body
     | Let_static (bindings, body) ->
       forallb ends_binding bindings && ends_expr0 es body
     | Let_cont_non_recursive (k, h, body) ->

@@ -68,6 +68,9 @@ let apply_cont_in_scope vs ks ac =
 let rec expr_in_scope vs ks = function
   | Let (x, _, d, body) ->
     named_in_scope vs d && expr_in_scope (x :: vs) ks body
+  | Let_set_of_closures (bound_vars, _, slots, body) ->
+    forallb (fun slot -> simple_in_scope vs (snd slot)) slots
+    && expr_in_scope (app bound_vars vs) ks body
   | Let_static (bindings, body) ->
     forallb (static_binding_in_scope vs) bindings && expr_in_scope vs ks body
   | Let_cont_non_recursive (k, h, body) ->
@@ -244,6 +247,8 @@ let inline_apply kept known ap =
 let rec inline_calls kept known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, inline_calls kept known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, inline_calls kept known body)
   | Let_static (bindings, body) ->
     let bindings0 = map (inline_calls_in_binding kept known) bindings in
     Let_static (bindings0, inline_calls kept (codes_of bindings0 known) body)
@@ -321,6 +326,9 @@ let var_in_static_binding x = function
 let rec var_free_b x = function
   | Let (y, _, d, body) ->
     var_in_named x d || (negb (Pos.eqb x y) && var_free_b x body)
+  | Let_set_of_closures (bound_vars, _, slots, body) ->
+    var_in_value_slots x slots
+    || (negb (among x bound_vars) && var_free_b x body)
   | Let_static (bindings, body) ->
     existsb (var_in_static_binding x) bindings || var_free_b x body
   | Let_cont_non_recursive (_, h, body) ->
@@ -371,6 +379,8 @@ let rec remove_unused_lets e =
     if var_free_b x body' || negb (named_may_go d)
     then Let (x, kind, d, body')
     else body'
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, remove_unused_lets body)
   | Let_static (bindings, body) -> Let_static (bindings, remove_unused_lets body)
   | Let_cont_non_recursive (k, h, body) ->
     Let_cont_non_recursive
@@ -415,6 +425,8 @@ let rec inline_cont_at_tail k params metadata handler = function
 let rec inline_tail_conts e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, inline_tail_conts body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, inline_tail_conts body)
   | Let_static (bindings, body) -> Let_static (bindings, inline_tail_conts body)
   | Let_cont_non_recursive (k, handler0, body) -> (
     let (Handler (params, metadata, handler)) = handler0 in
@@ -442,6 +454,8 @@ let let_static_if_any bindings body =
 let rec drop_deleted_code e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, drop_deleted_code body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, drop_deleted_code body)
   | Let_static (bindings, body) ->
     let_static_if_any (filter binds_something bindings) (drop_deleted_code body)
   | Let_cont_non_recursive (k, handler0, body) ->
@@ -526,6 +540,8 @@ let fold_switch scrutinee arms =
 let rec fold_constants e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, fold_named d, fold_constants body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, fold_constants body)
   | Let_static (bindings, body) -> Let_static (bindings, fold_constants body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in
@@ -557,6 +573,8 @@ let rec remove_unused_total_lets e =
     if named_is_total kind d && negb (var_free_b x body')
     then body'
     else Let (x, kind, d, body')
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, remove_unused_total_lets body)
   | Let_static (bindings, body) ->
     Let_static (bindings, remove_unused_total_lets body)
   | Let_cont_non_recursive (k, handler0, body) ->
@@ -615,6 +633,14 @@ let rec remove_unused_defined_lets kinds e =
     if named_defined kinds kind d && negb (var_free_b x body')
     then body'
     else Let (x, kind, d, body')
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        remove_unused_defined_lets
+          (params_in_scope xs (map (fun _ -> Value) xs) kinds)
+          body )
   | Let_static (bindings, body) ->
     Let_static (bindings, remove_unused_defined_lets kinds body)
   | Let_cont_non_recursive (k, handler0, body) ->
@@ -711,6 +737,13 @@ let rec inline_known_calls_under s kept known_code known_symbols y e =
         inline_known_calls_under
           ((x, stated_of_named s d) :: s)
           kept known_code known_symbols y body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        inline_known_calls_under (params_stated xs [] s) kept known_code
+          known_symbols y body )
   | Let_static (bindings, body) ->
     let bindings0 =
       map
@@ -812,6 +845,8 @@ let code_first bindings =
 let rec merge_statics e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, merge_statics body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, merge_statics body)
   | Let_static (bindings, body) -> (
     match merge_statics body with
     | Let_static (bindings', body') ->
@@ -920,6 +955,8 @@ let collapse_switch scrutinee arms =
 let rec collapse_switches e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, collapse_switches body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, collapse_switches body)
   | Let_static (bindings, body) -> Let_static (bindings, collapse_switches body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in
@@ -956,6 +993,8 @@ let rewrite_code_in_binding f binding =
 let rec rewrite_code f e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, rewrite_code f body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, rewrite_code f body)
   | Let_static (bindings, body) ->
     Let_static (map (rewrite_code_in_binding f) bindings, rewrite_code f body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -1028,6 +1067,8 @@ let thread_switch k h body =
 let rec thread_switches e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, thread_switches body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, thread_switches body)
   | Let_static (bindings, body) -> Let_static (bindings, thread_switches body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

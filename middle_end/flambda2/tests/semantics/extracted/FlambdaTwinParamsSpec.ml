@@ -131,6 +131,9 @@ let rec twin_expr sites active pairs pending e =
             kind,
             twin_named pairs d,
             twin_expr sites active (tags_without (x :: []) pairs) [] body )))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, twin_expr sites active (tags_without xs pairs) [] body)
   | Let_static (bindings, body) ->
     Let_static (bindings, twin_expr sites active pairs [] body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -204,6 +207,7 @@ let handler_twins_fit ts params handler =
 
 let rec twin_ok sites active = function
   | Let (_, _, _, body) -> twin_ok sites active body
+  | Let_set_of_closures (_, _, _, body) -> twin_ok sites active body
   | Let_static (_, body) -> twin_ok sites active body
   | Let_cont_non_recursive (k, h, body) ->
     twin_handler_ok sites active (positions_of sites k) h
@@ -233,6 +237,7 @@ and twin_handler_ok sites active ts = function
 
 let rec twin_sites sites = function
   | Let (_, _, _, body) -> twin_sites sites body
+  | Let_set_of_closures (_, _, _, body) -> twin_sites sites body
   | Let_static (_, body) -> twin_sites sites body
   | Let_cont_non_recursive (k, h, body) ->
     app (handler_twin_sites sites k h) (twin_sites sites body)
@@ -292,6 +297,7 @@ let rec head_positions i params kinds e =
 
 let rec twin_candidates = function
   | Let (_, _, _, body) -> twin_candidates body
+  | Let_set_of_closures (_, _, _, body) -> twin_candidates body
   | Let_static (_, body) -> twin_candidates body
   | Let_cont_non_recursive (k, h, body) ->
     app (handler_twin_candidates k h) (twin_candidates body)
@@ -321,6 +327,7 @@ and handler_twin_candidates k = function
 
 let rec twin_blame sites active = function
   | Let (_, _, _, body) -> twin_blame sites active body
+  | Let_set_of_closures (_, _, _, body) -> twin_blame sites active body
   | Let_static (_, body) -> twin_blame sites active body
   | Let_cont_non_recursive (k, h, body) ->
     app

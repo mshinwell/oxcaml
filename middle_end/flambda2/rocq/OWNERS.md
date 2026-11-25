@@ -642,6 +642,13 @@ pass into the validator.
   - `middle_end/flambda2/tests/semantics/lifting_guess/` (a control of
     the test tool's guess of what Simplify lifted, on a pair of texts
     written by hand, the term after given with `-after`; same stream)
+  - `middle_end/flambda2/tests/tools/sets_at_once_control.ml` and the
+    directory `middle_end/flambda2/tests/semantics/sets_at_once/` (two
+    controls of the option of the test tool that converts a `Let` of a
+    set of closures to the model's `Let_set_of_closures`: on the units
+    that they name, that the two terms and the prefix, expanded, are
+    those of the conversion without the option, and that the tool
+    prints the same with the option; same stream)
   - `middle_end/flambda2/rocq/status/V3.md`
 - S6, unboxing of continuation parameters. Owner: unassigned.
 - S7, the reaper. Out of scope for now, unassigned.

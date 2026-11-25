@@ -651,7 +651,11 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   well-formed unit has not. The rewrites of the validation were written for
   the second and learn nothing from the first: they go under a
   `Let_set_of_closures` and take its variables to be bound to values of
-  which nothing is known. `Project_value_slot_from` reads a value slot.
+  which nothing is known. The test tool converts the compiler's `Let`
+  of a set to the second, or to the first where it is asked
+  (`Flsemantics.sets_bound_at_once`), and then makes its check of the
+  terms after `expand_sets`, and stops if a `Let_set_of_closures` is
+  left. `Project_value_slot_from` reads a value slot.
   A static set is `bind_closures` (one `Bind_symbol` for each symbol,
   each repeating the set). Read a value
   as a closure through `closure_of` (its code and value slots) or

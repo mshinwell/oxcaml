@@ -11,6 +11,9 @@ let rec follow_aliases_in_loops tenv e =
   | Let (x, kind, d, body) ->
     Let
       (x, kind, d, follow_aliases_in_loops (typing_env_under_let tenv x d) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, follow_aliases_in_loops (drop_vars xs tenv) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, follow_aliases_in_loops tenv body)
   | Let_cont_non_recursive (k, h, body) ->

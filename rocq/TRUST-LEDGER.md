@@ -559,7 +559,26 @@ it gave back.
   every set is converted in the one that names its function slots,
   whatever the unit has. What the compiler's two patterns expand to is not
   in the OCaml: it is `let_closures` and `bind_closures`, in Rocq, with
-  statements.
+  statements. Where `Flsemantics.sets_bound_at_once` is set (the command
+  line sets it only if it is given `-sets-bound-at-once`), the
+  conversion gives a `Let` of a set as the model's
+  `Let_set_of_closures`, with the variables in the order of the
+  compiler's pattern. The main check then uses the two terms and the
+  prefix after `FlambdaExpandSetsSpec.expand_sets`, which is extracted,
+  and the tool stops before that check if a `Let_set_of_closures` is
+  left: `expand_sets` does not come to every binding of every term,
+  and no theorem says that none is left.
+  `expand_sets_equivalent_statement` relates a term of the model to
+  what `expand_sets` gives of it, on the machine of
+  `FlambdaSemanticsSpec.v`; it says nothing of the conversion. That
+  the terms so expanded are those of the conversion without the option
+  is trusted and is not a theorem: a control compares the two terms
+  and the prefix, on the units that it is run on
+  (`middle_end/flambda2/tests/tools/sets_at_once_control.ml`). The
+  check of regions converts with the option unset: with the option set
+  and regions kept, the conversion refuses a set whose mode is `Local`,
+  as the model has no local allocation for the closures of a
+  `Let_set_of_closures`.
   *The primitives of the heap.* The conversion makes the four
   primitives of `FlambdaPrimitiveModel.heap_primitive` (the cases at
   the head of `convert_prim`, with `convert_array_kind` and

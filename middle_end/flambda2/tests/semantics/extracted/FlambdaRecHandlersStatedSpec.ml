@@ -14,6 +14,12 @@ let rec rewrite_rec_handlers_stated f s e =
         kind,
         d,
         rewrite_rec_handlers_stated f ((x, stated_of_named s d) :: s) body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        rewrite_rec_handlers_stated f (params_stated xs [] s) body )
   | Let_static (bindings, body) ->
     Let_static (bindings, rewrite_rec_handlers_stated f s body)
   | Let_cont_non_recursive (k, h, body) ->

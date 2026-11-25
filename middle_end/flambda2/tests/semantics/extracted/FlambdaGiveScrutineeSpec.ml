@@ -104,6 +104,9 @@ let rec give_scrutinee x k i known e =
         kind,
         d,
         give_scrutinee x k i (if Pos.eqb y x then None else known) body )
+  | Let_set_of_closures (ys, decls, slots, body) ->
+    Let_set_of_closures
+      (ys, decls, slots, give_scrutinee x k i (known_under x ys known) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, give_scrutinee x k i known body)
   | Let_cont_non_recursive (k', h, body) ->
@@ -174,6 +177,7 @@ let rec scrutinee_of current = function
 
 let rec first_scrutinee k i current = function
   | Let (_, _, _, body) -> first_scrutinee k i current body
+  | Let_set_of_closures (_, _, _, body) -> first_scrutinee k i current body
   | Let_static (_, body) -> first_scrutinee k i current body
   | Let_cont_non_recursive (_, h, body) -> (
     match handler_first_scrutinee k i (scrutinee_of current body) h with
@@ -236,6 +240,9 @@ let rec give_scrutinees_under s e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, give_scrutinees_under ((x, stated_of_named s d) :: s) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, give_scrutinees_under (params_stated xs [] s) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, give_scrutinees_under s body)
   | Let_cont_non_recursive (k, handler0, body) ->

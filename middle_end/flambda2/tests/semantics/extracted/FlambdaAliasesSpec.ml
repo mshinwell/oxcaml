@@ -166,10 +166,12 @@ let typing_env_under_let tenv x = function
 
 (** val follow_aliases : typing_env -> expr -> expr **)
 
-let rec follow_aliases tenv = function
+let rec follow_aliases tenv e =
+  match e with
   | Let (x, kind, d, body) ->
     let d' = canonical_named tenv d in
     Let (x, kind, d', follow_aliases (typing_env_under_let tenv x d') body)
+  | Let_set_of_closures (_, _, _, _) -> e
   | Let_static (bindings, body) ->
     Let_static
       (map (canonical_static_binding tenv) bindings, follow_aliases tenv body)

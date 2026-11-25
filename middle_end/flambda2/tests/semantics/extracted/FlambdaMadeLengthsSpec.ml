@@ -14,6 +14,9 @@ let rec lengths_knowing known e =
         lengths_knowing
           (app (array_made_under_let x d) (forget_computed x known))
           body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, lengths_knowing (forget_computed_vars xs known) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, lengths_knowing known body)
   | Let_cont_non_recursive (k, h, body) ->

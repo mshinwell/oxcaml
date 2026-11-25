@@ -17,6 +17,7 @@ let simple_eqb s s' = if simple_eq_dec s s' then true else false
 
 let rec binds_var x = function
   | Let (y, _, _, body) -> Pos.eqb x y || binds_var x body
+  | Let_set_of_closures (ys, _, _, body) -> among x ys || binds_var x body
   | Let_static (_, body) -> binds_var x body
   | Let_cont_non_recursive (_, h, body) ->
     binds_var_in_handler x h || binds_var x body
@@ -51,6 +52,7 @@ let first_some a b = match a with Some _ -> a | None -> b
 
 let rec some_args k = function
   | Let (_, _, _, body) -> some_args k body
+  | Let_set_of_closures (_, _, _, body) -> some_args k body
   | Let_static (_, body) -> some_args k body
   | Let_cont_non_recursive (_, h, body) ->
     first_some (some_args k body) (some_args_in_handler k h)
@@ -84,6 +86,7 @@ let given k i ok ac =
 
 let rec always_given k i ok = function
   | Let (_, _, _, body) -> always_given k i ok body
+  | Let_set_of_closures (_, _, _, body) -> always_given k i ok body
   | Let_static (_, body) -> always_given k i ok body
   | Let_cont_non_recursive (_, h, body) ->
     always_given_in_handler k i ok h && always_given k i ok body
@@ -172,6 +175,8 @@ let alone = function
 let rec bind_aliased_params e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, bind_aliased_params body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, bind_aliased_params body)
   | Let_static (bindings, body) ->
     Let_static (bindings, bind_aliased_params body)
   | Let_cont_non_recursive (k, handler0, body) ->

@@ -43,6 +43,8 @@ let rec rewrite_code_in_scope f known e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, rewrite_code_in_scope f known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, rewrite_code_in_scope f known body)
   | Let_static (bindings, body) ->
     let known0 = symbols_under_statics known bindings in
     Let_static
@@ -77,6 +79,9 @@ let rec rewrite_rec_handlers_in_scope f known e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, rewrite_rec_handlers_in_scope f known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, rewrite_rec_handlers_in_scope f known body)
   | Let_static (bindings, body) ->
     Let_static
       ( bindings,

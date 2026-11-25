@@ -20,6 +20,8 @@ let rec tail_args_stated s sks = function
 let rec inline_tail_conts_kinded e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, inline_tail_conts_kinded body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, inline_tail_conts_kinded body)
   | Let_static (bindings, body) ->
     Let_static (bindings, inline_tail_conts_kinded body)
   | Let_cont_non_recursive (k, handler0, body) ->

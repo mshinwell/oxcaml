@@ -70,6 +70,9 @@ let rec lift_around lets groups at_path e =
       let _, s = p in
       Let (x, kind, Simple (Symbol s), body0)
     | None -> Let (x, kind, d, body0))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, lift_around lets groups (Coq_xO at_path) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, lift_around lets groups (Coq_xO at_path) body)
   | Let_cont_non_recursive (k, h, body) -> (
@@ -138,6 +141,8 @@ let rec around_ok lets groups known at_path e =
         forallb (constant_known known) bindings
       | None -> true)
     && around_ok lets groups (forget (x :: []) known) (Coq_xO at_path) body
+  | Let_set_of_closures (xs, _, _, body) ->
+    around_ok lets groups (forget xs known) (Coq_xO at_path) body
   | Let_static (bindings, body) ->
     around_ok lets groups
       (app (constants_of_group bindings) known)
@@ -186,6 +191,8 @@ let rec bindings_of_lets lets wanted at_path = function
          | None -> []
        else [])
       (bindings_of_lets lets wanted (Coq_xO at_path) body)
+  | Let_set_of_closures (_, _, _, body) ->
+    bindings_of_lets lets wanted (Coq_xO at_path) body
   | Let_static (_, body) -> bindings_of_lets lets wanted (Coq_xO at_path) body
   | Let_cont_non_recursive (_, h, body) ->
     app

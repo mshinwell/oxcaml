@@ -8,6 +8,7 @@ open List
 
 let rec cont_free_b k = function
   | Let (_, _, _, body) -> cont_free_b k body
+  | Let_set_of_closures (_, _, _, body) -> cont_free_b k body
   | Let_static (_, body) -> cont_free_b k body
   | Let_cont_non_recursive (bound, h, body) ->
     cont_free_in_handler_b k h || (negb (Pos.eqb k bound) && cont_free_b k body)
@@ -34,6 +35,8 @@ and cont_free_in_handler_b k = function
 let rec remove_unused_conts e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, remove_unused_conts body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, remove_unused_conts body)
   | Let_static (bindings, body) ->
     Let_static (bindings, remove_unused_conts body)
   | Let_cont_non_recursive (k, h, body) ->

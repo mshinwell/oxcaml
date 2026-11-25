@@ -259,7 +259,10 @@ let conversion_shown unit =
 let rec calls (e : Model.expr) : Model.apply_expr list =
   let in_handler (Model.Handler (_, _, handler)) = calls handler in
   match e with
-  | Let (_, _, _, body) | Let_static (_, body) -> calls body
+  | Let (_, _, _, body)
+  | Let_set_of_closures (_, _, _, body)
+  | Let_static (_, body) ->
+    calls body
   | Let_cont_non_recursive (_, handler, body) -> in_handler handler @ calls body
   | Let_cont_recursive (handlers, body) ->
     List.concat_map (fun (_, handler) -> in_handler handler) handlers

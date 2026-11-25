@@ -443,6 +443,8 @@ let rec merge_tables_under known tables e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, merge_tables_under known tables body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, merge_tables_under known tables body)
   | Let_static (bindings, body) ->
     Let_static
       ( bindings,
@@ -488,6 +490,8 @@ let merge_tables_knowing tables e = merge_tables_under [] tables e
 let rec merge_tables_in_code tables e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, merge_tables_in_code tables body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, merge_tables_in_code tables body)
   | Let_static (bindings, body) ->
     let tables0 = tables_under_statics tables bindings in
     Let_static

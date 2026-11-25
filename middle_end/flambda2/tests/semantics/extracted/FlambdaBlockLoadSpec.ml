@@ -166,6 +166,9 @@ let rec load_blocks_knowing known e =
         kind,
         load_known_named known d,
         load_blocks_knowing (known_under_let known x d) body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, load_blocks_knowing (forget_vars xs known) body)
   | Let_static (bindings, body) ->
     Let_static
       (bindings, load_blocks_knowing (known_under_statics known bindings) body)

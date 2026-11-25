@@ -536,6 +536,8 @@ let merge_switch_knowing known scrutinee arms =
 let rec merge_switches_knowing known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, merge_switches_knowing known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, merge_switches_knowing known body)
   | Let_static (bindings, body) ->
     Let_static (bindings, merge_switches_knowing known body)
   | Let_cont_non_recursive (k, handler0, body) ->

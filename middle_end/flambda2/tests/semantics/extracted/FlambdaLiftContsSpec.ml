@@ -29,6 +29,8 @@ let give_to j ps ac =
 let rec give j ps e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, give j ps body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, give j ps body)
   | Let_static (bindings, body) -> Let_static (bindings, give j ps body)
   | Let_cont_non_recursive (k, h, body) ->
     Let_cont_non_recursive (k, give_in_handler j ps h, give j ps body)
@@ -70,6 +72,8 @@ let applies_only j ok ac =
 
 let rec only_applied j ps ok = function
   | Let (y, _, _, body) -> only_applied j ps (ok && negb (among y ps)) body
+  | Let_set_of_closures (ys, _, _, body) ->
+    only_applied j ps (ok && negb (existsb (fun y -> among y ps) ys)) body
   | Let_static (_, body) -> only_applied j ps ok body
   | Let_cont_non_recursive (k, h, body) ->
     (negb (Pos.eqb k j) && handler_only_applied j ps ok h)
@@ -205,6 +209,7 @@ let gives_immediate k i ac =
 
 let rec all_give_immediate k i = function
   | Let (_, _, _, body) -> all_give_immediate k i body
+  | Let_set_of_closures (_, _, _, body) -> all_give_immediate k i body
   | Let_static (_, body) -> all_give_immediate k i body
   | Let_cont_non_recursive (k', h, body) ->
     (negb (Pos.eqb k' k) && handler_all_give_immediate k i h)
@@ -238,6 +243,7 @@ and handler_all_give_immediate k i = function
 
 let rec tested_through = function
   | Let (_, _, _, body) -> tested_through body
+  | Let_set_of_closures (_, _, _, body) -> tested_through body
   | Let_static (_, body) -> tested_through body
   | Let_cont_non_recursive (_, _, body) -> tested_through body
   | Switch (scrutinee, _) -> (
@@ -248,6 +254,7 @@ let rec tested_through = function
 
 let rec arm_through k' = function
   | Let (_, _, _, body0) -> arm_through k' body0
+  | Let_set_of_closures (_, _, _, body0) -> arm_through k' body0
   | Let_static (_, body0) -> arm_through k' body0
   | Let_cont_non_recursive (k'', h, body0) ->
     if Pos.eqb k'' k' || cont_free_in_handler_b k' h
@@ -316,6 +323,8 @@ let rec still_known k i known e cands =
   match e with
   | Let (y, _, _, body) ->
     still_known k i (forgetting (y :: []) known) body cands
+  | Let_set_of_closures (ys, _, _, body) ->
+    still_known k i (forgetting ys known) body cands
   | Let_static (_, body) -> still_known k i known body cands
   | Let_cont_non_recursive (k', h, body) ->
     still_known k i known body
@@ -347,6 +356,7 @@ and handler_still_known k i known h cands =
 
 let rec scrutinees = function
   | Let (_, _, _, body) -> scrutinees body
+  | Let_set_of_closures (_, _, _, body) -> scrutinees body
   | Let_static (_, body) -> scrutinees body
   | Let_cont_non_recursive (_, h, body) ->
     app (handler_scrutinees h) (scrutinees body)
@@ -416,6 +426,7 @@ let gives_what_is_read k i params arms ac =
 
 let rec all_give_read k i params arms = function
   | Let (_, _, _, body) -> all_give_read k i params arms body
+  | Let_set_of_closures (_, _, _, body) -> all_give_read k i params arms body
   | Let_static (_, body) -> all_give_read k i params arms body
   | Let_cont_non_recursive (_, h, body) ->
     handler_all_give_read k i params arms h
@@ -495,6 +506,8 @@ let lift_conts k h body =
 let rec lift_handler_conts e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, lift_handler_conts body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, lift_handler_conts body)
   | Let_static (bindings, body) -> Let_static (bindings, lift_handler_conts body)
   | Let_cont_non_recursive (k, handler0, body) -> (
     let (Handler (params, metadata, handler)) = handler0 in

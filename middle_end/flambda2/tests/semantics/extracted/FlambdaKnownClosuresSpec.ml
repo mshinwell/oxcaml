@@ -129,6 +129,9 @@ let rec use_closures_knowing known e =
         kind,
         read_slot_named known d,
         use_closures_knowing (forget_slot_var x known) body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, use_closures_knowing (forget_slot_vars xs known) body)
   | Let_static (bindings, body) ->
     Let_static
       ( bindings,

@@ -40,6 +40,7 @@ let drop_args known ac =
 
 let rec returned_to k = function
   | Let (_, _, _, body) -> returned_to k body
+  | Let_set_of_closures (_, _, _, body) -> returned_to k body
   | Let_static (_, body) -> returned_to k body
   | Let_cont_non_recursive (_, h, body) ->
     returned_to_in_handler k h || returned_to k body
@@ -94,6 +95,8 @@ let used_params_in_loop k h whole =
 let rec drop_params known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, drop_params known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, drop_params known body)
   | Let_static (bindings, body) -> Let_static (bindings, drop_params known body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

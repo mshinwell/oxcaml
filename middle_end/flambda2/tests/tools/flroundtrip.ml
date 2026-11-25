@@ -198,6 +198,12 @@ let rename_apply_cont r (ac : Model.apply_cont) : Model.apply_cont =
 let rec rename_expr r (e : Model.expr) : Model.expr =
   match e with
   | Let (x, k, d, body) -> Let (x, k, rename_named r d, rename_expr r body)
+  | Let_set_of_closures (xs, function_decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        rename_function_decls r function_decls,
+        rename_value_slots r slots,
+        rename_expr r body )
   | Let_static (bindings, body) ->
     Let_static (List.map (rename_binding r) bindings, rename_expr r body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -295,6 +301,9 @@ let rec slots_in_order (e : Model.expr) : Model.expr =
   match e with
   | Let (x, k, d, body) ->
     Let (x, k, slots_in_order_named d, slots_in_order body)
+  | Let_set_of_closures (xs, function_decls, slots, body) ->
+    Let_set_of_closures
+      (xs, function_decls, sort_value_slots slots, slots_in_order body)
   | Let_static (bindings, body) ->
     Let_static (List.map slots_in_order_binding bindings, slots_in_order body)
   | Let_cont_non_recursive (k, h, body) ->

@@ -60,6 +60,8 @@ let returns_to_invalid k h body =
 let rec cut_returns known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, cut_returns known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, cut_returns known body)
   | Let_static (bindings, body) ->
     let bindings0 = map (cut_returns_in_binding known) bindings in
     Let_static (bindings0, cut_returns (codes_of bindings0 known) body)

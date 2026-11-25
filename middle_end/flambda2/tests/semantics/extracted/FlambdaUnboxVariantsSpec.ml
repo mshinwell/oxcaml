@@ -142,6 +142,9 @@ let rec take_arms consts e =
   match e with
   | Let (y, kind, d, body) ->
     Let (y, kind, d, take_arms (forget_immediates (y :: []) consts) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, take_arms (forget_immediates xs consts) body)
   | Let_static (bindings, body) -> Let_static (bindings, take_arms consts body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (handler_params, metadata, handler)) = handler0 in
@@ -381,6 +384,7 @@ let next_read params handler =
 
 let rec lets_in = function
   | Let (_, _, _, body) -> S (lets_in body)
+  | Let_set_of_closures (_, _, _, body) -> S (lets_in body)
   | Let_cont_non_recursive (_, handler0, body) ->
     let (Handler (_, _, handler)) = handler0 in
     add (lets_in handler) (lets_in body)
@@ -445,6 +449,8 @@ let tags_at_apply_cont tag_of known k ac =
 
 let rec tags_given tag_of known k = function
   | Let (x, _, d, body) -> tags_given tag_of (facts_under_let known x d) k body
+  | Let_set_of_closures (xs, _, _, body) ->
+    tags_given tag_of (facts_under_params known xs) k body
   | Let_static (bindings, body) ->
     tags_given tag_of (facts_under_statics known bindings) k body
   | Let_cont_non_recursive (k', h, body) ->
@@ -569,6 +575,14 @@ let rec share_reads p x f same e =
           share_reads p x f
             (if shared then y :: same else without (y :: []) same)
             body )
+  | Let_set_of_closures (ys, decls, slots, body) ->
+    Let_set_of_closures
+      ( ys,
+        decls,
+        slots,
+        if among x ys || among f ys
+        then body
+        else share_reads p x f (without ys same) body )
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in
     Let_cont_non_recursive
@@ -685,6 +699,12 @@ let rec unbox_variants_knowing known e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, unbox_variants_knowing (facts_under_let known x d) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        unbox_variants_knowing (facts_under_params known xs) body )
   | Let_static (bindings, body) ->
     Let_static
       ( bindings,

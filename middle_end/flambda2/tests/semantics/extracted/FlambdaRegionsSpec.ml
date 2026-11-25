@@ -157,6 +157,7 @@ let evaluated_simples = function
       | Region_primitive _ -> []
       | _ -> simples_of_named defining_expr)
     | _ -> simples_of_named defining_expr)
+  | Let_set_of_closures (_, _, value_slots, _) -> map snd value_slots
   | Let_static (bindings, _) -> flat_map simples_of_binding bindings
   | Apply ap -> app (callee_simples ap) (app ap.ap_args (exn_extra_simples ap))
   | Apply_cont ac -> ac.ac_args
@@ -856,6 +857,10 @@ let region_step rs =
         | Marker (y, region, body') ->
           local_allocation rs0 x y kind defining_expr region body'
         | Bad_marker -> Region_undefined Not_of_the_conversion))
+    | Let_set_of_closures (_, _, _, _) ->
+      if existsb (simple_local rs0) (evaluated_simples e)
+      then Region_undefined Heap_holds_local
+      else plain_step rs0
     | Let_static (_, _) ->
       if existsb (simple_local rs0) (evaluated_simples e)
       then Region_undefined Heap_holds_local
@@ -918,6 +923,8 @@ let rec expr_below base = function
   | Let (_, _, defining_expr, body) ->
     forallb (simple_below base) (simples_of_named defining_expr)
     && expr_below base body
+  | Let_set_of_closures (_, _, value_slots, body) ->
+    forallb (simple_below base) (map snd value_slots) && expr_below base body
   | Let_static (bindings, body) ->
     forallb (binding_below base) bindings && expr_below base body
   | Let_cont_non_recursive (_, h, body) ->
@@ -1112,6 +1119,8 @@ let rec erase conts e =
         | None -> erase conts body)
       | _ -> Let (x, kind, defining_expr, erase conts body))
     | _ -> Let (x, kind, defining_expr, erase conts body))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, erase conts body)
   | Let_static (bindings, body) ->
     Let_static (map erase_binding bindings, erase conts body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -1205,6 +1214,7 @@ let rec regions_state_nothing places sks =
 
 let rec calls_return_no_region conts = function
   | Let (_, _, _, body) -> calls_return_no_region conts body
+  | Let_set_of_closures (_, _, _, body) -> calls_return_no_region conts body
   | Let_static (bindings, body) ->
     forallb binding_returns_no_region bindings
     && calls_return_no_region conts body
@@ -1282,6 +1292,9 @@ let apply_cont_no_region_poison ac = forallb simple_no_region_poison ac.ac_args
 let rec no_region_poison = function
   | Let (_, _, defining_expr, body) ->
     forallb simple_no_region_poison (simples_of_named defining_expr)
+    && no_region_poison body
+  | Let_set_of_closures (_, _, value_slots, body) ->
+    forallb simple_no_region_poison (map snd value_slots)
     && no_region_poison body
   | Let_static (bindings, body) ->
     forallb binding_no_region_poison bindings && no_region_poison body

@@ -11,6 +11,8 @@ open ListDef
 let rec bind_my_closures known e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, bind_my_closures known body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, bind_my_closures known body)
   | Let_static (bindings, body) ->
     Let_static
       ( map (bind_my_closures_in_binding known) bindings,
@@ -87,6 +89,8 @@ let static_closure_of_is id s sym = function
 let rec only_closure_of id s = function
   | Let (_, _, d, body) ->
     named_makes_no_closure_of id d && only_closure_of id s body
+  | Let_set_of_closures (_, function_decls, _, body) ->
+    negb (among id (map snd function_decls)) && only_closure_of id s body
   | Let_static (bindings, body) ->
     forallb (binding_only_closure_of id s) bindings && only_closure_of id s body
   | Let_cont_non_recursive (_, h, body) ->

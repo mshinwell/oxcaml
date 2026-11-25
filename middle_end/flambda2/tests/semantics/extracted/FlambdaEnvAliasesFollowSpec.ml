@@ -433,10 +433,12 @@ let canonical_apply known ap =
 
 (** val follow_aliases : Known.t -> expr -> expr **)
 
-let rec follow_aliases known = function
+let rec follow_aliases known e =
+  match e with
   | Let (x, kind, d, body) ->
     let d' = canonical_named known d in
     Let (x, kind, d', follow_aliases (Known.under_let known x d') body)
+  | Let_set_of_closures (_, _, _, _) -> e
   | Let_static (bindings, body) ->
     let bindings' = map (canonical_static_binding known) bindings in
     Let_static

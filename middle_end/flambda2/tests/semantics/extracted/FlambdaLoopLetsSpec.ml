@@ -1,4 +1,5 @@
 open Datatypes
+open FlambdaKindModel
 open FlambdaModel
 open FlambdaNormaliseSpec
 open ListDef
@@ -12,6 +13,14 @@ let rec remove_unused_defined_lets_in_loops kinds e =
     if named_defined kinds kind d && negb (var_free_b x body')
     then body'
     else Let (x, kind, d, body')
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        remove_unused_defined_lets_in_loops
+          (params_in_scope xs (map (fun _ -> Value) xs) kinds)
+          body )
   | Let_static (bindings, body) ->
     Let_static (bindings, remove_unused_defined_lets_in_loops kinds body)
   | Let_cont_non_recursive (k, h, body) ->

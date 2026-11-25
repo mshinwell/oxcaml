@@ -1,0 +1,169 @@
+;; The option of the test tool that converts a Let of a set of closures to the
+;; model's binding of every closure of the set at once, Let_set_of_closures
+;; (sets_bound_at_once in ../../tools/flsemantics.ml; -sets-bound-at-once on
+;; the command line), on units of ../ and of ../ocaml/ that have such sets.
+;; `dune promote` updates control.expected, and nothing else.
+;;
+;; control.expected: what ../../tools/sets_at_once_control.exe prints of each
+;; unit. Its line says how many bindings the conversion made with the option,
+;; in the term before and in the term after, and that the two terms and the
+;; prefix, once FlambdaExpandSetsSpec.expand_sets has put the Lets of
+;; FlambdaModel.let_closures for the bindings, are those that the conversion
+;; gives without the option. It compares what the conversion gives and not
+;; what the check then prints. unsupported_primitive is a unit that the
+;; conversion refuses, and it refuses it both ways.
+;;
+;; The other rules run the test tool itself with the option, on the units
+;; that the conversion takes. What it prints of a unit must be the bytes of
+;; the unit's own expected file, which is what it prints without the option:
+;; the check is made of the terms expanded. They compare with cmp and not
+;; with dune's diff, so that nothing is ever promoted from here into the
+;; expected file of a unit. The set of closures of closure_at_own_slot is
+;; local: the check of regions, which the tool makes of that unit, converts
+;; with the option unset.
+
+(rule
+ (with-stdout-to
+  control.output
+  (progn
+   (run
+    %{dep:../../tools/sets_at_once_control.exe}
+    %{dep:../set_code_in_two_sets.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../set_sibling_projection.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../closure_at_own_slot.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../ocaml/fct_local_mutual_both_to_inlined.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../ocaml/fun_local_three_mutual_to_inlined.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../ocaml/slot_through_other_function.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../ocaml/mutual_recursion.fl})
+   (run
+    ../../tools/sets_at_once_control.exe
+    %{dep:../unsupported_primitive.fl}))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff control.expected control.output)))
+
+(rule
+ (with-stdout-to
+  set_code_in_two_sets.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../set_code_in_two_sets.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../set_code_in_two_sets.expected}
+   %{dep:set_code_in_two_sets.output})))
+
+(rule
+ (with-stdout-to
+  set_sibling_projection.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../set_sibling_projection.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../set_sibling_projection.expected}
+   %{dep:set_sibling_projection.output})))
+
+(rule
+ (with-stdout-to
+  fct_local_mutual_both_to_inlined.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../ocaml/fct_local_mutual_both_to_inlined.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../ocaml/fct_local_mutual_both_to_inlined.expected}
+   %{dep:fct_local_mutual_both_to_inlined.output})))
+
+(rule
+ (with-stdout-to
+  fun_local_three_mutual_to_inlined.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../ocaml/fun_local_three_mutual_to_inlined.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../ocaml/fun_local_three_mutual_to_inlined.expected}
+   %{dep:fun_local_three_mutual_to_inlined.output})))
+
+(rule
+ (with-stdout-to
+  slot_through_other_function.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../ocaml/slot_through_other_function.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../ocaml/slot_through_other_function.expected}
+   %{dep:slot_through_other_function.output})))
+
+(rule
+ (with-stdout-to
+  mutual_recursion.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../ocaml/mutual_recursion.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../ocaml/mutual_recursion.expected}
+   %{dep:mutual_recursion.output})))
+
+(rule
+ (with-stdout-to
+  closure_at_own_slot.output
+  (run
+   ../../tools/flsemantics.exe
+   -sets-bound-at-once
+   %{dep:../closure_at_own_slot.fl})))
+
+(rule
+ (alias runtest)
+ (action
+  (run
+   cmp
+   %{dep:../closure_at_own_slot.expected}
+   %{dep:closure_at_own_slot.output})))

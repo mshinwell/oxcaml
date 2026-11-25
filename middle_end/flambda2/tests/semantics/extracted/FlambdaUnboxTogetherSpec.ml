@@ -121,6 +121,14 @@ let rec together_expr boxed sites active unboxed known e =
           (without (x :: []) unboxed)
           (facts_under_let known x d)
           body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        together_expr boxed sites active (without xs unboxed)
+          (facts_under_params known xs)
+          body )
   | Let_static (bindings, body) ->
     Let_static
       ( bindings,
@@ -216,6 +224,11 @@ let rec together_ok boxed sites active unboxed known = function
          (without (x :: []) unboxed)
          (facts_under_let known x d)
          body
+  | Let_set_of_closures (xs, _, slots, body) ->
+    none_in unboxed (fun p -> var_in_value_slots p slots)
+    && together_ok boxed sites active (without xs unboxed)
+         (facts_under_params known xs)
+         body
   | Let_static (bindings, body) ->
     none_in unboxed (fun p -> existsb (var_in_static_binding p) bindings)
     && together_ok boxed sites active unboxed
@@ -308,6 +321,17 @@ let rec together_blame boxed sites active origin known = function
        else origins origin (fun y -> var_in_named y d))
       (together_blame boxed sites active (unbind x origin)
          (facts_under_let known x d)
+         body)
+  | Let_set_of_closures (xs, _, slots, body) ->
+    app
+      (origins origin (fun y -> var_in_value_slots y slots))
+      (together_blame boxed sites active
+         (filter
+            (fun pat ->
+              let x, _ = pat in
+              negb (among x xs))
+            origin)
+         (facts_under_params known xs)
          body)
   | Let_static (bindings, body) ->
     app
@@ -415,6 +439,7 @@ let rec unboxed_sorts = function
         | _ -> unboxed_sorts body)
       | _ -> unboxed_sorts body)
     | _ -> unboxed_sorts body)
+  | Let_set_of_closures (_, _, _, body) -> unboxed_sorts body
   | Let_static (_, body) -> unboxed_sorts body
   | Let_cont_non_recursive (_, h, body) ->
     app (handler_unboxed_sorts h) (unboxed_sorts body)

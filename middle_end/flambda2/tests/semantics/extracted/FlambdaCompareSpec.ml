@@ -293,6 +293,15 @@ let rec expr_eqb vm km e e' =
       (kind_eqb kind kind' && named_eqb vm d d')
       && expr_eqb ((x, x') :: vm) km body body'
     | _ -> false)
+  | Let_set_of_closures (bound_vars, decls, slots, body) -> (
+    match e' with
+    | Let_set_of_closures (bound_vars', decls', slots', body') -> (
+      match bind_names bound_vars bound_vars' vm with
+      | Some vm' ->
+        (names_eqb decls decls' && value_slots_eqb vm slots slots')
+        && expr_eqb vm' km body body'
+      | None -> false)
+    | _ -> false)
   | Let_static (bindings, body) -> (
     match e' with
     | Let_static (bindings', body') ->

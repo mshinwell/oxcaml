@@ -68,7 +68,9 @@
    does not make; - [Closure_of_set] other than as FlambdaModel.let_closures
    makes it: the closure at the first function slot of its set, followed by the
    projections of the other function slots, in order, each bound at kind
-   [Value]. Flambda binds all the closures of a set at once; -
+   [Value]. Flambda binds all the closures of a set at once, and so does a
+   [Let_set_of_closures] of the model, which is written as Flambda's binding
+   where it has one variable for each function of its set, and at least one; -
    [Static_const_closure_of_set] other than as FlambdaModel.bind_closures makes
    it: the closures of one static set next to each other, in the order of the
    set's symbols, of which there is at least one; - a closure bound at another
@@ -952,6 +954,25 @@ let rec expr env (e : Model.expr) : F.expr =
     | [] | _ :: _ ->
       not_printable
         "a closure of a set that is not at the first function slot of the set")
+  | Let_set_of_closures (bound_vars, function_decls, slots, body) ->
+    if
+      List.compare_lengths bound_vars function_decls <> 0
+      || List.compare_length_with bound_vars 0 = 0
+    then
+      not_printable
+        "a set of closures bound at once that has not one variable for each of \
+         its functions";
+    closures env
+      (List.map2
+         (fun x (slot, code) ->
+           ( x,
+             Kinds.Value,
+             ({ code_id = code_id code;
+                function_slot = Some (function_slot slot)
+              }
+               : function_of_set) ))
+         bound_vars function_decls)
+      slots body
   | Let_static (bindings, body) ->
     F.Let_symbol
       { bindings = static_bindings env bindings;
@@ -1249,7 +1270,8 @@ and code env id (Model.Code (params, my_closure, ret, exn, metadata, body)) :
 let rec tupled_code_of (e : Model.expr) : Model.code_id list =
   let of_handler (Model.Handler (_, _, handler)) = tupled_code_of handler in
   match e with
-  | Let (_, _, _, body) -> tupled_code_of body
+  | Let (_, _, _, body) | Let_set_of_closures (_, _, _, body) ->
+    tupled_code_of body
   | Let_static (bindings, body) ->
     List.concat_map
       (fun (binding : Model.static_binding) ->

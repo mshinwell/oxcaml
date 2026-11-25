@@ -77,6 +77,8 @@ let copy_call ids symbols ap =
 let rec copy_expr ids symbols e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, copy_expr ids symbols body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, copy_expr ids symbols body)
   | Let_static (bindings, body) ->
     Let_static
       (flat_map (copy_binding ids symbols) bindings, copy_expr ids symbols body)
@@ -129,6 +131,7 @@ and copy_code ids symbols = function
 
 let rec binds_no_code new0 = function
   | Let (_, _, _, body) -> binds_no_code new0 body
+  | Let_set_of_closures (_, _, _, body) -> binds_no_code new0 body
   | Let_static (bindings, body) ->
     forallb (binding_binds_no_code new0) bindings && binds_no_code new0 body
   | Let_cont_non_recursive (_, h, body) ->

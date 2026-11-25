@@ -19,6 +19,8 @@ let jump_entry k params metadata handler body =
 let rec forward_jumps_under f e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, forward_jumps_under f body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, forward_jumps_under f body)
   | Let_static (bindings, body) ->
     Let_static (bindings, forward_jumps_under f body)
   | Let_cont_non_recursive (k, handler0, body) ->

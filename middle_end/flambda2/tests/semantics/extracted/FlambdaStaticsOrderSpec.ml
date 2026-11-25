@@ -43,6 +43,11 @@ let rec order_statics_as pattern e =
     match pattern with
     | Let (_, _, _, pattern0) -> Let (x, kind, d, order_statics_as pattern0 body)
     | _ -> e)
+  | Let_set_of_closures (xs, decls, slots, body) -> (
+    match pattern with
+    | Let_set_of_closures (_, _, _, pattern0) ->
+      Let_set_of_closures (xs, decls, slots, order_statics_as pattern0 body)
+    | _ -> e)
   | Let_static (bindings, body) -> (
     match pattern with
     | Let_static (pattern_bindings, pattern0) ->

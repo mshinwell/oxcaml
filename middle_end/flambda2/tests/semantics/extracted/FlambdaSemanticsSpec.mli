@@ -66,6 +66,9 @@ val handlers_bind_statics : (continuation * continuation_handler) list -> bool
 
 val bind_params : variable list -> value list -> env -> env option
 
+val set_closure_values :
+  (function_slot * code_id) list -> (value_slot * value) list -> value list
+
 val find_arm : coq_Z -> (coq_Z * apply_cont) list -> apply_cont option
 
 val naked_immediate_of_value : value -> coq_Z option

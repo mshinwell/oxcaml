@@ -26,6 +26,9 @@ let rec loop_calls my_closure params_arity ret exn self e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, loop_calls my_closure params_arity ret exn self body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, loop_calls my_closure params_arity ret exn self body)
   | Let_static (bindings, body) ->
     Let_static (bindings, loop_calls my_closure params_arity ret exn self body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -64,6 +67,8 @@ and loop_calls_in_handler my_closure params_arity ret exn self = function
 let rec loop_safe my_closure ret exn self = function
   | Let (x, _, _, body) ->
     negb (Pos.eqb x my_closure) && loop_safe my_closure ret exn self body
+  | Let_set_of_closures (xs, _, _, body) ->
+    negb (among my_closure xs) && loop_safe my_closure ret exn self body
   | Let_static (_, body) -> loop_safe my_closure ret exn self body
   | Let_cont_non_recursive (k, h, body) ->
     (((negb (Pos.eqb k ret) && negb (Pos.eqb k exn)) && negb (Pos.eqb k self))
@@ -166,6 +171,8 @@ let loopify_binding g binding =
 let rec loopify_unit g e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, loopify_unit g body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, loopify_unit g body)
   | Let_static (bindings, body) ->
     Let_static (map (loopify_binding g) bindings, loopify_unit g body)
   | Let_cont_non_recursive (k, handler0, body) ->

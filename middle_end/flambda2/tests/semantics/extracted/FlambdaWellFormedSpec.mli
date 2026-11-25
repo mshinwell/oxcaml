@@ -49,6 +49,9 @@ val set_well_formed : function_slot -> (function_slot * code_id) list -> bool
 
 val named_sets_well_formed : named -> bool
 
+val bound_set_well_formed :
+  variable list -> (function_slot * code_id) list -> bool
+
 val binds_symbol_to : symbol -> static_const -> static_binding -> bool
 
 val static_set_whole : static_binding list -> static_binding -> bool

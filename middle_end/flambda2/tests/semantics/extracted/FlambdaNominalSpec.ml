@@ -120,6 +120,12 @@ let rec rename_expr r = function
         kind,
         rename_named r defining_expr,
         rename_expr r body )
+  | Let_set_of_closures (bound_vars, function_decls, value_slots, body) ->
+    Let_set_of_closures
+      ( map (rename_variable r) bound_vars,
+        function_decls,
+        map (fun slot -> fst slot, rename_simple r (snd slot)) value_slots,
+        rename_expr r body )
   | Let_static (bindings, body) ->
     Let_static (map (rename_static_binding r) bindings, rename_expr r body)
   | Let_cont_non_recursive (k, handler, body) ->

@@ -393,6 +393,7 @@ let rec simplify_expr_carried fit tenv e =
       | Some tenv' ->
         Let (x, declared, defining_expr, simplify_expr_carried fit tenv' body)
       | None -> e))
+  | Let_set_of_closures (_, _, _, _) -> e
   | Let_static (bindings, body) ->
     let tenv' = add_static_bindings tenv bindings in
     let fit' = fit && statics_keep_fit tenv bindings in

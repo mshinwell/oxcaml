@@ -36,6 +36,8 @@ let static_const_slots_made = function
 
 let rec slots_made = function
   | Let (_, _, d, body) -> app (named_slots_made d) (slots_made body)
+  | Let_set_of_closures (_, _, value_slots, body) ->
+    app value_slots (slots_made body)
   | Let_static (bindings, body) ->
     app (flat_map binding_slots_made bindings) (slots_made body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -95,6 +97,8 @@ let value_slots_as known value_slots =
 let rec slots_as known = function
   | Let (_, _, d, body) ->
     value_slots_as known (named_slots_made d) && slots_as known body
+  | Let_set_of_closures (_, _, value_slots, body) ->
+    value_slots_as known value_slots && slots_as known body
   | Let_static (bindings, body) ->
     forallb (binding_slots_as known) bindings && slots_as known body
   | Let_cont_non_recursive (_, h, body) ->
@@ -146,6 +150,8 @@ let rec read_slots known syms e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, read_slot known syms d, read_slots known syms body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, read_slots known syms body)
   | Let_static (bindings, body) ->
     let all = app (flat_map symbols_of_binding bindings) syms in
     Let_static

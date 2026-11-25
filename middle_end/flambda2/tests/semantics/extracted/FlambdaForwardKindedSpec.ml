@@ -91,6 +91,14 @@ let rec forward_kinded_under y g s k f e =
         forward_kinded_under y ((x, kind) :: g)
           ((x, stated_of_named s d) :: s)
           k f body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        forward_kinded_under y
+          (params_in_scope xs (map (fun _ -> Value) xs) g)
+          (params_stated xs [] s) k f body )
   | Let_static (bindings, body) ->
     Let_static
       (bindings, forward_kinded_under (statics_stated bindings y) g s k f body)
@@ -180,6 +188,8 @@ let rec forward_kinded_in_code_under y e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, forward_kinded_in_code_under y body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, forward_kinded_in_code_under y body)
   | Let_static (bindings, body) ->
     Let_static
       ( map (forward_kinded_in_binding (statics_stated bindings y)) bindings,

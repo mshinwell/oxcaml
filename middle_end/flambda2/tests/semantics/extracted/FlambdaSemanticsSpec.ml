@@ -196,6 +196,7 @@ let binding_binds = function Bind_deleted_code _ -> false | _ -> true
 
 let rec binds_statics = function
   | Let (_, _, _, body) -> binds_statics body
+  | Let_set_of_closures (_, _, _, body) -> binds_statics body
   | Let_static (bindings, body) ->
     existsb binding_binds bindings || binds_statics body
   | Let_cont_non_recursive (_, h, body) ->
@@ -233,6 +234,16 @@ let rec bind_params params vs vars =
     match vs with
     | [] -> None
     | v :: vs0 -> bind_params params0 vs0 ((x, v) :: vars))
+
+(** val set_closure_values : (function_slot * code_id) list -> (value_slot *
+    value) list -> value list **)
+
+let set_closure_values function_decls value_slots =
+  map
+    (fun pat ->
+      let slot, _ = pat in
+      Value_closure_of_set (slot, function_decls, value_slots))
+    function_decls
 
 (** val find_arm : coq_Z -> (coq_Z * apply_cont) list -> apply_cont option **)
 
@@ -606,6 +617,26 @@ let step s =
           }
       else Undefined
     | None -> Undefined)
+  | Let_set_of_closures (bound_vars, function_decls, value_slots, body) -> (
+    match function_decls with
+    | [] -> Undefined
+    | _ :: _ -> (
+      match eval_value_slots vars value_slots with
+      | Some vs -> (
+        match
+          bind_params bound_vars (set_closure_values function_decls vs) vars
+        with
+        | Some vars' ->
+          Step
+            { state_expr = body;
+              state_vars = vars';
+              state_conts = conts;
+              state_statics = statics;
+              state_heap = hp;
+              state_reads = rd
+            }
+        | None -> Undefined)
+      | None -> Undefined))
   | Let_static (bindings, body) -> (
     match eval_static_bindings vars bindings statics with
     | Some statics' ->

@@ -10,6 +10,7 @@ open ListDef
 
 let rec called_with_exn k = function
   | Let (_, _, _, body) -> called_with_exn k body
+  | Let_set_of_closures (_, _, _, body) -> called_with_exn k body
   | Let_static (_, body) -> called_with_exn k body
   | Let_cont_non_recursive (_, h, body) ->
     handler_called_with_exn k h || called_with_exn k body
@@ -32,6 +33,7 @@ and handler_called_with_exn k = function
 
 let rec binds_continuation k = function
   | Let (_, _, _, body) -> binds_continuation k body
+  | Let_set_of_closures (_, _, _, body) -> binds_continuation k body
   | Let_static (_, body) -> binds_continuation k body
   | Let_cont_non_recursive (k', h, body) ->
     (Pos.eqb k k' || handler_binds_continuation k h)
@@ -75,6 +77,8 @@ let strip_trap k ac =
 let rec strip_traps k = function
   | Let (x, kind, defining_expr, body) ->
     Let (x, kind, defining_expr, strip_traps k body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, strip_traps k body)
   | Let_static (bindings, body) -> Let_static (bindings, strip_traps k body)
   | Let_cont_non_recursive (k', h, body) ->
     Let_cont_non_recursive (k', strip_traps_handler k h, strip_traps k body)
@@ -112,6 +116,8 @@ let rec demote_handlers scope e =
   match e with
   | Let (x, kind, defining_expr, body) ->
     Let (x, kind, defining_expr, demote_handlers scope body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, demote_handlers scope body)
   | Let_static (bindings, body) ->
     Let_static (map demote_handlers_binding bindings, demote_handlers scope body)
   | Let_cont_non_recursive (k, h, body) ->

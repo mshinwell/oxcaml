@@ -154,6 +154,14 @@ let well_kinded slots =
     | Let (x, kind, defining_expr, body) ->
       has_kind (kind_of_named slots kinds defining_expr) kind
       && well_kinded0 ((x, kind) :: kinds) conts body
+    | Let_set_of_closures (bound_vars, function_decls, value_slots, body) -> (
+      value_slots_well_kinded slots kinds value_slots
+      &&
+      match
+        bind_param_kinds bound_vars (map (fun _ -> Value) function_decls) kinds
+      with
+      | Some body_kinds -> well_kinded0 body_kinds conts body
+      | None -> false)
     | Let_static (bindings, body) ->
       forallb (binding_well_kinded kinds) bindings
       && well_kinded0 kinds conts body
@@ -242,6 +250,12 @@ let apply_returns_at_kinds ret result ap =
 let rec returns_at_kinds ret result kinds = function
   | Let (x, kind, _, body) ->
     returns_at_kinds ret result ((x, kind) :: kinds) body
+  | Let_set_of_closures (bound_vars, function_decls, _, body) -> (
+    match
+      bind_param_kinds bound_vars (map (fun _ -> Value) function_decls) kinds
+    with
+    | Some body_kinds -> returns_at_kinds ret result body_kinds body
+    | None -> false)
   | Let_static (_, body) -> returns_at_kinds ret result kinds body
   | Let_cont_non_recursive (k, h, body) ->
     (negb (Pos.eqb k ret) && handler_returns_at_kinds ret result kinds h)

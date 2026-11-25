@@ -100,6 +100,8 @@ let same_handler h xs ks h' =
 let rec share_with k h xs ks e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, share_with k h (x :: xs) ks body)
+  | Let_set_of_closures (ys, decls, slots, body) ->
+    Let_set_of_closures (ys, decls, slots, share_with k h (app ys xs) ks body)
   | Let_static (bindings, body) ->
     Let_static (bindings, share_with k h xs ks body)
   | Let_cont_non_recursive (k', handler0, body) ->
@@ -128,6 +130,8 @@ let rec share_with k h xs ks e =
 let rec share_handlers e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, share_handlers body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, share_handlers body)
   | Let_static (bindings, body) -> Let_static (bindings, share_handlers body)
   | Let_cont_non_recursive (k, handler0, body) ->
     let (Handler (params, metadata, handler)) = handler0 in

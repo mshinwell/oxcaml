@@ -117,6 +117,14 @@ let rec forward_to_arms_under kinded g s f e =
         forward_to_arms_under kinded ((x, kind) :: g)
           ((x, stated_of_named s d) :: s)
           f body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        forward_to_arms_under kinded
+          (params_in_scope xs (map (fun _ -> Value) xs) g)
+          (params_stated xs [] s) f body )
   | Let_static (bindings, body) ->
     Let_static (bindings, forward_to_arms_under kinded g s f body)
   | Let_cont_non_recursive (k, handler0, body) ->
@@ -205,6 +213,8 @@ let forward_to_arms_in_binding binding =
 let rec forward_to_arms_in_code e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, forward_to_arms_in_code body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, forward_to_arms_in_code body)
   | Let_static (bindings, body) ->
     Let_static
       (map forward_to_arms_in_binding bindings, forward_to_arms_in_code body)

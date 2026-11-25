@@ -161,6 +161,7 @@ let rec extend_applications known k i p e =
     match extend_applications (facts_under_let known x d) k i p body with
     | Some body0 -> Some (Let (x, kind, d, body0))
     | None -> None)
+  | Let_set_of_closures (_, _, _, _) -> None
   | Let_static (bindings, body) -> (
     match
       extend_applications (facts_under_statics known bindings) k i p body
@@ -261,6 +262,7 @@ let rec extend_applications_by extend known k e =
     match extend_applications_by extend (facts_under_let known x d) k body with
     | Some body0 -> Some (Let (x, kind, d, body0))
     | None -> None)
+  | Let_set_of_closures (_, _, _, _) -> None
   | Let_static (bindings, body) -> (
     match
       extend_applications_by extend (facts_under_statics known bindings) k body

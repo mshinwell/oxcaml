@@ -76,6 +76,9 @@ let rec call_closures_knowing known e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, call_closures_knowing (made_under_let known x d) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, call_closures_knowing (unbind_params xs known) body)
   | Let_static (bindings, body) ->
     Let_static (bindings, call_closures_knowing known body)
   | Let_cont_non_recursive (k, h, body) ->

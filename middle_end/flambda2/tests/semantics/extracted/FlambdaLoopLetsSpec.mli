@@ -1,4 +1,5 @@
 open Datatypes
+open FlambdaKindModel
 open FlambdaModel
 open FlambdaNormaliseSpec
 open ListDef

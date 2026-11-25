@@ -100,6 +100,13 @@ let rec number_in_region x source known e =
           (source_under_let x y d source)
           (if Pos.eqb y x then None else known)
           body )
+  | Let_set_of_closures (ys, decls, slots, body) ->
+    Let_set_of_closures
+      ( ys,
+        decls,
+        slots,
+        number_in_region x (source_under x ys source) (known_under x ys known)
+          body )
   | Let_static (bindings, body) ->
     Let_static (bindings, number_in_region x source known body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -149,6 +156,7 @@ let number_in_arms x known e = number_in_region x None known e
 
 let rec scrutinees = function
   | Let (_, _, _, body) -> scrutinees body
+  | Let_set_of_closures (_, _, _, body) -> scrutinees body
   | Let_static (_, body) -> scrutinees body
   | Let_cont_non_recursive (_, h, body) ->
     app (handler_scrutinees h) (scrutinees body)

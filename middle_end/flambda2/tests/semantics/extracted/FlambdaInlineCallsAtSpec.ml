@@ -18,6 +18,12 @@ let rec inline_calls_at_paths k sites known at_path e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, inline_calls_at_paths k sites known (Coq_xO at_path) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        inline_calls_at_paths k sites known (Coq_xO at_path) body )
   | Let_static (bindings, body) ->
     let bindings0 = map (binding_inline_calls_at_paths k known) bindings in
     Let_static

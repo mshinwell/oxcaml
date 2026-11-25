@@ -35,6 +35,8 @@ let apply_cont_gives_var k i x ok ac =
 
 let rec all_give_var k i x ok = function
   | Let (y, _, _, body) -> all_give_var k i x (ok && negb (Pos.eqb x y)) body
+  | Let_set_of_closures (ys, _, _, body) ->
+    all_give_var k i x (ok && negb (among x ys)) body
   | Let_static (_, body) -> all_give_var k i x ok body
   | Let_cont_non_recursive (k', h, body) ->
     (negb (Pos.eqb k' k) && handler_all_give_var k i x ok h)
@@ -82,6 +84,7 @@ let given_var_by k i ac =
 
 let rec first_given_var k i = function
   | Let (_, _, _, body) -> first_given_var k i body
+  | Let_set_of_closures (_, _, _, body) -> first_given_var k i body
   | Let_static (_, body) -> first_given_var k i body
   | Let_cont_non_recursive (_, h, body) -> (
     match handler_first_given_var k i h with
@@ -128,6 +131,8 @@ let drop_arg_of k i ac =
 let rec drop_arg k i e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, drop_arg k i body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, drop_arg k i body)
   | Let_static (bindings, body) -> Let_static (bindings, drop_arg k i body)
   | Let_cont_non_recursive (k', h, body) ->
     Let_cont_non_recursive (k', drop_arg_in_handler k i h, drop_arg k i body)
@@ -226,6 +231,9 @@ let rec unalias_params_under s e =
     (match e with
     | Let (x, kind, d, body) ->
       Let (x, kind, d, unalias_params_under ((x, stated_of_named s d) :: s) body)
+    | Let_set_of_closures (xs, decls, slots, body) ->
+      Let_set_of_closures
+        (xs, decls, slots, unalias_params_under (params_stated xs [] s) body)
     | Let_static (bindings, body) ->
       Let_static (bindings, unalias_params_under s body)
     | Let_cont_non_recursive (k, handler0, body) ->

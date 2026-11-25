@@ -14,6 +14,8 @@ let group_over wrap inner =
 let rec groups_up e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, groups_up body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, groups_up body)
   | Let_static (bindings, body) -> (
     match groups_up body with
     | Let_static (bindings', body') ->

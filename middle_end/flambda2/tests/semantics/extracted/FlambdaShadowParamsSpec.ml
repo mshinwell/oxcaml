@@ -27,6 +27,8 @@ let rec shadow_lets us i params kinds e =
 let rec shadow_expr sites e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, shadow_expr sites body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, shadow_expr sites body)
   | Let_static (bindings, body) -> Let_static (bindings, shadow_expr sites body)
   | Let_cont_non_recursive (k, h, body) ->
     Let_cont_non_recursive
@@ -59,6 +61,7 @@ and shadow_handler sites us = function
 
 let rec handlers_of = function
   | Let (_, _, _, body) -> handlers_of body
+  | Let_set_of_closures (_, _, _, body) -> handlers_of body
   | Let_static (_, body) -> handlers_of body
   | Let_cont_non_recursive (k, h, body) ->
     (k, h) :: app (handlers_in_handler h) (handlers_of body)
@@ -84,6 +87,7 @@ let rec untagged_in p = function
   | Let (_, _, d, body) ->
     (match untag_of d with Some q -> Pos.eqb q p | None -> false)
     || untagged_in p body
+  | Let_set_of_closures (_, _, _, body) -> untagged_in p body
   | Let_static (_, body) -> untagged_in p body
   | Let_cont_non_recursive (_, h, body) ->
     untagged_in_handler p h || untagged_in p body
@@ -111,6 +115,7 @@ let gives_needed needed p ac =
 
 let rec given_needed needed p = function
   | Let (_, _, _, body) -> given_needed needed p body
+  | Let_set_of_closures (_, _, _, body) -> given_needed needed p body
   | Let_static (_, body) -> given_needed needed p body
   | Let_cont_non_recursive (_, h, body) ->
     given_needed_in_handler needed p h || given_needed needed p body

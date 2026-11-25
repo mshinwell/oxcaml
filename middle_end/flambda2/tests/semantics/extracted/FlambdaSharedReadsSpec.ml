@@ -93,6 +93,7 @@ let group_places bindings =
 
 let rec places_held = function
   | Let (_, _, _, body) -> places_held body
+  | Let_set_of_closures (_, _, _, body) -> places_held body
   | Let_static (bindings, body) ->
     app (group_places bindings) (places_held body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -166,6 +167,7 @@ let group_holds held bindings =
 
 let rec groups_hold held = function
   | Let (_, _, _, body) -> groups_hold held body
+  | Let_set_of_closures (_, _, _, body) -> groups_hold held body
   | Let_static (bindings, body) ->
     (group_holds held bindings
     && forallb (code_of_binding_groups_hold held) bindings)
@@ -275,6 +277,9 @@ let rec share_reads held made e =
       | None ->
         Let (x, kind, d, share_reads held ((c, x) :: forget_read x made) body))
     | None -> Let (x, kind, d, share_reads held (forget_read x made) body))
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, share_reads held (forget_reads xs made) body)
   | Let_static (bindings, body) ->
     Let_static
       (map (share_reads_in_binding held) bindings, share_reads held made body)

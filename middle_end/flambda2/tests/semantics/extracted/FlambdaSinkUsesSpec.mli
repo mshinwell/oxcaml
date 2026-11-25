@@ -4,6 +4,7 @@ open FlambdaModel
 open FlambdaNormaliseSpec
 open FlambdaSinkContsSpec
 open FlambdaUnusedContsSpec
+open List
 
 val sink_to_use : continuation -> continuation_handler -> expr -> expr
 

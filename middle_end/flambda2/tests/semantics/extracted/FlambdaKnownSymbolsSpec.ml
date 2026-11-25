@@ -43,6 +43,7 @@ let known_of_binding = function
 
 let rec known_bindings = function
   | Let (_, _, _, body) -> known_bindings body
+  | Let_set_of_closures (_, _, _, body) -> known_bindings body
   | Let_static (bindings, body) ->
     app (flat_map known_of_binding bindings) (known_bindings body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -108,6 +109,7 @@ let set_of_binding = function
 
 let rec known_sets = function
   | Let (_, _, _, body) -> known_sets body
+  | Let_set_of_closures (_, _, _, body) -> known_sets body
   | Let_static (bindings, body) ->
     app (flat_map set_of_binding bindings) (known_sets body)
   | Let_cont_non_recursive (_, h, body) ->
@@ -249,6 +251,8 @@ let rec fold_known statics sets e =
         fold_block_load sets
           (fold_function_slot sets (fold_known_named statics d)),
         fold_known statics sets body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, fold_known statics sets body)
   | Let_static (bindings, body) ->
     Let_static
       ( map (fold_known_binding statics sets) bindings,
@@ -317,6 +321,7 @@ let binding_bound_as known sets binding =
 
 let rec bound_as known sets = function
   | Let (_, _, _, body) -> bound_as known sets body
+  | Let_set_of_closures (_, _, _, body) -> bound_as known sets body
   | Let_static (bindings, body) ->
     (forallb (binding_bound_as known sets) bindings
     && forallb (code_of_binding_bound_as known sets) bindings)

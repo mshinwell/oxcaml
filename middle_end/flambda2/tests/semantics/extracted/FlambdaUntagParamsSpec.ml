@@ -190,6 +190,13 @@ let rec untag_expr sites active untagged tagged e =
           (without (x :: []) untagged)
           (tags_under_let x d tagged)
           body )
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      ( xs,
+        decls,
+        slots,
+        untag_expr sites active (without xs untagged) (tags_without xs tagged)
+          body )
   | Let_static (bindings, body) ->
     Let_static (bindings, untag_expr sites active untagged tagged body)
   | Let_cont_non_recursive (k, h, body) ->
@@ -292,6 +299,9 @@ let rec untag_ok sites active untagged tagged = function
          (without (x :: []) untagged)
          (tags_under_let x d tagged)
          body
+  | Let_set_of_closures (xs, _, slots, body) ->
+    none_in untagged (fun p -> var_in_value_slots p slots)
+    && untag_ok sites active (without xs untagged) (tags_without xs tagged) body
   | Let_static (bindings, body) ->
     none_in untagged (fun p -> existsb (var_in_static_binding p) bindings)
     && untag_ok sites active untagged tagged body
@@ -355,6 +365,7 @@ let rec value_positions i = function
 
 let rec candidates = function
   | Let (_, _, _, body) -> candidates body
+  | Let_set_of_closures (_, _, _, body) -> candidates body
   | Let_static (_, body) -> candidates body
   | Let_cont_non_recursive (k, h, body) ->
     app (handler_candidates k h) (candidates body)
@@ -442,6 +453,16 @@ let rec blame sites active origin tagged = function
        then []
        else origins origin (fun y -> var_in_named y d))
       (blame sites active (unbind x origin) (tags_under_let x d tagged) body)
+  | Let_set_of_closures (xs, _, slots, body) ->
+    app
+      (origins origin (fun y -> var_in_value_slots y slots))
+      (blame sites active
+         (filter
+            (fun pat ->
+              let x, _ = pat in
+              negb (among x xs))
+            origin)
+         (tags_without xs tagged) body)
   | Let_static (bindings, body) ->
     app
       (origins origin (fun y -> existsb (var_in_static_binding y) bindings))

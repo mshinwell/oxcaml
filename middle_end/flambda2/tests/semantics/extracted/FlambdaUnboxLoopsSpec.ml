@@ -108,6 +108,8 @@ let reads_var_named x = function
 let rec reads_var x = function
   | Let (y, _, d, body) ->
     reads_var_named x d || (negb (Pos.eqb y x) && reads_var x body)
+  | Let_set_of_closures (ys, _, _, body) ->
+    negb (among x ys) && reads_var x body
   | Let_static (_, body) -> reads_var x body
   | Let_cont_non_recursive (_, h, body) ->
     handler_reads_var x h || reads_var x body
@@ -167,6 +169,9 @@ let rec unbox_loops_knowing known e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, unbox_loops_knowing (facts_under_let known x d) body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, unbox_loops_knowing (facts_under_params known xs) body)
   | Let_static (bindings, body) ->
     Let_static
       (bindings, unbox_loops_knowing (facts_under_statics known bindings) body)

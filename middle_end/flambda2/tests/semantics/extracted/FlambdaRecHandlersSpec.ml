@@ -7,6 +7,8 @@ open ListDef
 let rec rewrite_rec_handlers f e =
   match e with
   | Let (x, kind, d, body) -> Let (x, kind, d, rewrite_rec_handlers f body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures (xs, decls, slots, rewrite_rec_handlers f body)
   | Let_static (bindings, body) ->
     Let_static (bindings, rewrite_rec_handlers f body)
   | Let_cont_non_recursive (k, h, body) ->

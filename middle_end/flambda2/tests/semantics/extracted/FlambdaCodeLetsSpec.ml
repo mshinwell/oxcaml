@@ -38,6 +38,9 @@ let rec remove_unused_defined_lets_in_code e =
   match e with
   | Let (x, kind, d, body) ->
     Let (x, kind, d, remove_unused_defined_lets_in_code body)
+  | Let_set_of_closures (xs, decls, slots, body) ->
+    Let_set_of_closures
+      (xs, decls, slots, remove_unused_defined_lets_in_code body)
   | Let_static (bindings, body) ->
     Let_static
       ( map remove_unused_defined_lets_in_binding bindings,

@@ -7,6 +7,7 @@ open List
 
 let rec expr_free_of_heap = function
   | Let (_, _, d, body) -> negb (named_changes_heap d) && expr_free_of_heap body
+  | Let_set_of_closures (_, _, _, body) -> expr_free_of_heap body
   | Let_static (bindings, body) ->
     forallb binding_free_of_heap bindings && expr_free_of_heap body
   | Let_cont_non_recursive (_, h, body) ->
@@ -40,6 +41,7 @@ and code_free_of_heap = function
 
 let rec calls_nothing = function
   | Let (_, _, _, body) -> calls_nothing body
+  | Let_set_of_closures (_, _, _, body) -> calls_nothing body
   | Let_static (_, body) -> calls_nothing body
   | Let_cont_non_recursive (_, h, body) ->
     handler_calls_nothing h && calls_nothing body
@@ -63,6 +65,7 @@ and handler_calls_nothing = function
 let rec expr_free_of_heap_outside_code = function
   | Let (_, _, d, body) ->
     negb (named_changes_heap d) && expr_free_of_heap_outside_code body
+  | Let_set_of_closures (_, _, _, body) -> expr_free_of_heap_outside_code body
   | Let_static (_, body) -> expr_free_of_heap_outside_code body
   | Let_cont_non_recursive (_, h, body) ->
     handler_free_of_heap_outside_code h && expr_free_of_heap_outside_code body
