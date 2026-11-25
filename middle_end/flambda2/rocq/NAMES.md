@@ -2008,10 +2008,12 @@ every binder a name of its own (`FlambdaRenameApartSpec.v`).
 
 Proved by the third prover, in `FlambdaExpandSetsNamesSpec.v`, of a
 rewrite that no validation applies: `expand_sets`
-(`FlambdaExpandSetsSpec.v`), which puts for each `Let_set_of_closures`
-whose variables are distinct the `Let`s that `let_closures` gives for
-it, where there are such. It makes no name: those `Let`s bind the
-variables of the binding, and the projections name the first of them.
+(`FlambdaExpandSetsSpec.v`), which puts for a `Let_set_of_closures`
+that it comes to and whose variables are distinct the `Let`s that
+`let_closures` gives for it, where there are such. It does not go
+into code that is bound in the body of code: a binding there is left
+as it is. It makes no name: those `Let`s bind the variables of the
+binding, and the projections name the first of them.
 It commutes with every renaming by an equation, and it keeps scope
 (`expand_sets_equivariant_statement`,
 `expand_sets_keeps_scope_statement`). A tool applies it to the two
