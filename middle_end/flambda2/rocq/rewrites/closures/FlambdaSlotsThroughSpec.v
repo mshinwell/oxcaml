@@ -77,8 +77,8 @@
    simple is a constant, a symbol or a variable; a variable is one
    that has not been bound again between the two places, by what is
    forgotten below. Nothing is guessed: the test is of the sets that
-   the unit makes, by a [Let] or statically, in handlers and in code
-   too ([sets_through]).
+   the unit makes, by a [Let], by a [Let_set_of_closures] or
+   statically, in handlers and in code too ([sets_through]).
 
    What is in sight ([made_sight]): the variables that a [Let] above
    bound to a closure that the [Let] makes ([Set_of_closures],
@@ -91,7 +91,8 @@
    it is left out to keep what is forgotten simple.
 
    What is forgotten ([made_without], [made_under_let]). Where a
-   variable [x] is bound, by a [Let] or as a parameter of a handler:
+   variable [x] is bound, by a [Let], by a [Let_set_of_closures] or
+   as a parameter of a handler:
    [x] is no longer in sight; and of every other variable in sight,
    each value slot that was given [Var x] is no longer known, as
    [Var x] is now another value. The slot stays listed, with nothing
@@ -435,11 +436,13 @@ Definition static_const_sets_through (known : made_sight)
 
 (* All the sets that an expression makes, in handlers and in code too
    (FlambdaSetsOfCodeSpec.sets_made), each seen with what is in sight
-   where it is made: under a [Let], what [made_under_let] gives; in a
+   where it is made: under a [Let], what [made_under_let] gives;
+   under a [Let_set_of_closures], what was in sight once the
+   variables that it binds are bound ([made_without_all]); in a
    handler, what is in sight where the handler is defined once its
    parameters are bound; in the body of code, nothing to begin
-   with. The set that a [Let] makes is seen with what is in sight
-   above that [Let]. *)
+   with. The set that a [Let] or a [Let_set_of_closures] makes is
+   seen with what is in sight above it. *)
 Fixpoint sets_through (known : made_sight) (e : expr) : list set_through :=
   match e with
   | Let x _ d body =>

@@ -46,8 +46,9 @@
    about the code of a function slot is closed).
 
    - The test ([sets_made_have]) is of the sets that the unit makes,
-     by a [Let] or statically, in handlers and in code too
-     ([sets_made]): each of them that has [c] at [f] has the fact.
+     by a [Let], by a [Let_set_of_closures] or statically, in
+     handlers and in code too ([sets_made]): each of them that has
+     [c] at [f] has the fact.
      Nothing is guessed and nothing is believed of what is read.
    - Where the test passes, the state that the unit starts in, run on
      its own, has it of every set that it holds, in its terms and in

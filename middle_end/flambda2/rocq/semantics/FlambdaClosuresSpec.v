@@ -545,10 +545,10 @@ Definition state_valid (s : state) : Prop :=
   state_values_all (fun _ v => value_valid v = true)
     (fun _ allocated => allocated_valid allocated = true) s.
 
-(* A valid value that is a closure, made by a [Let] or bound to a symbol,
-   is at a function slot of a set whose function slots are distinct and
-   whose functions have each their own code, and the values of its value
-   slots are valid. *)
+(* A valid value that is a closure, made by a [Let] or by a
+   [Let_set_of_closures] or bound to a symbol, is at a function slot of
+   a set whose function slots are distinct and whose functions have each
+   their own code, and the values of its value slots are valid. *)
 Definition closure_in_set_valid_statement : Prop :=
   ∀ (statics : static_env) (v : value) (slot : function_slot)
     (function_decls : list (function_slot * code_id))

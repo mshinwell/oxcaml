@@ -63,9 +63,10 @@
    code belongs to"). So what is here does not go by the code. It goes
    by the slot, and asks more than Simplify needs:
 
-   - every set of closures that the unit makes, by a [Let] or
-     statically, in code and in handlers too, and that has the value
-     slot, gives it the same symbol or constant. That is checked
+   - every set of closures that the unit makes, by a [Let], by a
+     [Let_set_of_closures] or statically, in code and in handlers
+     too, and that has the value slot, gives it the same symbol or
+     constant. That is checked
      ([slots_as]), for what the unit itself is read to make
      ([slots_known] of [slots_made]): nothing is guessed, and nothing
      is believed of what is read. A slot that some set gives a

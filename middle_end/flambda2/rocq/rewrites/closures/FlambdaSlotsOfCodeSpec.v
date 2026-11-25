@@ -52,20 +52,22 @@
      a variable in sight ([sight_made]); each with the function slot
      that the closure is at and the code of the function slots of
      its set. A variable is in sight from its [Let] down to where it
-     is bound again, by a [Let] or as a parameter of a handler; the
-     handler of a continuation runs under the variables of the place
-     where it is defined, so what is in sight there is in sight in
-     it; the body of code runs under its parameters and [my_closure]
-     alone, so nothing is in sight where it starts. Nothing else is
+     is bound again, by a [Let], by a [Let_set_of_closures] or as a
+     parameter of a handler; the handler of a continuation runs
+     under the variables of the place where it is defined, so what
+     is in sight there is in sight in it; the body of code runs
+     under its parameters and [my_closure] alone, so nothing is in
+     sight where it starts. Nothing else is
      in sight: not a parameter, and not a variable bound to another
      variable, to a symbol, to the projection of a value slot or to
      a field. A closure in sight is a closure value and not a symbol
      ([closure_value_seen]): what code it is of does not depend on
      the static environment.
    - The test ([sets_seen_give]) is of the sets that the unit makes,
-     by a [Let] or statically, in handlers and in code too
-     ([sets_seen]): each of them that has [c] at [f] gives [slot] a
-     variable in sight that is a closure of the code [d]. A set with
+     by a [Let], by a [Let_set_of_closures] or statically, in
+     handlers and in code too ([sets_seen]): each of them that has
+     [c] at [f] gives [slot] a variable in sight that is a closure
+     of the code [d]. A set with
      [c] at [f] that gives [slot] anything else fails it: a symbol,
      even one that the unit binds to a closure of [d]; a constant; a
      variable that is not in sight. Nothing is guessed.
@@ -244,9 +246,11 @@ Definition static_const_sets_seen (known : closure_sight)
 
 (* All the sets that an expression makes, in handlers and in code too
    (FlambdaSetsOfCodeSpec.sets_made), each seen with what is in sight
-   where it is made: under a [Let], what [sight_under_let] gives; in a
-   handler, what is in sight where the handler is defined less its
-   parameters; in the body of code, nothing to begin with. *)
+   where it is made: under a [Let], what [sight_under_let] gives;
+   under a [Let_set_of_closures], what was in sight less the
+   variables that it binds ([sight_without]); in a handler, what is
+   in sight where the handler is defined less its parameters; in the
+   body of code, nothing to begin with. *)
 Fixpoint sets_seen (known : closure_sight) (e : expr) : list set_seen :=
   match e with
   | Let x _ d body =>
