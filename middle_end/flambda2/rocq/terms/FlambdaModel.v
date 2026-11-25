@@ -717,10 +717,15 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    the code that it makes of code that it simplifies a new code id,
    and states the old one there (simplify/simplify_set_of_closures.ml,
    simplify_set_of_closures_context.ml). The code id is no use of
-   that code: code that is named there and nowhere else becomes
-   deleted code (simplify/expr_builder.ml), and the compiler counts
-   the occurrence apart from the others
-   ([Name_occurrences.add_newer_version_of_code_id], in
+   that code: being named there does not by itself keep the code.
+   Where Simplify has the set of the code ids that can be reached
+   ([reachable_code_ids] is [Known]), it makes deleted code of the
+   code that it binds and that is not in the set, "pieces of code
+   that are only referenced in [newer_version_of] fields" in the
+   words of its comment ([create_let_symbol0], in
+   simplify/expr_builder.ml); where it has not ([Unknown]), it
+   deletes none there. The compiler counts the occurrence apart from
+   the others ([Name_occurrences.add_newer_version_of_code_id], in
    terms/code_metadata.ml). So the check of scope does not ask that
    it is bound (FlambdaStaticsInScopeSpec.v), and code is not kept
    for being named there (FlambdaUnusedStaticsSpec.v). The machine

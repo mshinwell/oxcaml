@@ -200,8 +200,12 @@ Definition versions_agree_b (bound : list (code_id * code)) : bool :=
    the static environment states: a direct call that names a code id,
    of a closure of that code or of code that states it as an older
    version, in one link or more, runs the code named with that
-   closure. Every statement of FlambdaCodeAgeCallsSpec.v is of every
-   relation, so it holds of this one. *)
+   closure. A statement of FlambdaCodeAgeCallsSpec.v that is of every
+   relation [age_of] gives one of this relation, with the same
+   premises: put [code_age_of] for [age_of]. The others give none by
+   themselves: they are of one relation (the examples, and the
+   statement of the empty relation), of no relation, or deny a claim
+   of every relation ([~ (∀ age_of, ...)]). *)
 Definition step_versions : state -> step_result := step_aged code_age_of.
 
 Definition refines_versions : state -> state -> Prop :=
