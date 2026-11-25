@@ -1433,9 +1433,12 @@ let held (taken : SS.t) ((before, vs) : before list * R.term list) :
     (fun (before, vs) (item : before) ->
       match item with
       | Bang (id, t) when List.exists (fun v -> rename_tmp id "" v <> v) vs ->
+        (* a name that nothing in scope has, and that [held] has not given
+           before in this definition: two functions that are made side by side
+           each hold their own *)
         let rec free i =
           let x = if i = 0 then "given" else Printf.sprintf "given%d" i in
-          if SS.mem x !used then free (i + 1) else x
+          if SS.mem x !used || List.mem x !held_names then free (i + 1) else x
         in
         let x = free 0 in
         used := SS.add x !used;
@@ -3400,11 +3403,15 @@ and left_out (ctx : context) (e : expression) (f : expression)
   (* the function itself is not evaluated here but where the function that waits
      is called: right only for a name, or a field of one *)
   (match f.e_desc with
-  | Ident _ | Field ({ e_desc = Ident _; _ }, _) -> ()
+  | Ident _ -> ()
+  | Field ({ e_desc = Ident _; _ }, field) when not field.f_mutable -> ()
   | _ ->
     unported e.e_loc
       "a function that is computed, in a call that leaves an argument out");
   let before, vs = held ctx.names (values ctx (List.filter_map snd args)) in
+  (* the parameters of the function that waits do not take a name that [held]
+     has given *)
+  let ctx = { ctx with names = SS.union ctx.names (SS.of_list !held_names) } in
   let synthetic key : expression =
     { e with
       e_desc =
@@ -4036,27 +4043,65 @@ and apply (ctx : context) (e : expression) (f : expression)
      first. The compiler is compiled by OxCaml, and the guide's order is
      OxCaml's ("[a |> f b] is [f b a]"): the tool writes the one application.
      The tree does not say that the source had the operator: the text of the
-     source between the two parts does. *)
+     source does, between the two parts ([a |> g]) or before them ([( |> ) a g],
+     [Stdlib.( |> ) a g]). *)
   let operator_between first second =
     if first > second
     then ""
     else
       let text = String.sub (st ()).source_text first (second - first) in
-      (* without comments, spaces and brackets *)
+      (* without comments, spaces and brackets. In a comment OCaml reads a
+         string, a quoted string and a character as such: a comment mark inside
+         one of them is no mark. *)
       let b = Buffer.create 8 in
       let depth = ref 0 in
       let n = String.length text in
       let i = ref 0 in
+      let starts s =
+        let k = String.length s in
+        !i + k <= n && String.sub text !i k = s
+      in
       while !i < n do
-        if !i + 1 < n && text.[!i] = '(' && text.[!i + 1] = '*'
+        if starts "(*"
         then (
           incr depth;
           i := !i + 2)
-        else if
-          !i + 1 < n && text.[!i] = '*' && text.[!i + 1] = ')' && !depth > 0
+        else if !depth > 0 && starts "*)"
         then (
           decr depth;
           i := !i + 2)
+        else if !depth > 0 && text.[!i] = '"'
+        then (
+          incr i;
+          while !i < n && text.[!i] <> '"' do
+            if text.[!i] = '\\' then i := !i + 2 else incr i
+          done;
+          incr i)
+        else if !depth > 0 && text.[!i] = '\''
+        then
+          if !i + 2 < n && text.[!i + 1] <> '\\' && text.[!i + 2] = '\''
+          then i := !i + 3
+          else if !i + 3 < n && text.[!i + 1] = '\\' && text.[!i + 3] = '\''
+          then i := !i + 4
+          else incr i
+        else if !depth > 0 && text.[!i] = '{'
+        then (
+          let j = ref (!i + 1) in
+          while
+            !j < n
+            && match text.[!j] with 'a' .. 'z' | '_' -> true | _ -> false
+          do
+            incr j
+          done;
+          if !j < n && text.[!j] = '|'
+          then (
+            let close = "|" ^ String.sub text (!i + 1) (!j - !i - 1) ^ "}" in
+            i := !j + 1;
+            while !i < n && not (starts close) do
+              incr i
+            done;
+            i := !i + String.length close)
+          else incr i)
         else (
           (if !depth = 0
            then
@@ -4081,14 +4126,54 @@ and apply (ctx : context) (e : expression) (f : expression)
       | [a] -> Some a
       | _ -> None
     in
+    (* Is the application a pipe of the source? [before]: the argument stands
+       before the function side. An argument can stand before its function only
+       by an operator: if that is not the pipe that the tool knows (an operator
+       that the file defines by the same primitive), the tool does not know the
+       order. *)
+    let is_pipe (a : expression) =
+      let before = a.e_loc.end_char <= f.e_loc.start_char in
+      let pre =
+        operator_between l.start_char
+          (if before then a.e_loc.start_char else f.e_loc.start_char)
+      in
+      let mid =
+        if before
+        then operator_between a.e_loc.end_char f.e_loc.start_char
+        else operator_between f.e_loc.end_char a.e_loc.start_char
+      in
+      let op = if before then "|>" else "@@" in
+      if
+        (mid = op && pre = "")
+        || (mid = "" && (pre = op || pre = "Stdlib." ^ op))
+      then true
+      else if before
+      then
+        unported l
+          "an application whose argument stands before its function, by an \
+           operator that is not [|>]"
+      else
+        (* the function side, then the argument, and no pipe that the tool
+           reads: an application as it is written ([(f a) x]). If the text has
+           the operator all the same, the tool has not understood it. *)
+        let has_operator text =
+          let k = String.length text in
+          let rec at i =
+            i + 1 < k && ((text.[i] = '@' && text.[i + 1] = '@') || at (i + 1))
+          in
+          at 0
+        in
+        if has_operator pre || has_operator mid
+        then unported l "an application with [@@] that the tool cannot read";
+        false
+    in
     match f.e_desc, piped with
     | Apply (h, given), Some a
       when f.e_constraint = None
            (* [x |> (g : t)]: OxCaml makes one application only where the
               function side is an application as it is WRITTEN; with a
               constraint around it the two compilers agree on the tree *)
-           && (operator_between a.e_loc.end_char f.e_loc.start_char = "|>"
-              || operator_between f.e_loc.end_char a.e_loc.start_char = "@@") ->
+           && is_pipe a ->
       List.iter
         (fun a ->
           loose ctx f.e_loc (Printf.sprintf "the attribute [@%s] is not kept" a))
