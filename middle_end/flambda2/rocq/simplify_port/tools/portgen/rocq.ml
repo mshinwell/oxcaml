@@ -123,6 +123,9 @@ type item =
       }
   | Comment of string
   | Together of item list  (** sentences with no blank line between them *)
+  | Mutual of item list
+      (** inductive types without parameters that are defined together
+          ([Inductive a .. with b ..]) *)
   | Module of string * item list * string  (** the name, the items, the note *)
 
 (* ---- the temporaries ------------------------------------------------ *)
@@ -659,6 +662,24 @@ let rec item_text (i : item) : string =
     ^ if at_end then "\nOCAML-END*)" else "\nOCAML*)"
   | Comment c -> c
   | Together items -> String.concat "\n" (List.map item_text items)
+  | Mutual items ->
+    String.concat "\n"
+      (List.mapi
+         (fun i item ->
+           let text = item_text item in
+           (* the full stop is that of the last one, and the word is [with]
+              after the first *)
+           let text =
+             if i < List.length items - 1
+             then String.sub text 0 (String.length text - 1)
+             else text
+           in
+           let word = "Inductive " in
+           let n = String.length word in
+           if i > 0 && String.length text > n && String.sub text 0 n = word
+           then "with " ^ String.sub text n (String.length text - n)
+           else text)
+         items)
   | Module (name, items, note) ->
     note_text note ^ "Module " ^ name ^ ".\n\n"
     ^ String.concat "\n\n" (List.map item_text items)

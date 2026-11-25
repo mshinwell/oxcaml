@@ -178,7 +178,10 @@ let rec ty env depth (t : Types.type_expr) : ty =
       in
       if constant && Types.row_closed row
       then Tvariant (List.map fst fields)
-      else Tother "a polymorphic variant"
+      else
+        Tother
+          ("a polymorphic variant with the tags "
+          ^ String.concat ", " (List.sort compare (List.map fst fields)))
     | Tobject _ | Tfield _ | Tnil -> Tother "an object type"
     | Tpackage _ -> Tother "a first-class module"
     | Tlink _ | Tsubst _ -> Tother "an inner node of a type"
@@ -224,9 +227,25 @@ let constant (c : Asttypes.constant) : constant =
   | Const_int64 _ -> Other_number "int64"
   | Const_nativeint _ -> Other_number "nativeint"
 
+(* A type of the file that is defined again, equal to another type ([type t =
+   decisions = { .. }]): the type that it is equal to. The constructors and the
+   fields of such a type are those of the other. *)
+let rec original env (p : Path.t) : Path.t =
+  match resolve env p with
+  | Local _ | In_file _ -> (
+    match Env.find_type p env with
+    | { type_kind = Type_record _ | Type_variant _; type_manifest = Some t; _ }
+      -> (
+      match Types.get_desc t with
+      | Tconstr (p', _, _) when not (Path.same p p') -> original env p'
+      | _ -> p)
+    | _ -> p
+    | exception _ -> p)
+  | _ -> p
+
 let constructor env (lid : Longident.t)
     (cd : Data_types.constructor_description) : constructor =
-  let type_path = Data_types.cstr_res_type_path cd in
+  let type_path = original env (Data_types.cstr_res_type_path cd) in
   let decl = try Some (Env.find_type type_path env) with _ -> None in
   { c_name = cd.cstr_name;
     c_written = (try Longident.flatten lid with _ -> []);
@@ -262,7 +281,7 @@ let constructor env (lid : Longident.t)
 
 let field env (written : string list) (ld : Data_types.label_description) :
     field =
-  let type_path = Data_types.lbl_res_type_path ld in
+  let type_path = original env (Data_types.lbl_res_type_path ld) in
   { f_name = ld.lbl_name;
     f_written = written;
     f_type = { written = []; resolved = resolve env type_path };

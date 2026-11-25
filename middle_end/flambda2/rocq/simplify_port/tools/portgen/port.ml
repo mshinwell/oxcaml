@@ -170,7 +170,55 @@ let kit_names =
     "T5";
     "T6" ]
 
+(* The name of an operator that the file defines ([( let$ )]): the letters,
+   [_op_] and the names of the signs ([let_op_dollar], the hand port's name in
+   Simplify_switch_expr.v). *)
+let operator_name s =
+  let is_letter c =
+    (c >= 'a' && c <= 'z')
+    || (c >= 'A' && c <= 'Z')
+    || (c >= '0' && c <= '9')
+    || c = '_' || c = '\''
+  in
+  let sign = function
+    | '$' -> "dollar"
+    | '*' -> "star"
+    | '+' -> "plus"
+    | '-' -> "minus"
+    | '/' -> "slash"
+    | '&' -> "amp"
+    | '|' -> "bar"
+    | '@' -> "at"
+    | '^' -> "hat"
+    | '>' -> "gt"
+    | '<' -> "lt"
+    | '=' -> "eq"
+    | '%' -> "percent"
+    | '!' -> "bang"
+    | '?' -> "question"
+    | ':' -> "colon"
+    | '.' -> "dot"
+    | '~' -> "tilde"
+    | '#' -> "hash"
+    | _ -> "sign"
+  in
+  if String.for_all is_letter s
+  then s
+  else
+    let letters = ref "" in
+    let signs = ref [] in
+    String.iter
+      (fun c ->
+        if is_letter c && !signs = []
+        then letters := !letters ^ String.make 1 c
+        else
+          signs := !signs @ [(if is_letter c then String.make 1 c else sign c)])
+      s;
+    String.concat "_"
+      ((if !letters = "" then ["op"] else [!letters; "op"]) @ !signs)
+
 let sanitize s =
+  let s = operator_name s in
   if List.mem s reserved || List.mem s kit_names then s ^ "_" else s
 
 (* The functions of the file whose definition in Rocq has type variables: the
@@ -291,6 +339,9 @@ type state =
             that is being written has too: they are written with the name of the
             file *)
     mutable top_names : SS.t;  (** every name at the top of the Rocq file *)
+    mutable file_modules : SS.t;
+        (** the names in Rocq of the modules that the file defines, at any
+            depth: those that are written and those that are being written *)
     mutable module_names : SS.t;
         (** the modules of the file there: a module may have the name of a
             constructor *)
@@ -308,11 +359,19 @@ type state =
         (** the records of the file that have a mutable field, which are
             abstract in Rocq: the key of the type, its maker and its mutable
             fields (the getter of [f] is [get_f], its setter [set_f]) *)
+    mutable abstract_records : (string * (string * string)) list;
+        (** the records of the file that are abstract in Rocq because they are
+            defined together with other types: the key of the type, its maker
+            and its eliminator *)
     mutable setters : (string * string list * string) list;
         (** the setters of record updates that are written: the key of the type,
             the fields in the order of the text, the name *)
     mutable pending : R.item list;
         (** what must stand before the definition that is being written *)
+    mutable abstract_types : (string * string) list;
+        (** the types that the tool has no form for and that a function that is
+            not ported has in its type: what each is, and the abstract type of
+            Rocq that stands for it *)
     mutable updates : (string * string list * loc) list;
         (** every record update of the file: the key of the type, the fields in
             the order of the text, the place *)
@@ -374,6 +433,15 @@ let rocq_name ~(written : string list) ~(comps : string list) (row : Tables.row)
   let s = st () in
   let rocq_comps = String.split_on_char '.' row.rocq in
   let whole () = whole_name row in
+  (* a name whose first module has the name of a module of the file: Rocq would
+     take it for that module (inside the module itself too). The whole name. *)
+  let not_hidden text =
+    match String.split_on_char '.' text with
+    | first :: _ :: _ when SS.mem first s.file_modules -> whole ()
+    | _ -> text
+  in
+  not_hidden
+  @@
   let item_modules, _ = split_last comps in
   let same_length = List.length rocq_comps = List.length comps in
   (* the thing is reached through a module that the file opens *)
@@ -434,6 +502,13 @@ let preferred_prefix (item_modules : string list) : string option =
 let rocq_name_unwritten ~(comps : string list) (row : Tables.row) : string =
   let item_modules, _ = split_last comps in
   let rocq_comps = String.split_on_char '.' row.rocq in
+  let not_hidden text =
+    match String.split_on_char '.' text with
+    | first :: _ :: _ when SS.mem first (st ()).file_modules -> whole_name row
+    | _ -> text
+  in
+  not_hidden
+  @@
   match preferred_prefix item_modules with
   | Some p when List.length rocq_comps = List.length comps ->
     String.concat "." (p :: drop (List.length item_modules) rocq_comps)
@@ -491,6 +566,10 @@ let type_variable (ctx : context) id (name : string option) =
 
 let m ty = R.Ty ("M", [ty])
 
+(* Is a type that the tool has no form for written as an abstract type of Rocq?
+   Only in the type of a function that is not ported. *)
+let unwritable_is_abstract = ref false
+
 let rec has_variable (t : ty) =
   match t with
   | Tvar _ | Tother _ | Tvariant _ -> true
@@ -547,8 +626,30 @@ and rocq_type (ctx : context) (l : loc) (t : ty) : R.ty =
       match List.assoc_opt key (st ()).types with
       | Some rocq ->
         (* a type of the file: by the file's name where a variable has the name
-           of the type *)
-        let rocq = if SS.mem rocq ctx.names then home key ^ rocq else rocq in
+           of the type, and where a type of a module between its home and this
+           place has its name ([type nonrec t = { x : t }] in a module: in Rocq
+           a type is known while it is defined) *)
+        let s = st () in
+        let hidden =
+          let here =
+            String.concat "." (s.file.unit_name :: s.rocq_module_path) ^ "."
+          in
+          let h = home key in
+          List.exists
+            (fun (k, r) ->
+              k <> key && r = rocq
+              &&
+              match List.assoc_opt k s.homes with
+              | Some h' ->
+                String.length h' > String.length h
+                && String.length h' <= String.length here
+                && String.sub here 0 (String.length h') = h'
+              | None -> false)
+            s.types
+        in
+        let rocq =
+          if SS.mem rocq ctx.names || hidden then home key ^ rocq else rocq
+        in
         R.Ty (rocq, args ())
       | None ->
         unported l
@@ -561,6 +662,31 @@ and rocq_type (ctx : context) (l : loc) (t : ty) : R.ty =
         | Some rocq -> R.Ty (qualifier ^ rocq, args ())
         | None -> unported l ("the type " ^ name ^ " of a module of the file"))
       | None -> unported l ("the type " ^ name ^ " of a module of the file")))
+  | (Tvariant _ | Tother _) when !unwritable_is_abstract ->
+    (* in the type of a function that is not ported: an abstract type of Rocq,
+       one for each kind of type that has no form *)
+    let what =
+      match t with
+      | Tvariant tags ->
+        "a polymorphic variant with the tags " ^ String.concat ", " tags
+      | Tother what -> what
+      | _ -> assert false
+    in
+    let s = st () in
+    let name =
+      match List.assoc_opt what s.abstract_types with
+      | Some name -> name
+      | None ->
+        let rec free i =
+          let name = Printf.sprintf "type_without_form%d" i in
+          if SS.mem name s.top_names then free (i + 1) else name
+        in
+        let name = free (List.length s.abstract_types + 1) in
+        s.abstract_types <- (what, name) :: s.abstract_types;
+        s.top_names <- SS.add name s.top_names;
+        name
+    in
+    R.Ty (name, [])
   | Tvariant _ -> unported l "a polymorphic variant"
   | Tother what -> unported l what
 
@@ -812,6 +938,7 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
    type, which stands for the compiler's reads of the fields and for its record
    patterns (the hand port's form, unboxing/Build_unboxing_denv.v). *)
 let eliminator_of (f : field) : string option =
+  let s = st () in
   match f.f_type.resolved with
   | Global type_comps -> (
     match Tables.eliminator type_comps with
@@ -820,6 +947,32 @@ let eliminator_of (f : field) : string option =
       | u :: _ :: _ -> require u
       | _ -> ());
       Some row.rocq
+    | None -> None)
+  | Local (_, key) ->
+    (* a record of the file that is abstract in Rocq (it is defined together
+       with other types) *)
+    Option.map snd (List.assoc_opt key s.abstract_records)
+  | In_file (path, type_name) -> (
+    match List.assoc_opt (path, type_name) s.in_file_types with
+    | Some (key, qualifier) ->
+      Option.map
+        (fun (_, eliminator) -> qualifier ^ eliminator)
+        (List.assoc_opt key s.abstract_records)
+    | None -> None)
+  | Predef _ -> None
+
+(* The maker of a record of the file that is abstract in Rocq, as the place of
+   the use names it. *)
+let abstract_maker (f : field) : string option =
+  let s = st () in
+  match f.f_type.resolved with
+  | Local (_, key) -> Option.map fst (List.assoc_opt key s.abstract_records)
+  | In_file (path, type_name) -> (
+    match List.assoc_opt (path, type_name) s.in_file_types with
+    | Some (key, qualifier) ->
+      Option.map
+        (fun (maker, _) -> qualifier ^ maker)
+        (List.assoc_opt key s.abstract_records)
     | None -> None)
   | _ -> None
 
@@ -1704,7 +1857,7 @@ let rec expression (ctx : context) (e : expression) : result =
       let x = free_name ctx (sanitize f.f_name) in
       loose ctx l
         (Printf.sprintf
-           "the type of the record is abstract in decl/: its eliminator [%s] \
+           "the type of the record is abstract in Rocq: its eliminator [%s] \
             stands for the reading of the field [%s]"
            eliminator f.f_name);
       { before;
@@ -1725,9 +1878,16 @@ let rec expression (ctx : context) (e : expression) : result =
                             f.f_all,
                           R.Ret (R.Name x) )) ] ))
       }
-    | None, None ->
+    | None, None -> (
       let before, v = as_value (expression ctx r) in
-      { before; body = Value (R.Field (v, field_rocq ~read:true ctx l f)) })
+      match mutable_record f with
+      | Some _ ->
+        (* a field that does not change, of a record that has a mutable field:
+           the record is abstract in Rocq, and the field is read by a function
+           of its name, which is no projection *)
+        { before; body = Value (call (field_rocq ~read:true ctx l f) [v]) }
+      | None ->
+        { before; body = Value (R.Field (v, field_rocq ~read:true ctx l f)) }))
   | Array [] -> value (R.Name "array_empty")
   | Array [x] ->
     let before, v = as_value (expression ctx x) in
@@ -1749,10 +1909,15 @@ let rec expression (ctx : context) (e : expression) : result =
     else { before; body = Computation (R.If (vc, finish ra, finish rb)) }
   | Sequence (a, b) ->
     let marks = marks_before l in
+    (* [a; b] where the type of [a] is a variable (OCaml wants [unit] only where
+       it knows the type): the kit's sequence is for [unit], so the result of
+       [a] is bound and not looked at, which is the same thing *)
+    let any = match a.e_type with Tvar _ -> true | _ -> false in
     let a = finish (expression ctx a) in
     let marks_b = marks_before b.e_loc in
     let b = finish (with_marks marks_b (expression ctx b)) in
-    with_marks marks (computation (R.Seq (a, b)))
+    with_marks marks
+      (computation (if any then R.Let_star (R.Pany, a, b) else R.Seq (a, b)))
   | While (c, b) ->
     computation
       (call "while_"
@@ -2012,7 +2177,7 @@ and let_after_marks (ctx : context) (b : binding) (k : expression) : result =
       let ctx, ps = patterns ctx parts in
       loose ctx b.b_loc
         (Printf.sprintf
-           "the type of the record is abstract in decl/: its eliminator [%s] \
+           "the type of the record is abstract in Rocq: its eliminator [%s] \
             stands for the record pattern"
            eliminator);
       { before;
@@ -2229,10 +2394,10 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
                               call (qualifier ^ "get_" ^ f.f_name) [R.Name x],
                               k )
                         else
+                          (* the function of the field, which is no
+                             projection *)
                           R.Let_amp
-                            ( rocq,
-                              R.Field (R.Name x, field_rocq ctx p.a_loc f),
-                              k )
+                            (rocq, call (field_rocq ctx p.a_loc f) [R.Name x], k)
                       in
                       ctx, acc @ [wrapper]
                     | _ ->
@@ -2263,8 +2428,8 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
               let ctx, ps = patterns ctx parts in
               loose ctx p.a_loc
                 (Printf.sprintf
-                   "the type of the record is abstract in decl/: its \
-                    eliminator [%s] stands for the record pattern"
+                   "the type of the record is abstract in Rocq: its eliminator \
+                    [%s] stands for the record pattern"
                    eliminator);
               let wrapper k =
                 R.App
@@ -2758,8 +2923,8 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
               let ctx', sub = patterns ctx' parts in
               loose ctx c.c_pattern.p_loc
                 (Printf.sprintf
-                   "the type of the record is abstract in decl/: its \
-                    eliminator [%s] stands for the record pattern"
+                   "the type of the record is abstract in Rocq: its eliminator \
+                    [%s] stands for the record pattern"
                    eliminator);
               ( ctx',
                 acc
@@ -3486,11 +3651,17 @@ and record (ctx : context) l (fields : (field * expression option) list) :
   let before, vs =
     record_values ctx l (List.map (fun (f, e) -> Some f.f_name, e) given)
   in
-  match match given with (f, _) :: _ -> mutable_record f | [] -> None with
-  | Some (maker, _, qualifier) ->
+  match
+    ( (match given with (f, _) :: _ -> mutable_record f | [] -> None),
+      match given with (f, _) :: _ -> abstract_maker f | [] -> None )
+  with
+  | Some (maker, _, qualifier), _ ->
     (* a record with a mutable field has a state: its maker, a computation *)
     { before; body = Computation (call (qualifier ^ maker) vs) }
-  | None -> (
+  | None, Some maker ->
+    (* a record of the file that is abstract in Rocq: its maker, a value *)
+    { before; body = Value (call maker vs) }
+  | None, None -> (
     match List.map (fun (f, _) -> field_rocq ctx l f) given with
     | names -> { before; body = Value (R.Record (List.combine names vs)) }
     | exception (Unported _ as original) -> (
@@ -4296,13 +4467,49 @@ let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
     what (where : loc) : R.item list * int =
   let ty, arguments =
     try parameter_type top b.b_expression
-    with Unported (why, _) ->
-      raise
-        (Refused
-           (Printf.sprintf
-              "line %d: the function %s is not ported (%s) and its type cannot \
-               be written (%s)"
-              b.b_loc.line rocq what why))
+    with Unported _ -> (
+      (* a type that has no form is abstract here: the function is not ported,
+         and Rocq does nothing with a value of that type *)
+      let s = st () in
+      let before = s.abstract_types in
+      let declare () =
+        List.iter
+          (fun (what, name) ->
+            if not (List.mem_assoc what before)
+            then
+              s.pending
+                <- s.pending
+                   @ [ R.Sentence
+                         (String.concat "\n"
+                            [ comment_fill
+                                (Printf.sprintf
+                                   "(* PORT-GAP(unported): the tool has no \
+                                    form for %s: [%s] stands for that type in \
+                                    the types of the functions that are not \
+                                    ported. Nothing of Rocq makes or reads a \
+                                    value of it, and OCaml does not see its \
+                                    name. *)"
+                                   what name);
+                              Printf.sprintf "Parameter %s : Type." name;
+                              Printf.sprintf
+                                "Extract Inlined Constant %s => \"Obj.t\"." name
+                            ]) ])
+          (List.rev s.abstract_types)
+      in
+      unwritable_is_abstract := true;
+      match parameter_type top b.b_expression with
+      | r ->
+        unwritable_is_abstract := false;
+        declare ();
+        r
+      | exception Unported (why, _) ->
+        unwritable_is_abstract := false;
+        raise
+          (Refused
+             (Printf.sprintf
+                "line %d: the function %s is not ported (%s) and its type \
+                 cannot be written (%s)"
+                b.b_loc.line rocq what why)))
   in
   keep what where ("unported: " ^ rocq);
   ( [ R.Sentence
@@ -4324,9 +4531,125 @@ let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
 
 (* The guide's form for a value that the compiler computes when the module
    starts: a parameter, and the compiler's text. *)
+(* The compiler's text of an expression, with each call of a function of the
+   file BY PLACE: the ported function has no label, an optional argument is an
+   option, and the compiler's text of such a call would not be taken (the hand
+   port's form, Rebuilt_expr.v, [term_not_rebuilt]). The second part of the
+   result: was a call written so? If a call leaves an argument out, the text is
+   the compiler's as it stands. *)
+let by_place_text (top : context) (e : expression) : string * bool =
+  let changed = ref false in
+  let file_function (x : expression) : string option =
+    match x.e_desc with
+    | Apply
+        ( { e_desc = Ident ({ resolved = (Local _ | In_file _) as r; _ }, _); _ },
+          _ ) -> (
+      match lookup_bound top r with
+      | Some { rocq; kind = Function _ } -> Some rocq
+      | _ -> None)
+    | _ -> None
+  in
+  let inside (y : expression) (z : expression) =
+    z.e_loc.start_char <= y.e_loc.start_char
+    && y.e_loc.end_char <= z.e_loc.end_char
+    && (z.e_loc.start_char < y.e_loc.start_char
+       || y.e_loc.end_char < z.e_loc.end_char)
+  in
+  (* a text as an argument: in brackets unless it is one word or has them *)
+  let bracketed t =
+    let t = String.trim t in
+    let word =
+      String.for_all
+        (fun c ->
+          (c >= 'a' && c <= 'z')
+          || (c >= 'A' && c <= 'Z')
+          || (c >= '0' && c <= '9')
+          || c = '_' || c = '.' || c = '\'')
+        t
+    in
+    let whole =
+      (* one pair of brackets holds it all *)
+      String.length t >= 2
+      && t.[0] = '('
+      &&
+      let depth = ref 0 in
+      let closes_at_end = ref true in
+      String.iteri
+        (fun i c ->
+          if c = '(' then incr depth;
+          if c = ')' then decr depth;
+          if !depth = 0 && i < String.length t - 1 then closes_at_end := false)
+        t;
+      !closes_at_end
+    in
+    if word || whole then t else "(" ^ t ^ ")"
+  in
+  let rec text (x : expression) : string =
+    match x.e_desc, file_function x with
+    | Apply (_, args), Some rocq ->
+      changed := true;
+      String.concat " "
+        (rocq
+        :: List.map
+             (fun (_, a) ->
+               match a with None -> raise Exit | Some a -> argument a)
+             args)
+    | _ -> spliced x
+  and argument (a : expression) : string =
+    match a.e_desc with
+    | Construct ({ c_name = "None"; _ }, []) when a.e_loc.ghost ->
+      (* an optional argument that the call does not give *)
+      "None"
+    | Construct ({ c_name = "Some"; _ }, [v])
+      when v.e_loc.start_char = a.e_loc.start_char
+           && v.e_loc.end_char = a.e_loc.end_char ->
+      (* an optional argument that the call gives with [~x:v] *)
+      "(Some " ^ argument v ^ ")"
+    | _ -> bracketed (text a)
+  and spliced (x : expression) : string =
+    (* the text of [x]; inside it, each outermost call of a function of the file
+       by place *)
+    let calls = ref [] in
+    iter_expression ~pat:ignore
+      ~exp:(fun (y : expression) ->
+        if
+          y != x && file_function y <> None && (not y.e_loc.ghost) && inside y x
+        then calls := y :: !calls)
+      x;
+    let outer =
+      List.sort
+        (fun (a : expression) (b : expression) ->
+          compare a.e_loc.start_char b.e_loc.start_char)
+        (List.filter
+           (fun (y : expression) ->
+             not (List.exists (fun z -> z != y && inside y z) !calls))
+           !calls)
+    in
+    let source = source_text x.e_loc in
+    let base = x.e_loc.start_char in
+    let b = Buffer.create 256 in
+    let position = ref 0 in
+    List.iter
+      (fun (y : expression) ->
+        let first = y.e_loc.start_char - base in
+        if first >= !position
+        then (
+          Buffer.add_string b (String.sub source !position (first - !position));
+          Buffer.add_string b ("(" ^ text y ^ ")");
+          position := y.e_loc.end_char - base))
+      outer;
+    Buffer.add_string b
+      (String.sub source !position (String.length source - !position));
+    Buffer.contents b
+  in
+  match text e with
+  | t -> t, !changed
+  | exception Exit -> source_text e.e_loc, false
+
 let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
     R.item list =
   let ctx = fresh_context top ~has_fuel:false in
+  let text, by_place = by_place_text top b.b_expression in
   let ty =
     try R.ty_text 0 (rocq_type ctx b.b_loc b.b_expression.e_type)
     with Unported (why, _) ->
@@ -4346,12 +4669,17 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
       (String.concat "\n"
          ([ note;
             comment_fill
-              ("(* PORT-GAP(init): " ^ why ^ "; its text is the compiler's. *)")
-          ]
+              ("(* PORT-GAP(init): " ^ why
+              ^
+              if by_place
+              then
+                "; its text is the compiler's, with the arguments of the \
+                 functions of this file by place. *)"
+              else "; its text is the compiler's. *)") ]
          @ comments
          @ [ R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
-             Printf.sprintf "Extract Constant %s =>\n  %s." rocq
-               (R.quote (source_text b.b_expression.e_loc)) ])) ]
+             Printf.sprintf "Extract Constant %s =>\n  %s." rocq (R.quote text)
+           ])) ]
 
 (* Is this function the projection of a field of a record of the file that has
    its name? *)
@@ -4887,11 +5215,85 @@ let x__ n = List.init n (fun i -> Printf.sprintf "x__%d" (i + 1))
 
 let tuple_of = function [x] -> x | l -> "(" ^ String.concat ", " l ^ ")"
 
+(* The place of a type among the types that the compiler defines together ([type
+   a = .. and b = ..]). The compiler's text of all of them is the text of the
+   first. *)
+type group_role =
+  | Alone
+  | Carrier of string
+      (** the first of them: the text of all, after the [=] of the first *)
+  | Member  (** another of them: it has no text of its own *)
+
+(* The words of the text of a type, an arrow with what is before it: for a line
+   that is broken at the arrows. *)
+let arrow_words text =
+  let rec join = function
+    | a :: "->" :: rest -> (a ^ " ->") :: join rest
+    | a :: rest -> a :: join rest
+    | [] -> []
+  in
+  let rec outside depth acc word = function
+    | [] -> List.rev (word :: acc)
+    | "->" :: rest when depth = 0 -> outside depth ("->" :: word :: acc) "" rest
+    | w :: rest ->
+      let count c = List.length (String.split_on_char c w) - 1 in
+      outside
+        (depth + count '(' - count ')')
+        acc
+        (if word = "" then w else word ^ " " ^ w)
+        rest
+  in
+  join (outside 0 [] "" (String.split_on_char ' ' text))
+
+(* The strongly connected components of a graph, each after those that it
+   reaches; in each the nodes in the order in which they are given. *)
+let components (nodes : string list) (edges : string -> string list) :
+    string list list =
+  let index = Hashtbl.create 17 in
+  let low = Hashtbl.create 17 in
+  let stack = ref [] in
+  let counter = ref 0 in
+  let result = ref [] in
+  let rec visit v =
+    Hashtbl.replace index v !counter;
+    Hashtbl.replace low v !counter;
+    incr counter;
+    stack := v :: !stack;
+    List.iter
+      (fun w ->
+        if not (Hashtbl.mem index w)
+        then (
+          visit w;
+          Hashtbl.replace low v (min (Hashtbl.find low v) (Hashtbl.find low w)))
+        else if List.mem w !stack
+        then
+          Hashtbl.replace low v
+            (min (Hashtbl.find low v) (Hashtbl.find index w)))
+      (edges v);
+    if Hashtbl.find low v = Hashtbl.find index v
+    then
+      let rec pop acc =
+        match !stack with
+        | w :: rest ->
+          stack := rest;
+          if w = v then w :: acc else pop (w :: acc)
+        | [] -> acc
+      in
+      let component = pop [] in
+      result := List.filter (fun n -> List.mem n component) nodes :: !result
+  in
+  List.iter (fun v -> if not (Hashtbl.mem index v) then visit v) nodes;
+  List.rev !result
+
 (* What the items around a type say of it. *)
 type type_facts =
   { head : bool;
         (** its definition is the compiler's text at the head of the extracted
             file *)
+    group : group_role;
+    hidden_later : bool;
+        (** a module that the same items define after it has a type of its name:
+            the strings of its directives cannot name the type *)
     later_constructors : SS.t;
         (** the constructors of the variants that the same items define after it
         *)
@@ -4944,7 +5346,38 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
      has the mark in Rocq and the strings of the form, and its definition is the
      text of an abbreviation that Rocq prints at its place (the hand port's
      form, lifting/Lifted_constant.v) *)
-  let in_place = taken_by_value && not facts.head in
+  let member = facts.group = Member in
+  let in_place = taken_by_value && (not facts.head) && not member in
+  (* Does the definition name a type of a module that the file makes with a
+     functor (a type of FILE__local)? Rocq cannot print such a definition: the
+     type has no name of its own in OCaml, and Rocq would print the name of the
+     declaration. The definition is then the compiler's text. *)
+  let names_local =
+    let found = ref false in
+    let ty =
+      iter_ty (fun (n : name) ->
+          match n.resolved with
+          | Global (u :: _) when Common.is_local_unit u -> found := true
+          | _ -> ())
+    in
+    Option.iter ty d.td_manifest;
+    (match d.td_kind with
+    | Variant cs ->
+      List.iter
+        (fun (c : constructor_declaration) ->
+          List.iter ty c.cd_arguments;
+          Option.iter
+            (List.iter (fun (f : field_declaration) -> ty f.fd_type))
+            c.cd_inline)
+        cs
+    | Record fs -> List.iter (fun (f : field_declaration) -> ty f.fd_type) fs
+    | Abstract | Open_type -> ());
+    !found
+  in
+  (* the compiler's text of the definition, after its [=] *)
+  let definition_text (d : type_declaration) =
+    match facts.group with Carrier text -> text | _ -> definition_text d
+  in
   let rocq =
     let rec free name =
       if SS.mem name s.top_names then free (name ^ "_") else name
@@ -5032,7 +5465,9 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
   in
   let comments = comments @ label_marks in
   let note =
-    if facts.head
+    if facts.group <> Alone
+    then (* one note stands before all the types of the group *) ""
+    else if facts.head
     then
       Printf.sprintf
         "(* %s. The type stands at the head of the extracted file. *)" lines
@@ -5115,6 +5550,28 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
               (d.td_name ^ "\n\nand " ^ d.td_name ^ " =\n" ^ definition_text d)))
     ]
   in
+  (* the note of a type whose definition is the text of such an abbreviation:
+     tools/given.py takes the definition of a type from the compiler's lines
+     only, so the strings of the directives of the type need a mark *)
+  let in_place_note () =
+    keep
+      (Printf.sprintf
+         "the type %s: the strings of its directives are not checked against \
+          its definition, which is the text of an abbreviation"
+         d.td_name)
+      l "type";
+    let mark =
+      comment_fill
+        (Printf.sprintf
+           "(* PORT-GAP(type): the type is [%s] in Rocq, where the name [%s] \
+            is taken. The strings of its directives are the form of the \
+            compiler's definition; that definition stands below as the text of \
+            an abbreviation, and tools/given.py makes the form again only from \
+            a definition that stands at its own lines. *)"
+           rocq d.td_name)
+    in
+    if note = "" then mark else note ^ "\n" ^ mark
+  in
   (* the type as an annotation in a string of a directive *)
   let annotation =
     match parameters with
@@ -5166,6 +5623,24 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
             } ]
   | Abstract, None -> refuse l ("the abstract type " ^ d.td_name)
   | Open_type, _ -> refuse l ("the extensible type " ^ d.td_name)
+  | ( (Variant _ | Record _),
+      Some (Tconstr (({ resolved = Local _; _ } as n), [])) )
+    when (not facts.head) && (not in_place) && facts.group = Alone
+         && parameters = [] ->
+    (* [type t = u = { .. }], [u] a type of the file: an abbreviation of [u] in
+       Rocq, with the compiler's text. The reader gives the constructors and the
+       fields of [t] as those of [u]. (The hand port's form,
+       unboxing/Unboxing_types.v.) *)
+    let body = ty l (Tconstr (n, [])) in
+    register rocq;
+    s.top_names <- SS.add rocq s.top_names;
+    comments
+    @ [ R.Together
+          [ R.Type_abbreviation
+              { a_name = rocq; a_parameters = []; a_body = body; a_note = note };
+            R.Sentence
+              (Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+                 (R.quote (definition_text d))) ] ]
   | (Variant _ | Record _), Some _ ->
     refuse l ("the type " ^ d.td_name ^ " is given again from another module")
   | Variant constructors, None ->
@@ -5201,11 +5676,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         constructors
     in
     let plain =
-      (not told) && (not inline) && (not facts.head) && not in_place
+      (not told) && (not inline) && (not facts.head) && (not in_place)
+      && facts.group = Alone && not names_local
     in
     s.top_names <- SS.add rocq s.top_names;
     let inductive =
-      if plain || facts.head || in_place then rocq else inner_name ()
+      if plain || facts.head || in_place || member then rocq else inner_name ()
     in
     (* the type is known while its constructors are written: it may be
        recursive *)
@@ -5240,16 +5716,28 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     then comments @ [inductive_item note]
     else
       let t = annotation in
+      if facts.hidden_later && told
+      then
+        refuse l
+          ("the type " ^ d.td_name
+         ^ " has a constructor that another type has too, and a module after \
+            it has a type of its name");
+      (* [(e : t)], or [e] where the name of the type would mean another type at
+         a use (tools/given.py takes both) *)
+      let typed e =
+        if facts.hidden_later then e else Printf.sprintf "(%s : %s)" e t
+      in
       let builder (c : constructor_declaration) =
         match c.cd_inline with
         | Some fields_ ->
           let xs = x__ (List.length fields_) in
-          Printf.sprintf "(fun %s -> (%s { %s } : %s))" (tuple_of xs) c.cd_name
-            (String.concat "; "
-               (List.map2
-                  (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
-                  fields_ xs))
-            t
+          Printf.sprintf "(fun %s -> %s)" (tuple_of xs)
+            (typed
+               (Printf.sprintf "%s { %s }" c.cd_name
+                  (String.concat "; "
+                     (List.map2
+                        (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
+                        fields_ xs))))
         | None -> (
           if not told
           then c.cd_name
@@ -5288,12 +5776,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         then
           " "
           ^ R.quote
-              (Printf.sprintf "(fun %s x__0 -> match (x__0 : %s) with %s)"
+              (Printf.sprintf "(fun %s x__0 -> match %s with %s)"
                  (String.concat " "
                     (List.mapi
                        (fun i _ -> Printf.sprintf "f__%d" (i + 1))
                        constructors))
-                 t
+                 (if facts.hidden_later then "x__0" else typed "x__0")
                  (String.concat " | " (List.mapi arm constructors)))
         else ""
       in
@@ -5308,9 +5796,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       then
         comments
         @ [ R.Together
-              ([inductive_item note; directive] @ definition_in_place ()) ]
+              ([inductive_item (in_place_note ()); directive]
+              @ definition_in_place ()) ]
       else if facts.head
       then comments @ [R.Together [block (); inductive_item ""; directive]]
+      else if member
+      then comments @ [R.Together [inductive_item note; directive]]
       else
         comments
         @ [R.Together ([inductive_item note; directive] @ alias inductive)]
@@ -5458,7 +5949,8 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     let names = names_with ~projections in
     let plain =
       List.for_all (fun (f, r) -> f = r) names
-      && (not facts.head) && not in_place
+      && (not facts.head) && (not in_place) && facts.group = Alone
+      && not names_local
     in
     (* Rocq prints the function of a field only for a plain record: for another
        one, a function of the file that reads the field of its name is a
@@ -5466,7 +5958,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     let names = if plain then names else names_with ~projections:SS.empty in
     s.top_names <- SS.add rocq s.top_names;
     let record =
-      if plain || facts.head || in_place then rocq else inner_name ()
+      if plain || facts.head || in_place || member then rocq else inner_name ()
     in
     register record;
     let record_fields =
@@ -5494,6 +5986,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     then comments @ [record_item note]
     else
       let t = annotation in
+      if facts.hidden_later
+      then
+        refuse l
+          ("the record " ^ d.td_name
+         ^ " has strings that name it, and a module after it has a type of its \
+            name");
       let xs = x__ (List.length fields_) in
       let record_text =
         Printf.sprintf "({ %s } : %s)"
@@ -5525,9 +6023,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       then
         comments
         @ [ R.Together
-              ((record_item note :: directives) @ definition_in_place ()) ]
+              ((record_item (in_place_note ()) :: directives)
+              @ definition_in_place ()) ]
       else if facts.head
       then comments @ [R.Together (block () :: record_item "" :: directives)]
+      else if member
+      then comments @ [R.Together (record_item note :: directives)]
       else
         comments @ [R.Together ((record_item note :: directives) @ alias record)]
 
@@ -5942,6 +6443,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       shadowed = [];
       top_names = SS.empty;
       module_names = SS.empty;
+      file_modules = SS.empty;
       constructor_uses = [];
       constants = [];
       list_scope = false;
@@ -5949,7 +6451,9 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       records = [];
       setters = [];
       mutable_records = [];
+      abstract_records = [];
       pending = [];
+      abstract_types = [];
       updates = [];
       prefix_uses = Hashtbl.create 97
     }
@@ -6022,9 +6526,10 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
         items
     in
     let field_names =
-      (* a type that has the name of a field of another record of these items:
-         the field keeps the name, as a value does, and the type takes the mark
-         (GUIDE.md, section 4, one name space) *)
+      (* a type that has the name of a field of a record of these items (of
+         another record, or of its own): the field keeps the name, as a value
+         does, and the type takes the mark (GUIDE.md, section 4, one name
+         space) *)
       begin
         let fields_of (d : type_declaration) =
           match d.td_kind with
@@ -6037,7 +6542,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                if
                  List.exists
                    (fun (r : type_declaration) ->
-                     r.td_key <> d.td_key && List.mem d.td_name (fields_of r))
+                     List.mem d.td_name (fields_of r))
                    type_decls
                then Some d.td_name
                else None)
@@ -6078,6 +6583,17 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       | Abstract | Open_type -> ());
       !keys
     in
+    (* the types that the compiler defines together ([type a = .. and b]) *)
+    let grouped =
+      SS.of_list
+        (List.concat_map
+           (fun (i : item) ->
+             match i.i_desc with
+             | Type (_ :: _ :: _ as ds) ->
+               List.map (fun (d : type_declaration) -> d.td_key) ds
+             | _ -> [])
+           items)
+    in
     let head_types =
       if inside_module
       then SS.empty
@@ -6100,17 +6616,23 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           in
           if SS.equal more keys then keys else close more
         in
-        close
-          (SS.of_list
-             (List.filter_map
-                (fun (d : type_declaration) ->
-                  if
-                    SS.mem d.td_name values
-                    || sanitize d.td_name <> d.td_name
-                    || SS.mem d.td_name field_names
-                  then Some d.td_key
-                  else None)
-                type_decls))
+        (* a type that names, by itself or through others, a type of a group
+           cannot stand at the head (the group does not): its definition stays
+           at its place, as in a module of the file *)
+        List.fold_left
+          (fun acc (d : type_declaration) ->
+            if
+              (SS.mem d.td_name values
+              || sanitize d.td_name <> d.td_name
+              || SS.mem d.td_name field_names)
+              && not (SS.mem d.td_key grouped)
+            then
+              let reached = close (SS.singleton d.td_key) in
+              if SS.is_empty (SS.inter reached grouped)
+              then SS.union acc reached
+              else acc
+            else acc)
+          SS.empty type_decls
     in
     (* A module that is an argument of a functor whose result these items
        include is the compiler's text, and it stands with the include at the END
@@ -6186,6 +6708,387 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                  x))
         parts
     in
+    (* Does a module that these items define after an item have, at any depth, a
+       type of the name of a type of the item? *)
+    let hidden_later (i : item) (d : type_declaration) =
+      let rec types (items : item list) =
+        List.concat_map
+          (fun (x : item) ->
+            match x.i_desc with
+            | Type ds -> List.map (fun (d : type_declaration) -> d.td_name) ds
+            | Module (_, _, Structure (sub, _)) -> types sub
+            | _ -> [])
+          items
+      in
+      List.exists
+        (fun (x : item) ->
+          match x.i_desc with
+          | Module (_, _, Structure (sub, _)) -> List.mem d.td_name (types sub)
+          | _ -> false)
+        (items_after i items)
+    in
+    (* TYPES THAT THE COMPILER DEFINES TOGETHER ([type a = .. and b = ..]). Rocq
+       prints the compiler's text of all of them as the text of the first
+       (GUIDE.md, section 4; tools/given.py reads the definitions of the others
+       there). Each of them has the form of a type whose definition Rocq does
+       not print: the strings by which Rocq prints its constructors, or its
+       record. In Rocq they stand in the order of what each needs, and those
+       that need one another are one [Inductive .. with ..]. A RECORD that Rocq
+       cannot define so is abstract, with a maker and an eliminator (the form of
+       decl/ for such a record): one that is held in a type that Rocq cannot
+       look into (an argument of a type of another module, a part of a function
+       type), and one that is recursive, alone or with others. *)
+    let type_group (i : item) (ds : type_declaration list) : R.item list =
+      let no (d : type_declaration) what =
+        refuse d.td_loc
+          ("types that are defined together: " ^ d.td_name ^ " " ^ what)
+      in
+      let fields_of (d : type_declaration) =
+        match d.td_kind with Record fs -> fs | _ -> []
+      in
+      List.iter
+        (fun (d : type_declaration) ->
+          if d.td_parameters <> [] then no d "has parameters";
+          if d.td_private then no d "is private";
+          match d.td_kind, d.td_manifest with
+          | Variant _, None -> ()
+          | Record fs, None ->
+            if List.exists (fun (f : field_declaration) -> f.fd_mutable) fs
+            then no d "has a mutable field"
+          | _ -> no d "is no variant and no record")
+        ds;
+      let keys = List.map (fun (d : type_declaration) -> d.td_key) ds in
+      let find k = List.find (fun (d : type_declaration) -> d.td_key = k) ds in
+      let is_record k =
+        match (find k).td_kind with Record _ -> true | _ -> false
+      in
+      (* the types of the group that a type names, each with: is it named in a
+         place that Rocq cannot look into? *)
+      let rec named hidden (t : ty) : (string * bool) list =
+        match t with
+        | Tvar _ | Tvariant _ | Tother _ -> []
+        | Tarrow (_, a, b) -> named true a @ named true b
+        | Ttuple l -> List.concat_map (fun (_, t) -> named hidden t) l
+        | Tconstr (n, args) | Tabbreviation_of_function (n, args, _) ->
+          let here =
+            match n.resolved with
+            | Local (_, k) when List.mem k keys -> [k, hidden]
+            | _ -> []
+          in
+          let hidden =
+            hidden
+            ||
+            match n.resolved with
+            | Predef ("list" | "option") -> false
+            | _ -> true
+          in
+          here @ List.concat_map (named hidden) args
+      in
+      let names_of (d : type_declaration) =
+        List.concat_map (named false)
+          (match d.td_kind with
+          | Variant cs ->
+            List.concat_map
+              (fun (c : constructor_declaration) ->
+                c.cd_arguments
+                @
+                match c.cd_inline with
+                | Some fs ->
+                  List.map (fun (f : field_declaration) -> f.fd_type) fs
+                | None -> [])
+              cs
+          | Record fs -> List.map (fun (f : field_declaration) -> f.fd_type) fs
+          | Abstract | Open_type -> [])
+      in
+      let names =
+        List.map (fun (d : type_declaration) -> d.td_key, names_of d) ds
+      in
+      let abstract =
+        ref
+          (List.sort_uniq compare
+             (List.concat_map
+                (fun (_, l) ->
+                  List.filter_map
+                    (fun (k, hidden) -> if hidden then Some k else None)
+                    l)
+                names))
+      in
+      List.iter
+        (fun k ->
+          if not (is_record k)
+          then
+            no (find k)
+              "is a variant that a type of another module or a function type \
+               holds")
+        !abstract;
+      (* the others, in the order of what each needs; a record that is recursive
+         is abstract too *)
+      let rec order () =
+        let rest = List.filter (fun k -> not (List.mem k !abstract)) keys in
+        let edges k =
+          List.sort_uniq compare
+            (List.filter_map
+               (fun (k', _) -> if List.mem k' rest then Some k' else None)
+               (List.assoc k names))
+        in
+        let sccs = components rest edges in
+        let recursive =
+          List.concat_map
+            (fun scc ->
+              match scc with
+              | [k] when not (List.mem k (edges k)) -> []
+              | scc -> List.filter is_record scc)
+            sccs
+        in
+        if recursive = []
+        then sccs
+        else (
+          abstract := !abstract @ recursive;
+          order ())
+      in
+      let sccs = order () in
+      let carrier = List.hd ds in
+      let text =
+        let whole = String.concat "\n" (source_lines i.i_loc) in
+        match String.index_opt whole '=' with
+        | Some k ->
+          String.trim (String.sub whole (k + 1) (String.length whole - k - 1))
+        | None -> no carrier "has no definition"
+      in
+      let comments =
+        List.map (fun c -> R.Comment c) (take_comments i.i_loc.end_char)
+      in
+      let all_fields =
+        List.concat_map
+          (fun (d : type_declaration) ->
+            List.map (fun (f : field_declaration) -> f.fd_name) (fields_of d))
+          type_decls
+      in
+      let free name =
+        let rec go name =
+          if SS.mem name s.top_names then go (name ^ "_") else name
+        in
+        go name
+      in
+      (* the records that are abstract: the types first *)
+      let abstract_types =
+        List.concat_map
+          (fun (d : type_declaration) ->
+            if not (List.mem d.td_key !abstract)
+            then []
+            else
+              let taken =
+                SS.mem d.td_name values
+                || sanitize d.td_name <> d.td_name
+                || List.mem d.td_name all_fields
+              in
+              let rocq =
+                if taken then free (sanitize d.td_name ^ "_") else d.td_name
+              in
+              if SS.mem rocq s.top_names
+              then no d ("has the name " ^ rocq ^ ", which the file defines");
+              let maker = "mk_" ^ rocq in
+              let eliminator = "match_" ^ rocq in
+              List.iter
+                (fun x ->
+                  if SS.mem x s.top_names || SS.mem x values
+                  then
+                    no d ("is abstract in Rocq, and the name " ^ x ^ " is taken"))
+                [maker; eliminator];
+              s.top_names
+                <- SS.add rocq (SS.add maker (SS.add eliminator s.top_names));
+              set_home d.td_key;
+              s.types <- (d.td_key, rocq) :: List.remove_assoc d.td_key s.types;
+              s.abstract_records
+                <- (d.td_key, (maker, eliminator)) :: s.abstract_records;
+              [ R.Sentence (Printf.sprintf "Parameter %s : Type." rocq);
+                (if d == carrier
+                 then (
+                   if rocq <> d.td_name
+                   then
+                     no d
+                       "is the first of them, is abstract in Rocq, and has a \
+                        name that is taken";
+                   R.Sentence
+                     (Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+                        (R.quote text)))
+                 else
+                   R.Sentence
+                     (Printf.sprintf "Extract Inlined Constant %s => %s." rocq
+                        (R.quote d.td_name))) ])
+          ds
+      in
+      let rec after_in (d : type_declaration) = function
+        | (x : type_declaration) :: rest when x.td_key = d.td_key -> rest
+        | _ :: rest -> after_in d rest
+        | [] -> []
+      in
+      let declare (d : type_declaration) : R.item list =
+        let later = after_in d type_decls in
+        let facts =
+          { head = false;
+            group = (if d == carrier then Carrier text else Member);
+            hidden_later = hidden_later i d;
+            later_constructors =
+              SS.of_list (List.concat_map constructors_of later);
+            later_fields =
+              SS.of_list
+                (List.concat_map
+                   (fun (d : type_declaration) ->
+                     List.map
+                       (fun (f : field_declaration) -> f.fd_name)
+                       (fields_of d))
+                   later);
+            type_names;
+            field_names
+          }
+        in
+        type_declaration !top ~values ~projections ~facts i d
+      in
+      let written =
+        List.concat_map
+          (fun scc ->
+            match scc with
+            | [k] -> declare (find k)
+            | _ ->
+              (* those that need one another: while they are written, each is
+                 known to the others by the name of its [Inductive] *)
+              let inductive_name (d : type_declaration) =
+                let taken =
+                  SS.mem d.td_name values
+                  || sanitize d.td_name <> d.td_name
+                  || SS.mem d.td_name field_names
+                in
+                if taken
+                then free (sanitize d.td_name ^ "_")
+                else if d == carrier
+                then d.td_name ^ "_"
+                else d.td_name
+              in
+              let expected =
+                List.map (fun k -> k, inductive_name (find k)) scc
+              in
+              let known () =
+                List.iter
+                  (fun (k, name) ->
+                    set_home k;
+                    s.types <- (k, name) :: List.remove_assoc k s.types)
+                  expected
+              in
+              known ();
+              let parts =
+                List.map
+                  (fun k ->
+                    let d = find k in
+                    let items = declare d in
+                    let final = List.assoc k s.types in
+                    known ();
+                    match items with
+                    | [R.Together ((R.Inductive { i_name; _ } as ind) :: rest)]
+                      when i_name = List.assoc k expected ->
+                      (k, final), ind, rest
+                    | _ ->
+                      no d
+                        "needs the others, and has a form that the tool cannot \
+                         write with them")
+                  scc
+              in
+              List.iter
+                (fun ((k, final), _, _) ->
+                  s.types <- (k, final) :: List.remove_assoc k s.types)
+                parts;
+              [ R.Together
+                  (R.Mutual (List.map (fun (_, ind, _) -> ind) parts)
+                  :: List.concat_map (fun (_, _, rest) -> rest) parts) ])
+          sccs
+      in
+      (* the makers and the eliminators of the records that are abstract *)
+      let makers =
+        List.concat_map
+          (fun (d : type_declaration) ->
+            if not (List.mem d.td_key !abstract)
+            then []
+            else
+              let maker, eliminator = List.assoc d.td_key s.abstract_records in
+              let rocq = List.assoc d.td_key s.types in
+              let fields = fields_of d in
+              let ctx = fresh_context !top ~has_fuel:false in
+              let types =
+                List.map
+                  (fun (f : field_declaration) ->
+                    try rocq_type ctx f.fd_loc f.fd_type
+                    with Unported (what, _) ->
+                      refuse f.fd_loc ("in the type " ^ d.td_name ^ ": " ^ what))
+                  fields
+              in
+              if !(ctx.type_variables) <> []
+              then no d "has a field whose type has a variable";
+              let self = R.Ty (rocq, []) in
+              let result = m (R.Ty ("Res", [])) in
+              let xs = x__ (List.length fields) in
+              let record_text =
+                Printf.sprintf "({ %s } : %s)"
+                  (String.concat "; "
+                     (List.map2
+                        (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
+                        fields xs))
+                  d.td_name
+              in
+              [ R.Sentence
+                  (R.fill ~ind:2 ~col:0
+                     (["Parameter"; maker; ":"]
+                     @ arrow_words (R.ty_text 0 (R.Arrow (types, self)) ^ ".")));
+                R.Sentence
+                  (Printf.sprintf "Extract Inlined Constant %s =>\n  %s." maker
+                     (R.quote
+                        (Printf.sprintf "(fun %s -> %s)" (String.concat " " xs)
+                           record_text)));
+                R.Sentence
+                  (R.fill ~ind:2 ~col:0
+                     (["Parameter"; eliminator; ":"; "forall {Res : Type},"]
+                     @ arrow_words
+                         (R.ty_text 0
+                            (R.Arrow ([self; R.Arrow (types, result)], result))
+                         ^ ".")));
+                R.Sentence
+                  (Printf.sprintf "Extract Inlined Constant %s =>\n  %s."
+                     eliminator
+                     (R.quote
+                        (Printf.sprintf
+                           "(fun x__0 f__1 -> let %s = x__0 in f__1 %s)"
+                           record_text (String.concat " " xs)))) ])
+          ds
+      in
+      let words =
+        Printf.sprintf
+          "(* The compiler defines these %d types together. Rocq prints its \
+           text of all of them as the text of [%s], the first; the others have \
+           the strings by which Rocq prints their constructors and their \
+           fields, and they stand in the order of what each needs.%s *)"
+          (List.length ds) carrier.td_name
+          (match
+             List.filter_map
+               (fun (d : type_declaration) ->
+                 if List.mem d.td_key !abstract
+                 then Some ("[" ^ List.assoc d.td_key s.types ^ "]")
+                 else None)
+               ds
+           with
+          | [] -> ""
+          | l ->
+            Printf.sprintf
+              " Abstract in Rocq, each with a maker [mk_T] and an eliminator \
+               [match_T] (a record that a type of another module or a function \
+               type holds, or that is recursive): %s."
+              (String.concat ", " l))
+      in
+      keep "types that are defined together" i.i_loc "type";
+      comments
+      @ [ R.Together
+            ([ R.Comment (note_of i.i_loc.line i.i_loc.last_line);
+               R.Comment (comment_fill words) ]
+            @ abstract_types @ written @ makers) ]
+    in
     let one (group : item list) : R.item list =
       let i = List.hd group in
       let before =
@@ -6204,6 +7107,8 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           in
           let facts =
             { head = SS.mem d.td_key head_types;
+              group = Alone;
+              hidden_later = hidden_later i d;
               later_constructors =
                 SS.of_list (List.concat_map constructors_of (after type_decls));
               later_fields =
@@ -6220,7 +7125,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
             }
           in
           type_declaration !top ~values ~projections ~facts i d
-        | Type _ -> refuse i.i_loc "types that are defined together"
+        | Type ds -> type_group i ds
         | Exception (name, _, _) when inside_module && is_exported name ->
           (* its definition stands at the head of the extracted file (the hand
              port's form, Rebuilt_expr.v), which is not where the interface has
@@ -6503,9 +7408,6 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                         applied runs at the end too. *)"
                        (lines_of_loc i.i_loc))
               } ]
-        | Module_type (name, _, _) when inside_module ->
-          refuse i.i_loc
-            ("the module type " ^ name ^ " is in a module of the file")
         | Module_type (name, _, sig_items) ->
           (* a module type of values and of abstract types: each is a Parameter
              (the hand port's form, env/Continuation_uses_env_intf.v) *)
@@ -6528,27 +7430,6 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
             | Ttuple l -> List.exists (fun (_, t) -> has_tvar t) l
             | Tconstr (_, args) | Tabbreviation_of_function (_, args, _) ->
               List.exists has_tvar args
-          in
-          (* the words of a type, an arrow with what is before it *)
-          let arrows text =
-            let rec join = function
-              | a :: "->" :: rest -> (a ^ " ->") :: join rest
-              | a :: rest -> a :: join rest
-              | [] -> []
-            in
-            let rec outside depth acc word = function
-              | [] -> List.rev (word :: acc)
-              | "->" :: rest when depth = 0 ->
-                outside depth ("->" :: word :: acc) "" rest
-              | w :: rest ->
-                let count c = List.length (String.split_on_char c w) - 1 in
-                outside
-                  (depth + count '(' - count ')')
-                  acc
-                  (if word = "" then w else word ^ " " ^ w)
-                  rest
-            in
-            join (outside 0 [] "" (String.split_on_char ' ' text))
           in
           let lines =
             List.concat_map
@@ -6604,7 +7485,8 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                   @ [ "  "
                       ^ R.fill ~ind:4 ~col:2
                           (["Parameter"; rocq; ":"]
-                          @ arrows (R.ty_text 0 (rocq_type ctx l t) ^ "."));
+                          @ arrow_words (R.ty_text 0 (rocq_type ctx l t) ^ ".")
+                          );
                       "" ]
                 | Sig_other (what, l) -> refuse l what)
               sig_items
@@ -6679,6 +7561,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
        ^ " of a module of the file has a name that Rocq reserves");
     if SS.mem rocq_module s.module_names
     then refuse i.i_loc ("the file has the module " ^ rocq_module ^ " twice");
+    s.file_modules <- SS.add rocq_module s.file_modules;
     let outer_names = s.top_names in
     let outer_modules = s.module_names in
     s.module_names <- SS.empty;
@@ -6755,22 +7638,32 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
      else (
        keep
          (Printf.sprintf
-            "the module %s has a name of Rocq: it is %s here, and a line of \
+            "the module %s has a name of Rocq: it is %s here, and a text of \
              OCaml gives it the compiler's name"
             name rocq_module)
          i.i_loc "verbatim";
-       [ R.Ocaml_block
-           { at_end = true;
-             text = [Printf.sprintf "module %s = %s" name rocq_module];
-             o_note =
-               comment_fill
-                 (Printf.sprintf
-                    "(* PORT-GAP(verbatim): not from the compiler's file. The \
-                     module is [%s] in Rocq ([%s] is a word of Rocq), and Rocq \
-                     prints it under that name: this line of OCaml gives it \
-                     the compiler's name. *)"
-                    rocq_module name)
-           } ]))
+       (* the text stands where the module ends, not at the end of the extracted
+          file: a text of the compiler after the module (the definition of a
+          type) may name the module *)
+       let rec free x = if SS.mem x s.top_names then free (x ^ "_") else x in
+       let alias = free ("module_" ^ name) in
+       s.top_names <- SS.add alias s.top_names;
+       [ R.Sentence
+           (String.concat "\n"
+              [ comment_fill
+                  (Printf.sprintf
+                     "(* PORT-GAP(verbatim): not from the compiler's file. The \
+                      module is [%s] in Rocq ([%s] is a word of Rocq), and \
+                      Rocq prints it under that name: the text of [%s], a \
+                      value that the compiler does not have, gives the module \
+                      the compiler's name at this place (Rocq prints [let %s = \
+                      ()] and the text after it). *)"
+                     rocq_module name alias alias);
+                Printf.sprintf "Definition %s : unit := tt." alias;
+                Printf.sprintf "Extract Constant %s => %s." alias
+                  (R.quote
+                     (Printf.sprintf "() module %s = %s" name rocq_module)) ])
+       ]))
   in
   let items = items_of file.items in
   let trailing = List.map (fun c -> R.Comment c) (take_comments max_int) in
