@@ -173,7 +173,8 @@ let kit_names =
 
 (* The name of an operator that the file defines ([( let$ )]): the letters,
    [_op_] and the names of the signs ([let_op_dollar], the hand port's name in
-   Simplify_switch_expr.v). *)
+   Simplify_switch_expr.v). Two operators never get one name: each sign has a
+   name of its own. *)
 let operator_name s =
   let is_letter c =
     (c >= 'a' && c <= 'z')
@@ -201,7 +202,15 @@ let operator_name s =
     | '.' -> "dot"
     | '~' -> "tilde"
     | '#' -> "hash"
-    | _ -> "sign"
+    | '[' -> "lbracket"
+    | ']' -> "rbracket"
+    | '(' -> "lparen"
+    | ')' -> "rparen"
+    | '{' -> "lbrace"
+    | '}' -> "rbrace"
+    | ';' -> "semi"
+    | ',' -> "comma"
+    | c -> Printf.sprintf "sign%d" (Char.code c)
   in
   if String.for_all is_letter s
   then s
@@ -585,7 +594,15 @@ let type_variable (ctx : context) id (name : string option) =
         if List.mem s reserved || List.mem s kit_names then s ^ "_" else s
       | _ -> "A"
     in
-    let taken s = List.exists (fun (_, s') -> s = s') !(ctx.type_variables) in
+    (* not the name of another type variable, and not a name that the text can
+       write bare for another thing: a constructor or an exception of the file
+       ([{A : Type}] would be taken for the constructor [A] wherever a value of
+       any type is wanted) *)
+    let taken s =
+      List.exists (fun (_, s') -> s = s') !(ctx.type_variables)
+      || List.exists (fun (_, r) -> r = s) (st ()).constructors
+      || List.exists (fun (_, r) -> r = s) (st ()).exceptions
+    in
     let rec fresh i =
       let s = if i = 0 then given else Printf.sprintf "%s%d" given i in
       if taken s then fresh (i + 1) else s
@@ -920,52 +937,170 @@ let constructor_form l (c : constructor) : constructor_form =
   | _, _ ->
     unported l ("the constructor " ^ c.c_name ^ ", whose type has no name here")
 
-(* A field that a term reads by its bare name ([x.(f)]) in the scope of a [let*
-   f := ..] that binds one of [binders]: Rocq would take the value for the
-   field. *)
-let field_read_under_its_binder (binders : string list) (t : R.term) :
-    string option =
+(* A VALUE THAT [record_values] BINDS UNDER THE NAME OF A FIELD ([let* f := ..],
+   the hand port's form) is used once, by the record that follows. In its scope
+   nothing else may be written [f]: not the field ([x.(f)], Rocq would take the
+   value for it), and not another thing of that name (a value of the top of the
+   file, a function of that name that reads a field of a record with a mutable
+   field): the rules that write those look at the names in scope when they are
+   called, and a part of the term that stands after the binding can be written
+   before the binding is made. So the term is held against the rule when it is
+   whole: the name of the binder that is used otherwise, if there is one. *)
+let field_binder_misused (binders : string list) (t : R.term) : string option =
   let found = ref None in
-  let rec go (scope : string list) (t : R.term) =
-    let go' = go scope in
+  let rec names x (t : R.term) : int =
+    let go = names x in
+    let sum l = List.fold_left (fun n a -> n + go a) 0 l in
     match t with
-    | R.Name _ | R.Tmp _ | R.Literal _ | R.String _ -> ()
+    | R.Name y -> if y = x then 1 else 0
+    | R.Tmp _ | R.Literal _ | R.String _ -> 0
     | R.Field (a, f) ->
-      if List.mem f scope then found := Some f;
-      go' a
-    | R.Let_star (R.Pvar x, c, k) when List.mem x binders ->
-      go' c;
-      go (x :: scope) k
-    | R.App (f, args) ->
-      go' f;
-      List.iter (fun (_, a) -> go' a) args
-    | R.Infix (_, a, b) | R.Seq (a, b) ->
-      go' a;
-      go' b
+      if f = x then found := Some x;
+      go a
+    | R.App (f, args) -> go f + sum (List.map snd args)
+    | R.Infix (_, a, b) | R.Seq (a, b) -> go a + go b
     | R.Fun (_, b)
     | R.Ret b
     | R.Typed (b, _)
     | R.Let_fuel b
     | R.Recursive b
     | R.Marked (_, b) ->
-      go' b
+      go b
     | R.Let_star (_, a, b)
     | R.Let_amp (_, a, b)
     | R.Let_bang (_, a, b)
     | R.Let_fix (_, _, _, a, b) ->
-      go' a;
-      go' b
-    | R.If (a, b, c) ->
-      go' a;
-      go' b;
-      go' c
-    | R.Match (ts, cases) ->
-      List.iter go' ts;
-      List.iter (fun (_, b) -> go' b) cases
-    | R.Tuple l | R.List l -> List.iter go' l
-    | R.Record l -> List.iter (fun (_, a) -> go' a) l
+      go a + go b
+    | R.If (a, b, c) -> go a + go b + go c
+    | R.Match (ts, cases) -> sum ts + sum (List.map snd cases)
+    | R.Tuple l | R.List l -> sum l
+    | R.Record l -> sum (List.map snd l)
   in
-  go [] t;
+  let rec go (t : R.term) =
+    match t with
+    | R.Name _ | R.Tmp _ | R.Literal _ | R.String _ -> ()
+    | R.Field (a, _) -> go a
+    | R.Let_star (R.Pvar x, c, k) when List.mem x binders ->
+      if names x k <> 1 then found := Some x;
+      go c;
+      go k
+    | R.App (f, args) ->
+      go f;
+      List.iter (fun (_, a) -> go a) args
+    | R.Infix (_, a, b) | R.Seq (a, b) ->
+      go a;
+      go b
+    | R.Fun (_, b)
+    | R.Ret b
+    | R.Typed (b, _)
+    | R.Let_fuel b
+    | R.Recursive b
+    | R.Marked (_, b) ->
+      go b
+    | R.Let_star (_, a, b)
+    | R.Let_amp (_, a, b)
+    | R.Let_bang (_, a, b)
+    | R.Let_fix (_, _, _, a, b) ->
+      go a;
+      go b
+    | R.If (a, b, c) ->
+      go a;
+      go b;
+      go c
+    | R.Match (ts, cases) ->
+      List.iter go ts;
+      List.iter (fun (_, b) -> go b) cases
+    | R.Tuple l | R.List l -> List.iter go l
+    | R.Record l -> List.iter (fun (_, a) -> go a) l
+  in
+  go t;
+  !found
+
+(* THE BARE NAMES THAT THE TOOL WRITES FOR THINGS THAT ARE NO VARIABLES of the
+   definition: a value of the top of the file, a name of another file, a number,
+   a function that the tool defines for a record, a field that is read. Each
+   rule that writes one looks at the names that may be bound where it is called
+   ([may_be_bound]); but a binder can come to stand around a text that was
+   written before the binder was made (the parts of an application are written
+   in the order of the source and run in another; a rule can add a parameter to
+   a function that is written). So each such name is written as a string OF ITS
+   OWN ([global]), by which [captured_global] knows it in the term when the
+   definition is whole: under a binder of the same name, Rocq would take the
+   binder for it, and the definition is not ported. *)
+let globals_written : string list ref = ref []
+
+let global name =
+  if String.contains name '.'
+  then name
+  else
+    let own = String.init (String.length name) (String.get name) in
+    globals_written := own :: !globals_written;
+    own
+
+let captured_global (parameters : string list) (t : R.term) : string option =
+  let found = ref None in
+  let rec names_of (p : R.pattern) : string list =
+    match p with
+    | R.Pany | R.Pliteral _ -> []
+    | R.Pvar x -> [x]
+    | R.Pconstr (_, l) | R.Por l -> List.concat_map names_of l
+    | R.Pinfix (_, a, b) | R.Ppair (a, b) -> names_of a @ names_of b
+    | R.Precord l -> List.concat_map (fun (_, p) -> names_of p) l
+    | R.Palias (p, x) -> x :: names_of p
+    | R.Ptyped (p, _) -> names_of p
+  in
+  let rec go (scope : string list) (t : R.term) =
+    let here = go scope in
+    match t with
+    | R.Name x ->
+      if List.mem x scope && List.memq x !globals_written then found := Some x
+    | R.Tmp _ | R.Literal _ | R.String _ -> ()
+    | R.Field (a, f) ->
+      if (not (String.contains f '.')) && List.mem f scope then found := Some f;
+      here a
+    | R.App (f, args) ->
+      here f;
+      List.iter (fun (_, a) -> here a) args
+    | R.Infix (_, a, b) | R.Seq (a, b) ->
+      here a;
+      here b
+    | R.Fun (binders, b) ->
+      go
+        (List.concat_map (fun (b : R.binder) -> names_of b.b_pattern) binders
+        @ scope)
+        b
+    | R.Ret b | R.Typed (b, _) | R.Let_fuel b | R.Recursive b | R.Marked (_, b)
+      ->
+      here b
+    | R.Let_star (p, a, b) ->
+      here a;
+      go (names_of p @ scope) b
+    | R.Let_amp (x, a, b) ->
+      here a;
+      go (x :: scope) b
+    | R.Let_bang (_, a, b) ->
+      here a;
+      here b
+    | R.Let_fix (n, binders, _, a, b) ->
+      go
+        (n
+         :: List.concat_map (fun (b : R.binder) -> names_of b.b_pattern) binders
+        @ scope)
+        a;
+      go (n :: scope) b
+    | R.If (a, b, c) ->
+      here a;
+      here b;
+      here c
+    | R.Match (ts, cases) ->
+      List.iter here ts;
+      List.iter
+        (fun (ps, b) -> go (List.concat_map names_of ps @ scope) b)
+        cases
+    | R.Tuple l | R.List l -> List.iter here l
+    | R.Record l -> List.iter (fun (_, a) -> here a) l
+  in
+  go parameters t;
   !found
 
 (* The names of fields under which [record_values] has bound a value in the
@@ -989,6 +1124,8 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
         (read && (SS.mem rocq ctx.names || List.mem rocq !field_binders))
         || List.mem rocq s.shadowed
       then home key ^ rocq
+      else if read
+      then global rocq
       else rocq
     | None ->
       unported l
@@ -1115,6 +1252,17 @@ let loose (ctx : context) (l : loc) words =
   if not (List.mem (l.line, words) !(ctx.loose))
   then ctx.loose := (l.line, words) :: !(ctx.loose)
 
+(* The name under which a field of an inline record is bound, where a pattern
+   binds the record as a whole ([t_f]): with a number where a name in scope is
+   the same or the file has that word (a variable of the case could have it). *)
+let field_variable (ctx : context) name f =
+  let base = name ^ "_" ^ f in
+  let rec free i =
+    let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
+    if SS.mem x ctx.names || !is_source_word x then free (i + 1) else x
+  in
+  free 0
+
 let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
   let l = p.p_loc in
   List.iter
@@ -1171,7 +1319,7 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
         List.map
           (fun f ->
             { p with
-              p_desc = Pvar (name ^ "_" ^ f, key ^ " field " ^ f);
+              p_desc = Pvar (field_variable ctx name f, key ^ " field " ^ f);
               p_constraint = None
             })
           fields
@@ -1189,7 +1337,7 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
             | Some (_, ({ p_desc = Pvar _; _ } as q)) -> q
             | Some (_, { p_desc = Pany; _ }) | None ->
               { p with
-                p_desc = Pvar (name ^ "_" ^ f, key ^ " field " ^ f);
+                p_desc = Pvar (field_variable ctx name f, key ^ " field " ^ f);
                 p_constraint = None
               }
             | Some _ ->
@@ -1543,32 +1691,37 @@ let held_names : string list ref = ref []
    hidden by one. *)
 let source_words_of : (string * SS.t) option ref = ref None
 
+(* The words of a text that can be names. *)
+let words_of (text : string) : SS.t =
+  let words = ref SS.empty in
+  let n = String.length text in
+  let is_word c =
+    match c with
+    | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
+    | _ -> false
+  in
+  let i = ref 0 in
+  while !i < n do
+    if is_word text.[!i]
+    then (
+      let j = ref !i in
+      while !j < n && is_word text.[!j] do
+        incr j
+      done;
+      words := SS.add (String.sub text !i (!j - !i)) !words;
+      i := !j)
+    else incr i
+  done;
+  !words
+
 let source_words () : SS.t =
   let text = (st ()).source_text in
   match !source_words_of with
   | Some (t, words) when t == text -> words
   | _ ->
-    let words = ref SS.empty in
-    let n = String.length text in
-    let is_word c =
-      match c with
-      | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
-      | _ -> false
-    in
-    let i = ref 0 in
-    while !i < n do
-      if is_word text.[!i]
-      then (
-        let j = ref !i in
-        while !j < n && is_word text.[!j] do
-          incr j
-        done;
-        words := SS.add (String.sub text !i (!j - !i)) !words;
-        i := !j)
-      else incr i
-    done;
-    source_words_of := Some (text, !words);
-    !words
+    let words = words_of text in
+    source_words_of := Some (text, words);
+    words
 
 let () = is_source_word := fun x -> SS.mem x (source_words ())
 
@@ -2322,6 +2475,8 @@ let visible (ctx : context) l key rocq =
       (Printf.sprintf
          "the value %s of the file, where a name of the definition is the same"
          rocq)
+  else if List.mem_assoc key !bound_at_the_top
+  then global rocq
   else rocq
 
 (* A function that the tool defines at the top of the Rocq file for a record of
@@ -2329,14 +2484,22 @@ let visible (ctx : context) l key rocq =
    is called by its bare name: a name of the definition that is the same would
    be taken for it. *)
 let helper (ctx : context) l name =
-  if (not (String.contains name '.')) && may_be_bound ctx name
+  if
+    (not (String.contains name '.'))
+    && (may_be_bound ctx name
+       (* a value of the file that is in scope, of this level or of one around
+          it or of a module of the file: a module of the file can define a value
+          of this name after the tool's function *)
+       || List.exists
+            (fun ((_, b) : string * bound) -> b.rocq = name)
+            !bound_at_the_top)
   then
     unported l
       (Printf.sprintf
-         "%s, which the tool defines for a record of the file, where a name of \
-          the definition is the same"
+         "%s, which the tool defines for a record of the file, where the file \
+          or the definition has that name"
          name)
-  else name
+  else global name
 
 (* A name of another file that the file writes bare (the file opens its module),
    as a value or at the head of an application: not where a name of the
@@ -2349,7 +2512,7 @@ let bare_global (ctx : context) l name =
          "the value %s of another file, where a name of the definition is the \
           same"
          name)
-  else name
+  else global name
 
 let key_counter = ref 0
 
@@ -2363,7 +2526,7 @@ let fresh_key () =
 let projection_field (ctx : context) rocq =
   if String.contains rocq '.'
   then rocq
-  else if SS.mem rocq ctx.names
+  else if SS.mem rocq ctx.names || List.mem rocq !field_binders
   then
     match List.find_opt (fun (_, r) -> r = rocq) (st ()).fields with
     | Some (key_and_field, _) -> (
@@ -2371,7 +2534,7 @@ let projection_field (ctx : context) rocq =
       | Some i -> home (String.sub key_and_field 0 i) ^ rocq
       | None -> rocq)
     | None -> rocq
-  else rocq
+  else global rocq
 
 (* What the file binds to a name of its own, or of a module of its own: for the
    second, [rocq] has the modules before the name. *)
@@ -2404,14 +2567,16 @@ let rec expression (ctx : context) (e : expression) : result =
   match e.e_desc with
   | Ident (n, _) -> ident ctx l n
   | Constant (Int n) ->
-    value
-      (integer
-         ~taken:(fun x ->
-           may_be_bound ctx x
-           || List.exists
-                (fun ((_, b) : string * bound) -> b.rocq = x)
-                !bound_at_the_top)
-         l n)
+    let v =
+      integer
+        ~taken:(fun x ->
+          may_be_bound ctx x
+          || List.exists
+               (fun ((_, b) : string * bound) -> b.rocq = x)
+               !bound_at_the_top)
+        l n
+    in
+    value (match v with R.Name x -> R.Name (global x) | v -> v)
   | Constant (String s) -> value (R.String s)
   | Constant (Char _) -> unported l "a character constant"
   | Constant (Float _) -> unported l "a float constant"
@@ -3274,14 +3439,35 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
     List.map
       (fun (c : case) ->
         let found = ref [] in
+        let taken =
+          ref
+            (SS.union ctx.names
+               (words_of
+                  (source_text
+                     { c.c_pattern.p_loc with
+                       end_char = c.c_body.e_loc.end_char
+                     })))
+        in
         let rec rewrite (p : pattern) : pattern =
           match eliminated p with
           | Some (eliminator, parts) ->
             let name =
-              match p.p_type with
-              | Tconstr ({ resolved = Global comps; _ }, _) ->
-                sanitize (snd (split_last comps))
-              | _ -> "x"
+              (* none of the names in scope, none of the words of the case (the
+                 variables of its pattern, the names that its guard and its body
+                 use), and not the name of another one of the case *)
+              let base =
+                match p.p_type with
+                | Tconstr ({ resolved = Global comps; _ }, _) ->
+                  sanitize (snd (split_last comps))
+                | _ -> "x"
+              in
+              let rec free i =
+                let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
+                if SS.mem x !taken then free (i + 1) else x
+              in
+              let x = free 0 in
+              taken := SS.add x !taken;
+              x
             in
             let key = fresh_key () in
             found := !found @ [name, key, eliminator, parts];
@@ -3835,12 +4021,31 @@ and extended (ctx : context) (d : int) (n : int) (e : expression) :
     match left (d - n) app.e_type with
     | None -> None
     | Some extras ->
+      (* the name of a parameter that is added: none of the names in scope, none
+         of the words of the function that is written (its own parameters, the
+         names that its body uses), and not the name of another parameter that
+         is added *)
+      let taken = ref (SS.union ctx.names (words_of (source_text e.e_loc))) in
+      let new_name base =
+        let rec free i =
+          let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
+          if SS.mem x !taken || List.mem x !held_names || List.mem x !made_names
+          then free (i + 1)
+          else x
+        in
+        let x = free 0 in
+        taken := SS.add x !taken;
+        x
+      in
       let more =
         List.map
           (fun ((label : label), (t : ty)) ->
             let key = fresh_key () in
             let name =
-              match label with Labelled s | Optional s -> s | Nolabel -> "x"
+              new_name
+                (match label with
+                | Labelled s | Optional s -> s
+                | Nolabel -> "x")
             in
             let a_pattern : pattern =
               { p_desc = Pvar (name, key);
@@ -5345,11 +5550,46 @@ let lines_of (first : int) (last : int) =
 
 let note_of (first : int) (last : int) = "(* " ^ lines_of first last ^ " *)"
 
+(* The attributes in the lines of an item of the file that are in none of the
+   items under it and that no rule has marked (no row of what is not kept names
+   the attribute at its line): a mark for each. For the items that have no rule
+   for their attributes: a module of the file, the abbreviation of a module. *)
+let unmarked_attributes (i : item) ~(under : item list) : R.item list =
+  let inside (a : loc) (l : loc) =
+    a.start_char >= l.start_char && a.end_char <= l.end_char
+  in
+  let names_it what a =
+    let needle = "[@" ^ a ^ "]" in
+    let n = String.length needle and m = String.length what in
+    let rec at k = k + n <= m && (String.sub what k n = needle || at (k + 1)) in
+    at 0
+  in
+  List.filter_map
+    (fun ((a, l) : string * loc) ->
+      if
+        inside l i.i_loc
+        && (not (List.exists (fun (sub : item) -> inside l sub.i_loc) under))
+        && not
+             (List.exists
+                (fun (what, line, _) -> line = l.line && names_it what a)
+                !kept)
+      then (
+        let words = Printf.sprintf "the attribute [@%s] is not kept" a in
+        keep words l "loose";
+        Some
+          (R.Comment
+             (comment_fill
+                (Printf.sprintf "(* PORT-GAP(loose): line %d, %s. *)" l.line
+                   words))))
+      else None)
+    (st ()).file.attributes
+
 let fresh_context (top : context) ~has_fuel : context =
   held_names := [];
   made_names := [];
   binder_names_made := [];
   field_binders := [];
+  globals_written := [];
   bound_at_the_top := top.bound;
   { bound = top.bound;
     names = SS.empty;
@@ -5484,15 +5724,26 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
   in
   let parameters = List.length binders in
   let body = in_place body in
-  (* a value that [record_values] has bound under the name of a field: a read of
-     that field that was written before the binding was made has the bare name,
-     and may stand after the binding *)
-  (match field_read_under_its_binder !field_binders body with
+  (match
+     captured_global
+       (List.concat_map
+          (fun (b : R.binder) -> names_of_pattern b.b_pattern)
+          binders)
+       body
+   with
+  | Some x ->
+    unported e.e_loc
+      (Printf.sprintf
+         "the name %s is written for a thing of the file where a name of the \
+          definition is the same"
+         x)
+  | None -> ());
+  (match field_binder_misused !field_binders body with
   | Some f ->
     unported e.e_loc
       (Printf.sprintf
-         "the field %s is read where a value of a record is bound under its \
-          name"
+         "a value of a record is bound under the name of its field %s, and \
+          that name is used for another thing after it"
          f)
   | None -> ());
   let body = if !(ctx.uses_fuel) then R.Let_fuel body else body in
@@ -5907,7 +6158,11 @@ let optional_wrapper ?inner ~rocq (e : expression) : R.item list =
           match p with
           | Some { a_label = Optional l; _ } -> "?" ^ l, l
           | _ ->
-            let x = Printf.sprintf "x__%d" (i + 1) in
+            (* (not the name of an optional argument of the function) *)
+            let rec free x =
+              if List.mem x optional then free (x ^ "_") else x
+            in
+            let x = free (Printf.sprintf "x__%d" (i + 1)) in
             x, x)
         ps
     in
@@ -8291,13 +8546,14 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
           refuse i.i_loc
             ("the abbreviation " ^ name ^ " is made in a module of the file")
         | Module (_, _, Alias _) ->
-          aliases
-            (List.map
-               (fun (i : item) ->
-                 match i.i_desc with
-                 | Module (name, _, Alias n) -> i, name, n
-                 | _ -> assert false)
-               group)
+          List.concat_map (fun i -> unmarked_attributes i ~under:[]) group
+          @ aliases
+              (List.map
+                 (fun (i : item) ->
+                   match i.i_desc with
+                   | Module (name, _, Alias n) -> i, name, n
+                   | _ -> assert false)
+                 group)
         | Module (name, key, Structure (sub, _))
           when (not inside_module) && SS.mem key end_modules ->
           if SS.mem name s.module_names
@@ -8787,30 +9043,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
       sub;
     (* the attributes of the module itself (of its binding, of the module that
        is written for it): those in its lines that are in none of its items *)
-    let inside (a : loc) (l : loc) =
-      a.start_char >= l.start_char && a.end_char <= l.end_char
-    in
-    let own_attributes =
-      List.filter
-        (fun ((_, a) : string * loc) ->
-          inside a i.i_loc
-          && not (List.exists (fun (sub : item) -> inside a sub.i_loc) sub))
-        s.file.attributes
-    in
-    let attribute_marks =
-      List.map
-        (fun ((a, l) : string * loc) ->
-          let words =
-            Printf.sprintf "the attribute [@%s] of the module %s is not kept" a
-              name
-          in
-          keep words l "loose";
-          R.Comment
-            (comment_fill
-               (Printf.sprintf "(* PORT-GAP(loose): line %d, %s. *)" l.line
-                  words)))
-        own_attributes
-    in
+    let attribute_marks = unmarked_attributes i ~under:sub in
     attribute_marks
     @ R.Module (rocq_module, inner, note_of i.i_loc.line i.i_loc.last_line)
       ::
