@@ -24,6 +24,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `invalid_only_where_no_result` and three more (the section "Where the ported Simplify answers Invalid") | `invalid_only_where_no_result_statement`, .. | where the ported `simplify` of the tagged immediates answers Invalid for an operation whose right argument is known, the model's operation has no result |
 | `term_invalid_right_known` and five more (the section "The model's term where the ported Simplify answers Invalid") | `term_invalid_right_known_statement`, .. | in that case, and where a prover answers that a type has no tagged immediate: a `Let` of the model is equivalent to `Invalid`, the fourth conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives; and, of the port alone, that `simplify` answers Invalid where a prover does |
 | `term_other_side_right_known` and one more (the section "The model's term where the port's table answers The_other_side") | `term_other_side_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `The_other_side`: a `Let` of the model REFINES the `Let` of the other argument, the second and the third conclusions of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS |
+| `check_of_one_simple` and six more (the section "What the ported Simplify returns where its table answers The_other_side") | `check_of_one_simple_statement`, .. | for ONE known number: if the ported `simplify` returns, its result is the term of the other argument, under four new claims about declared functions; and that answer together with the model's refinement, for every two simples of the model that a relation of the reader relates to the two arguments |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -32,10 +33,12 @@ The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithInvalidSpec.v` and
 `FlambdaPortIntArithInvalidProofs.v`; the six about the model's term
 and Invalid in `FlambdaPortIntArithInvalidTermSpec.v` and
-`FlambdaPortIntArithInvalidTermProofs.v`; the last two in
-`FlambdaPortIntArithOtherSideSpec.v` and
-`FlambdaPortIntArithOtherSideProofs.v`. This page is about the first
-three until the section "The seven kinds of integer".
+`FlambdaPortIntArithInvalidTermProofs.v`; the two about the model's
+term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
+`FlambdaPortIntArithOtherSideProofs.v`; the last seven in
+`FlambdaPortIntArithOtherSideResultSpec.v` and
+`FlambdaPortIntArithOtherSideResultProofs.v`. This page is about the
+first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -851,6 +854,201 @@ compiler; and that they stand on choices of the model that are marked
 for the human: D26 (strict satisfaction, and poison) and D32 (what is
 asked of a well-formed type), and D14 in the model's operation as it is.
 
+## What the ported Simplify returns where its table answers The_other_side
+
+`FlambdaPortIntArithOtherSideResultSpec.v` and
+`FlambdaPortIntArithOtherSideResultProofs.v`. The section before this
+one says nothing of what `simplify` returns. These seven theorems say
+it, in a narrower case and under four new claims: where one argument has
+ONE known number, the other is not known, and the call of the port's
+table on that number, if it returns, returns `The_other_side`,
+`simplify`, if it returns, returns a result that is THE TERM OF THE
+OTHER ARGUMENT. The first five are about the port alone: nothing of the
+model and no reading is in them. The last two have that answer TOGETHER
+WITH the model's refinement of the section before, on one run.
+
+| theorem | statement | says |
+|---|---|---|
+| `check_of_one_simple` | `check_of_one_simple_statement` | 1. THE KERNEL. Under the four claims: the port's `simplify_check_possible_results` at the tagged immediates, on the set of the one element `Simple s`, if it returns, returns a result that is the term of `s`. For any function in the place of `result_invalid`: the path does not call it |
+| `gives_other_side_right_known` | `gives_other_side_right_known_statement` | 2. Under the four claims and the rule of the fold for the list of ONE number `c`: where the prover of the left argument does not know, the prover of the right answers the set `nums`, and the call of `op_lhs_unknown` on `c`, if it returns, returns `The_other_side`: if `simplify` returns, its result is the term of `arg1` |
+| `gives_other_side_left_known` | `gives_other_side_left_known_statement` | 3. The mirror: the left argument has the one known number, the table is `op_rhs_unknown`, and the result is the term of `arg2` |
+| `ported_create_keeps` | `ported_create_keeps_statement` | 4. The port's text of `Simplify_primitive_result.create`, for every property `R` of a record. IT HAS A PREMISE OF ITS OWN: for every machine width, what the DECLARED `Simplified_named.create` returns of the named, if it returns, has `R`. Then the port's text, if it returns, returns `Simplified` of a record whose `simplified_named` is `Ok` of a record that has `R`. Not a theorem about a maker with no condition: the port's text keeps what the declared maker makes. None of the four new claims is a premise of it |
+| `ported_named_of_simple` | `ported_named_of_simple_statement` | 5. The port's text of `Simplified_named.create`: of the named `Simple s`, if it returns, it returns a record whose `named` is `Simple s`. No premise, and none of the four new claims. It is about ANOTHER CARRIER than the premise of 4 (the ported `Simplified_named.create` and the record of its own file, where that premise is about the declared function and the declared record), and it does not discharge that premise |
+| `both_other_side_right_known` | `both_other_side_right_known_statement` | 6. BOTH TOGETHER. Under the premises of 2 and those of `term_other_side_right_known` at the list of the one number `c`, and for EVERY two simples `arg1_m` and `arg2_m` of the model that a relation that the reader gives (`simple_reads`) relates to `arg1` and `arg2`: if `simplify` returns `r`, then `r` is the term of `arg1`, AND the model's `Let` of the operation on `arg1_m` and `arg2_m` refines the `Let` of `Simple arg1_m` under `tenv`, where `arg1_m` reads `arg1` and `arg2_m` reads `arg2` |
+| `both_other_side_left_known` | `both_other_side_left_known_statement` | 7. The mirror, with the term of `arg2` and the `Let` of `Simple arg2_m` |
+
+A RESULT THAT IS THE TERM OF A SIMPLE (`is_simple_result s r`) IS
+DEFINED, not chosen by the reader: `r` is `Simplified` of a record whose
+`simplified_named` is `Ok` of a record whose `named` is `Simple s`, BY
+EQUALITY in the compiler's type `Simple.t`, on the constructors of
+`decl/`. An Invalid result is not such a term, and a `Rewritten` one is
+not. The definition says nothing of the other fields of the two records
+(`try_reify`, the `dacc` that comes back, the cost, the free names).
+
+THE PATH, and why there are four claims. On the set of the one element
+`Simple s` the port's `simplify_check_possible_results` calls, among
+others, the declared `List.filter_map` (to keep the elements that are
+numbers) and the declared `List.length` (of the set and of what the
+filter returned), and compares the two lengths. IF THEY WERE EQUAL the
+port would take another way: a set of numbers made by a declared
+function, and a term that may be a constant. So the path turns on what
+the two list functions return. At its end the term is made by the
+declared `Named.create_simple` and the declared `SPR.create`. The head
+of the Spec file has the path call by call.
+
+THE FOUR NEW CLAIMS, each a named proposition and a premise of 1, 2, 3,
+6 and 7, and none a theorem. 4 and 5 have none of the four. WHAT EACH
+SAYS, WHAT KIND OF EVIDENCE IT HAS, AND ITS BOUND.
+
+| claim | says | about | evidence | bound |
+|---|---|---|---|---|
+| `create_simple_is_simple` | the declared `Named.create_simple s`, if it returns, returns the named `Simple s` | the compiler | READ: `middle_end/flambda2/terms/flambda.ml`, in its module `Named`, has the function as one line that applies the constructor `Simple` to its argument (line 1398 of that file, as this tree has it) | a reading of that line; no tool compares |
+| `create_of_simple_is_simple` | the declared `SPR.create` of the named `Simple s`, if it returns, returns a result that is the term of `s`. Nothing is said of it on another named | the compiler | TWO CONDITIONAL FACTS ABOUT TWO COMPONENTS, theorems 4 and 5: 4 is about the port's text of `create` and has a premise of its own, on the DECLARED `Simplified_named.create`; 5 is about another carrier, the port's text of `Simplified_named.create` | THE TWO DO NOT MAKE THE CLAIM, AND IT IS NOT PROVED OF A COMPOSED TEXT: 5 does not discharge the premise of 4, because the port's text of `create` is over a record of its own and calls the DECLARED `Simplified_named.create`, and the port's text of that function is over a type and a record of its own; and nothing says that a declared function is its ported text |
+| `filter_map_of_none` | the declared `List.filter_map`, with a function that IS `ret None` on every element of the list, returns the empty list if it returns. Nothing is said of it with another function. A restricted form that is enough here: the premise on the function is an equality with `ret None`, which asks more of the function than that each call, if it returns, returns `None` | the standard library of OCaml | READ, WITH A BOUND: the text of the function in THIS TREE's `stdlib/list.ml` (its lines 283 to 288) | `decl/List.v` declares the names from the compiled interface of the standard library of THE OCAML THAT BUILT THE COMPILER, and not from this tree's `stdlib/` (the head of that file; `../PROVENANCE.md`, last section). The text of the library that a given build links was not read |
+| `length_is_length` | the declared `List.length`, if it returns, returns the length of the list | the standard library of OCaml | READ, WITH THE SAME BOUND: lines 25 to 29 of the same file | the same |
+
+ONE KNOWN NUMBER, AND WHY. In 2, 3, 6 and 7 the rule of the fold is
+given for the list of the one number `c`. WHAT THE PORT'S `add`
+COMPUTES: on the EMPTY set, `add` of `Simple other_side` is the set of
+that one element, and it calls nothing: no comparison. On a set that has
+`Simple other_side` already, `add` of it would compare the element with
+itself by the DECLARED `Simple.compare`; if that did not return 0 the
+set would have two elements. Of a set of two elements the port's text of
+the check gives `original_term` to the declared `SPR.create`, and no
+contract here says what that maker returns of an arbitrary term. So a
+statement for two known numbers that both have the answer
+`The_other_side` would need more: a claim that the comparison of a
+simple with itself returns 0 would be enough, and it is not stated. WHAT
+THE RULE GIVES FOR ONE NUMBER: of a fold that returns, the accumulator
+has the invariant for a list that is `c` in some order, which is the
+list of `c` itself. It does not say that the set `nums` has one number,
+that the step was called once, nor which calls of the table the fold
+made. THE INVARIANT OF THE PROOF is for ANY list seen, as the rule asks:
+nothing seen, the accumulator is the empty set; one number seen, it is
+the set of the one element `Simple other_side`; two or more seen,
+nothing is said.
+
+IN 2, 3, 6 AND 7 THE RESULT OF THE RUN IS LOOKED AT. That is the
+difference from the section before, where a run that returns is there
+only for the calls before the fold and the fold.
+
+THE OTHER PREMISES OF 2 AND 3: the rule of the fold for the list of `c`
+(a claim that is not proved, of the section "Where the ported Simplify
+answers Invalid"), and the six premises of the case, as in the section
+before, the sixth for the one number `c`. Each premise of the case says
+what one call returns IF IT RETURNS, for every state and every fuel, and
+holds of a call that never returns. NOT A PREMISE OF 1, 2 AND 3: the
+four contracts of the table. The premise of the case says what the table
+returns; what that answer means for the numbers is not needed to say
+what `simplify` returns.
+
+BOTH TOGETHER: WHAT 6 AND 7 SAY, AND WHAT THEY DO NOT. Their premises
+are those of 2 (or 3) and those of the theorem of the section before at
+the list of the one number `c`: the four contracts of the table, the
+clause `known_result_covers` of the prover's contract, that `c` is
+compatible, the reading of the typing environment and of the two types,
+the model's `argument_type` twice and `types_well_formed tenv`. And
+`simple_reads n s s_m`, A THIRD RELATION OF THE READING, between a
+`Simple.t` of the compiler and a simple of the model, at the same
+numbering: a variable, of which nothing is assumed.
+
+- WHAT A READING OF A SIMPLE WOULD BE. A simple of the model is a
+  variable, a symbol or a constant, and it has no coercion. The reading
+  that is meant is the function `simple_to_model` of the converter of
+  the model's tests
+  (`middle_end/flambda2/tests/semantics/types/type_converter.ml`, with
+  the numbering of names of `model_names.ml`, in OCaml). What its text
+  shows to a reader: a variable or a symbol goes to its number under the
+  numbering of names; a constant goes to the model's constant,
+  constructor for constructor, and the string of a poison constant is
+  dropped; a `Simple.t` with a coercion that is not the identity is
+  refused, so UNDER THAT CONVERTER it has no reading. The converter is
+  OCaml of the model's tests: trusted, and not verified. Rocq does not
+  have it. NOTHING HERE TIES `simple_reads` TO IT. The relation of the
+  statements is any relation: no premise keeps it from relating a
+  `Simple.t` that has a coercion.
+- THE SAME NUMBERING AS THE ENVIRONMENT. By the model's definitions a
+  simple has `argument_type` under `tenv` only if the model's
+  `mem_simple` at the normal name mode is true of it: of a constant it
+  always is; of a variable only if `tenv` binds it with a name mode of
+  at least the normal one; of a symbol only if it is among the defined
+  symbols of `tenv`. That is a part of the premise `argument_type`: a
+  reading does not give it. So a reading of a simple means something
+  only under the same numbering of names as the reading of the
+  environment and of the types. The one `n` of the three relations
+  records that this is meant, and proves no coherence.
+- WHAT IT IS THERE FOR. The theorem of the section before is for ANY two
+  simples of the model that have the two model types. 6 is for EVERY two
+  simples that the relation relates to the two arguments of `simplify`.
+  It is a relation and not a function: it may give an argument no
+  simple, or more than one. So 6 has, in one sentence, the term that the
+  port returns (`arg1`) and the model's target (the `Let` of a simple
+  that reads `arg1`). Each instance of 6 has ONE `arg1_m`, in the source
+  and in the target of the refinement.
+- THE PROOFS DO NOT USE THE TWO PREMISES `simple_reads`. 6 follows from
+  2 and from the theorem of the section before, on one run. Without the
+  two premises the statement would be stronger. They say which simples
+  of the model it is about, and no more.
+- IT IS NOT A THEOREM THAT THE COMPILER'S REWRITING IS RIGHT. Nothing
+  ties `simple_reads` to `type_reads` or to the model's `argument_type`:
+  that a simple that reads `arg1` has the model type that reads
+  `arg1_ty` is a premise, and not a consequence of the reading. The
+  `Let` is of the model: nothing says that it is a reading of the term
+  that the compiler had, nor of the one that it builds from the result.
+  With a relation that relates nothing, 6 says nothing.
+- EVERY LIMIT OF THE SECTION BEFORE IS A LIMIT OF 6 AND 7. FIRST:
+  NOTHING OF A STATE THAT SATISFIES THE ENVIRONMENT ONLY WITH POISON
+  EXEMPT. The model's conclusion is about the states of the model's
+  machine that satisfy `tenv` STRICTLY (the model's decision D26).
+  Strict is not free of poison: a name may hold poison where its type
+  has it. The Spec file of the section "The model's term where the
+  ported Simplify answers Invalid" has this limit with the model's own
+  words. THEN: what is asked of the types of the environment
+  (`types_well_formed tenv`, the model's decision D32); the 64-bit
+  target; the four things that are kept apart. The section before has
+  these.
+
+WHAT THEY DO NOT SAY. The head of the Spec file has each of these in
+full.
+
+- NOT THAT `simplify` RETURNS, and not which runs take the case.
+- NOT THE CONVERSE: 2 and 3 do not say that a result that is the term of
+  a simple comes from this case. It does not: `simplify` also returns
+  such a term where every known number gives one and the same number.
+- NOTHING OF THE TYPE THAT THE RESULT VARIABLE GETS, of the `dacc` that
+  comes back, of `try_reify`, of the cost or of the free names.
+- NOT MORE THAN ONE KNOWN NUMBER, not the other answers of the table,
+  and not the case with `Invalid` among the answers.
+- NOT THAT A DECLARED FUNCTION IS ITS PORTED TEXT (4 and 5), and not
+  that the library that a build links is this tree's text.
+- Each statement is of the form `if_returns`: nothing of a run that
+  raises or is out of fuel, and nothing of the compiler's state. That
+  the extracted OCaml does what the Rocq text of the port says is not
+  proved here.
+
+WHAT `Print Assumptions` SHOWS of these seven today, AND WHAT IT DOES
+NOT. Of 2, 3, 6 and 7: 99 names each, the same 99 as of the two theorems
+of the section before. Of 1: 65 names, each among those 99. Of 4: 39
+names, the same 39 as of `ported_create_is_not_invalid`; one of them is
+the declared `Simplified_named.create`, which the port's text of
+`create` calls and of which the premise of 4 speaks (the target writes
+it `decl.Simplified_named.create`: the section "How it is checked" says
+why). Of 5: 42 names. EIGHT OF THEM ARE IN NO LIST OF THE SECTIONS
+BEFORE: `Code_size.t`, `Code_size.simple`, `Code_size.prim`,
+`Cost_metrics.zero`, `Cost_metrics.from_size`, `Format.formatter`, and
+`print` and `free_names` of the module `Named` of `Flambda`. WHERE THEY
+COME FROM: the port's text of `Simplified_named.create` names them, in
+the arm of `Simple` and in its other arms: the size of the code, the
+cost, the free names, and what the two arms that end with a fatal error
+print. A list has every name of the text, also of an arm that the
+statement is not about. ALL ARE PARAMETERS of `decl/`, of the kit and of
+the ported `Simplify_binary_primitive.v`, as in the sections before. NO
+NAME OF THE MODEL IS IN THE LISTS: the proofs of 6 and 7 use the
+theorems of the section before, and those add nothing. WHAT A LIST DOES
+NOT SHOW: the four new claims, which are premises, and every other
+premise of a statement; the premise of 4 on the declared maker; and, of
+6 and 7, all that the section before says that a list does not show.
+
 ## The bridge: three ways from the compiler's types to the model's
 
 The port's functions are over the compiler's types as `decl/` has them.
@@ -928,7 +1126,12 @@ reading: the compiler's types are parameters there.
 THE SHARED `n` RECORDS THAT ONE NAMESPACE IS MEANT. IT PROVES NO
 COHERENCE: relations that a reader gives may ignore `n`, or disagree. A
 law of coherence that a proof needs is an explicit premise. The theorems
-of the two sections on the model's term need none.
+of the two sections on the model's term need none. The last two
+theorems of the section after them have a third relation, `simple_reads
+n s s_m`, between a `Simple.t` of the compiler and a simple of the
+model: a variable too, and their proofs do not use its two premises.
+What a reading of a simple would be is said in that section; it is not
+in Rocq.
 
 WHAT A THEOREM UNDER THE FOURTH WAY IS: FOUR THINGS THAT ITS SPEC KEEPS
 APART. (1) The conditional theorem, for the relations that are given:
@@ -976,6 +1179,33 @@ that is not committed. It does not know whether the model's compiled
 files are of the model's `.v` files. `../tools/against_model.sh` says
 how, which statuses of its commands decide what, and what it does not
 judge.
+
+HOW A NAME OF THE PORT IS WRITTEN IN THAT TEXT. Rocq writes a name as
+short as it can for what is loaded, and the target's check file loads
+every Spec file of this folder before it prints a theorem. Where the
+port has a ported file and a declared file of `decl/` of one name and
+both are loaded, the short name is the ported file's, and the declared
+file's is written with `decl.` before it. That was so already for
+`Simplify_primitive_result`. SINCE
+`FlambdaPortIntArithOtherSideResultSpec.v` IS IN THIS FOLDER the ported
+`Simplified_named.v` is loaded too: in the target's text
+`Simplified_named.X` is the PORTED file's (it stands only in the block
+of the theorem `ported_named_of_simple`), and `decl.Simplified_named.X`
+is the declared one. IN A TEXT THAT THE TARGET PRINTED BEFORE THAT FILE
+WAS HERE, `Simplified_named.X` IS THE DECLARED ONE. With that file the
+target prints 37 theorems, where it printed 30. What that did to the
+text of the 30: 23 blocks are the same line for line; 7 have, in 27
+lines in all, `decl.Simplified_named.` where they had
+`Simplified_named.`, and differ in nothing else. The seven: three of
+`FlambdaPortIntArithInvalidProofs.v` (`ported_create_is_not_invalid`,
+`invalid_only_where_no_result`, `simplify_invalid_is_sound`) and four of
+`FlambdaPortIntArithInvalidTermProofs.v` (`term_invalid_right_known`,
+`ported_create_invalid_holds`, `answers_invalid_left_prover`,
+`answers_invalid_right_prover`). The ten files of those 30 theorems were
+not touched when the new file came, so each of their statements is the
+same definition: what differs is how a name is written. It will happen
+again when a Spec file loads another ported file that has a declared
+file of its name.
 
 THE TARGET IS NOT A PART OF `make`, of `make check` or of
 `../tools/gate.sh`. The port's gate does not need the model. A commit
