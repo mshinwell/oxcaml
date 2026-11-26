@@ -445,12 +445,13 @@ module Unary_int_arith_naked_nativeint = struct
 end
 
 module Make_simplify_int_conv = struct
-  (** val for_kind : (('a1 -> 'a4 -> 'a4 coq_M) -> 'a2 -> 'a4 -> 'a4 coq_M) ->
-      ('a3 -> 'a4 -> 'a4 coq_M) -> 'a4 -> ('a1 -> 'a3 coq_M) -> ('a4 -> T.t
-      coq_M) -> DA.t -> Named.t -> Bound_var.t -> 'a2 -> SPR.t coq_M **)
+  (** val simplify_For_kind_result : DA.t -> Named.t -> Bound_var.t -> 'a2 ->
+      (('a1 -> 'a4 -> 'a4 coq_M) -> 'a2 -> 'a4 -> 'a4 coq_M) -> ('a3 -> 'a4 ->
+      'a4 coq_M) -> 'a4 -> ('a1 -> 'a3 coq_M) -> ('a4 -> T.t coq_M) -> SPR.t
+      coq_M **)
 
-  let for_kind n_Num_Set_fold p_Result_num_Set_add p_Result_num_Set_empty
-      p_num_to_result_num p_these dacc original_term result_var is_ =
+  let simplify_For_kind_result dacc original_term result_var is_ n_Num_Set_fold
+      p_Result_num_Set_add p_Result_num_Set_empty p_num_to_result_num p_these =
     let res_ns =
       n_Num_Set_fold
         (fun n res_ns -> p_Result_num_Set_add (p_num_to_result_num n) res_ns)
@@ -506,45 +507,50 @@ module Make_simplify_int_conv = struct
           let machine_width = DE.machine_width (DA.denv dacc) in
           match dst with
           | Tagged_immediate ->
-            for_kind n_Num_Set_fold_to_immediates Target_ocaml_int.Set.add
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_immediates Target_ocaml_int.Set.add
               Target_ocaml_int.Set.empty
               (fun t -> n_Num_to_immediate t machine_width)
-              T.these_tagged_immediates dacc original_term result_var is_
+              T.these_tagged_immediates
           | Naked_immediate ->
-            for_kind n_Num_Set_fold_to_immediates Target_ocaml_int.Set.add
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_immediates Target_ocaml_int.Set.add
               Target_ocaml_int.Set.empty
               (fun t -> n_Num_to_immediate t machine_width)
-              T.these_naked_immediates dacc original_term result_var is_
+              T.these_naked_immediates
           | Naked_float32 ->
-            for_kind n_Num_Set_fold_to_float32s Float32.Set.add
-              Float32.Set.empty n_Num_to_naked_float32 T.these_naked_float32s
-              dacc original_term result_var is_
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_float32s Float32.Set.add Float32.Set.empty
+              n_Num_to_naked_float32 T.these_naked_float32s
           | Naked_float ->
-            for_kind n_Num_Set_fold_to_floats Float.Set.add Float.Set.empty
-              n_Num_to_naked_float T.these_naked_floats dacc original_term
-              result_var is_
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_floats Float.Set.add Float.Set.empty
+              n_Num_to_naked_float T.these_naked_floats
           | Naked_int8 ->
-            for_kind n_Num_Set_fold_to_int8s Numeric_types.Int8.Set.add
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_int8s Numeric_types.Int8.Set.add
               Numeric_types.Int8.Set.empty n_Num_to_naked_int8
-              T.these_naked_int8s dacc original_term result_var is_
+              T.these_naked_int8s
           | Naked_int16 ->
-            for_kind n_Num_Set_fold_to_int16s Numeric_types.Int16.Set.add
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_int16s Numeric_types.Int16.Set.add
               Numeric_types.Int16.Set.empty n_Num_to_naked_int16
-              T.these_naked_int16s dacc original_term result_var is_
+              T.these_naked_int16s
           | Naked_int32 ->
-            for_kind n_Num_Set_fold_to_int32s Int32.Set.add Int32.Set.empty
-              n_Num_to_naked_int32 T.these_naked_int32s dacc original_term
-              result_var is_
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_int32s Int32.Set.add Int32.Set.empty
+              n_Num_to_naked_int32 T.these_naked_int32s
           | Naked_int64 ->
-            for_kind n_Num_Set_fold_to_int64s Int64.Set.add Int64.Set.empty
-              n_Num_to_naked_int64 T.these_naked_int64s dacc original_term
-              result_var is_
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_int64s Int64.Set.add Int64.Set.empty
+              n_Num_to_naked_int64 T.these_naked_int64s
           | Naked_nativeint ->
             let machine_width0 = DE.machine_width (DA.denv dacc) in
-            for_kind n_Num_Set_fold_to_nativeints Targetint_32_64.Set.add
+            simplify_For_kind_result dacc original_term result_var is_
+              n_Num_Set_fold_to_nativeints Targetint_32_64.Set.add
               Targetint_32_64.Set.empty
               (fun n -> n_Num_to_naked_nativeint n machine_width0)
-              T.these_naked_nativeints dacc original_term result_var is_)
+              T.these_naked_nativeints)
         (fun _ ->
           let result_kind = K.Standard_int_or_float.to_kind dst in
           SPR.create_unknown dacc result_var result_kind original_term)

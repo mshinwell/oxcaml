@@ -75,9 +75,9 @@ compiler's own definitions; alone: no interface).
 | `simplify_set_of_closures_context.ml` | 375 | 18 | 18 | loose:1 verbatim:1 | yes | strict |
 | `simplify_simple.ml` | 65 | 4 | 4 | none | yes | strict |
 | `simplify_static_const.ml` | 483 | 6 | 6 | loose:1 | yes | strict |
-| `simplify_switch_expr.ml` | 1096 | 26 | 26 | loose:10 type:2 record-order:1 | yes | strict |
+| `simplify_switch_expr.ml` | 1096 | 26 | 26 | loose:9 type:2 record-order:1 named:2 | yes | strict |
 | `simplify_ternary_primitive.ml` | 116 | 8 | 8 | none | yes | strict |
-| `simplify_unary_primitive.ml` | 1106 | 35 | 35 | loose:16 | yes | strict |
+| `simplify_unary_primitive.ml` | 1106 | 35 | 35 | loose:15 named:1 | yes | strict |
 | `simplify_variadic_primitive.ml` | 186 | 4 | 4 | loose:2 | yes | strict |
 | `specialization_cost.ml` | 202 | 12 | 12 | none | yes | strict |
 | `unboxing/build_unboxing_denv.ml` | 291 | 3 | 3 | type:1 | yes | strict |
@@ -87,13 +87,13 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:1 init:10 record-order:1 | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 276 marks | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 277 marks | 78 | 78 |
 
 Gaps by kind, the ported files:
 
 - unported: 0
 - partial: 0
-- loose: 196
+- loose: 194
 - type: 18
 - verbatim: 14
 - init: 22
@@ -102,7 +102,7 @@ Gaps by kind, the ported files:
 - papp: 2
 - record-order: 23
 - update: 0
-- named: 0
+- named: 3
 
 The marks of the other `.v` files of the folder (`decl/`, which
 `tools/declgen` writes; the kit, `monad/`). They are not in the table

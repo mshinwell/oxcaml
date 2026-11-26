@@ -359,14 +359,14 @@ Definition fields_to_simples (dbg : Debuginfo.t) (simples : list Simple.t)
   List.map (fun simple => Simple.With_debuginfo.create simple dbg) simples.
 
 (* 224-252 *)
-(* PORT-GAP(loose): in the compiler [fields_to_or_variables] and
-   [naked_number_array] are local functions of
-   [create_lookup_table_array_const], used there at several types of
-   constants. A local function of Rocq has one type (the extraction would
-   write [Obj.magic]): the two are definitions of the file, and what they
-   use of the function around them is their first arguments. *)
-Definition fields_to_or_variables {A : Type} (dbg : Debuginfo.t)
-    (machine_width : Target_system.Machine_width.t)
+(* PORT-GAP(named): [fields_to_or_variables] of
+   [create_lookup_table_array_const]; a local function of the compiler,
+   used there at several types of constants. A local function of Rocq has
+   one type (the extraction would write [Obj.magic]): it is a definition
+   of the file. Its first parameters are [dbg] and [machine_width] of
+   [create_lookup_table_array_const]. *)
+Definition create_lookup_table_array_const_fields_to_or_variables {A : Type}
+    (dbg : Debuginfo.t) (machine_width : Target_system.Machine_width.t)
     (prover : RWC.t -> M (option A)) (simples : list Simple.t)
     : M (list (Or_variable.t A)) :=
   ListLabels.map
@@ -405,18 +405,27 @@ Definition fields_to_or_variables {A : Type} (dbg : Debuginfo.t)
     simples.
 
 (* 253-255 *)
-Definition naked_number_array {A : Type} (dbg : Debuginfo.t)
-    (rebuilding : Are_rebuilding_terms.t) (simples : list Simple.t)
-    (machine_width : Target_system.Machine_width.t)
+(* PORT-GAP(named): [naked_number_array] of
+   [create_lookup_table_array_const]; a local function of the compiler,
+   used there at several types of constants, as the one before it, which
+   it calls: [dbg] and [machine_width] are here for that call. Its first
+   parameters are [dbg], [rebuilding], [simples] and [machine_width] of
+   [create_lookup_table_array_const]. *)
+Definition create_lookup_table_array_const_naked_number_array {A : Type}
+    (dbg : Debuginfo.t) (rebuilding : Are_rebuilding_terms.t)
+    (simples : list Simple.t) (machine_width : Target_system.Machine_width.t)
     (creator : Are_rebuilding_terms.t -> list (Or_variable.t A) -> M RSC.t)
     (prover : RWC.t -> M (option A)) : M RSC.t :=
-  let! tmp1 := fields_to_or_variables dbg machine_width prover simples in
+  let! tmp1 :=
+    create_lookup_table_array_const_fields_to_or_variables dbg machine_width
+      prover simples
+  in
   creator rebuilding tmp1.
 
 (* 222-287. In the compiler: [dbg array_kind rebuilding simples
    ~machine_width]. The local [naked_number_array creator prover] of the
-   compiler is [naked_number_array dbg rebuilding simples machine_width
-   creator prover] here (see above). *)
+   compiler is [create_lookup_table_array_const_naked_number_array dbg
+   rebuilding simples machine_width creator prover] here (see above). *)
 Definition create_lookup_table_array_const (dbg : Debuginfo.t)
     (array_kind : P.Array_kind.t) (rebuilding : Are_rebuilding_terms.t)
     (simples : list Simple.t) (machine_width : Target_system.Machine_width.t)
@@ -426,41 +435,41 @@ Definition create_lookup_table_array_const (dbg : Debuginfo.t)
     let! tmp1 := fields_to_simples dbg simples in
     RSC.create_immutable_value_array rebuilding tmp1
   | P.Array_kind.Naked_float32s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_float32_array RWC.is_naked_float32
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_float32_array RWC.is_naked_float32
   | P.Array_kind.Naked_floats =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_float_array RWC.is_naked_float
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_float_array RWC.is_naked_float
   | P.Array_kind.Naked_ints =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_int_array RWC.is_naked_immediate
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_int_array RWC.is_naked_immediate
   | P.Array_kind.Naked_int8s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_int8_array RWC.is_naked_int8
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_int8_array RWC.is_naked_int8
   | P.Array_kind.Naked_int16s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_int16_array RWC.is_naked_int16
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_int16_array RWC.is_naked_int16
   | P.Array_kind.Naked_int32s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_int32_array RWC.is_naked_int32
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_int32_array RWC.is_naked_int32
   | P.Array_kind.Naked_int64s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_int64_array RWC.is_naked_int64
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_int64_array RWC.is_naked_int64
   | P.Array_kind.Naked_nativeints =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_nativeint_array RWC.is_naked_nativeint
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_nativeint_array RWC.is_naked_nativeint
   | P.Array_kind.Naked_vec128s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_vec128_array RWC.is_naked_vec128
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_vec128_array RWC.is_naked_vec128
   | P.Array_kind.Naked_vec256s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_vec256_array RWC.is_naked_vec256
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_vec256_array RWC.is_naked_vec256
   | P.Array_kind.Naked_vec512s =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_vec512_array RWC.is_naked_vec512
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_vec512_array RWC.is_naked_vec512
   | P.Array_kind.Naked_masks =>
-    naked_number_array dbg rebuilding simples machine_width
-      RSC.create_immutable_mask_array RWC.is_naked_mask
+    create_lookup_table_array_const_naked_number_array dbg rebuilding simples
+      machine_width RSC.create_immutable_mask_array RWC.is_naked_mask
   | P.Array_kind.Gc_ignorable_values | P.Array_kind.Unboxed_product _ =>
     fatal_errorf4
       "Unexpected array kind %a when rebuilding switch lookup table at %a"

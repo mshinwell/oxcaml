@@ -91,12 +91,29 @@ with the marks, both ways.
 
 | the name | the ported file | the compiler's lines | the function around it | the local name | its first parameters |
 |---|---|---|---|---|---|
+| `create_lookup_table_array_const_fields_to_or_variables` | `Simplify_switch_expr.v` | 224-252 | `create_lookup_table_array_const` | `fields_to_or_variables` | `dbg`, `machine_width` |
+| `create_lookup_table_array_const_naked_number_array` | `Simplify_switch_expr.v` | 253-255 | `create_lookup_table_array_const` | `naked_number_array` | `dbg`, `rebuilding`, `simples`, `machine_width` |
+| `simplify_For_kind_result` | `Simplify_unary_primitive.v` | 368-386 | `Make_simplify_int_conv.simplify` | `result` of `For_kind` | `dacc`, `original_term`, `result_var`, `is_` |
 
-The table has no row yet. Three definitions that are older than the rule
-are local things of a function of the compiler, under two marks
-`PORT-GAP(loose)` that say so, with the compiler's local name alone:
-`fields_to_or_variables` and `naked_number_array`
-(`Simplify_switch_expr.v`) and `for_kind` (`Simplify_unary_primitive.v`).
+The first three rows are older than the rule: until the commit that
+brought them under it they had the compiler's local name alone
+(`fields_to_or_variables`, `naked_number_array`, and `for_kind` for the
+value `result` of the local functor `For_kind`), under marks `loose`.
+
+WHAT WAS READ TO FIND THEM, ONCE, at that commit: the 99 definitions of
+the 78 ported files that `make lines` does not judge because the
+compiler's file has nothing under that name in those modules, and the 2
+that it does not judge because they are in a module type. Those three
+were the ones found; the others are modules that the compiler makes by
+a functor or by `include` and the port writes out, types that the
+compiler does not name, the first of two definitions of one name, and
+the function that stands for a binding operator. IT IS NO PROOF THAT
+THERE IS NO OTHER: a definition whose name and lines are those of an
+item of the compiler is judged as that item, and nothing reads whether
+its body comes from inside another function; the 155 definitions whose
+OCaml text a directive gives were not read for this. Nothing repeats
+the reading: a later definition that is a local function of the
+compiler and has no mark is found by no tool.
 
 ## The gate
 
