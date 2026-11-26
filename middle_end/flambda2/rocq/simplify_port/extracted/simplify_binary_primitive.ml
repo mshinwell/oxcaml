@@ -384,6 +384,172 @@ functor
 
     let max_num_possible_results = 10
 
+    (** val simplify_result_unknown : N.op_ -> DA.t -> Named.t -> Bound_var.t ->
+        DE.t -> unit -> SPR.t coq_M **)
+
+    let simplify_result_unknown op0 dacc original_term result_var denv _ =
+      let machine_width = DE.machine_width denv in
+      let dacc0 =
+        DA.add_variable dacc result_var (N.unknown machine_width op0)
+      in
+      SPR.create original_term false dacc0
+
+    (** val simplify_result_invalid : DA.t -> Bound_var.t -> K.t -> unit ->
+        SPR.t coq_M **)
+
+    let simplify_result_invalid dacc result_var kind _ =
+      let dacc0 = DA.add_variable dacc result_var (T.bottom kind) in
+      SPR.create_invalid dacc0
+
+    (** val simplify_check_possible_results : N.op_ -> DA.t -> Named.t ->
+        Debuginfo.t -> Bound_var.t -> DE.t -> K.t -> (unit -> SPR.t coq_M) ->
+        Possible_result.Set_.t -> SPR.t coq_M **)
+
+    let simplify_check_possible_results op0 dacc original_term dbg result_var
+        denv kind result_invalid possible_results =
+      if Possible_result.Set_.is_empty possible_results
+      then result_invalid ()
+      else
+        let named =
+          match Possible_result.Set_.get_singleton possible_results with
+          | Some e -> (
+            match e with
+            | Possible_result.Simple simple -> Named.create_simple simple
+            | Possible_result.Prim prim -> Named.create_prim prim dbg
+            | Possible_result.Exactly i -> N.term i)
+          | None -> original_term
+        in
+        let ty, simple_opt =
+          let is_ =
+            List.filter_map
+              (fun possible_result ->
+                match possible_result with
+                | Possible_result.Simple _ -> None
+                | Possible_result.Prim _ -> None
+                | Possible_result.Exactly i -> Some i)
+              (Possible_result.Set_.elements possible_results)
+          in
+          if List.length is_ = Possible_result.Set_.cardinal possible_results
+          then N.these (N.Result.Set_.of_list is_)
+          else
+            match Possible_result.Set_.get_singleton possible_results with
+            | Some e -> (
+              match e with
+              | Possible_result.Simple simple ->
+                T.alias_type_of kind simple, Some simple
+              | Possible_result.Prim _ ->
+                let machine_width = DE.machine_width denv in
+                N.unknown machine_width op0, None
+              | Possible_result.Exactly _ ->
+                let machine_width = DE.machine_width denv in
+                N.unknown machine_width op0, None)
+            | None ->
+              let machine_width = DE.machine_width denv in
+              N.unknown machine_width op0, None
+        in
+        let dacc0 = DA.add_variable dacc result_var ty in
+        match simple_opt with
+        | Some simple ->
+          let named0 = Named.create_simple simple in
+          SPR.create named0 false dacc0
+        | None -> SPR.create named false dacc0
+
+    (** val simplify_only_one_side_known : DE.t -> (unit -> SPR.t coq_M) ->
+        (Possible_result.Set_.t -> SPR.t coq_M) -> ('a1 -> N.Result.t
+        binary_arith_outcome_for_one_side_only coq_M) -> 'a2 -> (('a1 ->
+        Possible_result.Set_.t option -> Possible_result.Set_.t option coq_M) ->
+        'a2 -> Possible_result.Set_.t option -> Possible_result.Set_.t option
+        coq_M) -> Simple.t -> SPR.t coq_M **)
+
+    let simplify_only_one_side_known denv result_unknown check_possible_results
+        op0 nums folder other_side =
+      let possible_results =
+        folder
+          (fun i possible_results ->
+            match possible_results with
+            | Some possible_results0 -> (
+              match op0 i with
+              | Exactly result ->
+                Some
+                  (Possible_result.Set_.add (Possible_result.Exactly result)
+                     possible_results0)
+              | The_other_side ->
+                Some
+                  (Possible_result.Set_.add (Possible_result.Simple other_side)
+                     possible_results0)
+              | Negation_of_the_other_side ->
+                let standard_int_kind0 =
+                  match N.arg_kind with
+                  | K.Standard_int_or_float.Tagged_immediate ->
+                    K.Standard_int.Tagged_immediate
+                  | K.Standard_int_or_float.Naked_immediate ->
+                    K.Standard_int.Naked_immediate
+                  | K.Standard_int_or_float.Naked_float32 ->
+                    Misc.fatal_error
+                      "Cannot use [Negation_of_the_other_side] with floats; \
+                       use the float version instead"
+                  | K.Standard_int_or_float.Naked_float ->
+                    Misc.fatal_error
+                      "Cannot use [Negation_of_the_other_side] with floats; \
+                       use the float version instead"
+                  | K.Standard_int_or_float.Naked_int8 ->
+                    K.Standard_int.Naked_int8
+                  | K.Standard_int_or_float.Naked_int16 ->
+                    K.Standard_int.Naked_int16
+                  | K.Standard_int_or_float.Naked_int32 ->
+                    K.Standard_int.Naked_int32
+                  | K.Standard_int_or_float.Naked_int64 ->
+                    K.Standard_int.Naked_int64
+                  | K.Standard_int_or_float.Naked_nativeint ->
+                    K.Standard_int.Naked_nativeint
+                in
+                let machine_width = DE.machine_width denv in
+                let zero0 =
+                  Simple.const_int_of_kind machine_width
+                    (K.Standard_int.to_kind standard_int_kind0)
+                    0
+                in
+                let prim =
+                  P.Binary
+                    ( Int_arith
+                        (standard_int_kind0, (P.Sub : P.binary_int_arith_op)),
+                      zero0,
+                      other_side )
+                in
+                Some
+                  (Possible_result.Set_.add (Possible_result.Prim prim)
+                     possible_results0)
+              | Bitwise_not_of_the_other_side kind ->
+                let prim =
+                  P.Unary
+                    ( (fun (x__1, x__2) ->
+                        (P.Int_arith (x__1, x__2) : P.unary_primitive))
+                        (kind, Not),
+                      other_side )
+                in
+                Some
+                  (Possible_result.Set_.add (Possible_result.Prim prim)
+                     possible_results0)
+              | Float_negation_of_the_other_side width0 ->
+                let prim =
+                  P.Unary
+                    ( (fun (x__1, x__2) ->
+                        (P.Float_arith (x__1, x__2) : P.unary_primitive))
+                        (width0, Neg),
+                      other_side )
+                in
+                Some
+                  (Possible_result.Set_.add (Possible_result.Prim prim)
+                     possible_results0)
+              | Cannot_simplify -> None
+              | Invalid -> Some possible_results0)
+            | None -> None)
+          nums (Some Possible_result.Set_.empty)
+      in
+      match possible_results with
+      | Some results -> check_possible_results results
+      | None -> result_unknown ()
+
     (** val simplify : N.op_ -> DA.t -> Named.t -> Debuginfo.t -> Simple.t ->
         T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
 
@@ -395,66 +561,15 @@ functor
       let proof2 = N.prover_rhs typing_env arg2_ty in
       let kind = N.result_kind in
       let result_unknown =
-       fun _ ->
-        let machine_width = DE.machine_width denv in
-        let dacc0 =
-          DA.add_variable dacc result_var (N.unknown machine_width op0)
-        in
-        SPR.create original_term false dacc0
+       fun u -> simplify_result_unknown op0 dacc original_term result_var denv u
       in
       let result_invalid =
-       fun _ ->
-        let dacc0 = DA.add_variable dacc result_var (T.bottom kind) in
-        SPR.create_invalid dacc0
+       fun u -> simplify_result_invalid dacc result_var kind u
       in
       let check_possible_results =
        fun possible_results ->
-        if Possible_result.Set_.is_empty possible_results
-        then result_invalid ()
-        else
-          let named =
-            match Possible_result.Set_.get_singleton possible_results with
-            | Some e -> (
-              match e with
-              | Possible_result.Simple simple -> Named.create_simple simple
-              | Possible_result.Prim prim -> Named.create_prim prim dbg
-              | Possible_result.Exactly i -> N.term i)
-            | None -> original_term
-          in
-          let ty, simple_opt =
-            let is_ =
-              List.filter_map
-                (fun possible_result ->
-                  match possible_result with
-                  | Possible_result.Simple _ -> None
-                  | Possible_result.Prim _ -> None
-                  | Possible_result.Exactly i -> Some i)
-                (Possible_result.Set_.elements possible_results)
-            in
-            if List.length is_ = Possible_result.Set_.cardinal possible_results
-            then N.these (N.Result.Set_.of_list is_)
-            else
-              match Possible_result.Set_.get_singleton possible_results with
-              | Some e -> (
-                match e with
-                | Possible_result.Simple simple ->
-                  T.alias_type_of kind simple, Some simple
-                | Possible_result.Prim _ ->
-                  let machine_width = DE.machine_width denv in
-                  N.unknown machine_width op0, None
-                | Possible_result.Exactly _ ->
-                  let machine_width = DE.machine_width denv in
-                  N.unknown machine_width op0, None)
-              | None ->
-                let machine_width = DE.machine_width denv in
-                N.unknown machine_width op0, None
-          in
-          let dacc0 = DA.add_variable dacc result_var ty in
-          match simple_opt with
-          | Some simple ->
-            let named0 = Named.create_simple simple in
-            SPR.create named0 false dacc0
-          | None -> SPR.create named false dacc0
+        simplify_check_possible_results op0 dacc original_term dbg result_var
+          denv kind result_invalid possible_results
       in
       (fun f__1 f__2 f__3 x__0 ->
         match (x__0 : _ T.meet_shortcut) with
@@ -498,95 +613,10 @@ functor
               then
                 let () = assert (not (N.Lhs.Set_.is_empty nums1)) in
                 let machine_width = DE.machine_width denv in
-                let possible_results =
-                  N.Lhs.Set_.fold
-                    (fun i possible_results ->
-                      match possible_results with
-                      | Some possible_results0 -> (
-                        match N.op_rhs_unknown machine_width op0 i with
-                        | Exactly result ->
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Exactly result)
-                               possible_results0)
-                        | The_other_side ->
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Simple arg2) possible_results0)
-                        | Negation_of_the_other_side ->
-                          let standard_int_kind0 =
-                            match N.arg_kind with
-                            | K.Standard_int_or_float.Tagged_immediate ->
-                              K.Standard_int.Tagged_immediate
-                            | K.Standard_int_or_float.Naked_immediate ->
-                              K.Standard_int.Naked_immediate
-                            | K.Standard_int_or_float.Naked_float32 ->
-                              Misc.fatal_error
-                                "Cannot use [Negation_of_the_other_side] with \
-                                 floats; use the float version instead"
-                            | K.Standard_int_or_float.Naked_float ->
-                              Misc.fatal_error
-                                "Cannot use [Negation_of_the_other_side] with \
-                                 floats; use the float version instead"
-                            | K.Standard_int_or_float.Naked_int8 ->
-                              K.Standard_int.Naked_int8
-                            | K.Standard_int_or_float.Naked_int16 ->
-                              K.Standard_int.Naked_int16
-                            | K.Standard_int_or_float.Naked_int32 ->
-                              K.Standard_int.Naked_int32
-                            | K.Standard_int_or_float.Naked_int64 ->
-                              K.Standard_int.Naked_int64
-                            | K.Standard_int_or_float.Naked_nativeint ->
-                              K.Standard_int.Naked_nativeint
-                          in
-                          let machine_width0 = DE.machine_width denv in
-                          let zero0 =
-                            Simple.const_int_of_kind machine_width0
-                              (K.Standard_int.to_kind standard_int_kind0)
-                              0
-                          in
-                          let prim =
-                            P.Binary
-                              ( Int_arith
-                                  ( standard_int_kind0,
-                                    (P.Sub : P.binary_int_arith_op) ),
-                                zero0,
-                                arg2 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Bitwise_not_of_the_other_side kind0 ->
-                          let prim =
-                            P.Unary
-                              ( (fun (x__1, x__2) ->
-                                  (P.Int_arith (x__1, x__2) : P.unary_primitive))
-                                  (kind0, Not),
-                                arg2 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Float_negation_of_the_other_side width0 ->
-                          let prim =
-                            P.Unary
-                              ( (fun (x__1, x__2) ->
-                                  (P.Float_arith (x__1, x__2)
-                                    : P.unary_primitive))
-                                  (width0, Neg),
-                                arg2 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Cannot_simplify -> None
-                        | Invalid -> Some possible_results0)
-                      | None -> None)
-                    nums1 (Some Possible_result.Set_.empty)
-                in
-                match possible_results with
-                | Some results -> check_possible_results results
-                | None -> result_unknown ()
+                simplify_only_one_side_known denv result_unknown
+                  check_possible_results
+                  (fun i -> N.op_rhs_unknown machine_width op0 i)
+                  nums1 N.Lhs.Set_.fold arg2
               else result_unknown ())
             (fun _ -> result_invalid ())
             proof2)
@@ -601,95 +631,10 @@ functor
               then
                 let () = assert (not (N.Rhs.Set_.is_empty nums2)) in
                 let machine_width = DE.machine_width denv in
-                let possible_results =
-                  N.Rhs.Set_.fold
-                    (fun i possible_results ->
-                      match possible_results with
-                      | Some possible_results0 -> (
-                        match N.op_lhs_unknown machine_width op0 i with
-                        | Exactly result ->
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Exactly result)
-                               possible_results0)
-                        | The_other_side ->
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Simple arg1) possible_results0)
-                        | Negation_of_the_other_side ->
-                          let standard_int_kind0 =
-                            match N.arg_kind with
-                            | K.Standard_int_or_float.Tagged_immediate ->
-                              K.Standard_int.Tagged_immediate
-                            | K.Standard_int_or_float.Naked_immediate ->
-                              K.Standard_int.Naked_immediate
-                            | K.Standard_int_or_float.Naked_float32 ->
-                              Misc.fatal_error
-                                "Cannot use [Negation_of_the_other_side] with \
-                                 floats; use the float version instead"
-                            | K.Standard_int_or_float.Naked_float ->
-                              Misc.fatal_error
-                                "Cannot use [Negation_of_the_other_side] with \
-                                 floats; use the float version instead"
-                            | K.Standard_int_or_float.Naked_int8 ->
-                              K.Standard_int.Naked_int8
-                            | K.Standard_int_or_float.Naked_int16 ->
-                              K.Standard_int.Naked_int16
-                            | K.Standard_int_or_float.Naked_int32 ->
-                              K.Standard_int.Naked_int32
-                            | K.Standard_int_or_float.Naked_int64 ->
-                              K.Standard_int.Naked_int64
-                            | K.Standard_int_or_float.Naked_nativeint ->
-                              K.Standard_int.Naked_nativeint
-                          in
-                          let machine_width0 = DE.machine_width denv in
-                          let zero0 =
-                            Simple.const_int_of_kind machine_width0
-                              (K.Standard_int.to_kind standard_int_kind0)
-                              0
-                          in
-                          let prim =
-                            P.Binary
-                              ( Int_arith
-                                  ( standard_int_kind0,
-                                    (P.Sub : P.binary_int_arith_op) ),
-                                zero0,
-                                arg1 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Bitwise_not_of_the_other_side kind0 ->
-                          let prim =
-                            P.Unary
-                              ( (fun (x__1, x__2) ->
-                                  (P.Int_arith (x__1, x__2) : P.unary_primitive))
-                                  (kind0, Not),
-                                arg1 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Float_negation_of_the_other_side width0 ->
-                          let prim =
-                            P.Unary
-                              ( (fun (x__1, x__2) ->
-                                  (P.Float_arith (x__1, x__2)
-                                    : P.unary_primitive))
-                                  (width0, Neg),
-                                arg1 )
-                          in
-                          Some
-                            (Possible_result.Set_.add
-                               (Possible_result.Prim prim) possible_results0)
-                        | Cannot_simplify -> None
-                        | Invalid -> Some possible_results0)
-                      | None -> None)
-                    nums2 (Some Possible_result.Set_.empty)
-                in
-                match possible_results with
-                | Some results -> check_possible_results results
-                | None -> result_unknown ()
+                simplify_only_one_side_known denv result_unknown
+                  check_possible_results
+                  (fun i -> N.op_lhs_unknown machine_width op0 i)
+                  nums2 N.Rhs.Set_.fold arg1
               else result_unknown ())
             (fun _ -> result_unknown ())
             (fun _ -> result_invalid ())

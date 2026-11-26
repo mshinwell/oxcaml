@@ -458,6 +458,200 @@ Module Binary_arith_like (N : Binary_arith_like_sig).
   (* 133 *)
   Definition max_num_possible_results : int := i10.
 
+  (* 143-149 *)
+  (* PORT-GAP(named): [result_unknown] of [simplify]; a local function of
+     the compiler, a definition here because statements of [against_model/]
+     speak of it. Its first parameters are [op], [dacc], [original_term],
+     [result_var] and [denv] of [simplify]. *)
+  (* PORT-GAP(loose): 143, the attribute [@inline always] is not kept. *)
+  Definition simplify_result_unknown (op : N.op_) (dacc : DA.t)
+      (original_term : Named.t) (result_var : Bound_var.t) (denv : DE.t)
+      (_ : unit) : M SPR.t :=
+    let* machine_width := DE.machine_width denv in
+    let* dacc :=
+      let! tmp1 := N.unknown machine_width op in
+      DA.add_variable dacc result_var tmp1
+    in
+    SPR.create original_term false dacc.
+
+  (* 150-153 *)
+  (* PORT-GAP(named): [result_invalid] of [simplify]; a local function of
+     the compiler, a definition here as the one before it. Its first
+     parameters are [dacc], [result_var] and [kind] of [simplify]. *)
+  (* PORT-GAP(loose): 150, the attribute [@inline always] is not kept. *)
+  Definition simplify_result_invalid (dacc : DA.t) (result_var : Bound_var.t)
+      (kind : K.t) (_ : unit) : M SPR.t :=
+    let* dacc :=
+      let! tmp1 := T.bottom kind in
+      DA.add_variable dacc result_var tmp1
+    in
+    SPR.create_invalid dacc.
+
+  (* 154-189 *)
+  (* PORT-GAP(named): [check_possible_results] of [simplify]; a local
+     function of the compiler, a definition here as the two before it. Its
+     first parameters are [op], [dacc], [original_term], [dbg],
+     [result_var], [denv], [kind] and [result_invalid] of [simplify]: the
+     last is the local function of 150-153, as a function. *)
+  Definition simplify_check_possible_results (op : N.op_) (dacc : DA.t)
+      (original_term : Named.t) (dbg : Debuginfo.t) (result_var : Bound_var.t)
+      (denv : DE.t) (kind : K.t) (result_invalid : unit -> M SPR.t)
+      (possible_results : Possible_result.Set_.t) : M SPR.t :=
+    let! tmp1 := Possible_result.Set_.is_empty possible_results in
+    if tmp1
+    then result_invalid tt
+    else
+      let* named :=
+        let! tmp2 := Possible_result.Set_.get_singleton possible_results in
+        match tmp2 with
+        | Some (Possible_result.Exactly i) => N.term i
+        | Some (Possible_result.Prim prim) => Named.create_prim prim dbg
+        | Some (Possible_result.Simple simple) => Named.create_simple simple
+        | None => ret original_term
+        end
+      in
+      let* '(ty, simple_opt) :=
+        (* 166, [is]: a word of Rocq, it gets one [_]. *)
+        let* is_ :=
+          let! tmp3 := Possible_result.Set_.elements possible_results in
+          List.filter_map
+            (fun (possible_result : Possible_result.t) =>
+              match possible_result with
+              | Possible_result.Exactly i => ret (Some i)
+              | Possible_result.Prim _ | Possible_result.Simple _ => ret None
+              end)
+            tmp3
+        in
+        let! tmp4 := Possible_result.Set_.cardinal possible_results in
+        let! tmp5 := List.length is_ in
+        if tmp5 =? tmp4
+        then
+          let! tmp6 := N.Result.Set_.of_list is_ in
+          N.these tmp6
+        else
+          let! tmp7 := Possible_result.Set_.get_singleton possible_results in
+          match tmp7 with
+          | Some (Possible_result.Simple simple) =>
+            let! tmp8 := T.alias_type_of kind simple in
+            ret (tmp8, Some simple)
+          | Some (Possible_result.Exactly _) | Some (Possible_result.Prim _)
+          | None =>
+            let* machine_width := DE.machine_width denv in
+            let! tmp9 := N.unknown machine_width op in
+            ret (tmp9, None)
+          end
+      in
+      let* dacc := DA.add_variable dacc result_var ty in
+      match simple_opt with
+      | None => SPR.create named false dacc
+      | Some simple =>
+        let* named := Named.create_simple simple in
+        SPR.create named false dacc
+      end.
+
+  (* 190-240. In the compiler: [op nums ~folder ~other_side]. *)
+  (* PORT-GAP(named): [only_one_side_known] of [simplify]; a local function
+     of the compiler, used for the two sides (264 and 270) at two types of
+     numbers and of sets ([num] and [nums_t], in curly brackets), where a
+     local function that stays in the extracted text has one type; and
+     statements of [against_model/] speak of it. [folder] is the fold of
+     the sets of one side, at the type of the possible results. Its first
+     parameters are [denv], [result_unknown] and [check_possible_results]
+     of [simplify]: the last two are the local functions of 143-149 and
+     154-189, as functions. *)
+  Definition simplify_only_one_side_known {num nums_t : Type} (denv : DE.t)
+      (result_unknown : unit -> M SPR.t)
+      (check_possible_results : Possible_result.Set_.t -> M SPR.t)
+      (op : num -> M (binary_arith_outcome_for_one_side_only N.Result.t))
+      (nums : nums_t)
+      (folder :
+        (num -> option Possible_result.Set_.t ->
+         M (option Possible_result.Set_.t)) ->
+        nums_t -> option Possible_result.Set_.t ->
+        M (option Possible_result.Set_.t))
+      (other_side : Simple.t) : M SPR.t :=
+    let* possible_results :=
+      folder
+        (fun i possible_results =>
+          match possible_results with
+          | None => ret None
+          | Some possible_results =>
+            let! tmp1 := op i in
+            match tmp1 with
+            | Exactly result =>
+              let! tmp2 :=
+                Possible_result.Set_.add (Possible_result.Exactly result)
+                  possible_results
+              in
+              ret (Some tmp2)
+            | The_other_side =>
+              let! tmp2 :=
+                Possible_result.Set_.add (Possible_result.Simple other_side)
+                  possible_results
+              in
+              ret (Some tmp2)
+            | Negation_of_the_other_side =>
+              let* standard_int_kind :=
+                match N.arg_kind with
+                | K.Standard_int_or_float.Tagged_immediate =>
+                  ret K.Standard_int.Tagged_immediate
+                | K.Standard_int_or_float.Naked_immediate =>
+                  ret K.Standard_int.Naked_immediate
+                | K.Standard_int_or_float.Naked_int8 =>
+                  ret K.Standard_int.Naked_int8
+                | K.Standard_int_or_float.Naked_int16 =>
+                  ret K.Standard_int.Naked_int16
+                | K.Standard_int_or_float.Naked_int32 =>
+                  ret K.Standard_int.Naked_int32
+                | K.Standard_int_or_float.Naked_int64 =>
+                  ret K.Standard_int.Naked_int64
+                | K.Standard_int_or_float.Naked_nativeint =>
+                  ret K.Standard_int.Naked_nativeint
+                | K.Standard_int_or_float.Naked_float
+                | K.Standard_int_or_float.Naked_float32 =>
+                  fatal_error
+                    "Cannot use [Negation_of_the_other_side] with floats; use the float version instead"
+                end
+              in
+              let* machine_width := DE.machine_width denv in
+              let* zero :=
+                let! tmp2 := K.Standard_int.to_kind standard_int_kind in
+                Simple.const_int_of_kind machine_width tmp2 0
+              in
+              let& prim :=
+                P.Binary (P.Int_arith_ standard_int_kind P.Sub) zero
+                  other_side
+              in
+              let! tmp3 :=
+                Possible_result.Set_.add (Possible_result.Prim prim)
+                  possible_results
+              in
+              ret (Some tmp3)
+            | Bitwise_not_of_the_other_side kind =>
+              let& prim := P.Unary (P.Int_arith kind P.Not) other_side in
+              let! tmp2 :=
+                Possible_result.Set_.add (Possible_result.Prim prim)
+                  possible_results
+              in
+              ret (Some tmp2)
+            | Float_negation_of_the_other_side width =>
+              let& prim := P.Unary (P.Float_arith width P.Neg) other_side in
+              let! tmp2 :=
+                Possible_result.Set_.add (Possible_result.Prim prim)
+                  possible_results
+              in
+              ret (Some tmp2)
+            | Cannot_simplify => ret None
+            | Invalid => ret (Some possible_results)
+            end
+          end)
+        nums (Some Possible_result.Set_.empty)
+    in
+    match possible_results with
+    | Some results => check_possible_results results
+    | None => result_unknown tt
+    end.
+
   (* 135-275. In the compiler: [op dacc ~original_term dbg ~arg1 ~arg1_ty
      ~arg2 ~arg2_ty ~result_var]. 137, [let module PR = Possible_result in]:
      the module is named in full. *)
@@ -469,181 +663,24 @@ Module Binary_arith_like (N : Binary_arith_like_sig).
     let* proof1 := N.prover_lhs typing_env arg1_ty in
     let* proof2 := N.prover_rhs typing_env arg2_ty in
     let& kind := N.result_kind in
-    (* PORT-GAP(loose): 143, the attribute [@inline always] is not kept. *)
+    (* 143-149: [simplify_result_unknown], above. *)
     let& result_unknown :=
-      fun (_ : unit) =>
-      let* machine_width := DE.machine_width denv in
-      let* dacc :=
-        let! tmp1 := N.unknown machine_width op in
-        DA.add_variable dacc result_var tmp1
-      in
-      SPR.create original_term false dacc
+      fun (u : unit) =>
+      simplify_result_unknown op dacc original_term result_var denv u
     in
-    (* PORT-GAP(loose): 150, the attribute [@inline always] is not kept. *)
+    (* 150-153: [simplify_result_invalid], above. *)
     let& result_invalid :=
-      fun (_ : unit) =>
-      let* dacc :=
-        let! tmp1 := T.bottom kind in
-        DA.add_variable dacc result_var tmp1
-      in
-      SPR.create_invalid dacc
+      fun (u : unit) => simplify_result_invalid dacc result_var kind u
     in
-    (* 154-189 *)
+    (* 154-189: [simplify_check_possible_results], above. *)
     let& check_possible_results :=
       fun (possible_results : Possible_result.Set_.t) =>
-      let! tmp1 := Possible_result.Set_.is_empty possible_results in
-      if tmp1
-      then result_invalid tt
-      else
-        let* named :=
-          let! tmp2 := Possible_result.Set_.get_singleton possible_results in
-          match tmp2 with
-          | Some (Possible_result.Exactly i) => N.term i
-          | Some (Possible_result.Prim prim) => Named.create_prim prim dbg
-          | Some (Possible_result.Simple simple) => Named.create_simple simple
-          | None => ret original_term
-          end
-        in
-        let* '(ty, simple_opt) :=
-          (* 166, [is]: a word of Rocq, it gets one [_]. *)
-          let* is_ :=
-            let! tmp3 := Possible_result.Set_.elements possible_results in
-            List.filter_map
-              (fun (possible_result : Possible_result.t) =>
-                match possible_result with
-                | Possible_result.Exactly i => ret (Some i)
-                | Possible_result.Prim _ | Possible_result.Simple _ => ret None
-                end)
-              tmp3
-          in
-          let! tmp4 := Possible_result.Set_.cardinal possible_results in
-          let! tmp5 := List.length is_ in
-          if tmp5 =? tmp4
-          then
-            let! tmp6 := N.Result.Set_.of_list is_ in
-            N.these tmp6
-          else
-            let! tmp7 := Possible_result.Set_.get_singleton possible_results in
-            match tmp7 with
-            | Some (Possible_result.Simple simple) =>
-              let! tmp8 := T.alias_type_of kind simple in
-              ret (tmp8, Some simple)
-            | Some (Possible_result.Exactly _) | Some (Possible_result.Prim _)
-            | None =>
-              let* machine_width := DE.machine_width denv in
-              let! tmp9 := N.unknown machine_width op in
-              ret (tmp9, None)
-            end
-        in
-        let* dacc := DA.add_variable dacc result_var ty in
-        match simple_opt with
-        | None => SPR.create named false dacc
-        | Some simple =>
-          let* named := Named.create_simple simple in
-          SPR.create named false dacc
-        end
+      simplify_check_possible_results op dacc original_term dbg result_var
+        denv kind result_invalid possible_results
     in
-    (* 190-240. In the compiler: [op nums ~folder ~other_side]. *)
-    (* PORT-GAP(loose): 190-240, the function is used for the two sides
-       (264 and 270), at two types of numbers and of sets, and a local
-       function that stays in the extracted text ([let&]) has one type. It
-       is Rocq's own [let], with the two types as its first arguments: one
-       function here, but in the extracted text Rocq writes its body at
-       each of the two uses, with the arguments (all of them values) in the
-       place of the parameters. [folder] is the fold of the sets of one
-       side, at the type of the possible results. *)
-    let only_one_side_known :=
-      fun (num nums_t : Type)
-          (op : num -> M (binary_arith_outcome_for_one_side_only N.Result.t))
-          (nums : nums_t)
-          (folder :
-            (num -> option Possible_result.Set_.t ->
-             M (option Possible_result.Set_.t)) ->
-            nums_t -> option Possible_result.Set_.t ->
-            M (option Possible_result.Set_.t))
-          (other_side : Simple.t) =>
-      let* possible_results :=
-        folder
-          (fun i possible_results =>
-            match possible_results with
-            | None => ret None
-            | Some possible_results =>
-              let! tmp1 := op i in
-              match tmp1 with
-              | Exactly result =>
-                let! tmp2 :=
-                  Possible_result.Set_.add (Possible_result.Exactly result)
-                    possible_results
-                in
-                ret (Some tmp2)
-              | The_other_side =>
-                let! tmp2 :=
-                  Possible_result.Set_.add (Possible_result.Simple other_side)
-                    possible_results
-                in
-                ret (Some tmp2)
-              | Negation_of_the_other_side =>
-                let* standard_int_kind :=
-                  match N.arg_kind with
-                  | K.Standard_int_or_float.Tagged_immediate =>
-                    ret K.Standard_int.Tagged_immediate
-                  | K.Standard_int_or_float.Naked_immediate =>
-                    ret K.Standard_int.Naked_immediate
-                  | K.Standard_int_or_float.Naked_int8 =>
-                    ret K.Standard_int.Naked_int8
-                  | K.Standard_int_or_float.Naked_int16 =>
-                    ret K.Standard_int.Naked_int16
-                  | K.Standard_int_or_float.Naked_int32 =>
-                    ret K.Standard_int.Naked_int32
-                  | K.Standard_int_or_float.Naked_int64 =>
-                    ret K.Standard_int.Naked_int64
-                  | K.Standard_int_or_float.Naked_nativeint =>
-                    ret K.Standard_int.Naked_nativeint
-                  | K.Standard_int_or_float.Naked_float
-                  | K.Standard_int_or_float.Naked_float32 =>
-                    fatal_error
-                      "Cannot use [Negation_of_the_other_side] with floats; use the float version instead"
-                  end
-                in
-                let* machine_width := DE.machine_width denv in
-                let* zero :=
-                  let! tmp2 := K.Standard_int.to_kind standard_int_kind in
-                  Simple.const_int_of_kind machine_width tmp2 0
-                in
-                let& prim :=
-                  P.Binary (P.Int_arith_ standard_int_kind P.Sub) zero
-                    other_side
-                in
-                let! tmp3 :=
-                  Possible_result.Set_.add (Possible_result.Prim prim)
-                    possible_results
-                in
-                ret (Some tmp3)
-              | Bitwise_not_of_the_other_side kind =>
-                let& prim := P.Unary (P.Int_arith kind P.Not) other_side in
-                let! tmp2 :=
-                  Possible_result.Set_.add (Possible_result.Prim prim)
-                    possible_results
-                in
-                ret (Some tmp2)
-              | Float_negation_of_the_other_side width =>
-                let& prim := P.Unary (P.Float_arith width P.Neg) other_side in
-                let! tmp2 :=
-                  Possible_result.Set_.add (Possible_result.Prim prim)
-                    possible_results
-                in
-                ret (Some tmp2)
-              | Cannot_simplify => ret None
-              | Invalid => ret (Some possible_results)
-              end
-            end)
-          nums (Some Possible_result.Set_.empty)
-      in
-      match possible_results with
-      | Some results => check_possible_results results
-      | None => result_unknown tt
-      end
-    in
+    (* 190-240: [simplify_only_one_side_known], above; each of its two uses
+       (264 and 270) gives it [denv], [result_unknown] and
+       [check_possible_results]. *)
     (* 241-275: each of the first three cases has [when N.ok_to_evaluate
        denv]; where the answer is no, the case that follows them (273-274)
        is taken. *)
@@ -688,7 +725,7 @@ Module Binary_arith_like (N : Binary_arith_like_sig).
         (let! tmp2 := N.Lhs.Set_.is_empty nums1 in
          assert_ (negb tmp2)) ;;
         let* machine_width := DE.machine_width denv in
-        only_one_side_known N.Lhs.t N.Lhs.Set_.t
+        simplify_only_one_side_known denv result_unknown check_possible_results
           (fun i => N.op_rhs_unknown machine_width op i)
           nums1
           (@N.Lhs.Set_.fold (option Possible_result.Set_.t))
@@ -701,7 +738,7 @@ Module Binary_arith_like (N : Binary_arith_like_sig).
         (let! tmp2 := N.Rhs.Set_.is_empty nums2 in
          assert_ (negb tmp2)) ;;
         let* machine_width := DE.machine_width denv in
-        only_one_side_known N.Rhs.t N.Rhs.Set_.t
+        simplify_only_one_side_known denv result_unknown check_possible_results
           (fun i => N.op_lhs_unknown machine_width op i)
           nums2
           (@N.Rhs.Set_.fold (option Possible_result.Set_.t))

@@ -94,11 +94,19 @@ with the marks, both ways.
 | `create_lookup_table_array_const_fields_to_or_variables` | `Simplify_switch_expr.v` | 224-252 | `create_lookup_table_array_const` | `fields_to_or_variables` | `dbg`, `machine_width` |
 | `create_lookup_table_array_const_naked_number_array` | `Simplify_switch_expr.v` | 253-255 | `create_lookup_table_array_const` | `naked_number_array` | `dbg`, `rebuilding`, `simples`, `machine_width` |
 | `simplify_For_kind_result` | `Simplify_unary_primitive.v` | 368-386 | `Make_simplify_int_conv.simplify` | `result` of `For_kind` | `dacc`, `original_term`, `result_var`, `is_` |
+| `simplify_result_unknown` | `Simplify_binary_primitive.v` | 143-149 | `Binary_arith_like.simplify` | `result_unknown` | `op`, `dacc`, `original_term`, `result_var`, `denv` |
+| `simplify_result_invalid` | `Simplify_binary_primitive.v` | 150-153 | `Binary_arith_like.simplify` | `result_invalid` | `dacc`, `result_var`, `kind` |
+| `simplify_check_possible_results` | `Simplify_binary_primitive.v` | 154-189 | `Binary_arith_like.simplify` | `check_possible_results` | `op`, `dacc`, `original_term`, `dbg`, `result_var`, `denv`, `kind`, `result_invalid` |
+| `simplify_only_one_side_known` | `Simplify_binary_primitive.v` | 190-240 | `Binary_arith_like.simplify` | `only_one_side_known` | `denv`, `result_unknown`, `check_possible_results` |
 
 The first three rows are older than the rule: until the commit that
 brought them under it they had the compiler's local name alone
 (`fields_to_or_variables`, `naked_number_array`, and `for_kind` for the
 value `result` of the local functor `For_kind`), under marks `loose`.
+The four of `Binary_arith_like.simplify` are definitions because
+statements of `against_model/` speak of them; the last two take another
+local function of `simplify` as a function, as the compiler's closure
+has it, and `simplify` keeps its local names for them.
 
 WHAT WAS READ TO FIND THEM, ONCE, at that commit: the 99 definitions of
 the 78 ported files that `make lines` does not judge because the
