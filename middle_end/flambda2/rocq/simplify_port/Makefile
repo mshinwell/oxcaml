@@ -41,8 +41,8 @@
 #   make id         Rocq compiles everything against monad/id
 #   make extract    extracted/DIR/foo.ml for every ported file
 #   make check      the types of every extracted file, make given, make
-#                   lines, make follows, make exceptions, make papp and
-#                   make names
+#                   lines, make follows, make exceptions, make papp, make
+#                   names and make named
 #   make given      the OCaml text that the ported files give, against the
 #                   compiler's files
 #   make lines      the notes of lines of the ported files, against the
@@ -53,6 +53,9 @@
 #   make names      no extracted file binds a name that a text of the kit
 #                   or of decl/ writes without a module and that the file
 #                   uses; its modules that are named like a unit
+#   make named      the local functions of the compiler that are
+#                   definitions of a module here: their marks, their
+#                   names, and the table of README.md
 #   make shells     every shell script of the folder has `set -eu` before
 #                   its first command
 #   make follows    the first comment of each ported file names its donor
@@ -140,13 +143,13 @@ ID_V := $(B)/id/Port_monad.v $(addprefix $(B)/id/,$(SRC))
 EXTRACTED := $(foreach p,$(PORTED),$(call extracted,$(p)))
 CHECKED := $(foreach p,$(PORTED),$(call checked,$(p)))
 
-.PHONY: all real id extract check given lines follows shells exceptions papp names table comments list clean against-model
+.PHONY: all real id extract check given lines follows shells exceptions papp names named table comments list clean against-model
 all: shells real id extract check table comments
 
 real: $(REAL_V:.v=.vo)
 id: $(ID_V:.v=.vo)
 extract: $(EXTRACTED)
-check: shells given lines follows exceptions $(CHECKED) papp names
+check: shells given lines follows exceptions $(CHECKED) papp names named
 
 list:
 	@$(foreach p,$(PORTED),echo '$(p).v	$(call donor,$(p))	$(call extracted,$(p))';)
@@ -373,6 +376,16 @@ papp: $(EXTRACTED)
 names: $(EXTRACTED)
 	$(PYTHON) tools/names.py --self-test
 	$(PYTHON) tools/names.py $(addsuffix .v,$(PORTED))
+
+# A local function of the compiler that is a definition of a module here
+# has a name that the compiler has not (GUIDE.md, section 5, the kind
+# named). tools/named.py reads the marks PORT-GAP(named) of the ported
+# files, the compiler's files, the extracted files and the table of
+# README.md, and says what it checks and what it does not; it first tries
+# its reading on made-up texts.
+named: $(EXTRACTED)
+	$(PYTHON) tools/named.py --self-test
+	$(PYTHON) tools/named.py $(addsuffix .v,$(PORTED))
 
 # ---- the table --------------------------------------------------------
 

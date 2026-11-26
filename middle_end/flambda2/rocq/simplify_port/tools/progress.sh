@@ -62,7 +62,7 @@ set -eu
 whole=no
 trap 'if [ $whole = no ]; then echo "progress.sh: STOPPED: a command failed; the table is not whole" >&2; fi' EXIT
 simplify=$1; B=$2
-kinds="unported partial loose type verbatim init order decl papp record-order update"
+kinds="unported partial loose type verbatim init order decl papp record-order update named"
 work=$B/progress
 rm -rf "$work"
 mkdir -p "$work"

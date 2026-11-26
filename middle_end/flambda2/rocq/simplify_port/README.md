@@ -54,7 +54,8 @@ OCaml from the identity-monad build. The build against the real monad also
 compiles the laws, the contracts and the first lemmas. OCaml checks each
 extracted file against the compiler's interfaces. The default target also
 runs the text checks (`make shells`, `make given`, `make lines`, `make
-follows`, `make exceptions`, `make papp` and `make names`), regenerates
+follows`, `make exceptions`, `make papp`, `make names` and `make
+named`), regenerates
 `PROGRESS.md` and
 checks the
 comments. Build copies, compiled Rocq files
@@ -71,6 +72,31 @@ formatting remains enabled for its extracted files and runtime.
 `tools/linktest.sh` says how a compiler is built with the extracted files
 in the place of its own Simplify, in a scratch tree (`GUIDE.md`, section
 6).
+
+## The local functions of the compiler that have a name here
+
+A function that the compiler defines inside another function (a local
+`let`, a value of a local functor) is, in a few places, a definition of
+the module here, with a name that the compiler has not: where a statement
+must speak of it, or where Rocq's local `let` will not do. The owner of
+the compiler's files allowed such names (26 November 2026). `GUIDE.md`,
+section 5, has the rule. In short: the name is the function around it and
+the local name, as the compiler writes them, joined by `_`; it is no word
+of the compiler's file; the definition's first parameters are the
+variables of the function around it that the local function uses. Each
+has the mark `PORT-GAP(named)` in its Rocq file. The extracted file has a
+function of that name and no comment: THIS TABLE IS WHERE A READER OF AN
+EXTRACTED FILE FINDS THAT A NAME IS THE PORT'S. `make named` compares it
+with the marks, both ways.
+
+| the name | the ported file | the compiler's lines | the function around it | the local name | its first parameters |
+|---|---|---|---|---|---|
+
+The table has no row yet. Three definitions that are older than the rule
+are local things of a function of the compiler, under two marks
+`PORT-GAP(loose)` that say so, with the compiler's local name alone:
+`fields_to_or_variables` and `naked_number_array`
+(`Simplify_switch_expr.v`) and `for_kind` (`Simplify_unary_primitive.v`).
 
 ## The gate
 

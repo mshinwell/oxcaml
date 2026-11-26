@@ -539,7 +539,8 @@ code is NOT established now (section 8).
   gives the compiler's modules the name.
 - A LOCAL FUNCTION USED AT TWO TYPES: `let&` gives it one type (and with
   the types as arguments Rocq prints `Obj.magic`). Write Rocq's own `let`
-  of the `fun`: Rocq prints its body at each use; mark it loose.
+  of the `fun`: Rocq prints its body at each use; mark it loose. Or make
+  it a definition of the module (section 5, the kind `named`).
 
 ## 5. Gaps: never hidden
 
@@ -556,8 +557,68 @@ checks EVERY text under it, and the note of lines is enough then); `papp`;
 `record-order` (section 2); `init` (a top-level value
 that the compiler computes with effects when the module starts: a
 `Parameter`, its OCaml text verbatim, and `Extract Inlined Constant x =>
-"x".`); `decl`. Prefer a marked
+"x".`); `decl`; `named` (below). Prefer a marked
 gap now to a long fight: the first version is for the structure.
+
+A LOCAL FUNCTION OF THE COMPILER AS A DEFINITION OF THE MODULE (the kind
+`named`). A function that the compiler defines inside another function (a
+local `let`, a value of a local functor) stays local here where it can
+(sections 2 and 3). It becomes a `Definition` of the module, just before
+the function that it is local to, in two cases only: a statement (of
+`contracts/`, `proofs/` or `against_model/`) must speak of it by a name;
+or Rocq's local `let` will not do (section 4: it is used at two types;
+or it is a value of a local functor, which is no term of Rocq).
+The owner of the compiler's files allowed such names (26 November 2026).
+The rule:
+1. THE NAME is the function around it and the local name, as the compiler
+   writes them, joined by `_`: `simplify_check_possible_results` for
+   `check_possible_results` of `simplify`. A local thing inside a local
+   thing has the three parts (`simplify_For_kind_result`: the value
+   `result` of the local functor `For_kind` of `simplify`). No number,
+   and no abbreviation that the compiler's text has not.
+2. Where the compiler's local name does not say what the function does
+   (`loop`, `aux`, `f`), words of the port stand in its place in the
+   name, and the mark has both.
+3. THE NAME IS NO NAME OF THE COMPILER: it is no word of the compiler's
+   file or of its interface, and no value that `decl/` has for them. (A
+   rule of words: a name that a module of the compiler gets by `include`
+   or from a functor is not written in the file.) And it is the name of
+   one definition only in its ported file.
+4. ITS FIRST PARAMETERS in round brackets are the variables of the
+   function around it that the local function uses, in the order in which
+   the compiler binds them. ANOTHER LOCAL FUNCTION THAT IT CALLS is such
+   a variable. It comes in as a function, as the compiler's closure has
+   it (`result_invalid` for `simplify_check_possible_results`); or, where
+   that cannot be (the other is used at several types, and a parameter of
+   Rocq has one), the definition calls the other definition and takes the
+   variables that the other one needs; the mark's words say which. Each
+   variable must be a VALUE where the compiler defines the local function
+   (already computed there, or a function): the calls then run what the
+   compiler runs, in the same order, and no computation moves. The
+   function around it keeps its local name for the definition where the
+   compiler's text uses that name as a value (`let& f := fun x => NAME a b
+   x in`). The other parameters follow: what the port must pass besides (what stands
+   for the argument of a local functor; a member of the functor around
+   it that is used at several types), and then the local function's own,
+   as the compiler has them; the mark's words say what the first of
+   these stand for. Types are in curly brackets (the extraction erases
+   them). The body is the port's lines of the local function, and the
+   function around it calls the definition with those variables.
+5. THE MARK stands between the note of lines (the lines of the local
+   function in the compiler's file) and the definition: `(*
+   PORT-GAP(named): [LOCAL] of [ENCLOSING]; words. Its first parameters
+   are [a] and [b] of [ENCLOSING]. *)`. The head of `tools/named.py` has
+   the whole form.
+6. THE LIST: `README.md` has one table of all of them. `make named`
+   (`tools/named.py`, a part of `make check`) compares the marks with the
+   table, both ways, and asks rules 1 and 3 and what a reading of words
+   can ask of rules 4 and 5; its head says what it does not establish
+   (that the body is the compiler's local function, that the parameters
+   are the compiler's variables, all of them, and values, and that each
+   use passes the right ones: a reader's part, as for every definition).
+The extracted file then has a function of that name in that module, which
+the compiler's file has not. Rocq writes no comment there: the table is
+what tells a reader of the extracted file that the name is the port's.
 
 ## 6. The work
 

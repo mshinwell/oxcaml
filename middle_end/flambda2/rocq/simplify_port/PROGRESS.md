@@ -102,6 +102,7 @@ Gaps by kind, the ported files:
 - papp: 2
 - record-order: 23
 - update: 0
+- named: 0
 
 The marks of the other `.v` files of the folder (`decl/`, which
 `tools/declgen` writes; the kit, `monad/`). They are not in the table
