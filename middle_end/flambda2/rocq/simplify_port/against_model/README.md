@@ -26,15 +26,18 @@ answers Invalid"). It is to be read against the port's file.
 | `tagged_statements_agree` | `tagged_statements_agree_statement` | the statements of the first two theorems follow from those of two of the fourteen |
 | `simplify_is_its_named_locals` and four more (the section "Where the ported Simplify answers Invalid") | `simplify_is_its_named_locals_statement`, .. | where the ported `simplify` of the tagged immediates answers Invalid for an operation whose right argument is known, the model's operation has no result |
 | `term_invalid_right_known` and five more (the section "The model's term where the ported Simplify answers Invalid") | `term_invalid_right_known_statement`, .. | in that case, and where a prover answers that a type has no tagged immediate: a `Let` of the model is equivalent to `Invalid`, the fourth conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives; and, of the port alone, that `simplify` answers Invalid where a prover does |
+| `term_other_side_right_known` and one more (the section "The model's term where the port's table answers The_other_side") | `term_other_side_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `The_other_side`: a `Let` of the model REFINES the `Let` of the other argument, the second and the third conclusions of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
 `FlambdaPortIntArithTableKindsSpec.v` and
 `FlambdaPortIntArithTableKindsProofs.v`; the five about Invalid in
 `FlambdaPortIntArithInvalidSpec.v` and
-`FlambdaPortIntArithInvalidProofs.v`; the last six in
-`FlambdaPortIntArithInvalidTermSpec.v` and
-`FlambdaPortIntArithInvalidTermProofs.v`. This page is about the first
+`FlambdaPortIntArithInvalidProofs.v`; the six about the model's term
+and Invalid in `FlambdaPortIntArithInvalidTermSpec.v` and
+`FlambdaPortIntArithInvalidTermProofs.v`; the last two in
+`FlambdaPortIntArithOtherSideSpec.v` and
+`FlambdaPortIntArithOtherSideProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -644,6 +647,205 @@ on three choices of the model that are marked for the human: D14 (no
 result on a zero divisor), D26 (strict satisfaction, and poison), D32
 (what is asked of a well-formed type).
 
+## The model's term where the port's table answers The_other_side
+
+`FlambdaPortIntArithOtherSideSpec.v` and
+`FlambdaPortIntArithOtherSideProofs.v`. Two theorems about THE PORT'S
+TABLE AND THE PROVER'S CLAUSE that end with a conclusion of the model
+about terms: the second and the third conclusions of
+`let_int_arith_tagged_statement`
+(`simplify/FlambdaSimplifyArithSpec.v`). The model proves that statement
+(`let_int_arith_tagged`), and it is used as it is. THEY SAY NOTHING OF
+WHAT `simplify` RETURNS: a run of `simplify` that returns is in them for
+one thing only, to show that the calls of the case returned, and its
+result is not looked at. THE CONCLUSION IS A REFINEMENT, ONE WAY
+(`expr_refines_under`, the `Let` of the primitive as the source and the
+`Let` of the argument as the target): not an equivalence, as the fourth
+conclusion is, and not an equality of two terms. The two definitions of
+the Spec file are named `model_let_is_its_first_argument` and
+`model_let_is_its_second_argument`: in those names the word IS stands
+for that refinement, and for no more. They are A COROLLARY ABOUT TERMS
+OF THE MODEL, for any two simples of the model that have the two model
+types.
+
+| theorem | statement | says |
+|---|---|---|
+| `term_other_side_right_known` | `term_other_side_right_known_statement` | 1. The right argument has known numbers, the left is not known, and each call of `op_lhs_unknown` on a number of `known`, if it returns, returns `The_other_side`: on every run of `simplify` that returns, WHATEVER IT RETURNS, the model's `Let` of the operation on two simples of the model refines the `Let` of the FIRST of them under `tenv` (`model_let_is_its_first_argument tenv op arg1_m arg2_m`): the model's third conclusion |
+| `term_other_side_left_known` | `term_other_side_left_known_statement` | 2. The mirror: the left argument has known numbers, the table is `op_rhs_unknown`, and the `Let` refines the `Let` of the SECOND simple (`model_let_is_its_second_argument`): the model's second conclusion |
+
+THE CASE. One argument has known numbers, the other is not known, and
+each call of the table on a known number, if it returns, returns
+`The_other_side`. The last is a premise, for each number of `known`,
+every state and every fuel. It is of the kind of the five premises of
+the case of `simplify_invalid_is_sound`, which are here too. IT IS AN
+ASSUMPTION, about a function of the port's own text and not about a
+declared function of the compiler. It is not the model's premise under
+another name: it names an answer of the table, and what that answer
+means for the numbers is the theorem `op_lhs_unknown_sound` (or
+`op_rhs_unknown_sound`), under the four contracts.
+
+WHAT THAT PREMISE DOES NOT GIVE. It holds of a call that never returns,
+whatever the table is, and it asks nothing if `known` is empty. So it
+may hold where no call of the table gave an answer, and nothing here
+shows an instance in which one did. No statement says for which
+operations and numbers the table answers so. A reader finds the lines in
+the port's text (`../Simplify_binary_primitive.v`): with the right
+argument known, `Add` and 0, `Sub` and 0, `Mul` and 1, `Div` and 1,
+`And` and -1, `Or` and 0, `Xor` and 0; with the left argument known,
+`Add` and 0, `Mul` and 1, `And` and -1, `Or` and 0, `Xor` and 0. No
+theorem here says which inputs of `simplify` are in the case, nor gives
+inputs for which the premises hold together with a run that returns.
+
+WHY THE CASE IS NOT SAID BY WHAT `simplify` RETURNS. From the shape of
+the result alone, under the contracts that this folder has, the model's
+premise does not follow. `simplify` returns a term that is a `Simple` on
+two paths: where the possible results are the one element that is the
+other argument, and where every known number gives one and the same
+number. On the second path no contract here says that the `Simple` is
+not the other argument, and what that path gives is the premise of the
+model's FIRST conclusion. This is not said to be impossible with
+stronger claims about the makers of a term and about the constants: none
+is made here.
+
+HOW IT IS PROVED, and why it is not a circle. THE PROPERTY OF A KNOWN
+NUMBER `c`: for every `j` in range, the model's operation on `j` and
+`value c` is `Some j` (in 2: on `value c` and `j`). The port gives the
+declared fold of the set of known numbers a function that asks the table
+about the number that it is given. On a run of `simplify` that returns,
+that fold returned. The rule of the fold is about a fold that RETURNS:
+an invariant that every step keeps holds of what it returns, for the
+numbers of `known` in some order. The invariant here: what the fold has
+so far is a set of possible results, and every number of the list so far
+has the property. A step keeps it: if its call of the table returns, the
+answer is `The_other_side` (the case) and is sound (the theorem about
+the table, under the four contracts), and that is the property for its
+number. Nothing is asked of the set that a step returns. So on that run
+every number of `known` has the property. THE RULE DOES NOT SAY THAT THE
+STEP WAS CALLED ON EACH NUMBER, nor that a call returned. Each number
+that is possible in the model on the known side is `value c` for a `c`
+of the same `known` (the clause of the prover, on the prover's call of
+that run). Each number that is possible on the other side is in range.
+So, on every two numbers that are possible, the operation gives the
+number of the other side: that is more than the model's premise asks,
+which also allows no result. The model's theorem gives the conclusion.
+NO CLAIM ABOUT A MAKER OF A RESULT IS USED: not `create_is_not_invalid`,
+which the theorem about `simplify` has.
+
+WHAT THE MODEL'S PREMISE IS OVER. The numbers that THE MODEL'S PROVER
+LEAVES POSSIBLE for the two model types (`possible_tagged_immediate`).
+It is not over the values that a type holds: that the values of an
+argument are among those numbers is inside the model's proof, and
+nothing here needs it.
+
+THE PREMISES, by kind. Both statements have each of them.
+
+| kind | name | what it is |
+|---|---|---|
+| THE READER CHOOSES | `numbering`, `env_reads`, `type_reads`, `n` | the reading, as in the section before. Nothing is assumed of it |
+| THE READER CHOOSES | `machine_width`, `value`, `compatible`, `nums`, `known` | as in the section "Where the ported Simplify answers Invalid". The clause of the prover has the same `value`, `nums` and `known` |
+| THE READER CHOOSES | `tenv`, `ty1_m`, `ty2_m`, `arg1_m`, `arg2_m` | a typing environment, two types and ANY two simples OF THE MODEL that have the two types. Nothing ties the two simples to the arguments that `simplify` was given |
+| A CONDITION ON WHAT THE READER GIVES | `env_reads n te tenv`, `type_reads n arg1_ty ty1_m`, `type_reads n arg2_ty ty2_m` | the typing environment that `simplify` reads and the two types that it is given are related to the model's at ONE `n`. THE PROOFS DO NOT USE THE READING OF THE OTHER TYPE (in 1 the left, in 2 the right); it is kept so that each statement is about the two types that read |
+| A CONDITION ON WHAT THE READER GIVES | every number of `known` is compatible | as in the sections before |
+| A CLAIM ABOUT THE COMPILER THAT IS NOT PROVED | the four contracts of the table, `fold_visits .. nums known` | those of the sections before. NO NEW CLAIM ABOUT THE COMPILER IS IN THESE TWO STATEMENTS, and `create_is_not_invalid` is not in them. THAT DOES NOT MEAN THAT NOTHING IS ASSUMED: every row of this table is in each statement |
+| A CLAIM ABOUT THE COMPILER'S TYPES LIBRARY THAT IS NOT PROVED | `known_result_covers n value nums known` | the first clause of the prover's contract, of the section before; in 2 it is used on the prover of the LEFT argument, which is the same declared entry |
+| WHAT SELECTS THE CASE | six premises under THE CASE | what `DA.denv`, `DE.typing_env`, the two provers and `DE.machine_width` return, if they return; and, NEW HERE, that the table's call returns `The_other_side` for every number of `known`, if it returns. Each is for every state and every fuel, and holds of a call that never returns |
+| A PREMISE OF THE MODEL | `argument_type tenv arg1_m ty1_m`, `argument_type tenv arg2_m ty2_m` | the model's own predicate, as in the section before |
+| A PREMISE OF THE MODEL | `types_well_formed tenv` | the model's own predicate (`types/env/FlambdaTypingEnvInvariantSpec.v`): the model's test `type_well_formed` is true of the type of each name that the environment has. ONE premise where the section before has `well_formed_input` twice. THE SAME IS ASKED OF THE MODEL'S INPUTS (below this table) |
+| INSIDE THE CONCLUSION | strict satisfaction (`env_satisfies_strictly`, in `expr_refines_under`) | the conclusion is for every state of the MODEL's machine that satisfies `tenv` strictly. It is not about the state of the port's monad |
+
+WHY `types_well_formed tenv` AND NOT `well_formed_input`. The model's
+theorem asks `well_formed_input tenv ty_m` for each of the two types:
+`types_well_formed tenv` and `type_well_formed ty_m`. The second half is
+not a premise here, because it follows from `argument_type`. WHERE IT
+COMES FROM, two results of the model. A lemma of a Proofs file of the
+model, `type_simple_in_term_alias` of
+`simplify/FlambdaSimplifyProjectionsProofs.v`: a type that has
+`argument_type` is the alias type of a simple. THAT LEMMA HAS NO
+STATEMENT IN A SPEC FILE OF THE MODEL. The proofs of this folder name
+it. No statement names it: the model's premises are written with
+`argument_type` and `types_well_formed`, which are definitions of Spec
+files of the model. And the model's theorem `alias_type_of_well_formed`
+(its statement is in `types/grammar/FlambdaTypeWellFormedSpec.v`): an
+alias type is well formed.
+
+THESE STATEMENTS ASK THE SAME OF THE MODEL'S INPUTS as those of the
+section before, in ONE premise where that section has
+`well_formed_input` twice. Fewer premises are written, and the fact for
+each of the two types is proved. Under the two premises `argument_type`
+the two forms are equivalent: this is not a stronger result, and nothing
+that the model asks of a well-formed type is taken away.
+
+WHAT STAYS. `types_well_formed tenv` is about every type of the
+environment. It is the half of which the model says that the premise
+asks more of a type than the compiler checks (the model's decision D32)
+and that Simplify makes no such test. WHAT EVIDENCE IT HAS: the row of
+`well_formed_input` in the table of the section before says it, in the
+words of the owner of the model's tests: a test runs `type_well_formed`
+type by type on snapshots and makes no environment of the model. It is
+evidence for one ingredient of this premise, and not for the premise.
+Nothing here shows that the caller of `simplify` gives arguments that
+have `argument_type`, nor that the environments of Simplify have
+`types_well_formed`.
+
+WHAT THEY DO NOT SAY. The head of the Spec file has each of these in
+full.
+
+- FIRST: NOTHING OF A STATE THAT SATISFIES THE ENVIRONMENT ONLY WITH
+  POISON EXEMPT, as in the section before (the model's decision D26).
+  Strict is not free of poison. It is a limit of the model's theorem; it
+  is not to be lost at the crossing.
+- NOT WHAT `simplify` RETURNS: not that it answers the other argument,
+  and not that it answers anything. Nothing of the kind of the result,
+  of a simple in it, of the type of the result variable, of the `dacc`
+  that comes back.
+- A COROLLARY ABOUT TERMS OF THE MODEL: not about the image of the
+  arguments that `simplify` was given, and not about the `Let` that the
+  compiler builds. `arg1_m` and `arg2_m` are ANY two simples of the
+  model that have the two model types; they are not said to be readings
+  of the arguments of `simplify`. That matters more here than in the
+  section before, because the target of the refinement NAMES one of the
+  two simples.
+- FOUR THINGS, KEPT APART. The conditional theorem, for the relations
+  that are given: yes. That related inputs exist: not shown. That the
+  other premises hold together with calls that return: not shown. That
+  the relations are the converter and the replay of the model's tests:
+  not shown; Rocq does not have them.
+- NOT WHICH RUNS TAKE THE CASE, and not the other answers of the table:
+  the number, the negation and the bitwise complement of the other side.
+  NOT THE WIDER CASE in which some known numbers have the answer
+  `The_other_side` and the others `Invalid`: the head of the model's
+  Spec has that case in one sentence, and it is not stated here. It
+  would bring in the zero divisor (the model's choice D14); in the list
+  above no line with `The_other_side` has a zero divisor.
+- `types_well_formed tenv` asks of every type of the environment more
+  than the compiler checks, and Simplify makes no such test (the model's
+  decision D32).
+- NOT THAT THE MODEL IS THE COMPILER. The two statements are about the
+  model's definitions, which the model's files give as to be reviewed
+  against the compiler. They stand on choices of the model that are
+  marked for the human: D26 (strict satisfaction, and poison) and D32
+  (what is asked of a well-formed type), and D14 in the model's
+  operation as it is.
+- The model is of the 64-bit target only; each statement is of the form
+  `if_returns`, and says nothing of a run that raises or is out of fuel,
+  nor of the compiler's state. That the extracted OCaml does what the
+  Rocq text of the port says is not proved here.
+
+WHAT `Print Assumptions` SHOWS of these two today, AND WHAT IT DOES NOT.
+Of each: 99 names, the same 99 as of the theorem about `simplify`
+(`simplify_invalid_is_sound`). ALL ARE PARAMETERS of `decl/`, of the kit
+and of the ported file, as in the two sections before. NO NAME OF THE
+MODEL IS IN THE LISTS: the model's theorem `let_int_arith_tagged`, the
+model's lemma `type_simple_in_term_alias` and the model's theorem
+`alias_type_of_well_formed`, which the proofs use, add nothing to them.
+WHAT A LIST DOES NOT SHOW: the premises of the statement (the contracts,
+the clause, the case with its premise on the answer of the table, the
+reading, the model's premises); that the two are about the model's
+definitions, which the model's files give as to be reviewed against the
+compiler; and that they stand on choices of the model that are marked
+for the human: D26 (strict satisfaction, and poison) and D32 (what is
+asked of a well-formed type), and D14 in the model's operation as it is.
+
 ## The bridge: three ways from the compiler's types to the model's
 
 The port's functions are over the compiler's types as `decl/` has them.
@@ -721,8 +923,7 @@ reading: the compiler's types are parameters there.
 THE SHARED `n` RECORDS THAT ONE NAMESPACE IS MEANT. IT PROVES NO
 COHERENCE: relations that a reader gives may ignore `n`, or disagree. A
 law of coherence that a proof needs is an explicit premise. The theorems
-of the section "The model's term where the ported Simplify answers
-Invalid" need none.
+of the two sections on the model's term need none.
 
 WHAT A THEOREM UNDER THE FOURTH WAY IS: FOUR THINGS THAT ITS SPEC KEEPS
 APART. (1) The conditional theorem, for the relations that are given:
@@ -836,6 +1037,20 @@ the global context.
   things (`Simple`, `Invalid`, `Typing_env`).
 - A THEOREM'S LINE is one line: choose names that keep it within 80
   columns.
+- WHERE THE SHAPE OF THE RESULT DOES NOT SELECT A CASE, a premise of the
+  case says what a call of the port's own function returns (the table's
+  answer, in `FlambdaPortIntArithOtherSideSpec.v`). Say in the head why
+  the result does not select it, and do not say that it cannot with
+  other contracts.
+- A CONCLUSION WITHOUT A STATE AND WITHOUT THE RESULT, under
+  `if_returns`, says: if some run returns, the conclusion holds. Say in
+  the head what the run is there for.
+- A NAME OF A PROOFS FILE OF THE MODEL in a proof of this folder
+  (`type_simple_in_term_alias`, in
+  `FlambdaPortIntArithOtherSideProofs.v`). No statement names it. The
+  head of the Spec file says that the lemma has no statement in a Spec
+  file of the model. If the model changes that name, this target fails,
+  and nothing else here shows it.
 - TWO NOTATIONS `let* x := m in k`. The port's kit has one and the model's
   `OxCamlOption` has another, at another level. Rocq refuses to import
   both in one file. Import the kit; of the model, import what does not
