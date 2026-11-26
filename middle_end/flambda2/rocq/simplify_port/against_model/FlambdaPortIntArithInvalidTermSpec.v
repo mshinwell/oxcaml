@@ -441,10 +441,25 @@
      test (the head of simplify/FlambdaSimplifyPrimitivesSpec.v), and
      that the premise asks more of a type than the compiler checks
      (types/provers/FlambdaProversSpec.v, at [well_formed_input]; the
-     model's decision D32). WHAT EVIDENCE IT HAS: the model's test
-     types_of_compilations.ml (middle_end/flambda2/tests/semantics/types/)
-     runs [type_well_formed] on the types of the names of the
-     environments that Simplify reports, and no more.
+     model's decision D32). WHAT EVIDENCE IT HAS, as the owner of the
+     model's tests words it (one count of units is left out here):
+     CHECKED, NOT COMPARED, BY THE MODEL'S TEST types_of_compilations.ml
+     (middle_end/flambda2/tests/semantics/types/), AND ONLY TYPE BY TYPE.
+     For each snapshot that Simplify reports for the units of the test's
+     list that it simplifies (texts of Flambda, default flags), and for
+     each variable that the snapshot's levels define and each symbol that
+     it defines, the type that the compiler's [find] gives is taken to
+     the model by the trusted converter, and the model's extracted
+     [type_well_formed] is run on it. It is true of all 3691 (each
+     different type of a name once; the count is in the expected file of
+     the test, types_of_compilations.expected, in its line of
+     [type_well_formed], where the word agree means that the predicate is
+     true: the compiler has no such test to agree with). The test makes
+     no environment of the model: it does not evaluate
+     [types_well_formed] of any environment, nor [type_well_formed] of
+     the type that a prover is asked. So it is evidence for one
+     ingredient of [well_formed_input], on snapshots, and not for the
+     premise.
    - IN 1, NOTHING THAT [simplify_invalid_is_sound_statement] DOES NOT
      SAY: one direction, not completeness. AND IN ALL: not which runs
      take a case; nothing of the answers with a term, nor of the type
