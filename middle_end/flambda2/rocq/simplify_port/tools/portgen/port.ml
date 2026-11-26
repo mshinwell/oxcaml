@@ -1751,6 +1751,11 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
     | (first, _) :: _ ->
       if mutable_record first <> None
       then unported l "a record pattern of a record with a mutable field";
+      (* (also a record of another unit: the pattern would read the field as a
+         value, and in the real build after the steps that the text puts before
+         the match) *)
+      if List.exists (fun ((f : field), _) -> f.f_mutable) given
+      then unported l "a record pattern that reads a mutable field";
       (* every field of the type, in its order; [_] for one that the pattern
          does not name *)
       let ctx = ref ctx in
