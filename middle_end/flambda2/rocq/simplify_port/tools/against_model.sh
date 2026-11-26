@@ -80,8 +80,21 @@
 #     file of the folder defines, and no name that it gives to a module,
 #     can stand there in the place of another: a Proofs file that has a
 #     module of the name FooSpec, or that defines the statement's name
-#     again, does not change what the sentences name. Rocq then prints
-#     each name of the folder with its file before it. The sentences:
+#     again, does not change what the sentences name. AND ROCQ WRITES
+#     EVERY NAME OF WHAT IT PRINTS IN FULL (its flag Printing Fully
+#     Qualified, which FooTheorems.v sets): with its library, its file
+#     and its modules, a name of this folder, of the port, of the model
+#     and of Rocq's own library alike. Without the flag Rocq writes a
+#     name with the fewest words that tell it from the other names that
+#     are loaded, and every Spec file of the folder is loaded here: so
+#     the text of a theorem changed when a new file of the folder loaded
+#     a file that the older ones did not. With the flag the text of a
+#     theorem is not to depend on which other files are loaded
+#     (against_model/README.md says what was tried). A name is written
+#     as the file that it comes from has it: where that file reaches an
+#     entry through a short name that it gives to a module
+#     (`Module X := Y.`), the name is written through that short name,
+#     SimplifyPortAgainstModel.FooSpec.X.NAME. The sentences:
 #     - Rocq CHECKS that the theorem of the Proofs file proves the
 #       statement of the Spec file (a goal of the statement, closed by
 #       the theorem). This prints nothing; if it fails, the script stops.
@@ -274,6 +287,8 @@ for proofs in *Proofs.v; do
     # folder is in the way of it.
     echo "From SimplifyPortAgainstModel Require$spec_modules ${name}Proofs."
     echo "Set Printing Width 78."
+    # Every name of what is printed, in full: the head says why.
+    echo "Set Printing Fully Qualified."
   } > "$check"
   # The lines that begin Theorem. grep's status is read: 0, the list is
   # whole; 1, the file has no theorem; any other, grep failed, and what it

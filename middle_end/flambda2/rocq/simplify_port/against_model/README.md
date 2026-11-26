@@ -1032,9 +1032,10 @@ of the section before. Of 1: 65 names, each among those 99. Of 4: 39
 names, the same 39 as of `ported_create_is_not_invalid`; one of them is
 the declared `Simplified_named.create`, which the port's text of
 `create` calls and of which the premise of 4 speaks (the target writes
-it `decl.Simplified_named.create`: the section "How it is checked" says
-why). Of 5: 42 names. EIGHT OF THEM ARE IN NO LIST OF THE SECTIONS
-BEFORE: `Code_size.t`, `Code_size.simple`, `Code_size.prim`,
+it `SimplifyPort.decl.Simplified_named.create`, and the port's text of
+that function `SimplifyPort.Simplified_named.create`: the section "How
+it is checked"). Of 5: 42 names. EIGHT OF THEM ARE IN NO LIST OF THE
+SECTIONS BEFORE: `Code_size.t`, `Code_size.simple`, `Code_size.prim`,
 `Cost_metrics.zero`, `Cost_metrics.from_size`, `Format.formatter`, and
 `print` and `free_names` of the module `Named` of `Flambda`. WHERE THEY
 COME FROM: the port's text of `Simplified_named.create` names them, in
@@ -1171,8 +1172,10 @@ definitions of the Spec files unfolded (the contracts stand in it as
 premises), and what it rests on (`Print Assumptions`). Where it asks
 Rocq, the target writes each name whole, from the library
 (`SimplifyPortAgainstModel.FooSpec.STATEMENT`), and imports no file of
-this folder. So Rocq prints each name of this folder with its file
-before it (`FlambdaPortIntArithTableSpec.Num.t`). The same text is
+this folder. And Rocq writes every name of what it prints in full
+(`SimplifyPortAgainstModel.FlambdaPortIntArithTableSpec.Num.t`,
+`SimplifyPort.decl.Simple.t`, `Corelib.Init.Datatypes.list`): the next
+paragraph. The same text is
 kept in `_build/against_model/THEOREMS.txt`. The target also prints the
 commit of the two trees that it reads, and whether either has a change
 that is not committed. It does not know whether the model's compiled
@@ -1180,32 +1183,48 @@ files are of the model's `.v` files. `../tools/against_model.sh` says
 how, which statuses of its commands decide what, and what it does not
 judge.
 
-HOW A NAME OF THE PORT IS WRITTEN IN THAT TEXT. Rocq writes a name as
-short as it can for what is loaded, and the target's check file loads
-every Spec file of this folder before it prints a theorem. Where the
-port has a ported file and a declared file of `decl/` of one name and
-both are loaded, the short name is the ported file's, and the declared
-file's is written with `decl.` before it. That was so already for
-`Simplify_primitive_result`. SINCE
-`FlambdaPortIntArithOtherSideResultSpec.v` IS IN THIS FOLDER the ported
-`Simplified_named.v` is loaded too: in the target's text
-`Simplified_named.X` is the PORTED file's (it stands only in the block
-of the theorem `ported_named_of_simple`), and `decl.Simplified_named.X`
-is the declared one. IN A TEXT THAT THE TARGET PRINTED BEFORE THAT FILE
-WAS HERE, `Simplified_named.X` IS THE DECLARED ONE. With that file the
-target prints 37 theorems, where it printed 30. What that did to the
-text of the 30: 23 blocks are the same line for line; 7 have, in 27
-lines in all, `decl.Simplified_named.` where they had
-`Simplified_named.`, and differ in nothing else. The seven: three of
-`FlambdaPortIntArithInvalidProofs.v` (`ported_create_is_not_invalid`,
-`invalid_only_where_no_result`, `simplify_invalid_is_sound`) and four of
-`FlambdaPortIntArithInvalidTermProofs.v` (`term_invalid_right_known`,
-`ported_create_invalid_holds`, `answers_invalid_left_prover`,
-`answers_invalid_right_prover`). The ten files of those 30 theorems were
-not touched when the new file came, so each of their statements is the
-same definition: what differs is how a name is written. It will happen
-again when a Spec file loads another ported file that has a declared
-file of its name.
+HOW A NAME IS WRITTEN IN THAT TEXT: IN FULL. The target sets Rocq's
+flag `Printing Fully Qualified` where it asks. Every name is then
+written with its library, its file and its modules:
+`SimplifyPort.decl.Simplified_named.create` is the declared function,
+`SimplifyPort.Simplified_named.create` is the port's text of it, and
+`Corelib.Init.Datatypes.list` is Rocq's type of lists.
+
+WHY. Without the flag Rocq writes a name with the fewest words that tell
+it from the other names that are loaded, and the target loads every Spec
+file of this folder before it prints a theorem. So the text of a theorem
+changed when a new file of the folder loaded a file that the older ones
+did not. It happened once: when
+`FlambdaPortIntArithOtherSideResultSpec.v` came, which loads the ported
+`Simplified_named.v`, 7 of the 30 theorems that were here printed, in 27
+lines in all, `decl.Simplified_named.` where they had printed
+`Simplified_named.`, and no file of theirs had been touched. In a text
+of before that file, `Simplified_named.X` is the declared one; in a text
+of after it and before the flag, it is the ported one.
+
+WITH THE FLAG THE TEXT OF A THEOREM IS NOT TO DEPEND ON WHICH OTHER
+FILES ARE LOADED. WHAT WAS TRIED when the flag came, on the 37 theorems
+of that day: (1) the 30 theorems of the five pairs of files that were
+here before `FlambdaPortIntArithOtherSideResultSpec.v` print the same
+text, line for line, with that file loaded and without it; (2) each of
+the 37 prints, word for word, the text that it printed without the flag,
+with each name written longer: the name of before is the end of the name
+of after, and Rocq, asked in the same place for the name of before
+(`Locate`), answers the name of after. THAT IS A TRIAL OF ONE DAY'S
+FILES, and no proof about Rocq's printer.
+
+ONE THING TO KNOW: a name is written as the file that it comes from has
+it. Where a Spec file reaches a declared entry through a short name that
+it gives to a module (`Module Named := SimplifyPort.decl.Flambda.Named.`
+in `FlambdaPortIntArithInvalidSpec.v`), the text has
+`SimplifyPortAgainstModel.FlambdaPortIntArithInvalidSpec.Named.create_simple`,
+and the line of the Spec file says which module that is.
+
+FROM WHICH COMMIT TWO TEXTS OF THE TARGET CAN BE COMPARED LINE FOR LINE:
+from the commit that set the flag (the commit that brought this
+paragraph). A text that the target printed before it has short names. Do
+not compare it line for line with a later one: print both with the tool
+of the later commit, or compare word for word as in (2).
 
 THE TARGET IS NOT A PART OF `make`, of `make check` or of
 `../tools/gate.sh`. The port's gate does not need the model. A commit
