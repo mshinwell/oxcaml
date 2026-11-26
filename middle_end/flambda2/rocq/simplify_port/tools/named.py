@@ -73,7 +73,8 @@ one):
     the form above;
  2. the mark is not followed, comments apart, by a [Definition] or a
     [Fixpoint], or that definition is in a module that tools/lines.py
-    does not read, or its group has no note of lines of one range;
+    does not read, or its group has no note of lines of one range; or
+    two marks stand before one definition (a definition has one mark);
  3. the name of the definition is not the parts joined by [_];
  4. THE NAME IS A WORD OF THE COMPILER'S FILE or of its interface
     (comments and strings too), or the name of a value that
@@ -113,9 +114,20 @@ one):
     [none]. The tool prints the row that it wants.
  9. something that it reads is not there or is not read: the compiler's
     file (tools/given.py: the checksum of decl/DONOR-TOKENS.tsv), its
-    interface if the tree has one, decl/DONOR-ITEMS.tsv, decl/INDEX.tsv,
-    README.md with its table, the extracted file of a file that has a
-    mark. None of these is taken for an empty list.
+    interface if the tree has one, decl/DONOR-ITEMS.tsv, README.md with
+    its table (the table's first row has six fields and its second is
+    the line of dashes of six fields), the extracted file of a file that
+    has a mark. None of these is taken for an empty list.
+DECL/INDEX.TSV IS AN INPUT, AND THE TOOL DOES NOT GO ON WITHOUT IT. It is
+read whole, before anything is judged, by the reader of tools/papp.py
+(a table that is not there, is empty or was cut, a row that has not five
+columns, an empty column, no number in the fourth, a second row for one
+value: an error of input). This tool adds: a row whose third column is
+no kind that it knows (value, type, constructor, field, inline field,
+exception, maker, eliminator, coercion), and a table that has no row of
+the kind value. The tool then says so on the standard error, judges
+nothing, and ENDS WITH STATUS 2, as tools/papp.py does. NOT SEEN: a
+table that has lost whole rows and is still well formed.
 
 WHAT IT DOES NOT ESTABLISH.
 - That the body of the definition is the compiler's local function: a
@@ -283,8 +295,14 @@ def table_of(readme):
     seen = 0
     while k < len(ls) and ls[k].startswith("|"):
         seen += 1
-        if seen > 2:  # after the head and the line of dashes
-            f = [" ".join(x.split()) for x in ls[k].strip().strip("|").split("|")]
+        f = [" ".join(x.split()) for x in ls[k].strip().strip("|").split("|")]
+        if seen == 1:  # the head
+            if len(f) != 6 or "" in f:
+                return None, []
+        elif seen == 2:  # the line of dashes
+            if len(f) != 6 or not all(re.fullmatch(r":?-{3,}:?", x) for x in f):
+                return None, []
+        else:
             (rows if len(f) == 6 else odd).append(f)
         k += 1
     if seen < 2:
@@ -312,6 +330,7 @@ def judge(path, raw, items_of, donor_text, declared, donor_lines_words, extracte
                 "sentence, or does not begin its comment" % (WORDS_OF_MARK, raw.count(WORDS_OF_MARK), len(marks)),
             )
         )
+    marked = {}  # where a definition begins -> the line of its mark
     for mark in marks:
         named, why = read_mark(mark.words)
         if named is None:
@@ -324,6 +343,16 @@ def judge(path, raw, items_of, donor_text, declared, donor_lines_words, extracte
             errors.append((mark.line, "the mark %s is not followed, comments apart, by a Definition or a Fixpoint" % WORDS_OF_MARK))
             continue
         here = "%s %s" % (d.word, d.name)
+        if d.pos in marked:
+            errors.append(
+                (
+                    mark.line,
+                    "%s has a second mark %s (the first is at line %d): a definition has one"
+                    % (here, WORDS_OF_MARK, marked[d.pos]),
+                )
+            )
+            continue
+        marked[d.pos] = mark.line
         if d.name != named.name():
             errors.append((d.line, "%s: by its mark the name is %s" % (here, named.name())))
             continue
@@ -405,7 +434,10 @@ def compare(rows, table, odd):
     of README.md."""
     said = []
     if table is None:
-        return ["README.md has not, once, the line that begins [%s] with a table after it" % HEADING]
+        return [
+            "README.md has not, once, the line that begins [%s] with a table after it (a first row of six "
+            "fields, then the line of dashes of six fields)" % HEADING
+        ]
     for f in odd:
         said.append("README.md: a row of the table has %d fields, not 6: | %s |" % (len(f), " | ".join(f)))
     for k, r in enumerate(rows):
@@ -423,23 +455,33 @@ def compare(rows, table, odd):
     return said
 
 
-def declared_values():
-    """decl/INDEX.tsv: for the name of a file ([foo.ml], [foo.mli]), the
-    names of the values that the table has for it; None if the table is
-    not read."""
+KINDS_OF_INDEX = (
+    "value",
+    "type",
+    "constructor",
+    "field",
+    "inline field",
+    "exception",
+    "maker",
+    "eliminator",
+    "coercion",
+)
+
+
+def declared_values(rows):
+    """The rows of decl/INDEX.tsv, as tools/papp.py reads them (OCaml
+    name, Rocq name, kind, number, interface with its line): for the name
+    of a file ([foo.ml], [foo.mli]), the names of the values that the
+    table has for it. Or, as a string, why the rows are not taken: a kind
+    that the tool does not know, or no row of a value."""
     out = {}
-    try:
-        rows = open(os.path.join(papp.DECL, "INDEX.tsv")).read().split("\n")
-    except IOError:
-        return None
-    for row in rows:
-        f = row.split("\t")
-        if not row:
-            continue
-        if len(f) != 5:
-            return None
+    for n, f in enumerate(rows, 1):
+        if f[2] not in KINDS_OF_INDEX:
+            return "decl/INDEX.tsv:%d: the kind %s is none that the tool knows" % (n, f[2])
         if f[2] == "value":
             out.setdefault(f[4].split(":")[0], set()).add(f[0].split(".")[-1])
+    if not out:
+        return "decl/INDEX.tsv has no row of the kind value"
     return out
 
 
@@ -448,9 +490,12 @@ def main(files):
     items, not_read, wrong = lines.ITEMS
     bad = 0
     rows = []
-    index = declared_values()
-    if index is None:
-        wrong = wrong + ["decl/INDEX.tsv is not there, or has a row that is not of 5 columns"]
+    # an error of input ends the tool there, with status 2
+    index = declared_values(papp.index_rows())
+    if isinstance(index, str):
+        sys.stdout.flush()
+        sys.stderr.write("named: %s: the tool judges nothing without the whole table\n" % index)
+        sys.exit(2)
     for w in wrong:
         print("named: " + w)
         bad += 1
@@ -572,6 +617,9 @@ def self_test():
         ("the extracted file does not use it", good, ["does not use it"], row, "let f_g a x = x + a\n"),
         ("no extracted file", good, ["is not there"], row, None),
         ("the words inside a sentence", good + "Definition k := 1 (* PORT-GAP(named): x *).\n", ["stand 2 times"], row),
+        ("two marks before one definition, with other parameters",
+         good.replace("Definition f_g", "(* PORT-GAP(named): [g] of [f]; it uses no variable of [f]. *)\nDefinition f_g"),
+         ["has a second mark"], row),
     ]
     fails = 0
     for case in cases:
@@ -592,6 +640,9 @@ def self_test():
          ["no mark is read", "once more"]),
         ("two marks give one row", readme, row + row, ["two marks give the same row"]),
         ("the heading stands twice", readme + "\n" + HEADING + "\n", row, ["has not, once"]),
+        ("the first row has five fields", readme.replace("| a | b | c | d | e | f |", "| a | b | c | d | e |"), row, ["has not, once"]),
+        ("no line of dashes", readme.replace("|---|---|---|---|---|---|\n", ""), row, ["has not, once"]),
+        ("the line of dashes has five fields", readme.replace("|---|---|---|---|---|---|", "|---|---|---|---|---|"), row, ["has not, once"]),
         ("a row has no mark", readme, [], ["no mark is read"]),
         ("a row of five fields", readme.replace("| `a` |\n", "|\n"), row, ["5 fields", "has not the row"]),
         ("no heading", readme.replace(HEADING, "## Other"), row, ["has not, once"]),
@@ -603,7 +654,25 @@ def self_test():
         if len(said) != len(wanted) or not all(any(x in w for w in said) for x in wanted):
             print("named: self-test: %s: said %r; wanted %r" % (what, said, wanted))
             fails += 1
-    print("named: self-test: %d texts, %d not read as wanted" % (len(cases) + len(tables), fails))
+    index = [
+        (
+            "values of two files",
+            [["A.f", "A.f", "value", "1", "a.mli:3"], ["A.t", "A.t", "type", "0", "a.mli:1"], ["B.g", "B.g", "value", "2", "b.ml:9"]],
+            {"a.mli": {"f"}, "b.ml": {"g"}},
+        ),
+        ("a kind that is not known", [["A.f", "A.f", "valeu", "1", "a.mli:3"]], "the kind valeu"),
+        ("no row of a value", [["A.t", "A.t", "type", "0", "a.mli:1"]], "no row of the kind value"),
+        ("no row", [], "no row of the kind value"),
+    ]
+    for what, table_rows, wanted in index:
+        got = declared_values(table_rows)
+        if not (got == wanted if isinstance(wanted, dict) else isinstance(got, str) and wanted in got):
+            print("named: self-test: decl/INDEX.tsv, %s: got %r; wanted %r" % (what, got, wanted))
+            fails += 1
+    print(
+        "named: self-test: %d texts, %d not read as wanted"
+        % (len(cases) + len(tables) + len(index), fails)
+    )
     return 1 if fails else 0
 
 
