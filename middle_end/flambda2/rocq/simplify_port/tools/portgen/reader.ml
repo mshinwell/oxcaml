@@ -261,6 +261,13 @@ let constructor env (lid : Longident.t)
              (fun (ld : Types.label_declaration) -> Ident.name ld.ld_id)
              lds)
       | _ -> None);
+    c_inline_mutable =
+      (match cd.cstr_inlined with
+      | Some { type_kind = Type_record (lds, _); _ } ->
+        List.exists
+          (fun (ld : Types.label_declaration) -> ld.ld_mutable = Mutable)
+          lds
+      | _ -> false);
     c_gadt = cd.cstr_generalized;
     c_exception =
       (match cd.cstr_tag with
@@ -937,9 +944,10 @@ let abbreviations_of env (p : Path.t) =
       | _ -> None)
     (signature p 0)
 
-(* The names of the values that a module has (one that the file opens): [*]
-   where its signature cannot be read. *)
-let values_of_module env (p : Path.t) : string list =
+(* The names of the values that a module has (one that the file opens), and
+   those of its constructors and exceptions: [*] where its signature cannot be
+   read. *)
+let names_of_module env (p : Path.t) : string list * string list =
   let rec signature (p : Path.t) depth =
     if depth > 20
     then None
@@ -953,12 +961,25 @@ let values_of_module env (p : Path.t) : string list =
       | exception _ -> None
   in
   match signature p 0 with
-  | None -> ["*"]
+  | None -> ["*"], []
   | Some items ->
-    List.filter_map
-      (fun (i : Types.signature_item) ->
-        match i with Sig_value (id, _, _) -> Some (Ident.name id) | _ -> None)
-      items
+    ( List.filter_map
+        (fun (i : Types.signature_item) ->
+          match i with
+          | Sig_value (id, _, _) -> Some (Ident.name id)
+          | _ -> None)
+        items,
+      List.concat_map
+        (fun (i : Types.signature_item) ->
+          match i with
+          | Sig_type (_, { type_kind = Type_variant (constructors, _); _ }, _, _)
+            ->
+            List.map
+              (fun (c : Types.constructor_declaration) -> Ident.name c.cd_id)
+              constructors
+          | Sig_typext (id, _, _, _) -> [Ident.name id]
+          | _ -> [])
+        items )
 
 (* The modules that the interface of the file has: those of the compiled
    interface that stands beside the typed tree. *)
@@ -1147,17 +1168,19 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
               | _ -> [])
             str.str_items
         in
-        let opened_values =
-          List.concat_map
+        let opened =
+          List.map
             (fun (si : structure_item) ->
               match si.str_desc with
               | Tstr_open { open_expr = { mod_desc = Tmod_ident (p, _); _ }; _ }
                 ->
-                values_of_module (env_of si.str_env) p
-              | Tstr_open _ -> ["*"]
-              | _ -> [])
+                names_of_module (env_of si.str_env) p
+              | Tstr_open _ -> ["*"], []
+              | _ -> [], [])
             str.str_items
         in
+        let opened_values = List.concat_map fst opened in
+        let opened_constructors = List.concat_map snd opened in
         Ok
           { source;
             unit_name = Common.short_unit cmt.cmt_modname;
@@ -1166,6 +1189,7 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             attributes = attributes_of str;
             imported_abbreviations = imported;
             opened_values;
+            opened_constructors;
             exported_modules = exported_modules cmt_file;
             exported_values = exported_values cmt_file
           })

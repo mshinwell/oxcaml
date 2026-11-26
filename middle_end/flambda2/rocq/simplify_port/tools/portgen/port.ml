@@ -174,7 +174,17 @@ let kit_names =
 (* More names of the kit that the tool writes bare and that a constructor or an
    exception of the file could have: the monad, and the exceptions of OCaml that
    the kit has. A file with such a constructor or exception is refused. *)
-let kit_capitals = ["M"; "Not_found"; "Division_by_zero"; "Fatal_error"]
+let kit_capitals =
+  [ "M";
+    "Not_found";
+    "Division_by_zero";
+    "Fatal_error";
+    (* and the words of Rocq that are no names at all *)
+    "Type";
+    "Prop";
+    "SProp";
+    "Set";
+    "IF" ]
 
 (* The name of an operator that the file defines ([( let$ )]): the letters,
    [_op_] and the names of the signs ([let_op_dollar], the hand port's name in
@@ -969,7 +979,10 @@ let constructor_form l (c : constructor) : constructor_form =
       then
         let whole = whole_name row in
         if String.contains whole '.'
-        then whole
+        then (
+          (* (the bare name is not written: no need to refuse it) *)
+          hidden_bare := List.filter (fun x -> x <> text) !hidden_bare;
+          whole)
         else
           unported l
             ("the constructor " ^ c.c_name
@@ -1013,11 +1026,7 @@ let constructor_form l (c : constructor) : constructor_form =
         String.concat "." (source_comps modules @ ["mk_" ^ c.c_name])
       in
       match Tables.find_rocq maker with
-      | Some row ->
-        (match String.split_on_char '.' row.rocq with
-        | u :: _ :: _ -> require u
-        | _ -> ());
-        Maker row.rocq
+      | Some row -> Maker (whole_name row)
       | None ->
         unported l
           ("the constructor " ^ c.c_name ^ " of "
@@ -1430,10 +1439,9 @@ let field_rocq ?(read = false) (ctx : context) l (f : field) : string =
     let modules, _ = split_last type_comps in
     match Tables.find "field" (modules @ [f.f_name]) with
     | row :: _ ->
-      (match String.split_on_char '.' row.rocq with
-      | u :: _ :: _ -> require u
-      | _ -> ());
-      row.rocq
+      (* (with [decl.] where the text is in a module of the file that has the
+         name of the unit and a field of that name) *)
+      whole_name row
     | [] ->
       unported l
         ("the field " ^ f.f_name ^ " of "
@@ -1460,11 +1468,7 @@ let eliminator_of (f : field) : string option =
   match f.f_type.resolved with
   | Global type_comps -> (
     match Tables.eliminator type_comps with
-    | Some row ->
-      (match String.split_on_char '.' row.rocq with
-      | u :: _ :: _ -> require u
-      | _ -> ());
-      Some row.rocq
+    | Some row -> Some (whole_name row)
     | None -> None)
   | Local (_, key) ->
     (* a record of the file that is abstract in Rocq (it is defined together
@@ -1612,6 +1616,17 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
   | Pconstruct (c, args) -> (
     if c.c_exception <> None
     then unported l "an exception in a pattern that is no handler";
+    (* A PATTERN THAT TAKES APART AN INLINE RECORD WITH A MUTABLE FIELD reads
+       the field where the match is evaluated. In Rocq the pattern is no step:
+       the real build would read the field after the steps that the text puts
+       before the match (a call that changes the field), where OCaml reads it
+       first. *)
+    (match c.c_inline, args with
+    | Some _, [{ p_desc = Pany; _ }] | None, _ -> ()
+    | Some _, _ ->
+      if c.c_inline_mutable
+      then
+        unported l "a pattern that reads an inline record with a mutable field");
     (* the fields of an inline record, by place *)
     let args =
       match c.c_inline, args with
@@ -1687,6 +1702,13 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
       match whole with
       | None -> ctx
       | Some (name, key, fields) ->
+        (* the fields are bound when the record is matched: one that is mutable
+           would be read then, and the compiler reads it where the name is
+           used *)
+        if c.c_inline_mutable
+        then
+          unported l
+            "an inline record with a mutable field that is matched as a whole";
         let variables =
           List.map2
             (fun f (a : R.pattern) ->
@@ -3070,6 +3092,15 @@ let rec expression (ctx : context) (e : expression) : result =
   | Assert c ->
     let before, v = as_value (expression ctx c) in
     { before; body = Computation (call "assert_" [v]) }
+  | Lazy { e_desc = Ident _ | Constant _ | Function _ | Construct (_, []); _ }
+    ->
+    (* OCaml makes no suspension for these ([lambda/translcore.ml], the case
+       [Texp_lazy]): the value is its own lazy value, forced already, and
+       comparison, hashing, [==] and [Lazy.is_val] see the value. The kit's
+       [lazy_] is [Lazy.from_fun], which makes a suspension. *)
+    unported l
+      "[lazy] of a constant, a name or a function, for which the compiler \
+       makes no suspension and the kit would make one"
   | Lazy b -> computation (call "lazy_" [fun_unit (finish (expression ctx b))])
   | Coerce (inner, target) -> coercion ctx l inner target
   | Open b ->
@@ -4979,9 +5010,7 @@ and record (ctx : context) l (fields : (field * expression option) list) :
           let modules, name = split_last (String.split_on_char '.' t.rocq) in
           let maker = String.concat "." (modules @ ["mk_" ^ name]) in
           match Tables.find_rocq maker with
-          | Some row ->
-            (match modules with u :: _ -> require u | [] -> ());
-            { before; body = Value (call row.rocq vs) }
+          | Some row -> { before; body = Value (call (whole_name row) vs) }
           | None -> raise original)
         | [] -> raise original)
       | _ -> raise original))
@@ -5138,13 +5167,31 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
     let binder x ty =
       { R.b_pattern = R.Pvar x; b_type = Some ty; b_label = Nolabel }
     in
+    (* (a field named [t]: the record under another name) *)
+    let record_binder =
+      (* not the name of a field of the record, given or left as it is (the
+         projection of a field that is left stands under the binder) *)
+      let rec free x =
+        if
+          List.mem x names
+          || List.mem x (List.map sanitize names)
+          || List.exists (fun (n, r) -> n = x || r = x) rocq_fields
+        then free (x ^ "_")
+        else x
+      in
+      free "t"
+    in
+    (* the binder of a field that is given: its name, as Rocq can write it ([at]
+       is a word of Rocq) *)
+    let given n = sanitize n in
     let body =
       R.Record
         (List.map
            (fun (n, rocq) ->
              ( rocq,
-               if List.mem n names then R.Name n else R.Field (R.Name "t", rocq)
-             ))
+               if List.mem n names
+               then R.Name (given n)
+               else R.Field (R.Name record_binder, rocq) ))
            rocq_fields)
     in
     let places =
@@ -5171,8 +5218,7 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
           name;
           "=>";
           R.quote
-            (* (a field named [t]: the record under another name) *)
-            (let t = if List.mem "t" names then "t__0" else "t" in
+            (let t = record_binder in
              Printf.sprintf "(fun %s %s -> { %s with %s })" t
                (String.concat " " names) t
                (String.concat "; "
@@ -5188,8 +5234,10 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
                    { name;
                      type_variables = [];
                      binders =
-                       binder "t" record_type
-                       :: List.map2 binder names given_types;
+                       binder record_binder record_type
+                       :: List.map2
+                            (fun n ty -> binder (given n) ty)
+                            names given_types;
                      fuel = false;
                      structural = None;
                      result = record_type;
@@ -5210,11 +5258,9 @@ and coercion (ctx : context) l (inner : expression) (target : ty) : result =
       Tconstr ({ resolved = Predef "int"; _ }, []) ) -> (
     match Tables.coercion_to_int comps with
     | Some row ->
-      (match String.split_on_char '.' row.rocq with
-      | u :: _ :: _ -> require u
-      | _ -> ());
+      let name = whole_name row in
       let before, v = as_value (expression ctx inner) in
-      { before; body = Value (call row.rocq [v]) }
+      { before; body = Value (call name [v]) }
     | None ->
       unported l
         ("a coercion to int of " ^ Tables.ocaml_name comps
@@ -6367,6 +6413,137 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
     R.item list =
   let ctx = fresh_context top ~has_fuel:false in
   let text, by_place = by_place_text top b.b_expression in
+  (* A NAME OF THE FILE IN THE COPIED TEXT THAT HAS ANOTHER NAME IN THE ROCQ
+     FILE, and so in the extracted file (a value that is defined again later, a
+     name that Rocq or the kit has, an operator): the copied text would name
+     another thing there, or nothing ([max_int] of the standard library for a
+     [max_int] of the file). The calls that [by_place_text] has written again
+     have the name of Rocq. *)
+  (let bound_name (r : resolved) : (string * bound) option =
+     match r with
+     | Local (name, key) ->
+       Option.map (fun b -> name, b) (List.assoc_opt key top.bound)
+     | In_file (path, name) -> (
+       match List.assoc_opt (path, name) (st ()).in_file_values with
+       | Some (key, _) ->
+         Option.map (fun b -> name, b) (List.assoc_opt key top.bound)
+       | None -> None)
+     | Global _ | Predef _ -> None
+   in
+   (* a part of the text that the tool cannot read (a [for] loop, an object):
+      what it names cannot be held against the names of the Rocq file *)
+   iter_expression ~pat:ignore
+     ~exp:(fun (y : expression) ->
+       match y.e_desc with
+       | Other what ->
+         raise
+           (Refused
+              (Printf.sprintf
+                 "line %d: the value %s is copied as the compiler's text, and \
+                  the tool cannot read a part of it (line %d: %s), so that it \
+                  cannot tell what that part names"
+                 b.b_loc.line rocq y.e_loc.line what))
+       | Let_module (name, _) ->
+         raise
+           (Refused
+              (Printf.sprintf
+                 "line %d: the value %s is copied as the compiler's text, \
+                  which makes a module (%s): the tool does not read what the \
+                  module names"
+                 b.b_loc.line rocq name))
+       | _ -> ())
+     b.b_expression;
+   let heads = ref [] in
+   iter_expression ~pat:ignore
+     ~exp:(fun (y : expression) ->
+       match y.e_desc with
+       | Apply (({ e_desc = Ident ({ resolved; _ }, _); _ } as head), _) -> (
+         match bound_name resolved with
+         | Some (_, { kind = Function _; _ }) -> heads := head :: !heads
+         | _ -> ())
+       | _ -> ())
+     b.b_expression;
+   iter_expression ~pat:ignore
+     ~exp:(fun (y : expression) ->
+       match y.e_desc with
+       | Ident ({ resolved; _ }, _) when not (by_place && List.memq y !heads)
+         -> (
+         match bound_name resolved with
+         | Some (name, { rocq = written; _ }) when written <> name ->
+           raise
+             (Refused
+                (Printf.sprintf
+                   "line %d: the value %s is copied as the compiler's text, \
+                    which names %s, and that is %s in the Rocq file"
+                   b.b_loc.line rocq name written))
+         | Some (name, _) when has_label y.e_type ->
+           (* a function of the file with a label (or a value of the file that
+              is one), as a value: in the extracted file it takes its arguments
+              by place *)
+           raise
+             (Refused
+                (Printf.sprintf
+                   "line %d: the value %s is copied as the compiler's text, \
+                    which names the function %s as a value, and that takes its \
+                    arguments by place in the Rocq file"
+                   b.b_loc.line rocq name))
+         | _ -> ())
+       | _ -> ())
+     b.b_expression;
+   (* A PART OF THE COPIED TEXT WHOSE TYPE HAS A LABEL and that names a thing of
+      the file (a field of a record of the file that holds a function with a
+      label, a call that leaves labelled arguments out): in the extracted file
+      the things of this file take their arguments by place, and OCaml would
+      read the text otherwise. *)
+   let names_the_file (y : expression) =
+     match y.e_desc with
+     | Function _ ->
+       (* (a function that is written there has the labels that it writes) *)
+       false
+     | _ ->
+       (* (not what stands in a function that is written inside it: its labels
+          are that function's own) *)
+       let in_functions = ref [] in
+       iter_expression ~pat:ignore
+         ~exp:(fun (f : expression) ->
+           match f.e_desc with
+           | Function _ ->
+             iter_expression ~pat:ignore
+               ~exp:(fun (z : expression) -> in_functions := z :: !in_functions)
+               f
+           | _ -> ())
+         y;
+       let found = ref false in
+       iter_expression ~pat:ignore
+         ~exp:(fun (z : expression) ->
+           match z.e_desc with
+           | Ident ({ resolved; _ }, _)
+             when bound_name resolved <> None && not (List.memq z !in_functions)
+             ->
+             (* (also the head of a call that is written again by place: a call
+                that leaves labelled arguments out answers a function that takes
+                them by place) *)
+             found := true
+           | _ -> ())
+         y;
+       !found
+   in
+   iter_expression ~pat:ignore
+     ~exp:(fun (y : expression) ->
+       if
+         has_label y.e_type
+         && (not (by_place && List.memq y !heads))
+         && names_the_file y
+       then
+         raise
+           (Refused
+              (Printf.sprintf
+                 "line %d: the value %s is copied as the compiler's text, and \
+                  a part of that text (line %d) names a thing of the file and \
+                  has a label in its type: in the Rocq file the things of the \
+                  file take their arguments by place"
+                 b.b_loc.line rocq y.e_loc.line)))
+     b.b_expression);
   let ty =
     try R.ty_text 0 (rocq_type ctx b.b_loc b.b_expression.e_type)
     with Unported (why, _) ->
@@ -7096,6 +7273,36 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
   let l = d.td_loc in
   let lines = lines_of item.i_loc.line l.last_line in
   if d.td_private then refuse l ("the private type " ^ d.td_name);
+  (* the types of OCaml that the kit and decl/ name in their OCaml texts (a type
+     of the file with such a name can stand at the head of the extracted file,
+     where every later [int] would be it) *)
+  if
+    List.mem d.td_name
+      [ "int";
+        "bool";
+        "unit";
+        "string";
+        "list";
+        "option";
+        "exn";
+        "ref";
+        "lazy_t";
+        "array";
+        "char";
+        "float";
+        "int32";
+        "int64";
+        "nativeint";
+        "bytes";
+        "in_channel";
+        "out_channel";
+        "format";
+        "format4";
+        "format6" ]
+  then
+    refuse l
+      ("the type " ^ d.td_name
+     ^ " has the name of a type of OCaml that the texts of the kit name");
   let taken_by_value =
     SS.mem d.td_name values
     || sanitize d.td_name <> d.td_name
@@ -7989,7 +8196,17 @@ let aliases (items : (item * string * name) list) : R.item list =
       match n.resolved with
       | Global comps -> (
         match Tables.module_rocq comps with
-        | Some _ ->
+        | Some rocq ->
+          (* a module of the file with the name of the unit: Rocq, and OCaml in
+             the extracted file, would take it for the unit *)
+          (match String.split_on_char '.' rocq with
+          | unit :: _ when SS.mem unit s.file_modules ->
+            refuse item.i_loc
+              (Printf.sprintf
+                 "the abbreviation %s is of the module %s, and the file has \
+                  made a module of the name %s"
+                 name rocq unit)
+          | _ -> ());
           s.own_abbreviations <- s.own_abbreviations @ [name, comps, item.i_loc];
           s.abbreviations
             <- (name, comps) :: List.remove_assoc name s.abbreviations
@@ -8319,16 +8536,18 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
   (match
      List.find_opt
        (fun v ->
-         v = "*" || List.mem v realized_operators || List.mem v kit_names)
-       file.opened_values
+         v = "*"
+         || List.mem v realized_operators
+         || List.mem v kit_names || List.mem v kit_capitals)
+       (file.opened_values @ file.opened_constructors)
    with
   | Some v ->
     raise
       (Refused
          (Printf.sprintf
-            "the file opens a module that has a value ( %s ): a name of the \
-             kit, or one under which the extracted text writes an operation of \
-             the kit ( * : a module whose values the tool cannot read)"
+            "the file opens a module that has ( %s ): a name of the kit, or \
+             one under which the extracted text writes an operation of the kit \
+             ( * : a module whose values the tool cannot read)"
             v))
   | None -> ());
   kept := [];
@@ -9016,6 +9235,11 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
             (fun (i : item) ->
               match i.i_desc with
               | Module (name, _, Alias _) ->
+                if module_rocq name <> name
+                then
+                  refuse i.i_loc
+                    ("the abbreviation " ^ name
+                   ^ " has a name that Rocq reserves");
                 new_module i.i_loc name;
                 s.visible_modules <- SS.add name s.visible_modules
               | _ -> ())
@@ -9058,6 +9282,82 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
               | _ -> no "an item that is no type and no value" x.i_loc)
             sub;
           stands_at_end i (mentions_of_items sub);
+          (* its text is the compiler's. A part of it that the tool cannot read
+             could name anything; and a thing of the file with a label in its
+             type takes its arguments by place in the extracted file. *)
+          List.iter
+            (fun (x : item) ->
+              match x.i_desc with
+              | Value (_, bindings) ->
+                List.iter
+                  (fun (b : binding) ->
+                    iter_expression ~pat:ignore
+                      ~exp:(fun (y : expression) ->
+                        match y.e_desc with
+                        | Other what ->
+                          no
+                            ("a part that the tool cannot read (" ^ what ^ ")")
+                            y.e_loc
+                        | Let_module _ -> no "a module in a value" y.e_loc
+                        | Function _ -> ()
+                        | _ ->
+                          (* a part with a label in its type that names a thing
+                             of the file (the thing itself, a field that holds
+                             it, a call that leaves labelled arguments out) *)
+                          let of_the_file (r : resolved) =
+                            match r with
+                            | Local (_, k) -> List.mem_assoc k !top.bound
+                            | In_file (path, x) ->
+                              List.mem_assoc (path, x) s.in_file_values
+                            | Global _ | Predef _ -> false
+                          in
+                          if has_label y.e_type
+                          then
+                            iter_expression ~pat:ignore
+                              ~exp:(fun (z : expression) ->
+                                match z.e_desc with
+                                | Ident ({ resolved; _ }, _)
+                                  when of_the_file resolved ->
+                                  no
+                                    "a part with a label in its type that \
+                                     names a thing of the file, which takes \
+                                     its arguments by place in the Rocq file"
+                                    y.e_loc
+                                | _ -> ())
+                              y)
+                      b.b_expression)
+                  bindings
+              | _ -> ())
+            sub;
+          (* a value of the file that it names must have the compiler's name in
+             the Rocq file, and so in the extracted file *)
+          List.iter
+            (fun (n : name) ->
+              match n.resolved with
+              | Local (x, k) -> (
+                match List.assoc_opt k !top.bound with
+                | Some { rocq; _ } when rocq <> x ->
+                  refuse i.i_loc
+                    (Printf.sprintf
+                       "the module %s is copied as the compiler's text, which \
+                        names %s, and that is %s in the Rocq file"
+                       name x rocq)
+                | _ -> ())
+              | In_file (path, x) -> (
+                match List.assoc_opt (path, x) s.in_file_values with
+                | Some (k, _) -> (
+                  match List.assoc_opt k !top.bound with
+                  | Some { rocq; _ } when rocq <> x ->
+                    refuse i.i_loc
+                      (Printf.sprintf
+                         "the module %s is copied as the compiler's text, \
+                          which names %s of a module of the file, and that is \
+                          %s in the Rocq file"
+                         name x rocq)
+                  | _ -> ())
+                | None -> ())
+              | _ -> ())
+            (fst (mentions_of_items sub));
           List.iter
             (fun (n : name) ->
               match n.resolved with

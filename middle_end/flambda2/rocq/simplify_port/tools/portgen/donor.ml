@@ -96,6 +96,7 @@ type constructor =
     c_arity : int;
     c_inline : string list option;
         (** the fields of its inline record, in the order of the type *)
+    c_inline_mutable : bool;  (** has that record a mutable field? *)
     c_gadt : bool;
     c_exception : name option;  (** an exception: its own name *)
     c_all : string list  (** every constructor of the type, in order *)
@@ -314,6 +315,8 @@ type file =
     opened_values : string list;
         (** the names of the values that the modules which the file opens at its
             top bring into scope *)
+    opened_constructors : string list;
+        (** and the names of their constructors and exceptions *)
     exported_modules : string list;
         (** the modules that the interface of the file has *)
     exported_values : string list list
