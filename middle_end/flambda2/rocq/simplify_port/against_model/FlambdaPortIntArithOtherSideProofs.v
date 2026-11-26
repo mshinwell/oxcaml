@@ -332,7 +332,9 @@ Proof.
                (Hcovers te arg2_ty tenv ty2_m Henv Hty2)).
     - intros answer [Hanswer Hc]. apply if_returns_any. intros _.
       exact (Hc Hanswer). }
-  (* The table's answers, on a run of [simplify] that returns. *)
+  (* For every number of [known], the numeric property that the invariant
+     of the fold gives on a run of [simplify] that returns. It is no
+     trace of calls of the table. *)
   assert (Hother :
     if_returns
       (SimplifyPort.Simplify_binary_primitive
@@ -409,7 +411,9 @@ Proof.
                (Hcovers te arg1_ty tenv ty1_m Henv Hty1)).
     - intros answer [Hanswer Hc]. apply if_returns_any. intros _.
       exact (Hc Hanswer). }
-  (* The table's answers, on a run of [simplify] that returns. *)
+  (* For every number of [known], the numeric property that the invariant
+     of the fold gives on a run of [simplify] that returns. It is no
+     trace of calls of the table. *)
   assert (Hother :
     if_returns
       (SimplifyPort.Simplify_binary_primitive

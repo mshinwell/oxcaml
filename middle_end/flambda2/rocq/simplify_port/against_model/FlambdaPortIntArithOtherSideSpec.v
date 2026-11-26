@@ -38,7 +38,13 @@
    statements are about the port's TABLE and about the prover's clause,
    and they end with the model's refinement of terms. A run of
    [simplify] that returns is in them for one thing only: it shows that
-   the calls of the case returned. Its result is not looked at.
+   the calls of [simplify] before its fold returned (among them the two
+   readers of an environment, the two provers and the reader of the
+   machine width) and that the fold returned. It does not show that the
+   table was called on a known number, nor that such a call returned:
+   what is known of the table comes through the invariant of the fold
+   (HOW IT IS PROVED, below), and not from a trace of calls. The result
+   of the run is not looked at.
 
    A REFINEMENT, ONE WAY. The conclusion is the model's
    [expr_refines_under tenv source target], with the [Let] of the
@@ -73,7 +79,8 @@
    ty i]: [i] is in the range of the tagged immediates, and is among
    the numbers that the model's prover answers for [ty], where it
    answers numbers; no number, where it answers that there is none; any
-   number in range, where it does not know). It is not over the values
+   number in range, where it answers that it does not know
+   ([Need_meet]) or gives no answer ([None])). It is not over the values
    that a type holds: that the values of an argument are among those
    numbers is inside the model's proof, and nothing here needs it. In
    words: if, on every two numbers that are possible so, the operation
@@ -163,13 +170,22 @@
    ON EVERY RUN THAT RETURNS, WHATEVER IT RETURNS: WHAT THAT SAYS. The
    conclusion has no state and no result in it. So each statement says:
    if SOME run of [simplify] returns in the case, the model's refinement
-   holds. The run is what shows that the calls of the case returned: a
-   premise of THE CASE and a clause of a contract say what a call
-   returns IF it returns, and hold of a call that never returns. So
-   the run is not an ornament. And nothing is said of what it returns:
-   not of the kind of the result, not of a simple in it, not of the
-   type of the result variable, not of the [dacc] that comes back, and
-   not of the [Let] that the caller builds.
+   holds. WHAT THE RUN SHOWS: that the calls of [simplify] before its
+   fold returned, among them the five of which THE CASE has a premise
+   ([DA.denv], [DE.typing_env], the two provers, [DE.machine_width]),
+   and that the fold returned. A premise of THE CASE and a clause of a
+   contract say what a call returns IF it returns, and hold of a call
+   that never returns: so the run is not an ornament. WHAT THE RUN DOES
+   NOT SHOW: that the function that the fold is given was called on a
+   number of [known], or that a call of the table returned. The rule of
+   the fold is about the accumulator that the fold returns, and not
+   about the calls of its step. The sixth premise of THE CASE, on the
+   table, is used inside the invariant: IF a call of the table returns,
+   its answer is [The_other_side]. What comes out is a fact about every
+   number of [known], and no trace of calls. And nothing is said of
+   what the run returns: not of the kind of the result, not of a simple
+   in it, not of the type of the result variable, not of the [dacc]
+   that comes back, and not of the [Let] that the caller builds.
 
    ANY TWO SIMPLES OF THE MODEL. [arg1_m] and [arg2_m] are ANY two
    simples of the model that have the model types [ty1_m] and [ty2_m]

@@ -657,8 +657,14 @@ about terms: the second and the third conclusions of
 (`simplify/FlambdaSimplifyArithSpec.v`). The model proves that statement
 (`let_int_arith_tagged`), and it is used as it is. THEY SAY NOTHING OF
 WHAT `simplify` RETURNS: a run of `simplify` that returns is in them for
-one thing only, to show that the calls of the case returned, and its
-result is not looked at. THE CONCLUSION IS A REFINEMENT, ONE WAY
+one thing only. It shows that the calls of `simplify` before its fold
+returned (among them `DA.denv`, `DE.typing_env`, the two provers and
+`DE.machine_width`, of which the case has a premise) and that the fold
+returned. IT DOES NOT SHOW THAT THE TABLE WAS CALLED ON A KNOWN NUMBER,
+nor that such a call returned: what is known of the table comes through
+the invariant of the fold (HOW IT IS PROVED, below), and not from a
+trace of calls. The result of the run is not looked at. THE CONCLUSION
+IS A REFINEMENT, ONE WAY
 (`expr_refines_under`, the `Let` of the primitive as the source and the
 `Let` of the argument as the target): not an equivalence, as the fourth
 conclusion is, and not an equality of two terms. The two definitions of
