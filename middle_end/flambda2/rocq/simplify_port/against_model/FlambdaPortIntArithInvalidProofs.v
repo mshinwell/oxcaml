@@ -47,21 +47,9 @@ From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
   Simplify_primitive_result Target_system.
 From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithInvalidSpec.
-From SimplifyPortAgainstModel Require Simplify_binary_primitive_named_locals.
 Import ListNotations.
 
 Local Open Scope Z_scope.
-
-(* ======================================================================== *)
-(* The tie                                                                  *)
-(* ======================================================================== *)
-
-(* Rocq computes: both sides unfold to one term. *)
-Theorem simplify_is_its_named_locals : simplify_is_its_named_locals_statement.
-Proof.
-  intros op dacc original_term dbg arg1 arg1_ty arg2 arg2_ty result_var.
-  reflexivity.
-Qed.
 
 (* ======================================================================== *)
 (* A computation that, if it returns, returns a value with a property       *)
@@ -236,12 +224,18 @@ Section Under_the_contracts.
 
   Lemma invalid_only_where_no_result_under_the_contracts :
     if_returns
-      (Locals.only_one_side_known denv
-         (Locals.check_possible_results
-            (Locals.result_invalid kind dacc result_var) original_term dbg
-            kind denv op dacc result_var)
-         (Locals.result_unknown denv op dacc result_var original_term)
-         Num.t Num.Set_.t
+      (Tagged_arith.simplify_only_one_side_known (num := Num.t)
+         (nums_t := Num.Set_.t) denv
+         (fun u : unit =>
+            Tagged_arith.simplify_result_unknown op dacc original_term
+              result_var denv u)
+         (fun possible_results : Possible_result.Set_.t =>
+            Tagged_arith.simplify_check_possible_results op dacc
+              original_term dbg result_var denv kind
+              (fun u : unit =>
+                 Tagged_arith.simplify_result_invalid dacc result_var kind
+                   u)
+              possible_results)
          (fun i => Tagged.op_lhs_unknown machine_width op i)
          nums
          (@Num.Set_.fold (option Possible_result.Set_.t))
@@ -249,7 +243,7 @@ Section Under_the_contracts.
       (fun r =>
          is_invalid_result r -> forall c : Num.t, In c known -> no_result c).
   Proof.
-    unfold Locals.only_one_side_known.
+    unfold Tagged_arith.simplify_only_one_side_known.
     apply (if_returns_bind _ _
              (fun possible_results =>
                 exists seen : list Num.t,
@@ -280,7 +274,7 @@ Section Under_the_contracts.
       intros possible_results (seen & Hperm & Hinv).
       destruct possible_results as [results | ]; cbv beta iota.
       + (* [check_possible_results] *)
-        unfold Locals.check_possible_results.
+        unfold Tagged_arith.simplify_check_possible_results.
         destruct results as [ | e rest]; cbn [Possible_result.Set_.is_empty].
         * (* The set is empty: whatever [result_invalid] returns. *)
           apply (if_returns_bind _ _ (fun b => b = true)).
@@ -299,7 +293,7 @@ Section Under_the_contracts.
           -- apply if_returns_bind_any. intro named'. by_create.
           -- by_create.
       + (* [result_unknown] *)
-        unfold Locals.result_unknown.
+        unfold Tagged_arith.simplify_result_unknown.
         apply if_returns_bind_any. intro machine_width'.
         apply if_returns_bind_any. intro dacc'.
         by_create.
@@ -338,10 +332,8 @@ Proof.
   intros machine_width value compatible Hzero Hone Hminus_one Hequal Hcreate
     nums known Hfold Hknown op dacc original_term dbg arg1 arg1_ty arg2
     arg2_ty result_var denv tenv Hdenv Htenv Hlhs Hrhs Hwidth.
-  (* The tie. *)
-  rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-             arg1_ty arg2 arg2_ty result_var).
-  unfold Locals.simplify_with_named_locals.
+  (* The port's [simplify], which calls the step. *)
+  unfold Tagged_arith.simplify.
   (* The four calls that choose the case. *)
   apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
   apply (if_returns_bind_value _ _ tenv); [exact Htenv | ].

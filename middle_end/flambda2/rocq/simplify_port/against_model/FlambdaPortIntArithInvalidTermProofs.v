@@ -52,7 +52,6 @@ From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
 From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermSpec.
-From SimplifyPortAgainstModel Require Simplify_binary_primitive_named_locals.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -117,9 +116,7 @@ Proof.
          forall i : Z,
            possible_tagged_immediate tenv ty2_m i ->
            exists c : Num.t, In c known /\ value c = i)).
-  { rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-               arg1_ty arg2 arg2_ty result_var).
-    unfold Locals.simplify_with_named_locals.
+  { unfold Tagged_arith.simplify.
     apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
     apply (if_returns_bind_value _ _ te); [exact Hte | ].
     (* The prover of the left argument: whatever it answers. *)
@@ -155,9 +152,7 @@ Proof.
   intros numbering env_reads type_reads n Hnone op dacc original_term dbg
     arg1 arg1_ty arg2 arg2_ty result_var denv te Hdenv Hte Hlhs tenv ty1_m
     ty2_m Henv Hty1 Hty2 arg1_m arg2_m Hat1 Hat2 Hwf1 Hwf2.
-  rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-             arg1_ty arg2 arg2_ty result_var).
-  unfold Locals.simplify_with_named_locals.
+  unfold Tagged_arith.simplify.
   apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
   apply (if_returns_bind_value _ _ te); [exact Hte | ].
   (* The prover of the left argument: its answer, and the clause. *)
@@ -175,9 +170,7 @@ Proof.
   intros numbering env_reads type_reads n Hnone op dacc original_term dbg
     arg1 arg1_ty arg2 arg2_ty result_var denv te Hdenv Hte Hrhs tenv ty1_m
     ty2_m Henv Hty1 Hty2 arg1_m arg2_m Hat1 Hat2 Hwf1 Hwf2.
-  rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-             arg1_ty arg2 arg2_ty result_var).
-  unfold Locals.simplify_with_named_locals.
+  unfold Tagged_arith.simplify.
   apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
   apply (if_returns_bind_value _ _ te); [exact Hte | ].
   (* The prover of the left argument: whatever it answers. *)
@@ -203,15 +196,16 @@ Proof.
   apply if_returns_ret. reflexivity.
 Qed.
 
-(* The copy of [result_invalid]: two declared calls, of which nothing is
-   needed, and then the declared [SPR.create_invalid]. *)
+(* The port's [simplify_result_invalid] at the tagged immediates: two
+   declared calls, of which nothing is needed, and then the declared
+   [SPR.create_invalid]. *)
 Lemma result_invalid_is_invalid (kind : K.t) (dacc : DA.t)
     (result_var : Bound_var.t) :
   create_invalid_is_invalid ->
-  if_returns (Locals.result_invalid kind dacc result_var tt)
+  if_returns (Tagged_arith.simplify_result_invalid dacc result_var kind tt)
     is_invalid_result.
 Proof.
-  intros Hcreate_invalid. unfold Locals.result_invalid.
+  intros Hcreate_invalid. unfold Tagged_arith.simplify_result_invalid.
   apply if_returns_bind_any. intros dacc'.
   exact (Hcreate_invalid dacc').
 Qed.
@@ -220,9 +214,7 @@ Theorem answers_invalid_left_prover : answers_invalid_left_prover_statement.
 Proof.
   intros Hcreate_invalid op dacc original_term dbg arg1 arg1_ty arg2 arg2_ty
     result_var denv te Hdenv Hte Hlhs.
-  rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-             arg1_ty arg2 arg2_ty result_var).
-  unfold Locals.simplify_with_named_locals.
+  unfold Tagged_arith.simplify.
   apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
   apply (if_returns_bind_value _ _ te); [exact Hte | ].
   apply (if_returns_bind_value _ _ T.Invalid); [exact Hlhs | ].
@@ -237,9 +229,7 @@ Theorem answers_invalid_right_prover : answers_invalid_right_prover_statement.
 Proof.
   intros Hcreate_invalid op dacc original_term dbg arg1 arg1_ty arg2 arg2_ty
     result_var denv te Hdenv Hte Hrhs.
-  rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-             arg1_ty arg2 arg2_ty result_var).
-  unfold Locals.simplify_with_named_locals.
+  unfold Tagged_arith.simplify.
   apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
   apply (if_returns_bind_value _ _ te); [exact Hte | ].
   (* The prover of the left argument: whatever it answers. *)

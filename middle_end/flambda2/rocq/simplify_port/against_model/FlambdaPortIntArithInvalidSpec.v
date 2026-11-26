@@ -31,10 +31,10 @@
    [Binary_arith_like.simplify] that looks each known number up in the
    table [op_lhs_unknown], against the model's semantics of the operation.
 
-   This file is to be reviewed: the statement that ties the named copies
-   to the port, the reading of an Invalid result, the form of the two new
-   contracts, the statement of the step, and the statement of the port's
-   [simplify] where it takes that step. The proofs are in
+   This file is to be reviewed: the reading of an Invalid result, the
+   form of the two new contracts, the statement of the step, and the
+   statement of the port's [simplify] where it takes that step. The
+   proofs are in
    FlambdaPortIntArithInvalidProofs.v. Read README.md of this folder and
    FlambdaPortIntArithTableSpec.v first: this file uses the map of the
    operation, the four contracts of the table and its theorem as they
@@ -72,32 +72,43 @@
    [op_lhs_unknown]: a fold over the known numbers that gathers a set of
    possible results, and then [check_possible_results] on that set, which
    answers Invalid if the set is empty. These two, and [result_unknown]
-   and [result_invalid] that they call, are LOCAL to [simplify], in the
-   compiler and in the port: the port's file exports no constant for
-   any of them. Simplify_binary_primitive_named_locals.v has a copy of
-   each, with a name, and [simplify_with_named_locals], the body of
-   [simplify] with the copies in it.
+   and [result_invalid] that they call, are LOCAL to [simplify] in the
+   compiler. THE PORT HAS EACH AS A DEFINITION OF THE FUNCTOR
+   [Binary_arith_like], before [simplify], with a name by the port's
+   rule for a local function of the compiler:
+   [simplify_only_one_side_known], [simplify_check_possible_results],
+   [simplify_result_unknown], [simplify_result_invalid]. Each is the
+   port's lines of the local function, with the variables of [simplify]
+   that it uses as its first parameters; another of the four comes in
+   as a function. The ported file marks each (PORT-GAP(named));
+   GUIDE.md of the port, section 5, has the rule, and README.md of the
+   port the table of such names. [simplify] calls them. So a statement
+   of this file names the port's own definition: at the tagged
+   immediates, a member of the port's module
+   [Binary_int_arith_tagged_immediate].
 
    WHAT IS STATED.
-   1. THE TIE ([simplify_is_its_named_locals_statement]): for all its
-      nine arguments, the port's [simplify] at the tagged immediates IS
-      [simplify_with_named_locals]. An equation of two computations, with
-      no premise: Rocq proves it by computing. Without it a statement
-      about a copy would say nothing of the port.
-   2. THE STEP ([invalid_only_where_no_result_statement]): the copy of
-      [only_one_side_known], with the copies of the three others given to
-      it as [simplify_with_named_locals] gives them, the table
+   1. THE STEP ([invalid_only_where_no_result_statement]): the port's
+      [simplify_only_one_side_known] at the tagged immediates, with the
+      three others given to it as [simplify] gives them, the table
       [op_lhs_unknown] and the fold of the known numbers. If it returns a
       result that IS INVALID, then for every known number [c] and every
       number [j] in the range of the model's tagged immediates, the
       model's operation on [j] and the reading of [c] has no result.
-   3. THE PORT'S [simplify]
+   2. THE PORT'S [simplify]
       ([simplify_invalid_is_sound_statement]): the same
       conclusion of [simplify] itself, for the runs that take the step.
-      It follows from 1 and 2.
-   4. [fold_names_its_elements_statement] and
+      It follows from 1: the proof unfolds the port's [simplify], which
+      calls the definition of the step.
+   3. [fold_names_its_elements_statement] and
       [ported_create_is_not_invalid_statement]: two facts about the form
       of the two new contracts (below).
+
+   WHAT IS NOT SAID OF THE FOUR DEFINITIONS: that each is the compiler's
+   local function. That is the port's transcription, as for every
+   definition of a ported file, and it is read against the compiler's
+   file. No statement here says it. The port's check of such names
+   reads the form of the name and where it stands, and not the body.
 
    WHY THE RIGHT ARGUMENT. With the right argument known the table is
    [op_lhs_unknown], which answers [Invalid] for [Div] and [Mod] on a
@@ -107,7 +118,8 @@
    a reading of the two tables; no statement here says it.) NOTHING IS
    SAID HERE OF THE STEP WITH THE LEFT ARGUMENT KNOWN: not that the
    same statement is true there, and not that the step cannot answer
-   Invalid there. The copy of the step takes any fold and any table.
+   Invalid there. The port's definition of the step takes any fold
+   and any table.
    Where the fold returns its first accumulator, the port's empty set
    of results (as the compiler's fold does on a set of no number), the
    step calls [result_invalid], whatever the table is. On the
@@ -262,7 +274,6 @@ From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
 From SimplifyPortAgainstModel Require Export FlambdaPortIntArithTableSpec.
-From SimplifyPortAgainstModel Require Simplify_binary_primitive_named_locals.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -276,33 +287,15 @@ Module T := SimplifyPort.decl.Flambda2_types.
 Module Named := SimplifyPort.decl.Flambda.Named.
 Module SPR := SimplifyPort.decl.Simplify_primitive_result.
 
-(* The named copies of the local functions of [simplify], at the tagged
-   immediates (Simplify_binary_primitive_named_locals.v). [Locals.B] is
-   the port's module [Binary_int_arith_tagged_immediate], and
-   [Possible_result] its possible results. *)
-Module Locals :=
-  SimplifyPortAgainstModel.Simplify_binary_primitive_named_locals
-    .Tagged_immediate.
-Module Possible_result := Locals.B.Possible_result.
-
-(* ======================================================================== *)
-(* The tie: the port's [simplify] is the body with the named copies         *)
-(* ======================================================================== *)
-
-(* For all its nine arguments, [simplify] of the port's
-   [Binary_int_arith_tagged_immediate] is [simplify_with_named_locals]:
-   the two are one computation (the same end for every fuel and every
-   state). No premise. *)
-Definition simplify_is_its_named_locals_statement : Prop :=
-  forall (op : P.binary_int_arith_op) (dacc : DA.t)
-    (original_term : Named.t) (dbg : Debuginfo.t)
-    (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
-    (result_var : Bound_var.t),
-    SimplifyPort.Simplify_binary_primitive.Binary_int_arith_tagged_immediate
-      .simplify op dacc original_term dbg arg1 arg1_ty arg2 arg2_ty
-      result_var
-    = Locals.simplify_with_named_locals op dacc original_term dbg arg1
-        arg1_ty arg2 arg2_ty result_var.
+(* The port's module of the tagged immediates, which the port's functor
+   [Binary_arith_like] makes of [Tagged]: its [simplify], the four
+   definitions that [simplify] calls ([simplify_result_unknown],
+   [simplify_result_invalid], [simplify_check_possible_results],
+   [simplify_only_one_side_known]) and [Possible_result], its possible
+   results. A short name of one module of the ported file. *)
+Module Tagged_arith :=
+  SimplifyPort.Simplify_binary_primitive.Binary_int_arith_tagged_immediate.
+Module Possible_result := Tagged_arith.Possible_result.
 
 (* ======================================================================== *)
 (* A computation that, if it returns, returns a value with a property       *)
@@ -413,15 +406,20 @@ Definition fold_names_its_elements_statement : Prop :=
 (* The step: Invalid only where the model's operation has no result         *)
 (* ======================================================================== *)
 
-(* The copy of [only_one_side_known], as [simplify_with_named_locals]
-   runs it where the right argument has the known numbers [nums] and the
-   left argument [other_side] is not known: with the copies of
-   [check_possible_results] and [result_unknown] for the same variables
-   of [simplify], the numbers and the sets of the tagged immediates, the
-   table [op_lhs_unknown] at the machine width, and the declared fold of
-   those sets. If it returns an Invalid result, the model's operation has
-   no result on any number in range and the reading of any known
-   number. *)
+(* The port's [simplify_only_one_side_known] at the tagged immediates,
+   as [simplify] calls it where the right argument has the known numbers
+   [nums] and the left argument [other_side] is not known. It is a
+   definition of the port's functor [Binary_arith_like], and so a member
+   of the port's [Binary_int_arith_tagged_immediate]. Its arguments are
+   those that [simplify] gives it: [denv]; for [result_unknown] and for
+   [check_possible_results], the two functions that [simplify] makes of
+   the port's [simplify_result_unknown],
+   [simplify_check_possible_results] and [simplify_result_invalid] at
+   its own variables, written here as [simplify] writes them; the
+   numbers and the sets of the tagged immediates; the table
+   [op_lhs_unknown] at the machine width; the declared fold of those
+   sets. If it returns an Invalid result, the model's operation has no
+   result on any number in range and the reading of any known number. *)
 Definition invalid_only_where_no_result_statement : Prop :=
   forall (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -437,12 +435,18 @@ Definition invalid_only_where_no_result_statement : Prop :=
         (dbg : Debuginfo.t) (op : P.binary_int_arith_op)
         (result_var : Bound_var.t) (kind : K.t) (other_side : Simple.t),
         if_returns
-          (Locals.only_one_side_known denv
-             (Locals.check_possible_results
-                (Locals.result_invalid kind dacc result_var) original_term
-                dbg kind denv op dacc result_var)
-             (Locals.result_unknown denv op dacc result_var original_term)
-             Num.t Num.Set_.t
+          (Tagged_arith.simplify_only_one_side_known (num := Num.t)
+             (nums_t := Num.Set_.t) denv
+             (fun u : unit =>
+                Tagged_arith.simplify_result_unknown op dacc original_term
+                  result_var denv u)
+             (fun possible_results : Possible_result.Set_.t =>
+                Tagged_arith.simplify_check_possible_results op dacc
+                  original_term dbg result_var denv kind
+                  (fun u : unit =>
+                     Tagged_arith.simplify_result_invalid dacc result_var
+                       kind u)
+                  possible_results)
              (fun i => Tagged.op_lhs_unknown machine_width op i)
              nums
              (@Num.Set_.fold (option Possible_result.Set_.t))

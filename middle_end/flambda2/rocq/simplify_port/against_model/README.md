@@ -10,10 +10,7 @@ joins the two.
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
-of its name. ONE FILE IS OF NEITHER KIND:
-`Simplify_binary_primitive_named_locals.v` holds copies, with names, of
-local functions of a ported file (the section "Where the ported Simplify
-answers Invalid"). It is to be read against the port's file.
+of its name. Every `.v` file of the folder is of one of the two kinds.
 
 ## What is here
 
@@ -24,14 +21,14 @@ answers Invalid"). It is to be read against the port's file.
 | `contracts_have_a_model` | `contracts_have_a_model_statement` | the four contracts below are together no contradiction |
 | `tagged_op_lhs_unknown_sound` and thirteen more (the section "The seven kinds of integer") | `tagged_op_lhs_unknown_statement`, .. | the same soundness, for each of the SEVEN tables that the port has, at the width of any kind of integer of the model |
 | `tagged_statements_agree` | `tagged_statements_agree_statement` | the statements of the first two theorems follow from those of two of the fourteen |
-| `simplify_is_its_named_locals` and four more (the section "Where the ported Simplify answers Invalid") | `simplify_is_its_named_locals_statement`, .. | where the ported `simplify` of the tagged immediates answers Invalid for an operation whose right argument is known, the model's operation has no result |
+| `invalid_only_where_no_result` and three more (the section "Where the ported Simplify answers Invalid") | `invalid_only_where_no_result_statement`, .. | where the ported `simplify` of the tagged immediates answers Invalid for an operation whose right argument is known, the model's operation has no result |
 | `term_invalid_right_known` and five more (the section "The model's term where the ported Simplify answers Invalid") | `term_invalid_right_known_statement`, .. | in that case, and where a prover answers that a type has no tagged immediate: a `Let` of the model is equivalent to `Invalid`, the fourth conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives; and, of the port alone, that `simplify` answers Invalid where a prover does |
 | `term_other_side_right_known` and one more (the section "The model's term where the port's table answers The_other_side") | `term_other_side_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `The_other_side`: a `Let` of the model REFINES the `Let` of the other argument, the second and the third conclusions of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
 `FlambdaPortIntArithTableKindsSpec.v` and
-`FlambdaPortIntArithTableKindsProofs.v`; the five about Invalid in
+`FlambdaPortIntArithTableKindsProofs.v`; the four about Invalid in
 `FlambdaPortIntArithInvalidSpec.v` and
 `FlambdaPortIntArithInvalidProofs.v`; the six about the model's term
 and Invalid in `FlambdaPortIntArithInvalidTermSpec.v` and
@@ -217,16 +214,15 @@ of the tagged immediates: its statement names their table.
 
 ## Where the ported Simplify answers Invalid
 
-`FlambdaPortIntArithInvalidSpec.v`, `FlambdaPortIntArithInvalidProofs.v`
-and `Simplify_binary_primitive_named_locals.v`. They are about
+`FlambdaPortIntArithInvalidSpec.v` and
+`FlambdaPortIntArithInvalidProofs.v`. They are about
 `Binary_arith_like.simplify` of the ported `Simplify_binary_primitive.v`,
 at the tagged immediates: the function that simplifies an integer
 operation from the types of its two arguments.
 
 | theorem | statement | says |
 |---|---|---|
-| `simplify_is_its_named_locals` | `simplify_is_its_named_locals_statement` | THE TIE: for all its nine arguments the port's `simplify` IS `simplify_with_named_locals`, the body of `simplify` with the four named copies of its local functions in it. No premise |
-| `invalid_only_where_no_result` | `invalid_only_where_no_result_statement` | THE STEP: the copy of `only_one_side_known`, with the table `op_lhs_unknown`. If it returns an Invalid result, the model's operation has no result on any number in range and the reading of any known number |
+| `invalid_only_where_no_result` | `invalid_only_where_no_result_statement` | THE STEP: the port's `simplify_only_one_side_known` at the tagged immediates, as `simplify` calls it, with the table `op_lhs_unknown`. If it returns an Invalid result, the model's operation has no result on any number in range and the reading of any known number |
 | `simplify_invalid_is_sound` | `simplify_invalid_is_sound_statement` | the same of the port's `simplify` itself, for the runs that take the step |
 | `fold_names_its_elements` | `fold_names_its_elements_statement` | with the step that notes each number that it is given, a fold that has the rule of the fold for a list returns, if it returns, that list in some order |
 | `ported_create_is_not_invalid` | `ported_create_is_not_invalid_statement` | the port's text of `Simplify_primitive_result.create` does not make an Invalid result |
@@ -246,8 +242,8 @@ number that reads as 0. With the left argument known the table is
 why the statement is made for the right argument. (This is a reading of
 the two tables; no theorem says it.) NOTHING IS SAID OF THE STEP WITH
 THE LEFT ARGUMENT KNOWN: not that the same statement is true there, and
-not that the step cannot answer Invalid there. The copy of the step
-takes any fold and any table. Where the fold returns its first
+not that the step cannot answer Invalid there. The port's definition of
+the step takes any fold and any table. Where the fold returns its first
 accumulator, the port's empty set of results (as the compiler's fold
 does on a set of no number), the step calls `result_invalid`, whatever
 the table is. On the compiler's path the set of known numbers is meant
@@ -264,37 +260,41 @@ nothing checks it for the unsafe divisions. These theorems are the first
 that are proved from the port to that choice. They agree with the model
 because of it, and only under it.
 
-THE NAMED COPIES. The four functions of the step (`result_unknown`,
-`result_invalid`, `check_possible_results`, `only_one_side_known`) are
-LOCAL to `simplify`, in the compiler and in the port: the port's file
-exports no constant for any of them, so another file cannot name one.
-`Simplify_binary_primitive_named_locals.v` has a copy of each,
-with a name: the port's lines, with the variables of `simplify` that the
-function uses as parameters. That file FOLLOWS THE PORT'S FILE, and so
-the compiler's: it has the compiler's notice, and `../PROVENANCE.md` has
-it as transcribed. A copy says nothing by itself. THE TIE is what holds
-the copies to the port. IT IS AN EQUATION OF TWO COMPUTATIONS, NOT A
-COMPARISON OF TWO TEXTS: Rocq accepts it because it reduces the two
-sides to the same term. A change of a copy, or of the port's lines,
-after which the two sides do not reduce to the same term makes that
-proof fail. A difference that Rocq reduces away does not: a comment, the
-name of a bound variable, a `let` that reduces away, another form that
-reduces to the same term. THAT THE LINES OF THE FILE ARE THE PORT'S
-LINES IS A SEPARATE CHECK: a reader compares them, and
-`../PROVENANCE.md` says where they are from. No theorem says it.
+THE FOUR DEFINITIONS OF THE PORT. The four functions of the step
+(`result_unknown`, `result_invalid`, `check_possible_results`,
+`only_one_side_known`) are LOCAL to `simplify` in the compiler. The port
+has each as a definition of the functor `Binary_arith_like`, before
+`simplify`, with a name by the port's rule for a local function of the
+compiler: `simplify_result_unknown`, `simplify_result_invalid`,
+`simplify_check_possible_results`, `simplify_only_one_side_known`.
+`../README.md` has the table of such names (the section "The local
+functions of the compiler that have a name here"), and `../GUIDE.md`,
+section 5, has the rule. Each is the port's lines of the local function,
+with the variables of `simplify` that it uses as its first parameters;
+another of the four comes in as a function; `simplify` calls the
+definition. So each application of the functor has the four, and the
+statements here name those of the port's module of the tagged
+immediates, `Binary_int_arith_tagged_immediate`. The theorem about
+`simplify` unfolds the port's `simplify` and meets its call of the step.
+WHAT IS NOT SAID: that each definition is the compiler's local function.
+That is the port's transcription, as for every definition of a ported
+file, and it is read against the compiler's file. `make named` of the
+port reads the form of the name and where it stands, and not the body.
 
-WHY THE COPIES ARE AT THE TAGGED IMMEDIATES, and not in a functor over
-the argument of the port's functor. The port's functor
-`Binary_arith_like` defines a type, the possible results. ONE FORM OVER
-EVERY ARGUMENT WAS TRIED, AND IT FAILED: the copies in a functor of
-their own, which applies the port's functor once more to its argument.
-That application makes another type of the possible results than the
-port's module has, and the tie could not be proved by `reflexivity`.
-That is the failure of the form that was tried. It does not show that
-no form over every argument can be tied; no other was tried. THE FORM
-THAT IS KNOWN TO HOLD: the copies name the port's own two modules for
-the tagged immediates. For another kind of integer the same lines can
-be copied at that kind's two modules.
+WHY THE STATEMENTS ARE AT THE TAGGED IMMEDIATES, and not once over the
+argument of the port's functor. A statement of Rocq is not for every
+module. And the port's functor `Binary_arith_like` defines a type, the
+possible results, of which the four definitions speak. ONE FORM OVER
+EVERY ARGUMENT WAS TRIED, at an earlier state of this folder, AND IT
+FAILED: a functor of this folder that applies the port's functor once
+more to its argument. That application makes another type of the
+possible results than the port's module has, and an equation between the
+port's `simplify` and its body written again over the new application
+could not be proved by `reflexivity`. That is the failure of the form
+that was tried. It does not show that no form over every argument holds;
+no other was tried. For another kind of integer the same statements can
+be written at that kind's module of the port, which has the four
+definitions too. None is written here.
 
 AN INVALID RESULT IS DEFINED (`is_invalid_result`), not chosen by the
 reader. `decl/` has the type of the results as an inductive type and a
@@ -302,8 +302,8 @@ record: a result is Invalid if it is `Simplified` of a record whose
 `simplified_named` is `Or_invalid.Invalid`, which is the test of the
 compiler's own `Simplify_primitive_result.is_invalid`.
 
-THE PREMISES, of three kinds. The tie has none. The step has the first
-two kinds; the statement of `simplify` has all three.
+THE PREMISES, of three kinds. The step has the first two kinds; the
+statement of `simplify` has all three.
 
 | kind | name | what it is |
 |---|---|---|
@@ -375,15 +375,14 @@ WHAT THEY DO NOT SAY.
   variable gets, of the other six kinds of integer, or of the extracted
   OCaml.
 
-WHAT `Print Assumptions` SHOWS of these five today. Of the tie and of
-the theorem about `simplify`: 99 names. Of the step: 79. Of
+WHAT `Print Assumptions` SHOWS of these four today. Of the theorem about
+`simplify`: 99 names. Of the step: 79. Of
 `ported_create_is_not_invalid`: 39. Of `fold_names_its_elements`: one,
 `ocaml_state`. ALL ARE PARAMETERS: declared entries of `decl/` (the
 types and the functions that the body of `simplify`, and what it calls,
 name: that is why the lists are long), two of the kit (`ocaml_state`,
 `print_fatal_message`), and one that the ported file itself declares
-(`K_Standard_int_or_float_to_kind`). The tie has its 99 because its
-statement names `simplify`; its proof uses none of them.
+(`K_Standard_int_or_float_to_kind`).
 
 ## The model's term where the ported Simplify answers Invalid
 
@@ -1014,24 +1013,16 @@ the global context.
   (`Module X := Y.`) is none.
 - THE HEAD of a Spec file names the model's file and statement that it
   is about, the bridge that it uses, and what the statement does not say.
-- A LOCAL FUNCTION OF A PORTED FILE is not a constant that the file
-  exports: another file cannot name it. One sound way to state something
-  of it, and not the only one: do not change the ported file; copy the
-  local function's lines into a file of named copies (as
-  `Simplify_binary_primitive_named_locals.v`: the notice of the ported
-  file, a first comment that says which lines each copy is of, a row of
-  kind transcribed in `../PROVENANCE.md`), with the variables that it
-  uses as parameters; and PROVE THE TIE: that the ported function is its
-  body with the copies in it, by `reflexivity`. The tie is an equation
-  of two computations. It fails after a change that Rocq does not reduce
-  away; it does not compare the two texts, so compare the lines too.
-  Name the port's own modules in the copies: that form is known to hold.
-  One form over every argument was tried, the copies in a functor of
-  their own that applies the port's functor once more: that application
-  makes another type than the port's module has where the port's functor
-  defines a type, and the tie could not be proved by `reflexivity`. No
-  other such form was tried. A copy without a proved tie is worth
-  nothing.
+- A LOCAL FUNCTION OF THE COMPILER of which a statement must speak is,
+  in the port, a definition of its module with a name by the port's rule
+  (`../GUIDE.md`, section 5; the table of `../README.md`; the mark
+  `PORT-GAP(named)` in the ported file), and the function around it
+  calls that definition. Ask the owner of the port for the definition,
+  and name it in the statement. Do not write lines of a ported file
+  again in this folder. Where the port's functor defines a type, name
+  the function at the port's own module (as
+  `Binary_int_arith_tagged_immediate`), and do not apply the port's
+  functor again in a statement: the new application has another type.
 - A PROPOSITION THAT HAS VARIABLES (a contract over a reading that the
   reader gives) is a definition in a `Section` of the Spec file. A
   STATEMENT is after the section, at the left margin, and binds what

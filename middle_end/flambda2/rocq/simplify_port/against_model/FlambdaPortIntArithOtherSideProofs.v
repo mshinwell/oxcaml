@@ -56,7 +56,6 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs FlambdaPortIntArithOtherSideSpec.
-From SimplifyPortAgainstModel Require Simplify_binary_primitive_named_locals.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -151,8 +150,10 @@ Definition other_side_inv (other : Num.t -> Prop) (seen : list Num.t)
     (possible_results : option Possible_result.Set_.t) : Prop :=
   possible_results <> None /\ forall c : Num.t, In c seen -> other c.
 
-(* The copy of [only_one_side_known] with the table [op_lhs_unknown], for
-   any two continuations: if it returns, then for every number [c] of
+(* The port's [simplify_only_one_side_known] at the tagged immediates,
+   with the table [op_lhs_unknown], for any two functions in the places
+   of [result_unknown] and [check_possible_results]: if it returns, then
+   for every number [c] of
    [known] the model's operation on a number in range and [value c] is
    that number. The rule of the fold gives the invariant of a fold that
    RETURNS; it does not say that the step was called on each number. A
@@ -178,7 +179,8 @@ Lemma other_side_lhs_unknown_step
            (fun a =>
               a = SimplifyPort.Simplify_binary_primitive.The_other_side)) ->
       if_returns
-        (Locals.only_one_side_known denv check unknown Num.t Num.Set_.t
+        (Tagged_arith.simplify_only_one_side_known (num := Num.t)
+           (nums_t := Num.Set_.t) denv unknown check
            (fun i => Tagged.op_lhs_unknown machine_width op i)
            nums
            (@Num.Set_.fold (option Possible_result.Set_.t))
@@ -199,7 +201,7 @@ Proof.
             in_range tagged_width j = true ->
             eval_int_arith tagged_width (int_arith_op_of_port op) j (value c)
             = Some j).
-  unfold Locals.only_one_side_known.
+  unfold Tagged_arith.simplify_only_one_side_known.
   apply (if_returns_bind _ _
            (fun possible_results =>
               exists seen : list Num.t,
@@ -248,7 +250,8 @@ Lemma other_side_rhs_unknown_step
            (fun a =>
               a = SimplifyPort.Simplify_binary_primitive.The_other_side)) ->
       if_returns
-        (Locals.only_one_side_known denv check unknown Num.t Num.Set_.t
+        (Tagged_arith.simplify_only_one_side_known (num := Num.t)
+           (nums_t := Num.Set_.t) denv unknown check
            (fun i => Tagged.op_rhs_unknown machine_width op i)
            nums
            (@Num.Set_.fold (option Possible_result.Set_.t))
@@ -269,7 +272,7 @@ Proof.
             in_range tagged_width j = true ->
             eval_int_arith tagged_width (int_arith_op_of_port op) (value c) j
             = Some j).
-  unfold Locals.only_one_side_known.
+  unfold Tagged_arith.simplify_only_one_side_known.
   apply (if_returns_bind _ _
            (fun possible_results =>
               exists seen : list Num.t,
@@ -319,9 +322,7 @@ Proof.
          forall i : Z,
            possible_tagged_immediate tenv ty2_m i ->
            exists c : Num.t, In c known /\ value c = i)).
-  { rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-               arg1_ty arg2 arg2_ty result_var).
-    unfold Locals.simplify_with_named_locals.
+  { unfold Tagged_arith.simplify.
     apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
     apply (if_returns_bind_value _ _ te); [exact Hte | ].
     (* The prover of the left argument: whatever it answers. *)
@@ -348,9 +349,7 @@ Proof.
              eval_int_arith tagged_width (int_arith_op_of_port op) j
                (value c)
              = Some j)).
-  { rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-               arg1_ty arg2 arg2_ty result_var).
-    unfold Locals.simplify_with_named_locals.
+  { unfold Tagged_arith.simplify.
     (* The four calls that choose the case. *)
     apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
     apply (if_returns_bind_value _ _ te); [exact Hte | ].
@@ -400,9 +399,7 @@ Proof.
          forall i : Z,
            possible_tagged_immediate tenv ty1_m i ->
            exists c : Num.t, In c known /\ value c = i)).
-  { rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-               arg1_ty arg2 arg2_ty result_var).
-    unfold Locals.simplify_with_named_locals.
+  { unfold Tagged_arith.simplify.
     apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
     apply (if_returns_bind_value _ _ te); [exact Hte | ].
     (* The prover of the left argument: its answer, and the clause. *)
@@ -427,9 +424,7 @@ Proof.
              eval_int_arith tagged_width (int_arith_op_of_port op)
                (value c) j
              = Some j)).
-  { rewrite (simplify_is_its_named_locals op dacc original_term dbg arg1
-               arg1_ty arg2 arg2_ty result_var).
-    unfold Locals.simplify_with_named_locals.
+  { unfold Tagged_arith.simplify.
     (* The four calls that choose the case. *)
     apply (if_returns_bind_value _ _ denv); [exact Hdenv | ].
     apply (if_returns_bind_value _ _ te); [exact Hte | ].
