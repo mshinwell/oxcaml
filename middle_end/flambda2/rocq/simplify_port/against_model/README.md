@@ -25,6 +25,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `term_invalid_right_known` and five more (the section "The model's term where the ported Simplify answers Invalid") | `term_invalid_right_known_statement`, .. | in that case, and where a prover answers that a type has no tagged immediate: a `Let` of the model is equivalent to `Invalid`, the fourth conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives; and, of the port alone, that `simplify` answers Invalid where a prover does |
 | `term_other_side_right_known` and one more (the section "The model's term where the port's table answers The_other_side") | `term_other_side_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `The_other_side`: a `Let` of the model REFINES the `Let` of the other argument, the second and the third conclusions of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS |
 | `check_of_one_simple` and six more (the section "What the ported Simplify returns where its table answers The_other_side") | `check_of_one_simple_statement`, .. | for ONE known number: if the ported `simplify` returns, its result is the term of the other argument, under four new claims about declared functions; and that answer together with the model's refinement, for every two simples of the model that a relation of the reader relates to the two arguments |
+| `term_exactly_right_known` and one more (the section "The model's term where the port's table answers Exactly") | `term_exactly_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `Exactly` a number that reads as one integer `result`: a `Let` of the model REFINES the `Let` of the constant `result`, the first conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS, and no constant of the compiler is read |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -35,10 +36,12 @@ The first three are in `FlambdaPortIntArithTableSpec.v` and
 and Invalid in `FlambdaPortIntArithInvalidTermSpec.v` and
 `FlambdaPortIntArithInvalidTermProofs.v`; the two about the model's
 term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
-`FlambdaPortIntArithOtherSideProofs.v`; the last seven in
-`FlambdaPortIntArithOtherSideResultSpec.v` and
-`FlambdaPortIntArithOtherSideResultProofs.v`. This page is about the
-first three until the section "The seven kinds of integer".
+`FlambdaPortIntArithOtherSideProofs.v`; the seven about what
+`simplify` returns in `FlambdaPortIntArithOtherSideResultSpec.v` and
+`FlambdaPortIntArithOtherSideResultProofs.v`; the last two, about the
+model's term and Exactly, in `FlambdaPortIntArithExactlySpec.v` and
+`FlambdaPortIntArithExactlyProofs.v`. This page is about the first
+three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -1050,6 +1053,155 @@ NOT SHOW: the four new claims, which are premises, and every other
 premise of a statement; the premise of 4 on the declared maker; and, of
 6 and 7, all that the section before says that a list does not show.
 
+## The model's term where the port's table answers Exactly
+
+`FlambdaPortIntArithExactlySpec.v` and
+`FlambdaPortIntArithExactlyProofs.v`. Two theorems about THE PORT'S
+TABLE AND THE PROVER'S CLAUSE that end with the FIRST conclusion of the
+model's `let_int_arith_tagged_statement`: a `Let` of the model refines
+the `Let` of a constant. THEY ARE TO THE FIRST CONCLUSION WHAT THE
+SECTION "The model's term where the port's table answers The_other_side"
+IS TO THE SECOND AND THE THIRD: the same premises but one, and another
+conclusion. That section has in full what is short here. THEY SAY
+NOTHING OF WHAT `simplify` RETURNS: a run of `simplify` that returns is
+in them to show that the calls before its fold returned and that the
+fold returned. The result of the run is not looked at.
+
+| theorem | statement | says |
+|---|---|---|
+| `term_exactly_right_known` | `term_exactly_right_known_statement` | where the prover of the left argument does not know, the prover of the right answers the set `nums`, and each call of `op_lhs_unknown` on a number of `known`, if it returns, returns `Exactly e` for a number `e` with `value e = result`: on every run of `simplify` that returns, whatever it returns, the model's `Let` of the operation on `arg1_m` and `arg2_m` refines the `Let` of `Simple (Const (Tagged_immediate result))` under `tenv` (`model_let_is_the_constant`) |
+| `term_exactly_left_known` | `term_exactly_left_known_statement` | the mirror: the left argument has the known numbers, the table is `op_rhs_unknown`, and the conclusion is the same |
+
+THE CONSTANT IS THE MODEL'S, AND NO CONSTANT OF THE COMPILER IS READ.
+`result` is an integer of the statement. What ties it to the port is one
+equation in the premise of the case, `value e = result`, where `value`
+is the reading of a number that the reader gives. The term that the
+compiler makes of such a number is in no statement, and nothing says
+that it reads as that constant of the model. THE CONCLUSION IS A
+REFINEMENT, ONE WAY: the `Let` of the primitive is the source and the
+`Let` of the constant the target.
+
+THE CASE, AND ITS NEW PREMISE. One argument has known numbers, the other
+is not known, AND EACH CALL OF THE TABLE ON A NUMBER OF `known`, IF IT
+RETURNS, RETURNS `Exactly e` FOR A NUMBER `e` WITH `value e = result`.
+The last is a premise, for every state and every fuel, in the place of
+the sixth premise of the section named above; the five others are here
+too. It is an assumption about a function of the port's own text, and it
+names the reader's reading of a number. ONE `result` FOR ALL THE NUMBERS
+OF `known`, as the model's premise has one; the number `e` may be
+another at each call. It holds of a call that never returns. WHERE
+`known` IS EMPTY it holds for every `result`, and each theorem then
+gives the refinement for every `result`: on a run whose first calls
+return, the clause of the prover leaves no integer that the known side
+may be, so the model's premise holds of every `result`. No theorem says
+which inputs of `simplify` are in the case.
+
+THE LINES OF THE PORT'S TABLE THAT HAVE THE ANSWER `Exactly`, as a
+reader finds them in the port's text, and no statement: the right
+argument known, `Mul` and 0, `And` and 0, `Or` and -1, `Mod` and 1, the
+signed `Mod` and -1; the left argument known, `Mul` and 0, `And` and 0,
+`Or` and -1. The number of the answer is a zero, but for `Or`, where it
+is a minus one. The signed `Mod` has two known numbers (1 and -1) with
+the answer of one integer. NO LINE WITH `Exactly` HAS A ZERO DIVISOR:
+where the premise of the case holds of calls that return, the model's
+decision D14 is not met.
+
+WHAT THE MODEL'S FIRST CONCLUSION COVERS THAT THESE TWO DO NOT REACH.
+Where BOTH arguments have known numbers (the operation on the pairs of
+numbers). And THE WIDER CASE of one argument known: some known numbers
+have the answer `Exactly`, with one and the same number, and the others
+`Invalid` (`Mod` with the two divisors 0 and 1); the model's premise
+takes it as it is, and it brings D14 in. AND THE MODEL'S STATEMENT IS
+WIDER THAN WHAT SIMPLIFY DOES: its first conclusion asks nothing of how
+many numbers there are, where Simplify computes the operation on the
+pairs only where each argument has no more than ten numbers.
+
+WHAT IS ASSUMED, each a premise and none a theorem. NO NEW CLAIM ABOUT
+THE COMPILER: no contract on a declared function but the four contracts
+of the table, the rule of the fold and the clause `known_result_covers`
+of the prover's contract, which the sections before have. THERE IS A NEW
+PREMISE: the sixth of the case. The reader chooses the numbering, the
+two relations and `n`; the machine width, `value`, `compatible`, `nums`,
+`known`; `result`; the model's `tenv`, two types and two simples. A
+condition on what the reader gives: every number of `known` is
+compatible; the inputs are related at `n`. The premises of the model are
+those of the section named above: `argument_type` for each of the two
+simples, and ONE `types_well_formed tenv`; that section says why one
+premise stands for the model's `well_formed_input` twice, and what
+evidence it has (for one ingredient of it, and not for the premise).
+
+WHAT THE PROOFS DO NOT NEED, AND WHAT THAT DOES NOT SAY.
+
+- NO CONTRACT ON A COMPARISON IS NEEDED. The step, for the answer
+  `Exactly e`, calls the port's `add` of a possible result. On a set
+  that has an element already, `add` calls the port's comparison, which
+  for two numbers is the declared comparison of numbers. The proofs take
+  whatever set `add` returns. That is not a claim that no comparison is
+  called.
+- NO CLAIM ABOUT A FUNCTION OF A LIST IS NEEDED FOR THESE PROOFS. After
+  its fold `simplify` calls the port's check of the possible results,
+  which calls declared functions of lists. What the check returns is not
+  looked at. Of a run that returns: the calls of functions of lists that
+  its path made, returned. Its path may make none: the check asks first
+  whether the set is empty. That is apart from the calls of the table by
+  the fold, of which a run that returns shows nothing.
+- NOTHING IS ASKED OF `known` AND OF `result` but what the premises say.
+  `known` may be empty. `result` need not be in the range of the tagged
+  immediates: the model's first conclusion does not ask it either.
+
+HOW IT IS PROVED. As in the section named above, with another property
+of a known number `c`: for every `j` in range, the model's operation on
+`j` and `value c` is `Some result`. A step of the fold keeps it by two
+facts of one call of the table: the answer is sound (the theorem about
+the table, under the four contracts) and it is `Exactly e` with `value e
+= result` (the case). With the clause of the prover on the same run,
+that is more than the premise of the model's first conclusion asks,
+which also allows no result. No claim about a maker of a result or of a
+constant is used.
+
+WHAT THEY DO NOT SAY. The head of the Spec file has each of these in
+full.
+
+- FIRST: NOTHING OF A STATE THAT SATISFIES THE ENVIRONMENT ONLY WITH
+  POISON EXEMPT (the model's decision D26). Strict is not free of
+  poison: a name may hold poison where its type has it. It is a limit of
+  the model's theorem; it is not to be lost at the crossing.
+- NOT WHAT `simplify` RETURNS: not that it answers a constant, and not
+  that it answers anything.
+- NO READING OF A CONSTANT: no statement says that a constant of the
+  compiler reads as the constant of the model.
+- A COROLLARY ABOUT TERMS OF THE MODEL. `arg1_m` and `arg2_m` are ANY
+  two simples of the model that have the two model types in `tenv`;
+  nothing says that they are readings of the arguments that `simplify`
+  was given. They are in the source of the refinement only.
+- NOT SHOWN: that related inputs exist; that the premises hold together
+  with calls that return; that the two relations are the converter and
+  the replay of the model's tests.
+- NOT THE OTHER ANSWERS OF THE TABLE that make another primitive, not
+  where both arguments are known, and not the wider case with `Invalid`
+  among the answers.
+- `types_well_formed tenv` asks of every type of the environment more
+  than the compiler checks (the model's decision D32). The model is of
+  the 64-bit target. Nothing of the type that the result variable gets.
+  Nothing of a run that raises or is out of fuel.
+
+WHAT `Print Assumptions` SHOWS of these two today, AND WHAT IT DOES NOT.
+Of each: 99 names, the same 99 as of `term_other_side_right_known`. No
+name is in them that is in no list of the sections before. ALL ARE
+PARAMETERS of `decl/`, of the kit and of the ported
+`Simplify_binary_primitive.v`. NO NAME OF THE MODEL IS IN THE LISTS: the
+model's theorem `let_int_arith_tagged`, which the proofs use, adds
+nothing to them. WHAT A LIST DOES NOT SHOW: the premises of the
+statement (the contracts, the rule of the fold, the clause, the case
+with its new premise, the reading, the model's premises); that the two
+are about the model's definitions, which the model's files give as to be
+reviewed against the compiler; and that they stand on choices of the
+model that are marked for the human: D26 (strict satisfaction, and
+poison) and D32 (what is asked of a well-formed type). THE COUNT: with
+these two the target prints 39 theorems, where it printed 37; of each of
+the 37 it prints, line for line, what it printed before; the twelve
+older files of this folder were not touched.
+
 ## The bridge: three ways from the compiler's types to the model's
 
 The port's functions are over the compiler's types as `decl/` has them.
@@ -1127,12 +1279,13 @@ reading: the compiler's types are parameters there.
 THE SHARED `n` RECORDS THAT ONE NAMESPACE IS MEANT. IT PROVES NO
 COHERENCE: relations that a reader gives may ignore `n`, or disagree. A
 law of coherence that a proof needs is an explicit premise. The theorems
-of the two sections on the model's term need none. The last two
-theorems of the section after them have a third relation, `simple_reads
-n s s_m`, between a `Simple.t` of the compiler and a simple of the
-model: a variable too, and their proofs do not use its two premises.
-What a reading of a simple would be is said in that section; it is not
-in Rocq.
+of the three sections on the model's term need none. The last two
+theorems of the section "What the ported Simplify returns where its
+table answers The_other_side" have a third relation, `simple_reads n s
+s_m`, between a `Simple.t` of the compiler and a simple of the model: a
+variable too, and their proofs do not use its two premises. What a
+reading of a simple would be is said in that section; it is not in
+Rocq.
 
 WHAT A THEOREM UNDER THE FOURTH WAY IS: FOUR THINGS THAT ITS SPEC KEEPS
 APART. (1) The conditional theorem, for the relations that are given:
