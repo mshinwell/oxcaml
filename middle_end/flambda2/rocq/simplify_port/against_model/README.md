@@ -496,34 +496,102 @@ WHAT KIND OF EVIDENCE EACH CLAIM HAS.
 | the four contracts of the table | they have a model (`contracts_have_a_model`), so they are no contradiction. That does not show them true of the compiler |
 | `fold_visits .. nums known` | none |
 | `create_is_not_invalid`, `create_invalid_is_invalid` | PROVED OF THE PORTED TEXT of each function (`ported_create_is_not_invalid`, `ported_create_invalid_holds`). That does not discharge the claim on the declared function |
-| the two clauses of the prover's contract | COMPARED BY THE MODEL'S TESTS, FOR THE CONCRETE READING THAT THE TESTS USE AND ON WHAT THEY RAN: not for any relations, readings of numbers or lists that a reader may give. The paragraph below says what the tests are and what the comparison is not |
+| the two clauses of the prover's contract | COMPARED BY THE MODEL'S TESTS, FOR THE CONCRETE READING THAT THE TESTS USE AND ON WHAT THEY RAN: not for any relations, readings of numbers or lists that a reader may give. The paragraphs below say who has confirmed what, what the tests use, what is compared, how much, and what the comparison is not |
 | `well_formed_input` (a premise of the model) | compared by the model's test `types_of_compilations.ml`: it runs `type_well_formed` on the types of the names of the environments that Simplify reports, and no more |
 | `argument_type` (a premise of the model) | none here |
 
-THE TESTS (`middle_end/flambda2/tests/semantics/types/`). WHAT IS SAID
-OF THEM HERE is from the heads of their files and from their README;
-THE OWNERS OF THE TESTS AND OF THE MODEL'S PROVERS HAVE NOT CONFIRMED
-IT. They compare a stronger sentence than the clauses: the same answer,
-as sets, of the compiler's prover and of the model's, a caught stop of
-the compiler being `None` of the model. What they use is trusted and
-not verified: the converter of types (`type_converter.ml`), the
-numbering of names (`model_names.ml`), the numbers
-(`model_numbers.ml`), the conversion of answers and of a caught stop
-(`prover_answers.ml`), the table of the provers (`prover_table.ml`).
-`provers_of_compilations.ml` compares on environments that Simplify
-computed for listed units, replayed; `provers_difftest.ml` on generated
-environments. The dates of their runs, their figures and their recorded
-differences are in their own heads and README. WHAT THE COMPARISON IS
-NOT: the replayed environments are snapshots that Simplify reports at
-the start of a continuation handler and at the end of a unit, not a
-point where Simplify called a prover; the questions are about names,
-not about constants nor the types of actual arguments; an environment
-is not converted, it is made again in the model and let in through a
-finite gate, and an environment with a value that has no reading is
-refused whole; the comparison does not show `argument_type`,
-`well_formed_input` or strict satisfaction, nor that the compiler's
-answer is right; and the snapshots come through a hook of the compiler
-that is not confirmed (the model's decision D33).
+WHO HAS CONFIRMED WHAT of the evidence of the prover's contract. THE
+OWNER OF THE MODEL'S TESTS read an earlier form of what is said here of
+the tests, and corrected it: what is said of them below is from its
+answer. THE OWNER OF THE MODEL'S TYPING ENVIRONMENT read, in the
+compiler, that the declared entry is the types library's
+`meet_equals_tagged_immediates` (`number_adjuncts.ml`), and read the
+functions of that prover in `provers.ml` beside the model's
+(`types/provers/FlambdaProvers.v`): the same cases, in the same order,
+with the same answers, but for the differences that the head of the
+model's file lists and for one fold that runs in another order on the
+two sides (that the answer does not depend on that order is its
+reasoning, and not a theorem). It did not read what those functions call
+outside `provers.ml`, the expansion of a head among them. THE OWNER OF
+THE MODEL'S PROVERS HAS NOT CONFIRMED WHAT IS SAID HERE OF THEM.
+
+THE TESTS (`middle_end/flambda2/tests/semantics/types/`). WHAT THEY USE,
+each trusted and not verified (`rocq/TRUST-LEDGER.md`, at the root of
+the repository, has the list):
+
+- the converter of types (`type_converter.ml`), the numbering of names
+  (`model_names.ml`), the numbers (`model_numbers.ml`);
+- the normal form of a type and of a set, by which two answers are found
+  the same (`model_type.ml`); the conversion of answers
+  (`prover_answers.ml`);
+- the table of the provers (`prover_table.ml`): that an entry calls the
+  function of the compiler that it names and the model's with the same
+  arguments, and its guard, which decides what a stop is. That a caught
+  stop comes from the compiler's function is trusted;
+- the replay and its gate (`provers_of_compilations.ml`), as the reading
+  of an ENVIRONMENT;
+- Rocq's extraction: the model's side that runs is the OCaml that is
+  extracted from the model, not the Rocq term.
+
+WHAT IS COMPARED, for this prover. Two answers are the same when they
+have the same constructor and, for `Known_result`, the same numbers as
+sets; a caught stop of the compiler and `None` of the model are the same
+answer. That is a stronger sentence than the clauses. NO RECORDED RUN
+HAS SEEN A STOP OF THIS PROVER, NOR `None` OF THE MODEL'S: both answered
+on every input.
+
+- `provers_of_compilations.ml` compares on environments that Simplify
+  computed for listed units, replayed. THREE answers are compared: in
+  Simplify's environment, in the compiler's own replay of it, and in the
+  model's replay.
+- `provers_difftest.ml` compares on generated environments. THERE THE
+  CONVERTER RUNS THE OTHER WAY: the type is generated as a type of the
+  model, and the compiler's is made from it. The two differences that
+  that test records are not of this prover.
+- With the kind checks off, which is the setting of every run that asks
+  this prover, the compiler answers `Invalid` for a type that is not of
+  kind value. So an `Invalid` that was compared is not always of a
+  variant.
+
+HOW MUCH. The README of the tests (`provers_of_compilations.README.md`)
+has totals of its runs for all the provers together. The share of this
+prover in those runs is in no committed file, nor is how many of its
+answers there were `Known_result` or `Invalid`, which are the only
+answers of which the clauses say something. The expected files of the
+two tests have counts for this prover, by kind of answer, on what is run
+again with the tests: a shorter list of units, and the generated cases.
+
+WHAT THE COMPARISON IS NOT.
+
+- The replayed environments are SNAPSHOTS that Simplify reports at the
+  start of a continuation handler that it simplifies and at the end of a
+  unit: not a point where Simplify called a prover.
+- THE QUESTIONS ARE ABOUT THE NAMES OF A SNAPSHOT. For each name they
+  are the type that Simplify would give a prover for that name as an
+  argument (the alias of its canonical simple, which may be a constant),
+  the alias of the name, and the type that the environment stores for
+  it. No question is one that Simplify asked, and none is at the place
+  of a call. An argument that is written as a constant in the term is
+  not asked.
+- THE READING OF AN ENVIRONMENT IS A PROCEDURE WITH A CHECK, not a
+  function. The environment is made again in the model by the model's
+  own functions, and it counts as the reading only if a finite gate lets
+  it in (the machine width; six readers of an environment, asked of
+  every name; whether it is bottom). So a statement that means that
+  reading by `env_reads` is about environments that the gate lets in. An
+  environment can be lost whole, for a type with no reading among other
+  reasons.
+- NO TEST OF THESE EVALUATES A PREDICATE OF A SPEC FILE. The evidence is
+  about the answers of the model's prover, from which
+  `possible_tagged_immediate` is defined; it is not about that
+  predicate.
+- THE UNITS OF THE REPLAY ARE TEXTS OF FLAMBDA (`.fl` files). None comes
+  through the front end of the compiler, and there is no `.cmx` file of
+  another unit.
+- The comparison does not show `argument_type`, `well_formed_input` or
+  strict satisfaction, nor that the compiler's answer is right.
+- The snapshots come through a hook of the compiler that is not
+  confirmed (the model's decision D33).
 
 WHAT THEY DO NOT SAY. The head of the Spec file has each of these in
 full.
@@ -606,11 +674,18 @@ contracts more, for the declared fold and for the declared maker of a
 result.
 
 No file of this folder has an `Axiom`, a `Parameter` or an `Admitted`. A
-contract is a hypothesis of a section in the Proofs file and a premise in
-the statement. `Print Assumptions` of a theorem does not list its
-premises. It lists the parameters that the proof reaches: those of
-`decl/`, those of the port's kit, and whatever the model's theorems that
-it uses rest on.
+contract is A PREMISE OF THE THEOREM: it stands in the statement. How a
+proof comes by it differs. Three Proofs files
+(`FlambdaPortIntArithTableProofs.v`,
+`FlambdaPortIntArithTableKindsProofs.v`,
+`FlambdaPortIntArithInvalidProofs.v`) prove their main lemmas in a
+`Section` that has the contracts as hypotheses; when the Section closes,
+Rocq makes such a hypothesis a premise of each lemma that uses it.
+`FlambdaPortIntArithInvalidTermProofs.v` has no Section: each proof
+introduces the premises of its statement. `Print Assumptions` of a
+theorem does not list its premises. It lists the parameters that the
+proof reaches: those of `decl/`, those of the port's kit, and whatever
+the model's theorems that it uses rest on.
 
 ## The bridge, a fourth way: one reading that the reader gives
 
@@ -658,12 +733,16 @@ calls that return: not shown. (4) That the relations are the converter
 and the replay of the model's tests: not shown, and Rocq does not have
 them; the Spec file names them, by file, as the reading that is meant.
 
-WHAT THE READING THAT IS MEANT LEAVES OUT, by the tests' own heads (not
-confirmed by their owners). No reading: a type with an array head, a
-simple with a coercion, an environment of another machine width than
-the model's; an environment is refused whole if any of its names has
-such a type. A reading that forgets: two values of the compiler may
-read as one value of the model.
+WHAT THE READING THAT IS MEANT LEAVES OUT, by the reading of the owner
+of the model's tests. NO READING: the converter refuses a type with an
+array head, a simple with a coercion that is not the identity, and the
+size of a case of blocks where the compiler does not give it back; the
+replay refuses an environment of another machine width than the model's,
+and one in which a type mentions a name that the environment has not. An
+environment is lost whole if any of its names has a type with no
+reading. A READING THAT FORGETS: two values of the compiler may read as
+one value of the model. A name reads as a number and no more: not its
+text, not its compilation unit.
 
 ## How it is checked
 
