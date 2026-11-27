@@ -3280,10 +3280,13 @@ yields a boolean. For every other primitive the text answers none, and
 that is proved.
 
 WHY A CASE IS NOT COVERED (`binary_gap`): the model has the primitive
-and no theorem of this folder is about the function that Simplify calls
-for it (the arithmetic and the comparison of the six other kinds of
-integers, the shifts, the load from an array, the load from a string or
-a bigstring, the store in a block); or the model has not the primitive
+and no theorem of this folder is about the function that Simplify
+calls for it (the arithmetic and the comparison of the six other kinds
+of integers, the shifts, the load from an array, the load from a
+string or a bigstring), or the theorem of the dispatcher does not use
+the one that is (the store in a block: `simplify_block_set_binds`, in
+the section "The load and the store of a field of a block, for the
+`Let`"); or the model has not the primitive
 (the arithmetic and the comparison of floats, the load from a bigarray
 and its alignment, the atomic load, the poke, the read at an offset).
 

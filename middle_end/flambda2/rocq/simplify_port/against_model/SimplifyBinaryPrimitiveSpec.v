@@ -76,10 +76,11 @@
    primitive, and no theorem of this folder is about the function that
    Simplify calls for it: the arithmetic and the comparison of the six
    other kinds of integers, the shifts, the load from an array, the
-   load from a string or a bigstring, the store in a block. Or the
-   model has not the primitive: the arithmetic and the comparison of
-   floats, the load from a bigarray and its alignment, the atomic load,
-   the poke, the read at an offset.
+   load from a string or a bigstring. Or this theorem does not use the
+   one that is: the store in a block ([simplify_block_set_binds], in
+   SimplifyBlockSetSpec.v). Or the model has not the primitive: the
+   arithmetic and the comparison of floats, the load from a bigarray
+   and its alignment, the atomic load, the poke, the read at an offset.
 
    NOT SAID: that [simplify_binary_primitive] returns; what the caller
    does with the result. What each of the three theorems does not cover
@@ -105,7 +106,8 @@ From SimplifyPortAgainstModel Require Export SimplifyIntArithTaggedSpec
 (* WHY A CASE IS NOT COVERED. *)
 Inductive binary_gap : Type :=
   (* The model has the primitive. No theorem of this folder is about
-     the function of Simplify that the dispatcher calls for it. *)
+     the function of Simplify that the dispatcher calls for it, or the
+     theorem of the dispatcher does not use the one that is. *)
   | No_theorem_yet
   (* The model has not the primitive. *)
   | Not_in_the_model.
