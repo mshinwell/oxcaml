@@ -50,6 +50,9 @@ the binary primitives").
 One theorem is of `DA.add_variable`, where Simplify gives the variable
 of a `Let` its type (the section "The binding of the variable of a
 result").
+Four say of the binary primitives what the model's rules for a `Let`
+take, on runs of the defining expression (the section "The binary
+primitives, for the `Let`").
 TWENTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
@@ -123,6 +126,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
 | `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
 | `add_variable_starts` (the section "The binding of the variable of a result") | `add_variable_starts_statement` | `DA.add_variable`, WHERE SIMPLIFY GIVES THE VARIABLE OF A `Let` ITS TYPE: under the readings, two claims of text, the group `definitions`, the shared group `environments` and ALL THE PREMISES OF THE STATEMENT, if it returns, the accumulator returned reads as SOME environment that follows the `Let` (the model's `let_starts`): from a start under the environment given, where the defining expression has run in range to a value of the kind of the `Let`, a run starts under it with the variable bound to the value. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. The premises that no claim gives are shown: the environment and the type fit (shown, not discharged); what the equation answers keeps the environment (a nest of premises on what the calls return); the static environment is valid; the tags; every value of the defining expression has the type; the variable is fresh and at the normal mode. It does not say that `DA.add_variable` returns |
+| `simplify_comp_tagged_binds` (the section "The binary primitives, for the `Let`") | `simplify_comp_tagged_binds_statement` | THE COMPARISON OF TAGGED IMMEDIATES, the function of `simplify_comp_tagged_right`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE (`result_binds`): under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the comparison has no value, or the result has a term that reads as SOME term of the model, the comparison runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the comparison has run in range to a value of the kind, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), that the function returns, nor which numbers the type of the variable has |
+| `simplify_arith_tagged_binds` (the same section) | `simplify_arith_tagged_binds_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, the function of `simplify_arith_tagged_right`, with the same form of conclusion, at the kind of the values: under the readings, eleven groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has. TWO PREMISES THAT THE FIRST STATEMENT HAS NOT: the type of each argument is of the kind of the values |
+| `simplify_phys_equal_binds` (the same section) | `simplify_phys_equal_binds_statement` | PHYSICAL EQUALITY, the function of `simplify_phys_equal_right`, with the same form of conclusion, at the kind of the naked immediates: under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, for both answers of the prover. It does not say which term an Ok result has, nor that the result is not Invalid. NOT COVERED, as in the first statement: two arguments that are both the poison constant of one kind |
+| `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
 | `refines_from_unit` (the section "The model's rules for exits") | `refines_from_unit_statement` | THE TOP, for any property `good` of valuations: if a run of the source unit starts under the environment that knows nothing with a valuation that is `good`, the numbers of the source unit are in range (`numbers_in_range source = true`) and the target is `expr_refines_from good` of the source under that environment, then the target unit refines the source unit, each run from the same imports (`unit_refines`, the model's refinement of two units). It says nothing of Simplify |
 | `refines_from_always_unit` (the same section) | `refines_from_always_unit_statement` | the same with the property that every valuation has: the premise on the start is proved, and one premise on the unit is left, `numbers_in_range source = true` |
 | `refines_from_tags_unit` (the same section) | `refines_from_tags_unit_statement` | the same with the property of the tags (`with_tags good_always`: no name under a `Get_tag` relation of the environment holds an immediate), which the environment that knows nothing has: the same one premise on the unit |
@@ -245,7 +252,10 @@ its run, in `FlambdaModelUnaryPrimitiveRunsSpec.v` and
 about the text of `define_variable0`, for that proof, in
 `SimplifyDefineVariableLemmas.v`, a file of one lemma, of which the
 target prints nothing; the definitions of what a result gives a `Let`, which the theorems of
-that form conclude, in `SimplifyResultBindsSpec.v`. This page is about the
+that form conclude, in `SimplifyResultBindsSpec.v`; the theorems of the binary primitives for a `Let` in
+`SimplifyIntCompTaggedBindsSpec.v`, `SimplifyIntArithTaggedBindsSpec.v`,
+`SimplifyPhysEqualBindsSpec.v` and `SimplifyBinaryPrimitiveBindsSpec.v`,
+each with its Proofs file. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3324,6 +3334,119 @@ binding (`good_kept_by_binding`, at the kind; it gives that property
 only). Which types a function may give is an argument of the form.
 
 THE COUNT. This file adds no theorem to what the target prints.
+
+## The binary primitives, for the `Let`
+
+FOUR THEOREMS, each about a function of Simplify that has a theorem
+already, and each with the conclusion of the section before this one
+(`result_binds` and `does_not_reify`) in the place of `decision_right`:
+`simplify_comp_tagged_binds`, `simplify_arith_tagged_binds`,
+`simplify_phys_equal_binds` and, over the three,
+`binary_primitive_binds`, the dispatcher. THE FIRST THEOREMS STAY. They
+read the result as a decision, BY ITS CONSTRUCTOR: where the term stays
+or becomes another primitive, the decision has the type that the
+variable gets; where the result is Invalid or becomes a simple (a
+constant, an argument), no type is read. These say what the `Let`
+needs. Each new proof goes the way of the first one, step for step.
+
+WHAT THE CONCLUSION IS. The result is Invalid and the primitive has no
+value; or the result has a term that reads as SOME term of the model,
+the primitive runs as that term, and the accumulator of the result
+reads as SOME environment that follows the `Let` (`let_starts`: from a
+start under the environment given, where the primitive has run in
+range to a value of the kind, a run starts under it with the variable
+bound to the value). And `does_not_reify`: the result is not rewritten,
+and it is Invalid or its flag is false. Where the primitive has no
+value, the two obligations on the run and on the start are empty, AND
+NO OTHER, FOR AN OK RESULT (a result with a term): its term still
+reads, its accumulator still reads as an environment, and its flag is
+false. FOR AN INVALID RESULT `result_binds` asks only that the
+primitive has no value (`never_runs`): no reading of data, and the
+flag is not constrained.
+
+WHAT CHANGES IN THE PREMISES, in all four. The type of each argument is
+asked by `argument_typed` (`FlambdaModelPrimitiveRunsSpec.v`), which
+asks less than `argument_type`: the type may be that of a simple of
+which the argument is the canonical element. NO PREMISE says that the
+environment is not bottom, and none reads the type of the variable of
+the result: the claim `make_variable` about `DA.add_variable` is not
+used. In its place the theorem of the binding (`add_variable_starts`)
+is used, and its premises that no claim gives are ONE premise of each
+statement, `binds_premises` (the section before this one): the variable
+of the result reads as the model's variable at the normal mode; the
+environment is well formed, has not the variable, and fits
+(`typing_env_fits`: SHOWN, NOT DISCHARGED); the property of the
+valuation is valid (`good_valid`) and is kept by the binding
+(`good_kept_by_binding`); and what the equation of the variable answers
+keeps the environment (`binding_keeps`: a nest of premises on what the
+calls return, not one trace of a run), ASKED FOR THE TYPES THAT THE
+FUNCTION MAY GIVE THE VARIABLE AND FOR NO OTHER: the naked immediates
+of a list for the comparison and for physical equality; for the
+arithmetic, the tagged immediates of a list, any tagged immediate, and
+the alias type of one of the two arguments (`arith_result_type`).
+
+THE ARITHMETIC HAS TWO MORE PREMISES. Where the operation is one of
+its arguments (as an addition of 0), Simplify gives the variable the
+alias type of that argument. For that type the theorem of the binding
+needs that the argument is of the kind of the values and may occur in
+terms. So the statement asks that the type of each argument is of the
+kind of the values (a caller has it from the check of the kinds of the
+arguments). That the argument may occur in terms is no premise: in a
+well-formed environment it follows from `argument_typed`, by a lemma of
+the model (`FlambdaModelArgumentInTermsSpec.v`). ONE NEW GROUP,
+`alias_types`, 1 field, ASSUMED and tested outside the tree: the alias
+type that Simplify makes there reads as the model's alias type at the
+kind of the values.
+
+PHYSICAL EQUALITY takes the group `unary_makers`
+(`SimplifyUnaryContractsSpec.v`) for ONE field of it, `type_this_bool`:
+the type that Simplify gives the variable where the prover proves a
+boolean reads as the model's type of that one number.
+
+WHAT THE TEXT OF SIMPLIFY DOES, WHICH THE CONCLUSIONS DO NOT ENCODE.
+Of an Ok result (a result with a term) `result_binds` says that its
+term reads as SOME term of the model; it does not say which. Of an
+Invalid result it asks only `never_runs`. By the text, the result of
+the comparison is Invalid, or has the constant of a naked immediate,
+or the comparison given. That of the arithmetic is
+Invalid, or has a constant, one of the two arguments, the negation or
+the complement of one of them, or the operation given. That of
+physical equality has the term given, or a constant where the prover
+proves a boolean `b`: the constant of `b` for the test of equality and
+that of `negb b` for the test of inequality. The text makes no Invalid
+result of physical equality; the conclusion does not exclude one. A
+SEPARATE FACT OF THE TEXT, about the flag: where one of these functions
+makes a result with a term, it gives the flag `try_reify` false, and
+`result_flags` says that the result has the flag given.
+`does_not_reify` asks the flag false of a result with a term only; of
+an Invalid result the flag is not constrained.
+
+WHAT THEY REST ON. The premises of each statement, which are not
+proved. The theorem of the binding. Of the model: the facts on the runs
+of the three primitives (`FlambdaModelPrimitiveRunsSpec.v`), that the
+types of the results fit every environment
+(`FlambdaModelResultTypesFitSpec.v`), that the alias type of an
+argument fits and that the argument may occur in terms
+(`FlambdaModelArgumentFitsSpec.v`, `FlambdaModelArgumentInTermsSpec.v`),
+and what a value of an alias type and of the type of the two booleans
+is. The lemmas of the first proofs on the sets of possible results and
+on the tables. WHAT
+THE TARGET PRINTS UNDER `Axioms:`, each a name that Simplify's Rocq
+text declares and does not define: 215 names for the comparison, 226
+for the arithmetic, 208 for physical equality and 563 for the
+dispatcher. No name of the model and no name of this folder is in a
+list.
+
+WHAT THEY DO NOT SAY: that a function returns; which term an Ok result
+has; which type the variable of the result has (the first theorems say
+it where their decision has a type); what the caller does with the
+result. Nothing of a run on which a prover answers a number
+that does not fit, of `recover_comparison_primitive` answering a
+primitive, or of a primitive that the dispatcher's table does not
+cover.
+
+THE COUNT. This unit adds four theorems to what the target prints. The
+target printed 255 before them and prints 259 with them.
 
 ## The model's rules for exits
 
