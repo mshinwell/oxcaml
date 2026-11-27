@@ -58,7 +58,7 @@ names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
 model's rules for exits (the section "The model's rules for exits"),
-which the theorems about expressions rest on: 140 theorems about the
+which the theorems about expressions rest on: 181 theorems about the
 model, and nothing about Simplify.
 
 THE THEOREMS ABOUT EXPRESSIONS have another form, because Simplify's
@@ -167,10 +167,15 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `params_dropped_refines`, `params_dropped_refines_under` (the same section) | the statement of each name, in `FlambdaModelParamsDroppedSpec.v` | PARAMETERS THAT A HANDLER DOES NOT USE, REMOVED WITH THEIR ARGUMENTS, as a relation between two whole terms (`params_dropped`: each rule is one local step; an unused `Let` whose defining expression changes no heap may go too): a term is refined by every term that it is so related to with no mask in scope, under all environments and under a typing environment. It is a refinement only: an argument that is removed is no longer evaluated. The rules for exits use three definitions of that file (`dropped`, `mask_fits`, `metadata_kept`) and not the relation |
 | `starts_defined`, `terms_kept_in_scope`, `starts_extended`, `arm_starts_extended`, `let_starts_agreeing`, `let_starts_extended`, `within_defined`, `within_extended` (the same section) | the statement of each name | A START UNDER AN ENVIRONMENT THAT IS NOT NAMED: one of which is known only that the same `Simple`s may occur in terms and that a valuation has become one that keeps what the environment given knew and satisfies the new one strictly (the form of the claims about an equation and a meet of the compiler). They give `let_starts` and `arm_starts` for such an environment, and keep what an outer place knew (`within`) where the environment given knows every variable that the outer one knows |
 | `answers_forwarded_avoid`, `answers_forwarded_stable`, `apply_cont_forwarded_rebuilt`, `let_cont_forwarded_rebuilt`, `rebuilt_target_as` (the same section) | the statement of each name | THE SHORTCUT: a non-recursive `Let_cont` whose REBUILT handler is one `Apply_cont`. An application of its continuation is rebuilt to the application of the handler with the arguments put for the parameters (`FlambdaForwardSpec.forwarded_keeping`), and the `Let_cont` is gone: the rebuilt body, whose exits by the continuation go where that application goes (`answers_forwarded`), is a rebuilding of the `Let_cont`, UNDER THE PREMISES of `let_cont_forwarded_rebuilt` (the paragraph "THE SHORTCUT" has them all). The answers so made keep the two properties of answers UNDER PREMISES: `answers_avoid k`, if the answers given have it AND THE CONTINUATION OF THE TARGET IS NOT `k` (`answers_forwarded_avoid`); `answers_stable` for bound variables, if the answers given have it AND NO BOUND VARIABLE IS AN ARGUMENT OF THE TARGET (`answers_forwarded_stable`). A rebuilding stays one where the rebuilt term is put for another that ends as it does from every start of the judgement (`rebuilt_target_as`) |
-| `known_in_range_parts`, `with_range_parts`, `range_create`, `refines_from_range_unit`, `refines_from_range_tags_unit`, `range_defined`, `range_params`, `range_typed`, `range_aliased`, `range_extended`, `range_follows`, `range_follow_declared`, `range_follow_typed`, `range_follow_simple`, `exit_in_range` (the same section) | the statement of each name | THE RANGE OF A VALUATION (`known_in_range`: what every symbol is bound to is in range, and every variable that the environment knows has in the valuation a value in range; `with_range`: that, with another property). EACH RULE UNDER ITS PREMISES: the environment that knows nothing has it IF WHAT THE SYMBOLS ARE BOUND TO IS IN RANGE (`range_create`: premise `statics_in_range statics`), which the imports of a unit are, so that the refinement of two units follows from the judgement with it (premise `numbers_in_range source = true`, as for the other forms of the top); a variable defined keeps it if its value is in range, parameters bound keep it if their values are; a name given a type and two `Simple`s made equal keep it; the three ways of a `Let` keep it (the value that the defining expression gave is in range by `named_run_in_range`); an environment that is not named keeps it IF IT KNOWS NO VARIABLE THAT THE ENVIRONMENT GIVEN DID NOT; and the world of an exit from a start in range is in range: its values, its static environment and its heap. `known_in_range` IS NOT the join's `run_with_values` (the paragraph "THE RANGE OF A VALUATION" says what it gives of it) |
+| `known_in_range_parts`, `with_range_parts`, `range_create`, `refines_from_range_unit`, `refines_from_range_tags_unit`, `range_defined`, `range_params`, `range_typed`, `range_aliased`, `range_extended`, `range_follows`, `range_follow_declared`, `range_follow_typed`, `range_follow_simple`, `exit_in_range` (the same section) | the statement of each name | THE RANGE OF A VALUATION (`known_in_range`: the static environment is in range, which is of the numbers of every code that it binds and of what every symbol is bound to (`statics_in_range`), and every variable that the environment knows has in the valuation a value in range; `with_range`: that, with another property). EACH RULE UNDER ITS PREMISES: the environment that knows nothing has it IF THE STATIC ENVIRONMENT IS IN RANGE (`range_create`: premise `statics_in_range statics`, which is of the numbers of the code that it binds and of what the symbols are bound to), which the imports of a unit are, as they bind no code, so that the refinement of two units follows from the judgement with it (premise `numbers_in_range source = true`, as for the other forms of the top); a variable defined keeps it if its value is in range, parameters bound keep it if their values are; a name given a type and two `Simple`s made equal keep it; the three ways of a `Let` keep it (the value that the defining expression gave is in range by `named_run_in_range`); an environment that is not named keeps it IF IT KNOWS NO VARIABLE THAT THE ENVIRONMENT GIVEN DID NOT; and the world of an exit from a start in range is in range: its values, its static environment and its heap. `known_in_range` IS NOT the join's `run_with_values` (the paragraph "THE RANGE OF A VALUATION" says what it gives of it) |
 | `rebuilt_answers_at_exits`, `leaves_by_free`, `handler_start_parts`, `answers_through_avoid`, `answers_through_stable`, `apply_cont_through_rebuilt`, `apply_cont_inlined_rebuilt`, `apply_cont_inlined_id_rebuilt`, `let_cont_through_rebuilt`, `let_cont_through_exits_shown` (the same section) | the statement of each name | A HANDLER PUT WHERE ITS ONE APPLICATION IS: a non-recursive `Let_cont` whose continuation is applied, the handler rebuilt under the environment of that application and put there, the `Let_cont` gone. The four rules that take `application_starts` take it WITH ITS HYPOTHESIS THAT THE VALUES OF THE ARGUMENTS ARE IN RANGE: they ask of the environment of the handler a start only where those values are in range. The body rebuilt under `answers_through` (an exit by the continuation is answered as the handler, started by the machine on the values of the exit, leaves; UNDER TWO GUARDS, where one fails the answers permit any ending) is a rebuilding of the `Let_cont` IF THE CODE OF THE BODY IS CLOSED; the application is rebuilt to any term that ends as the rebuilt handler does with the parameters bound, UNDER THE PREMISES of `apply_cont_through_rebuilt`; to a term of the form `let_params` over the parameters that a mask keeps, UNDER THOSE of `apply_cont_inlined_rebuilt` (among them: no parameter is free in any argument); and to that form where a parameter without a `Let` may be its own argument, UNDER THOSE of `apply_cont_inlined_id_rebuilt` (among them: the parameters are distinct, and no parameter that has a `Let` is free in an argument that has one). The new answers keep the two properties of answers UNDER PREMISES (`answers_avoid k` if the answers given have it, the code of the handler is closed and `k` is not free in the handler; `answers_stable` if the answers given have it and no bound variable is free in the handler with its parameters). On the way down every exit of the `Let_cont` is COVERED by the uses of the body with those of the handler, UNDER THE PREMISES of `let_cont_through_exits_shown`. Two general statements: a term whose code is closed, run from closed static code, leaves by no continuation that is not free in it; and the judgement of the way up reads the answers at the exits of the term only. That the term of a rule is the one that Simplify makes is proved by none of them |
 | `answers_same_among_avoid`, `answers_same_among_stable`, `exits_admit_outside_here`, `exits_admit_outside_none`, `handlers_rebuilt_in_order`, `let_cont_rec_rebuilt`, `let_cont_rec_exits_shown` (the same section) | the statement of each name | A RECURSIVE `Let_cont` OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE (`target k`, one function fixed in a rule), and each handler that has an environment is kept, with its continuation, its parameters and its metadata, and rebuilt under it. `target` MAY GIVE NONE ONLY WHERE NO ENTRY THAT THE RULES COUNT REACHES THE HANDLER; that a handler has an environment says nothing of whether a run enters it. ON THE WAY UP (`let_cont_rec_rebuilt`), UNDER ALL ITS PREMISES: the code of the two terms is closed; the rebuilt handlers bind nothing static if the handlers bind nothing static; the rebuilt group binds no continuation that the group does not; the answers have `answers_avoid k` at each continuation `k` that the REBUILT group binds, and `answers_stable params` at each handler that has an environment; EVERY ENTRY INTO A HANDLER STARTS A RUN UNDER THE ENVIRONMENT OF THAT HANDLER (`entries_admit`: an entry from the body, and one from each handler that has an environment; into a handler that has none there is no such entry); the body is rebuilt with the exits by the group left as they are (`answers_same_among`); and each handler that has an environment has, in the rebuilt group, a handler of the same continuation, parameters and metadata that is a rebuilding of it under that environment (`handlers_rebuilt`). THEN the rebuilt group around the rebuilt body is a rebuilding of the `Let_cont`. Of a handler that has no environment no rebuilding is asked (it may stay, change or go); the premises on the whole rebuilt group stand. ON THE WAY DOWN (`let_cont_rec_exits_shown`) every exit of the `Let_cont` is COVERED by one list of uses that covers the exits of the body and those of each handler that has an environment, UNDER ITS PREMISES (the code closed; `entries_admit`). `entries_admit` IS A PREMISE: nothing here proves it of an environment that Simplify makes. The small statements: `answers_same_among` keeps the two properties of answers; `exits_admit_outside` with nothing bound follows from `exits_admit`, and with no environment from a way down that records no use; two groups given handler by handler in the same order give `handlers_rebuilt` and the premise on the continuations bound. That the term of a rule is the one that Simplify makes is proved by none of them. CLOSED INSTANCES of the seven, with all their premises proved together: `FlambdaModelExitsInstances.v` |
 | `answers_same_fail_any`, `answers_same_at_fail_any`, `answers_same_among_fail_any`, `answers_dropping_fail_any`, `answers_through_fail_any`, `answers_any_at_fail_any`, `answers_any_at_avoid`, `answers_any_at_stable`, `answers_closed_fail_any`, `answers_closed_avoid`, `answers_closed_stable`, `answers_closed_permits`, `answers_closed_same`, `answers_closed_least`, `rebuilt_answers_weaker`, `rebuilt_closed`, `apply_cont_any_rebuilt`, `let_cont_invalid_rebuilt`, `let_cont_forwarded_closed` (the same section) | the statement of each name | AN EXIT AT WHICH EVERY ENDING IS PERMITTED, for a continuation that is unreachable on the way up. `answers_any_at k after` permits every ending at the exits by `k`. A THIRD PROPERTY OF ANSWERS, `answers_fail_any`: where they permit `Fails` at an exit they permit every ending there. IT IS A PREMISE where a rule needs it, and not the reading of answers: the answers of the top have it, the forms keep it but `answers_forwarded`, and `answers_closed after` (`after`, and every ending where `after` permits `Fails`) is the least answers that permit what `after` permits and have it. A rebuilding under some answers is one under weaker answers (`rebuilt_answers_weaker`, UNDER ITS PREMISE on the two answers at the exits of the term), so under their closure (`rebuilt_closed`). THE LEAF `apply_cont_any_rebuilt`: where the answers permit every ending at the exits by the continuation of an `Apply_cont`, any term is a rebuilding of it. `let_cont_invalid_rebuilt`, A `Let_cont` GONE, UNDER ALL ITS PREMISES: the code of the body is closed; `answers_fail_any after`; `answers_stable params after`; every exit of the body by `k` admits the environment of the handler (`exits_admit`); the handler is rebuilt to `Invalid` under that environment; the body is rebuilt under `answers_any_at k after`. THEN the rebuilt body is a rebuilding of the `Let_cont`. No `answers_avoid` is asked. `let_cont_forwarded_closed`, UNDER ALL ITS PREMISES: those of `let_cont_forwarded_rebuilt` with the body rebuilt under the closure of `answers_forwarded`, and `answers_fail_any after`. NO COMMITTED DEFINITION OR RULE CHANGES. That the upwards environment of Simplify is read with `answers_any_at`, and that the term of a rule is the one that Simplify makes, is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `answers_kept_at_parts`, `answers_kept_at_avoid`, `answers_kept_at_stable`, `answers_kept_at_fail_any`, `answers_kept_at_permits`, `rebuilt_kept_at`, `let_cont_kept_rebuilt` (the same section) | the statement of each name | A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN EXIT OR NOT. `accepts metadata w`: the values of the exit are of the kinds that the handler gives its parameters and of what it states of them (the test of the machine before it binds them). `answers_kept_at k metadata mask after`: at an exit by `k`, where the handler accepts the values, the rebuilt term leaves by `k` with the values that the mask keeps; WHERE IT DOES NOT, EVERY ENDING IS PERMITTED (the `Let_cont` of `k` goes wrong there); at the other exits, `after`. The committed form of a `Let_cont` that stays (`answers_dropping k mask (answers_same_at k after)`) asks the values kept AT EVERY exit by `k`; it permits no more than this one (`answers_kept_at_permits`), so a rebuilding under it is one under this one (`rebuilt_kept_at`), and the committed rules of an `Apply_cont` serve as they are. The form keeps the three properties of answers. `let_cont_kept_rebuilt`, UNDER ALL ITS PREMISES, which are those of `let_cont_dropping_rebuilt` with the body rebuilt under this form: the code of the body and that of the rebuilt body are closed; `answers_avoid k after`; `answers_stable params after`; the mask fits the rebuilt handler (`mask_fits`) and the metadata are kept by it (`metadata_kept`); every exit of the body by `k` admits the environment of the handler (`exits_admit`); the body is rebuilt under `answers_kept_at k metadata mask after`; the handler is rebuilt under that environment. THEN the `Let_cont` of the rebuilt handler, with the parameters that the mask keeps, around the rebuilt body is a rebuilding of the `Let_cont`. NO COMMITTED DEFINITION OR RULE CHANGES. That a term of Simplify is read with this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `exits_admit_none`, `let_cont_no_use_rebuilt`, `rebuilt_let_cont_jump`, `rebuilt_let_cont_unused` (the same section) | the statement of each name | A NON-RECURSIVE `Let_cont` THAT IS NOT MADE AGAIN, three results. `let_cont_no_use_rebuilt`, NO USE, UNDER ALL ITS PREMISES: the code of the body is closed; the body has no exit by `k` that the handler accepts (`exits_shown` with no use); the body is rebuilt under `answers_any_at k after`. THEN the rebuilt body is a rebuilding of the `Let_cont`; nothing is asked of the handler, and neither `answers_fail_any` nor `answers_stable` of the answers. `exits_admit_none`: a term with no such exit admits any environment for a handler, with any property. `rebuilt_let_cont_jump`: a term that is rebuilt to a `Let_cont` whose handler has no parameter (`hm_params_kinds metadata = []`) around ONE APPLICATION OF ITS CONTINUATION, with no argument and no trap action, is rebuilt to the handler. `rebuilt_let_cont_unused`: a term that is rebuilt to a `Let_cont` around a body whose code is closed and IN WHICH THE CONTINUATION IS NOT FREE is rebuilt to that body. NOT COVERED by that last rule: a rebuilt body in which the continuation is named by a trap action only (it is free there in the model; by the account, Simplify's count leaves such uses out). That the term of a rule is the one that Simplify makes is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `refines_from_start_unit`, `imports_statics_valid`, `refines_from_valid_unit`, `refines_from_valid_tags_unit`, `expr_refines_from_stronger`, `rebuilt_under_stronger`, `exits_shown_stronger` (the same section) | the statement of each name | THE TOP FROM ANOTHER ENVIRONMENT, AND A JUDGEMENT AT A STRONGER PROPERTY. `refines_from_start_unit`: `refines_from_unit` at ANY environment, UNDER ALL ITS PREMISES: a run of the source unit from its imports starts under that environment with a valuation that is `good` (THE START IS A PREMISE; the environment may know the symbols that the unit imports); `numbers_in_range source = true`; and the judgement `expr_refines_from good` of the two units under that environment. `imports_statics_valid`: what the imports of a unit bind the symbols to is valid (`FlambdaClosuresSpec.statics_valid`). So, from the environment that knows nothing, two forms of the top more, with the property that the static environment is valid: with the tags (`refines_from_valid_tags_unit`), and with the tags and the range (`refines_from_valid_unit`); each has the one premise `numbers_in_range source = true` beside the judgement. A JUDGEMENT AT A PROPERTY IS ONE AT A STRONGER PROPERTY, UNDER ITS PREMISE that the stronger gives the weaker at the environment of the judgement: `expr_refines_from_stronger`, `rebuilt_under_stronger`. FOR THE WAY DOWN THAT IS NOT ENOUGH, the uses have to show the stronger property: `exits_shown_stronger` has a second premise, that at each use of the list a start with the weaker property, whose variables and static environment are in range, gives SOME start with the stronger from the same variables. Nothing here gives that premise of a property and an environment of Simplify. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `apply_cont_answers_at`, `answers_mapped_avoid`, `answers_mapped_stable`, `answers_mapped_fail_any`, `apply_cont_mapped_rebuilt`, `apply_cont_reordered_rebuilt`, `answers_first_free_avoid`, `answers_first_free_stable`, `answers_first_free_fail_any`, `apply_cont_first_rebuilt` (the same section) | the statement of each name | AN `Apply_cont`: THE ANSWERS AT ITS OWN EXITS, AND ITS VALUES MAPPED. `apply_cont_answers_at`: an `Apply_cont` is judged by the answers at the exits by its continuation only; answers that say the same there may be put for others. `answers_mapped k g after`: what `after` says, of an exit by `k`, of that exit with its values mapped by `g`. `apply_cont_mapped_rebuilt`, THE LEAF, UNDER ALL ITS PREMISES: from every start of the judgement, new arguments have the values of the arguments of the application mapped by `g`; the numbers of the application with the new arguments are in range where those of the application are; and the application with the new arguments is rebuilt to a term under `after`. THEN that term is a rebuilding of the application under `answers_mapped`. `answers_reordered k inv used after` is that form at the map that puts the values that a first mask keeps before those that a second keeps, and `apply_cont_reordered_rebuilt` is its leaf, with one premise (the application with its arguments so put is rebuilt under `after`). `answers_first_free k after`: what `after` says, of an exit by `k`, of that exit with SOME first value. `apply_cont_first_rebuilt`, UNDER ALL ITS PREMISES: the arguments after the first have the values of those of the application (`simple_as`); and `after` permits, at an exit by `k` whose first value is the constant, that the rebuilt term leaves with that exit. THEN the application with the constant for its first argument is a rebuilding of the application under `answers_first_free k after`. The two forms keep the three properties of answers. WHAT THE TWO FORMS ARE FOR is an account of Simplify that the writer of the rules was given and read; of the lines of the compiler that the account names, and of Simplify's Rocq text, the writer of the rules read none (the paragraph says it); that an entry of Simplify's upwards environment, or its accumulator, reads as one of them is proved by none of these. NOT COVERED: a rewrite with extra parameters. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `within_all_nil`, `within_all_cons`, `within_all_parts`, `outers_known_parts`, `outers_known_nil`, `outers_known_cons`, `outers_known_here`, `outers_known_more`, `within_all_follows`, `within_all_defined`, `within_all_extended`, `exits_shown_all_here`, `exits_shown_all_within` (the same section) | the statement of each name | WHAT A LIST OF OUTER PLACES KNEW, for a way down that says the exits of each term with every outer place kept. `within_all good outers` is `within` once for each pair (an environment, variables) of the list, that of the first pair outermost: the valuation is `good` and, for each pair, it satisfies the environment strictly and gives its variables of terms the values that the variables of the pair give them (`within_all_parts`). `outers_known tenv outers`, THE LISTS THAT THE PROPERTY IS KEPT FOR: each environment of the list is well formed, and `tenv` knows every variable that it knows. The list of no place is one; one more place may be put in front, UNDER THOSE TWO PREMISES of it (`outers_known_cons`; the environment itself, if it is well formed: `outers_known_here`); and a list known to an environment is known to one that knows every variable that the first knows (`outers_known_more`). THE PROPERTY IS KEPT where the committed rules keep `within`, once for each place, EACH UNDER ITS PREMISES: it follows a `Let` (`within_all_follows`: the list is known to the environment, the environment does not know the variable of the `Let`, and the property given follows the `Let`); it is kept where a variable is bound that the environment does not know (`within_all_defined`); and where the valuation has become one that keeps what the environment knew, as at the answer of an equation or of a meet (`within_all_extended`). `exits_shown_all good tenv e k metadata uses`: `exits_shown` at `within_all good outers`, for every list known to `tenv`. It gives `exits_shown` at `good` (`exits_shown_all_here`) and, where `tenv` is well formed, the exits seen from every start of the term at the property with any known list kept (`exits_shown_all_within`): what the committed rules of a `Let_cont` ask of the body. NOTHING HERE IS A NEW RULE OF A TERM: the committed rules, which hold of every property, are used at `within_all good outers`. That a way down of Simplify has this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `target_valued_in_range` (the section "The range of the valuation of the target of a join") | `target_valued_in_range_statement`, in `FlambdaModelJoinTargetRangeSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: for one use of a join, a valuation of that use and a second valuation. UNDER SEVEN PREMISES the second valuation gives every variable that the target knows a value in range (`valued_in_range`, the second part of `known_in_range` of the rules for exits). THREE OF THE PREMISES ARE SHOWN BY NO FILE OF THIS FOLDER: the use knows every variable that the source knows; every variable that the target knows is known to the source or has a definition in the analysis (it FAILS where the target knows a variable that the source does not know and that has no definition in the analysis; a meet of the last phase of a join can define such a variable; no join at which it fails is built or proved here); a constant that a definition has at this use is in range. Nothing of the static environment, and nothing of the names under a relation of the tag |
 | `tags_instance_target`, `tags_do_not_pass_join` (the section "A witness: the property of the tags does not pass a join of the model") | the statement of each name, in `FlambdaModelTagsJoinInstanceSpec.v` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: one join that the model's functions compute (`model_join`, the model's counterpart of the compiler's n-way join, with `compiler_choices`), of three uses of a parameter that is an immediate at one and a block at the two others. The target has, in the extension for blocks of the type of the parameter, "a variable is the tag of the parameter". OF THE VALUATION OF THE FIRST USE THAT THE SPEC FILE WRITES, IN WHICH THE PARAMETER HOLDS AN IMMEDIATE (a valuation; no term is stepped and no run is observed): the valuation of the use has `tags_of_blocks` at the use, the valuation of the target has all that the contract of a join says of it, and NO valuation that agrees with the valuation of the use on what the use knows has `tags_of_blocks` at the target. So `tags_of_blocks` is not kept by every join. It is one join of the model: nothing is said of the compiler's join, nor of another join |
 | `type_tags_give_tags_read`, `tags_give_tags_read`, `type_tags_read_agreeing`, `tags_read_agreeing`, `tags_read_blocks`, `tags_read_create`, `tags_read_defined`, `tags_read_params`, `tags_read_typed`, `tags_read_aliased` (the section "The property of the tags as the meaning of types reads a type") | the statement of each name, in `FlambdaModelTagsReadSpec.v` | Of the model only. `tags_read`: each name of an environment that has a value has it of its type in this sense: a `Get_tag` relation is on a name that holds no immediate, asked only where the value is in the part of the type that has the relation (the recursion of `type_satisfied`). The old property `tags_of_blocks` gives it, of a type and of an environment; it depends on the valuation only through the variables that the type mentions and, of an environment that is well formed, through those that the environment knows; with strict satisfaction it gives what the Switch on a tag takes (`tags_blocks` with this property); the five steps of an environment keep it (the statements of `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased` with this property; the one of a name given a type asks the new type of the value of the name). NOT HERE: that a join or a meet keeps it (the two rows below) |
@@ -4260,7 +4265,7 @@ target printed 341 before it and prints 342 with it.
 
 ## The model's rules for exits
 
-140 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 138 in
+181 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 179 in
 `FlambdaModelExitsSpec.v` (to be reviewed: its definitions and its
 statements; the proofs in `FlambdaModelExitsProofs.v`) and two in
 `FlambdaModelParamsDroppedSpec.v` (to be reviewed; the proofs in
@@ -4324,44 +4329,47 @@ expression that has run, and ask that it has run in range
 (`named_run_in_range`), and no closed code.
 
 THE RANGE OF A VALUATION. The range of `start_in_range` is of the
-machine. A valuation also gives values to the variables that exist
-only in types, of which the machine says nothing. The model's join of
+machine. A valuation also gives values to the variables that exist only
+in types, of which the machine says nothing. The model's join of
 environments asks THREE things of the run at a use
-(`FlambdaJoinInTermsSpec.run_with_values`): `statics_valid` (the
-static environment is valid), `known_have_values` (every variable
-that the use knows has a value in the valuation) and
-`blocks_have_tags` (the blocks that those variables hold have tags in
-range). `known_in_range` IS NOT THAT CONDITION. It says that what
-every symbol is bound to is in range and that every variable that the
-environment knows has in the valuation a value in range. WITH A
-SEPARATE `statics_valid` it gives the join's two requirements on
-values and on tags; and it asks more of numbers (every number of the
-values in range, not the tags of blocks only). It comes through
-`good`: `with_range good` is `good` and `known_in_range`. THE RULES
-KEEP IT, EACH UNDER ITS PREMISES: a variable defined, parameters bound
-and the variable of a `Let` come in with values in range
-(`range_defined`, `range_params`, `range_follows`); a name given a
-type and two `Simple`s made equal change no value (`range_typed`,
-`range_aliased`); an environment that is not named, the answer of an
-equation or of a meet, keeps it where it knows no variable that the
-environment given did not (`range_extended`). `known_in_range` and
-`with_range` are about one valuation and no run. WHAT IS OWED, AND NOT
-GIVEN HERE: where the answer of an equation or of a meet DEFINES a
-variable, the claim about it has to say that the value chosen for the
-variable is in range.
+(`FlambdaJoinInTermsSpec.run_with_values`): `statics_valid` (the static
+environment is valid), `known_have_values` (every variable that the use
+knows has a value in the valuation) and `blocks_have_tags` (the blocks
+that those variables hold have tags in range). `known_in_range` IS NOT
+THAT CONDITION. It says that the static environment is in range (the
+numbers of every code that it binds, and what every symbol is bound to:
+the model's `statics_in_range`) and that every variable that the
+environment knows has in the valuation a value in range. WITH A SEPARATE
+`statics_valid` it gives the join's two requirements on values and on
+tags; and it asks more of numbers (every number of the values in range,
+not the tags of blocks only). It comes through `good`: `with_range good`
+is `good` and `known_in_range`. THE RULES KEEP IT, EACH UNDER ITS
+PREMISES: a variable defined, parameters bound and the variable of a
+`Let` come in with values in range (`range_defined`, `range_params`,
+`range_follows`); a name given a type and two `Simple`s made equal
+change no value (`range_typed`, `range_aliased`); an environment that is
+not named, the answer of an equation or of a meet, keeps it where it
+knows no variable that the environment given did not (`range_extended`).
+`known_in_range` and `with_range` are about one valuation and no run.
+WHAT IS OWED, AND NOT GIVEN HERE: where the answer of an equation or of
+a meet DEFINES a variable, the claim about it has to say that the value
+chosen for the variable is in range.
 
 WHAT THE TOP CONCLUDES. `refines_from_unit`, and its forms with a
 property chosen: the target unit refines the source unit
 (`FlambdaImportsSpec.unit_refines`: the model's refinement of two units,
 each run on its own from the same imports). THE PREMISES: the judgement
 `expr_refines_from` of the two units under the environment that knows
-nothing; a start of the unit that has the property (proved for the
-properties of `refines_from_always_unit`, `refines_from_tags_unit` and
-`refines_from_range_tags_unit`; `refines_from_range_unit` adds the range
-of the valuation to any property that the start has); and
-`numbers_in_range source = true`, the numbers of the source unit are in
-range. THAT LAST PREMISE IS THE MODEL'S WHOLE CHECK OF NUMBERS, a part
-of the well-formedness of a unit
+nothing (under any environment, for `refines_from_start_unit`); a start
+of the unit under that environment that has the property (proved for the
+properties of `refines_from_always_unit`, `refines_from_tags_unit`,
+`refines_from_range_tags_unit`, `refines_from_valid_tags_unit` and
+`refines_from_valid_unit`, all five under the environment that knows
+nothing; `refines_from_range_unit` adds the range of the valuation to
+any property that the start has; FOR `refines_from_start_unit` THE START
+IS A PREMISE); and `numbers_in_range source = true`, the numbers of the
+source unit are in range. THAT LAST PREMISE IS THE MODEL'S WHOLE CHECK
+OF NUMBERS, a part of the well-formedness of a unit
 (`FlambdaWellFormedSpec.well_formed_unit`): the tags of the blocks (the
 decision D23 of the model) and the constants in the range of their kind
 (its decision D13, which is ruled). Of the tags, in the words of the
@@ -4383,12 +4391,16 @@ TWO LIMITS OF THE TOP.
   and what the model's `refines` compares at an exit is under the
   model's decisions D40 (the two heaps are to be equal) and D57 (the
   static environments are not compared).
-- The unit starts under the environment that knows nothing, which
-  defines no symbol, and no rule here defines one: there is no rule
-  for `Let_static`. So under the environments that the rules name from
-  that start, a symbol is no `Simple` that may occur in terms: the
-  rules cover the terms that name no symbol where a rule asks for such
-  a `Simple`.
+- No rule here defines a symbol: there is no rule for `Let_static`. In
+  all the forms of the top but one the unit starts under the environment
+  that knows nothing, which defines no symbol; so under the environments
+  that the rules name from that start, a symbol is no `Simple` that may
+  occur in terms: there the rules cover the terms that name no symbol
+  where a rule asks for such a `Simple`. `refines_from_start_unit` is at
+  any environment under which the start of the unit is a start; such an
+  environment may know the symbols that the unit imports, and THAT START
+  IS A PREMISE of it (a closed instance has it, of a unit that imports
+  one symbol).
 
 WHAT IS NOT SAID.
 - Nothing of Simplify: no theorem here says that a result of Simplify
@@ -4401,9 +4413,14 @@ WHAT IS NOT SAID.
   relation `params_dropped`, in the same five files, has a rule for a
   recursive `Let_cont`, for a call and for a `Let` of static bindings:
   it is a relation between two whole terms, and its two theorems say
-  nothing of the judgements of exits.) A term that binds other statics
-  than its source is not at the answers that leave as the term does: the
-  world of an exit has the static environment.
+  nothing of the judgements of exits.) The world of an exit has the
+  static environment: where a rebuilding is judged at the answers that
+  leave as the term does, and an exit of the rebuilt term answers an
+  exit of the term (the two from one start that the judgement counts),
+  the two static environments are the same, so a rebuilt term that has
+  bound other statics than the term where it so leaves is not at those
+  answers. Nothing is said of static environments where the term goes
+  wrong.
 - A HANDLER PUT WHERE ITS ONE APPLICATION IS has rules but for a handler
   of an exception and a continuation that a call returns to; that the
   term of those rules is the one that Simplify makes is not proved (the
@@ -4757,6 +4774,276 @@ continuation of a handler of the group. (A handler of a group that is
 rebuilt to `Invalid` and stays may be under the rule of a recursive
 `Let_cont`, as any rebuilt handler: nothing is said of it here.)
 
+A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN
+EXIT OR NOT. WHY ANOTHER FORM OF ANSWERS: the form above for a
+`Let_cont` that stays, `answers_dropping k mask (answers_same_at k
+after)`, says of EVERY exit by `k` that the rebuilt term leaves by
+`k` with the values that the mask keeps. An `Apply_cont` of `k`
+rebuilt with the arguments kept does so whatever its arguments are
+(`apply_cont_dropping_rebuilt`). A term that leaves by `k` with
+values that it does not choose need not: a call that returns or
+raises to `k` leaves with what the model's machine makes of the
+call (what the code that runs gives or, where the call is a partial
+application, its value, with no code run), and the machine lets
+code raise any number of values
+(`FlambdaSemanticsSpec.apply_cont_value`: a way out tests nothing).
+Kept as it is, such a call leaves with all the values, and the form
+above asks that it leave with as many as the mask has. Where the
+handler of `k` does not accept the values of an exit, the `Let_cont`
+of `k` goes wrong there, and a refinement may do anything: so the
+answers of the body may permit EVERY ENDING at such an exit. THERE IS
+NO RULE FOR A CALL YET: the seven theorems are of the model only, the
+form is what a rule for a call can be stated with, and the closed
+instance of an exit that the handler does not accept is an
+application of the continuation to no argument. NO COMMITTED
+DEFINITION OR RULE CHANGES.
+- `accepts metadata w`: the values of the exit `w` are of the kinds
+  that the handler with this metadata gives its parameters, and of
+  what it states of them. It is the test of the machine before it
+  binds the parameters (`handler_start`).
+- `answers_kept_at k metadata mask after`: `after`, but for the exits
+  by `k`. There, where the handler accepts the values of the exit,
+  the rebuilt term leaves by `k` with the values that the mask keeps,
+  and nothing else is permitted; where it does not, every ending is
+  permitted (`answers_kept_at_parts` says the three cases). It keeps
+  `answers_avoid`, `answers_stable` and `answers_fail_any`.
+- `answers_kept_at_permits`: the form above permits no more than
+  this one. `rebuilt_kept_at`: so a rebuilding under the form above
+  is one under this one, and the rules of an `Apply_cont` serve as
+  they are.
+- `let_cont_kept_rebuilt`, THE `Let_cont` THAT STAYS, UNDER ALL ITS
+  PREMISES, which are those of `let_cont_dropping_rebuilt` with the
+  body rebuilt under this form: the code of the body and that of the
+  rebuilt body are closed; `answers_avoid k after`; `answers_stable
+  params after`; the mask fits the rebuilt handler (`mask_fits`) and
+  the metadata of the rebuilt handler are those that the mask keeps
+  (`metadata_kept`); `exits_admit` of the body at `k` for the
+  environment of the handler; the body rebuilt under `answers_kept_at
+  k metadata mask after`, with the metadata of the handler of the
+  term; the handler rebuilt under that environment. THEN the
+  `Let_cont` of the rebuilt handler, with the parameters that the
+  mask keeps, around the rebuilt body is a rebuilding of the
+  `Let_cont`. With no mask the rebuilt handler keeps its parameters.
+WHAT THE FORM PERMITS, AND WHAT IS NOT COVERED. At an exit by the
+continuation whose values the handler REFUSES, the form permits
+every ending, and the rule covers a body that is rebuilt so. At an
+exit whose values the handler ACCEPTS, the form asks that the
+rebuilt body leave by the continuation with the values kept: a
+`Let_cont` that stays around a body that is answered, at such exits,
+as an exit at which every ending is permitted, or as the shortcut
+(the handler rebuilt to `Invalid` or to one application, and the
+`Let_cont` kept because a call returns to its continuation), is not
+covered by this rule; the rules above for those two answers are of a
+`Let_cont` that is gone. Not covered either: a recursive `Let_cont`
+under answers of this form.
+
+A NON-RECURSIVE `Let_cont` THAT IS NOT MADE AGAIN. WHAT OF SIMPLIFY
+THE RULES ARE FOR: three results of a non-recursive `Let_cont`. THE
+ACCOUNT WAS GIVEN TO THE WRITER OF THE RULES by the writer of the
+theorems about Simplify's `Let_cont`, with the file and the lines
+(`simplify/simplify_let_cont_expr.ml`). By that account: where the
+continuation has no use on the way down, the handler is not simplified
+and the result is the rebuilt body (the function `simplify_handlers`,
+at line 1590: lines 1617 to 1635); on the way up (the function
+`rebuild_let_cont`, at line 383), by the count of the free occurrences
+of the continuation in the rebuilt body (lines 415 to 422; a comment
+there says that uses in trap actions are not counted): at none, the
+result is the rebuilt body (lines 426 to 430 and 443 to 444); where
+the rebuilt body is one application of the continuation with no
+argument and no trap action, the result is the rebuilt handler (lines
+446 to 465); otherwise the `Let_cont` is made (lines 466 to 481). THE
+WRITER OF THE RULES READ NONE OF THOSE LINES (other lines of that
+file, 740 to 767, were read earlier, for the shortcut), AND NOT
+SIMPLIFY'S ROCQ TEXT. The four theorems are of the model only: THAT
+THE TERM OF A RULE IS THE ONE THAT SIMPLIFY MAKES IS NOT PROVED HERE.
+- `exits_admit_none`: a term that has no exit by `k` that the handler
+  accepts (`exits_shown` with no use) admits any environment for a
+  handler, with any property (`exits_admit`).
+- `let_cont_no_use_rebuilt`, NO USE, UNDER ALL ITS PREMISES: the code
+  of the body is closed; the body has no exit by `k` that the handler
+  accepts (`exits_shown good tenv body k metadata []`); the body is
+  rebuilt under `answers_any_at k after`. THEN the rebuilt body is a
+  rebuilding of the `Let_cont`. NOTHING IS ASKED OF THE HANDLER, and
+  of the answers neither `answers_fail_any` nor `answers_stable`: at
+  an exit of the body by `k` the `Let_cont` goes wrong.
+- `rebuilt_let_cont_jump`, THE REBUILT BODY IS ONE APPLICATION OF THE
+  CONTINUATION, UNDER ALL ITS PREMISES: the handler has no parameter
+  (`hm_params_kinds metadata = []`, and the `Let_cont` of the rule
+  binds none); a term is rebuilt to that `Let_cont` around the
+  application of its continuation with no argument and no trap
+  action. THEN the term is rebuilt to the handler.
+- `rebuilt_let_cont_unused`, THE CONTINUATION IS NOT FREE IN THE
+  REBUILT BODY, UNDER ALL ITS PREMISES: the code of that body is
+  closed; the continuation is not free in it; a term is rebuilt to
+  the `Let_cont` around it. THEN the term is rebuilt to the body (by
+  `leaves_by_free`, the handler never runs).
+The last two rules are for a rebuilding that another rule gives (a
+`Let_cont` made by `let_cont_rebuilt`, `let_cont_dropping_rebuilt` or
+`let_cont_kept_rebuilt`): they say what may be put for that
+`Let_cont`.
+NOT COVERED: a rebuilt body in which the continuation is named by a
+trap action only. `rebuilt_let_cont_unused` asks that the
+continuation is not free in the rebuilt body, and a continuation that
+a trap action names is free in the model
+(`FlambdaNominalSpec.cont_free_in_expr`); by the account, Simplify's
+count leaves such uses out. And the like of these rules for a
+recursive `Let_cont`.
+
+THE TOP FROM ANOTHER ENVIRONMENT, AND A JUDGEMENT AT A STRONGER
+PROPERTY. Seven theorems of the model only.
+- `refines_from_start_unit`, UNDER ALL ITS PREMISES: a run of the
+  source unit from its imports starts under an environment with a
+  valuation that is `good`; `numbers_in_range source = true`; and the
+  target is `expr_refines_from good` of the source under that
+  environment. THEN the target unit refines the source unit
+  (`unit_refines`). It is `refines_from_unit` at any environment: one
+  that knows the symbols that the unit imports is such an
+  environment IF THE START IS SHOWN, and the start is a premise.
+- `imports_statics_valid`: what the imports of a unit bind the
+  symbols to is valid (`FlambdaClosuresSpec.statics_valid`): what a
+  unit imports holds no value.
+- `refines_from_valid_tags_unit` and `refines_from_valid_unit`: from
+  the environment that knows nothing, the refinement of two units
+  follows from the judgement at the property that the static
+  environment is valid with that of the tags (the first), and with
+  those of the tags and of the range (the second). THE START OF A
+  UNIT HAS THOSE PROPERTIES, so each has the one premise
+  `numbers_in_range source = true` beside the judgement.
+- `expr_refines_from_stronger` and `rebuilt_under_stronger`: a
+  judgement at a property is one at every stronger property, UNDER
+  ITS PREMISE: at the environment of the judgement, the stronger
+  gives the weaker. It is about fewer starts.
+- `exits_shown_stronger`, THE WAY DOWN AT A STRONGER PROPERTY, UNDER
+  ALL ITS PREMISES: at the environment of the term the stronger gives
+  the weaker; AT EACH USE OF THE LIST, a start with the weaker
+  property, whose variables and static environment are in range,
+  gives SOME start with the stronger from the same variables (the
+  valuation may change); and the exits are shown at the weaker. THEN
+  they are shown at the stronger. The plain implication does not
+  hold: the uses have to show the stronger property.
+NOT COVERED: nothing here gives the second premise of
+`exits_shown_stronger` of a property and of an environment that
+Simplify makes; for the range of a valuation at the answer of a
+meet, the paragraph "THE RANGE OF A VALUATION" says what is owed.
+
+AN `Apply_cont`: THE ANSWERS AT ITS OWN EXITS, AND ITS VALUES MAPPED.
+WHAT OF SIMPLIFY THE TWO FORMS `answers_reordered` AND
+`answers_first_free` ARE FOR. THE ACCOUNT WAS GIVEN TO THE WRITER OF
+THE RULES by the writer of the theorems about Simplify's `Apply_cont`,
+with the files and the lines, in a text that asks for the two forms
+and states them. By that account: where the parameters of a
+continuation are rewritten with some used as invariants AND THERE IS
+NO EXTRA PARAMETER, Simplify puts the arguments of those first, then
+those of the parameters used, and drops the others (`make_rewrite` of
+`simplify/apply_cont_rewrite.ml`, lines 155 to 240, with
+`partition_used`, lines 89 to 102); and for a raise whose first
+argument, the exception, is a name that no name needs, Simplify puts
+a constant for that argument, the zero of the machine's width, and
+keeps the others (`patch_unused_exn_bucket` of
+`simplify/simplify_common.ml`, lines 386 to 413). THE WRITER OF THE
+RULES READ NONE OF THOSE LINES, AND NOT SIMPLIFY'S ROCQ TEXT. The ten
+theorems are of the model only: THAT AN ENTRY OF SIMPLIFY'S UPWARDS
+ENVIRONMENT, OR ITS ACCUMULATOR, READS AS ONE OF THE FORMS IS NOT
+PROVED HERE.
+- `apply_cont_answers_at`: an `Apply_cont` is judged by the answers at
+  the exits by its continuation only. UNDER ITS PREMISE that two
+  answers say the same at those exits, a rebuilding of it under the
+  one is a rebuilding under the other.
+- `answers_mapped k g after`: what `after` says, of an exit by `k`, of
+  that exit with its values mapped by `g`; and what it says of the
+  other exits. (`answers_dropping` is this with the values that a
+  mask keeps.) It keeps the three properties of answers.
+- `apply_cont_mapped_rebuilt`, THE LEAF, UNDER ALL ITS PREMISES: from
+  every start of the judgement, where the arguments of the
+  application have values, the new arguments have those values mapped
+  by `g`; the numbers of the application with the new arguments are
+  in range where those of the application are; the application with
+  the new arguments is rebuilt to a term under `after`. THEN that
+  term is a rebuilding of the application under `answers_mapped`, at
+  its continuation.
+- `answers_reordered k inv used after`: `answers_mapped` at the map
+  that puts the values that the mask `inv` keeps before those that
+  the mask `used` keeps. `apply_cont_reordered_rebuilt`: the
+  application with its arguments so put, rebuilt under `after`, gives
+  a rebuilding of the application under `answers_reordered`. One
+  premise.
+- `answers_first_free k after`: what `after` says, of an exit by `k`,
+  of that exit with SOME first value; and what it says of the other
+  exits. It keeps the three properties of answers.
+- `apply_cont_first_rebuilt`, THE FIRST ARGUMENT REPLACED BY A
+  CONSTANT, UNDER ALL ITS PREMISES: the arguments after the first
+  have the values of those of the application (`simple_as`); and
+  `after` permits, at an exit by `k` whose first value is the
+  constant, that the rebuilt term leaves with that exit. THEN the
+  application of `k` to the constant and those arguments is a
+  rebuilding of the application under `answers_first_free k after`.
+  Where the first argument has no value the application goes wrong.
+  The two applications may have different trap actions: the machine
+  does not execute them.
+NOT COVERED: a rewrite with extra parameters, whose arguments come
+between and after the others; and the handler whose parameters are
+put in the new order.
+
+WHAT A LIST OF OUTER PLACES KNEW. WHY: the rules that give the handler
+of a `Let_cont` its start (`let_cont_through_exits_shown`,
+`let_cont_rec_exits_shown`; and, by the word of their writer, the
+rules of the join of environments, which are in other files) ask the
+exits of the body at `within good tenv vars` for EVERY `vars`: the
+exits seen from the start of the body. A way
+down that says the exits of each term at one property does not give
+that. One that says them at the property with ANY LIST of outer
+places kept does: with no place that is the exits at the property;
+with the place of the term put in front of a list, it is what those
+rules ask, where they are used at the property with the list kept.
+THE THIRTEEN THEOREMS ARE OF THE MODEL ONLY, AND NONE IS A NEW RULE OF
+A TERM: the rules of a term hold of every property, and are used at
+this one. That a way down of Simplify has this form is not proved
+here.
+- `within_all good outers`: `within` once for each pair (an
+  environment, variables) of the list. The first pair of the list is
+  the place put last (`within_all_nil`, `within_all_cons`). What it
+  says does not depend on the order: the valuation is `good` and, for
+  each pair, satisfies the environment of the pair strictly and
+  agrees with the variables of the pair on what may occur in terms
+  under that environment (`within_all_parts`).
+- `outers_known tenv outers`, THE LISTS THAT THE PROPERTY IS KEPT
+  FOR: each environment of the list is well formed, and `tenv` knows
+  every variable that it knows, at any name mode
+  (`outers_known_parts`). The list of no place is one
+  (`outers_known_nil`). `outers_known_cons`, UNDER ALL ITS PREMISES:
+  an environment is well formed, `tenv` knows every variable that it
+  knows, and a list is known to `tenv`; then the list with that
+  environment and any variables put in front is known to `tenv`.
+  `outers_known_here`: so with `tenv` itself put in front, if it is
+  well formed. `outers_known_more`: a list known to `tenv` is known
+  to an environment that knows every variable that `tenv` knows.
+- THE PROPERTY IS KEPT where `within` is, once for each place, each
+  UNDER ALL ITS PREMISES. `within_all_follows`: the list is known to
+  the environment, the environment does not know the variable of the
+  `Let`, and a property follows the `Let` to another
+  (`good_follows`); then the first with the list kept follows it to
+  the second with the list kept. `within_all_defined`: the list is
+  known to the environment, which does not know a variable; a
+  valuation has the first property with the list kept; with the
+  variable bound it has the second property; then with the variable
+  bound it has the second property with the list kept.
+  `within_all_extended`: the list is known to the environment; a
+  valuation has become one that keeps what the environment knew
+  (`FlambdaMeetSpec.extended_from`); the first had the first property
+  with the list kept; the second has the second property; then the
+  second has the second property with the list kept. That is the
+  case of the answer of an equation or of a meet.
+- `exits_shown_all good tenv e k metadata uses`: `exits_shown` at
+  `within_all good outers`, for every list `outers` known to `tenv`.
+  `exits_shown_all_here`: it gives `exits_shown` at `good`.
+  `exits_shown_all_within`, UNDER ITS PREMISES (`tenv` is well formed;
+  a list is known to it): it gives, for every `vars`, `exits_shown` at
+  `within (within_all good outers) tenv vars`.
+NOT COVERED, AND NOT ASKED: that what satisfies the environment of a
+part of a term satisfies the environment of the term around. No rule
+here gives it, and the property with a list kept is carried along
+the valuation so that none needs it.
+
 CLOSED INSTANCES (`FlambdaModelExitsInstances.v`). One term written out,
 a loop: the body enters the handler of a continuation with 0; that
 handler, at 0, enters itself with 1, and at 1 leaves by a continuation
@@ -4803,7 +5090,74 @@ have not the property: `forwarded_closed_least`,
 `answers_forwarded` NEED NOT HAVE `answers_fail_any`. The answers of one
 instance have it not (`forwarded_not_fail_any`: an application forwarded
 to one whose argument has no value); it is a fact of that instance, and
-other answers of the form have the property.
+other answers of the form have the property. FOR A CONTINUATION THAT
+STAYS the file has two worlds of an exit by the continuation of the
+loop, one that its handler accepts and one with no value, which it does
+not (`entered_accepted`, `empty_handed_refused`), with what the form
+says at each (`kept_at_entered`, `kept_at_empty_handed`: every ending at
+the second) and that the form keeps the three properties
+(`kept_at_keeps`). ALL THE PREMISES of `let_cont_kept_rebuilt` are
+proved together twice. `stays_rebuilt`: of `short`, whose body enters
+the handler with a value that it accepts (`loop_body_kept`, by
+`rebuilt_kept_at` from the committed leaf, `loop_body_dropping`).
+`refused_rebuilt`: of `refused`, whose body applies the continuation to
+no argument, rebuilt to a `Let_cont` around an application of another
+continuation (`refused_body_kept`, `refused_admits`). AND ONE THING THAT
+NO THEOREM SAYS: UNDER THE COMMITTED FORM THAT APPLICATION IS NOT A
+REBUILDING OF THAT BODY (`refused_body_not_dropping`, at
+`answers_dropping` with no mask); it is a fact of that instance. A run
+of `refused` from the empty start goes wrong, and the rebuilt term
+leaves (`refused_goes_wrong`, `unused_leaves`). FOR A `Let_cont` THAT IS
+NOT MADE AGAIN: `unused`, a `Let_cont` whose body applies another
+continuation. All the premises of `let_cont_no_use_rebuilt`
+(`unused_no_use_rebuilt`, with `out_shows_none` and `out_any`);
+`exits_admit_none` with its premise (`out_admits`);
+`rebuilt_let_cont_unused` with its premises, from a rebuilding of
+`unused` to itself (`unused_dropped`, `unused_rebuilt_itself`). `jump`:
+a `Let_cont` whose handler has no parameter around one application of
+its continuation; `rebuilt_let_cont_jump` with its premises, from a
+rebuilding of `jump` to itself (`jump_handler_alone`,
+`jump_rebuilt_itself`, `jump_admits`); a run of `jump` from the empty
+start leaves by the continuation that its handler applies
+(`jump_leaves`). FOR THE TOP: a unit that imports one symbol and gives
+it to its way out, and an environment that knows that symbol. The start
+of the unit is a start under it (`unit_start`), the unit is judged a
+refinement of itself from it (`unit_term_refines`), and ALL THE PREMISES
+of `refines_from_start_unit` are had (`unit_refines_itself`); what the
+unit imports is valid (`unit_imports_valid`); `refines_from_valid_unit`
+and `refines_from_valid_tags_unit` with their premises
+(`unit_valid_refines`, `unit_valid_tags_refines`); a run of the unit
+leaves with the symbol (`unit_leaves`). A judgement at a stronger
+property, each with its premise: `unit_term_refines_in_range`,
+`loop_body_kept_in_range`, and, for the way down with its two premises,
+`loop_body_shown_in_range`. FOR AN `Apply_cont`: `apply_cont_answers_at`
+with its premise (`loop_body_answers_at`); an application of two
+constants and the same with the two in the other order: all the premises
+of `apply_cont_mapped_rebuilt` (`two_mapped`, at the map that reverses a
+list) and of `apply_cont_reordered_rebuilt` (`two_reordered`); the first
+constant replaced by another, with the premises of
+`apply_cont_first_rebuilt` (`two_first_rebuilt`); that the two forms
+keep the three properties (`mapped_keeps`, `first_free_keeps`); and a
+run of each of the three applications (`two_leaves`,
+`two_swapped_leaves`, `two_first_leaves`). FOR A LIST OF OUTER PLACES: a
+list of one place, the empty start, and a list of two, with the
+environment of the handler of the loop put in front. Each statement
+about the lists with its premises (`one_place_known`,
+`one_place_known_more`, `two_places_known`, `two_places_first`); what
+the property is (`two_places_unfolded`, `two_places_start`,
+`one_place_start`); the three statements that keep it, each with all its
+premises (`loop_x_defined`, `one_place_extended`, `one_place_follows`).
+And THE WAY DOWN OF A `Let_cont` WITH EVERY LIST KEPT, of `short`: the
+exits of its body and of its handler (`loop_body_shown_all`,
+`loop_body_shown_all_out`, `pass_shown_all`), that its body admits the
+environment of the handler at the property with any known list kept
+(`loop_body_admits_all`), and all the premises of the committed
+`let_cont_exits_shown` at that property (`short_shown_all`); what that
+gives of the run of `short` (`short_exit_covered`);
+`exits_shown_all_here` (`loop_body_shown_here`) and
+`exits_shown_all_within` with its premises (`loop_body_shown_within`).
+It shows that the committed rule of a `Let_cont` can be used with every
+list kept, of one term; it says nothing of a way down of Simplify.
 
 THE PARAMETERS THAT A HANDLER LOSES. `params_dropped_refines` and
 `params_dropped_refines_under` are about a relation between two whole
@@ -4817,7 +5171,7 @@ of a set of closures (`Let_set_of_closures`, a constructor that the
 stage added), kept as it is over two bodies that are related, and
 `params_dropped` has that rule (`Dropped_let_set`), with its case in the
 Proofs file. Nothing is removed from a set of closures, and a `Let` of
-one is not removed. The 138 rules for exits do not use the relation:
+one is not removed. The 179 rules for exits do not use the relation:
 they use the masks of that file (`dropped`, `mask_fits`,
 `metadata_kept`) in the rules of a `Let_cont` whose handler loses
 parameters, and `dropped` and `mask_fits` in two rules of a handler put
@@ -4837,19 +5191,23 @@ value (`pair_source_leaves`, `pair_target_leaves`). It shows that the
 premise can hold of a term with a `Let` of a set of closures; it says
 nothing of a term that Simplify makes.
 
-WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 140: "Closed
+WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 181: "Closed
 under the global context".
 
-THE COUNT. This unit adds 140 theorems to what the target prints: 84
+THE COUNT. This unit adds 181 theorems to what the target prints: 84
 when it came (the target then printed 193), 20 with the shortcut and the
 range of a valuation, which came after the units of the three sections
 that follow (the target printed 199 before them and prints 219 with
 them), 10 with the rules of a handler put where its one application is
 (the target printed 259 before them and prints 269 with them), 7 with
 the rules of a recursive `Let_cont` (the target printed 376 before them
-and prints 383 with them), and 19 with the rules of an exit at which
-every ending is permitted (the target printed 383 before them and prints
-402 with them).
+and prints 383 with them), 19 with the rules of an exit at which every
+ending is permitted (the target printed 383 before them and prints 402
+with them), and 41 with the rules of a continuation that stays, of a
+`Let_cont` that is not made again, of the top from another environment
+and at a stronger property, of an `Apply_cont` whose values are mapped
+and of a list of outer places kept (the target printed 436 before them
+and prints 477 with them).
 
 ## The range of the valuation of the target of a join
 
