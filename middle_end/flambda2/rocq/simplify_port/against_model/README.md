@@ -36,9 +36,11 @@ reads as a rewrite that is right in the model's sense (the section "A
 direct proof: the interface"). The first is of the arithmetic of tagged
 immediates (the section "The arithmetic of tagged immediates is
 right"); the second of physical equality (the section "Physical
-equality is right"). FOUR FILES NAME THE MODEL ONLY: those whose names
-begin `FlambdaModel` are lemmas of the model that such a theorem needs.
-They are here until the model's own folder takes them.
+equality is right"); then four of unary primitives (the section "Four
+unary primitives are right outside relations"). SIX FILES NAME THE
+MODEL ONLY: those whose names begin `FlambdaModel` are lemmas of the
+model that such a theorem needs. They are here until the model's own
+folder takes them.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -72,6 +74,8 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `int_arith_tagged_these_typed` (the same section) | `int_arith_tagged_these_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value of the arithmetic of tagged immediates satisfies the type of the tagged immediates of a list, for any list that has every result |
 | `simplify_arith_tagged_right` (the section "The arithmetic of tagged immediates is right") | `simplify_arith_tagged_right_statement` | THE WHOLE FUNCTION `Binary_int_arith_tagged_immediate.simplify`, FOR ANY SETS OF KNOWN NUMBERS AND EVERY ANSWER OF THE TWO PROVERS, FOR THE 64-BIT WIDTH ONLY: under the readings and five groups of contracts, if the inputs read as the model's, the numbers that the two provers answer fit, the environment is not bottom, the variable of the result is fresh and `simplify` returns, its result reads as a decision that is right of the model's term of the operation. It does not say that `simplify` returns (it does not, where an assertion of its text that a set of known numbers is not empty fails), nor what the caller does with the result |
 | `simplify_phys_equal_right` (the section "Physical equality is right") | `simplify_phys_equal_right_statement` | THE WHOLE FUNCTION `simplify_phys_equal`, FOR BOTH ANSWERS OF THE PROVER: under the readings, the group `makers` and four fields in two new groups (`accumulator`, `physical_equality`), if the inputs read as the model's, the two types are not both the alias type of the poison constant of one kind, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's physical equality of the two arguments. Where a run of the model's term has no value (two immutable allocated values; null or poison against anything) nothing is asked of the decision. It does not say that the function returns, nor what the caller does with the result |
+| `simplify_tag_immediate_right`, `simplify_box_number_right`, `simplify_is_int_right`, `simplify_get_tag_right` (the section "Four unary primitives are right outside relations") | the statement of each, of the same name with `_statement` | FOUR WHOLE FUNCTIONS OF `Simplify_unary_primitive`: under the readings, the group `makers` and the new groups `unary_makers` and `unary_provers` (and `accumulator` for the last two), if the inputs read as the model's, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's term of the primitive, OR IT IS A RELATIONAL CASE, WHICH IS NOT COVERED AND WHICH THE CONCLUSION SHOWS (`kept_type_not_read`: the term is kept and nothing is said of the type that the variable gets): `Is_int` with `variant_only`, and `Get_tag` where the prover does not prove an immediate |
+| `is_int_proved_value`, `is_int_proved_typed` (the same section) | `is_int_proved_value_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover proves a boolean of `Is_int` without `variant_only`, every value of the primitive is that boolean as a naked immediate, and so has the type of that one number |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -113,7 +117,12 @@ function in `SimplifyIntArithTaggedSpec.v` and
 `SimplifyIntArithTaggedProofs.v`; the theorem of physical equality in
 `SimplifyPhysEqualSpec.v` and `SimplifyPhysEqualProofs.v`, with its
 contracts in `SimplifyPhysEqualContractsSpec.v` and
-`SimplifyAccumulatorContractsSpec.v`. This page is about the
+`SimplifyAccumulatorContractsSpec.v`; the four of the unary primitives
+in `SimplifyUnaryPrimitivesSpec.v` and
+`SimplifyUnaryPrimitivesProofs.v`, with their contracts in
+`SimplifyUnaryContractsSpec.v`, and the model's lemma for `Is_int` in
+`FlambdaModelIsIntProvedSpec.v` and
+`FlambdaModelIsIntProvedProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2730,6 +2739,49 @@ value. On two immutable allocated values, and on null or poison against
 anything, it has no value (the model's decision D19, which is open).
 
 THE COUNT. With this section the target prints 58 theorems.
+
+## Four unary primitives are right outside relations
+
+SimplifyUnaryPrimitivesSpec.v states, of four whole functions of
+Simplify_unary_primitive (simplify_tag_immediate, simplify_box_number,
+simplify_is_int, simplify_get_tag), that if the inputs read as the
+model's and the function returns, its result reads as a decision that is
+right of the model's term of the primitive, OR, in the relational cases
+(Is_int with variant_only, Get_tag where the prover does not prove an
+immediate), the result holds the primitive that was given, and nothing
+is said of the type that its variable gets nor of what the accumulator
+has become (kept_type_not_read: NOT COVERED, the relation goes through
+the meet). SimplifyUnaryPrimitivesProofs.v proves the four. The reading
+of the four primitives and two new groups of contracts (unary_makers,
+unary_provers) are in SimplifyUnaryContractsSpec.v; among them
+add_variable_no_singleton_answer: DA.add_variable with a type of which
+the model's must_be_singleton has no answer (the compiler's fatal error
+"Immediates case returned wrong kind of constant") does not return. The
+statements also take the shared group accumulator
+(SimplifyAccumulatorContractsSpec.v). Each statement has the premises
+that the accumulator's environment is not bottom and that the variable
+of the result is fresh. Not here: simplify_is_null, which is relational
+in every case.
+
+THE CONTRACTS. `SimplifyUnaryContractsSpec.v` has the two groups. EACH
+FIELD IS ASSUMED, and has a line on its evidence. The two fields about
+the type that the accumulator has for the variable after
+`DA.add_variable` and after `SPR.create_unknown` leave out an
+environment that is bottom and a variable that the accumulator has
+already, as `make_variable` of `SimplifyContractsSpec.v` does; the
+statements show both as premises. `Tag_immediate` of an argument whose
+type shows one constant is covered: there the compiler records an alias
+to the tagged constant, by the interface's field
+`make_variable_of_one_constant`, and every value of the primitive is
+that constant.
+
+THE MODEL'S LEMMA. `FlambdaModelIsIntProvedSpec.v` and its Proofs file
+name the model only, are by the owner of the model's
+`simplify/FlambdaSimplifyPrimitivesSpec.v`, and move to the model's
+folder later.
+
+THE COUNT. With this section the target prints 64 theorems: four of
+`SimplifyUnaryPrimitivesProofs.v` and two of the model's Proofs file.
 
 ## The bridge: three ways from the compiler's types to the model's
 
