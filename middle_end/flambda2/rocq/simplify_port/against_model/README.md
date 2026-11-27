@@ -53,6 +53,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `gives_exactly_right_known` and three more (the section "What the ported Simplify returns where its table answers Exactly") | `gives_exactly_right_known_statement`, .. | for ONE known number of which the port's table answers `Exactly`: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number of such an answer, under the seven premises of `check_of_one_number` and NO NEW CLAIM ABOUT THE COMPILER; and that answer together with the model's refinement to the `Let` of the constant, where the simple reads as that constant UNDER A LAW BETWEEN RELATIONS OF THE READER THAT NOTHING SUPPLIES (`constants_read_as_constants`) |
 | `gives_number_both_known` (the section "What the ported Simplify returns where both arguments have one known number") | `gives_number_both_known_statement` | ABOUT THE PORT ALONE: where EACH argument has ONE known number, each `cardinal`, if it returns, returns at most 10, and the call of the port's own operation on the two numbers, if it returns, returns a number that has a property that the reader chooses: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number that has the property; under the seven premises of `check_of_one_number`, the rule of the fold twice and ONE NEW CLAIM ABOUT TWO DECLARED FUNCTIONS (`cross_product_of_one_number_each`). NOTHING OF THE MODEL IS NAMED, and nothing is said of what that number is for the model's operation |
 | `op_of_two_numbers_sound` and two more (the section "The port's operation on two known numbers against the model's operation") | `op_of_two_numbers_statement`, .. | FOR A MACHINE WIDTH THAT IS EQUAL TO THE PORT'S DECLARED MAKER OF THE 64-BIT ONE, under TEN NEW CLAIMS ABOUT TEN DECLARED FUNCTIONS of the numbers. On two compatible numbers whose readings are in the range of the model's tagged immediates: where the port's own operation answers a number, every result of the model's `eval_int_arith` on what the two read as is what that number reads as. On two compatible numbers, with no premise on the range: where the operation answers a number, a `Let` of the model refines the `Let` of the constant that the number reads as, where, for the type of each argument, no number is possible in the model but what its number reads as. Nothing of what `simplify` returns |
+| `both_of_two_numbers` and one more (the section "What the ported Simplify returns where both arguments have one known number, together with the model's refinement") | `both_of_two_numbers_statement`, .. | BOTH TOGETHER, FOR A MACHINE WIDTH THAT IS EQUAL TO THE PORT'S DECLARED MAKER OF THE 64-BIT ONE, where EACH argument has ONE known number, UNDER THE FULL PREMISES OF THE RESPECTIVE STATEMENT: if the ported `simplify` returns, THERE IS AN INTEGER such that its result is the term of a simple that reads, under a reading that the reader gives, as the model's constant of the tagged immediate of that integer, AND the model's `Let` of the operation on two arguments of the model refines the `Let` of that constant. NO NEW CLAIM ABOUT THE COMPILER, but each statement has, as premises that are not proved: the seven premises of `check_of_one_number`, the claim `cross_product_of_one_number_each`, the rule of the fold twice, the TEN CLAIMS of the row above, the clause of the prover twice (`known_result_covers`), and THE LAW `constants_read_as_constants` BETWEEN RELATIONS OF THE READER, WHICH NOTHING SUPPLIES. THAT LIST IS NOT THE WHOLE OF WHAT A STATEMENT HAS: each has also the premises that select the case (those on the two `cardinal` among them), that the two numbers are compatible, the readings of the typing environment and of the two types, and the model's premises (that the two arguments of the model have, in the environment that is read, the two types that are read, and that the types of that environment are well formed); the section has them. The first is for every operation, where the call of the port's own operation on the two numbers, if it returns, returns a number; the second is for the six operations that are no division and no remainder, without that premise. HERE THE EQUATION ALSO SAYS, with a premise of the case, that a call of `DE.machine_width` that returns, returns the maker |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -77,11 +78,14 @@ the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
 `FlambdaPortIntArithExactlyResultProofs.v`; the one about what
 `simplify` returns where both arguments have one known number in
 `FlambdaPortIntArithBothKnownSpec.v` and
-`FlambdaPortIntArithBothKnownProofs.v`; the last three, about the
-port's operation on two known numbers, in
+`FlambdaPortIntArithBothKnownProofs.v`; the three about the port's
+operation on two known numbers in
 `FlambdaPortIntArithTwoNumbersSpec.v` and
-`FlambdaPortIntArithTwoNumbersProofs.v`. This page is about the first
-three until the section "The seven kinds of integer".
+`FlambdaPortIntArithTwoNumbersProofs.v`; the last two, which have both
+together where both arguments have one known number, in
+`FlambdaPortIntArithTwoNumbersResultSpec.v` and
+`FlambdaPortIntArithTwoNumbersResultProofs.v`. This page is about the
+first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -169,8 +173,10 @@ known number with three constants. No premise says that the known number
 is in a range: a test that succeeds says that it reads as 0, 1 or -1.
 THAT IS SO OF THESE TWO THEOREMS, and not of the whole folder: two
 theorems of the section "The port's operation on two known numbers
-against the model's operation" have ten claims about that arithmetic as
-premises.
+against the model's operation", and the two of the section "What the
+ported Simplify returns where both arguments have one known number,
+together with the model's refinement", have ten claims about that
+arithmetic as premises.
 
 THE CONTRACTS HAVE A MODEL (`contracts_have_a_model`): a type of numbers
 with a reading, a set of compatible numbers and four functions that have
@@ -1682,7 +1688,9 @@ together with a conclusion of the model is NOT here: it needs what the
 port's operation on two numbers means for the model's operation, and
 nothing here says that. (The section "The port's operation on two known
 numbers against the model's operation", after this one, says it for the
-port's operation alone, under ten more claims. No theorem has the two
+port's operation alone, under ten more claims. The section "What the
+ported Simplify returns where both arguments have one known number,
+together with the model's refinement", after that one, has the two
 together.)
 
 ONE NEW CLAIM ABOUT THE COMPILER IS IN THIS THEOREM:
@@ -1974,7 +1982,9 @@ reads as), and every two arguments of the model that have those types,
 if the types of the environment are well formed. THE SECOND has no
 equation and no claim: for the six operations that are no division and
 no remainder, `op`, if it returns, answers a number. A theorem that has
-`simplify` with these is not here.
+`simplify` with these is not here. (It is in the section "What the
+ported Simplify returns where both arguments have one known number,
+together with the model's refinement", after this one.)
 
 | theorem | statement | says |
 |---|---|---|
@@ -2255,7 +2265,268 @@ before; the twenty-two older files of this folder were not touched. THE
 THREE ARE NOT THE LAST OF THE TEXT: the target takes the Proofs files in
 the order of their names, and the block of this file stands after the
 block of `FlambdaPortIntArithTableProofs.v` and before the block of
-`FlambdaPortListClaimsProofs.v`.
+`FlambdaPortListClaimsProofs.v`. (That was so when the three came. The
+block of the pair of the section after this one now stands between
+the two.)
+
+## What the ported Simplify returns where both arguments have one known number, together with the model's refinement
+
+`FlambdaPortIntArithTwoNumbersResultSpec.v` and
+`FlambdaPortIntArithTwoNumbersResultProofs.v`. BOTH TOGETHER, where EACH
+argument has ONE known number, about one run of the ported `simplify`
+that returns: if `simplify` returns `r`, THERE IS AN INTEGER `result`
+such that `r` is the term of a simple that reads, at `n`, as the
+model's constant of the tagged immediate `result`, AND the model's
+`Let` of the operation on two arguments of the model refines the `Let`
+of that constant. Each of the two sections before this one says that a
+theorem with the two together is not in it. THESE TWO THEOREMS HAVE THE
+TWO TOGETHER.
+
+EVERY RESULT OF THIS SECTION IS FOR THE 64-BIT MACHINE WIDTH ONLY. The
+equation `machine_width = Target_system.Machine_width.mk_Sixty_four` is
+a premise of both theorems, and the first premise of each of the ten
+claims that they have (the section before this one has the maker and
+the claims). HERE THE EQUATION SAYS TWO THINGS. It lets the proof use
+the ten claims. AND, with the premise of the case on the call of the
+declared `DE.machine_width`, it says that IF THAT CALL RETURNS, ITS
+ANSWER IS THE MAKER. It does not say that the call is made on a run. A
+32-BIT TARGET IS OUTSIDE BOTH THEOREMS. That is the model's decision
+D17, that the target has 64 bits, which is open (`DECISIONS.md` of the
+model, line 61).
+
+NO NEW CLAIM ABOUT THE COMPILER IS MADE HERE, and the Spec file has no
+definition but the two statements. THAT DOES NOT MEAN THAT NOTHING IS
+ASSUMED. Each statement has, whole: the seven premises of
+`check_of_one_number`; the claim `cross_product_of_one_number_each`;
+the rule of the fold, twice; THE TEN CLAIMS of the section before this
+one, each after the equation; the clause of the prover
+(`known_result_covers`), twice; THE LAW `constants_read_as_constants`
+between relations of the reader, WHICH NOTHING SUPPLIES; and the
+premises that select the case. NONE IS PROVED, and a reader of a
+theorem reads them in its statement. One premise of the case is in a
+weaker form than in the section "What the ported Simplify returns where
+both arguments have one known number": that the call of the port's own
+operation on the two numbers, if it returns, returns `Some` of a
+number, without a property of that number.
+
+| theorem | statement | says |
+|---|---|---|
+| `both_of_two_numbers` | `both_of_two_numbers_statement` | BOTH TOGETHER, FOR EVERY OPERATION. For a machine width that is equal to the maker, under the seven premises of `check_of_one_number`, the claim `cross_product_of_one_number_each`, the ten claims, THE LAW `constants_read_as_constants`, and, for each of the two sets and the list of its ONE number (`c1`, `c2`, both compatible), the rule of the fold and the clause of the prover (`known_result_covers`): where the prover of each argument answers its set, each `cardinal`, if it returns, returns at most 10, the call of `DE.machine_width`, if it returns, returns `machine_width`, and THE CALL OF THE PORT'S `op` ON `c1` AND `c2`, IF IT RETURNS, RETURNS `Some` OF A NUMBER; for every typing environment `tenv` and every two types of the model that the typing environment and the types of the two arguments read as, at `n`, and every two simples `arg1_m` and `arg2_m` of the model that have those types in `tenv`, if the types of `tenv` are well formed: if `simplify` returns `r`, THERE IS AN INTEGER `result` such that there is a simple `s` of which `r` is the term and which reads, at `n`, as the model's constant `Const (Tagged_immediate result)`, AND the model's `Let` of the operation on `arg1_m` and `arg2_m` refines the `Let` of that constant under `tenv` (`model_let_is_the_constant`) |
+| `both_of_two_numbers_no_div` | `both_of_two_numbers_no_div_statement` | THE SAME FOR THE SIX OPERATIONS that are no division and no remainder (`is_not_a_division`), WITHOUT THE PREMISE ON `op`: for those the port's text wraps what the declared function returned (`op_answers_a_number` of the section before this one) |
+
+THE TWO HALVES, AND WHAT TIES THEM. Both are about one run of
+`simplify` that returns.
+
+- THE PORT'S HALF is `gives_number_both_known`, with ITS PROPERTY OF A
+  NUMBER NO LONGER THE READER'S: it is `model_let_is_the_number value op
+  c1 c2` of the section before this one. That theorem asks that the call
+  of `op` on `c1` and `c2`, if it returns, returns a number that has the
+  property. `model_let_of_two_numbers` gives the property of a number
+  that `op` returned, under the equation, the ten claims and that `c1`
+  and `c2` are compatible. That `op` returns `Some` of a number, if it
+  returns, is a premise of the case in the first theorem; in the second
+  it is `op_answers_a_number`. So the port's half gives a number `e`
+  that has the property, and a simple `s` that `num_simple` relates to
+  `e`, of which the result is the term.
+- THE COVERS, ON THE RUN. The property of `e` asks two covers: that
+  `c1` and `c2` are the covers of the two model types
+  (`one_number_covers`). THE CLAUSE OF THE PROVER GIVES THEM, twice. The
+  first four calls of `simplify` are `DA.denv`, `DE.typing_env` and the
+  prover of each argument. The premises of the case say that each call
+  of a prover, if it returns, returns the known set; and the clause says
+  that a call that returned the known set has the cover, for the list of
+  the one number. So on a run of `simplify` that returns, both covers
+  hold. The clause is of the form `if_returns`: without a run in which
+  the prover returned it gives nothing.
+- THE MODEL'S HALF. With the two covers, the two arguments of the model
+  that have the two model types, and the types of the environment well
+  formed, the property of `e` is the model's refinement to the `Let` of
+  the constant `value e` (`model_let_is_the_constant`).
+- THE LAW ties the simple to the constant: `s`, which `num_simple`
+  relates to `e`, reads at `n` as the model's constant of the tagged
+  immediate `value e`. THE TWO HALVES ARE TIED ONLY BY THE LAW AND BY
+  THE COVERS. The integer `result` of the conclusion is `value e`.
+
+THE INTEGER OF THE CONCLUSION (`result`): WHAT IS SAID OF IT, AND WHAT
+IS NOT. The conclusion says that there is one: a constant that the
+simple of the result reads as, at `n`, is the constant of the model's
+refinement. It does not say that the simple has no other reading:
+`simple_reads` is a relation, and not a function. In the theorems of
+the section "What the ported Simplify returns where its table answers
+Exactly" the integer is given before the run, by a premise on the
+table. Here no premise gives it: the port's `op` is in the monad, and
+nothing says that two calls of it return the same number. The number
+and `num_simple` are not in the conclusion. NOT SAID, by the conclusion
+or by the proof: that `result` is the reading of the number that `op`
+answered on this run (the rule of the fold says nothing of the calls of
+the step); that `result` is a result of the model's operation on what
+`c1` and `c2` read as (the model's first conclusion is for an operation
+that has no result, or the chosen one); that `result` is in the range
+of the tagged immediates.
+
+THE EQUATION OF THE MACHINE WIDTH HERE: TWO THINGS, AND A CAVEAT.
+
+- AS IN THE SECTION BEFORE THIS ONE: the equation is about the
+  `machine_width` that the reader gives, it is the first premise of each
+  of the ten claims, and it lets the proof use them.
+- NEW HERE: THE CASE HAS THE PREMISE that the call of `DE.machine_width`
+  of the environment, if it returns, returns `machine_width`. With the
+  equation that says WHAT THAT CALL RETURNS, IF IT RETURNS: THE DECLARED
+  MAKER, which the port's extraction replaces by the compiler's
+  constructor `Sixty_four`. An environment of which that call can return
+  a machine width that is not equal to the maker is not in the case. IT
+  DOES NOT SAY THAT THE CALL IS MADE: the call of `DE.machine_width`
+  whose answer the port's `op` is given is in the function that
+  `simplify` gives the declared fold of the set of pairs; and that
+  `simplify` returns, and the rule of the fold, are no evidence that the
+  declared fold called that function. That premise is of the case of
+  `gives_number_both_known` as it is: `DE.machine_width` is declared,
+  and nothing says what it returns. It is for every state and every
+  fuel, as each premise of the case.
+- THE CAVEAT STANDS. `value` and `compatible` stay the reader's, and
+  nothing ties them to the equation or to what the environment answers.
+  The equation gives no instance of a claim, and it does not prove that
+  a compatible number is a number of 63 bits.
+
+WHAT IS ASSUMED, each a premise and none a theorem. The head of the
+Spec file has each with the file that defines it. THE READER CHOOSES:
+the relation `num_simple`; the numbering, the three relations of the
+reading (`env_reads`, `type_reads`, `simple_reads`) and `n`; the
+machine width, `value` and `compatible`; the two sets and the two
+numbers; the operation and what `simplify` is given; and the model's
+`tenv`, two types and two simples. CONTRACTS AND CLAIMS THAT ARE NOT
+PROVED, ALL OF THE SECTIONS BEFORE: the seven premises of
+`check_of_one_number` (the two contracts of `../contracts/List.v`, the
+two claims on the makers, and the three claims of the section "What the
+port's check returns on the set of the one number"); the claim
+`cross_product_of_one_number_each`; the rule of the fold, for each set
+and the list of its one number; the ten claims, each after the
+equation; the clause of the prover, for each set and the list of its
+one number. The clause is ONE claim about ONE declared prover, which
+the port calls for both arguments at the tagged immediates. THE
+EQUATION. THE LAW, a condition on three things that the reader gives:
+the proof uses it at the number of the port's half, of which no premise
+says that it is compatible. A CONDITION ON WHAT THE READER GIVES: `c1`
+and `c2` are compatible; the typing environment and the two types read,
+at `n`, as `tenv` and the two model types. THE PREMISES THAT SELECT THE
+CASE: in the first theorem eight; in the second seven, and that the
+operation is one of the six. Each says what one call returns IF IT
+RETURNS, for every state and every fuel, and holds of a call that never
+returns. THE PREMISES OF THE MODEL: `argument_type` twice and
+`types_well_formed tenv`. NOT ASSUMED: the four contracts of the port's
+table (this path has no call of the table); anything of a comparison;
+that the two readings are in the range.
+
+WHAT IT DOES NOT SAY. The head of the Spec file has each of these in
+full.
+
+- IT IS NOT A THEOREM THAT THE COMPILER'S REWRITING IS RIGHT. The `Let`
+  is of the model, for every variable, declared kind and body of the
+  model: nothing says that it is a reading of the term that the compiler
+  had, nor of the one that it builds from the result. ITS SOURCE IS
+  ABOUT ANY TWO SIMPLES OF THE MODEL that have the two model types in
+  `tenv`: NOTHING TIES THEM TO THE `arg1` AND `arg2` THAT `simplify` WAS
+  GIVEN. The reading of the simple of the result is a relation of the
+  reader, tied to the port's half by a law that is a premise.
+- NOT THAT `simplify` RETURNS, and not which runs take the case. No
+  theorem here says which inputs of `simplify` are in the case.
+- NOTHING OF AN ANSWER `None` OF `op`: not that the term is then
+  Invalid. In the first theorem the premise of the case is about the
+  call of `op` on `c1` and `c2` that it names, for every state and every
+  fuel: where that call can return `None` the premise does not hold, and
+  so a division or a remainder whose declared function returns none is
+  not here. That is the fourth conclusion of the model's statement and
+  the model's decision D14; it is not stated. The premise is no evidence
+  that, on a run, the declared fold called its step on the pair of `c1`
+  and `c2`, nor that it called its step on no other pair.
+- NOT MORE THAN ONE NUMBER ON A SIDE, and NOT THE CASE IN WHICH A
+  `cardinal` IS MORE THAN 10.
+- NOTHING OF THE TYPE THAT THE RESULT VARIABLE GETS, of the `dacc` that
+  comes back, of `try_reify`, of the cost or of the free names.
+- NOT WHAT THE SIMPLE IS: only that it reads, at `n`, as the model's
+  constant. Not that it is a constant of the compiler. NOT THE CONVERSE:
+  not that a result that is the term of such a simple comes from this
+  case.
+- NOT THAT THE MODEL'S OPERATION HAS A RESULT on what the two numbers
+  read as, and not what `result` is (above).
+- NOT THAT THE LAW IS TRUE of the relations that are meant; not that a
+  contract, a claim or the clause is true; NOT THAT THE CLAIMS ARE NOT
+  EMPTY; and not that a declared function is its ported text.
+- EVERY LIMIT OF THE MODEL'S FIRST CONCLUSION IS A LIMIT OF BOTH
+  THEOREMS: nothing of a state that satisfies the environment only with
+  poison exempt (the model's decision D26); what is asked of the types
+  of the environment (D32); the 64-bit target (D17). The section "The
+  model's term where the port's table answers Exactly" has these.
+- FOUR THINGS, KEPT APART, as in the sections before: the conditional
+  theorem, yes; that related inputs exist, not shown; that the premises
+  hold together with calls that return, not shown; that the relations
+  are the converter and the replay of the model's tests, not shown.
+- NOT THE FORMS OF 31 AND OF 32 BITS, not the six other kinds of
+  integer, and not the shifts.
+- Each statement is of the form `if_returns`: nothing of a run that
+  raises or is out of fuel, and nothing of the compiler's state. That
+  the extracted OCaml does what the Rocq text of the port says is not
+  proved here.
+
+THE PROOFS WRITE NO FUNCTION OF THE PORT'S TEXT. The first theorem puts
+three facts about one run of `simplify` together, by the lemma for two
+facts of one computation (`if_returns_both` of
+`FlambdaPortIntArithInvalidTermProofs.v`: one computation, from one
+state, with one fuel; it does not compare two runs). THE TWO COVERS: the
+first four calls of `simplify` are passed, each prover with its answer
+and the clause, and what follows them is whatever it is. The proof
+names `simplify` to unfold it, and writes no line of it. THE PORT'S
+ANSWER: `gives_number_both_known` at the property
+`model_let_is_the_number value op c1 c2`, with
+`model_let_of_two_numbers` for the call of `op`. Then the property at
+the two covers is the model's refinement, and the law is used once. The
+second theorem is the first, with `op_answers_a_number` in the place of
+the premise on `op`.
+
+WHAT THE TARGET PRINTS OF THESE TWO. The claims, the rule of the fold,
+the clause, the law and the model's conclusion are definitions of Spec
+files of this folder: the target unfolds them, and `if_returns` with
+them. So THE EQUATION STANDS ELEVEN TIMES in what it prints of each
+theorem: once as the premise of the theorem, and once at the head of
+each of the ten claims. THE TWO CONTRACTS ARE PRINTED BY THEIR NAMES
+(`SimplifyPort.contracts.List.length_is_its_text`,
+`SimplifyPort.contracts.List.filter_map_is_its_text`), and THE MODEL'S
+NAMES BY THEIR NAMES, in full: the target does not unfold a definition
+of `../contracts/` or of the model. Read them there. THE CLAUSE IS
+PRINTED TWICE, with the declared prover by its name (`unboxed_prover`
+of `Number_adjuncts.For_tagged_immediates`): once with the list of
+`c1`, once with the list of `c2`. The two premises of the case on the
+provers are printed with the port's names `prover_lhs` and
+`prover_rhs`, each of which is that declared prover by its definition
+(`../Simplify_binary_primitive.v`, lines 780 and 783). THE 10 OF THE TWO
+PREMISES ON `cardinal` IS PRINTED AS ROCQ'S BINARY NUMBER, as the
+section "What the ported Simplify returns where both arguments have one
+known number" says. THE PREMISE OF THE SECOND THEOREM THAT THE OPERATION
+IS ONE OF THE SIX IS PRINTED AS A `match` on the operation: `False` at
+`Div` and at `Mod`, `True` at the others.
+
+WHAT `Print Assumptions` SHOWS of the two today: 100 names each, THE
+SAME 100. They are the 99 of `gives_number_both_known` AND THE MAKER
+`Target_system.Machine_width.mk_Sixty_four`, and no name more. 97 are
+parameters of `decl/`; two are of the kit (`ocaml_state`,
+`print_fatal_message`); one is of the ported
+`Simplify_binary_primitive.v`. THE TEN DECLARED FUNCTIONS OF THE NUMBERS
+ARE AMONG THE 99: the port's `op` names them, and `simplify` calls `op`.
+So the ten claims bring no name that was not there, and the maker is
+the one name more. NO NAME OF THE MODEL IS IN A LIST: the model's
+theorem that `model_let_of_two_numbers` uses brings none. The contracts,
+the claims, the rule, the clause, the law and the equation are
+premises: they stand in the statements, and the lists do not show them.
+THE MAKER IN A LIST IS A DECLARED VALUE, AND NOT A CLAIM: what is
+assumed with it is the equation, which is in the statement.
+
+THE COUNT. With these two the target prints 52 theorems, where it
+printed 50; of each of the 50 it prints, line for line, what it printed
+before; the twenty-four older files of this folder were not touched.
+THE TWO ARE NOT THE LAST OF THE TEXT: the target takes the Proofs files
+in the order of their names, and the block of this file stands after
+the block of `FlambdaPortIntArithTwoNumbersProofs.v` and before the
+block of `FlambdaPortListClaimsProofs.v`.
 
 ## The bridge: three ways from the compiler's types to the model's
 
