@@ -133,6 +133,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_arith_tagged_binds` (the same section) | `simplify_arith_tagged_binds_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, the function of `simplify_arith_tagged_right`, with the same form of conclusion, at the kind of the values: under the readings, eleven groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has. TWO PREMISES THAT THE FIRST STATEMENT HAS NOT: the type of each argument is of the kind of the values |
 | `simplify_phys_equal_binds` (the same section) | `simplify_phys_equal_binds_statement` | PHYSICAL EQUALITY, the function of `simplify_phys_equal_right`, with the same form of conclusion, at the kind of the naked immediates: under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, for both answers of the prover. It does not say which term an Ok result has, nor that the result is not Invalid. NOT COVERED, as in the first statement: two arguments that are both the poison constant of one kind |
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
+| `opaque_identity_binds`, `unary_int_arith_binds` and the seven `int_arith_*_binds`, `string_length_binds`, the seven `int_conv_*_binds`, `reinterp_tagged_int64_binds` (the section "The unary primitives, for the `Let`") | the statement of each, of the same name with `_statement` | EIGHTEEN FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE UNKNOWN TYPE OF A KIND, the functions of `opaque_identity_right` and of the seventeen `..._unknown`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE: under the readings, the groups of the first statements, the group `unary_binders`, `result_flags`, the four groups of the binding and ALL THE PREMISES OF THE STATEMENT (those of the first one, with `binds_premises` in the place of the premises on the bottom environment and on the type of the variable), if it returns, the result is Invalid and the primitive never runs, or it has SOME term that reads as a term that runs as the primitive, and its accumulator reads as SOME environment under which a run starts, from a good start, after a run of the primitive in range that succeeds with a value of the kind of the model's primitive, with the variable bound to it (`result_binds`); and the result does not ask for reification (`does_not_reify`). THAT THE TERM IS KEPT, AS IT IS, IS WHAT THE TEXT DOES, and not what `result_binds` says |
+| `simplify_tag_immediate_binds`, `simplify_box_number_binds`, `simplify_is_int_binds` (the same section) | the statement of each, of the same name with `_statement` | THREE FUNCTIONS OF `simplify_tag_immediate_right`, `simplify_box_number_right` AND `simplify_is_int_right` (without `variant_only`), with the same form of conclusion: the type of the argument by `argument_typed`; for `Tag_immediate` and `Box_number` the type of the argument is of the kind of the number, and the conclusion is `result_binds` only (the text sets their flag true; the statement says nothing of the flag); for `Is_int`, both answers of the prover, and `does_not_reify` too |
+| `unary_int_arith_cases` and the seven `int_arith_*_cases`, `string_length_cases`, the seven `int_conv_*_cases`, `reinterp_tagged_int64_cases`, `simplify_is_int_cases` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS FOR EVERY ANSWER OF THE PROVER, with no premise on it, the functions of the seventeen `..._right` with a disjunction and of `simplify_is_int_right`: `result_binds` and `does_not_reify`, OR one of the NOT COVERED parts of the first statements, shown in the conclusion and unchanged (`computed_type_not_read`, `invalid_not_shown`, `argument_not_shown`, `kept_type_not_read`), of which NOTHING IS SAID of the `Let` |
+| `simplify_get_tag_cases` (the same section) | `simplify_get_tag_cases_statement` | THE FUNCTION OF `simplify_get_tag_right`: if it returns, `result_binds` and `does_not_reify`, or `kept_type_not_read` (the relational case, NOT COVERED). In the text the first part is the Invalid result where the prover proves the argument an immediate, shown by the model's `get_tag_of_immediate_runs`; that it is Invalid there is the text's construction, not what the statement says. It has no premise on the binding |
 | `refines_from_unit` (the section "The model's rules for exits") | `refines_from_unit_statement` | THE TOP, for any property `good` of valuations: if a run of the source unit starts under the environment that knows nothing with a valuation that is `good`, the numbers of the source unit are in range (`numbers_in_range source = true`) and the target is `expr_refines_from good` of the source under that environment, then the target unit refines the source unit, each run from the same imports (`unit_refines`, the model's refinement of two units). It says nothing of Simplify |
 | `refines_from_always_unit` (the same section) | `refines_from_always_unit_statement` | the same with the property that every valuation has: the premise on the start is proved, and one premise on the unit is left, `numbers_in_range source = true` |
 | `refines_from_tags_unit` (the same section) | `refines_from_tags_unit_statement` | the same with the property of the tags (`with_tags good_always`: no name under a `Get_tag` relation of the environment holds an immediate), which the environment that knows nothing has: the same one premise on the unit |
@@ -305,7 +309,10 @@ of a handler for one inlinable use in
 `SimplifyJoinHandlerOneUseContractsSpec.v`; a witness of what the
 premise `target_good` supposes of the valuations in
 `FlambdaModelJoinExitsWitnessSpec.v` and
-`FlambdaModelJoinExitsWitnessProofs.v`. This page is about the
+`FlambdaModelJoinExitsWitnessProofs.v`; the forty of the unary
+primitives for a `Let` in `SimplifyUnaryBindsSpec.v` and
+`SimplifyUnaryBindsProofs.v`, with their contracts in
+`SimplifyUnaryBindsContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3497,6 +3504,79 @@ cover.
 
 THE COUNT. This unit adds four theorems to what the target prints. The
 target printed 255 before them and prints 259 with them.
+
+## The unary primitives, for the `Let`
+
+FORTY THEOREMS, each about a function of `Simplify_unary_primitive`
+that has a theorem already, and each with the conclusion of the section
+"What a result gives the `Let`" in the place of `result_right`. THE
+FIRST THEOREMS STAY: in the cases that they cover, and by the
+constructor of the result, they say which type the variable gets;
+these say what the `Let` needs. Each new proof goes the way of the first one,
+step for step. Twenty-one are of results of one form only (the
+eighteen `..._binds` of the functions that record a kind, and the three
+of `Tag_immediate`, `Box_number` and `Is_int` without `variant_only`);
+eighteen (`..._cases`) are of every answer of the prover and keep the
+NOT COVERED parts of the first statements; and one, of `Get_tag`.
+
+WHAT CHANGES IN THE PREMISES. NO PREMISE says that the environment is
+not bottom, and none reads the type of the variable of the result. In
+their place the theorem of the binding (`add_variable_starts`) is used,
+and its premises that no claim gives are ONE premise of each statement,
+`binds_premises` (the section "What a result gives the `Let`"), with
+`binding_keeps` ASKED FOR THE TYPES THAT THE FUNCTION MAY GIVE THE
+VARIABLE AND FOR NO OTHER: the unknown type of the kind of the result
+(`only`); the tagged immediates whose number has the type of the
+argument; the boxed numbers whose contents have it, at any allocation
+mode (`boxed_types`); for `Is_int`, the unknown type of the naked
+immediates and the types of 0 and of 1 (`is_int_types`). The
+statement of `Get_tag` has no premise on the binding: where its result
+is not relational it is Invalid. Of the three functions that read the
+type of the argument, the type is asked by `argument_typed`, which
+asks less than `argument_type`; for `Tag_immediate` and `Box_number`
+that type is of the kind of the number (the type that the variable
+gets fits the environment only then).
+
+WHAT IS PROVED OF THE TYPE THAT THE VARIABLE GETS, for the theorem of
+the binding: it fits the environment (the unknown type of a kind: by
+computation; the tagged immediates: the model's `tag_immediate_fits`;
+the boxed numbers: from the model's `box_number_well_formed` and their
+aliases; the type of one number: `this_const_fits`); its variables may
+occur in terms (`argument_type_in_scope`); it has no name under a
+`Get_tag` relation; and every value of the primitive has it (the
+model's `prim_kind_sound`, `tag_immediate_typed`, `box_number_typed`
+and `is_int_proved_typed`, taken from the argument to its canonical
+element by `prim_canonical_runs`).
+
+ONE NEW GROUP, `unary_binders`, two fields, ASSUMED and tested outside
+the tree: `type_unknown` (what `T.unknown` of a kind returns reads as
+the model's unknown type of the kind) and `create_unknown_adds` (on the
+two declared calls that it makes, `T.unknown` then `DA.add_variable`,
+for every property of what `DA.add_variable` returns, the accumulator
+of the result of `SPR.create_unknown` has it, and the term is kept).
+The second writes out no call as a program: its premise is on each
+call, nested.
+
+WHAT THEY REST ON. The premises of each statement, which are not
+proved. The theorem of the binding. Of the model: the facts on runs
+(`FlambdaModelPrimitiveRunsSpec.v`,
+`FlambdaModelUnaryPrimitiveRunsSpec.v`), that an argument's type fits
+(`FlambdaModelArgumentFitsSpec.v`) and that the type of one number
+fits (`FlambdaModelResultTypesFitSpec.v`).
+The lemmas of the first proofs (`SimplifyUnaryPrimitivesProofs.v`,
+`SimplifyUnaryKindsProofs.v`). WHAT THE TARGET PRINTS UNDER `Axioms:`,
+each a name that Simplify's Rocq text declares and does not define:
+396 names over the forty, of decl/, of the monad, one exception of
+`Simplify_simple.v` and two constants of `Simplify_unary_primitive.v`.
+No name of the model and no name of this folder is in a list.
+
+WHAT THEY DO NOT SAY: that a function returns; which type the variable
+of the result has (the first theorems say that); what the caller does
+with the result, nor the dispatcher `simplify_unary_primitive`. Nothing
+of the NOT COVERED parts of the first statements.
+
+THE COUNT. This unit adds forty theorems to what the target prints.
+The target printed 301 before them and prints 341 with them.
 
 ## The model's rules for exits
 
