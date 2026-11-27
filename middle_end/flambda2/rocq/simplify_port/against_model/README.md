@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FORTY-THREE FILES NAME THE MODEL ONLY: those whose
+FORTY-FIVE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -205,6 +205,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `alpha_numbers_in_range` (the section "A variant of a term, in the model") | `alpha_numbers_in_range_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements for these proofs: two terms that are `alpha_equivalent` have their numbers in range together |
 | `refines_from_variant` (the same section) | `refines_from_variant_statement` | ABOUT THE MODEL ALONE: in every state, a term that refines a term that is `alpha_equivalent` to the source refines the source |
 | `unit_refines_from_variant` (the same section) | `unit_refines_from_variant_statement` | ABOUT THE MODEL ALONE: a unit that refines a unit that is `alpha_equivalent` to the source unit refines the source unit, each run on its own from the same imports |
+| `defined_variable_fits` (the section "Steps of the model's typing environment that keep `typing_env_fits`") | `defined_variable_fits_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: where a variable that is not bound is defined, an environment that fits still fits |
+| `replaced_equation_fits` (the same section) | `replaced_equation_fits_statement` | ABOUT THE MODEL ALONE: where a name is given a type by `Typing_env.replace_equation`, an environment that fits still fits, if the type fits, the name is of its kind, the type is neither obviously unknown nor obviously bottom, and it is not an alias unless the name is not canonical |
+| `added_alias_fits` (the same section) | `added_alias_fits_statement` | ABOUT THE MODEL ALONE: if the environment fits, two `Simple`s are canonical, bound and of one kind, AND `Typing_env.add_alias` OF THE TWO ANSWERS `Some (Ok result)`, the environment of the result fits. It does not say that `add_alias` answers so |
+| `model_add_equation_kept` (the same section) | `model_add_equation_kept_statement` | ABOUT THE MODEL ALONE, UNDER ALL ITS PREMISES: the first environment fits (`typing_env_fits`), the type fits it (`type_fits`), the name is of the kind of the type, AND the meet `Flambda2_types.add_equation`, made with the model's join and the choices `repaired_choices`, ANSWERS `Some` of an environment. Then that environment fits and keeps what fitted, was of a kind or was bound in the first (`typing_env_kept`). It does not say that the meet answers `Some` |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -352,7 +356,9 @@ an inlined handler in `SimplifyApplyContDropForwardSpec.v`,
 theorem of the way up of an `Apply_cont` with a trap action in
 `SimplifyApplyContTrapSpec.v` and its Proofs file; the three of the
 model about a variant of a term, in `FlambdaModelAlphaVariantSpec.v`
-and `FlambdaModelAlphaVariantProofs.v`. This page is about the first
+and `FlambdaModelAlphaVariantProofs.v`; the four of the model about
+steps that keep `typing_env_fits`, in `FlambdaModelFitsKeptSpec.v` and
+`FlambdaModelFitsKeptProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6035,6 +6041,58 @@ not compare.
 
 THE COUNT. This commit adds three theorems to what the target prints.
 The target printed 356 before them and prints 359 with them.
+
+## Steps of the model's typing environment that keep `typing_env_fits`
+
+FOUR THEOREMS ABOUT THE MODEL ALONE, in one pair of files by the owner
+of the model's typing environment (`types/env/FlambdaTypingEnv.v`).
+`typing_env_fits` (the model's `types/meet/FlambdaMeetSpec.v`) is a
+premise of the model's statements about meets, and theorems of this
+folder take it as a premise too. The model shows that four steps by
+which an environment grows keep it, but in three other forms: of the
+functions of `Meet_env`, as lemmas of a Proofs file, and with a
+premise that two other theorems give. These four theorems say the
+four of `Typing_env` and of `Flambda2_types`, with the model's
+premises and no other. They name the model, and no file of Simplify
+in Rocq. IN THE COMMIT THAT ADDS THE PAIR NO OTHER FILE OF THIS
+FOLDER IMPORTS IT, so no theorem about Simplify uses the four there.
+
+THE THEOREMS. `defined_variable_fits`: a variable that is not bound is
+defined. `replaced_equation_fits`: a name is given a type by
+`Typing_env.replace_equation`. `added_alias_fits`: two `Simple`s are
+made equal by `Typing_env.add_alias`, where it answers
+`Some (Ok result)`. `model_add_equation_kept`: a name is given a type
+by a meet, `Flambda2_types.add_equation`, made with the model's join
+and the choices `repaired_choices`, where the meet answers `Some` of
+an environment; it concludes `typing_env_kept`, whose first part is
+that the environment answered fits. EACH HOLDS UNDER ALL THE PREMISES
+OF ITS STATEMENT. The first premise of each is that the environment
+given fits. The third and the fourth are conditional on what the
+function answers: neither says that `add_alias` or the meet answers,
+and neither is a statement that they end.
+
+WHAT THE PREMISES EXCLUDE. Of the second: a type that is obviously
+unknown or obviously bottom, and AN ALIAS TYPE GIVEN TO A CANONICAL
+NAME. A variable that has just been defined is canonical, so the
+second theorem does not give it an alias type: the variable and the
+`Simple` are made equal by the step of the third, and the name that
+this step demotes is then given the alias type. Of the third: a
+`Simple` that has been demoted, and two `Simple`s of two kinds. Of
+the fourth: THE CHOICES OF THE COMPILER (`compiler_choices` of the
+model's `types/meet/FlambdaMeet.v`), which differ from
+`repaired_choices` in their three fields; the model states nothing as
+kept for them.
+
+WHAT THEY DO NOT SAY. That an environment which the compiler makes is
+one that these steps make. That a type which is given fits, and that
+the first environment fits. Anything about values. THEY DO NOT GIVE
+the field `definition_kept` or the premise `binding_keeps` of
+`SimplifyBindingSpec.v`: those are of what the text of Simplify in
+Rocq calls, and these four are of the functions of the model, the
+fourth at the model's join and the repaired choices only.
+
+THE COUNT. This commit adds four theorems to what the target prints.
+The target printed 359 before them and prints 363 with them.
 
 ## The bridge: three ways from the compiler's types to the model's
 
