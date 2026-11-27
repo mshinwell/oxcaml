@@ -219,6 +219,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaGuardScopeSpec.v \
   nominal/FlambdaHeapEquivarianceProofs.v \
   nominal/FlambdaHeapEquivarianceSpec.v \
+  semantics/FlambdaHeapExtendsProofs.v \
+  semantics/FlambdaHeapExtendsSpec.v \
   heap/FlambdaHeapMachineProofs.v \
   heap/FlambdaHeapMachineSpec.v \
   heap/FlambdaHeapFreeProofs.v \
@@ -539,6 +541,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/statics/FlambdaUnusedHeadStaticsSpec.v \
   rewrites/statics/FlambdaUnusedStaticsProofs.v \
   rewrites/statics/FlambdaUnusedStaticsSpec.v \
+  semantics/FlambdaUpToLocationsMachineProofs.v \
+  semantics/FlambdaUpToLocationsMachineSpec.v \
+  semantics/FlambdaUpToLocationsProofs.v \
+  semantics/FlambdaUpToLocationsSpec.v \
   validation/checks/FlambdaValidateCopyingProofs.v \
   validation/checks/FlambdaValidateCopyingSpec.v \
   validation/checks/FlambdaValidateDemotedProofs.v \
