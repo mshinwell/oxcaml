@@ -35,9 +35,10 @@ Simplify, ONE theorem for the whole function, that what it returns
 reads as a rewrite that is right in the model's sense (the section "A
 direct proof: the interface"). The first is of the arithmetic of tagged
 immediates (the section "The arithmetic of tagged immediates is
-right"). FOUR FILES NAME THE MODEL ONLY: those whose names begin
-`FlambdaModel` are lemmas of the model that such a theorem needs. They
-are here until the model's own folder takes them.
+right"); the second of physical equality (the section "Physical
+equality is right"). FOUR FILES NAME THE MODEL ONLY: those whose names
+begin `FlambdaModel` are lemmas of the model that such a theorem needs.
+They are here until the model's own folder takes them.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -70,6 +71,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `int_arith_prim_identities` and one more (the same section) | `int_arith_prim_identities_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: on the four lines of Simplify's tables that make another primitive, what the model's operation is (a negation is the subtraction from zero; `Xor` with -1 is the unary `Not`); and four conclusions in the form of the model's `let_int_arith_tagged_statement`: where the operation has no result but the negation, or the complement, of an argument, the `Let` refines the `Let` of that primitive |
 | `int_arith_tagged_these_typed` (the same section) | `int_arith_tagged_these_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value of the arithmetic of tagged immediates satisfies the type of the tagged immediates of a list, for any list that has every result |
 | `simplify_arith_tagged_right` (the section "The arithmetic of tagged immediates is right") | `simplify_arith_tagged_right_statement` | THE WHOLE FUNCTION `Binary_int_arith_tagged_immediate.simplify`, FOR ANY SETS OF KNOWN NUMBERS AND EVERY ANSWER OF THE TWO PROVERS, FOR THE 64-BIT WIDTH ONLY: under the readings and five groups of contracts, if the inputs read as the model's, the numbers that the two provers answer fit, the environment is not bottom, the variable of the result is fresh and `simplify` returns, its result reads as a decision that is right of the model's term of the operation. It does not say that `simplify` returns (it does not, where an assertion of its text that a set of known numbers is not empty fails), nor what the caller does with the result |
+| `simplify_phys_equal_right` (the section "Physical equality is right") | `simplify_phys_equal_right_statement` | THE WHOLE FUNCTION `simplify_phys_equal`, FOR BOTH ANSWERS OF THE PROVER: under the readings, the group `makers` and four fields in two new groups (`accumulator`, `physical_equality`), if the inputs read as the model's, the two types are not both the alias type of the poison constant of one kind, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's physical equality of the two arguments. Where a run of the model's term has no value (two immutable allocated values; null or poison against anything) nothing is asked of the decision. It does not say that the function returns, nor what the caller does with the result |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -108,7 +110,10 @@ together where both arguments have one known number, in
 the type of the results in `FlambdaModelIntArithTheseTypedSpec.v` and
 `FlambdaModelIntArithTheseTypedProofs.v`; the theorem of the whole
 function in `SimplifyIntArithTaggedSpec.v` and
-`SimplifyIntArithTaggedProofs.v`. This page is about the
+`SimplifyIntArithTaggedProofs.v`; the theorem of physical equality in
+`SimplifyPhysEqualSpec.v` and `SimplifyPhysEqualProofs.v`, with its
+contracts in `SimplifyPhysEqualContractsSpec.v` and
+`SimplifyAccumulatorContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2685,6 +2690,46 @@ where the result is Invalid, the type that Simplify gives the variable
 is not read, and the theorem says nothing of it.
 
 THE COUNT. With this section the target prints 57 theorems.
+
+## Physical equality is right
+
+SimplifyPhysEqualSpec.v (proof: SimplifyPhysEqualProofs.v): the whole
+function simplify_phys_equal of Simplify is right. Under the readings,
+the group makers and four new fields in two new groups, each ASSUMED
+(the shared group accumulator, SimplifyAccumulatorContractsSpec.v: one
+field, of DA.typing_env; the group physical_equality,
+SimplifyPhysEqualContractsSpec.v: three fields, of
+T.prove_physical_equality, Simple.untagged_const_bool and the type of
+Target_ocaml_int.all_bools), if the inputs read, the prover's premises
+hold, the environment is not bottom and the variable of the result is
+fresh, a result that is returned reads as a decision that is right of
+the model's physical equality: Proved b gives the constant (the model's
+let_phys_equal_statement), Unknown keeps the term with the type of the
+two booleans (the model's yields_bool_sound). Not covered: two
+arguments whose types are both the alias type of the poison constant of
+one kind; an accumulator whose typing environment is bottom.
+
+THE TWO NEW FILES OF CONTRACTS. `SimplifyAccumulatorContractsSpec.v`
+has the group `accumulator`, one field, which other theorems share: the
+typing environment that `DA.typing_env` returns of an accumulator that
+reads as an environment of the model reads as that environment.
+`SimplifyPhysEqualContractsSpec.v` has the reading of the term of a
+physical equality, the case that is left out, and the group
+`physical_equality`, three fields. EACH FIELD IS ASSUMED, and has a line
+on its evidence. The field of the prover leaves out the one case in
+which the claim is known to be false of the compiler (two poison
+constants of one kind and two names: the compiler tells them apart, the
+model's constant has no name); that the two provers agree where they
+answer `Proved` outside that case remains assumed.
+
+WHERE A RUN OF THE MODEL'S TERM HAS NO VALUE, NOTHING IS ASKED OF THE
+DECISION; the result must still read as one. A run compares tagged
+immediates, imported exceptions and locations of the heap (objects with
+an identity), each with the others and with an immutable allocated
+value. On two immutable allocated values, and on null or poison against
+anything, it has no value (the model's decision D19, which is open).
+
+THE COUNT. With this section the target prints 58 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
