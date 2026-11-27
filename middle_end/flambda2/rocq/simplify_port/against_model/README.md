@@ -29,10 +29,20 @@ returns where each of its two arguments has one known number (the
 section "What the ported Simplify returns where both arguments have one
 known number"). It is about the port alone.
 
+A DIRECT PROOF THAT SIMPLIFY IS RIGHT, FUNCTION BY FUNCTION. The files
+whose names begin `Simplify` are for theorems that say of a function of
+Simplify, ONE theorem for the whole function, that what it returns
+reads as a rewrite that is right in the model's sense (the section "A
+direct proof: the interface"). FOUR FILES NAME THE MODEL ONLY: those
+whose names begin `FlambdaModel` are lemmas of the model that such a
+theorem needs. They are here until the model's own folder takes them.
+
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
-of its name. Every `.v` file of the folder is of one of the two kinds.
+of its name. Every `.v` file of the folder is of one of the two kinds,
+but one: `SimplifyTactics.v` has lemmas of the monad's rules, two
+lemmas about the group `makers`, and tactics, and no statement.
 
 ## What is here
 
@@ -54,6 +64,9 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `gives_number_both_known` (the section "What the ported Simplify returns where both arguments have one known number") | `gives_number_both_known_statement` | ABOUT THE PORT ALONE: where EACH argument has ONE known number, each `cardinal`, if it returns, returns at most 10, and the call of the port's own operation on the two numbers, if it returns, returns a number that has a property that the reader chooses: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number that has the property; under the seven premises of `check_of_one_number`, the rule of the fold twice and ONE NEW CLAIM ABOUT TWO DECLARED FUNCTIONS (`cross_product_of_one_number_each`). NOTHING OF THE MODEL IS NAMED, and nothing is said of what that number is for the model's operation |
 | `op_of_two_numbers_sound` and two more (the section "The port's operation on two known numbers against the model's operation") | `op_of_two_numbers_statement`, .. | FOR A MACHINE WIDTH THAT IS EQUAL TO THE PORT'S DECLARED MAKER OF THE 64-BIT ONE, under TEN NEW CLAIMS ABOUT TEN DECLARED FUNCTIONS of the numbers. On two compatible numbers whose readings are in the range of the model's tagged immediates: where the port's own operation answers a number, every result of the model's `eval_int_arith` on what the two read as is what that number reads as. On two compatible numbers, with no premise on the range: where the operation answers a number, a `Let` of the model refines the `Let` of the constant that the number reads as, where, for the type of each argument, no number is possible in the model but what its number reads as. Nothing of what `simplify` returns |
 | `both_of_two_numbers` and one more (the section "What the ported Simplify returns where both arguments have one known number, together with the model's refinement") | `both_of_two_numbers_statement`, .. | BOTH TOGETHER, FOR A MACHINE WIDTH THAT IS EQUAL TO THE PORT'S DECLARED MAKER OF THE 64-BIT ONE, where EACH argument has ONE known number, UNDER THE FULL PREMISES OF THE RESPECTIVE STATEMENT: if the ported `simplify` returns, THERE IS AN INTEGER such that its result is the term of a simple that reads, under a reading that the reader gives, as the model's constant of the tagged immediate of that integer, AND the model's `Let` of the operation on two arguments of the model refines the `Let` of that constant. NO NEW CLAIM ABOUT THE COMPILER, but each statement has, as premises that are not proved: the seven premises of `check_of_one_number`, the claim `cross_product_of_one_number_each`, the rule of the fold twice, the TEN CLAIMS of the row above, the clause of the prover twice (`known_result_covers`), and THE LAW `constants_read_as_constants` BETWEEN RELATIONS OF THE READER, WHICH NOTHING SUPPLIES. THAT LIST IS NOT THE WHOLE OF WHAT A STATEMENT HAS: each has also the premises that select the case (those on the two `cardinal` among them), that the two numbers are compatible, the readings of the typing environment and of the two types, and the model's premises (that the two arguments of the model have, in the environment that is read, the two types that are read, and that the types of that environment are well formed); the section has them. The first is for every operation, where the call of the port's own operation on the two numbers, if it returns, returns a number; the second is for the six operations that are no division and no remainder, without that premise. HERE THE EQUATION ALSO SAYS, with a premise of the case, that a call of `DE.machine_width` that returns, returns the maker |
+| `outcome_right_is_the_models` (the section "A direct proof: the interface") | `outcome_right_is_the_models_statement` | ABOUT THE MODEL ALONE: `outcome_right` of `SimplifyOutcomeSpec.v`, which says what an outcome of the model says of a defining expression, branch for branch, says the same as the model's `outcome_sound`, which the model has in a file of proofs |
+| `int_arith_prim_identities` and one more (the same section) | `int_arith_prim_identities_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: on the four lines of Simplify's tables that make another primitive, what the model's operation is (a negation is the subtraction from zero; `Xor` with -1 is the unary `Not`); and four conclusions in the form of the model's `let_int_arith_tagged_statement`: where the operation has no result but the negation, or the complement, of an argument, the `Let` refines the `Let` of that primitive |
+| `int_arith_tagged_these_typed` (the same section) | `int_arith_tagged_these_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value of the arithmetic of tagged immediates satisfies the type of the tagged immediates of a list, for any list that has every result |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -81,10 +94,16 @@ the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
 `FlambdaPortIntArithBothKnownProofs.v`; the three about the port's
 operation on two known numbers in
 `FlambdaPortIntArithTwoNumbersSpec.v` and
-`FlambdaPortIntArithTwoNumbersProofs.v`; the last two, which have both
+`FlambdaPortIntArithTwoNumbersProofs.v`; the two that have both
 together where both arguments have one known number, in
 `FlambdaPortIntArithTwoNumbersResultSpec.v` and
-`FlambdaPortIntArithTwoNumbersResultProofs.v`. This page is about the
+`FlambdaPortIntArithTwoNumbersResultProofs.v`;
+`outcome_right_is_the_models` in `SimplifyOutcomeSpec.v` and
+`SimplifyOutcomeProofs.v`; the two of the model on another primitive in
+`FlambdaModelIntArithOtherPrimitiveSpec.v` and
+`FlambdaModelIntArithOtherPrimitiveProofs.v`; the one of the model on
+the type of the results in `FlambdaModelIntArithTheseTypedSpec.v` and
+`FlambdaModelIntArithTheseTypedProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2527,6 +2546,81 @@ THE TWO ARE NOT THE LAST OF THE TEXT: the target takes the Proofs files
 in the order of their names, and the block of this file stands after
 the block of `FlambdaPortIntArithTwoNumbersProofs.v` and before the
 block of `FlambdaPortListClaimsProofs.v`.
+
+## A direct proof: the interface
+
+THE FORM OF A THEOREM, ONE FOR EACH FUNCTION OF SIMPLIFY: on inputs that
+read as the model's inputs, if the function returns, its result reads
+as a decision that is right in the model's sense. The sections before
+this one have statements case by case; they stay, and their theorems
+are lemmas where they help. THE INTERFACE IS FIXED ONCE, in three Spec
+files. BY ITSELF IT PROVES NOTHING ABOUT SIMPLIFY.
+
+- THE READINGS (`SimplifyReadingsSpec.v`). A record `readings` of what
+  Rocq cannot define, because it has the compiler's types as declared
+  names only: a number as an integer, and which numbers fit; a set as
+  the list of its contents; a simple and a type as what each reads as in
+  the model, if it reads; a typing environment (the one relation); the
+  type that an accumulator has for a variable. DEFINED from it, by the
+  constructors that Rocq has: the reading of a primitive, of a term, of
+  the inputs of a binary primitive, and of A RESULT as a decision. No
+  result reads as "not known". TWO PREMISES ABOUT THE RUN are there, of
+  each statement about arithmetic, and are no contracts: `width_is_64`
+  (the model's decision D17, which is open), and `answer_fits`, for the
+  type of each argument: the numbers that the prover answers on the run
+  fit the machine. That is an invariant that nothing here checks. It is
+  not made as a claim of every environment and type: a type that holds
+  numbers of another width reads too.
+- WHAT IS RIGHT (`SimplifyOutcomeSpec.v`, which names the model only).
+  `outcome_right` is the model's `outcome_sound`, stated again branch
+  for branch, so that it is reviewed as a statement; the theorem
+  `outcome_right_is_the_models` says that the two say the same.
+  `decision` adds the one answer of Simplify that the model's `outcome`
+  has not: the term becomes another primitive, and its variable has a
+  type.
+- THE CONTRACTS (`SimplifyContractsSpec.v`): EVERY CLAIM ABOUT THE
+  COMPILER, 42 fields in five groups (`numbers`, `sets`, `lists`,
+  `makers`, `provers`). EACH IS ASSUMED: a field has a line of what it
+  says and a line of evidence (read, tested, or none). A theorem takes
+  the groups that its proof uses. THE TARGET PRINTS A GROUP BY ITS NAME
+  (`numbers R`): what a group holds is read in that file. The claims of
+  the sections before are there again: in the form that landed, in a
+  stronger one where sets of any size need it (a fold runs as the fold
+  of the list of the contents), or in a weaker one (the provers, under
+  the model's `well_formed_input`). The head of that file has the limits
+  of every theorem over them. THE TWO FIELDS OF THE PROVERS ASK MORE
+  THAN SOUNDNESS of the compiler's prover: the numbers that are
+  possible are by the answer of the model's prover, so the fields ask
+  that the model's prover knows at least what the compiler's knows,
+  where the compiler's answers a set or Invalid. THE CLAIM OF
+  `DA.add_variable` LEAVES TWO CASES OUT, AND HAS TWO FIELDS. It is
+  made only where the environment that the accumulator reads as is not
+  bottom, and of a variable for which the accumulator has no type yet:
+  a typing environment of the compiler that is bottom answers the
+  bottom type for every name, and what the compiler does to a variable
+  that is bound was not read. `make_variable` is for a type that shows
+  no one constant. `make_variable_of_one_constant` is for a type that
+  is no alias but shows one: the compiler then records an alias to the
+  constant, in the place of the type. A test outside this tree, of the
+  first field against the compiler, found that case; it then ran both
+  fields as they stand and found no failure (the evidence of each field
+  has what it ran).
+
+`SimplifyTactics.v` has the monad's rules as lemmas, six tactics, and
+two lemmas on the type that the variable of a result gets: the two
+fields of `DA.add_variable` together give the accumulator a type that
+every value of the type given satisfies, by two theorems of the model
+(`must_be_singleton_satisfied`, `this_const_satisfied`).
+
+THE FOUR FILES OF THE MODEL: `FlambdaModelIntArithOtherPrimitiveSpec.v`
+and `FlambdaModelIntArithTheseTypedSpec.v`, each with its Proofs file.
+They name the model only, and their owner is the owner of the model's
+`simplify/FlambdaSimplifyArithSpec.v`, which they continue. Each head
+says what its statements are and that the file moves to the model.
+
+THE COUNT. With this section the target prints 56 theorems, where it
+printed 52: one of `SimplifyOutcomeProofs.v` and three of the model's
+two Proofs files.
 
 ## The bridge: three ways from the compiler's types to the model's
 
