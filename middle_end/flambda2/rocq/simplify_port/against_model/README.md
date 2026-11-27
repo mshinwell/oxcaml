@@ -33,9 +33,11 @@ A DIRECT PROOF THAT SIMPLIFY IS RIGHT, FUNCTION BY FUNCTION. The files
 whose names begin `Simplify` are for theorems that say of a function of
 Simplify, ONE theorem for the whole function, that what it returns
 reads as a rewrite that is right in the model's sense (the section "A
-direct proof: the interface"). FOUR FILES NAME THE MODEL ONLY: those
-whose names begin `FlambdaModel` are lemmas of the model that such a
-theorem needs. They are here until the model's own folder takes them.
+direct proof: the interface"). The first is of the arithmetic of tagged
+immediates (the section "The arithmetic of tagged immediates is
+right"). FOUR FILES NAME THE MODEL ONLY: those whose names begin
+`FlambdaModel` are lemmas of the model that such a theorem needs. They
+are here until the model's own folder takes them.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -67,6 +69,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `outcome_right_is_the_models` (the section "A direct proof: the interface") | `outcome_right_is_the_models_statement` | ABOUT THE MODEL ALONE: `outcome_right` of `SimplifyOutcomeSpec.v`, which says what an outcome of the model says of a defining expression, branch for branch, says the same as the model's `outcome_sound`, which the model has in a file of proofs |
 | `int_arith_prim_identities` and one more (the same section) | `int_arith_prim_identities_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: on the four lines of Simplify's tables that make another primitive, what the model's operation is (a negation is the subtraction from zero; `Xor` with -1 is the unary `Not`); and four conclusions in the form of the model's `let_int_arith_tagged_statement`: where the operation has no result but the negation, or the complement, of an argument, the `Let` refines the `Let` of that primitive |
 | `int_arith_tagged_these_typed` (the same section) | `int_arith_tagged_these_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value of the arithmetic of tagged immediates satisfies the type of the tagged immediates of a list, for any list that has every result |
+| `simplify_arith_tagged_right` (the section "The arithmetic of tagged immediates is right") | `simplify_arith_tagged_right_statement` | THE WHOLE FUNCTION `Binary_int_arith_tagged_immediate.simplify`, FOR ANY SETS OF KNOWN NUMBERS AND EVERY ANSWER OF THE TWO PROVERS, FOR THE 64-BIT WIDTH ONLY: under the readings and five groups of contracts, if the inputs read as the model's, the numbers that the two provers answer fit, the environment is not bottom, the variable of the result is fresh and `simplify` returns, its result reads as a decision that is right of the model's term of the operation. It does not say that `simplify` returns (it does not, where an assertion of its text that a set of known numbers is not empty fails), nor what the caller does with the result |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -103,7 +106,9 @@ together where both arguments have one known number, in
 `FlambdaModelIntArithOtherPrimitiveSpec.v` and
 `FlambdaModelIntArithOtherPrimitiveProofs.v`; the one of the model on
 the type of the results in `FlambdaModelIntArithTheseTypedSpec.v` and
-`FlambdaModelIntArithTheseTypedProofs.v`. This page is about the
+`FlambdaModelIntArithTheseTypedProofs.v`; the theorem of the whole
+function in `SimplifyIntArithTaggedSpec.v` and
+`SimplifyIntArithTaggedProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2621,6 +2626,65 @@ says what its statements are and that the file moves to the model.
 THE COUNT. With this section the target prints 56 theorems, where it
 printed 52: one of `SimplifyOutcomeProofs.v` and three of the model's
 two Proofs files.
+
+## The arithmetic of tagged immediates is right
+
+ONE THEOREM OF THE WHOLE FUNCTION, `simplify_arith_tagged_right`
+(`SimplifyIntArithTaggedSpec.v`): `simplify` of Simplify's
+`Binary_arith_like` at the integer operations of the tagged immediates.
+For every reading and under the five groups of contracts: if the
+accumulator, the two arguments, their two types and the term read as
+the model's, the model's two `argument_type` and two `well_formed_input`
+hold, the machine width of the accumulator's environment is the 64-bit
+one where the call for it returns (`width_is_64`), the numbers that the
+prover answers for the type of each argument fit (`answer_fits`), the
+environment is not bottom, the accumulator has no type yet for the
+variable of the result, and `simplify` returns, THEN ITS RESULT READS AS
+A DECISION THAT IS RIGHT of the model's term of the operation on the two
+arguments: the
+`Let` is Invalid; or it refines the `Let` of a simple, or of the
+negation or the complement of an argument; or the term stays and every
+value of it has the type that the result gives its variable. FOR EVERY
+ANSWER OF THE TWO PROVERS, AND FOR ANY SETS OF KNOWN NUMBERS ON WHICH
+`simplify` RETURNS.
+
+WHAT IT RESTS ON. The premises of the statement, which are not proved:
+the five groups, all 42 fields. The model's lemmas, used by name:
+`check_possible_results_sound` (Invalid, a constant, the other
+argument), `int_arith_tagged_any`, and the three theorems of the model's
+files of this folder. Of the sections before: the two theorems of the
+tables (`op_lhs_unknown_sound`, `op_rhs_unknown_sound`), and lemmas of
+their Proofs files for the rules of the monad. Of the interface: the
+lemma of `SimplifyTactics.v` on the type that the variable gets, at
+each of the four places where Simplify gives the variable a type. WHAT
+THE TARGET PRINTS
+UNDER `Axioms:` for the theorem: 100 names, the same 100 as for
+`both_of_two_numbers`. Each is a name that Simplify's Rocq text
+declares and does not define: 97 of `decl/`, two of the monad, and one
+of `Simplify_binary_primitive.v`. No name of the model and no name of
+this folder is in the list.
+
+NOT COVERED, by four premises of the statement. A run on which a prover
+answers a number that does not fit (`answer_fits`, twice). An
+accumulator whose typing environment is bottom, and a variable of the
+result for which the accumulator has a type already: the claim of
+`DA.add_variable` is not made of them (`make_variable` of
+`SimplifyContractsSpec.v`). Under an environment of the model that is
+bottom nothing has to be kept (the model's
+`bottom_refines_under_statement`).
+
+WHAT IT DOES NOT SAY: that `simplify` returns. At three places the text
+of Simplify asserts that a set of known numbers is not empty; a run in
+which such an assertion fails does not return, and the theorem says
+nothing of it. Not that Simplify's answer is the answer of the model's
+own function: where Simplify answers the negation or the bitwise
+complement of the other argument, the model's function answers that it
+cannot simplify. Not what the caller does with the result. Nothing of a
+run of another machine width. Where the term becomes a simple, and
+where the result is Invalid, the type that Simplify gives the variable
+is not read, and the theorem says nothing of it.
+
+THE COUNT. With this section the target prints 57 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
