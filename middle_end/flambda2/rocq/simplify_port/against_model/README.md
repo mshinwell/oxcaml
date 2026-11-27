@@ -46,7 +46,7 @@ unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
 primitives that record a kind, and the dispatcher"); and one of the
 dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives"). FIFTEEN FILES NAME THE MODEL ONLY: those whose
+the binary primitives"). SEVENTEEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -60,7 +60,8 @@ callback): the theorem says that a callback which gives a property on
 return, for every input of the kind that the statement describes,
 makes Simplify's function give that property on return. The first two
 are of an `Apply_cont` (the section "Apply_cont: the way down and the
-way up").
+way up"); the third is of the way down of a `Switch` (the section "The
+way down of a Switch"), with two lemmas of the model.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -121,6 +122,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `starts_defined`, `terms_kept_in_scope`, `starts_extended`, `arm_starts_extended`, `let_starts_agreeing`, `let_starts_extended`, `within_defined`, `within_extended` (the same section) | the statement of each name | A START UNDER AN ENVIRONMENT THAT IS NOT NAMED: one of which is known only that the same `Simple`s may occur in terms and that a valuation has become one that keeps what the environment given knew and satisfies the new one strictly (the form of the claims about an equation and a meet of the compiler). They give `let_starts` and `arm_starts` for such an environment, and keep what an outer place knew (`within`) where the environment given knows every variable that the outer one knows |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
+| `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -188,7 +190,11 @@ handler loses in `FlambdaModelParamsDroppedSpec.v` and
 `FlambdaModelParamsDroppedProofs.v`, and the definitions of
 `FlambdaModelTagsSpec.v`; the two theorems of the way down and the way up of an `Apply_cont` in
 `SimplifyApplyContSpec.v`, `SimplifyApplyContUpSpec.v` and their Proofs
-files. This page is about the
+files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
+`SimplifySwitchProofs.v`, with its readings in
+`SimplifySwitchReadingsSpec.v`, its contracts in
+`SimplifySwitchContractsSpec.v` and two lemmas of the model in
+`FlambdaModelSwitchArmSpec.v` and `FlambdaModelSwitchArmProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3355,6 +3361,85 @@ the model and no name of this folder.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target then prints 195 theorems.
+
+## The way down of a Switch
+
+ONE THEOREM, `simplify_switch_down` (`SimplifySwitchSpec.v`), about
+`simplify_switch` of Simplify, in the form of the way down of an
+[Apply_cont]. UNDER ALL THE PREMISES: let the accumulator read as
+`tenv`, the [Switch] as the model's `Switch s_m arms_m`, the uses as
+`old` and the arity of each arm's continuation as its metadata, and let
+the premises shown hold. Let `down_to_up` give Q on return for every
+accumulator whose uses are the old ones and new ones that show the
+exits of the [Switch] by each continuation, and for data that describe
+the [Switch] under `tenv` (`switch_described`). Then `simplify_switch`
+gives Q on return. It is not a theorem that `down_to_up` is called, how
+often, or in which order. `exits_shown` is of the starts with `good`,
+closed static code, in range, and values of the kinds and the subkinds
+of the handler's parameters; a reader who goes on to the way up gets
+`rebuilt_under` of such starts only. The data that describe the
+[Switch]: either a [Switch] on the canonical element of `s_m` whose arms
+are arms of the source, each with an environment that follows the
+[Switch] into it (`arm_starts`), every arm left out not taken
+(`arm_not_taken`), and AN ARM KEPT MAY STILL BE UNREACHABLE; or the
+data of one arm's [Apply_cont] under such an environment, every other
+arm not taken: at most one arm may be taken, and it is not said that
+one is.
+
+COVERED, UNDER ALL THE PREMISES: the premises allow a [Switch] on the
+tag of a block that has no identity, after `let tag = Get_tag x`, which
+is what a match becomes. No instance of a whole run of the compiler is
+given.
+
+NOT COVERED, each by a premise that the statement shows:
+- a start in which a name under a `Get_tag` relation of the environment
+  holds an immediate (`good_meet_valued`: the property of a start gives
+  `tags_of_blocks`, as the model's `with_tags` does). The compiler's
+  meet is known to lose a value there; the unboxing of a variant
+  parameter makes such environments;
+- a block that has an identity (a constructor with a mutable field, a
+  unique block): the model's relation `Get_tag` holds of no location,
+  so no start satisfies such an environment and nothing is said;
+- an environment in which no meet may be made (`typing_env_fits`), or
+  in which a type has an extension with an equation (`no_extensions`);
+- a scrutinee that is not a naked immediate in the environment.
+A PREMISE ABOUT THE RUN (`arms_run_ok`) asks of the environment that
+the meet of each arm answers what the way down of an [Apply_cont] asks
+of its accumulator: the 64-bit width, arguments of the kinds of the
+parameters, and that each meet of the fold that records the use of the
+arm keeps its environment, for every accumulator of a family
+(`run_accumulator`: the given one with the arm's environment, any uses
+of the same arities and any flow). The family holds the accumulators
+that the run reaches and more; it is not shown that each is reached.
+`arms_run_ok` asks its property of every one of them, wherever the
+calls return, at every fuel and state: more than what one run shows.
+
+NOT SAID: that `simplify_switch` returns; the way up.
+
+WHAT IT RESTS ON. The readings of a [Switch]
+(`SimplifySwitchReadingsSpec.v`: the record `switch_readings`, four
+fields). The groups of the way down of an [Apply_cont] (`texts`,
+`cmaps`, `apply_conts`, `simplified`, `library`, `accumulator`,
+`simples`), the shared group `environments` of the typing environment,
+and ONE NEW GROUP, `switches` (`SimplifySwitchContractsSpec.v`, 21
+fields, each ASSUMED): the texts of `simplify_simple`, of
+`simplify_apply_cont` and of five functions of the accumulator and the
+environment, the getters of a [Switch] and of an arm, the maps from
+numbers, two creators of simplified expressions and the type of one
+naked immediate. A test outside this tree ran 18 of them (the three
+getters are true by its reading) on its inputs and found none false; a
+test is not a proof. Two lemmas of the model, proved
+(`FlambdaModelSwitchArmSpec.v`): the two types of the meet of an arm
+are inputs of a meet, and from a start where the scrutinee is `d` the
+value `d` has both. WHAT THE TARGET PRINTS UNDER `Axioms:` for the
+theorem: 227 names, each a name that Simplify's Rocq text declares and
+does not define: 223 of `decl/`, two of the monad and two of the texts
+(`float_0` of `Simplify_switch_expr.v`, `Simple_not_in_scope` of
+`Simplify_simple.v`). No name of the model and no name of this folder
+is in the list.
+
+THE COUNT. This unit adds 3 theorems to what the target prints. The
+target then prints 198 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
