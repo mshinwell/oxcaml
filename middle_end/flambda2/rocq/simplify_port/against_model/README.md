@@ -142,6 +142,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
 | `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
 | `simplify_named_binary_binds` (the section "`simplify_named`, at a binary primitive") | `simplify_named_binary_binds_statement` | `simplify_named` OF SIMPLIFY WHERE THE DEFINING EXPRESSION IS A BINARY PRIMITIVE and the pattern binds one variable at the normal name mode: under the readings, the groups and the premises of `simplify_prim_binary_binds`, the group `library`, two new groups of claims and ALL THE PREMISES OF THE STATEMENT, if it returns and the primitive reads, the answer is not Rewritten; it is Invalid, and the primitive has no value; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern given, with a term that reads as some term of the model that the primitive runs as, and of which `dacc`, if it returns, returns an accumulator that reads as SOME environment that follows the `Let` (`let_starts`: from a good start, where the primitive has run in range to a value of the kind, a run starts under it with the variable bound to the value). The model's term is the primitive ON THE ARGUMENTS THAT THE TERM HAS. NOT COVERED: a defining expression that is no binary primitive; a pattern at another name mode; reification; what `simplify_prim_binary_binds` does not cover. It does not say that the function returns, nor which operations it counts as removed |
+| `try_to_reify_keeps` (the section "Reification, where it keeps the term") | `try_to_reify_keeps_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: under the premise `reify_keeps`, if it returns, it returns the term given, as a result that is Ok, and the accumulator given. No group of contracts, no reading, nothing of the model. The premise is a nest on the declared calls of the text: of what `T.reify` answers at its call it asks `Cannot_reify`, or a `Lift` where the name mode is not the normal one or lifting is not allowed, or a `Simple` of which `Simple.equal` answers true with the variable; an answer that is Invalid is shut out. NOT COVERED: a constant that is lifted, a term that becomes another `Simple`, Invalid. It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 2482 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise lets through; the premise is of every fuel and state and of every two functions that have its two predicates, which a run does not decide, and it was checked at no call) |
 | `simplify_mutable_load_binds` (the section "The load and the store of a field of a block, for the `Let`") | `simplify_mutable_load_binds_statement` | A LOAD MARKED MUTABLE, the function `simplify_mutable_block_load`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE, in the form `result_binds_as`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the model's load has no value, or the result has a term that reads as SOME term of the model, the load runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the load has run in range to a value of the kind of the values, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), when the result is Invalid, that the function returns, nor anything of the value that is loaded but its kind. NOT COVERED: a load of a block of floats or of a mixed block |
 | `result_binds_as_itself` (the same section) | `result_binds_as_itself_statement` | `result_binds` is `result_binds_as` at the reading of a term that it has (`result_term_reads`): the two differ in the reading of the term of an Ok result and in nothing else. No claim about the compiler |
 | `simplify_block_set_binds` (the same section) | `simplify_block_set_binds_statement` | A STORE TO A FIELD OF A BLOCK, the function `simplify_block_set`, with the same form of conclusion, at the kind of the values: under the readings, five groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has, nor that the result is not Invalid, and it has no formula of the heap after the store: `runs_as` says that the store given and the term of the result leave the same heap after, and not which. NOT COVERED: a store into a block of floats or into a mixed block, and a store whose mark does not read |
@@ -459,7 +460,9 @@ in SimplifySwitchMergeContractsSpec.v and its proofs in
 SimplifySwitchMergeProofs.v; the way up of a Switch with a mask
 rewrite in SimplifySwitchKeptSpec.v, with its contract in
 SimplifySwitchKeptContractsSpec.v and its proof in
-SimplifySwitchKeptProofs.v. This page is about the first
+SimplifySwitchKeptProofs.v; the theorem of reification where it keeps
+the term in `SimplifyReifyKeepsSpec.v` and
+`SimplifyReifyKeepsProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4016,6 +4019,122 @@ cover is not covered here.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 348 before it and prints 349 with it.
+
+## Reification, where it keeps the term
+
+ONE THEOREM, `try_to_reify_keeps` (`SimplifyReifyKeepsSpec.v`), about
+the function `try_to_reify` of the Rocq text of Simplify
+(`lifting/Reification.v`). `simplify_named` calls the declared
+function of that name on the result of a primitive whose flag
+`try_reify` is true (`Simplify_named.v`). The two theorems of the load
+and the store of a field of a block conclude that the flag is false
+(`does_not_reify`), and the theorem of the section before says that
+under its premises the branch that reifies is not reached. THIS ONE IS
+ABOUT THE FUNCTION OF THAT BRANCH, AND ABOUT THE TEXT ALONE: no group
+of contracts is assumed, there is no reading, and nothing of the model
+is in it.
+
+WHAT THE TEXT DOES. It takes the name mode and the variable of the
+bound variable given, and the type that the typing environment of the
+accumulator has for that variable, and asks the declared `T.reify`
+about that type. By the answer: `Cannot_reify`, it returns the term
+and the accumulator given; `Lift`, where the name mode is the normal
+one and lifting is allowed it calls the two functions of that file
+that make a static constant and lift it, and returns what the second
+returns, otherwise it returns the two given; `Simple`, where
+`Simple.equal` answers true of the simple and the variable it returns
+the two given, otherwise it returns a term that it makes of the
+simple, and an accumulator that it makes with an equation on the
+variable; Invalid, it returns Invalid. THE THEOREM IS OF THE BRANCHES
+THAT RETURN THE PAIR GIVEN. Of the others it says nothing: not that
+what they return is another pair.
+
+WHAT THE CONCLUSION IS, under the premise and if the text returns: the
+pair returned is the pair of the term given, as a result that is Ok,
+and of the accumulator given. An equality. It does not say that the
+term is right: it says that this step changes neither the term nor
+the accumulator, so what a theorem says of the two before the step it
+says of the two after it.
+
+THE PREMISE `reify_keeps` IS A NEST ON THE DECLARED CALLS OF THE TEXT,
+in the order of the text, each with the arguments that the text gives
+it. IT HAS NO PREMISE THAT `T.reify` ANSWERS ONE THING. Of what the
+calls before it return, and of what `T.reify` returns at that call,
+it asks (`answer_keeps`): of `Cannot_reify`, nothing; of a `Lift`,
+that what `Name_mode.is_normal` returns of the name mode and the
+permission to lift are not both true; of a `Simple`, that what
+`Simple.equal` returns of it and of the simple of the variable is
+true; of Invalid, False. Each call is asked wherever it returns, at
+every fuel and from every state: IT IS NO RECORD OF ONE RUN, and it
+does not say that a call returns. Its form is that of `loop_asks`
+(`SimplifyJoinEquationsSpec.v`) and of `pattern_binds`
+(`SimplifyNamedBinaryBindsSpec.v`).
+
+THE TWO FUNCTIONS THAT THE TEXT GIVES `T.reify` ARE NOT WRITTEN. EACH
+IS SAID BY WHAT IT RETURNS. The first returns, of a variable, only
+what the declared `DE.is_defined_at_toplevel` returns of it in the
+environment of the accumulator (`tests_defined_at_toplevel`). The
+second returns, of a variable, only what the declared `Option.is_some`
+returns of what the declared `DE.find_symbol_projection` returns of it
+in that environment (`tests_symbol_projection`). `T.reify` is asked
+WITH EVERY TWO FUNCTIONS OF WHICH THAT IS TRUE; the proof shows that
+it is true of the two of the text, which it takes from the goal and
+does not write. SO THE PREMISE ASKS MORE THAN OF THE TWO OF THE TEXT.
+THE TWO PREDICATES ARE OF ONE DIRECTION, AND OF WHAT IS RETURNED ONLY:
+a function that has one returns nothing that the declared calls do
+not return; it may return at fewer places, or nowhere, and nothing is
+said of the state after it. So a function that has a predicate need
+not run as the function of the text runs, nor answer wherever it
+answers. Nothing here says what the declared `T.reify` answers with
+one such function and with another.
+
+IT IS OF THE TEXT, NOT OF THE DECLARED FUNCTION. That the declared
+`try_to_reify` runs as this text is a claim of text, WHICH IS NOT MADE
+HERE. A statement of `simplify_named` that applies this theorem has to
+assume it.
+
+NOT COVERED: the three cases that the premise shuts out. In each the
+text goes through one of its other branches, and of what such a branch
+returns the theorem says nothing. A constant that is lifted: the text
+there calls the two functions of its file that make a static constant
+and lift it, and what they do to the accumulator is not said here; the
+model's file of reification says that nothing there says that lifting
+is right. A term that becomes another `Simple`, and Invalid: what the
+model has of reification is of a valuation of the environment that
+reification is given, which here is the environment after the
+binding; a statement that covers them has to be of the runs from a
+start, and is not in this pair of files.
+
+REACH: reach not shown. Counted on runs of the compiler's Simplify,
+outside the tree, by a compiler that logs what `T.reify` answers at
+each call of `try_to_reify`: at 2482 of 6295 calls at the default
+flags, and at 2651 of 6597 at `-O3`, the answer in that run was one of
+those that the premise lets through. FOR THOSE THE THEOREM GIVES A
+RESULT UNDER ITS PREMISE ONLY. THE PREMISE IS OF EVERY FUEL AND EVERY
+STATE, AND OF EVERY TWO FUNCTIONS THAT HAVE ITS TWO PREDICATES, WHICH
+A RUN DOES NOT DECIDE: IT WAS CHECKED AT NO CALL. The units are the
+1021 of the tree's tests that are files `.fl` (Simplify returned on
+975; of the 46 others: a fatal error on 29, the parser refuses 11,
+another exception on 6); no input was built by hand. At the default
+flags, 6295 calls:
+`Cannot_reify` at 2238 and a `Simple` of which `Simple.equal` answered
+true with the simple of the variable at 244, the answers that the
+premise lets through (2482); a `Lift` where
+a constant was then lifted at 925 and another `Simple` at 2888, which
+it shuts out (3813); a `Lift` where nothing was lifted and Invalid at
+none. At `-O3`, 6597 calls: 2339 and 312 (2651), 926 and 3020 (3946),
+none and none. THE COUNT IS OF WHAT `T.reify` ANSWERED AT
+EACH CALL, IN THE STATE OF THAT RUN, with the two functions of the
+text. It is not the premise, and the other calls of the premise were
+not looked at. No program in OCaml source and nothing of the standard
+library is among the units.
+
+WHAT IT DOES NOT SAY: that `try_to_reify` returns; what `T.reify`
+answers, or that an answer is right; what `simplify_named` does with
+the pair.
+
+THE COUNT. The two files add one theorem to what the target prints.
+The target printed 505 before it and prints 506 with it.
 
 ## The load and the store of a field of a block, for the `Let`
 
