@@ -26,8 +26,8 @@
  ******************************************************************************)
 
 (* The proofs of the statements of FlambdaModelParamsDroppedSpec.v. This
-   file names the model only; it moves to the model after the model's
-   stage 140. Nothing here needs review.
+   file names the model only; it moves to the model's folder later.
+   Nothing here needs review.
 
    The relation of the Spec file is that of FlambdaUnusedParamsProofs.v
    ([drops]), rule for rule; two states so related at the start are in
@@ -58,6 +58,7 @@ with handlers_dropped_drop (inside loop : masks)
 Proof.
   - destruct H
       as [ known x kind d body body' Hbody
+         | known xs decls slots body body' Hbody
          | known bindings body body' Hbody
          | known k params metadata metadata' handler handler' mask body
              body' Hhandler Hfits Hkinds Hbody
@@ -68,6 +69,8 @@ Proof.
          | known
          | known x kind d body e' Hheap Hbody Hunused ].
     + apply FlambdaUnusedParamsProofs.Drops_let.
+      exact (params_dropped_drops _ _ _ Hbody).
+    + apply FlambdaUnusedParamsProofs.Drops_let_set.
       exact (params_dropped_drops _ _ _ Hbody).
     + apply FlambdaUnusedParamsProofs.Drops_let_static.
       exact (params_dropped_drops _ _ _ Hbody).

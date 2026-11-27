@@ -30,8 +30,8 @@
    between the two terms, and that the second refines the first. A
    lemma of the model.
 
-   This file names the model only; it moves to the model after the
-   model's stage 140. It is to be reviewed: [dropped], [mask_fits],
+   This file names the model only; it moves to the model's folder
+   later. It is to be reviewed: [dropped], [mask_fits],
    [metadata_kept], the relation [params_dropped] with
    [handlers_dropped], and the two statements.
 
@@ -52,15 +52,15 @@
    relation has no rule for it ([Dropped_apply]). Arguments added to an
    application, and parameters put in another order.
 
-   WRITTEN AGAINST THE MODEL AS IT IS BEFORE ITS STAGE 140, AND ONE
-   RULE IS TO BE ADDED. The relation follows the model's [drops] rule
-   for rule as that relation is before the model's stage 140. That
-   stage adds one rule to [drops], and changes no other: for a [Let]
-   of a set of closures ([Let_set_of_closures], a constructor that
-   the stage adds), kept as it is over two bodies that are related.
-   [params_dropped] has not that rule. It is to be added here, with
-   its case in the Proofs file, when the stage has landed; until
-   then the two theorems say nothing of a term with that constructor.
+   WRITTEN AGAINST THE MODEL AS IT IS SINCE ITS STAGE 140. The
+   relation follows the model's [drops] rule for rule as that
+   relation is since that stage, which added one rule to it and
+   changed no other: for a [Let] of a set of closures
+   ([Let_set_of_closures], a constructor that the stage added), kept
+   as it is over two bodies that are related ([Dropped_let_set]).
+   Nothing is removed from a set of closures, and a [Let] of one is
+   not removed: the rule of a [Let] that goes is for a [Let] of one
+   variable only.
 
    The proofs are in FlambdaModelParamsDroppedProofs.v, which needs no
    review. *)
@@ -124,6 +124,14 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
       (d : named) (body body' : expr) :
     params_dropped known body body' ->
     params_dropped known (Let x kind d body) (Let x kind d body')
+  (* A [Let] of a set of closures stays as it is: its body is
+     related. *)
+  | Dropped_let_set (known : masks) (xs : list variable)
+      (decls : list (function_slot * code_id))
+      (slots : list (value_slot * simple)) (body body' : expr) :
+    params_dropped known body body' ->
+    params_dropped known (Let_set_of_closures xs decls slots body)
+      (Let_set_of_closures xs decls slots body')
   (* A [Let_static]: its body is related. The bodies of code stay. *)
   | Dropped_let_static (known : masks) (bindings : list static_binding)
       (body body' : expr) :

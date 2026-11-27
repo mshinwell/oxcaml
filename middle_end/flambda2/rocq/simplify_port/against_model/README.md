@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FIFTY FILES NAME THE MODEL ONLY: those whose
+FIFTY-ONE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -4211,10 +4211,12 @@ target printed 341 before it and prints 342 with it.
 statements; the proofs in `FlambdaModelExitsProofs.v`) and two in
 `FlambdaModelParamsDroppedSpec.v` (to be reviewed; the proofs in
 `FlambdaModelParamsDroppedProofs.v`). `FlambdaModelTagsSpec.v` holds
-definitions only. The five files name the model only and are here until
-the model's folder takes them. They are the rules that the theorems
-about Simplify's way down and way up conclude with: a theorem of
-Simplify says that a result reads as a term of which one of these
+definitions only. The five files, and the two files of closed instances
+(`FlambdaModelExitsInstances.v` and
+`FlambdaModelParamsDroppedInstances.v`), name the model only and are
+here until the model's folder takes them. They are the rules that the
+theorems about Simplify's way down and way up conclude with: a theorem
+of Simplify says that a result reads as a term of which one of these
 judgements holds, and these rules make a refinement of the judgements.
 
 WHAT THE JUDGEMENTS ARE. A term is run ALONE: from no continuation, so
@@ -4755,18 +4757,31 @@ terms: removing a parameter changes the binder and every application in
 its scope together. The relation is the one that the model's own proof
 of its pass uses, written again in a Spec file, rule for rule, to be
 reviewed; the proof maps each rule to the rule of the model, by the
-forms of a term. IT IS WRITTEN AGAINST THE MODEL AS IT IS BEFORE ITS
-STAGE 140, AND ONE RULE IS TO BE ADDED: that stage adds one rule to the
-model's `drops`, for a `Let` of a set of closures
-(`Let_set_of_closures`, a constructor that the stage adds), which
-`params_dropped` has not; it is to be added, with its case in the Proofs
-file, when the stage has landed, and until then the two theorems say
-nothing of a term with that constructor (the head of
-`FlambdaModelParamsDroppedSpec.v` says so). The 138 rules for exits do
-not use the relation: they use the masks of that file (`dropped`,
-`mask_fits`, `metadata_kept`) in the rules of a `Let_cont` whose handler
-loses parameters, and `dropped` and `mask_fits` in two rules of a
-handler put where its one application is.
+forms of a term. IT IS WRITTEN AGAINST THE MODEL AS IT IS SINCE ITS
+STAGE 140: that stage added one rule to the model's `drops`, for a `Let`
+of a set of closures (`Let_set_of_closures`, a constructor that the
+stage added), kept as it is over two bodies that are related, and
+`params_dropped` has that rule (`Dropped_let_set`), with its case in the
+Proofs file. Nothing is removed from a set of closures, and a `Let` of
+one is not removed. The 138 rules for exits do not use the relation:
+they use the masks of that file (`dropped`, `mask_fits`,
+`metadata_kept`) in the rules of a `Let_cont` whose handler loses
+parameters, and `dropped` and `mask_fits` in two rules of a handler put
+where its one application is.
+
+A CLOSED INSTANCE OF THE RELATION (`FlambdaModelParamsDroppedInstances.v`).
+Two terms written out: a non-recursive `Let_cont` whose handler has
+two parameters and uses the first, around a `Let` of a set of one
+closure and an application of the continuation to 0 and 1; and the
+same with the second parameter and the second argument gone. The file
+proves that the relation relates them with no mask in scope
+(`pair_dropped`, in which the rule `Dropped_let_set` is used), so THE
+PREMISE OF THE TWO THEOREMS IS HAD, and applies the two theorems
+(`pair_refines`, `pair_refines_under`); and that a run of each term
+from the empty start leaves by the same continuation with the same
+value (`pair_source_leaves`, `pair_target_leaves`). It shows that the
+premise can hold of a term with a `Let` of a set of closures; it says
+nothing of a term that Simplify makes.
 
 WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 140: "Closed
 under the global context".
