@@ -7,6 +7,13 @@ its `*Spec.v` files, what Simplify may do. The port is the compiler's
 Simplify itself, function by function (`../README.md`). A statement here
 joins the two.
 
+ONE PAIR OF FILES HERE IS NOT ABOUT THE MODEL:
+`FlambdaPortListClaimsSpec.v` and `FlambdaPortListClaimsProofs.v` say
+that two claims of this folder about OCaml's `List` follow from two
+contracts of the port (the section "Two claims about OCaml's List follow
+from two contracts of the port"). They are here because the claims are
+definitions of this folder.
+
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
@@ -26,6 +33,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `term_other_side_right_known` and one more (the section "The model's term where the port's table answers The_other_side") | `term_other_side_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `The_other_side`: a `Let` of the model REFINES the `Let` of the other argument, the second and the third conclusions of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS |
 | `check_of_one_simple` and six more (the section "What the ported Simplify returns where its table answers The_other_side") | `check_of_one_simple_statement`, .. | for ONE known number: if the ported `simplify` returns, its result is the term of the other argument, under four new claims about declared functions; and that answer together with the model's refinement, for every two simples of the model that a relation of the reader relates to the two arguments |
 | `term_exactly_right_known` and one more (the section "The model's term where the port's table answers Exactly") | `term_exactly_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `Exactly` a number that reads as one integer `result`: a `Let` of the model REFINES the `Let` of the constant `result`, the first conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS, and no constant of the compiler is read |
+| `length_claim_follows` and one more (the section "Two claims about OCaml's List follow from two contracts of the port") | `length_claim_follows_statement`, .. | the two claims about the declared `List.length` and `List.filter_map`, which five theorems of the section "What the ported Simplify returns where its table answers The_other_side" have as premises, follow from two contracts of the port's `../contracts/List.v`: each says that the declared function runs as a text, the function of this tree's `stdlib/list.ml` in the port's monad. NOTHING OF THE MODEL |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -38,10 +46,12 @@ and Invalid in `FlambdaPortIntArithInvalidTermSpec.v` and
 term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
 `FlambdaPortIntArithOtherSideProofs.v`; the seven about what
 `simplify` returns in `FlambdaPortIntArithOtherSideResultSpec.v` and
-`FlambdaPortIntArithOtherSideResultProofs.v`; the last two, about the
-model's term and Exactly, in `FlambdaPortIntArithExactlySpec.v` and
-`FlambdaPortIntArithExactlyProofs.v`. This page is about the first
-three until the section "The seven kinds of integer".
+`FlambdaPortIntArithOtherSideResultProofs.v`; the two about the
+model's term and Exactly in `FlambdaPortIntArithExactlySpec.v` and
+`FlambdaPortIntArithExactlyProofs.v`; the last two, about two claims on
+OCaml's `List`, in `FlambdaPortListClaimsSpec.v` and
+`FlambdaPortListClaimsProofs.v`. This page is about the first three
+until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -907,8 +917,8 @@ SAYS, WHAT KIND OF EVIDENCE IT HAS, AND ITS BOUND.
 |---|---|---|---|---|
 | `create_simple_is_simple` | the declared `Named.create_simple s`, if it returns, returns the named `Simple s` | the compiler | READ: `middle_end/flambda2/terms/flambda.ml`, in its module `Named`, has the function as one line that applies the constructor `Simple` to its argument (line 1398 of that file, as this tree has it) | a reading of that line; no tool compares |
 | `create_of_simple_is_simple` | the declared `SPR.create` of the named `Simple s`, if it returns, returns a result that is the term of `s`. Nothing is said of it on another named | the compiler | TWO CONDITIONAL FACTS ABOUT TWO COMPONENTS, theorems 4 and 5: 4 is about the port's text of `create` and has a premise of its own, on the DECLARED `Simplified_named.create`; 5 is about another carrier, the port's text of `Simplified_named.create` | THE TWO DO NOT MAKE THE CLAIM, AND IT IS NOT PROVED OF A COMPOSED TEXT: 5 does not discharge the premise of 4, because the port's text of `create` is over a record of its own and calls the DECLARED `Simplified_named.create`, and the port's text of that function is over a type and a record of its own; and nothing says that a declared function is its ported text |
-| `filter_map_of_none` | the declared `List.filter_map`, with a function that IS `ret None` on every element of the list, returns the empty list if it returns. Nothing is said of it with another function. A restricted form that is enough here: the premise on the function is an equality with `ret None`, which asks more of the function than that each call, if it returns, returns `None` | the standard library of OCaml | READ, WITH A BOUND: the text of the function in THIS TREE's `stdlib/list.ml` (its lines 283 to 288) | `decl/List.v` declares the names from the compiled interface of the standard library of THE OCAML THAT BUILT THE COMPILER, and not from this tree's `stdlib/` (the head of that file; `../PROVENANCE.md`, last section). The text of the library that a given build links was not read |
-| `length_is_length` | the declared `List.length`, if it returns, returns the length of the list | the standard library of OCaml | READ, WITH THE SAME BOUND: lines 25 to 29 of the same file | the same |
+| `filter_map_of_none` | the declared `List.filter_map`, with a function that IS `ret None` on every element of the list, returns the empty list if it returns. Nothing is said of it with another function. A restricted form that is enough here: the premise on the function is an equality with `ret None`, which asks more of the function than that each call, if it returns, returns `None` | the standard library of OCaml | READ, WITH A BOUND: the text of the function in THIS TREE's `stdlib/list.ml` (its lines 283 to 288). AND IT FOLLOWS FROM A CONTRACT OF THE PORT: the theorem `filter_map_claim_follows` (the section "Two claims about OCaml's List follow from two contracts of the port") | `decl/List.v` declares the names from the compiled interface of the standard library of THE OCAML THAT BUILT THE COMPILER, and not from this tree's `stdlib/` (the head of that file; `../PROVENANCE.md`, last section). The text of the library that a given build links was not read |
+| `length_is_length` | the declared `List.length`, if it returns, returns the length of the list | the standard library of OCaml | READ, WITH THE SAME BOUND: lines 25 to 29 of the same file. AND IT FOLLOWS FROM A CONTRACT OF THE PORT: the theorem `length_claim_follows` (the same section) | the same |
 
 ONE KNOWN NUMBER, AND WHY. In 2, 3, 6 and 7 the rule of the fold is
 given for the list of the one number `c`. WHAT THE PORT'S `add`
@@ -1202,6 +1212,76 @@ these two the target prints 39 theorems, where it printed 37; of each of
 the 37 it prints, line for line, what it printed before; the twelve
 older files of this folder were not touched.
 
+## Two claims about OCaml's List follow from two contracts of the port
+
+`FlambdaPortListClaimsSpec.v` and `FlambdaPortListClaimsProofs.v`.
+NOTHING OF THE MODEL IS IN THESE TWO THEOREMS. They are about two claims
+of the section "What the ported Simplify returns where its table answers
+The_other_side", which five of its theorems (1, 2, 3, 6 and 7) have as
+premises: `length_is_length` and `filter_map_of_none`. They are in this
+folder because the two claims are definitions of this folder, which the
+port's own build does not read.
+
+| theorem | statement | says |
+|---|---|---|
+| `length_claim_follows` | `length_claim_follows_statement` | if the declared `List.length` runs as its text (`length_is_its_text` of `../contracts/List.v`), then `length_is_length`: for every type and every list, `List.length`, if it returns, returns the length of the list |
+| `filter_map_claim_follows` | `filter_map_claim_follows_statement` | if the declared `List.filter_map` runs as its text (`filter_map_is_its_text` of the same file), then `filter_map_of_none`: with a function that IS `ret None` on every element of the list, `List.filter_map`, if it returns, returns the empty list |
+
+THE TWO CONTRACTS are in the port's `../contracts/List.v`
+(`../contracts/README.md`, the section "A contract that says: the
+function runs as this text"). That file gives a TEXT: `length` and
+`filter_map` of this tree's `stdlib/list.ml`, written in the port's
+monad. Each contract says that the declared function runs as that text:
+for every type, every argument, every fuel and every state, its run has
+the result of the run of the text. What the text returns is proved of
+the text, in that file.
+
+WHAT CHANGES BY THESE TWO THEOREMS, AND WHAT DOES NOT.
+
+- THE FIVE THEOREMS ARE NOT TOUCHED. Their statements keep the two
+  claims as premises. A reader who takes the two contracts has the two
+  claims by these two theorems.
+- WHAT IS GAINED. A claim was a sentence about the library that a reader
+  compared with the library's text by reading. It is now a lemma about a
+  text that stands in the port, and what stays to be trusted of each
+  function is ONE sentence: the declared function runs as that text.
+- WHAT IS NOT GAINED: LESS TO ASSUME. A CONTRACT IS STRONGER THAN ITS
+  CLAIM. It is an equality of runs: at every fuel and from every state,
+  the run of the declared function has the result of the run of the
+  text. So with the value it fixes the state after the call, the
+  exception of a run that raises, and when a run is out of fuel. The
+  claim says what is returned, if the call returns. (A contract is not a
+  statement of how the declared function is implemented, or of a trace
+  of its calls: the order and the number of the calls of a function that
+  is given are what the text does.)
+- THE BOUND STAYS. `decl/List.v` declares the two functions from the
+  compiled interface of the standard library of the OCaml that built the
+  compiler, and not from this tree's `stdlib/`. Nothing says that the
+  library that a build links is this text. A contract is a premise; that
+  it is true of OCaml's function is proved nowhere.
+- THE INTEGERS. The port reads OCaml's `int` as Rocq's `Z`, which does
+  not wrap. The length of the first theorem is Rocq's, for a list of any
+  length; it is not a law of the machine's integers.
+- THE TWO OTHER CLAIMS of that section, about the two makers of a term,
+  stay claims.
+
+WHAT THE TARGET PRINTS OF THESE TWO: the claim, unfolded (it is a
+definition of a Spec file of this folder), and THE CONTRACT BY ITS NAME
+(`SimplifyPort.contracts.List.length_is_its_text`): it is a definition
+of `../contracts/List.v`, which the target does not unfold. Read it
+there.
+
+WHAT `Print Assumptions` SHOWS of each of the two today: TWO names, both
+parameters. One is the declared function that the theorem is about, of
+`decl/List.v`: `SimplifyPort.decl.List.length` for the first,
+`SimplifyPort.decl.List.filter_map` for the second. One is of the kit:
+`ocaml_state`. The contract is a premise: it stands in the statement,
+and the list does not show it. No name of the model is in the lists.
+
+THE COUNT. With these two the target prints 41 theorems, where it
+printed 39; of each of the 39 it prints, line for line, what it printed
+before; the fourteen older files of this folder were not touched.
+
 ## The bridge: three ways from the compiler's types to the model's
 
 The port's functions are over the compiler's types as `decl/` has them.
@@ -1463,6 +1543,12 @@ the global context.
   tried). A short name for one module of it is cheap.
 - `decl/` has a file with the name of each ported file. Write a name of a
   ported file from `SimplifyPort`.
+- A CLAIM ABOUT A FUNCTION OF OCaml'S STANDARD LIBRARY. Look in
+  `../contracts/` first. Where a contract says that the function runs as
+  a text, what the text returns is a lemma of that file, and the
+  statement takes the CONTRACT as its premise. Write a claim of its own
+  only for what no contract has, and say in the head what evidence it
+  has.
 - The target refuses a line that begins `Axiom`, `Parameter`,
   `Conjecture` or `Admitted`, and the word `admit`, also in a comment.
   That is a rule of lines and words. It does not show that a file takes
