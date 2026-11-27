@@ -46,7 +46,11 @@ unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
 primitives that record a kind, and the dispatcher"); and one of the
 dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives"). TWENTY-NINE FILES NAME THE MODEL ONLY: those whose
+the binary primitives").
+One theorem is of `DA.add_variable`, where Simplify gives the variable
+of a `Let` its type (the section "The binding of the variable of a
+result").
+TWENTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -78,8 +82,10 @@ primitive, said of its run").
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. Every `.v` file of the folder is of one of the two kinds,
-but one: `SimplifyTactics.v` has lemmas of the monad's rules, two
-lemmas about the group `makers`, and tactics, and no statement.
+but two: `SimplifyTactics.v` has lemmas of the monad's rules, two
+lemmas about the group `makers`, and tactics, and no statement;
+`SimplifyDefineVariableLemmas.v` has one lemma about the text of
+`define_variable0`, and no statement.
 
 ## What is here
 
@@ -116,6 +122,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `unary_int_arith_unknown`, the seven `int_arith_*_unknown`, `string_length_unknown`, the seven `int_conv_*_unknown`, `reinterp_tagged_int64_unknown` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS, WITH NO DISJUNCTION: if, beside the premises of the row above, on every typing environment that the run's own accumulator answers, the prover that the function asks answers `Need_meet` wherever it returns, from any state (`need_meet_answered` of the prover's call, under `if_returns` of the getter: not a fact seen in one run, and no claim about the prover), and for `Num_conv` the test of the two kinds answers that they differ (`kinds_differ`), then the result reads as a decision that is right |
 | `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
 | `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
+| `add_variable_starts` (the section "The binding of the variable of a result") | `add_variable_starts_statement` | `DA.add_variable`, WHERE SIMPLIFY GIVES THE VARIABLE OF A `Let` ITS TYPE: under the readings, two claims of text, the group `definitions`, the shared group `environments` and ALL THE PREMISES OF THE STATEMENT, if it returns, the accumulator returned reads as SOME environment that follows the `Let` (the model's `let_starts`): from a start under the environment given, where the defining expression has run in range to a value of the kind of the `Let`, a run starts under it with the variable bound to the value. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. The premises that no claim gives are shown: the environment and the type fit (shown, not discharged); what the equation answers keeps the environment (a nest of premises on what the calls return); the static environment is valid; the tags; every value of the defining expression has the type; the variable is fresh and at the normal mode. It does not say that `DA.add_variable` returns |
 | `refines_from_unit` (the section "The model's rules for exits") | `refines_from_unit_statement` | THE TOP, for any property `good` of valuations: if a run of the source unit starts under the environment that knows nothing with a valuation that is `good`, the numbers of the source unit are in range (`numbers_in_range source = true`) and the target is `expr_refines_from good` of the source under that environment, then the target unit refines the source unit, each run from the same imports (`unit_refines`, the model's refinement of two units). It says nothing of Simplify |
 | `refines_from_always_unit` (the same section) | `refines_from_always_unit_statement` | the same with the property that every valuation has: the premise on the start is proved, and one premise on the unit is left, `numbers_in_range source = true` |
 | `refines_from_tags_unit` (the same section) | `refines_from_tags_unit_statement` | the same with the property of the tags (`with_tags good_always`: no name under a `Get_tag` relation of the environment holds an immediate), which the environment that knows nothing has: the same one premise on the unit |
@@ -233,7 +240,11 @@ and `FlambdaModelArgumentInTermsSpec.v`, each with its Proofs file; the theorem 
 `SimplifySwitchUpProofs.v`, with its contracts in
 `SimplifySwitchUpContractsSpec.v`; the one of the model about `Get_tag` of a tagged immediate, said of
 its run, in `FlambdaModelUnaryPrimitiveRunsSpec.v` and
-`FlambdaModelUnaryPrimitiveRunsProofs.v`. This page is about the
+`FlambdaModelUnaryPrimitiveRunsProofs.v`; the theorem of the binding of the variable of a result in
+`SimplifyBindingSpec.v` and `SimplifyBindingProofs.v`, with one lemma
+about the text of `define_variable0`, for that proof, in
+`SimplifyDefineVariableLemmas.v`, a file of one lemma, of which the
+target prints nothing. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3154,6 +3165,101 @@ not cover and does not say holds here too.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target then prints 109 theorems.
+
+## The binding of the variable of a result
+
+ONE THEOREM, `add_variable_starts` (`SimplifyBindingSpec.v`), about
+`DA.add_variable` of Simplify: the function by which a result gives its
+variable a type. It is what a theorem about a `Let` needs of that call.
+The model's rules for a `Let` ask one thing of the environment that
+follows it (`let_starts`, `FlambdaModelExitsSpec.v`), under three
+premises: from a start under the environment of the `Let`, where the
+defining expression has run in range to a value, and the value is of
+the kind of the `Let`, SOME valuation starts a run under the
+environment that follows, with the variable bound to the value. THE
+THEOREM GIVES THAT of an environment that the accumulator returned
+reads as. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. No
+claim here says that what the compiler records equals an environment
+that the model makes: the compiler records what it has normalised, and
+a claim of equality was found false twice.
+
+HOW IT IS SHOWN: by what the two calls of the text of `DA.add_variable`
+mean. The text defines the variable in the typing environment
+(`TE.add_definition`) and adds the equation of its type
+(`TE.add_equation`). Of the definition, the group `definitions` says:
+the environment answered reads; a valuation that satisfied the one
+given, with the variable bound to a value of the kind, satisfies it;
+its simples and its names are those of the model's definition; it keeps
+the one given, if that one fits. Of the equation, the shared group
+`environments` says that it loses no valuation. The model's rule
+`let_starts_extended` makes the start from the two.
+
+WHAT THE UNIT HAS BESIDE THE INTERFACE. Three readings, as arguments:
+a name, a variable and a kind of the compiler as the model's. Two
+claims of text, `binding_texts`: `DA.add_variable` and `DE.add_variable`
+run as their texts. ONE GROUP OF CONTRACTS, `definitions`, 8 fields,
+EACH ASSUMED, with a line on its evidence: the name of a variable; a
+bound variable made at the normal mode; the kind of a type; and five
+about `TE.add_definition` of a variable that the environment has not
+(it reads; it loses no valuation; its simples; its names; it keeps the
+environment). THE GROUP IS SHARED: the theorems about the parameters of
+a handler take it too. `definition_kept` IS A LOCAL ASSUMPTION THAT THE
+DEFINITION KEEPS THE ENVIRONMENT; it is not that the `Let` is right.
+
+WHAT WAS TESTED, on 27 November 2026, outside the tree: each of the
+eight fields and each of the two claims of text; none fails. The line
+of evidence of each field says on which inputs. Types, simples, names,
+variables and kinds were read as the model's by
+`tests/semantics/types/type_converter.ml`; the typing environments by a
+copy, outside the tree, of the replay of
+`tests/semantics/types/provers_of_compilations.ml`; for
+`definition_ok`, that a value has a type and that a valuation satisfies
+an environment was decided by a program outside the tree, which nobody
+but its writer has read; for the two texts, the compiler's function
+was compared with the OCaml that the build extracts from the text.
+`definition_kept` WAS TESTED IN PART: its line says which parts a run
+reaches and which it does not. A test is no proof.
+
+THE PREMISES THAT NO CLAIM GIVES, each shown in the statement. The
+environment and the type fit (`typing_env_fits`, `type_fits`): SHOWN
+AND NOT DISCHARGED, the model does not claim it of the environments of
+the compiler. What the equation answers keeps the environment
+(`binding_keeps`): A NEST OF PREMISES ON WHAT EACH CALL OF THE TEXT
+RETURNS, each asked at every fuel and in every state of whatever the
+call before it returned; it is not one trace of one run. It is a
+premise and no field, since the like is known false of some meets. The
+property of the valuation of a start says that the static environment
+is valid and that no name under a `Get_tag` relation holds an immediate
+(`good_valid`); the same of the type once the defining expression has
+run in range (`type_tags_hold`); the property asked after the `Let`
+holds of a valuation that an equation gives (`good_kept_by_binding`:
+IT GIVES THAT PROPERTY ONLY, and not that there is a valuation, which
+the claims of the definition and of the equation give). Every value of
+the defining expression has the type (`runs_typed`), and the free
+variables of the type may occur in terms. The variable is fresh and at
+the normal name mode.
+
+WHAT IT RESTS ON. The premises of the statement, which are not proved.
+Four theorems of the model: `let_starts_extended`, `starts_parts` and
+`starts_satisfies` (`FlambdaModelExitsSpec.v`) and
+`type_satisfied_in_valuation` (`FlambdaModelPrimitiveRunsSpec.v`). Five
+lemmas of `SimplifyApplyContProofs.v` on a function that runs as its
+text, and the lemma of `SimplifyDefineVariableLemmas.v`: a file of one
+lemma, which is neither a Spec file nor a Proofs file, and of which
+the target prints nothing. WHAT THE
+TARGET PRINTS UNDER `Axioms:` for the theorem: 173 names, each a name
+that Simplify's Rocq text declares and does not define: 170 of `decl/`,
+two of the monad and one of `Simplify_simple.v`. No name of the model
+and no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that `DA.add_variable` returns (the compiler
+stops where the variable is of another compilation unit or of another
+kind than the type). Nothing of a variable at another name mode, and
+nothing of a variable that the environment has already. Not that a
+premise on what the calls return holds on a run of the compiler.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 254 before it and prints 255 with it.
 
 ## The model's rules for exits
 
