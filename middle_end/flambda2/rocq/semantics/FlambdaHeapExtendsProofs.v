@@ -26,6 +26,25 @@
  ******************************************************************************)
 
 
+(* CR mshinwell: a question about the head of this file. The lemmas
+   [call_code_with_heap], [run_call_with_heap],
+   [apply_cont_value_with_heap], [call_no_callee_with_heap] and
+   [step_not_let_with_heap] and the definitions [with_heap] and
+   [result_with_heap] are adapted, almost line for line, from
+   [call_code_with_reads], [run_call_with_reads],
+   [apply_cont_value_with_reads], [call_no_callee_with_reads] and
+   [step_ignores_reads] of FlambdaSemanticsProofs.v and from
+   [with_reads] and [result_with_reads] of FlambdaSemanticsSpec.v, with
+   the heap in the place of the read record. Those two files have the
+   head of middle_end/flambda2/simplify/simplify_common.ml, for the
+   parts of them that are written after files of the compiler: the
+   load of a field of a tuple and the arity of a tupled call, which
+   their heads name. What is adapted here is not of those parts: it
+   is of the abstract machine, and follows no file of the compiler.
+   By the rule as it stands this file keeps the head above, since it
+   transcribes no file of the compiler. Is another notice owed for
+   what is adapted from those two files? *)
+
 (* Proofs of the statements of FlambdaHeapExtendsSpec.v. Nothing here
    needs review. *)
 
