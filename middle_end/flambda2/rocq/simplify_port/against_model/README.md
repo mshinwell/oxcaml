@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-THIRTY-FIVE FILES NAME THE MODEL ONLY: those whose
+THIRTY-SEVEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -151,6 +151,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `answers_forwarded_avoid`, `answers_forwarded_stable`, `apply_cont_forwarded_rebuilt`, `let_cont_forwarded_rebuilt`, `rebuilt_target_as` (the same section) | the statement of each name | THE SHORTCUT: a non-recursive `Let_cont` whose REBUILT handler is one `Apply_cont`. An application of its continuation is rebuilt to the application of the handler with the arguments put for the parameters (`FlambdaForwardSpec.forwarded_keeping`), and the `Let_cont` is gone: the rebuilt body, whose exits by the continuation go where that application goes (`answers_forwarded`), is a rebuilding of the `Let_cont`, UNDER THE PREMISES of `let_cont_forwarded_rebuilt` (the paragraph "THE SHORTCUT" has them all). The answers so made keep the two properties of answers UNDER PREMISES: `answers_avoid k`, if the answers given have it AND THE CONTINUATION OF THE TARGET IS NOT `k` (`answers_forwarded_avoid`); `answers_stable` for bound variables, if the answers given have it AND NO BOUND VARIABLE IS AN ARGUMENT OF THE TARGET (`answers_forwarded_stable`). A rebuilding stays one where the rebuilt term is put for another that ends as it does from every start of the judgement (`rebuilt_target_as`) |
 | `known_in_range_parts`, `with_range_parts`, `range_create`, `refines_from_range_unit`, `refines_from_range_tags_unit`, `range_defined`, `range_params`, `range_typed`, `range_aliased`, `range_extended`, `range_follows`, `range_follow_declared`, `range_follow_typed`, `range_follow_simple`, `exit_in_range` (the same section) | the statement of each name | THE RANGE OF A VALUATION (`known_in_range`: what every symbol is bound to is in range, and every variable that the environment knows has in the valuation a value in range; `with_range`: that, with another property). EACH RULE UNDER ITS PREMISES: the environment that knows nothing has it IF WHAT THE SYMBOLS ARE BOUND TO IS IN RANGE (`range_create`: premise `statics_in_range statics`), which the imports of a unit are, so that the refinement of two units follows from the judgement with it (premise `numbers_in_range source = true`, as for the other forms of the top); a variable defined keeps it if its value is in range, parameters bound keep it if their values are; a name given a type and two `Simple`s made equal keep it; the three ways of a `Let` keep it (the value that the defining expression gave is in range by `named_run_in_range`); an environment that is not named keeps it IF IT KNOWS NO VARIABLE THAT THE ENVIRONMENT GIVEN DID NOT; and the world of an exit from a start in range is in range: its values, its static environment and its heap. `known_in_range` IS NOT the join's `run_with_values` (the paragraph "THE RANGE OF A VALUATION" says what it gives of it) |
 | `rebuilt_answers_at_exits`, `leaves_by_free`, `handler_start_parts`, `answers_through_avoid`, `answers_through_stable`, `apply_cont_through_rebuilt`, `apply_cont_inlined_rebuilt`, `apply_cont_inlined_id_rebuilt`, `let_cont_through_rebuilt`, `let_cont_through_exits_shown` (the same section) | the statement of each name | A HANDLER PUT WHERE ITS ONE APPLICATION IS: a non-recursive `Let_cont` whose continuation is applied, the handler rebuilt under the environment of that application and put there, the `Let_cont` gone. The four rules that take `application_starts` take it WITH ITS HYPOTHESIS THAT THE VALUES OF THE ARGUMENTS ARE IN RANGE: they ask of the environment of the handler a start only where those values are in range. The body rebuilt under `answers_through` (an exit by the continuation is answered as the handler, started by the machine on the values of the exit, leaves; UNDER TWO GUARDS, where one fails the answers permit any ending) is a rebuilding of the `Let_cont` IF THE CODE OF THE BODY IS CLOSED; the application is rebuilt to any term that ends as the rebuilt handler does with the parameters bound, UNDER THE PREMISES of `apply_cont_through_rebuilt`; to a term of the form `let_params` over the parameters that a mask keeps, UNDER THOSE of `apply_cont_inlined_rebuilt` (among them: no parameter is free in any argument); and to that form where a parameter without a `Let` may be its own argument, UNDER THOSE of `apply_cont_inlined_id_rebuilt` (among them: the parameters are distinct, and no parameter that has a `Let` is free in an argument that has one). The new answers keep the two properties of answers UNDER PREMISES (`answers_avoid k` if the answers given have it, the code of the handler is closed and `k` is not free in the handler; `answers_stable` if the answers given have it and no bound variable is free in the handler with its parameters). On the way down every exit of the `Let_cont` is COVERED by the uses of the body with those of the handler, UNDER THE PREMISES of `let_cont_through_exits_shown`. Two general statements: a term whose code is closed, run from closed static code, leaves by no continuation that is not free in it; and the judgement of the way up reads the answers at the exits of the term only. That the term of a rule is the one that Simplify makes is proved by none of them |
+| `tags_instance_target`, `tags_do_not_pass_join` (the section "A witness: the property of the tags does not pass a join of the model") | the statement of each name, in `FlambdaModelTagsJoinInstanceSpec.v` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: one join that the model's functions compute (`model_join`, the model's counterpart of the compiler's n-way join, with `compiler_choices`), of three uses of a parameter that is an immediate at one and a block at the two others. The target has, in the extension for blocks of the type of the parameter, "a variable is the tag of the parameter". OF THE VALUATION OF THE FIRST USE THAT THE SPEC FILE WRITES, IN WHICH THE PARAMETER HOLDS AN IMMEDIATE (a valuation; no term is stepped and no run is observed): the valuation of the use has `tags_of_blocks` at the use, the valuation of the target has all that the contract of a join says of it, and NO valuation that agrees with the valuation of the use on what the use knows has `tags_of_blocks` at the target. So `tags_of_blocks` is not kept by every join. It is one join of the model: nothing is said of the compiler's join, nor of another join |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `rebuild_apply_cont_dropping` (the section "Apply_cont: arguments dropped and shortcuts") | `rebuild_apply_cont_dropping_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION'S REWRITE DROPS ARGUMENTS, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no handler inlined in place, a rewrite that reads as a mask): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
@@ -246,7 +247,10 @@ the binary primitives in `SimplifyBinaryPrimitiveSpec.v` and
 `FlambdaModelExitsProofs.v`, the relation of the parameters that a
 handler loses in `FlambdaModelParamsDroppedSpec.v` and
 `FlambdaModelParamsDroppedProofs.v`, and the definitions of
-`FlambdaModelTagsSpec.v`; the two theorems of the way down and the way up of an `Apply_cont` in
+`FlambdaModelTagsSpec.v`; a witness of the model, that the property of
+the tags does not pass a join, in `FlambdaModelTagsJoinInstanceSpec.v`
+and `FlambdaModelTagsJoinInstanceProofs.v`; the two theorems of the
+way down and the way up of an `Apply_cont` in
 `SimplifyApplyContSpec.v`, `SimplifyApplyContUpSpec.v` and their Proofs
 files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
 `SimplifySwitchProofs.v`, with its readings in
@@ -3819,6 +3823,65 @@ range of a valuation, which came after the units of the three sections
 that follow (the target printed 199 before them and prints 219 with
 them), and 10 with the rules of a handler put where its one application
 is (the target printed 259 before them and prints 269 with them).
+
+## A witness: the property of the tags does not pass a join of the model
+
+A WITNESS, NOT A RESULT ABOUT SIMPLIFY. TWO THEOREMS ABOUT ONE JOIN
+THAT THE MODEL'S FUNCTIONS COMPUTE: `tags_instance_target` and
+`tags_do_not_pass_join` in `FlambdaModelTagsJoinInstanceSpec.v` (to be
+reviewed: how the inputs are made, the two valuations and the two
+statements; the proofs, by computation, in
+`FlambdaModelTagsJoinInstanceProofs.v`). The two files name the model
+and `FlambdaModelTagsSpec.v`.
+
+WHAT IT IS FOR. The rules of the tags of the section before this one
+carry `tags_of_blocks` (no name under a `Get_tag` relation, at any
+depth of a type of the environment, holds an immediate) along the
+steps of an environment. A theorem about the handler of a
+continuation needs the property of the valuation of the target of a
+join. This pair shows that it cannot be had in general: here is a
+join at which it fails.
+
+THE JOIN. The source knows three variables, of which `p` is the
+parameter. There are three uses: `p` is one of the immediates 0 and
+1 at the first, a block of tag 0 at the second, a block of tag 1 at
+the third (a value of a type with constant constructors and
+constructors with an argument). The join is `model_join` of the
+model's `types/join/FlambdaJoinMeet.v`, the model's counterpart of
+the compiler's n-way join of environments, with `compiler_choices`.
+A CALL OF IT IS NOT A RUN OF SIMPLIFY.
+- `tags_instance_target`: there are three uses; the target is not
+  bottom; the type of `p` in the target is a variant that may be an
+  immediate, with a variable for the result of `Is_int` and a
+  variable, 6, for the result of `Get_tag`; and "6 is the tag of
+  `p`" is in the extension for blocks of that type. So `p` is among
+  the names under a `Get_tag` relation of its own type.
+- `tags_do_not_pass_join`, for every static environment, of the
+  valuation of the first use that the Spec file writes, in which `p`
+  holds the immediate 0 (A VALUATION: no term is stepped and no run
+  is observed or proved): the
+  valuation of the use satisfies the use and the source strictly,
+  has `tags_of_blocks` at the use, and gives a value in range to
+  every variable that the use knows; a valuation of the target
+  satisfies the target strictly, agrees with the valuation of the
+  use on what the use and the source know, has the definitions of
+  the two maps of the analysis hold, and gives a value in range to
+  every variable that the target knows; and NO VALUATION that agrees
+  with the valuation of the use on what the use knows has
+  `tags_of_blocks` at the target.
+
+WHAT IT DOES NOT SHOW.
+- Nothing of the compiler: the join is the model's. The join that
+  Simplify runs by default is the compiler's binary join, of which
+  the model has no transcription (decision D61).
+- Nothing of a join other than this one.
+- Not that a claim about a meet is false of this valuation: only
+  that its premise `tags_of_blocks` is.
+- Not that a machine reaches the first use with this valuation: the
+  two valuations are written in the Spec file.
+
+THE COUNT. This unit adds 2 theorems to what the target prints. The
+target printed 297 before them and prints 299 with them.
 
 ## Apply_cont: the way down and the way up
 
