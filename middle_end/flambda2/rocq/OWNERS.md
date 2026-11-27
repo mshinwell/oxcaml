@@ -302,6 +302,21 @@ design out; that is the request, not the change.
     `middle_end/flambda2/rocq/semantics/FlambdaObserversProofs.v` (what may
     follow a unit, and two exits that nothing that may follow tells
     apart)
+  - `middle_end/flambda2/rocq/semantics/FlambdaUpToLocationsSpec.v` and
+    `middle_end/flambda2/rocq/semantics/FlambdaUpToLocationsProofs.v`
+    (refinement up to locations: two exits compared up to a renaming
+    of locations, and only on what their values reach; it stands
+    beside `refines`; decision D40)
+  - `middle_end/flambda2/rocq/semantics/FlambdaHeapExtendsSpec.v` and
+    `middle_end/flambda2/rocq/semantics/FlambdaHeapExtendsProofs.v` (a
+    step of a state on a heap that has cells more, at locations that
+    the state does not hold)
+  - `middle_end/flambda2/rocq/semantics/FlambdaUpToLocationsMachineSpec.v`
+    and
+    `middle_end/flambda2/rocq/semantics/FlambdaUpToLocationsMachineProofs.v`
+    (the machine respects refinement up to locations; and a `Let`
+    whose variable is not used and whose defining expression has at
+    most generative effects may go, up to locations)
   - `middle_end/flambda2/rocq/validation/checks/FlambdaValidateRelatedSpec.v` and
     `middle_end/flambda2/rocq/validation/checks/FlambdaValidateRelatedProofs.v` (a second
     check of a unit against the unit it came from, for the units whose
