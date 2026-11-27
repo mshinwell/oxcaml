@@ -65,6 +65,27 @@
    the well-formedness of a unit
    (FlambdaWellFormedSpec.well_formed_unit).
 
+   THAT RANGE IS OF THE MACHINE. A valuation also gives values to the
+   variables that exist only in types, of which the machine says
+   nothing; and the join of environments asks three things of the
+   run at a use (FlambdaJoinInTermsSpec.run_with_values): that the
+   static environment is valid, that every variable that the use
+   knows has a value in the valuation, and that the blocks that
+   those variables hold have tags in range. The last two come
+   through [good]: [with_range] is, with another property, that what
+   every symbol is bound to is in range and the valuation gives
+   every variable that the environment knows a value in range
+   ([known_in_range]). That is not the join's condition: it gives
+   those two parts of it, and asks more of numbers (every number of
+   the values in range, not the tags of blocks only); that the
+   static environment is valid is not in it. The rules keep it, each
+   under its premises: a variable defined, parameters bound and the
+   variable of a [Let] come in with values in range; an environment
+   that is not named (the answer of an equation or of a meet) keeps
+   it where it knows no variable that the environment given did not.
+   A meet that defines a variable owes the range of the value that
+   it chooses for the variable, and nothing here gives that.
+
    THE TOP IS ABOUT A UNIT, AND NO RULE DEFINES A SYMBOL.
    [refines_from_unit_statement] and the two statements like it
    conclude FlambdaImportsSpec.unit_refines, the model's refinement
@@ -123,7 +144,12 @@
    meet are made of; and, last, what a start is, stated so that no
    proof need unfold it, and the rules that give a start under an
    environment that is not named: one known only by what the answer
-   of an equation or of a meet means.
+   of an equation or of a meet means; and the rules of a non-recursive
+   [Let_cont] whose handler has become one application, where its
+   uses go where that application goes and the [Let_cont] is gone;
+   and that the rules keep, with any other property, that the
+   valuation gives every variable that the environment knows a value
+   in range, with the world of an exit from a start in range.
 
    Not covered. The world of an exit has the static environment
    (FlambdaExitWorldSpec.exit_world), and [answers_same] asks the same
@@ -156,7 +182,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRunUnderSpec
   FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
-  FlambdaWellFormedSpec FlambdaRangeSpec.
+  FlambdaWellFormedSpec FlambdaRangeSpec FlambdaForwardSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
@@ -280,10 +306,12 @@ Definition block_tag_in_range_statement : Prop :=
    machine where the term left. What is said of them is the three
    things above. So they bind what may occur in terms under the
    environment of the use, to the values that the valuation gives;
-   and a handler that is run from them, with its parameters bound to
-   the values of the exit, has its variables in range. What ties the
-   valuation of a use to the place where the continuation is bound is
-   [good], at [within]. *)
+   and, the values of the exit being in range (the exit is of a run
+   from a start in range: [exit_in_range_statement]), a handler that
+   is run from them, with its parameters bound to the values of the
+   exit, has its variables in range. What ties the valuation of a use
+   to the place where the continuation is bound is [good], at
+   [within]. *)
 Definition exits_shown (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (e : expr) (k : continuation)
     (metadata : handler_metadata)
@@ -1624,3 +1652,314 @@ Definition within_extended_statement : Prop :=
     within good outer vars_outer tenv statics valuation ->
     good' tenv' statics valuation' ->
     within good' outer vars_outer tenv' statics valuation'.
+
+(* ======================================================================== *)
+(* A handler that has become one application: its uses go where it goes     *)
+(* ======================================================================== *)
+
+(* Where the handler of a non-recursive [Let_cont] is rebuilt to one
+   [Apply_cont], Simplify makes an application of its continuation
+   the application of the handler, with the arguments put for the
+   parameters (FlambdaForwardSpec.forwarded_keeping), and the
+   [Let_cont] goes if nothing applies its continuation any more. The
+   application [target] below is that of the REBUILT handler: what the
+   source handler is does not matter.
+
+   Not covered: a [Let_cont] that stays because a call returns to its
+   continuation; a handler that is the handler of an exception; a
+   handler found to be the same as that of another continuation. The
+   machine does not execute trap actions, so nothing is asked of
+   them. *)
+
+(* [after], but for the exits by [k]: there the rebuilt term ends as
+   the application [target] does where the parameters are bound to
+   the values of the exit. It leaves by the continuation of [target]
+   with the values of its arguments, or goes wrong where one has no
+   value. *)
+Definition answers_forwarded (k : continuation) (params : list variable)
+    (target : apply_cont) (after : answers) : answers :=
+  fun (vars : env) (w : exit_world) (o : ending) =>
+    if Pos.eqb (exit_cont w) k
+    then
+      match
+        eval_simples (combine params (exit_values w) ++ vars) (ac_args target)
+      with
+      | Some vs =>
+        o
+        = Leaves
+            (Exit_world (ac_continuation target) vs (exit_statics w)
+               (exit_heap w) (exit_reads w))
+      | None => o = Fails
+      end
+    else after vars w o.
+
+(* It keeps the two properties of answers: the first for a
+   continuation that [target] does not apply, the second for
+   parameters that are not among the arguments of [target]. *)
+Definition answers_forwarded_avoid_statement : Prop :=
+  ∀ (k k0 : continuation) (params : list variable) (target : apply_cont)
+    (after : answers),
+    answers_avoid k after ->
+    ac_continuation target <> k ->
+    answers_avoid k (answers_forwarded k0 params target after).
+
+Definition answers_forwarded_stable_statement : Prop :=
+  ∀ (bound : list variable) (k : continuation) (params : list variable)
+    (target : apply_cont) (after : answers),
+    answers_stable bound after ->
+    (∀ x : variable, x ∈ bound -> ~ Var x ∈ ac_args target) ->
+    answers_stable bound (answers_forwarded k params target after).
+
+(* THE USE. An application of [k] is rebuilt to the application of
+   the handler with arguments put for the parameters: any that have
+   the values of its own ([simple_as]; they may be its own,
+   [simple_as_same_statement]). No other premise: the lengths of the
+   two lists and the parameters are not looked at. *)
+Definition apply_cont_forwarded_rebuilt_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after : answers) (k : continuation) (params : list variable)
+    (target : apply_cont) (args args' : list simple)
+    (action action' : option trap_action),
+    Forall2 (simple_as good tenv) args args' ->
+    rebuilt_under good tenv (answers_forwarded k params target after)
+      (Apply_cont (Apply_cont_expr k args action))
+      (Apply_cont (forwarded_keeping action' params args' target)).
+
+(* THE [Let_cont], GONE. The body is rebuilt with its exits by [k]
+   forwarded, and the handler is rebuilt to the application, under an
+   environment that every exit of the body by [k] admits: the rebuilt
+   body is a rebuilding of the [Let_cont]. The parameters are
+   distinct, so that binding them one after the other is putting the
+   arguments for them. *)
+Definition let_cont_forwarded_rebuilt_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target_env : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata) (handler : expr)
+    (target : apply_cont) (body body' : expr),
+    code_closed body = true ->
+    distinct params = true ->
+    answers_stable params after ->
+    exits_admit good good' tenv body k params metadata target_env ->
+    rebuilt_under good tenv (answers_forwarded k params target after) body
+      body' ->
+    rebuilt_under good' target_env after handler (Apply_cont target) ->
+    rebuilt_under good tenv after
+      (Let_cont_non_recursive k (Handler params metadata handler) body) body'.
+
+(* A REBUILT TERM THAT ENDS AS ANOTHER. A rebuilding stays one where
+   the rebuilt term is put for another that ends as it does from
+   every start of the judgement. *)
+Definition rebuilt_target_as_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after : answers) (e e0' e' : expr),
+    (∀ (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+       (valuation : env),
+      starts good tenv statics vars valuation ->
+      static_code_closed statics ->
+      start_in_range e vars statics hp ->
+      ∀ o : ending,
+        ends (alone e' vars statics hp rd) o
+        <-> ends (alone e0' vars statics hp rd) o) ->
+    rebuilt_under good tenv after e e0' ->
+    rebuilt_under good tenv after e e'.
+
+(* ======================================================================== *)
+(* The range of a valuation                                                 *)
+(* ======================================================================== *)
+
+(* THE VALUATION GIVES EVERY VARIABLE THAT THE ENVIRONMENT KNOWS A
+   VALUE IN RANGE, and what every symbol is bound to is in range.
+   [start_in_range] and [named_run_in_range] are of the machine. A
+   valuation also gives values to the variables that exist only in
+   types, of which the machine says nothing
+   (FlambdaTypingEnvRangeSpec.v says so of the model's own notion).
+   The property is asked where the environment knows a variable, at
+   any name mode, and not of the whole valuation: the claim of a meet
+   says what the valuation that it answers gives the variables that
+   the environment knew (FlambdaMeetSpec.extended_from), and nothing
+   of the others. IT IS NOT WHAT THE JOIN OF ENVIRONMENTS ASKS of the
+   run at a use (FlambdaJoinInTermsSpec.run_with_values: the static
+   environment is valid, every variable that the use knows has a
+   value, and the blocks that those variables hold have tags in
+   range). It gives the second and the third of those, and asks more
+   of numbers: every number of the values, and of what the symbols
+   are bound to, is in range, not the tags of blocks only. The
+   first, that the static environment is valid
+   (FlambdaClosuresSpec.statics_valid), is not in it. *)
+Definition known_in_range (tenv : Typing_env.t) (statics : static_env)
+    (valuation : env) : Prop :=
+  statics_in_range statics
+  ∧ ∀ x : variable,
+      Typing_env.mem None tenv (Name_var x) = true ->
+      ∃ v : value, lookup x valuation = Some v ∧ value_in_range v = true.
+
+(* As a property that a start has with another. *)
+Definition with_range (good : Typing_env.t -> static_env -> env -> Prop)
+    : Typing_env.t -> static_env -> env -> Prop :=
+  fun (tenv : Typing_env.t) (statics : static_env) (valuation : env) =>
+    good tenv statics valuation ∧ known_in_range tenv statics valuation.
+
+(* The two, stated so that no proof need unfold them. *)
+Definition known_in_range_parts_statement : Prop :=
+  ∀ (tenv : Typing_env.t) (statics : static_env) (valuation : env),
+    known_in_range tenv statics valuation
+    <-> statics_in_range statics
+        ∧ ∀ x : variable,
+            Typing_env.mem None tenv (Name_var x) = true ->
+            ∃ v : value,
+              lookup x valuation = Some v ∧ value_in_range v = true.
+
+Definition with_range_parts_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (statics : static_env) (valuation : env),
+    with_range good tenv statics valuation
+    <-> good tenv statics valuation ∧ known_in_range tenv statics valuation.
+
+(* THE START. The environment that knows nothing knows no variable,
+   and what the imports of a unit bind the symbols to is in range; so
+   the refinement of two units follows from the judgement with the
+   property, for any property that the start of the unit has, ... *)
+Definition range_create_statement : Prop :=
+  ∀ (statics : static_env) (valuation : env),
+    statics_in_range statics ->
+    known_in_range Typing_env.create statics valuation.
+
+Definition refines_from_range_unit_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop)
+    (imports : list (symbol * import_class)) (source target : expr)
+    (valuation : env),
+    starts good Typing_env.create (imports_statics imports) [] valuation ->
+    numbers_in_range source = true ->
+    expr_refines_from (with_range good) Typing_env.create source target ->
+    unit_refines imports source target.
+
+(* ... and so with the property of the tags. *)
+Definition refines_from_range_tags_unit_statement : Prop :=
+  ∀ (imports : list (symbol * import_class)) (source target : expr),
+    numbers_in_range source = true ->
+    expr_refines_from (with_range (with_tags good_always)) Typing_env.create
+      source target ->
+    unit_refines imports source target.
+
+(* THE STEPS OF THE ENVIRONMENT. A variable defined keeps the
+   property, if it is bound to a value in range. *)
+Definition range_defined_statement : Prop :=
+  ∀ (tenv : Typing_env.t) (statics : static_env) (valuation : env)
+    (x : variable) (kind : flambda_kind) (mode : Name_mode.t) (v : value),
+    value_in_range v = true ->
+    known_in_range tenv statics valuation ->
+    known_in_range (Typing_env.add_variable_definition tenv x kind mode)
+      statics ((x, v) :: valuation).
+
+(* So do the parameters of a handler, bound to values in range. *)
+Definition range_params_statement : Prop :=
+  ∀ (tenv : Typing_env.t) (statics : static_env) (valuation valuation' : env)
+    (params : list (variable * flambda_kind)) (vs : list value),
+    bind_params (map fst params) vs valuation = Some valuation' ->
+    forallb value_in_range vs = true ->
+    known_in_range tenv statics valuation ->
+    known_in_range (Typing_env.add_definitions_of_params tenv params) statics
+      valuation'.
+
+(* A name given a type keeps it: the environment knows the same
+   variables, and no value changes. *)
+Definition range_typed_statement : Prop :=
+  ∀ (tenv : Typing_env.t) (statics : static_env) (valuation : env) (n : name)
+    (ty : flambda_type),
+    known_in_range tenv statics valuation ->
+    known_in_range (Typing_env.replace_equation tenv n ty) statics valuation.
+
+(* Two [Simple]s made equal keep it. *)
+Definition range_aliased_statement : Prop :=
+  ∀ (tenv : Typing_env.t) (statics : static_env) (valuation : env)
+    (canonical_element1 canonical_element2 : simple)
+    (result : Typing_env.add_alias_result),
+    Typing_env.add_alias tenv canonical_element1 canonical_element2
+    = Some (Ok result) ->
+    known_in_range tenv statics valuation ->
+    known_in_range (Typing_env.add_alias_result_t result) statics valuation.
+
+(* THE ENVIRONMENT IS NOT NAMED. The valuation has become one that
+   keeps what the first environment knew, and THE SECOND ENVIRONMENT
+   KNOWS NO VARIABLE THAT THE FIRST DID NOT. Where the answer of an
+   equation or of a meet defines a variable, the claim about it has
+   to say that the value chosen for that variable is in range;
+   nothing here gives that. *)
+Definition range_extended_statement : Prop :=
+  ∀ (tenv tenv' : Typing_env.t) (statics : static_env)
+    (valuation valuation' : env),
+    (∀ x : variable,
+      Typing_env.mem None tenv' (Name_var x) = true ->
+      Typing_env.mem None tenv (Name_var x) = true) ->
+    extended_from tenv valuation valuation' ->
+    known_in_range tenv statics valuation ->
+    known_in_range tenv' statics valuation'.
+
+(* A [Let]. The property follows the [Let] with the other property,
+   under any environment that knows no variable but those known
+   before and the variable of the [Let]: the value that the defining
+   expression gave is in range ([named_run_in_range]). *)
+Definition range_follows_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (x : variable) (kind : flambda_kind) (d : named)
+    (tenv' : Typing_env.t),
+    (∀ y : variable,
+      Typing_env.mem None tenv' (Name_var y) = true ->
+      y = x ∨ Typing_env.mem None tenv (Name_var y) = true) ->
+    good_follows good good' tenv x kind d tenv' ->
+    good_follows (with_range good) (with_range good') tenv x kind d tenv'.
+
+(* So in the three ways of the model: the variable defined at a
+   kind, ... *)
+Definition range_follow_declared_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (x : variable) (kind kind' : flambda_kind)
+    (d : named),
+    good_follows good good' tenv x kind d
+      (Typing_env.add_variable_definition tenv x kind' Name_mode.normal) ->
+    good_follows (with_range good) (with_range good') tenv x kind d
+      (Typing_env.add_variable_definition tenv x kind' Name_mode.normal).
+
+(* ... defined with a type, ... *)
+Definition range_follow_typed_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (x : variable) (kind : flambda_kind) (d : named)
+    (ty : flambda_type),
+    good_follows good good' tenv x kind d
+      (Typing_env.replace_equation
+         (Typing_env.add_variable_definition tenv x
+            (FlambdaTypeGrammar.kind ty) Name_mode.normal)
+         (Name_var x) ty) ->
+    good_follows (with_range good) (with_range good') tenv x kind d
+      (Typing_env.replace_equation
+         (Typing_env.add_variable_definition tenv x
+            (FlambdaTypeGrammar.kind ty) Name_mode.normal)
+         (Name_var x) ty).
+
+(* ... and made equal to a [Simple]. *)
+Definition range_follow_simple_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
+    (s : simple) (kind : flambda_kind) (result : Typing_env.add_alias_result),
+    Typing_env.add_alias
+      (Typing_env.add_variable_definition tenv x kind Name_mode.normal)
+      (Var x) s
+    = Some (Ok result) ->
+    good_follows good good' tenv x declared (Simple s)
+      (Typing_env.add_alias_result_t result) ->
+    good_follows (with_range good) (with_range good') tenv x declared
+      (Simple s) (Typing_env.add_alias_result_t result).
+
+(* THE WORLD OF AN EXIT from a start in range is in range: its
+   values, its static environment and its heap. (So the static
+   environment at a use that [exits_shown] gives is in range whatever
+   the property is, and the values to which the parameters of a
+   handler are bound are.) *)
+Definition exit_in_range_statement : Prop :=
+  ∀ (e : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) (w : exit_world),
+    start_in_range e vars statics hp ->
+    exits_world (alone e vars statics hp rd) w ->
+    forallb value_in_range (exit_values w) = true
+    ∧ statics_in_range (exit_statics w)
+    ∧ heap_in_range (exit_heap w).

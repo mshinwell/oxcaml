@@ -67,7 +67,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaBindersSpec FlambdaRunUnderSpec FlambdaRunUnderProofs
   FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
   FlambdaUnusedParamsProofs FlambdaWellFormedSpec FlambdaRangeSpec
-  FlambdaRangeProofs.
+  FlambdaRangeProofs FlambdaForwardSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeAliasKindsProofs FlambdaTypeMeaningSpec
   FlambdaTypeMeaningProofs FlambdaBindingTime FlambdaTypingEnv
@@ -2569,4 +2569,627 @@ Proof.
   - intros y Hy.
     exact (eq_trans (Hext y (Hknows y (in_scope_known outer y Hy)))
              (Hagrees y Hy)).
+Qed.
+
+(* ======================================================================== *)
+(* A handler that has become one application: its uses go where it goes     *)
+(* ======================================================================== *)
+
+(* A variable that is not a parameter has, once the parameters are
+   bound, the value that it had. *)
+Lemma bind_params_lookup_other (params : list variable) :
+  ∀ (vs : list value) (vars hv : env) (x : variable),
+    bind_params params vs vars = Some hv ->
+    ~ x ∈ params ->
+    lookup x hv = lookup x vars.
+Proof.
+  induction params as [ | p params IH]; intros [ | v vs] vars hv x Hbind Hnot;
+    try discriminate Hbind.
+  - injection Hbind as <-. reflexivity.
+  - simpl in Hbind.
+    assert (Hne : x <> p) by (intros ->; apply Hnot; left; reflexivity).
+    refine (eq_trans (IH vs _ hv x Hbind _) (lookup_other x p v vars Hne)).
+    intros Hin. apply Hnot. right. exact Hin.
+Qed.
+
+(* A variable that is not among the parameters is bound by no pair of
+   the parameters with anything. *)
+Lemma lookup_combine_none {A : Type} (params : list variable) :
+  ∀ (l : list A) (x : variable),
+    among x params = false -> lookup x (combine params l) = None.
+Proof.
+  induction params as [ | p params IH]; intros [ | a l] x Hx;
+    try reflexivity.
+  rewrite among_cons in Hx. apply orb_false_iff in Hx.
+  destruct Hx as [Hne Hx]. apply Pos.eqb_neq in Hne.
+  exact (eq_trans (lookup_other x p a (combine params l) Hne) (IH l x Hx)).
+Qed.
+
+(* Distinct parameters bound one after the other: the pairs of the
+   parameters with the values, before the variables. *)
+Lemma bind_params_lookup (params : list variable) :
+  ∀ (vs : list value) (vars hv : env) (x : variable),
+    distinct params = true ->
+    bind_params params vs vars = Some hv ->
+    lookup x hv = lookup x (combine params vs ++ vars).
+Proof.
+  induction params as [ | p params IH];
+    intros [ | v vs] vars hv x Hdistinct Hbind; try discriminate Hbind.
+  - injection Hbind as <-. reflexivity.
+  - simpl in Hbind.
+    change (negb (among p params) && distinct params = true) in Hdistinct.
+    apply andb_true_iff in Hdistinct. destruct Hdistinct as [Hp Hdistinct].
+    apply negb_true_iff in Hp.
+    refine (eq_trans (IH vs _ hv x Hdistinct Hbind) _).
+    refine (eq_trans (lookup_app x (combine params vs) ((p, v) :: vars)) _).
+    destruct (Pos.eq_dec x p) as [-> | Hne].
+    + refine
+        (eq_trans _ (eq_sym (lookup_head p v (combine params vs ++ vars)))).
+      pose proof (lookup_combine_none params vs p Hp) as Hnone.
+      destruct (lookup p (combine params vs)) as [a | ] eqn:Hl;
+        [ congruence | exact (lookup_head p v vars) ].
+    + refine
+        (eq_trans _
+           (eq_sym (lookup_other x p v (combine params vs ++ vars) Hne))).
+      refine (eq_trans _ (eq_sym (lookup_app x (combine params vs) vars))).
+      destruct (lookup x (combine params vs));
+        [ reflexivity | exact (lookup_other x p v vars Hne) ].
+Qed.
+
+(* [Simple]s have the same values under variables that agree on their
+   variables. *)
+Lemma eval_simples_coincide (vars vars' : env) (args : list simple) :
+  (∀ x : variable, Var x ∈ args -> lookup x vars = lookup x vars') ->
+  eval_simples vars args = eval_simples vars' args.
+Proof.
+  induction args as [ | s args IH]; intros Hagree; [ reflexivity | ].
+  simpl.
+  assert (Hs : eval_simple vars s = eval_simple vars' s).
+  { destruct s as [x | sym | c]; [ | reflexivity.. ].
+    simpl. apply Hagree. left. reflexivity. }
+  rewrite Hs, IH; [ reflexivity | ].
+  intros x Hin. apply Hagree. right. exact Hin.
+Qed.
+
+(* Where arguments have values, what the pairs of the parameters with
+   the arguments bind a variable to has the value that the pairs of
+   the parameters with those values bind it to. *)
+Lemma lookup_combine_eval (params : list variable) :
+  ∀ (args : list simple) (vs : list value) (vars : env) (x : variable),
+    eval_simples vars args = Some vs ->
+    (∀ arg : simple,
+      lookup x (combine params args) = Some arg ->
+      lookup x (combine params vs) = eval_simple vars arg
+      ∧ eval_simple vars arg <> None)
+    ∧ (lookup x (combine params args) = None ->
+       lookup x (combine params vs) = None).
+Proof.
+  induction params as [ | p params IH]; intros args vs vars x Hargs.
+  { split; [ intros arg Hl; discriminate Hl | intros _; reflexivity ]. }
+  destruct args as [ | a args].
+  { simpl in Hargs. injection Hargs as <-.
+    split; [ intros arg Hl; discriminate Hl | intros _; reflexivity ]. }
+  simpl in Hargs.
+  destruct (eval_simple vars a) as [v | ] eqn:Ha; [ | discriminate Hargs ].
+  destruct (eval_simples vars args) as [vs0 | ] eqn:Hrest;
+    [ | discriminate Hargs ].
+  injection Hargs as <-.
+  destruct (Pos.eq_dec x p) as [-> | Hne].
+  - split.
+    + intros arg Hl.
+      pose proof (eq_trans (eq_sym (lookup_head p a (combine params args))) Hl)
+        as Heq.
+      injection Heq as <-.
+      split;
+        [ exact (eq_trans (lookup_head p v (combine params vs0)) (eq_sym Ha))
+        | rewrite Ha; discriminate ].
+    + intros Hl.
+      pose proof (eq_trans (eq_sym (lookup_head p a (combine params args))) Hl)
+        as Heq.
+      discriminate Heq.
+  - destruct (IH args vs0 vars x Hrest) as [IH_some IH_none]. split.
+    + intros arg Hl.
+      destruct
+        (IH_some arg
+           (eq_trans (eq_sym (lookup_other x p a (combine params args) Hne))
+              Hl))
+        as [Heq Hsome].
+      split; [ | exact Hsome ].
+      exact (eq_trans (lookup_other x p v (combine params vs0) Hne) Heq).
+    + intros Hl.
+      exact (eq_trans (lookup_other x p v (combine params vs0) Hne)
+               (IH_none
+                  (eq_trans
+                     (eq_sym (lookup_other x p a (combine params args) Hne))
+                     Hl))).
+Qed.
+
+(* A [Simple] with arguments put for the parameters has the value
+   that it has with the parameters bound to the values of the
+   arguments. *)
+Lemma subst_simple_eval (params : list variable) (args : list simple)
+    (vs : list value) (vars : env) (s : simple) :
+  eval_simples vars args = Some vs ->
+  eval_simple vars (subst_simple params args s)
+  = eval_simple (combine params vs ++ vars) s.
+Proof.
+  intros Hargs. destruct s as [x | sym | c]; [ | reflexivity.. ].
+  destruct (lookup_combine_eval params args vs vars x Hargs)
+    as [Hsome Hnone].
+  simpl.
+  refine (eq_trans _ (eq_sym (lookup_app x (combine params vs) vars))).
+  destruct (lookup x (combine params args)) as [arg | ].
+  - destruct (Hsome arg eq_refl) as [Heq Hvalue]. rewrite Heq.
+    destruct (eval_simple vars arg) as [v | ];
+      [ reflexivity | contradiction (Hvalue eq_refl) ].
+  - rewrite (Hnone eq_refl). reflexivity.
+Qed.
+
+Lemma subst_simples_eval (params : list variable) (args : list simple)
+    (vs : list value) (vars : env) (targets : list simple) :
+  eval_simples vars args = Some vs ->
+  eval_simples vars (map (subst_simple params args) targets)
+  = eval_simples (combine params vs ++ vars) targets.
+Proof.
+  intros Hargs. induction targets as [ | s targets IH]; [ reflexivity | ].
+  simpl. rewrite (subst_simple_eval params args vs vars s Hargs), IH.
+  reflexivity.
+Qed.
+
+(* [Simple]s that have the values of others, one by one. *)
+Lemma simples_as_eval (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (args args' : list simple) (statics : static_env)
+    (vars valuation : env) :
+  Forall2 (simple_as good tenv) args args' ->
+  starts good tenv statics vars valuation ->
+  eval_simples vars args' = eval_simples vars args.
+Proof.
+  intros Hargs Hstart.
+  induction Hargs as [ | s s' args args' Hs _ IH]; [ reflexivity | ].
+  simpl. rewrite (Hs statics vars valuation Hstart), IH. reflexivity.
+Qed.
+
+Theorem answers_forwarded_avoid : answers_forwarded_avoid_statement.
+Proof.
+  intros k k0 params target after Havoid Hne vars w w' Hw Hafter Hk o.
+  unfold answers_forwarded in Hafter |- *.
+  destruct (Pos.eqb (exit_cont w) k0);
+    [ | exact (Havoid vars w w' Hw Hafter Hk o) ].
+  destruct
+    (eval_simples (combine params (exit_values w) ++ vars) (ac_args target))
+    as [vs | ]; [ | discriminate Hafter ].
+  injection Hafter as ->. contradiction (Hne Hk).
+Qed.
+
+Theorem answers_forwarded_stable : answers_forwarded_stable_statement.
+Proof.
+  intros bound k params target after Hstable Hfree vars handler_vars vs Hbind
+    w o.
+  unfold answers_forwarded.
+  destruct (Pos.eqb (exit_cont w) k);
+    [ | exact (Hstable vars handler_vars vs Hbind w o) ].
+  rewrite
+    (eval_simples_coincide (combine params (exit_values w) ++ handler_vars)
+       (combine params (exit_values w) ++ vars) (ac_args target));
+    [ reflexivity | ].
+  intros x Hin.
+  refine
+    (eq_trans (lookup_app x _ handler_vars)
+       (eq_trans _ (eq_sym (lookup_app x _ vars)))).
+  destruct (lookup x (combine params (exit_values w))); [ reflexivity | ].
+  apply (bind_params_lookup_other bound vs vars handler_vars x Hbind).
+  intros Hx. exact (Hfree x Hx Hin).
+Qed.
+
+Theorem apply_cont_forwarded_rebuilt : apply_cont_forwarded_rebuilt_statement.
+Proof.
+  intros good tenv after k params target args args' action action' Hargs vars
+    statics hp rd valuation Hstart Hstatics _.
+  pose proof (apply_cont_alone (Apply_cont_expr k args action) vars statics hp
+                rd)
+    as Halone.
+  pose proof
+    (apply_cont_alone (forwarded_keeping action' params args' target) vars
+       statics hp rd)
+    as Hforwarded.
+  cbn [ac_args ac_continuation forwarded_keeping] in Halone, Hforwarded.
+  destruct (eval_simples vars args) as [vs | ] eqn:Hvs;
+    [ | apply wrong_rebuilt_here; exact (proj2 (Halone Fails) eq_refl) ].
+  pose proof
+    (simples_as_eval good tenv args args' statics vars valuation Hargs Hstart)
+    as Hvs'.
+  rewrite Hvs in Hvs'.
+  rewrite (subst_simples_eval params args' vs vars (ac_args target) Hvs')
+    in Hforwarded.
+  set (w := Exit_world k vs statics hp rd) in *.
+  assert (Hw :
+    exits_world
+      (alone (Apply_cont (Apply_cont_expr k args action)) vars statics hp rd)
+      w)
+    by exact (proj2 (Halone (Leaves w)) eq_refl).
+  assert (Hat :
+    ∀ o : ending,
+      answers_forwarded k params target after vars w o
+      <-> ends
+            (alone (Apply_cont (forwarded_keeping action' params args' target))
+               vars statics hp rd)
+            o).
+  { intros o. unfold answers_forwarded. cbn [w exit_cont].
+    rewrite Pos.eqb_refl. symmetry. exact (Hforwarded o). }
+  apply rebuilt_here_strong.
+  - intros w0 w' Hw0 Hafter.
+    rewrite (exits_world_unique _ _ _ Hw0 Hw) in Hafter.
+    exact (proj1 (Hat (Leaves w')) Hafter).
+  - intros o Ho. right. exists w.
+    split; [ exact Hw | exact (proj2 (Hat o) Ho) ].
+Qed.
+
+Theorem let_cont_forwarded_rebuilt : let_cont_forwarded_rebuilt_statement.
+Proof.
+  intros good good' tenv target_env after k params metadata handler target
+    body body' Hcode Hdistinct Hstable Hadmit Hbody Hhandler vars statics hp
+    rd valuation Hstart Hstatics Hrange.
+  pose proof
+    (let_cont_body_in_range k params metadata handler body vars statics hp
+       Hrange)
+    as Hrange_body.
+  destruct (Hbody vars statics hp rd valuation Hstart Hstatics Hrange_body)
+    as [Hbody_progress Hbody_ends].
+  destruct
+    (let_cont_alone k params metadata handler body vars statics hp rd Hcode
+       Hstatics)
+    as (Pwrong & Pended & Pk & Pother).
+  (* What the answers of the body say of an exit by another
+     continuation. *)
+  assert (Hat_other :
+    ∀ (w : exit_world) (o : ending),
+      exit_cont w <> k ->
+      answers_forwarded k params target after vars w o <-> after vars w o).
+  { intros w o Hne. unfold answers_forwarded.
+    rewrite (proj2 (Pos.eqb_neq _ _) Hne). reflexivity. }
+  (* Where the body leaves by [k] and the handler starts: the answers
+     of the body there are how the application ends from the start of
+     the handler, and the application is a rebuilding of the handler
+     from there. *)
+  assert (Hh :
+    ∀ (w : exit_world) (hv : env),
+      exits_world (alone body vars statics hp rd) w ->
+      exit_cont w = k ->
+      handler_start params metadata vars w = Some hv ->
+      (∀ o : ending,
+        answers_forwarded k params target after vars w o
+        <-> ends
+              (alone (Apply_cont target) hv (exit_statics w) (exit_heap w)
+                 (exit_reads w))
+              o)
+      ∧ (∀ w0 : exit_world,
+          exits_world
+            (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+            w0
+          ->
+          (∃ o : ending, after vars w0 o) ->
+          ~ after vars w0 Fails ->
+          ∃ o : ending,
+            ends
+              (alone (Apply_cont target) hv (exit_statics w) (exit_heap w)
+                 (exit_reads w))
+              o)
+      ∧ (∀ o : ending,
+          ends
+            (alone (Apply_cont target) hv (exit_statics w) (exit_heap w)
+               (exit_reads w))
+            o ->
+          behaves
+            (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+            Goes_wrong
+          ∨ ∃ w0 : exit_world,
+              exits_world
+                (alone handler hv (exit_statics w) (exit_heap w)
+                   (exit_reads w))
+                w0
+              ∧ after vars w0 o)).
+  { intros w hv Hw Hk Hhs.
+    destruct (handler_start_some params metadata vars w hv Hhs)
+      as (Hkinds & Hsubkinds & Hbind).
+    split.
+    - intros o. unfold answers_forwarded. rewrite Hk, Pos.eqb_refl.
+      rewrite
+        (apply_cont_alone target hv (exit_statics w) (exit_heap w)
+           (exit_reads w) o).
+      rewrite
+        (eval_simples_coincide hv (combine params (exit_values w) ++ vars)
+           (ac_args target));
+        [ reflexivity | ].
+      intros x _.
+      exact (bind_params_lookup params (exit_values w) vars hv x Hdistinct
+               Hbind).
+    - destruct
+        (Hadmit vars statics hp rd w hv valuation Hstart Hstatics Hrange_body
+           Hw Hk Hkinds Hsubkinds Hbind)
+        as [valuation' Hstart'].
+      destruct
+        (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation'
+           Hstart'
+           (exits_statics_closed body vars statics hp rd w Hcode Hstatics Hw)
+           (let_cont_handler_in_range k params metadata handler body vars
+              statics hp rd w hv Hrange Hw Hbind))
+        as [Hprogress Hends].
+      split.
+      + intros w0 Hw0 [o Ho] Hnot. apply (Hprogress w0 Hw0).
+        * exists o. apply (Hstable vars hv _ Hbind). exact Ho.
+        * intros Hfails. apply Hnot. apply (Hstable vars hv _ Hbind).
+          exact Hfails.
+      + intros o Ho.
+        destruct (Hends o Ho) as [Hwrong | (w0 & Hw0 & Hafter)];
+          [ left; exact Hwrong | right ].
+        exists w0. split; [ exact Hw0 | ].
+        apply (Hstable vars hv _ Hbind). exact Hafter. }
+  split.
+  - (* Where the [Let_cont] exits and the answers do not let the
+       rebuilt body fail, the rebuilt body ends. *)
+    intros w0 HP [o0 Ho0] Hnot0.
+    destruct (Pended (Leaves w0) HP) as [Hwrong | [w Hw]].
+    { exfalso.
+      pose proof (ends_unique _ (Leaves w0) Fails HP (Pwrong Hwrong)) as Heq.
+      discriminate Heq. }
+    destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hne].
+    + apply (Pk w Hw Hk (Leaves w0)) in HP.
+      destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs;
+        [ | discriminate HP ].
+      destruct (Hh w hv Hw Hk Hhs) as (Hat & Hprogress & Hends).
+      destruct (Hprogress w0 HP) as [o1 Ho1];
+        [ exists o0; exact Ho0 | exact Hnot0 | ].
+      apply (Hbody_progress w Hw).
+      * exists o1. apply (Hat o1). exact Ho1.
+      * intros Hfails. apply (Hat Fails) in Hfails.
+        destruct (Hends Fails Hfails) as [Hwrong | (w1 & Hw1 & Hafter)].
+        -- pose proof (ends_unique _ (Leaves w0) Fails HP Hwrong) as Heq.
+           discriminate Heq.
+        -- rewrite (exits_world_unique _ _ _ Hw1 HP) in Hafter.
+           exact (Hnot0 Hafter).
+    + apply (Pother w Hw Hne (Leaves w0)) in HP. injection HP as ->.
+      apply (Hbody_progress w Hw).
+      * exists o0. apply (Hat_other w o0 Hne). exact Ho0.
+      * intros Hfails. apply Hnot0. apply (Hat_other w Fails Hne).
+        exact Hfails.
+  - (* Where the rebuilt body ends. *)
+    intros o Ho.
+    destruct (Hbody_ends o Ho) as [Hwrong | (w & Hw & Hafter)];
+      [ left; exact (Pwrong Hwrong) | ].
+    destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hne].
+    + pose proof (Pk w Hw Hk) as HP.
+      destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs.
+      * destruct (Hh w hv Hw Hk Hhs) as (Hat & _ & Hends).
+        apply (Hat o) in Hafter.
+        destruct (Hends o Hafter) as [Hwrong | (w0 & Hw0 & Hafter0)].
+        -- left. exact (proj2 (HP Fails) Hwrong).
+        -- right. exists w0.
+           split; [ exact (proj2 (HP (Leaves w0)) Hw0) | exact Hafter0 ].
+      * left. exact (proj2 (HP Fails) eq_refl).
+    + right. exists w.
+      split; [ apply (Pother w Hw Hne (Leaves w)); reflexivity | ].
+      apply (Hat_other w o Hne). exact Hafter.
+Qed.
+
+Theorem rebuilt_target_as : rebuilt_target_as_statement.
+Proof.
+  intros good tenv after e e0' e' Hsame Hrebuilt vars statics hp rd valuation
+    Hstart Hstatics Hrange.
+  apply (rebuilt_here_target after e e' e0').
+  - exact (Hsame vars statics hp rd valuation Hstart Hstatics Hrange).
+  - exact (Hrebuilt vars statics hp rd valuation Hstart Hstatics Hrange).
+Qed.
+
+(* ======================================================================== *)
+(* The range of a valuation                                                 *)
+(* ======================================================================== *)
+
+Theorem known_in_range_parts : known_in_range_parts_statement.
+Proof. intros tenv statics valuation. reflexivity. Qed.
+
+Theorem with_range_parts : with_range_parts_statement.
+Proof. intros good tenv statics valuation. reflexivity. Qed.
+
+(* An environment that knows no more variables, and the same
+   valuation. *)
+Lemma known_in_range_fewer (tenv tenv' : Typing_env.t) (statics : static_env)
+    (valuation : env) :
+  (∀ y : variable,
+    Typing_env.mem None tenv' (Name_var y) = true ->
+    Typing_env.mem None tenv (Name_var y) = true) ->
+  known_in_range tenv statics valuation ->
+  known_in_range tenv' statics valuation.
+Proof.
+  intros Hknows [Hstatics Hknown]. split; [ exact Hstatics | ].
+  intros y Hy. exact (Hknown y (Hknows y Hy)).
+Qed.
+
+(* An environment that knows one more variable at most, bound to a
+   value in range. *)
+Lemma known_in_range_bound (tenv tenv' : Typing_env.t) (statics : static_env)
+    (valuation : env) (x : variable) (v : value) :
+  (∀ y : variable,
+    Typing_env.mem None tenv' (Name_var y) = true ->
+    y = x ∨ Typing_env.mem None tenv (Name_var y) = true) ->
+  value_in_range v = true ->
+  known_in_range tenv statics valuation ->
+  known_in_range tenv' statics ((x, v) :: valuation).
+Proof.
+  intros Hknows Hv [Hstatics Hknown]. split; [ exact Hstatics | ].
+  intros y Hy. destruct (Pos.eq_dec y x) as [-> | Hne].
+  - exists v. split; [ apply lookup_head | exact Hv ].
+  - destruct (Hknows y Hy) as [Heq | Hold]; [ contradiction (Hne Heq) | ].
+    destruct (Hknown y Hold) as [w [Hw Hrange]]. exists w.
+    split; [ | exact Hrange ].
+    exact (eq_trans (lookup_other y x v valuation Hne) Hw).
+Qed.
+
+(* What an environment knows after a variable is defined, a name is
+   given a type, and two [Simple]s are made equal. *)
+Lemma defined_knows (tenv : Typing_env.t) (x : variable) (kind : flambda_kind)
+    (mode : Name_mode.t) (y : variable) :
+  Typing_env.mem None (Typing_env.add_variable_definition tenv x kind mode)
+    (Name_var y)
+  = true ->
+  y = x ∨ Typing_env.mem None tenv (Name_var y) = true.
+Proof.
+  intros Hy. destruct (Pos.eq_dec y x) as [Heq | Hne];
+    [ left; exact Heq | right ].
+  rewrite (mem_add_variable_definition tenv x kind mode y Hne) in Hy.
+  exact Hy.
+Qed.
+
+Lemma typed_knows (tenv : Typing_env.t) (n : name) (ty : flambda_type)
+    (y : variable) :
+  Typing_env.mem None (Typing_env.replace_equation tenv n ty) (Name_var y)
+  = true ->
+  Typing_env.mem None tenv (Name_var y) = true.
+Proof.
+  intros Hy. apply mem_var_lookup in Hy. destruct Hy as [ty1 [btm Hlookup]].
+  apply mem_var_lookup.
+  destruct
+    (replace_equation_lookup_cases tenv n ty (Name_var y) ty1 btm Hlookup)
+    as [[<- _] | Hold]; [ | exists ty1, btm; exact Hold ].
+  rewrite replace_equation_names_to_types in Hlookup. revert Hlookup.
+  destruct
+    (Keyed.lookup name_eqb (Name_var y) (Typing_env.names_to_types tenv))
+    as [[ty0 btm0] | ] eqn:Hold.
+  - intros _. exists ty0, btm0. reflexivity.
+  - intros Hlookup. rewrite Hold in Hlookup. discriminate Hlookup.
+Qed.
+
+Lemma aliased_knows (tenv : Typing_env.t) (c1 c2 : simple)
+    (result : Typing_env.add_alias_result) (y : variable) :
+  Typing_env.add_alias tenv c1 c2 = Some (Ok result) ->
+  Typing_env.mem None (Typing_env.add_alias_result_t result) (Name_var y)
+  = true ->
+  Typing_env.mem None tenv (Name_var y) = true.
+Proof.
+  intros Hadd Hy. pose proof (add_alias_frame tenv c1 c2 result Hadd) as Hframe.
+  cbv zeta in Hframe.
+  destruct Hframe as [_ [_ [_ [_ [Hnames _]]]]].
+  apply mem_var_lookup in Hy. apply mem_var_lookup.
+  rewrite Hnames in Hy. exact Hy.
+Qed.
+
+Theorem range_create : range_create_statement.
+Proof.
+  intros statics valuation Hstatics. split; [ exact Hstatics | ].
+  intros x Hx. apply mem_var_lookup in Hx.
+  destruct Hx as [ty [btm Hlookup]]. discriminate Hlookup.
+Qed.
+
+Theorem refines_from_range_unit : refines_from_range_unit_statement.
+Proof.
+  intros good imports source target valuation Hstart Hnumbers Hrefines.
+  apply
+    (refines_from_unit (with_range good) imports source target valuation);
+    [ | exact Hnumbers | exact Hrefines ].
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hg).
+  split; [ exact Hbound | ]. split; [ exact Hsat | ].
+  split; [ exact Hagrees | ]. split; [ exact Hg | ].
+  apply range_create.
+  exact (proj1 (proj2 (proj2 (unit_start_in_range imports source Hnumbers)))).
+Qed.
+
+Theorem refines_from_range_tags_unit : refines_from_range_tags_unit_statement.
+Proof.
+  intros imports source target Hnumbers Hrefines.
+  destruct
+    (proj2 (starts_always Typing_env.create (imports_statics imports) [])
+       (create_satisfied _ _))
+    as [valuation (Hbound & Hsat & Hagrees & Hg)].
+  apply
+    (refines_from_range_unit (with_tags good_always) imports source target
+       valuation);
+    [ | exact Hnumbers | exact Hrefines ].
+  split; [ exact Hbound | ]. split; [ exact Hsat | ].
+  split; [ exact Hagrees | ]. split; [ exact Hg | apply tags_create ].
+Qed.
+
+Theorem range_defined : range_defined_statement.
+Proof.
+  intros tenv statics valuation x kind mode v Hv Hknown.
+  apply (known_in_range_bound tenv); [ | exact Hv | exact Hknown ].
+  intros y Hy. exact (defined_knows tenv x kind mode y Hy).
+Qed.
+
+Theorem range_params : range_params_statement.
+Proof.
+  intros tenv statics valuation valuation' params. revert tenv valuation.
+  induction params as [ | [x kind] params IH];
+    intros tenv valuation vs Hbind Hvs Hknown.
+  - destruct vs; [ | discriminate Hbind ]. injection Hbind as <-.
+    exact Hknown.
+  - destruct vs as [ | v vs]; [ discriminate Hbind | ]. simpl in Hbind.
+    simpl in Hvs. apply andb_true_iff in Hvs. destruct Hvs as [Hv Hvs].
+    apply (IH (Typing_env.add_variable_definition tenv x kind
+                 Name_mode.normal) ((x, v) :: valuation) vs).
+    + exact Hbind.
+    + exact Hvs.
+    + apply range_defined; assumption.
+Qed.
+
+Theorem range_typed : range_typed_statement.
+Proof.
+  intros tenv statics valuation n ty. apply known_in_range_fewer.
+  intros y Hy. exact (typed_knows tenv n ty y Hy).
+Qed.
+
+Theorem range_aliased : range_aliased_statement.
+Proof.
+  intros tenv statics valuation c1 c2 result Hadd.
+  apply known_in_range_fewer.
+  intros y Hy. exact (aliased_knows tenv c1 c2 result y Hadd Hy).
+Qed.
+
+Theorem range_extended : range_extended_statement.
+Proof.
+  intros tenv tenv' statics valuation valuation' Hknows Hextended
+    [Hstatics Hknown].
+  split; [ exact Hstatics | ]. intros x Hx.
+  destruct (Hknown x (Hknows x Hx)) as [v [Hv Hrange]]. exists v.
+  split; [ | exact Hrange ].
+  exact (eq_trans (Hextended x (Hknows x Hx)) Hv).
+Qed.
+
+Theorem range_follows : range_follows_statement.
+Proof.
+  intros good good' tenv x kind d tenv' Hknows Hfollows statics hp hp' rd rd'
+    vars valuation v Hstart Hrange Hd Hkind.
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hg & Hknown). split.
+  - exact (Hfollows statics hp hp' rd rd' vars valuation v
+             (conj Hbound (conj Hsat (conj Hagrees Hg))) Hrange Hd Hkind).
+  - apply (known_in_range_bound tenv tenv');
+      [ exact Hknows | | exact Hknown ].
+    exact (proj1 (proj2 (proj2 (proj2 Hrange)))).
+Qed.
+
+Theorem range_follow_declared : range_follow_declared_statement.
+Proof.
+  intros good good' tenv x kind kind' d. apply range_follows.
+  intros y Hy. exact (defined_knows tenv x kind' Name_mode.normal y Hy).
+Qed.
+
+Theorem range_follow_typed : range_follow_typed_statement.
+Proof.
+  intros good good' tenv x kind d ty. apply range_follows.
+  intros y Hy. apply typed_knows in Hy.
+  exact (defined_knows tenv x (FlambdaTypeGrammar.kind ty) Name_mode.normal y
+           Hy).
+Qed.
+
+Theorem range_follow_simple : range_follow_simple_statement.
+Proof.
+  intros good good' tenv x declared s kind result Hadd. apply range_follows.
+  intros y Hy.
+  apply (aliased_knows _ (Var x) s result y Hadd) in Hy.
+  exact (defined_knows tenv x kind Name_mode.normal y Hy).
+Qed.
+
+Theorem exit_in_range : exit_in_range_statement.
+Proof.
+  intros e vars statics hp rd w Hrange Hw.
+  exact (exits_in_range _ w
+           (proj1 (start_in_range_alone e vars statics hp rd) Hrange) Hw).
 Qed.
