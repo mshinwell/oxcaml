@@ -59,7 +59,8 @@
 #   make shells     every shell script of the folder has `set -eu` before
 #                   its first command
 #   make follows    the first comment of each ported file names its donor
-#                   and the text of the donor that the tree has
+#                   and the text of the donor that the tree has; so does
+#                   a note of each file of FOLLOWS_LINES
 #   make table      PROGRESS.md
 #   make list       the ported files and their donors
 #   make clean
@@ -323,8 +324,18 @@ lines:
 # until the change is carried over and the new name written. It reads
 # nothing that Rocq or OCaml makes: [make follows] alone does not ask Rocq
 # for the dependencies of the files.
+#
+# FOLLOWS_LINES: the files of the port that are NOT ported files and of
+# which some definitions follow lines of a file of the tree, each as
+# FILE.v=PATH, with PATH from the root of the repository. Such a file has
+# a comment that begins, at the left margin,
+# [(* Definitions of this file follow lines of PATH (Git blob ID)], and the
+# tool compares PATH and the name of its text with the tree in the same
+# way. It compares nothing else of such a file: which definitions follow
+# which lines is said in the file, and read.
+FOLLOWS_LINES :=
 follows:
-	$(PYTHON) tools/follows.py $(addsuffix .v,$(PORTED))
+	$(PYTHON) tools/follows.py $(addsuffix .v,$(PORTED)) $(FOLLOWS_LINES)
 
 # Every shell script of the folder begins with `set -eu`: the shell then
 # stops it at a variable that is not set, and at a command that fails
