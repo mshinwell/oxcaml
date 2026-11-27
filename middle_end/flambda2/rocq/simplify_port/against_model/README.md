@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-TWENTY-NINE FILES NAME THE MODEL ONLY: those whose
+THIRTY-ONE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -164,6 +164,9 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `kind_mismatch_never_runs` (the same section) | `kind_mismatch_never_runs_statement` | ABOUT THE MODEL ALONE, by the same owner: a primitive that is not one of the heap, whose arguments so typed are not of the kinds that the primitive takes, or not as many as it takes, has no value in a state that satisfies the environment strictly. Of a primitive of regions it is true and says nothing of Simplify: the model's machine gives none of them a value |
 | `canonical_may_occur` and four more (the same section) | `canonical_may_occur_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in a well-formed environment, the canonical element that the environment answers at the normal name mode for a `Simple` that may occur in terms may itself occur in terms; so, in a well-formed environment, an argument so typed may occur in terms (also said of an environment that fits). With no premise on the environment: every free variable of the type of an argument so typed, and of the alias type of the argument at any kind, may occur in terms. The conclusions are that a `Simple` is bound at the normal name mode and that a variable is in scope: nothing is said of a valuation, of kinds, or of whether the alias type fits |
 | `get_tag_of_immediate_runs` (the section "The model's statements about a primitive, said of its run") | `get_tag_of_immediate_runs_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover `prove_is_int` proves, of the type of an argument so typed (`argument_typed`), that every value of it is a tagged immediate, `Get_tag` of the argument has no value in a state that satisfies the environment strictly, on any heap (`never_runs`). It is the model's statement about the `Let` of such a `Get_tag`, said of the run |
+| `aliases_of_simple_has` (the section "The aliases of a `Simple`, in the model") | `aliases_of_simple_has_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the set that the model's `aliases_of_simple` answers has the aliases of the `Simple` (`Aliases.get_aliases`) whose name mode in the environment is at least the one asked for, and no other `Simple` |
+| `aliases_of_simple_in_scope` (the same section) | `aliases_of_simple_in_scope_statement` | ABOUT THE MODEL ALONE: at the normal name mode, a variable of that set may occur in terms |
+| `aliases_of_simple_same_value` (the same section) | `aliases_of_simple_same_value_statement` | ABOUT THE MODEL ALONE: at the normal name mode, where the `Simple` asked about is a symbol, a constant, or a variable that may occur in terms, every `Simple` of that set has the value of the `Simple` asked about, in every state that satisfies the environment |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -256,7 +259,9 @@ target prints nothing; the definitions of what a result gives a `Let`, which the
 that form conclude, in `SimplifyResultBindsSpec.v`; the theorems of the binary primitives for a `Let` in
 `SimplifyIntCompTaggedBindsSpec.v`, `SimplifyIntArithTaggedBindsSpec.v`,
 `SimplifyPhysEqualBindsSpec.v` and `SimplifyBinaryPrimitiveBindsSpec.v`,
-each with its Proofs file. This page is about the
+each with its Proofs file; the three of the model about the aliases of
+a `Simple`, in `FlambdaModelAliasesOfSimpleSpec.v` and
+`FlambdaModelAliasesOfSimpleProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4379,6 +4384,63 @@ the target prints. Twenty-eight came together: seventeen of
 them and prints 252 with them. One came after, of
 `FlambdaModelUnaryPrimitiveRunsProofs.v`: the target printed 253
 before it and prints 254 with it.
+
+## The aliases of a `Simple`, in the model
+
+TWO DEFINITIONS AND THREE THEOREMS ABOUT THE MODEL ALONE, in one pair
+of files by the owner of the model's typing environment
+(`types/env/FlambdaTypingEnv.v`): the model's `aliases_of_simple`,
+what its set has, and that, at the normal name mode and in every state
+that satisfies the environment, every `Simple` of the set has the
+value of the `Simple` asked about, WHERE THAT `Simple`, IF IT IS A
+VARIABLE, MAY OCCUR IN TERMS; the premise is needed because a state
+satisfies the environment through a valuation that agrees with the
+machine only on the variables that may occur in terms, so that the
+machine may bind another variable to any value, or not bind it. They
+name the model, and no file of Simplify in Rocq. NO THEOREM OF THIS
+FOLDER ABOUT SIMPLIFY USES THEM YET: they are here for the way up of a
+`Switch` whose arms all go to one continuation, where Simplify looks
+for a `Simple` that is an alias of the argument of every arm. They
+move to the model later.
+
+THE DEFINITIONS (`FlambdaModelAliasesOfSimpleSpec.v`, to be reviewed).
+`aliases_of_simple` is the compiler's `Typing_env.aliases_of_simple`,
+which the model did not have: the set that `Aliases.get_aliases`
+answers for a `Simple`, without the aliases whose name mode in the
+environment is not at least the one asked for.
+`alias_name_mode_at_least` is its test on one alias. It has no answer
+where the compiler stops with a fatal error: the alias is a variable
+that the environment does not bind. THE FILE IS MIXED: the two
+definitions write out that function of the compiler
+(`middle_end/flambda2/types/env/typing_env.ml`, lines 1034 to 1043),
+and a `CR mshinwell` under its head asks which notice it should carry.
+
+THE THEOREMS. `aliases_of_simple_has`: the set has the aliases of the
+`Simple` that pass the test, and no other `Simple`.
+`aliases_of_simple_in_scope`: at the normal name mode, a variable of
+the set may occur in terms. `aliases_of_simple_same_value`: at the
+normal name mode, where the `Simple` asked about is a symbol, a
+constant, or a variable that may occur in terms, every `Simple` of the
+set has the value of the `Simple` asked about, in every state that
+satisfies the environment (`env_satisfies`, and so in every state that
+satisfies it strictly).
+
+WITHOUT THE PREMISE the third theorem would say that no state
+satisfies an environment in which a variable that may not occur in
+terms has an alias at the normal name mode. The premise asks nothing
+of a symbol or of a constant.
+
+WHAT THEY DO NOT SAY. That the `Simple` asked about is in the set;
+that a symbol of the set is defined; what Simplify does with an
+argument that is a constant that is poison, for which its
+`find_all_aliases` does not call the function (the definitions and
+the theorems make no exception of such a constant: aliases are exact,
+poison included); which `Simple` of the set Simplify takes; anything
+of the intersection of the sets of several environments. They do not
+say that Simplify calls the function, nor with which arguments.
+
+THE COUNT. This commit adds three theorems to what the target prints.
+The target printed 269 before them and prints 272 with them.
 
 ## The bridge: three ways from the compiler's types to the model's
 
