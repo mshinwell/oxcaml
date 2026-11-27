@@ -54,6 +54,14 @@ model's rules for exits (the section "The model's rules for exits"),
 which the theorems about expressions rest on: 84 theorems about the
 model, and nothing about Simplify.
 
+THE THEOREMS ABOUT EXPRESSIONS have another form, because Simplify's
+functions on expressions take the rest of the work as a function (a
+callback): the theorem says that a callback which gives a property on
+return, for every input of the kind that the statement describes,
+makes Simplify's function give that property on return. The first two
+are of an `Apply_cont` (the section "Apply_cont: the way down and the
+way up").
+
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
@@ -111,6 +119,8 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `tags_blocks`, `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased`, `get_tag_no_immediate`, `tags_follow_declared`, `tags_follow_typed`, `tags_follow_simple`, `tags_follow_get_tag`, `let_starts_get_tag` (the same section) | the statement of each name | A TAG IS THE TAG OF NO IMMEDIATE (`tags_of_blocks` of FlambdaModelTagsSpec.v, the valuations of which the claims about the compiler's meet are made): the steps of an environment keep it, the three ways of a `Let` keep it, the run of `Get_tag` gives it, and it gives, for a name whose type says that it is the tag of another name, that the other holds a block of that tag. `let_starts_get_tag` is the whole rule of the `Let` of `Get_tag`; ONE PREMISE OF IT IS ABOUT THE RUN: the name holds no location of the heap |
 | `params_dropped_refines`, `params_dropped_refines_under` (the same section) | the statement of each name, in `FlambdaModelParamsDroppedSpec.v` | PARAMETERS THAT A HANDLER DOES NOT USE, REMOVED WITH THEIR ARGUMENTS, as a relation between two whole terms (`params_dropped`: each rule is one local step; an unused `Let` whose defining expression changes no heap may go too): a term is refined by every term that it is so related to with no mask in scope, under all environments and under a typing environment. It is a refinement only: an argument that is removed is no longer evaluated. The rules for exits use three definitions of that file (`dropped`, `mask_fits`, `metadata_kept`) and not the relation |
 | `starts_defined`, `terms_kept_in_scope`, `starts_extended`, `arm_starts_extended`, `let_starts_agreeing`, `let_starts_extended`, `within_defined`, `within_extended` (the same section) | the statement of each name | A START UNDER AN ENVIRONMENT THAT IS NOT NAMED: one of which is known only that the same `Simple`s may occur in terms and that a valuation has become one that keeps what the environment given knew and satisfies the new one strictly (the form of the claims about an equation and a meet of the compiler). They give `let_starts` and `arm_starts` for such an environment, and keep what an outer place knew (`within`) where the environment given knows every variable that the outer one knows |
+| `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
+| `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -176,7 +186,9 @@ the binary primitives in `SimplifyBinaryPrimitiveSpec.v` and
 `FlambdaModelExitsProofs.v`, the relation of the parameters that a
 handler loses in `FlambdaModelParamsDroppedSpec.v` and
 `FlambdaModelParamsDroppedProofs.v`, and the definitions of
-`FlambdaModelTagsSpec.v`. This page is about the
+`FlambdaModelTagsSpec.v`; the two theorems of the way down and the way up of an `Apply_cont` in
+`SimplifyApplyContSpec.v`, `SimplifyApplyContUpSpec.v` and their Proofs
+files. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3250,6 +3262,99 @@ under the global context".
 
 THE COUNT. This unit adds 84 theorems to what the target prints. The
 target then prints 193 theorems.
+
+## Apply_cont: the way down and the way up
+
+TWO THEOREMS about `Simplify_apply_cont_expr.v` of Simplify. It rests
+on the model's rules for exits of the section before; it brings the
+shared contracts of the typing environment
+(`SimplifyTypingEnvContractsSpec.v`).
+
+THE WAY DOWN, `simplify_apply_cont_down` (`SimplifyApplyContSpec.v`).
+Under the readings of `SimplifyExprReadingsSpec.v`, the groups of
+contracts and ALL the premises that the statement shows, let the accumulator
+read as `tenv`, the `Apply_cont` as the model's `ac_m` whose arguments
+may occur in terms, the recorded uses as `old`, and the arity recorded
+for the continuation as the metadata of its handler. A `down_to_up`
+that gives `Q` on return for every accumulator whose uses of each
+continuation `k` read as `new ++ old k`, where `new` shows the exits of
+`ac_m` by `k` (`exits_shown`), and for data that describe `ac_m`
+(`apply_cont_data`), makes `simplify_apply_cont` give `Q` on return.
+The number of new uses is not stated. The exits shown are those of runs
+that start under `tenv` with `good`, with closed static code, in range,
+and with values of the kinds and subkinds of the handler's parameters.
+
+THE PREMISES that the statement shows, each NOT COVERED by a contract:
+the environment fits (`typing_env_fits`); for each argument, at the
+kind of its parameter, WHEN THE MODEL'S LOOKUP ANSWERS a canonical
+element, that element may occur in terms and is of that kind, and so is
+the type answered (`args_of_kinds`; this shuts out ill-kinded code); the
+typing environment of the accumulator answers the 64-bit width
+(`use_width_is_64`; false of a 32-bit build); `good` gives a valid
+static environment and that no name under a `Get_tag` relation holds an
+immediate, and the meets keep it (`good_meet_valued`,
+`good_kept_by_meets`); and THAT THE ENVIRONMENT ANSWERED BY EACH MEET OF
+THE FOLD WITH THE UNKNOWN TYPE OF A SUBKIND STILL FITS, a premise about
+the run (`fold_meets_keep`, made of `meet_keeps` for every meet): no
+field claims what such a meet keeps. A check outside this tree shows
+the premises on `good` met by `with_tags` of a valid static
+environment; no instance of a whole run is given.
+
+THE WAY UP, `rebuild_apply_cont_up` (`SimplifyApplyContUpSpec.v`). Under
+the readings of `SimplifyExprUpReadingsSpec.v`, the groups of contracts
+and ALL the premises that the statement shows (no trap action, no
+specialised use, no shortcut, no rewrite, no handler inlined in place;
+the continuation stays or is unreachable), where Simplify's data
+describe `ac_m`, the accumulator reads as the answers `after` and its
+free names as `names`: an `after_rebuild` that gives `Q` on return for
+every rebuilt term that reads as a term `e'` with
+`rebuilt_under good tenv after (Apply_cont ac_m) e'`, and for an
+accumulator with the same upwards environment and the free names of
+`e'` added, makes `rebuild_apply_cont` give `Q` on return.
+`rebuilt_under` is relative to `after` and to starts with `good`, with
+closed static code and in range (`start_in_range`); it is not
+refinement by itself: with `answers_same` and closed code of both terms
+it gives a refinement restricted to starts in range, and the rules that
+carry it to a unit ask in addition that the numbers of the source are
+in range. Where the continuation is unreachable, the branch of
+Simplify's text builds `Invalid`, and `after` permits only `Fails`;
+that does not prove that it is unreachable.
+
+NOT COVERED: a continuation with a parameter of a subkind that the
+model has not (the intended reading `subkind_of` reads none there, so
+its arity does not read; the reading is a parameter and nothing forces
+it); on the way up, an `Apply_cont` with a trap action, a use
+specialised to another continuation, a continuation with a shortcut, a
+rewrite of its arguments, or a handler inlined in place.
+
+NOT SAID: that either function returns, or that its callback is
+called; anything of a run that fails or does not end. The limits of
+every theorem over the contracts are in the head of
+`SimplifyContractsSpec.v`.
+
+THE NEW GROUPS OF CONTRACTS, each field ASSUMED, with its evidence:
+`texts` (10 fields), `cmaps` (4), `apply_conts` (3), `simplified` (1)
+and `library` (2) in `SimplifyExprContractsSpec.v`; `up_texts` (9) and
+`up_terms` (11) in `SimplifyExprUpContractsSpec.v`; the shared
+`environments` (14) in `SimplifyTypingEnvContractsSpec.v`, of which the
+way down uses six (`meet_answer_reads`, `meet_ok`, `meet_terms`,
+`meet_alias_left`, `subkind_type_reads`, `subkind_type_ok`). A field
+that says a declared function runs as its Rocq text refers to that text
+and writes out none. WHAT WAS TESTED: no field of the two files of
+contracts fails a run of the tests of the contracts; for a field that
+says a function runs as its text, the compiler's function and the OCaml
+extracted from its text agree on the inputs tried (one OCaml state, the
+extraction trusted). Five fields (`cont_of_injective`, `cmap_find_opt`,
+`ac_get_continuation`, `ac_get_args`, `ac_import_continuation`) hold
+under the readings that the test uses (the compiler's own getters) and
+by reading the source; under an arbitrary reading nothing is shown, and
+every one of them stays ASSUMED. WHAT THE TARGET PRINTS UNDER
+`Axioms:`: 163 names for the way down and 171 for the way up, each a
+name that Simplify's Rocq text declares and does not define; no name of
+the model and no name of this folder.
+
+THE COUNT. This unit adds two theorems to what the target prints. The
+target then prints 195 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
