@@ -115,9 +115,13 @@ does what the line says). Dates are of 2026.
 
 ## 4. Blocks and the heap
 
-- **D40.** Two exits are the same when their values and their heaps
-  are equal, locations included: garbage and the order of allocation
-  are seen. Intended: up to a correspondence of locations (open).
+- **D40.** A refinement does not observe unreachable garbage and is up
+  to a renaming of locations (the human, 27 November 2026):
+  `refines_up_to_locations`, beside `refines`. `refines` stays the
+  strict relation: two exits are the same when their values and their
+  heaps are equal, locations included, so garbage and the order of
+  allocation are seen. No statement of a whole unit concludes the new
+  relation; what such a statement is to conclude is open.
 - **D57.** An exit carries no static environment: a symbol is a value,
   bound or not. Two tests of the unit, not refinement, say that a symbol
   at an exit is bound; what it is bound to is not compared (open).

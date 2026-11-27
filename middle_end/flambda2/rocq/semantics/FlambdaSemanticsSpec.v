@@ -104,7 +104,13 @@
    to it ([step_keeps_reads_statement]) and nothing reads it
    ([step_ignores_reads_statement]; decisions D49 and D52). Two exits
    are compared with their heaps, which must
-   be equal ([refines]; decision D40).
+   be equal ([refines]). That is the strict relation. Decision D40
+   (27 November 2026) is that a refinement observes neither a cell
+   that the values of the exit do not reach nor which location a cell
+   is at: the relation that observes neither is
+   FlambdaUpToLocationsSpec.refines_up_to_locations, which stands
+   beside [refines] and which [refines] implies. A statement says
+   which of the two it concludes; the comment at [refines] says more.
 
    A function call ([call_function]) runs the body of the code of the
    closure called, with the code's return and exception continuations
@@ -2047,21 +2053,37 @@ Definition equivalent (s s' : state) : Prop :=
    the excluded middle this is to say that every behaviour of the target is
    one of the source unless the source goes wrong; it is stated of the
    behaviours that end so that it can be proved without. *)
-(* CR mshinwell: An exit is compared with its heap, and the two heaps are
-   to be equal: the same locations, bound to the same cells, entry for
-   entry. This is the interim choice, and the strict one. Different
-   heaps are refused even when the difference is only garbage that is
-   unreachable from the exit, or a consistent correspondence of
-   locations: so a term after that does not allocate a block which the
-   term before allocates and which is unreachable from the exit, and
-   one that allocates two blocks in the other order, each then having
-   the location of the other. (A change of order that leaves the same
-   heap is not refused: a block allocated after a load in place of
-   before it.) The comparison that is intended is up to a
-   correspondence between the locations of the two runs; the
-   prototype's is FlambdaHeapMachineSpec.outcome_related, which relates
-   outcomes that carry their static environments, as an exit here does
-   not. Decision D40. *)
+(* [refines] IS THE STRICT RELATION. An exit is compared with its heap,
+   and the two heaps are to be equal: the same locations, bound to the
+   same cells, entry for entry. Different heaps are refused even when
+   the difference is only garbage that is unreachable from the exit,
+   or a consistent correspondence of locations: so a term after that
+   does not allocate a block which the term before allocates and
+   which is unreachable from the exit, and one that allocates two
+   blocks in the other order, each then having the location of the
+   other. (A change of order that leaves the same heap is not
+   refused: a block allocated after a load in place of before it.)
+   SO UNREACHABLE GARBAGE IS OBSERVED HERE, AND SO IS THE LOCATION
+   THAT A CELL IS AT.
+
+   Decision D40 (the human, 27 November 2026) is that a refinement
+   does not observe unreachable garbage and is up to a renaming of
+   locations. The relation that observes neither is
+   FlambdaUpToLocationsSpec.refines_up_to_locations. It stands beside
+   this one, which stays as it is, and this one implies it
+   (FlambdaUpToLocationsSpec.refines_up_to_locations_of_refines_statement):
+   what is proved of [refines] is proved of that relation, and each
+   statement says which of the two it concludes. That relation follows
+   no symbol, so it is not for a whole unit run on its own (the head
+   of FlambdaUpToLocationsSpec.v says why): the statements of a whole
+   unit (FlambdaUnusedStaticsSpec.program_refines,
+   FlambdaImportsSpec.unit_refines and the verdicts of the validation)
+   conclude [refines], and what they are to conclude where a pass
+   deletes garbage is not decided.
+
+   The prototype has a relation for its own machine
+   (FlambdaHeapMachineSpec.outcome_related), which relates outcomes
+   that carry their static environments, as an exit here does not. *)
 (* CR mshinwell: An exit does not carry the static environment of the
    state that exits, and a symbol is a value whether it is bound or
    not. So a target may exit with a symbol that it never binds, and
@@ -2072,7 +2094,10 @@ Definition equivalent (s s' : state) : Prop :=
    (FlambdaExitBoundSpec.unit_refines_exits_bound_statement joins them
    to a refinement of two such units), and they do not say what a
    symbol is bound to. The comparison that is intended is of exits
-   that carry their static environments, as that of decision D40 is.
+   that carry their static environments, with a symbol followed to
+   what it is bound to. The relation of decision D40
+   (FlambdaUpToLocationsSpec.refines_up_to_locations) is not that
+   comparison: it follows no symbol and reads no static environment.
    Decision D57. *)
 Definition refines (source target : state) : Prop :=
   (∀ (k : continuation) (vs : list value) (hp : heap),

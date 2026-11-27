@@ -404,7 +404,11 @@ equality for `same_exit`, so for `refines`. So where two terms
 allocate in another order, or one allocates a cell that the other does
 not, a comparison of the heaps of their exits holds only where the two
 heaps come to bind the same locations in the same order. What an exit
-is to observe of the heap is decision D40, which is not taken. The
+is to observe of the heap is decision D40, taken on 27 November 2026:
+a refinement observes neither unreachable garbage nor which location
+a cell is at. The relation that observes neither is
+`FlambdaUpToLocationsSpec.refines_up_to_locations`; it stands beside
+`refines`, which stays the strict relation and implies it. The
 prototype has, for its own machine, a relation between what two runs
 leave that is up to a correspondence between their locations
 (`FlambdaHeapMachineSpec.outcome_related`).
@@ -1183,7 +1187,8 @@ a cell is not refused), or it has none outside the bodies of its code
 and no `Apply` outside them (`expr_free_of_heap_outside_code`,
 `calls_nothing`; decision D65).
 It is the guard that the liftings have for
-now: a limit of them pending decision D40, and not a property that a
+now: a limit of them pending decision D43 (decision D40 is taken, and
+its relation is not stated of a whole unit), and not a property that a
 unit is meant to have. It is not a condition of the rewrites
 themselves. The tests look at no name, and answer of a term renamed
 what they answer of the term (`expr_free_of_heap_rename_statement`,

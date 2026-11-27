@@ -632,7 +632,8 @@ pass into the validator.
     terms with such bindings; same stream)
   - `middle_end/flambda2/rocq/heap/FlambdaHeapFree*` (a term with no
     primitive of the heap in it exits with the empty heap: the guard of
-    the four liftings until decision D40 is taken; same stream)
+    the four liftings, which stays after decision D40 while decision
+    D43 is open; same stream)
   - `middle_end/flambda2/rocq/semantics/FlambdaSimulationProofs.v` (simulations in
     which one step is answered by one or more; same stream, and used by
     the loops of V4)

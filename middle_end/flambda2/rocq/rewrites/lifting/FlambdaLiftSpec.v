@@ -931,8 +931,14 @@ Definition exits_plain_fine_sound_from_statement : Prop :=
    lifted exits with a heap that is alike to that of the unit lifted
    up to [value_lifted] ([lift_simulates_statement]) and is not equal
    to it, and FlambdaSemanticsSpec.refines compares the heaps of two
-   exits by equality. What two exits are to be compared by is decision
-   D40, which is not taken. For now, nothing is lifted in a unit given
+   exits by equality. Decision D40 is taken (27 November 2026): a
+   refinement observes neither unreachable garbage nor which location
+   a cell is at (FlambdaUpToLocationsSpec.refines_up_to_locations,
+   beside [refines]). That relation follows no symbol, is not for a
+   whole unit run on its own, and no statement of a whole unit
+   concludes it. What a verdict is to mean of a unit whose exits a
+   lifting changes is decision D43, which is open. For now, nothing
+   is lifted in a unit given
    to [lift_unit] that does not pass
    FlambdaHeapFreeSpec.free_of_heap_fine: one that has a primitive of
    the heap anywhere, unless it has none outside the bodies of its

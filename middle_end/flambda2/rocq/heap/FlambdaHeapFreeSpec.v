@@ -46,8 +46,14 @@
    unit that stores in a cell a block that a lifting makes static
    exits with the block in its heap, where the unit lifted exits with
    the symbol: the two heaps are alike up to
-   FlambdaLiftSpec.value_lifted, and they are not equal. What two
-   exits are to be compared by is decision D40, which is not taken.
+   FlambdaLiftSpec.value_lifted, and they are not equal. Decision D40
+   is taken (27 November 2026): a refinement observes neither
+   unreachable garbage nor which location a cell is at
+   (FlambdaUpToLocationsSpec.refines_up_to_locations, beside
+   [refines]). That relation follows no symbol, is not for a whole
+   unit run on its own, and no statement of a whole unit concludes
+   it. What a verdict is to mean of a unit whose exits a lifting
+   changes is decision D43, which is open.
    For now, each of the four liftings lifts nothing in the unit that
    it is given unless that unit passes [free_of_heap_fine], their
    guard for the time being: the unit has no primitive of the heap
@@ -107,9 +113,11 @@
    verdict does not say.
 
    It is the guard that the liftings have for now: a limit of them
-   pending decision D40, and not a property that a unit is meant to
-   have. Nothing here justifies removing it while the heaps of two
-   exits are compared by equality. [free_of_heap_fine] is a finer
+   pending decision D43 (decision D40 is taken, and its relation is
+   not stated of a whole unit), and not a property that a unit is
+   meant to have. Nothing here justifies removing it while the
+   liftings are stated at [refines], which compares the heaps of two
+   exits by equality. [free_of_heap_fine] is a finer
    guard with a proof of its own; the measure of the units that it
    turns is in requests/C3-finer-guards.md. That the heaps come to be
    compared by a relation that holds of a unit and the unit lifted is

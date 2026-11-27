@@ -134,19 +134,32 @@ a `CR` at the place in the `Spec` file.
   review of the human; forced by the `Invalid` of Simplify.
 - **D39.** The freshness quantifier of nominal sets is a derived layer;
   the explicit forms stay primary. Decided.
-- **D40.** What an exit observes of the heap. Meanwhile the heap itself:
-  two exits are the same when their values and their heaps are equal,
+- **D40.** What an exit observes of the heap. Decided by the human on
+  27 November 2026: a refinement does not observe unreachable garbage,
+  and it is up to a renaming of locations. The relation that observes
+  neither is `FlambdaUpToLocationsSpec.refines_up_to_locations`: two
+  exits are the same up to locations when the second is the first
+  with its locations renamed by a permutation, on what the values of
+  the first reach; no symbol is followed. It stands beside `refines`,
+  which stays as the strict relation and implies it, and each
+  statement says which of the two it concludes. For `refines`, two
+  exits are the same when their values and their heaps are equal,
   locations included. So different heaps are refused even when the
   difference is only garbage that is unreachable from the exit (the
   term after does not allocate a block that nothing at the exit
   reaches) or a consistent correspondence of locations (two blocks
   allocated in the other order, each with the location of the other):
-  two defined exits that differ so are not related by this comparison.
-  The comparison intended is up to a correspondence between the
-  locations of two runs (the prototype's is
+  two defined exits that differ so are not related by `refines`.
+  The new relation is not for a whole unit run on its own: on normal
+  return a unit that the compiler makes exits with the symbol of its
+  module, and no cell is compared. So the statements of a whole unit
+  and the verdicts of the validation conclude `refines`; what they
+  are to conclude where a pass deletes garbage is not decided (the
+  human, 27 November 2026: not sure; to experiment more; a unit run
+  under observers "sounds plausible"). The prototype's relation is
   `FlambdaHeapMachineSpec.outcome_related`, of outcomes that carry
-  their static environments); it is not started without the human.
-  Decided for the interim, as the strict side; open.
+  their static environments. Decided; what a statement of a whole
+  unit concludes is open.
 - **D41.** An import of which nothing is known (`Import_unknown`) has no
   value under `Phys_equal`, even against itself, where the program
   answers true; and nothing that inspects it has a value. The model says
@@ -531,9 +544,11 @@ a `CR` at the place in the `Spec` file.
   whose terms fails one (D60). They say that a symbol is bound, and
   not that it is bound to what the term before bound it to: the two
   static environments are not compared. The comparison intended is
-  of exits that carry their static environments, related as the
-  comparison of D40 would relate them; it is not started without the
-  human. Decided for the interim; open.
+  of exits that carry their static environments, with a symbol
+  followed to what it is bound to. The relation of D40
+  (`FlambdaUpToLocationsSpec.refines_up_to_locations`) is not that
+  comparison: it follows no symbol and reads no static environment.
+  It is not started without the human. Decided for the interim; open.
 - **D58.** A call of known arity (`Indirect_known_arity`) is defined
   only where it is a full call: it has one group of arguments at
   least, and its callee is a closure of code that is bound, is not
