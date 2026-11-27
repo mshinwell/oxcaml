@@ -149,6 +149,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `reified_invalid_no_value` (the same section) | `reified_invalid_no_value_statement` | ABOUT THE MODEL ALONE: where that type has no value (`no_value_of`): from a start under the environment of the `Let` (`starts good`), no run of the defining expression that is in range (`named_run_in_range`: of the variables, the static environment, the heap before, the value and the heap after) gives a value of the kind. It is the premise of the model's rule for a `Let` that goes wrong |
 | `equation_keeps_start` (the same section) | `equation_keeps_start_statement` | ABOUT THE MODEL ALONE: a start under an environment is a start under another in which the same simples may occur in terms, with a valuation that keeps what the first knew (`extended_from`), satisfies the other strictly and has the property |
 | `let_starts_after_alias` (the same section) | `let_starts_after_alias_statement` | ABOUT THE MODEL ALONE: the environment after an equation that makes the variable of a `Let` an alias of a `Simple` follows the `Let`, where the environment before it does, the type found for the variable has only the value of the `Simple`, the equation loses no valuation and keeps the simples that may occur in terms, and the property of the valuation is kept (`good_kept_by_equation`). It does not say that an equation is so: the claims about the compiler's `add_equation` do |
+| `try_to_reify_binds` (the section "Reification, for the `Let`") | `try_to_reify_binds_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), FOR EVERY ANSWER OF `T.reify` BUT A CONSTANT THAT IS LIFTED, with what the pair returned gives EVERY `Let` THAT THE ENVIRONMENT OF THE ACCUMULATOR GIVEN FOLLOWS (`let_starts`; that environment is the one after the binding): under the readings, four groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and, from a start under the environment of the `Let` (`starts good`), no run of its defining expression that is in range (`named_run_in_range`) gives a value of the kind; or the pair is the pair given; or the term is a simple that reads as a simple of the model and THERE IS ONE ENVIRONMENT that the accumulator returned reads as, which keeps the one given (`typing_env_kept`), with the record of the uses of continuations kept, and such that, of every such `Let`: IF THE DEFINING EXPRESSION IS NO PRIMITIVE OF THE HEAP, the simple does as it does (`named_as`), and, if the property of the valuation after the `Let` is valid and kept by an equation, that environment follows the `Let`. It does not say which of the last two holds of a term. THE PREMISES: a nest on what the declared calls return (`reify_binds_asks`: of an answer `Lift`, that nothing is lifted; of another simple, that the equation keeps the environment); the accumulator and the variable read; and, AS PREMISES THAT THIS THEOREM TAKES AND DOES NOT SHOW, that the variable may occur in terms under the environment of the accumulator, which fits. NOT COVERED: a constant that is lifted; a valuation that satisfies the environment only with the names that hold poison exempted (the statement is of strict satisfaction). It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 5370 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise on the calls lets through; the premises were checked at no call) |
+| `reify_conditions_hold` (the same section) | `reify_conditions_hold_statement` | ABOUT THE MODEL ALONE, A WITNESS: a closed instance (a `Let` of the sum of the tagged immediates 3 and 4, in the environment that knows nothing; after the binding, the variable with the type of the one tagged immediate 7 that is no alias) in which the six things that the theorem asks of the model, in its premises and inside its conclusion, hold together: the environment after follows the `Let`; the variable may occur in terms under it; it fits; the sum is no primitive of the heap; the property of the valuation is valid and kept by an equation. It is no theorem about Simplify |
+| `reify_answer_in_the_instance` (the same section) | `reify_answer_in_the_instance_statement` | ABOUT THE MODEL ALONE, A WITNESS: in the same instance, what the theorem gets from the claims about `TE.find` and `T.reify`, as facts of the model: the environment after finds that type for the variable; THE MODEL'S OWN TEXT OF REIFICATION ANSWERS THE `Simple` THAT IS THE CONSTANT 7; that constant may occur in terms, is of the kind of the type, is the only value of the type, and is not the variable |
+| `sum_runs_from_a_start` (the same section) | `sum_runs_from_a_start_statement` | ABOUT THE MODEL ALONE, A WITNESS: a start exists under the environment that knows nothing, with the property of the instance, and the sum runs in range to the tagged immediate 7, a value of the kind of the values, and leaves the heap and the record as they came |
 | `simplify_mutable_load_binds` (the section "The load and the store of a field of a block, for the `Let`") | `simplify_mutable_load_binds_statement` | A LOAD MARKED MUTABLE, the function `simplify_mutable_block_load`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE, in the form `result_binds_as`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the model's load has no value, or the result has a term that reads as SOME term of the model, the load runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the load has run in range to a value of the kind of the values, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), when the result is Invalid, that the function returns, nor anything of the value that is loaded but its kind. NOT COVERED: a load of a block of floats or of a mixed block |
 | `result_binds_as_itself` (the same section) | `result_binds_as_itself_statement` | `result_binds` is `result_binds_as` at the reading of a term that it has (`result_term_reads`): the two differ in the reading of the term of an Ok result and in nothing else. No claim about the compiler |
 | `simplify_block_set_binds` (the same section) | `simplify_block_set_binds_statement` | A STORE TO A FIELD OF A BLOCK, the function `simplify_block_set`, with the same form of conclusion, at the kind of the values: under the readings, five groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has, nor that the result is not Invalid, and it has no formula of the heap after the store: `runs_as` says that the store given and the term of the result leave the same heap after, and not which. NOT COVERED: a store into a block of floats or into a mixed block, and a store whose mark does not read |
@@ -470,7 +474,11 @@ SimplifySwitchKeptProofs.v; the theorem of reification where it keeps
 the term in `SimplifyReifyKeepsSpec.v` and
 `SimplifyReifyKeepsProofs.v`; the six of the model about reification,
 said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
-`FlambdaModelReifyRunsProofs.v`. This page is about the first
+`FlambdaModelReifyRunsProofs.v`; the theorem of reification for the
+`Let` in `SimplifyReifyBindsSpec.v` and `SimplifyReifyBindsProofs.v`,
+with its group of contracts in `SimplifyReifyContractsSpec.v` and its
+witness in `SimplifyReifyWitnessSpec.v` and its Proofs file. This page
+is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4214,8 +4222,259 @@ own premises. WHERE SATISFACTION IS ASKED IT IS STRICT: no theorem
 here weakens it to the relation that exempts the names that hold
 poison.
 
+ONE THEOREM ABOUT SIMPLIFY, `try_to_reify_binds`
+(`SimplifyReifyBindsSpec.v`), about the function `try_to_reify` of the
+Rocq text of Simplify (`lifting/Reification.v`), FOR EVERY ANSWER OF
+`T.reify` BUT A CONSTANT THAT IS LIFTED. The theorem of the section
+before is about the same text, under no claim, for the answers after
+which the text returns the pair given. This one is under claims about
+the compiler, and says what the pair that the text returns gives the
+`Let` whose primitive was simplified. Its proof steps through the
+text once, for all the answers, and does not use the theorem of the
+section before.
+
+WHAT THE CONCLUSION IS, under the premises and if the text returns
+(`reified_binds`). `tenv1` is the environment that the accumulator
+given reads as: THE ENVIRONMENT AFTER THE BINDING. WHAT THE THEOREM
+SAYS OF A `Let`, IT SAYS OF EVERY `Let` OF THE VARIABLE THAT `tenv1`
+FOLLOWS: of every two properties of a valuation, every environment
+`tenv` where the `Let` is, every kind and every defining expression
+`d` as the model has it, with `let_starts` of them to `tenv1`. That
+is what the theorem of the binding, `add_variable_starts`, concludes
+of the accumulator that it returns. Invalid: of every such `Let`:
+from a start under `tenv` (`starts good`), no run of `d` that is in
+range (`named_run_in_range`: of the variables, the static
+environment, the heap before, the value and the heap after) gives a
+value of the kind, which is the premise of the model's rule for a
+`Let` that goes wrong. A
+term: EITHER the pair is the pair given; OR the term is a simple that
+reads as a simple of the model, and THERE IS ONE ENVIRONMENT `tenv2`
+such that the accumulator returned reads as it, the record of the
+uses of continuations is that of the accumulator given (`cue_of`),
+`tenv2` keeps `tenv1` (`typing_env_kept`: it fits, and what fitted
+`tenv1`, was of a kind in it or was known to it is so in `tenv2`),
+and, of every such `Let`: IF `d` IS NO PRIMITIVE OF THE HEAP, the
+simple does as `d` does (`named_as`); and, if the property after the
+`Let` says that the static environment is valid and that no name
+under a `Get_tag` relation holds an immediate (`good_valid`) and is
+kept by an equation that loses no valuation
+(`good_kept_by_equation`), `tenv2` follows the `Let` (`let_starts`).
+THE ENVIRONMENT IS SAID BEFORE THE PROPERTIES: it is one for every
+two of them, so a caller may take the conclusion at as many pairs of
+properties as it needs, with the one environment. IT DOES NOT SAY
+WHICH OF THE TWO HOLDS OF A TERM, nor that the second is another pair
+than the pair given. Where the pair is the pair given it says nothing
+of the term: what a theorem says of the term and the accumulator
+before this step, it says of them after it.
+
+THE CONDITION ON `d`. A rule of the model that takes `named_as` takes
+it as it is, with no condition. THE THEOREM GIVES IT ONLY OF A `d`
+THAT IS NO PRIMITIVE OF THE HEAP, and of another `d` it does not give
+the `Let` that premise: `named_as` is of the heap after, a simple
+leaves the heap as it came, and a primitive of the heap may change it.
+The condition is conservative: it is not said that the simple fails
+to do as every such `d` does.
+The model has four primitives of the heap: a block that is made
+mutable or unique, an array that is made mutable, and the two stores.
+OF A `Let` OF ONE OF THEM WHOSE TERM BECOMES ANOTHER SIMPLE, THE
+THEOREM GIVES THE ENVIRONMENT ONLY. In the runs counted (below) no
+such call was seen; nothing here says that there is none. An
+immutable block and a boxed number are values of the model: where the
+compiler drops such an allocation for a simple (10 of the calls
+counted), THE MODEL DOES NOT SEE THAT AN ALLOCATION IS DROPPED, and
+the theorem says of that `Let` what it says of the others.
+
+THE PREMISE ON THE CALLS, `reify_binds_asks`: the nest of the section
+before on the declared calls of the text, in the order of the text,
+with another thing asked of the answer of `T.reify` (`answer_binds`).
+Of `Cannot_reify` and of Invalid, nothing. Of a `Lift`, that what
+`Name_mode.is_normal` returns of the name mode and the permission to
+lift are not both true: A CONSTANT THAT IS LIFTED IS SHUT OUT. Of a
+`Simple`, where `Simple.equal` answers false of it and of the simple
+of the variable: that the equation which makes the variable an alias
+of the simple keeps the environment (`alias_equation_keeps`: it is
+`equation_keeps` of `SimplifyTypingEnvContractsSpec.v`, of what
+`TE.add_equation` returns on the typing environment of the
+accumulator, for whatever `T.kind`, `T.alias_type_of` and `Name.var`
+return before it). The two functions that the text gives `T.reify`
+are not written: each is said by what it returns, with the two
+predicates of the section before, and `T.reify` is asked with every
+two functions that have them. Each call is asked wherever it returns,
+at every fuel and from every state: IT IS NO RECORD OF ONE RUN, and
+it does not say that a call returns.
+
+THE OTHER PREMISES. The accumulator given reads as `tenv1`, and the
+bound variable reads as the variable of the `Let`, at the normal name
+mode. TWO ARE ABOUT THE MODEL, AND THIS THEOREM TAKES THEM AS
+PREMISES: the variable may occur in terms under `tenv1`, and `tenv1`
+fits (`typing_env_fits`). THE CONDITIONS INSIDE THE CONCLUSION are
+about the model too (that `tenv1` follows the `Let`; that `d` is no
+primitive of the heap; that the property is valid and kept by an
+equation): the theorem takes them as conditions. IT SHOWS NONE OF THE
+SIX. The witness (below) shows them together of one closed instance,
+AND THOSE SIX ONLY: not the readings, not what is asked of the calls,
+not what is asked of the equation. That the six hold of an
+environment that Simplify builds is for the theorem that applies this
+one to show. The kind that the text
+is given is not asked to read as the kind of a `Let`: the type found
+is the one that `tenv1` finds for the variable at the kind read,
+whatever that kind is.
+
+THE GROUP `reification R X name_of var_of kind_of`
+(`SimplifyReifyContractsSpec.v`), twelve claims, each ASSUMED. NONE
+SAYS THAT A CALL RETURNS. The other three groups are shared: `texts`,
+`definitions` and `environments`. SEVEN CLAIMS ARE NEW. `find_reads`:
+the type that `TE.find` returns for a name that the environment read
+knows reads as the type that the model's `Typing_env.find` answers
+for it, at the kind read. FOUR ARE ABOUT `T.reify`, on an environment
+and a type that read (the type well formed), with any two functions,
+asked as the text asks it: `reify_simple_reads`, an answer `Simple`
+reads; `reify_simple_in_terms`, what it reads as may occur in terms
+under the environment and is there of the kind of the type;
+`reify_simple_only_value`, every value of the type, in a valuation
+that satisfies the environment strictly, is the value of what it
+reads as; `reify_invalid`, where the answer is Invalid the type has
+no value in such a valuation. THE LAST TWO ARE WHAT THE MODEL PROVES
+OF ITS OWN TEXT OF REIFICATION (`reify_sound_statement`), so each is
+true of the compiler where the compiler's function answers as the
+model's text does. `alias_type_reads`: `T.alias_type_of` at a kind,
+of a simple that reads, returns a type that reads as the model's
+alias type of the simple at the kind read; it is the landed
+`alias_of_tagged` AT EVERY KIND, tested at each of the 15 kinds on
+inputs built by hand (at one machine width, with no coercion that is
+not the identity: its line of evidence), and not read at another kind
+than that of the tagged immediates.
+`text_de_add_equation_on_variable`: the declared
+`DE.add_equation_on_variable` runs as its text, in the form of the
+group `texts`; it refers to the function of the text by its name;
+the compiler's function and the OCaml extracted from the text agree
+on 180 inputs built by hand (on 53 both return; on 127 both raise an
+exception, which the test catches and finds the same; the state after
+a call is not compared). FIVE REPEAT a field of the group of
+another unit, word for word or, for `simple_of_variable`, with the
+reading of a variable changed, so that this unit imports no large
+group of another, and each says which:
+`simple_of_variable` (`simple_var` of
+`SimplifyExprInlineContractsSpec.v`), `simples_equal` (`simple_equal`
+of that file), `simple_created` (`make_simple` of the group
+`makers`), `term_of_created` (`named_of_term` of the group
+`block_access`) and `text_da_with_denv` (the field of that name of
+`SimplifySwitchContractsSpec.v`).
+
+WHAT WAS COMPARED FOR THE CLAIMS ABOUT `T.reify` AND `TE.find`,
+outside the tree, at the calls of `try_to_reify` in runs of the
+compiler's Simplify on the 1021 units of the tree's tests that are
+files `.fl` (at the default flags: 6295 calls, of which 5795 were
+measured; the others fell outside the time given to a unit). The
+typing environment and the type were read into the model by the
+replay and the converter of the tests. `T.reify` against the model's
+extracted `Reify.reify`, with the compiler's two functions carried
+over: where the compiler answers `Simple` the model answers the same
+simple at 2579 calls (the environment does not convert at 53); where
+it answers `Cannot_reify` the model does at 2145 (93 do not convert);
+where it answers `Lift` the model does at 868 (57 do not convert;
+what is lifted was not compared). NO CALL DIFFERS. INVALID WAS
+ANSWERED AT NO CALL: `reify_invalid` HAS NO OBSERVATION ON A RUN, and
+a test on inputs built by hand, with `T.reify` called by the test (it
+answers Invalid on 19 of 23 types made to have no value, as the
+model's text does; of 7 of the 19 the test tried the values that it
+has, in 280 valuations, and none has the type: a finite sample, not
+the claim). The simple
+answered is known at the normal name mode by the environment read at
+2579 calls and not known at none, and is of the kind of the type at
+2579 and of another at none (a constant at 1122, a symbol at 406, a
+variable at 1051). The model's `find` of the bound variable, at the
+kind, gives the type that `T.reify` was given at 5592 calls and
+another at none (203 do not convert). `Simple.equal` of the simple
+answered and of the variable is the equality of the two after
+conversion at 2627 calls, and differs at none. At `-O3` (6597 calls,
+6096 measured) no call differs either. LIMITS: those units only; one
+state at each call; a call whose environment does not convert says
+nothing; the model's two functions were the compiler's answers
+carried over, not a model of them. A comparison is no proof.
+
+STRICT SATISFACTION, AND POISON. A start has a valuation that
+satisfies the environment strictly, and the two claims that carry the
+result (`reify_simple_only_value`, `reify_invalid`) are of such
+valuations only. STRICT IS WITH NO NAME EXEMPTED. The model has a
+weaker satisfaction, which exempts the names that hold poison. OF A
+VALUATION THAT SATISFIES THE ENVIRONMENT IN THAT WEAKER WAY ONLY THE
+THEOREM SAYS NOTHING: reification trusts what the environment says of
+a name (the head of the model's `types/provers/FlambdaReifySpec.v`,
+discrepancy T6-1).
+
+IT IS OF THE TEXT, NOT OF THE DECLARED FUNCTION. That the declared
+`try_to_reify` runs as this text is a claim of text, WHICH IS NOT MADE
+HERE. A statement of `simplify_named` that applies this theorem has to
+assume it.
+
+THE WITNESS (`SimplifyReifyWitnessSpec.v`, three theorems about the
+model alone). ONE CLOSED INSTANCE: the `Let` of the sum of the tagged
+immediates 3 and 4 in the environment that knows nothing; after the
+binding, the variable has the type of the one tagged immediate 7
+that is no alias (the head that the model's meet makes for one tagged
+immediate). `reify_conditions_hold`: the six things that the theorem
+asks of the model, in its premises and inside its conclusion, hold of
+it together. `reify_answer_in_the_instance`: the
+environment after finds that type for the variable, and THE MODEL'S
+OWN TEXT OF REIFICATION ANSWERS THE `Simple` THAT IS THE CONSTANT 7,
+which may occur in terms, is of the kind of the type, is the only
+value of the type and is not the variable: so what the claims about
+`T.reify` say of an answer that is another simple holds, in the
+model, of this instance. `sum_runs_from_a_start`: a start exists, and
+the sum runs in range to 7. WHAT IT DOES NOT SHOW: that those six
+hold of an environment that Simplify builds; that the premises on the
+calls hold; that the compiler's `T.reify` answers as the model's text
+does; what the equation that the text adds answers; an instance where
+the answer is Invalid, where the simple is a variable or a symbol, or
+where the type found is an alias.
+
+NOT COVERED. A constant that is lifted (the answer `Lift`, at the
+normal name mode, with lifting allowed): the text there calls the two
+functions of its file that make a static constant and lift it, and
+what they do to the accumulator is not said here; the model's file of
+reification says that nothing there says that lifting is right. That
+the text returns. That the simple
+does as the defining expression does, where that is a primitive of
+the heap. Which environment the accumulator returned reads as: it
+keeps the one given and follows the `Let`; that it knows that the
+variable is the simple is not said. That the free names of the term
+made are those of the simple.
+
+REACH: reach not shown. Counted on runs of the compiler's Simplify,
+outside the tree, by a compiler that logs what `T.reify` answers at
+each call of `try_to_reify`: at 5370 of 6295 calls at the default
+flags, and at 5671 of 6597 at `-O3`, the answer in that run was one of
+those that the premise on the calls lets through. FOR THOSE THE
+THEOREM GIVES A RESULT UNDER ITS PREMISES AND ITS CONTRACTS ONLY. THE
+PREMISES WERE CHECKED AT NO CALL: the one on the calls is of every
+fuel and every state, and of every two functions that have its two
+predicates; the conditions on the model's side are of an environment
+and of every start under it. A run decides neither. At the default
+flags, 6295 calls: `Cannot_reify` at 2238, a `Simple` of which
+`Simple.equal` answered true with the simple of the variable at 244
+and another `Simple` at 2888, the answers that the
+premise lets through (5370); a `Lift` where a constant was then
+lifted at 925, which it shuts out; a `Lift` where nothing was lifted
+and Invalid at none. At `-O3`, 6597 calls: 2339, 312 and 3020 (5671);
+926; none and none. Where the answer was another `Simple` (the 2888),
+the primitive as it was before it was simplified had, by the
+compiler's own account of its effects, no effect and no coeffect at
+2878 and an allocation at 10 (an immutable block of values at 8, a
+boxed number at 2): none is a primitive of the heap of the model.
+THAT CLASSES THE PRIMITIVES OF THE COMPILER THAT THE RUN RECORDED; it
+does not check the condition on the heap of a reading in the model,
+nor the premises together. THE
+COUNT IS OF WHAT `T.reify` ANSWERED AT EACH CALL, IN THE STATE OF THAT
+RUN, with the two functions of the text. It is not the premise. No
+program in OCaml source and nothing of the standard library is among
+the units.
+
 THE COUNT. The two files add six theorems to what the target prints.
 The target printed 506 before them and prints 512 with them.
+
+THE COUNT. This unit adds four theorems to what the target prints. The
+target printed 512 before them and prints 516 with them.
 
 ## The load and the store of a field of a block, for the `Let`
 
