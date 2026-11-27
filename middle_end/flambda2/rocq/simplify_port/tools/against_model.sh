@@ -94,7 +94,18 @@
 #     as the file that it comes from has it: where that file reaches an
 #     entry through a short name that it gives to a module
 #     (`Module X := Y.`), the name is written through that short name,
-#     SimplifyPortAgainstModel.FooSpec.X.NAME. The sentences:
+#     SimplifyPortAgainstModel.FooSpec.X.NAME. AND ROCQ'S PRINTER CUTS
+#     NOTHING. The printer writes three dots in the place of what is
+#     nested deeper than its flag Printing Depth allows (50, if nothing
+#     sets the flag: at 50 the last two statements of
+#     FlambdaPortIntArithExactlyResultSpec.v have places cut).
+#     FooTheorems.v sets the flag to 100000. AND THE SCRIPT STOPS, with
+#     the status 2, if a line of what Rocq printed for a Proofs file has
+#     three dots one after the other: so that every statement is
+#     printed whole is the result of a command, and not of a reading.
+#     (The script does not know why three dots are there: those that a
+#     statement has of its own, in a string, stop it too.) The
+#     sentences:
 #     - Rocq CHECKS that the theorem of the Proofs file proves the
 #       statement of the Spec file (a goal of the statement, closed by
 #       the theorem). This prints nothing; if it fails, the script stops.
@@ -113,17 +124,21 @@
 #
 # THE STATUSES THAT DECIDE. The script ends with 0 at its last line only.
 # It ends with 1 when it refuses the files of against_model/; with 2 when
-# it could not do its work (an argument, a tree, a grep that failed); with
-# the status of a command of its own that failed, Rocq among them.
-#  - grep, in three places: the lines that take something without a proof
+# it could not do its work (an argument, a tree, a grep that failed, a
+# statement that Rocq's printer cut); with the status of a command of its
+# own that failed, Rocq among them.
+#  - grep, in four places: the lines that take something without a proof
 #    (step 3), the lines that begin `Theorem` (step 5), the definition of a
-#    statement in the Spec file (step 5). grep ends with 0 when a line has
-#    the pattern, with 1 when no line has it, and with another status when
-#    it failed. The script reads the status each time. At 0, step 3
-#    refuses the files, and step 5 goes on. At 1, step 3 goes on, and step
-#    5 refuses the files (a Proofs file without a theorem; a statement that
-#    the Spec file does not define). AT ANY OTHER STATUS THE SCRIPT STOPS,
-#    whatever grep printed before it failed.
+#    statement in the Spec file (step 5), the lines of what Rocq printed
+#    that have three dots (step 5). grep ends with 0 when a line has the
+#    pattern, with 1 when no line has it, and with another status when it
+#    failed. The script reads the status each time. At 0, step 3 refuses
+#    the files; in step 5 the first two go on, and the last stops the
+#    script (a statement is cut). At 1, step 3 goes on; in step 5 the
+#    first two refuse the files (a Proofs file without a theorem; a
+#    statement that the Spec file does not define), and the last goes on.
+#    AT ANY OTHER STATUS THE SCRIPT STOPS, whatever grep printed before
+#    it failed.
 #  - Every other command of which a failure would change an answer is a
 #    command that stands alone, or one that gives a variable its text
 #    ($(..)), and `set -e` ends the script when it fails: cd, git, ls, cp,
@@ -289,6 +304,8 @@ for proofs in *Proofs.v; do
     echo "Set Printing Width 78."
     # Every name of what is printed, in full: the head says why.
     echo "Set Printing Fully Qualified."
+    # Nothing of what is printed is cut: the head says why.
+    echo "Set Printing Depth 100000."
   } > "$check"
   # The lines that begin Theorem. grep's status is read: 0, the list is
   # whole; 1, the file has no theorem; any other, grep failed, and what it
@@ -342,6 +359,24 @@ for proofs in *Proofs.v; do
     echo "==== the theorems of $proofs: each with its statement's name, then its whole statement, then what it rests on ===="
     "$ROCQ" compile -q "${libraries[@]}" "$check"
   } > theorems.out
+  # Nothing is cut. grep's status is read: 0, a line of what Rocq printed
+  # has three dots; 1, none has; any other, grep failed and nothing is
+  # known.
+  status=0
+  grep -n -F '...' theorems.out > dots.tmp || status=$?
+  case $status in
+  0)
+    cat dots.tmp >&2
+    echo "against-model: $proofs: the lines above, of what Rocq printed, have three dots: its printer cut a statement (Printing Depth), and the text would not be whole" >&2
+    exit 2
+    ;;
+  1) ;;
+  *)
+    echo "against-model: grep failed (status $status) on what Rocq printed for $proofs: it is not known whether a statement is cut" >&2
+    exit 2
+    ;;
+  esac
+  rm -f dots.tmp
   cat theorems.out
   cat theorems.out >> THEOREMS.txt
   rm -f theorems.out

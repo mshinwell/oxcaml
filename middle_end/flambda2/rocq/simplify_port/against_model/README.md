@@ -19,8 +19,8 @@ A SECOND PAIR NAMES NOTHING OF THE MODEL:
 `FlambdaPortIntArithExactlyKernelProofs.v` say what the port's check of
 the possible results returns on the set of one number (the section "What
 the port's check returns on the set of the one number"). It is about the
-port alone, and it is the piece that a later statement about what
-`simplify` returns needs.
+port alone, and it is the piece that the theorems of the section "What
+the ported Simplify returns where its table answers Exactly" need.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -43,6 +43,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `term_exactly_right_known` and one more (the section "The model's term where the port's table answers Exactly") | `term_exactly_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `Exactly` a number that reads as one integer `result`: a `Let` of the model REFINES the `Let` of the constant `result`, the first conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS, and no constant of the compiler is read |
 | `length_claim_follows` and one more (the section "Two claims about OCaml's List follow from two contracts of the port") | `length_claim_follows_statement`, .. | the two claims about the declared `List.length` and `List.filter_map`, which five theorems of the section "What the ported Simplify returns where its table answers The_other_side" have as premises, follow from two contracts of the port's `../contracts/List.v`: each says that the declared function runs as a text, the function of this tree's `stdlib/list.ml` in the port's monad. NOTHING OF THE MODEL |
 | `check_of_one_number` (the section "What the port's check returns on the set of the one number") | `check_of_one_number_statement` | ABOUT THE PORT ALONE: for every relation `num_simple` that the reader gives between a number and a simple, the port's check of the possible results, on the set of the one element `Exactly i`, if it returns, returns the term of a simple that the relation relates to `i`; under the two contracts of `../contracts/List.v`, the two claims on the makers and three new claims about declared functions. NOTHING OF THE MODEL IS NAMED |
+| `gives_exactly_right_known` and three more (the section "What the ported Simplify returns where its table answers Exactly") | `gives_exactly_right_known_statement`, .. | for ONE known number of which the port's table answers `Exactly`: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number of such an answer, under the seven premises of `check_of_one_number` and NO NEW CLAIM ABOUT THE COMPILER; and that answer together with the model's refinement to the `Let` of the constant, where the simple reads as that constant UNDER A LAW BETWEEN RELATIONS OF THE READER THAT NOTHING SUPPLIES (`constants_read_as_constants`) |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -59,9 +60,12 @@ term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
 model's term and Exactly in `FlambdaPortIntArithExactlySpec.v` and
 `FlambdaPortIntArithExactlyProofs.v`; the two about two claims on
 OCaml's `List` in `FlambdaPortListClaimsSpec.v` and
-`FlambdaPortListClaimsProofs.v`; the last one, about the port's check
-on the set of one number, in `FlambdaPortIntArithExactlyKernelSpec.v`
-and `FlambdaPortIntArithExactlyKernelProofs.v`. This page is about the
+`FlambdaPortListClaimsProofs.v`; the one about the port's check on
+the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
+`FlambdaPortIntArithExactlyKernelProofs.v`; the last four, about what
+`simplify` returns where its table answers Exactly, in
+`FlambdaPortIntArithExactlyResultSpec.v` and
+`FlambdaPortIntArithExactlyResultProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -1311,11 +1315,12 @@ e`, the fold of `simplify` puts the possible result `Exactly e` into a
 set, and `simplify_check_possible_results` looks at the set. The section
 "The model's term where the port's table answers Exactly" says what the
 model's `Let` refines, and nothing of what `simplify` returns. This
-theorem is the piece that a later statement about what it returns needs:
-what the check returns on the set of the one element `Exactly i`. It is
-to that statement what the first theorem of the section "What the ported
-Simplify returns where its table answers The_other_side" is to the two
-after it. No statement here is about `simplify` or about a fold.
+theorem is the piece that the theorems of the section "What the ported
+Simplify returns where its table answers Exactly" need: what the check
+returns on the set of the one element `Exactly i`. It is to them what
+the first theorem of the section "What the ported Simplify returns where
+its table answers The_other_side" is to the two after it. No statement
+here is about `simplify` or about a fold.
 
 | theorem | statement | says |
 |---|---|---|
@@ -1372,8 +1377,9 @@ WHAT IS NOT SAID.
   here says that a run of `simplify` reaches this set.
 - NOT WHICH OF THE TWO WAYS IS TAKEN, and not what the simple is: only
   that the reader's relation relates the number to it. NOT THAT IT READS
-  AS A CONSTANT OF THE MODEL: that is for a later statement, as a
-  premise with a name.
+  AS A CONSTANT OF THE MODEL: that is the law of the section "What the
+  ported Simplify returns where its table answers Exactly", a premise
+  with a name.
 - Nothing of the type that the result variable gets, of the `dacc` that
   comes back, of `try_reify`, of the cost or of the free names.
 - Not a set of more than one element, and not the six other kinds of
@@ -1402,6 +1408,241 @@ not show them.
 THE COUNT. With this one the target prints 42 theorems, where it printed
 41; of each of the 41 it prints, line for line, what it printed before;
 the sixteen older files of this folder were not touched.
+
+## What the ported Simplify returns where its table answers Exactly
+
+`FlambdaPortIntArithExactlyResultSpec.v` and
+`FlambdaPortIntArithExactlyResultProofs.v`. The section "The model's
+term where the port's table answers Exactly" says what the model's `Let`
+refines, and nothing of what `simplify` returns. The section "What the
+port's check returns on the set of the one number" says what the port's
+check returns on a set of one number, and nothing of `simplify` or of a
+fold. These four theorems say what `simplify` returns, in a narrower
+case than the first of those two sections: where one argument has ONE
+known number, the other is not known, and the call of the port's table
+on that number, if it returns, returns `Exactly` a number, `simplify`,
+if it returns, returns a result that is THE TERM OF A SIMPLE THAT A
+RELATION OF THE READER RELATES TO SUCH A NUMBER. The first two are about
+the port alone: nothing of the model and no reading into the model is in
+them. The last two have that answer TOGETHER WITH the model's refinement
+of the section "The model's term where the port's table answers
+Exactly", on one run, UNDER ONE NEW PREMISE: a law between relations of
+the reader, which nothing supplies.
+
+NO NEW CLAIM ABOUT THE COMPILER IS IN THESE FOUR. Their claims about the
+compiler are those of the sections before: the seven premises of
+`check_of_one_number` and the rule of the fold; in 3 and 4 also the four
+contracts of the table and the clause of the prover. No claim about a
+comparison is made. THAT NO CLAIM IS NEW DOES NOT MEAN THAT NOTHING IS
+ASSUMED: each statement has those premises, whole.
+
+| theorem | statement | says |
+|---|---|---|
+| `gives_exactly_right_known` | `gives_exactly_right_known_statement` | 1. ABOUT THE PORT ALONE. For every relation `num_simple` and every property `number_has` of a number, under the seven premises of `check_of_one_number` and the rule of the fold for the list of ONE number `c`: where the prover of the left argument does not know, the prover of the right answers the set `nums`, and the call of `op_lhs_unknown` on `c`, if it returns, returns `Exactly e` for a number `e` with `number_has e`: if `simplify` returns `r`, THERE ARE A NUMBER `e` AND A SIMPLE `s` with `number_has e` and `num_simple e s`, and `r` is the term of `s` (`is_simple_result s r`) |
+| `gives_exactly_left_known` | `gives_exactly_left_known_statement` | 2. The mirror: the left argument has the one known number, the table is `op_rhs_unknown`, and the conclusion is the same |
+| `both_exactly_right_known` | `both_exactly_right_known_statement` | 3. BOTH TOGETHER. Under the premises of 1 with the property `fun e => value e = result`, those of `term_exactly_right_known` at the list of the one number `c`, AND THE LAW `constants_read_as_constants`: if `simplify` returns `r`, THERE IS A SIMPLE `s` of which `r` is the term and which reads, at `n`, as the model's constant `Const (Tagged_immediate result)`, AND the model's `Let` of the operation on `arg1_m` and `arg2_m` refines the `Let` of that constant under `tenv` (`model_let_is_the_constant`) |
+| `both_exactly_left_known` | `both_exactly_left_known_statement` | 4. The mirror, with `op_rhs_unknown` and `term_exactly_left_known` |
+
+IN ALL FOUR THE RESULT OF THE RUN IS LOOKED AT. That is the difference
+from the section "The model's term where the port's table answers
+Exactly", where a run that returns is there only for the calls before
+the fold and the fold.
+
+THE PATH. Where the prover of one argument answers known numbers and the
+prover of the other does not know, `simplify` gives the declared fold of
+the set of known numbers a function that asks the table about the number
+that it is given. For the answer `Exactly e` that function calls the
+port's `add` of the possible result `Exactly e` to the set so far. ON
+THE EMPTY SET `add` computes the set of that one element, and it calls
+nothing: no comparison. Then `simplify_check_possible_results` looks at
+the set, and on the set of the one element `Exactly e` that is the
+theorem of the section "What the port's check returns on the set of the
+one number".
+
+A PROPERTY OF A NUMBER, IN 1 AND 2 (`number_has`). The sixth premise of
+the case says of the call of the table on `c`: if it returns, it returns
+`Exactly e` for a number `e` with `number_has e`. `number_has` is ANY
+property of a number: the reader chooses it. WHY A PROPERTY, and not the
+equation `value e = result` of the section "The model's term where the
+port's table answers Exactly": the port's half needs nothing of a
+reading of a number as an integer, so 1 and 2 name no `value` and no
+`result`. With the property `fun e => value e = result` the premise is
+the sixth premise of that section at the one number `c`: that is how 3
+and 4 use 1 and 2. With a property that every number has, 1 says only
+that the result is the term of a simple that `num_simple` relates to
+some number. WHAT 1 AND 2 DO NOT SAY OF THE NUMBER OF THEIR CONCLUSION:
+that it is the number of an answer that the table gave on this run. The
+rule of the fold says nothing of the calls of the step.
+
+ONE KNOWN NUMBER, AND WHY. The rule of the fold is given for the list of
+the one number `c`. On a set that has a number `Exactly e'` already, the
+port's `add` of `Exactly e` compares the two by the DECLARED comparison
+of numbers; only if that returned 0 would the set stay a set of one
+element. Of a set of two numbers the port's check makes the declared set
+of the two numbers, and, if that set answers no one number, gives
+`original_term` to the declared maker of a result: no contract here says
+what that maker returns of an arbitrary term. So THIS ARGUMENT does not
+reach two known numbers that both have the answer `Exactly`: its
+invariant says nothing of the set after a second number. One premise
+that could carry it further is a claim about the declared comparison of
+numbers; another is a law of what the declared maker returns of
+`original_term`. Neither is stated, and nothing here says that one of
+them is needed. THE PORT'S TABLE HAS SUCH A CASE: the signed `Mod` with
+the two divisors 1 and -1, each with the answer of a zero. It is not
+reached here. THE INVARIANT OF THE PROOF is for any list seen, as the
+rule asks: nothing seen, the empty set; one number seen, the set of the
+one element `Exactly e` for a number `e` that has the property; two or
+more seen, nothing is said. So no claim about the comparison is needed.
+
+THE LAW (`constants_read_as_constants`): THE ONE NEW PREMISE, in 3 and 4
+only. CONSTANTS READ AS CONSTANTS.
+
+| premise | what it says | what evidence it has |
+|---|---|---|
+| `constants_read_as_constants numbering simple_reads n value num_simple` (NEW) | for every number `e` and every simple `s` of the compiler: if `num_simple e s`, then `simple_reads n s (Const (Tagged_immediate (value e)))`. A simple that `num_simple` relates to a number reads, at `n`, as the model's constant of the tagged immediate that the number reads as | for the three that are meant: READ, WITH A BOUND. The simple that is meant for a number `e` is `Simple.const` of `Reg_width_const.tagged_immediate e` (`middle_end/flambda2/simplify/number_adjuncts.ml`, line 256 and lines 288 to 289). The reading of a simple that is meant is `simple_to_model` of the converter of the model's tests (`middle_end/flambda2/tests/semantics/types/type_converter.ml`): a constant goes to `Const` of `const_to_model` of it (line 451), which sends a constant whose description is `Tagged_immediate i` to `Tagged_immediate (z_of_target_int i)` (line 388), and `z_of_target_int i` is `N.z_of_int64` of `Target_ocaml_int.to_int64 i` (lines 172 to 173). So, for those two, the law asks that `value e` is `z_of_target_int e` FOR EACH NUMBER `e` THAT THE RELATION THAT IS MEANT RELATES TO A SIMPLE, IF what was not read is as it is taken to be; it is not an equality of two functions on every number. THE SAME CONVERTER READS THE NUMBERS OF A TYPE WITH THE SAME FUNCTION (`head_of_kind_naked_immediate_to_model`, lines 546 to 556: a set of numbers that is known goes to the list of `z_of_target_int` of its elements, line 555); how a type of tagged immediates comes to that head was not read. NOT READ: the table of constants; the compiler's `Simple.pattern_match'`; what `N.z_of_int64` calls in `model_numbers.ml` of the tests; `Target_ocaml_int.to_int64`. The converter is OCaml of the model's tests: trusted, and not verified |
+
+EACH LINE THAT IS NAMED was read by the writer of the file AND BY TWO
+SECOND READERS, who found that the lines say what the head says of them,
+within the bound that it says; lines 546 to 556 of the converter by the
+writer and by one of the two. NO TOOL COMPARES THE LAW WITH THE LINES.
+
+- WHAT KIND OF PREMISE IT IS. It is not a claim about a declared
+  function of the compiler, and it is not a premise of the model: it
+  names no declared function. It is A CONDITION ON THREE THINGS THAT THE
+  READER GIVES (`simple_reads` at `n`, `value`, `num_simple`): that they
+  agree. IT IS THE FIRST LAW OF COHERENCE BETWEEN TWO RELATIONS OF THE
+  READER in this folder. Each contract or claim of the sections before
+  that has a relation of the reader is about a declared function. Until
+  these theorems no proof used a premise about `simple_reads`: the last
+  two theorems of the section "What the ported Simplify returns where
+  its table answers The_other_side" have two, that it relates the two
+  arguments of `simplify` to two simples of the model, and their proofs
+  do not use them.
+- NOTHING SUPPLIES IT. No definition of `num_simple`, of `simple_reads`
+  or of `value` is in Rocq, and no statement says that the law holds of
+  the ones that are meant. It is a premise and not a theorem. `Print
+  Assumptions` does not show it.
+- ONE DIRECTION, AND AT THE ONE `n`. It does not say that a simple that
+  reads as that constant is a simple of the number; not that
+  `num_simple` relates a number to some simple; and nothing of a simple
+  that `num_simple` relates to no number. Nor that the simple has no
+  other reading: `simple_reads` is a relation, and not a function.
+- FOR EVERY NUMBER, compatible or not. The proofs use it at the number
+  of the conclusion of 1 (or 2), and no premise says that that number is
+  compatible: `value e = result` does not. So with a law for the
+  compatible numbers only THESE PROOFS would have no instance of it.
+  That is said of the proofs as they are: it is not said that the number
+  could not be shown compatible in another way.
+- THE SAME `value` is in the four contracts of the table, in the clause
+  of the prover and in the sixth premise of the case. So the law asks
+  that the reading of a number that those have is the one that the
+  reading of a simple gives to a constant.
+- TWO INSTANCES THAT SAY LITTLE. With a `simple_reads` that relates
+  everything the law holds, and 3 says of the simple only that there is
+  one. With a `num_simple` that relates nothing the law holds, and then,
+  under the premises of 1, `simplify` does not return in the case: 1
+  itself says so, and 3 then says nothing.
+
+BOTH TOGETHER: WHAT 3 AND 4 SAY, AND WHAT THEY DO NOT.
+
+- THE TWO HALVES ARE TIED ONLY BY THE LAW. The port's half (1 or 2)
+  gives a number `e` with `value e = result` and a simple that
+  `num_simple` relates to `e`, of which the result is the term. The
+  model's half gives the refinement to the `Let` of the constant
+  `result`. The integer `result` is in both. THAT THE SIMPLE OF THE
+  PORT'S HALF READS AS THE CONSTANT OF THE MODEL'S HALF IS THE LAW, and
+  nothing else gives it.
+- `simple_reads` IS IN THE LAW AND IN THE CONCLUSION, and nowhere else.
+  ANY TWO SIMPLES OF THE MODEL THAT HAVE THE TWO MODEL TYPES IN `tenv`
+  are in the source of the refinement, as in the section "The model's
+  term where the port's table answers Exactly": NOTHING TIES THEM TO THE
+  `arg1` AND `arg2` THAT `simplify` WAS GIVEN. The last two theorems of
+  the section "What the ported Simplify returns where its table answers
+  The_other_side" have two premises `simple_reads` that say which
+  simples of the model they are about: their target names one of them.
+  Here the target names neither, and the two premises are not written:
+  with them the statement would say less.
+- IT IS NOT A THEOREM THAT THE COMPILER'S REWRITING IS RIGHT. The `Let`
+  is of the model, for every variable, declared kind and body of the
+  model: nothing says that it is a reading of the term that the compiler
+  had, nor of the one that it builds from the result. The reading of the
+  simple of the result is a relation of the reader, tied to the port's
+  half by a law that is a premise. Nothing ties `simple_reads` to
+  `type_reads` or to the model's `argument_type`.
+- EVERY LIMIT OF THE MODEL'S HALF IS A LIMIT OF 3 AND 4: nothing of a
+  state that satisfies the environment only with poison exempt (the
+  model's decision D26); what is asked of the types of the environment
+  (`types_well_formed tenv`, the model's decision D32); the 64-bit
+  target; the four things that are kept apart. The section "The model's
+  term where the port's table answers Exactly" has these. `result` need
+  not be in the range of the tagged immediates: nothing asks it.
+
+WHAT IS ASSUMED, each a premise and none a theorem. THE READER CHOOSES:
+in 1 and 2, `num_simple`, `number_has`, the machine width, `nums`, `c`;
+in 3 and 4, `num_simple`, the numbering, the three relations of the
+reading and `n`, the machine width, `value`, `compatible`, `nums`, `c`,
+`result`, and the model's `tenv`, two types and two simples. CONTRACTS
+AND CLAIMS THAT ARE NOT PROVED, all of the sections before: in all four,
+the seven premises of `check_of_one_number` (the section "What the
+port's check returns on the set of the one number" has each with its
+evidence) and the rule of the fold for the list of `c`; in 3 and 4 also
+the four contracts of the table and the clause `known_result_covers` of
+the prover's contract, for the list of `c`. A NEW PREMISE THAT IS NOT
+PROVED, in 3 and 4: the law. THE PREMISES THAT SELECT THE CASE: six, the
+sixth for the one number `c`; each says what one call returns IF IT
+RETURNS, and holds of a call that never returns. IN 3 AND 4 also: that
+`c` is compatible, that the inputs are related at `n`, and the premises
+of the model (`argument_type` twice, `types_well_formed tenv`). NOT A
+PREMISE OF 1 AND 2: the four contracts of the table, the clause of the
+prover, the law, and anything of the model.
+
+WHAT THEY DO NOT SAY. The head of the Spec file has each of these in
+full.
+
+- NOT THAT `simplify` RETURNS, and not which runs take the case.
+- NOT MORE THAN ONE KNOWN NUMBER: not the signed `Mod` with the two
+  divisors 1 and -1; not the wider case with `Invalid` among the
+  answers; and not the case in which both arguments have known numbers.
+- NOTHING OF THE TYPE THAT THE RESULT VARIABLE GETS, of the `dacc` that
+  comes back, of `try_reify`, of the cost or of the free names.
+- NOT WHAT THE SIMPLE IS. In 1 and 2: only that the reader's relation
+  relates to it a number that has the property. In 3 and 4: only that it
+  reads, at `n`, as the model's constant. Not that it is a constant of
+  the compiler.
+- NOT THE CONVERSE: not that a result that is the term of such a simple
+  comes from this case.
+- NOT THAT THE LAW IS TRUE of the relations that are meant; not that a
+  contract or a claim is true; not that a declared function is its
+  ported text.
+- Each statement is of the form `if_returns`: nothing of a run that
+  raises or is out of fuel, and nothing of the compiler's state. That
+  the extracted OCaml does what the Rocq text of the port says is not
+  proved here.
+
+WHAT THE TARGET PRINTS OF THESE FOUR: the law, the five claims and the
+other premises unfolded (they are definitions of Spec files of this
+folder), and THE TWO CONTRACTS BY THEIR NAMES
+(`SimplifyPort.contracts.List.length_is_its_text`,
+`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+definitions of `../contracts/List.v`, which the target does not unfold.
+Read them there. What it prints of 1 and 2 has no name of the model.
+
+WHAT `Print Assumptions` SHOWS of the four today: 99 names each, THE
+SAME 99 as of the two theorems of the section "The model's term where
+the port's table answers Exactly" and as of 2, 3, 6 and 7 of the section
+"What the ported Simplify returns where its table answers
+The_other_side". 96 are parameters of `decl/`; two are of the kit
+(`ocaml_state`, `print_fatal_message`); one is of the ported
+`Simplify_binary_primitive.v`. NO NAME OF THE MODEL IS IN THE LISTS: the
+proofs of 3 and 4 use the two theorems of the section "The model's term
+where the port's table answers Exactly", and those add nothing. WHAT A
+LIST DOES NOT SHOW: the law, which is a premise, and every other premise
+of a statement; and, of 3 and 4, all that that section says that a list
+does not show.
+
+THE COUNT. With these four the target prints 46 theorems, where it
+printed 42; of each of the 42 it prints, line for line, what it printed
+before; the eighteen older files of this folder were not touched.
 
 ## The bridge: three ways from the compiler's types to the model's
 
@@ -1488,6 +1729,15 @@ variable too, and their proofs do not use its two premises. What a
 reading of a simple would be is said in that section; it is not in
 Rocq.
 
+THE FIRST LAW OF COHERENCE THAT A PROOF NEEDS is
+`constants_read_as_constants`, an explicit premise of the last two
+theorems of the section "What the ported Simplify returns where its
+table answers Exactly": a simple that a relation of the reader relates
+to a number reads, at the one `n` of the statement, as the model's
+constant of the tagged immediate that the number reads as. It is between
+two relations of the reader and the reading of a number. Nothing
+supplies it.
+
 WHAT A THEOREM UNDER THE FOURTH WAY IS: FOUR THINGS THAT ITS SPEC KEEPS
 APART. (1) The conditional theorem, for the relations that are given:
 that is what is proved. (2) That related inputs exist: not shown; the
@@ -1536,6 +1786,13 @@ that is not committed. It does not know whether the model's compiled
 files are of the model's `.v` files. `../tools/against_model.sh` says
 how, which statuses of its commands decide what, and what it does not
 judge.
+
+NOTHING OF A STATEMENT IS CUT IN THAT TEXT. Rocq's printer writes three
+dots in the place of what is nested deeper than its flag `Printing
+Depth` allows (50, if nothing sets it). The target sets the flag to
+100000 where it asks, and it STOPS, with a message, if a line of what
+Rocq printed has three dots: so that each statement is printed whole is
+the result of a command, and not of a reading.
 
 HOW A NAME IS WRITTEN IN THAT TEXT: IN FULL. The target sets Rocq's
 flag `Printing Fully Qualified` where it asks. Every name is then
