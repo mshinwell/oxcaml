@@ -19,6 +19,16 @@ answers for each of its premises (`GUIDE.md`, section 8).
 The files of this folder are compiled by `make real` only. Nothing of them
 is extracted, and no ported file requires one.
 
+ONE FILE HOLDS A TEXT TAKEN FROM OCaml'S STANDARD LIBRARY:
+`contracts/List.v` has two functions of this tree's `stdlib/list.ml`,
+written in the kit's monad, and its two contracts say that the declared
+functions run as that text (the section "A contract that says: the function
+runs as this text"). One more definition of that file, `kept`, has the
+recursion of one of the two as a pure function of Rocq. So that file begins
+with the header of `stdlib/list.ml`, and not with the header of the port's
+own files; a note under it says which definition follows which lines
+(`PROVENANCE.md` has its row). The other files follow no file.
+
 ## The form
 
     (* Of any function of the type of [M.f]: what it does. *)
@@ -43,7 +53,10 @@ is extracted, and no ported file requires one.
    no common model as long as each speaks of its own parameter only.
 4. A contract of a function is stated for EVERY fuel and every state, in
    the forms of `Kit_laws.v`: `wp`, `spec`, `returns_or_fatal`. So it says
-   nothing of a run that is out of fuel.
+   nothing of a run that is out of fuel. ONE OTHER FORM: THE FUNCTION RUNS
+   AS A TEXT, for every fuel and every state (the section "A contract that
+   says: the function runs as this text"). Such a contract does say when
+   the run is out of fuel: when the text is.
 5. A contract says nothing that the real monad has no word for: nothing of
    a backtrace, of what is printed, of time or of memory.
 6. A theorem takes its contracts as premises: a `Hypothesis` of a section,
@@ -142,6 +155,8 @@ WHAT STAYS TRUSTED ABOUT NAMES. No tool reads a contract of a name.
 | `fatal_error_prints` | `contracts/Port_monad.v` | the same | the same of every `Misc.fatal_error msg` (the format `%s`) |
 | `raise_with_backtrace_raises` | `contracts/Printexc.v` | `Printexc.raise_with_backtrace` | it does not return; if it raises, it raises the value that it is given; nothing of the state after it |
 | `get_raw_backtrace_returns` | `contracts/Printexc.v` | `Printexc.get_raw_backtrace` | it returns, or ends in a fatal error |
+| `length_is_its_text` | `contracts/List.v` | `List.length` | it runs as the text of `length` of this tree's `stdlib/list.ml`. What follows: it returns the length of the list (as an integer of Rocq, which does not wrap), and the state is as it was |
+| `filter_map_is_its_text` | `contracts/List.v` | `List.filter_map` | it runs as the text of `filter_map` of the same file. What follows: with a function that, on each element of the list, returns what a function of Rocq gives and keeps the state, it returns what that function keeps of the list, and the state is as it was |
 | `Invalid_apply_cont_named` | `contracts/Unboxing_epa.v` | `Invalid_apply_cont` of `decl/Unboxing_epa.v` | its name |
 | `Simple_not_in_scope_named` | `contracts/ported/Simplify_simple.v` | `Simple_not_in_scope` of `Simplify_simple.v` | its name |
 | `Invalid_apply_cont_named`, `Prevent_current_unboxing_named` | `contracts/ported/unboxing/Unboxing_epa.v` | the two exceptions of `unboxing/Unboxing_epa.v` | their names |
@@ -150,6 +165,60 @@ WHAT FOLLOWS WITHOUT A CONTRACT (`Kit_laws.v`): a fatal error never
 returns, whatever its printing does; a handler for an exception takes what
 a raise of that exception raises; a handler for an exception of the kit
 lets another exception of the kit pass.
+
+## A contract that says: the function runs as this text
+
+`contracts/List.v` has the form for a function of OCaml's standard library
+of which a proof needs what it RETURNS. THE FILE GIVES A TEXT: the library's
+function as this tree's `stdlib/` has it, written in the kit's monad under a
+name of its own. THE CONTRACT says that the declared function runs as that
+text: for every type, every argument, every fuel and every state, `run (f
+..) n s = run (f_text ..) n s`. The model is the text itself. What the text
+does is then PROVED of the text, and what a run of it ends with holds of the
+declared function under the contract.
+
+WHAT SUCH A CONTRACT ASKS: AN EQUALITY OF RUNS. At every fuel and from every
+state the run of the declared function has the result of the run of the
+text: the same end (returned, raised, out of fuel), the same value or the
+same exception, and the same state after it. So with the value it fixes the
+state after the call, the exception of a run that raises, and when a run is
+out of fuel. IT IS STRONGER than a contract on what is returned in the forms
+of point 4. It is written where a claim on what is returned would have to be
+taken from a reading of the library's text anyway: the text then stands in
+the port, and what is trusted of the function is one sentence.
+
+WHAT SUCH A CONTRACT DOES NOT SAY: HOW THE DECLARED FUNCTION IS IMPLEMENTED,
+OR A TRACE OF ITS CALLS. In which order, how often and with which fuel a
+function that is given is called is what THE TEXT does, and Rocq shows it by
+the definition. Of the declared function the contract says the results of
+it, and no more: it does not rule out another way of calling that function
+where no result and no state shows the difference.
+
+WHAT STAYS TRUSTED, beyond what every contract leaves:
+
+- THAT THE TRANSCRIPTION IS THE LIBRARY'S TEXT. A reader compares the
+  definitions with the lines that the file names. No tool does. `make
+  follows` stops if one byte of `stdlib/list.ml` has changed since the name
+  of its text (the Git blob) was written in the note of the file
+  (`tools/follows.py`); it compares that name and nothing else.
+- THAT THE LIBRARY THAT A BUILD LINKS IS THIS TEXT. `decl/` declares the
+  library's values from the compiled interface of the standard library of
+  the OCaml that built the compiler, and not from this tree's `stdlib/`
+  (`PROVENANCE.md`, the last section).
+- THE INTEGERS. The port reads OCaml's `int` as Rocq's `Z`, which does not
+  wrap (`monad/real/Port_monad.v`, at `int`). A text that adds is the text
+  with the addition of `Z`: a law that follows from it is not a law of the
+  machine's integers.
+- THE FUEL. A text that is a recursion on a list goes down on no fuel, and
+  runs a function that it is given with the fuel that it is run with. That
+  is a choice of the text: a text that went down on the fuel would have
+  other results, and would be another contract.
+- WHAT THE MONAD HAS NO WORD FOR (point 5): an attribute of the library's
+  function that says how it is compiled is not kept.
+
+NOT REACHED BY THIS FORM TODAY: the sets of the library (`Set.Make`), which
+the compiler's sets of numbers are, and the arithmetic of `Int32` and
+`Int64`, which is not text of `stdlib/`.
 
 ## A fatal error that ends in a fatal error
 

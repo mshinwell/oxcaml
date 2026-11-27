@@ -333,7 +333,7 @@ lines:
 # tool compares PATH and the name of its text with the tree in the same
 # way. It compares nothing else of such a file: which definitions follow
 # which lines is said in the file, and read.
-FOLLOWS_LINES :=
+FOLLOWS_LINES := contracts/List.v=stdlib/list.ml
 follows:
 	$(PYTHON) tools/follows.py $(addsuffix .v,$(PORTED)) $(FOLLOWS_LINES)
 

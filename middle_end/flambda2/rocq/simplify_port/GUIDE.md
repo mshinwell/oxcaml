@@ -1017,12 +1017,14 @@ WHAT IS PROVED. Rocq checks, in `make real`:
 WHAT IS ASSUMED. A CONTRACT is a statement about a parameter that a
 theorem has as a premise (`contracts/README.md`): the name of a declared
 exception; that a call returns or ends in a fatal error; that
-`Printexc.raise_with_backtrace` does not return. A contract is a
-definition of a proposition and not an axiom: Rocq assumes nothing, the
-theorem is proved whether the contract is true or not, and the contract
-stands in the theorem's statement, where its reader sees it. Each contract
-has a model in Rocq, which shows that it is no contradiction and nothing
-more.
+`Printexc.raise_with_backtrace` does not return; that a function of OCaml's
+standard library runs as a text that the contract's file gives
+(`contracts/List.v`, which holds a transcription of two functions of this
+tree's `stdlib/list.ml`). A contract is a definition of a proposition and
+not an axiom: Rocq assumes nothing, the theorem is proved whether the
+contract is true or not, and the contract stands in the theorem's
+statement, where its reader sees it. Each contract has a model in Rocq,
+which shows that it is no contradiction and nothing more.
 
 WHAT IS TRUSTED. To read a theorem of Rocq as a statement about a run of
 the OCaml program, a reader has to take all of this on trust. Rocq checks
