@@ -76,10 +76,13 @@ shortcuts"). One is of the way up of a `Switch` (the section "The way
 up of a Switch"). One theorem is of a loop of `Join_points.v`, which
 is no function on expressions and has the form of the theorems of the
 primitives (the section "The equations on the parameters at a use").
-Twelve files of the model say the model's statements about a primitive
-of the RUN of its defining expression, for the theorems that carry a
-result to its `Let` (the section "The model's statements about a
-primitive, said of its run").
+One is of the definition of the parameters of a continuation in an
+environment, in the form of the theorems of the primitives (the
+section "The parameters of a continuation, defined"). Twelve files of
+the model say the model's statements about a primitive of the RUN of
+its defining expression, for the theorems that carry a result to its
+`Let` (the section "The model's statements about a primitive, said of
+its run").
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -158,6 +161,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
 | `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`. It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. It does not cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], arms that may be merged, an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
+| `define_parameters` (the section "The parameters of a continuation, defined") | `define_parameters_statement` | `DE.define_parameters` of Simplify, for either value of its flag `extra`: under the readings, the five groups of contracts `definitions`, `parameters`, `parameter_variables`, `denv_texts` and `folds`, and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_defined`: it keeps the one given; the names that it knows are those of the one given and the parameters; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, with the parameters bound to values of their kinds, satisfies it strictly. It does not say that the function returns |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
@@ -261,7 +265,10 @@ that form conclude, in `SimplifyResultBindsSpec.v`; the theorems of the binary p
 `SimplifyPhysEqualBindsSpec.v` and `SimplifyBinaryPrimitiveBindsSpec.v`,
 each with its Proofs file; the three of the model about the aliases of
 a `Simple`, in `FlambdaModelAliasesOfSimpleSpec.v` and
-`FlambdaModelAliasesOfSimpleProofs.v`. This page is about the
+`FlambdaModelAliasesOfSimpleProofs.v`; the theorem of the definition
+of the parameters of a continuation in `SimplifyJoinDefineSpec.v` and
+`SimplifyJoinDefineProofs.v`, with its groups of contracts in
+`SimplifyJoinDefineContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4212,6 +4219,77 @@ the caller does with the environment.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target then prints 199 theorems.
+
+## The parameters of a continuation, defined
+
+ONE THEOREM, `define_parameters` (`SimplifyJoinDefineSpec.v`), about
+`DE.define_parameters` of Simplify (`env/Downwards_env.v`), for either
+value of its flag `extra`. `Join_points.v` calls it where it makes the
+environment of a use of a continuation and the environment of its
+handler: it defines each parameter, in turn, in the typing environment,
+with the kind of the parameter. UNDER ALL THE PREMISES OF THE
+STATEMENT, IF IT RETURNS, the typing environment of the environment
+returned reads as an environment of the model with `params_defined`,
+which has four parts. It keeps the environment given
+(`typing_env_kept`). The names that it knows, at any name mode, are
+those of the environment given and the parameters, and no other. The
+simples that may occur in terms are those that could and the
+parameters. And a valuation that satisfies the environment given
+strictly, with the parameters bound to values of their kinds, one for
+one, satisfies it strictly; if no name under a `Get_tag` relation of
+the environment given held an immediate in the first, none of the
+environment returned does in the second.
+
+THE ENVIRONMENT RETURNED IS NOT NAMED: the statement does not say that
+it is the model's environment after its own definitions of the
+parameters. What it says is what the claims about `TE.add_definition`
+say (the group `definitions` of `SimplifyBindingSpec.v`), for each
+parameter in turn.
+
+THE PREMISES that are not groups: the typing environment given reads
+and fits; the parameters read; they are distinct; and the environment
+knows none of them. The last two are what no contract covers: the
+compiler stops on a variable that is bound already only where it checks
+its invariants.
+
+THE THREE NEW GROUPS (`SimplifyJoinDefineContractsSpec.v`), each field
+ASSUMED, each with the lines that were read and with what was tested
+outside the tree. `denv_texts`, one field: `DE.define_parameters` runs
+as its Rocq text, through the reading of a downwards environment as
+the text's record; the text and `define_variable0`, which it calls,
+were read beside the OCaml original, line for line; the compiler's
+function and the OCaml that Rocq extracts from the text answered the
+same, word for word, in two runs: 224 inputs on environments that were
+few distinct values, then 132 inputs on 11 environments that are each
+another value; in 5 of the 132 neither returns. `folds`, one field:
+`List.fold_left`,
+as an invariant of the elements gone through and of the value reached;
+tested on 15 folds. `parameter_variables`, one field:
+`Bound_parameter.var_and_uid` returns the variable of the parameter;
+tested on 120 parameters.
+
+WHAT IT RESTS ON. The group `definitions` of `SimplifyBindingSpec.v`
+(the claims about `TE.add_definition` and `Bound_var.create`), the
+group `parameters` of `SimplifyJoinContractsSpec.v`, the three new
+groups, and the lemma of `SimplifyDefineVariableLemmas.v` about the
+text of `define_variable0`, which came with the binding. WHAT THE
+TARGET PRINTS UNDER `Axioms:` for the theorem:
+124 names, each a name that Simplify's Rocq text declares and does not
+define: 122 of `decl/` and two of the monad. No name of the model and
+no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that the function returns (an empty stack of the
+variables defined by scope CAN make it stop, on the branch that is
+neither `extra` nor a lifted variable; with `extra`, for a lifted
+variable, or for no parameter, the stack is not looked at); AT WHICH
+KIND the environment returned has each parameter (the model's join
+asks that the source and a use have a name at one kind; no claim about
+`TE.add_definition` says the kind); anything of the other fields of
+the downwards environment, which are all that the flag changes; what
+the caller does with the environment.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 272 before it and prints 273 with it.
 
 ## The model's statements about a primitive, said of its run
 
