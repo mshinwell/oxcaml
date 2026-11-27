@@ -37,7 +37,7 @@
    types); a getter or a creator answers the parts that the readings
    give.
 
-   A TEST OUTSIDE THIS TREE ran 17 of the 18 fields ([ac_trap_action]
+   A TEST OUTSIDE THIS TREE ran 22 of the 23 fields ([ac_trap_action]
    is true by its reading and not run), on its inputs, under one OCaml
    state, the extraction of the Rocq text trusted: none was false. What
    the runs do not see: an accumulator that does not rebuild terms (none
@@ -46,8 +46,13 @@
    [EB.rewrite_switch_arm] (compared only by their free names and
    cost); more than 4 upwards environments for the fields other than
    [text_eb_rewrite_switch_arm]; the model's side of
-   [switch_free_names]. A test is not a proof; the line "Tested" of a
-   field gives its count.
+   [switch_free_names]; and, of the fields of [List], the ORDER and the
+   number of the calls of the function, of which they say nothing (in
+   the runs that returned, one call for each element, from the first).
+   THE PROOF DOES NOT NEED THAT ORDER: it uses only that each element of
+   an answer is an answer of the function at its place, and of
+   [List.for_all] that each element had the answer [true]. A test is
+   not a proof; the line "Tested" of a field gives its count.
 
    A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
    it says and one line of evidence that begins ASSUMED. The lines of
@@ -66,8 +71,8 @@ Require SimplifyPort.Expr_builder.
 Require SimplifyPort.env.Upwards_acc.
 From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Are_rebuilding_terms Branch_annotations Code_size Continuation Debuginfo
-  Expr_builder Flambda Flambda_arity Option Rebuilt_expr Removed_operations
-  Simple Switch_arm Target_ocaml_int Upwards_acc.
+  Expr_builder Flambda Flambda_arity List Option Rebuilt_expr
+  Removed_operations Simple Switch_arm Target_ocaml_int Upwards_acc.
 From SimplifyPortAgainstModel Require Export SimplifyExprUpContractsSpec
   SimplifySwitchReadingsSpec.
 Import ListNotations.
@@ -115,6 +120,10 @@ Definition switch_arm_result_rel
     SimplifyPort.Expr_builder.New_wrapper_ _ => True
   | _, _ => False
   end.
+
+(* [a] is an answer of [m]: a run of [m] returns it. *)
+Definition answer_of {A : Type} (m : M A) (a : A) : Prop :=
+  exists (n : nat) (s s' : ocaml_state), run m n s = Returned a s'.
 
 (* ======================================================================== *)
 (* 2. The group                                                             *)
@@ -307,4 +316,56 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
       switch_reads R X S sw s_m arms_m ->
       if_returns (SimplifyPort.decl.Rebuilt_expr.create_switch art is_cold sw)
         (fun re => rebuilt_reads X re (FlambdaModel.Switch s_m arms_m))
+  ;
+  (* [List.map] calls the function on each element: each element of the
+     answer is an answer of the function on the element at its place. *)
+  (* ASSUMED. Read: stdlib/list.ml (map).
+     Tested outside this tree: 42 inputs, none against it (it returned
+     in 36; in 6 the function raised). *)
+  list_map_answers :
+    forall (A B : Type) (f : A -> M B) (l : list A),
+      if_returns (SimplifyPort.decl.List.map f l)
+        (fun l' => Forall2 (fun x y => answer_of (f x) y) l l');
+  (* [List.map2] calls the function on the elements at each place: the
+     answer has the length of the two lists, and each element of it is
+     an answer of the function on the elements of the two lists at its
+     place. *)
+  (* ASSUMED. Read: stdlib/list.ml (map2).
+     Tested outside this tree, the part on the lengths included: 245
+     inputs, none against it (it returned in 36, each time with the
+     length of both lists; in 209 the function raised or the lengths
+     differ). *)
+  list_map2_answers :
+    forall (A B C : Type) (f : A -> B -> M C) (l1 : list A) (l2 : list B),
+      if_returns (SimplifyPort.decl.List.map2 f l1 l2)
+        (fun l' =>
+           length l' = length l1 /\ length l' = length l2
+           /\ forall (j : nat) (c : C),
+                nth_error l' j = Some c ->
+                exists (a : A) (b : B),
+                  nth_error l1 j = Some a /\ nth_error l2 j = Some b
+                  /\ answer_of (f a b) c);
+  (* [List.compare_length_with] answers [0] only where the length is the
+     number given. *)
+  (* ASSUMED. Read: stdlib/list.ml (compare_length_with).
+     Tested outside this tree: 98 inputs, none against it. *)
+  list_compare_length_with :
+    forall (A : Type) (l : list A) (n : Z),
+      if_returns (SimplifyPort.decl.List.compare_length_with l n)
+        (fun c => c = 0%Z -> Z.of_nat (length l) = n);
+  (* [List.for_all] answers [true] only where the function has the answer
+     [true] on each element. *)
+  (* ASSUMED. Read: stdlib/list.ml (for_all).
+     Tested outside this tree: 49 inputs, none against it. *)
+  list_for_all :
+    forall (A : Type) (p : A -> M bool) (l : list A),
+      if_returns (SimplifyPort.decl.List.for_all p l)
+        (fun b => b = true -> forall x, In x l -> answer_of (p x) true);
+  (* [singleton] of a map from numbers has the one binding. *)
+  (* ASSUMED. Read: stdlib/map.ml (singleton).
+     Tested outside this tree: 30 inputs, none against it. *)
+  ti_singleton :
+    forall (A : Type) (i : SimplifyPort.decl.Target_ocaml_int.t) (a : A),
+      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.singleton i a)
+        (fun m => ti_bindings S A m = [(i, a)])
 }.

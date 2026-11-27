@@ -172,7 +172,8 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `valid_with_tags_kept_by_meets` (the same section) | `valid_with_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` of the way down holds of the same property |
 | `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
-| `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`. It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. It does not cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], arms that may be merged, an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
+| `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`, STATED AGAIN: the premise `arms_not_merged` goes, `arms_not_single` and `merge_fails` come, and `arms_not_merged_covered` shows that the old premise gives the two new ones, so every run the first statement covered the second covers UNDER THE WIDER CONTRACTS (the group `lists` and five more fields of `switches_up`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. It does not cover an arm whose continuation has a rewrite, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. Nor does it cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], a merge that succeeds (`merge_fails`, a premise about the data of this run, of the answers of the calls on any run), arms rebuilt to one [Apply_cont] (`arms_not_single`), an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
+| `arms_not_merged_covered` (the same section) | `arms_not_merged_covered_statement` | THE OLD PREMISE GIVES THE TWO NEW ONES: for the data of a [Switch] and an accumulator, `arms_not_merged` (the premise of the statement as first committed: no arm stays, or two that stay go to two continuations) gives `arms_not_single` and `merge_fails`. So every run that the first statement of `rebuild_switch_up` covered, the second covers, under the wider contracts. A theorem about premises: it says nothing of a run. REACH: reach not shown. |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 | `define_parameters` (the section "The parameters of a continuation, defined") | `define_parameters_statement` | `DE.define_parameters` of Simplify, for either value of its flag `extra`: under the readings, the five groups of contracts `definitions`, `parameters`, `parameter_variables`, `denv_texts` and `folds`, and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_defined`: it keeps the one given; the names that it knows are those of the one given and the parameters; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, with the parameters bound to values of their kinds, satisfies it strictly. It does not say that the function returns |
 | `join_guarantees_on_all_runs`, `join_guarantees_on_where_read`, `join_guarantees_on_fewer_runs`, `join_guarantees_on_in_machine`, `model_join_with_guarantees_on` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinOnRunsSpec.v` | ABOUT THE MODEL ALONE: THE CONTRACT OF A JOIN OF TYPING ENVIRONMENTS, WITH THE RUNS AS A PARAMETER (`join_guarantees_on`: the model's contract, with its part about a use said only of the valuations that have a property `run`). With every run it is the model's strict contract; with the runs that have the values that the join reads it is the contract that the model states for the compiler's join; it holds of fewer runs; UNDER ALL THE PREMISES of `join_guarantees_on_in_machine` (among them `terms_in_scope_at_uses`: a variable that may occur in terms in the source may occur in terms at each use; and the machine binds the variables of the use in terms and agrees with the valuation on them), a machine that satisfies a use and the source through a valuation that has the property satisfies the target. And THE TRANSCRIBED JOIN WITH A MEET THAT IS GIVEN has it for the runs `run_with_values`, UNDER THE PREMISES of `model_join_with_guarantees_on` (among them: each use knows the variables of the source and no other, and the answer passes the test `kept_defined_at_uses_b`). It is not of the model's join with the model's meet, nor of the compiler's join |
@@ -4668,7 +4669,15 @@ target then prints 198 theorems.
 
 ONE THEOREM, `rebuild_switch_up` (`SimplifySwitchUpSpec.v`), about
 `rebuild_switch` of Simplify, in the form of the way up of an
-[Apply_cont]. IT IS NOT A THEOREM THAT `after_rebuild` IS CALLED. UNDER
+[Apply_cont]. THE STATEMENT IS STATED AGAIN (it was first committed with
+the premise `arms_not_merged`): `arms_not_merged` goes, and two premises
+come, `arms_not_single` (no arm stays, or two that stay have two
+[Apply_cont]s) and `merge_fails` (where the arms that stay all go to one
+continuation, the merge of their arguments fails). The theorem
+`arms_not_merged_covered` shows that `arms_not_merged` gives both; so
+EVERY RUN THAT THE FIRST STATEMENT COVERED, THE SECOND COVERS, UNDER THE
+WIDER CONTRACTS: the second also takes the group `lists` and five more
+fields of `switches_up`. IT IS NOT A THEOREM THAT `after_rebuild` IS CALLED. UNDER
 ALL THE PREMISES: let Simplify's data of a [Switch]
 describe the model's `Switch s_m arms_m` under `tenv` as the way down
 gives them (`switch_data_described`: a [Switch] on the canonical
@@ -4684,15 +4693,43 @@ given and whose free names are `names` and those of `e'`. Then
 `rebuild_switch` gives Q on return.
 
 NOT COVERED, each by a premise that the statement shows:
+- AN ARM WHOSE CONTINUATION HAS A REWRITE IS LEFT OUT, AND SIMPLIFY
+  RECORDS A REWRITE FOR EVERY CONTINUATION WHOSE [Let_cont] HANDLER IT
+  REBUILDS (the compiler's simplify/simplify_let_cont_expr.ml 709 to
+  712 for a non-recursive handler, 376 for a recursive one): an arm can
+  be covered only where it goes to the return or exception continuation
+  of a function or of the unit (simplify/simplify_expr.ml 127 and 136,
+  which record no rewrite), and then subject to all the other premises.
+  An account of the compiler's paths, not a theorem; how often it holds
+  was not measured;
 - an arm with a trap action;
 - an arm whose use the specialisation map sends to another
   continuation, or whose continuation has a shortcut, a rewrite of its
   arguments, or a handler to inline in place: each continuation of an
   arm stays or is unreachable;
 - a goto to a continuation whose handler is one [Apply_cont];
-- arms that may be merged: some arm stays and all those that stay go
-  to one continuation (`arms_not_merged` asks that none stays, or that
-  two that stay go to two continuations);
+- a merge that succeeds: where every arm that stays goes to one
+  continuation, Simplify tries to merge their arguments (an argument
+  the same in every arm, an affine function of the scrutinee, or a
+  lookup table); `merge_fails` asks that the merge fails. It is a
+  premise about the data of this run, in the nested form of what the
+  calls return; its answers are those of any run (`answer_of`: some fuel
+  and some state), not only of the run of `rebuild_switch`, so it asks
+  more than this run's calls give. No contract gives it, as whether an
+  argument is recognised depends on the alias sets of the arms'
+  environments and on the names required, which no field reads.
+  The tested calls show the two ways the merge fails: on the runs W1
+  (two distinct variables) and W2 (the constants 5 and 9, two arms) of
+  a test outside this tree (t46_merge_fails, of the compiler's text of
+  the calls, copied into the test); on the controls where the merge
+  succeeds the premise is false. This shows the patterns; it does not
+  show that the premise, which is over all answers, holds;
+- arms rebuilt to one [Apply_cont] (`arms_not_single`): an arm kept
+  whose continuation is unreachable may still be taken, `after` permits
+  only `Fails` there, and the model's rules give no rebuilding of the
+  [Switch] to one [Apply_cont]; a question for the model's reading of an
+  unreachable continuation. Its witness is immediate: two arms that stay
+  with two [Apply_cont]s;
 - an accumulator that does not rebuild terms (`rebuilds_terms`). It is
   a premise about this run's accumulator, read through the TEXT of
   `UA.are_rebuilding_terms`: the run asks it of a later accumulator, and
@@ -4700,9 +4737,9 @@ NOT COVERED, each by a premise that the statement shows:
   nothing of that one, as the declared function is not known to answer
   the same for both; the text reads only the creation accumulator,
   which the steps between keep.
-`rebuilds_terms` and the clause of `arm_up_ok` on a goto are
-obligations on what each call returns, wherever it returns (nested, for
-`rebuilds_terms`): not answers observed (`true`, `None`), and not that
+`rebuilds_terms`, `merge_fails` and the clause of `arm_up_ok` on a goto
+are obligations on what each call returns, wherever it returns (nested,
+for `rebuilds_terms` and `merge_fails`): not answers observed (`true`, `None`), and not that
 the calls return. In `switch_data_described`, `arm_starts` is a
 conditional: it does not say that a run of an arm kept exists.
 
@@ -4714,16 +4751,21 @@ way up of an [Apply_cont], and ONE READING more, of a set of
 `switch_up_readings`, one field). The groups of the way up of an
 [Apply_cont] (`cmaps`, `apply_conts`, `up_texts`, `up_terms`), the
 group `switches` of the way down of a [Switch], and ONE NEW GROUP,
-`switches_up` (`SimplifySwitchUpContractsSpec.v`, 18 fields, each
-ASSUMED; a test outside this tree ran 17 of them, the other true by its
-reading, on its inputs, and found none false; a test is not a proof):
+`switches_up` (`SimplifySwitchUpContractsSpec.v`, 23 fields, each
+ASSUMED; a test outside this tree ran 22 of them, the other true by its
+reading, on its inputs, and found none false; a test is not a proof; the
+fields of `List` say nothing of the order of the calls, and the proof
+does not need it):
 the texts of `EB.rewrite_switch_arm` and `EB.create_switch`
 and of three functions of the accumulator, `EB.bind_let_conts` with no
 new continuation, the getters and makers of an [Apply_cont], of an arm
 and of a [Switch], `Option.is_some`, `Continuation.equal`, the sets of
 [Apply_cont]s (where `get_singleton` answers `Some a`, every member that
 the set is read to hold is `a`), the free names of a [Switch] and
-`RE.create_switch`. The field of the text of `EB.rewrite_switch_arm`
+`RE.create_switch`, and five new ones of `List.map`, `List.map2`,
+`List.compare_length_with`, `List.for_all` and the singleton of a map
+from numbers; and the group `lists` of `List.length` and
+`List.filter_map`. The field of the text of `EB.rewrite_switch_arm`
 (`runs_related`) is one way: where the declared function returns, the
 text returns with the same fuel and state; it is not an equivalence of
 all outcomes. The rules of the model's way up of a [Switch]
@@ -4734,10 +4776,13 @@ two lemmas of the way up of an [Apply_cont] (`rebuilt_stays`,
 define: 384 of `decl/`, two of the monad and two of the texts
 (`Simple_not_in_scope` of `Simplify_simple.v`,
 `Argument_cannot_be_used_in_lookup_table` of `Simplify_switch_expr.v`).
-No name of the model and no name of this folder is in the list.
+For `arms_not_merged_covered`: 159 names of the same kinds (156 of
+`decl/`, two of the monad, `Argument_cannot_be_used_in_lookup_table`).
+No name of the model and no name of this folder is in either list.
 
-THE COUNT. This unit adds 1 theorem to what the target prints. The
-target printed 252 before it and prints 253 with it.
+THE COUNT. This unit adds 1 theorem to what the target prints (the
+second statement replaces the first, and `arms_not_merged_covered` is
+new). The target printed 349 before it and prints 350 with it.
 
 ## The equations on the parameters at a use
 

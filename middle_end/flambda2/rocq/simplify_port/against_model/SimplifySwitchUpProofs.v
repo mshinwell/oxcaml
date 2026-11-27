@@ -158,12 +158,142 @@ Qed.
 (* Part 2                                                                   *)
 (* ======================================================================== *)
 
-(* The [Apply_cont] of an arm of the data. *)
-Definition data_action (a : SimplifyPort.decl.Simplified_expr.arms_tuple)
-    : SimplifyPort.decl.Apply_cont_expr.t :=
-  match a with
-  | SimplifyPort.decl.Simplified_expr.Arms_tuple action _ _ _ _ => action
-  end.
+(* What is known of an answer. *)
+Lemma if_returns_of_runs {A : Type} (m : M A) (Q : A -> Prop) :
+  (forall n s a s', run m n s = Returned a s' -> Q a) -> if_returns m Q.
+Proof.
+  intros H n s. unfold wp, ends.
+  destruct (run m n s) as [a s' | e s' | ] eqn:E; [ | exact I | exact I].
+  exact (H n s a s' E).
+Qed.
+
+Lemma returns_answer {A : Type} (m : M A) : if_returns m (answer_of m).
+Proof.
+  apply if_returns_of_runs. intros n s a s' E. exists n, s, s'. exact E.
+Qed.
+
+Lemma answer_if_returns {A : Type} (m : M A) (Q : A -> Prop) (a : A) :
+  answer_of m a -> if_returns m Q -> Q a.
+Proof.
+  intros (n & s & s' & E) H. specialize (H n s). unfold wp, ends in H.
+  rewrite E in H. exact H.
+Qed.
+
+Lemma answer_bind {A B : Type} (m : M A) (k : A -> M B) (b : B) :
+  answer_of (bind m k) b -> exists a, answer_of m a /\ answer_of (k a) b.
+Proof.
+  intros (n & s & s' & E). rewrite run_bind in E.
+  destruct (run m n s) as [a s1 | e s1 | ] eqn:E1; try discriminate.
+  exists a. split; [exists n, s, s1; exact E1 | exists n, s1, s'; exact E].
+Qed.
+
+Lemma answer_ret {A : Type} (a b : A) : answer_of (ret a) b -> b = a.
+Proof.
+  intros (n & s & s' & E). rewrite run_ret in E. injection E as ->. reflexivity.
+Qed.
+
+Lemma Forall2_nth_error_r {A B : Type} (P : A -> B -> Prop) (l : list A)
+    (l' : list B) :
+  Forall2 P l l' ->
+  forall j y, nth_error l' j = Some y ->
+    exists x, nth_error l j = Some x /\ P x y.
+Proof.
+  induction 1 as [ | x y0 l l' Hxy H IH]; intros j y Hj;
+    [destruct j; discriminate | ].
+  destruct j as [ | j]; cbn in Hj |- *.
+  - injection Hj as <-. exists x. split; [reflexivity | exact Hxy].
+  - exact (IH j y Hj).
+Qed.
+
+(* A binding added last to what a filter keeps. *)
+Lemma filtered_snoc {K A B : Type} (P : K -> A -> option B -> Prop)
+    (l : list (K * A)) (l' : list (K * B)) (i : K) (a : A) (o : option B) :
+  filtered_as P l l' -> P i a o ->
+  filtered_as P (l ++ [(i, a)])
+    (l' ++ match o with Some b => [(i, b)] | None => [] end).
+Proof.
+  induction 1 as [ | i0 a0 b0 l l' Hp Hf IH | i0 a0 l l' Hp Hf IH];
+    intros Ho; cbn.
+  - destruct o as [b | ]; cbn.
+    + constructor; [exact Ho | constructor].
+    + constructor; [exact Ho | constructor].
+  - constructor; [exact Hp | exact (IH Ho)].
+  - constructor; [exact Hp | exact (IH Ho)].
+Qed.
+
+Lemma filtered_none {K A B : Type} (P : K -> A -> option B -> Prop)
+    (l : list (K * A)) :
+  (forall b, In b l -> P (fst b) (snd b) None) -> filtered_as P l [].
+Proof.
+  induction l as [ | [i a] l IH]; intros H; [constructor | ].
+  constructor; [exact (H (i, a) (or_introl eq_refl)) | ].
+  apply IH. intros b Hb. exact (H b (or_intror Hb)).
+Qed.
+
+(* What [List.filter_map] keeps, by its text. *)
+Lemma filter_map_text_runs {A B : Type} (f : A -> M (option B)) :
+  forall (l : list A) (n : nat) (s : ocaml_state) (l' : list B) s',
+    run (SimplifyPort.contracts.List.filter_map_text f l) n s
+    = Returned l' s' ->
+    (length l' <= length l)%nat
+    /\ (length l' = length l ->
+        forall a, In a l -> exists y, answer_of (f a) (Some y))
+    /\ (forall y, In y l' -> exists a, In a l /\ answer_of (f a) (Some y)).
+Proof.
+  induction l as [ | x l IH]; intros n s l' s' E;
+    cbn [SimplifyPort.contracts.List.filter_map_text] in E.
+  - rewrite run_ret in E. injection E as <- _. cbn.
+    split; [lia | split; [intros _ a [] | intros y []]].
+  - rewrite run_bind in E.
+    destruct (run (f x) n s) as [o s1 | e s1 | ] eqn:Ef; try discriminate.
+    destruct o as [v | ].
+    + rewrite run_bind in E.
+      destruct (run (SimplifyPort.contracts.List.filter_map_text f l) n s1)
+        as [l0 s2 | e s2 | ] eqn:E0; try discriminate.
+      rewrite run_ret in E. injection E as <- _.
+      destruct (IH n s1 l0 s2 E0) as (Hle & Heq & Hfrom).
+      cbn [length]. split; [lia | split].
+      * intros Hl a [<- | Ha].
+        -- exists v. exists n, s, s1. exact Ef.
+        -- injection Hl as Hl. exact (Heq Hl a Ha).
+      * intros y [<- | Hy].
+        -- exists x. split; [left; reflexivity | exists n, s, s1; exact Ef].
+        -- destruct (Hfrom y Hy) as (a & Ha & Hans).
+           exists a. split; [right; exact Ha | exact Hans].
+    + destruct (IH n s1 l' s' E) as (Hle & _ & Hfrom).
+      cbn [length]. split; [lia | split].
+      * intros Hl. lia.
+      * intros y Hy. destruct (Hfrom y Hy) as (a & Ha & Hans).
+        exists a. split; [right; exact Ha | exact Hans].
+Qed.
+
+Lemma filter_map_facts {A B : Type} :
+  lists ->
+  forall (f : A -> M (option B)) (l : list A),
+    if_returns (SimplifyPort.decl.List.filter_map f l)
+      (fun l' =>
+         (length l' <= length l)%nat
+         /\ (length l' = length l ->
+             forall a, In a l -> exists y, answer_of (f a) (Some y))
+         /\ (forall y, In y l' ->
+               exists a, In a l /\ answer_of (f a) (Some y))).
+Proof.
+  intros Ls f l. apply if_returns_of_runs. intros n s l' s' E.
+  rewrite (list_filter_map Ls A B f l n s) in E.
+  exact (filter_map_text_runs f l n s l' s' E).
+Qed.
+
+Lemma length_answers {A : Type} :
+  lists ->
+  forall l : list A,
+    if_returns (SimplifyPort.decl.List.length l)
+      (fun c => c = Z.of_nat (length l)).
+Proof.
+  intros Ls l. apply if_returns_of_runs. intros n s c s' E.
+  rewrite (SimplifyPort.contracts.List.length_returns_the_length
+             (list_length Ls) A l n s) in E.
+  injection E as <- _. reflexivity.
+Qed.
 
 Lemma data_arm_continuation_action (X : expr_readings)
     (a : SimplifyPort.decl.Simplified_expr.arms_tuple) :
@@ -180,7 +310,7 @@ Proof.
 Qed.
 
 (* What the arms gone through say of the state of the merge. *)
-Definition merge_inv (X : expr_readings)
+Definition merge_inv (X : expr_readings) (S : switch_readings)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (seen : list (SimplifyPort.decl.Target_ocaml_int.t
                   * SimplifyPort.decl.Simplified_expr.arms_tuple))
@@ -188,10 +318,11 @@ Definition merge_inv (X : expr_readings)
   match ms with
   | SimplifyPort.Simplify_switch_expr.No_arms =>
     forall b, In b seen -> ~ stays X uacc (data_arm_continuation X (snd b))
-  | SimplifyPort.Simplify_switch_expr.Mergeable c _ =>
+  | SimplifyPort.Simplify_switch_expr.Mergeable c args =>
     (exists b, In b seen /\ stays X uacc (data_arm_continuation X (snd b)))
-    /\ forall b, In b seen -> stays X uacc (data_arm_continuation X (snd b))
-       -> data_arm_continuation X (snd b) = c
+    /\ (forall b, In b seen -> stays X uacc (data_arm_continuation X (snd b))
+        -> data_arm_continuation X (snd b) = c)
+    /\ exists sl, stays_filtered X uacc seen sl /\ merge_args X S sl args
   | SimplifyPort.Simplify_switch_expr.Not_mergeable =>
     exists b1 b2,
       In b1 seen /\ In b2 seen
@@ -224,7 +355,7 @@ Definition rebuilt_inv (X : expr_readings) (S : switch_readings)
           exists b', In b' (ti_bindings S _ m) /\ fst b' = fst b
                      /\ ac_parts X (arm_action S (snd b'))
                         = ac_parts X (data_action (snd b)))
-    /\ merge_inv X uacc seen ms
+    /\ merge_inv X S uacc seen ms
   end.
 
 Lemma in_seen_last {T : Type} (seen : list T) (e b : T) :
@@ -257,10 +388,16 @@ Proof.
   - destruct ms as [ | c args | ]; cbn in Hmerge |- *.
     + intros b Hb. destruct (in_seen_last seen e b Hb) as [Hb' | ->];
         [exact (Hmerge b Hb') | exact Hns].
-    + destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall).
+    + destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall & sl & Hsl & Hma).
       split; [exists b0; split; [apply in_seen_l; exact Hb0 | exact Hs0] | ].
-      intros b Hb Hst. destruct (in_seen_last seen e b Hb) as [Hb' | ->];
-        [exact (Hall b Hb' Hst) | contradiction].
+      split.
+      * intros b Hb Hst. destruct (in_seen_last seen e b Hb) as [Hb' | ->];
+          [exact (Hall b Hb' Hst) | contradiction].
+      * exists sl. split; [ | exact Hma].
+        destruct e as [i a].
+        pose proof (filtered_snoc _ seen sl i a None Hsl
+                      (or_intror (conj Hns eq_refl))) as H.
+        rewrite app_nil_r in H. exact H.
     + destruct Hmerge as (b1 & b2 & H1 & H2 & H).
       exists b1, b2. split; [apply in_seen_l; exact H1 | ].
       split; [apply in_seen_l; exact H2 | exact H].
@@ -274,7 +411,7 @@ Lemma inv_add (X : expr_readings) (S : switch_readings)
   stays X uacc (data_arm_continuation X (snd e)) ->
   ti_bindings S _ m' = ti_bindings S _ m ++ [(fst e, arm')] ->
   ac_parts X (arm_action S arm') = ac_parts X (data_action (snd e)) ->
-  merge_inv X uacc (seen ++ [e]) ms' ->
+  merge_inv X S uacc (seen ++ [e]) ms' ->
   rebuilt_inv X S uacc (seen ++ [e]) (T3 [] m' ms').
 Proof.
   intros (_ & Hfrom & Hto & _) Hst Hm' Hp Hmerge. cbn.
@@ -416,30 +553,93 @@ Proof.
     + (* No_arms *)
       m_with (rat_ret _ _ _ (ac_get_continuation X A ac2)) as k Hk.
       cbv beta in Hk. rewrite Hp2 in Hk. subst k.
-      m_any args'. m_ret.
+      repeat m_assoc.
+      m_with (rat_ret _ _ _ (ac_get_args X A ac2)) as xs Hxs.
+      cbv beta in Hxs. rewrite Hp2 in Hxs. subst xs.
+      eapply if_returns_bind;
+        [apply (list_map_answers R X S U SU SWU) | intros args' Hargs'].
+      m_ret.
       apply (Hadd m m' _ _ arm' Hinv0 Hst Hm' Hpa).
-      cbn [merge_inv]. split.
+      cbn [merge_inv]. split; [ | split].
       * exists (i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann id
                      arity env).
         split; [apply in_seen_r | exact Hst].
       * intros b Hb Hstb.
         destruct (in_seen_last _ _ _ Hb) as [Hb' | ->];
           [exfalso; exact (Hmerge b Hb' Hstb) | reflexivity].
+      * exists [(i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann id
+                      arity env)].
+        split.
+        -- unfold stays_filtered.
+           apply (filtered_snoc _ seen [] i _
+                    (Some (SimplifyPort.decl.Simplified_expr.Arms_tuple
+                             action ann id arity env))).
+           ++ apply filtered_none. intros b Hb.
+              right. split; [exact (Hmerge b Hb) | reflexivity].
+           ++ left. split; [exact Hst | reflexivity].
+        -- split.
+           { intros b [<- | []]. cbn [snd data_arm_args data_action].
+             exact (Forall2_length Hargs'). }
+           intros j m0 Hj.
+           destruct (Forall2_nth_error_r _ _ _ Hargs' j m0 Hj)
+             as (x & Hx & Hans).
+           destruct (answer_bind _ _ _ Hans) as (a & Ha & Hsg).
+           rewrite (answer_if_returns _ _ _ Hsg
+                      (ti_singleton R X S U SU SWU _ i a)).
+           constructor; [ | constructor].
+           split; [reflexivity | exists x; split; [exact Hx | exact Ha]].
     + (* Mergeable *)
       m_with (rat_ret _ _ _ (ac_get_continuation X A ac2)) as k Hk.
       cbv beta in Hk. rewrite Hp2 in Hk. subst k.
       m_with (continuation_equal R X S U SU SWU c
                 (fst (fst (ac_parts X action)))) as bq Hbq.
-      destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall).
+      destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall & sl & Hsl & Hma).
       destruct bq; cbn [negb].
       * pose proof (proj1 Hbq eq_refl) as Ec.
-        m_any args'. m_ret.
+        repeat m_assoc.
+        m_with (rat_ret _ _ _ (ac_get_args X A ac2)) as xs Hxs.
+        cbv beta in Hxs. rewrite Hp2 in Hxs. subst xs.
+        eapply if_returns_bind;
+          [apply (list_map2_answers R X S U SU SWU) | intros args' Hargs'].
+        m_ret.
         apply (Hadd m m' _ _ arm' Hinv0 Hst Hm' Hpa).
-        cbn [merge_inv]. split.
+        cbn [merge_inv]. split; [ | split].
         -- exists b0. split; [apply in_seen_l; exact Hb0 | exact Hs0].
         -- intros b Hb Hstb.
            destruct (in_seen_last _ _ _ Hb) as [Hb' | ->];
              [exact (Hall b Hb' Hstb) | exact (eq_sym Ec)].
+        -- exists (sl ++ [(i, SimplifyPort.decl.Simplified_expr.Arms_tuple
+                                action ann id arity env)]).
+           split.
+           ++ unfold stays_filtered in Hsl |- *.
+              apply (filtered_snoc _ seen sl i _
+                       (Some (SimplifyPort.decl.Simplified_expr.Arms_tuple
+                                action ann id arity env)) Hsl).
+              left. split; [exact Hst | reflexivity].
+           ++ destruct Hma as [Hlen Hma].
+              destruct Hargs' as (Hl1 & Hl2 & Hargs').
+              split.
+              { intros b Hb. apply in_app_or in Hb.
+                destruct Hb as [Hb | [<- | []]].
+                - rewrite (Hlen b Hb), Hl1. reflexivity.
+                - cbn [snd data_arm_args data_action]. exact (eq_sym Hl2). }
+              intros j m1 Hj.
+              destruct (Hargs' j m1 Hj) as (m0 & x & Hm0 & Hx & Hans).
+              destruct (answer_bind _ _ _ Hans) as (a & Ha & Hadd').
+              assert (Hlt : forall b, In b (ti_bindings S _ m0) ->
+                              (ti_value S (fst b) < ti_value S i)%Z).
+              { intros b Hb. pose proof (Hma j m0 Hm0) as HF.
+                destruct (Forall2_in_l _ _ _ HF b Hb)
+                  as ([i' a'] & Hb' & Hfst & _).
+                cbn [fst] in Hfst. rewrite Hfst.
+                destruct (filtered_from _ _ _ Hsl i' a' Hb')
+                  as (a0 & Hin0 & _).
+                exact (Hbefore (i', a0) Hin0). }
+              rewrite (answer_if_returns _ _ _ Hadd'
+                         (ti_add_last R X S SW _ i a m0 Hlt)).
+              apply Forall2_app; [exact (Hma j m0 Hm0) | ].
+              constructor; [ | constructor].
+              split; [reflexivity | exists x; split; [exact Hx | exact Ha]].
       * m_ret.
         apply (Hadd m m' _ _ arm' Hinv0 Hst Hm' Hpa).
         cbn [merge_inv].
@@ -540,6 +740,18 @@ Proof.
   - specialize (Hall b2 H2). lia.
   - specialize (Hall b1 H1). lia.
   - exact (IH b1 b2 H1 H2 E).
+Qed.
+
+(* The numbers of a list sorted by number are not repeated. *)
+Lemma sorted_nodup {T : Type} (S : switch_readings)
+    (l : list (SimplifyPort.decl.Target_ocaml_int.t * T)) :
+  StronglySorted
+    (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z) l ->
+  NoDup (map (fun b => ti_value S (fst b)) l).
+Proof.
+  induction 1 as [ | x l Hs IH Hall]; cbn; constructor; [ | exact IH].
+  intros Hin. apply in_map_iff in Hin. destruct Hin as (y & Ey & Hy).
+  rewrite Forall_forall in Hall. specialize (Hall y Hy). lia.
 Qed.
 
 Lemma apply_cont_reads_parts (R : readings) (X : expr_readings)
@@ -848,12 +1060,17 @@ Definition rebuilt_post (X : expr_readings) (U : up_readings)
 
 Theorem rebuild_switch_up : rebuild_switch_up_statement.
 Proof.
-  intros R X S U SU C A T TM SW SWU good tenv after names s_m arms_m data
-    uacc after_rebuild Q Hdesc Htraps Harms Hnm Hreb Hans Hnames Hafter.
+  intros R X S U SU C A Ls T TM SW SWU good tenv after names s_m arms_m data
+    uacc after_rebuild Q Hdesc Htraps Harms Hns Hmf Hreb Hans Hnames Hafter.
   destruct Hdesc as (c_m & kept & (Hscr & _ & Hfa) & Hcan & Hkept & Hothers).
   destruct data as [arms cdbg scr sty sh te cse].
   cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms, Hnm.
+       SimplifyPort.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms, Hns.
+  unfold merge_fails in Hmf.
+  cbn [SimplifyPort.decl.Simplified_expr.arms
+       SimplifyPort.decl.Simplified_expr.scrutinee
+       SimplifyPort.decl.Simplified_expr.condition_dbg
+       SimplifyPort.decl.Simplified_expr.typing_env_before_switch] in Hmf.
   set (l := ti_bindings S _ arms) in *.
   assert (Hsl : StronglySorted
                   (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z)
@@ -874,7 +1091,8 @@ Proof.
     destruct b as [i [action ann id arity env]]. cbn in H |- *.
     exact (proj1 (proj2 H)). }
   unfold SimplifyPort.Simplify_switch_expr.rebuild_switch.
-  m_pure. m_any mw.
+  m_pure.
+  eapply if_returns_bind; [apply returns_answer | intros mw Hmw].
   eapply if_returns_bind with (R := rebuilt_inv X S uacc l).
   { apply (if_returns_as_run _ _ _
              (fun n s => ti_fold R X S SW _ _ _ _ _ n s)).
@@ -889,14 +1107,74 @@ Proof.
   intros [nlc m ms] (-> & Hfrom & Hto & Hmerge). cbv beta iota.
   m_with (ti_cardinal R X S SW _ m) as n Hn.
   cbv beta in Hn. subst n.
-  destruct ms as [ | c args | ].
-  2:{ exfalso. destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall).
-      destruct Hnm as [Hallun | (arm1 & arm2 & H1 & H2 & S1 & S2 & Hne)].
-      - exact (stays_not_unreachable X uacc _ Hs0 (Hallun b0 Hb0)).
-      - apply Hne. rewrite (Hall _ H1 S1), (Hall _ H2 S2). reflexivity. }
-  all: m_pure.
-  all: destruct (Z.of_nat (length (ti_bindings S _ m)) <? 1)%Z eqn:E.
-  (* No_arms, no arm rebuilt: [Invalid]. *)
+  eapply if_returns_bind with
+    (R := fun o : option (SimplifyPort.decl.Continuation.t
+                          * list SimplifyPort.Simplify_switch_expr
+                                   .mergeable_argument) => o = None).
+  { destruct ms as [ | c args | ]; cbv iota;
+      [m_ret; reflexivity | | m_ret; reflexivity].
+    (* Mergeable: the merge fails. *)
+    destruct Hmerge as ((b0 & Hb0 & Hs0) & Hall & sl & Hsls & Hma).
+    assert (Hsl_ne : sl <> []).
+    { destruct b0 as [i0 a0].
+      destruct (filtered_in _ _ _ Hsls i0 a0 Hb0)
+        as [[(_ & E') | (Hn & _)] | (a' & Ha' & _)];
+        [discriminate E' | contradiction | ].
+      intros E'. rewrite E' in Ha'. destruct Ha'. }
+    assert (Hsl_c : forall b, In b sl -> data_arm_continuation X (snd b) = c).
+    { intros [i1 a1] Hb1.
+      destruct (filtered_from _ _ _ Hsls i1 a1 Hb1)
+        as (a0 & Hin0 & [(Hst0 & E') | (_ & E')]); [ | discriminate E'].
+      injection E' as <-. exact (Hall _ Hin0 Hst0). }
+    m_with (length_answers Ls args) as na Hna. cbv beta in Hna. subst na.
+    repeat m_assoc.
+    eapply if_returns_bind; [apply returns_answer | intros r Hr].
+    eapply if_returns_bind;
+      [apply (filter_map_facts Ls) | intros margs (Hle & Heq & Hfrm)].
+    eapply if_returns_bind;
+      [apply (list_compare_length_with R X S U SU SWU) | intros cmp Hcmp].
+    unfold and_then.
+    destruct (cmp =? 0)%Z eqn:Ec; [ | m_pure; m_ret; reflexivity].
+    apply Z.eqb_eq in Ec. specialize (Hcmp Ec). apply Nat2Z.inj in Hcmp.
+    eapply if_returns_bind;
+      [apply (list_for_all R X S U SU SWU) | intros bq Hbq].
+    destruct bq; [ | m_ret; reflexivity].
+    exfalso. specialize (Hbq eq_refl).
+    pose proof (Hmf sl args mw r Hsls Hsl_ne
+                  (fun b1 b2 H1 H2 =>
+                     eq_trans (Hsl_c b1 H1) (eq_sym (Hsl_c b2 H2)))
+                  Hma Hmw Hr) as Hmf'.
+    cbv zeta in Hmf'.
+    destruct Hmf' as [(arg & Harg & Hnone) | (Hlt3 & Hne0 & Hall3)].
+    - destruct (Heq Hcmp arg Harg) as (y & Hy).
+      pose proof (answer_if_returns _ _ _ Hy Hnone) as E'. discriminate E'.
+    - destruct margs as [ | y margs'].
+      { destruct args; [exact (Hne0 eq_refl) | discriminate Hcmp]. }
+      destruct (Hfrm y (or_introl eq_refl)) as (arg & Harg & Hy).
+      pose proof (answer_if_returns _ _ _ Hy (Hall3 arg Harg)) as Hk.
+      cbv beta iota in Hk.
+      pose proof (Hbq y (or_introl eq_refl)) as Htrue.
+      assert (Hlen : (length (ti_bindings S _ m) <= length sl)%nat).
+      { rewrite <- (length_map (fun b => ti_value S (fst b))
+                      (ti_bindings S _ m)),
+                <- (length_map (fun b => ti_value S (fst b)) sl).
+        apply NoDup_incl_length.
+        - exact (sorted_nodup S _ (ti_sorted R X S SW _ m)).
+        - intros v Hv. apply in_map_iff in Hv.
+          destruct Hv as (b' & <- & Hb').
+          destruct (Hfrom b' Hb') as ([i a] & Hb & Hfst & Hst & _).
+          destruct (filtered_in _ _ _ Hsls i a Hb)
+            as [[(_ & E') | (Hns' & _)] | (a' & Ha' & _)];
+            [discriminate E' | contradiction | ].
+          apply in_map_iff. exists (i, a'). split; [ | exact Ha'].
+          cbn [fst] in Hfst |- *. rewrite Hfst. reflexivity. }
+      destruct y; try contradiction;
+        unfold SimplifyPort.Simplify_switch_expr.enough_arms in Htrue;
+        apply answer_ret in Htrue; unfold i3 in Htrue;
+        symmetry in Htrue; apply Z.geb_le in Htrue; lia. }
+  intros o Ho. subst o. cbv beta iota.
+  destruct (Z.of_nat (length (ti_bindings S _ m)) <? 1)%Z eqn:E.
+  (* No arm rebuilt: [Invalid]. *)
   - cbv iota.
     assert (Em : ti_bindings S _ m = []).
     { apply Z.ltb_lt in E.
@@ -927,24 +1205,18 @@ Proof.
     + unfold uacc_names, names_read in *. rewrite Hu3.
       cbn [FlambdaBindersSpec.free_variables_of_expr]. rewrite app_nil_r.
       exact Hnames.
-  (* No_arms, an arm rebuilt: not so. *)
-  - exfalso. apply Z.ltb_ge in E.
-    destruct (ti_bindings S _ m) as [ | b' bm] eqn:Em; [cbn in E; lia | ].
-    destruct (Hfrom b' (or_introl eq_refl)) as (b & Hb & _ & Hst & _).
-    exact (Hmerge b Hb Hst).
-  (* Not_mergeable, no arm rebuilt: not so. *)
-  - exfalso. apply Z.ltb_lt in E.
-    destruct Hmerge as (b1 & b2 & H1 & H2 & S1 & S2 & Hne).
-    destruct (Hto b1 H1 S1) as (b' & Hb' & _).
-    destruct (ti_bindings S _ m); [destruct Hb' | cbn in E; lia].
-  (* Not_mergeable, arms rebuilt: a [Switch]. *)
+  (* Arms rebuilt: a [Switch]. *)
   - cbv zeta beta iota.
-    destruct Hmerge as (b1 & b2 & H1 & H2 & S1 & S2 & Hne).
+    destruct Hns as [Hallun | (b1 & b2 & H1 & H2 & S1 & S2 & Hne)].
+    { exfalso. apply Z.ltb_ge in E.
+      destruct (ti_bindings S _ m) as [ | b' bm] eqn:Em; [cbn in E; lia | ].
+      destruct (Hfrom b' (or_introl eq_refl)) as (b & Hb & _ & Hst & _).
+      exact (stays_not_unreachable X uacc _ Hst (Hallun b Hb)). }
     destruct (Hto b1 H1 S1) as (b1' & Hb1' & _ & Hp1).
     destruct (Hto b2 H2 S2) as (b2' & Hb2' & _ & Hp2).
-    assert (Hne' : fst (fst (ac_parts X (arm_action S (snd b1'))))
-                   <> fst (fst (ac_parts X (arm_action S (snd b2'))))).
-    { rewrite Hp1, Hp2, <- !data_arm_continuation_action. exact Hne. }
+    assert (Hne' : ac_parts X (arm_action S (snd b1'))
+                   <> ac_parts X (arm_action S (snd b2'))).
+    { rewrite Hp1, Hp2. exact Hne. }
     destruct (Forall2_of_exists
                 (fun b' x =>
                    ti_value S (fst b') = fst x
@@ -1049,4 +1321,44 @@ Proof.
     + unfold ue_of. rewrite Hu1. reflexivity.
     + exact Hu2.
     + exact Hu3.
+Qed.
+
+(* ======================================================================== *)
+(* Part 6                                                                   *)
+(* ======================================================================== *)
+
+Theorem arms_not_merged_covered : arms_not_merged_covered_statement.
+Proof.
+  intros X S uacc data Hnm. unfold arms_not_merged in Hnm.
+  split.
+  - destruct Hnm as [Hall | (a1 & a2 & H1 & H2 & S1 & S2 & Hne)];
+      [left; exact Hall | right].
+    exists a1, a2. split; [exact H1 | split; [exact H2 | ]].
+    split; [exact S1 | split; [exact S2 | ]].
+    intros E. apply Hne. rewrite !data_arm_continuation_action, E.
+    reflexivity.
+  - intros sl args mw r Hsls Hne Hsame.
+    exfalso. destruct sl as [ | [i a] sl]; [exact (Hne eq_refl) | ].
+    unfold stays_filtered in Hsls.
+    destruct (filtered_from _ _ _ Hsls i a (or_introl eq_refl))
+      as (a0 & Hin0 & [(Hst0 & E') | (_ & E')]); [ | discriminate E'].
+    injection E' as <-.
+    destruct Hnm as [Hall | (a1 & a2 & H1 & H2 & S1 & S2 & Hne')].
+    + exact (stays_not_unreachable X uacc _ Hst0 (Hall _ Hin0)).
+    + apply Hne'.
+      assert (Hin : forall b, In b
+                      (ti_bindings S _
+                         (SimplifyPort.decl.Simplified_expr.arms data)) ->
+                    stays X uacc (data_arm_continuation X (snd b)) ->
+                    exists b', In b' ((i, a) :: sl)
+                               /\ snd b' = snd b).
+      { intros [i' a'] Hb Hst.
+        destruct (filtered_in _ _ _ Hsls i' a' Hb)
+          as [[(_ & E2) | (Hn & _)] | (a'' & Ha'' & [(_ & E2) | (_ & E2)])];
+          [discriminate E2 | contradiction | | discriminate E2].
+        injection E2 as E3. subst.
+        eexists. split; [exact Ha'' | reflexivity]. }
+      destruct (Hin a1 H1 S1) as (b1 & Hb1 & E1).
+      destruct (Hin a2 H2 S2) as (b2 & Hb2 & E2).
+      rewrite <- E1, <- E2. exact (Hsame b1 b2 Hb1 Hb2).
 Qed.
