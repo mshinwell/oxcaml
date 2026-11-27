@@ -55,17 +55,27 @@
    THE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT DECISION HOLDS: their
    NOT COVERED parts say what the result is (the term kept, Invalid,
    the argument), not why. A second statement of each function that
-   has such a part says when: under the premise
-   [prover_knows_nothing], and for [Num_conv] also [kinds_differ], the
-   result is right, with no disjunction (the seventeen statements
-   [..._unknown], of the functions only). [prover_knows_nothing] is NOT
-   A FACT SEEN IN ONE CALL: it is a premise on the prover in EVERY
-   typing environment of the compiler that reads as [tenv], at this
-   type: wherever the prover returns there, it answers [Need_meet]. One
-   answer [Need_meet] seen in a run does not give it. [kinds_differ] is
-   a premise on the test of the two kinds, wherever it returns. Neither
-   says that the call returns, and neither claims anything of the
-   compiler: they select the case.
+   has such a part says when: under the premise [need_meet_answered]
+   on the call of the prover that the function makes, and for
+   [Num_conv] also [kinds_differ], the result is right, with no
+   disjunction (the seventeen statements [..._unknown], of the
+   functions only). [need_meet_answered] is NOT A FACT SEEN IN ONE RUN:
+   it is a premise on the call of the prover alone, from any state:
+   wherever it returns, it answers [Need_meet]. It is asked of the
+   prover on each typing environment that [DA.typing_env] of the run's
+   own accumulator answers, wherever that answers ([if_returns]
+   nested), at the type of the argument: a premise on two declared
+   calls, each from any state, which is a little more than one premise
+   on the two calls in turn would ask. No premise writes the two calls
+   as one program. One answer [Need_meet] seen in a run does not give
+   it. [kinds_differ] is a premise on the test of the two kinds,
+   wherever it returns. Neither says that the call returns, and neither
+   claims anything of the compiler: they select the case. Of the
+   reinterpretation, Simplify makes [DE.machine_width] between the
+   typing environment and the prover, so its premise is on the nested
+   calls of the getters and the prover ([DA.denv], [DE.typing_env], the
+   prover), [if_returns] nested, from any state; [DE.machine_width] is
+   named by no premise.
 
    NOT COVERED, AND SHOWN IN THE CONCLUSION, which is a disjunction:
    - [computed_type_not_read]: where the prover knows the numbers or the
@@ -111,9 +121,9 @@ From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
 From SimplifyPort Require Import Port_monad Kit_laws.
 Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
-  Flambda2_types Flambda_kind Flambda_primitive Mutability Or_invalid
-  Simple Simplified_named Simplify_primitive_result.
+From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+  Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
+  Mutability Or_invalid Simple Simplified_named Simplify_primitive_result.
 From SimplifyPortAgainstModel Require Export SimplifyAccumulatorContractsSpec
   SimplifyUnaryPrimitivesSpec SimplifyUnaryKindsContractsSpec.
 Import ListNotations.
@@ -648,23 +658,22 @@ Definition reinterp_tagged_int64_right_statement : Prop :=
 (* The disjunctions above do not say WHEN the right decision holds:
    [computed_type_not_read] and [argument_not_shown] say what the result
    is, not why. The statements below say it: under the premise that
-   the prover knows nothing ([prover_knows_nothing]), and for
-   [Num_conv] also that the two kinds differ ([kinds_differ]), the
-   result is right, with no disjunction. These are of the functions
-   only, not of the dispatcher. *)
+   the call of the prover answers [Need_meet] ([need_meet_answered]),
+   on each typing environment that the getters of the run's own
+   accumulator answer ([if_returns] nested: [DA.typing_env]; of the
+   reinterpretation [DA.denv] then [DE.typing_env]), and for [Num_conv]
+   also that the two kinds differ ([kinds_differ]), the result is
+   right, with no disjunction. These are of the functions only, not of
+   the dispatcher. *)
 
-(* A PREMISE ON A DECLARED FUNCTION, which selects the case and claims
-   nothing of the compiler: in EVERY typing environment of the compiler
-   that reads as [tenv], the prover [prover] asked about [ty] answers
-   [Need_meet] wherever it returns. It is NOT A FACT SEEN IN ONE CALL:
-   one answer [Need_meet] seen in a run does not give it. It does not
-   say that the call returns. *)
-Definition prover_knows_nothing {A : Type} (R : readings)
-    (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
-    (tenv : FlambdaTypingEnv.Typing_env.t) (ty : T.t) : Prop :=
-  forall te : T.Typing_env.t,
-    env_reads R te tenv ->
-    if_returns (prover te ty) (fun answer => answer = T.Need_meet).
+(* A PREMISE ON THE CALL OF THE PROVER THAT SIMPLIFY MAKES (the same
+   declared function on the same arguments): from any state, wherever
+   [call] returns, it answers [Need_meet]. It is NOT A FACT SEEN IN ONE
+   RUN, and it does not say that the call returns. It selects the case
+   and claims nothing of the compiler. *)
+Definition need_meet_answered {A : Type} (call : M (T.meet_shortcut A))
+    : Prop :=
+  if_returns call (fun answer => answer = T.Need_meet).
 
 (* A PREMISE ON A DECLARED CALL: the test of the two kinds answers that
    they differ wherever it returns. It does not say that the call
@@ -675,7 +684,7 @@ Definition kinds_differ (src dst : K.Standard_int_or_float.t) : Prop :=
 
 Definition unary_int_arith_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (Num_t Num_Set_t : Type) (is_empty : Num_Set_t -> M bool)
       (map : (Num_t -> M Num_t) -> Num_Set_t -> M Num_Set_t)
       (swap_byte_endianness not_ : Num_t -> M Num_t)
@@ -694,7 +703,8 @@ Definition unary_int_arith_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R prover tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te => need_meet_answered (prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
@@ -703,7 +713,7 @@ Definition unary_int_arith_unknown_statement : Prop :=
 
 Definition int_arith_tagged_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -716,10 +726,11 @@ Definition int_arith_tagged_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
@@ -727,7 +738,7 @@ Definition int_arith_tagged_unknown_statement : Prop :=
 
 Definition int_arith_naked_imm_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -740,10 +751,11 @@ Definition int_arith_naked_imm_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
@@ -751,7 +763,7 @@ Definition int_arith_naked_imm_unknown_statement : Prop :=
 
 Definition int_arith_int8_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -764,10 +776,11 @@ Definition int_arith_int8_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int8s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int8s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
@@ -775,7 +788,7 @@ Definition int_arith_int8_unknown_statement : Prop :=
 
 Definition int_arith_int16_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -788,10 +801,11 @@ Definition int_arith_int16_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int16s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int16s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
@@ -799,7 +813,7 @@ Definition int_arith_int16_unknown_statement : Prop :=
 
 Definition int_arith_int32_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -812,10 +826,11 @@ Definition int_arith_int32_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int32s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int32s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
@@ -823,7 +838,7 @@ Definition int_arith_int32_unknown_statement : Prop :=
 
 Definition int_arith_int64_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -836,10 +851,11 @@ Definition int_arith_int64_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int64s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int64s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
@@ -847,7 +863,7 @@ Definition int_arith_int64_unknown_statement : Prop :=
 
 Definition int_arith_nativeint_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -860,10 +876,11 @@ Definition int_arith_nativeint_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_nativeints
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
@@ -871,13 +888,14 @@ Definition int_arith_nativeint_unknown_statement : Prop :=
 
 Definition string_length_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R ->
+    makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (arg_m : FlambdaModel.simple),
       let d := unary_term FlambdaPrimitiveModel.String_length arg_m in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R T.meet_strings tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te => need_meet_answered (T.meet_strings te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
@@ -885,7 +903,7 @@ Definition string_length_unknown_statement : Prop :=
 
 Definition int_conv_tagged_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -903,10 +921,11 @@ Definition int_conv_tagged_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
@@ -915,7 +934,7 @@ Definition int_conv_tagged_unknown_statement : Prop :=
 
 Definition int_conv_naked_imm_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -933,10 +952,11 @@ Definition int_conv_naked_imm_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
@@ -945,7 +965,7 @@ Definition int_conv_naked_imm_unknown_statement : Prop :=
 
 Definition int_conv_int8_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -963,10 +983,11 @@ Definition int_conv_int8_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_int8s
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int8s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int8s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
@@ -975,7 +996,7 @@ Definition int_conv_int8_unknown_statement : Prop :=
 
 Definition int_conv_int16_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -993,10 +1014,11 @@ Definition int_conv_int16_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_int16s
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int16s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int16s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
@@ -1005,7 +1027,7 @@ Definition int_conv_int16_unknown_statement : Prop :=
 
 Definition int_conv_int32_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -1023,10 +1045,11 @@ Definition int_conv_int32_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_int32s
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int32s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int32s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
@@ -1035,7 +1058,7 @@ Definition int_conv_int32_unknown_statement : Prop :=
 
 Definition int_conv_int64_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -1053,10 +1076,11 @@ Definition int_conv_int64_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_int64s
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_int64s
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_int64s
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
@@ -1065,7 +1089,7 @@ Definition int_conv_int64_unknown_statement : Prop :=
 
 Definition int_conv_nativeint_unknown_statement : Prop :=
   forall R : readings,
-    accumulator R -> makers R -> unary_makers R -> kind_contracts R ->
+    makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
       (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -1083,10 +1107,11 @@ Definition int_conv_nativeint_unknown_statement : Prop :=
         (SimplifyPort.decl.Number_adjuncts.For_nativeints
            .standard_int_or_float_kind)
         dst ->
-      prover_knows_nothing R
-        (SimplifyPort.decl.Number_adjuncts.For_nativeints
-           .unboxed_prover)
-        tenv arg_ty ->
+      if_returns (DA.typing_env dacc)
+        (fun te =>
+           need_meet_answered
+             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+                .unboxed_prover te arg_ty)) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
@@ -1106,7 +1131,12 @@ Definition reinterp_tagged_int64_unknown_statement : Prop :=
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
-      prover_knows_nothing R T.meet_equals_tagged_immediates tenv arg_ty ->
+      if_returns (DA.denv dacc)
+        (fun denv =>
+           if_returns (DE.typing_env denv)
+             (fun te =>
+                need_meet_answered
+                  (T.meet_equals_tagged_immediates te arg_ty))) ->
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc

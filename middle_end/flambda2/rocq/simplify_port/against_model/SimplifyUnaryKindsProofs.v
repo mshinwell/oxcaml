@@ -84,6 +84,16 @@ Proof.
   intros _. eexists _, _. reflexivity.
 Qed.
 
+(* Two steps and the rest: the first two taken together. *)
+Lemma if_returns_bind_assoc_rev {A B C : Type} (m : M A) (f : A -> M B)
+    (k : B -> M C) (Q : C -> Prop) :
+  if_returns (bind (bind m f) k) Q ->
+  if_returns (bind m (fun a => bind (f a) k)) Q.
+Proof.
+  apply if_returns_as_run. intros n s. rewrite !run_bind.
+  destruct (run m n s); reflexivity.
+Qed.
+
 Section Under_the_contracts.
 
   Context (R : readings) (HM : makers R) (HU : unary_makers R).
@@ -495,13 +505,14 @@ Qed.
 
 Theorem unary_int_arith_unknown : unary_int_arith_unknown_statement.
 Proof.
-  intros R HA HM HU HK Num_t Num_Set_t is_empty map swap_byte_endianness not_
+  intros R HM HU HK Num_t Num_Set_t is_empty map swap_byte_endianness not_
     kind prover these kind_m op dacc term arg arg_ty x tenv arg_m Hkind d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh) Hprover.
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim.
   unfold U.Unary_int_arith.simplify.
-  m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
-  eapply if_returns_bind; [exact (Hprover te Hte) | ].
+  apply if_returns_bind_assoc_rev.
+  eapply if_returns_bind;
+    [exact (if_returns_bind _ _ _ _ Hprover (fun _ H => H)) | ].
   intros answer Hanswer. cbv beta in Hanswer. subst answer. cbv beta iota.
   m_with (to_kind_int_or_float R HK kind) as result_kind Hresult_kind.
   exact (create_unknown_right R HU term _ [arg_m] dacc tenv x result_kind d
@@ -512,10 +523,10 @@ Qed.
 
 Theorem int_arith_tagged_unknown : int_arith_tagged_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_tagged_immediate.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_is_tagged R HM); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -523,10 +534,10 @@ Qed.
 
 Theorem int_arith_naked_imm_unknown : int_arith_naked_imm_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_immediate.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_naked_immediates R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -534,10 +545,10 @@ Qed.
 
 Theorem int_arith_int8_unknown : int_arith_int8_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_int8.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_int8s R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -545,10 +556,10 @@ Qed.
 
 Theorem int_arith_int16_unknown : int_arith_int16_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_int16.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_int16s R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -556,10 +567,10 @@ Qed.
 
 Theorem int_arith_int32_unknown : int_arith_int32_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_int32.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_int32s R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -567,10 +578,10 @@ Qed.
 
 Theorem int_arith_int64_unknown : int_arith_int64_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_int64.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_int64s R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -578,10 +589,10 @@ Qed.
 
 Theorem int_arith_nativeint_unknown : int_arith_nativeint_unknown_statement.
 Proof.
-  intros R HA HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
+  intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises
     Hprover.
   unfold U.Unary_int_arith_naked_nativeint.simplify.
-  apply (unary_int_arith_unknown R HA HM HU HK);
+  apply (unary_int_arith_unknown R HM HU HK);
     [ rewrite (kind_nativeints R HK); reflexivity
     | exact Hpremises
     | exact Hprover ].
@@ -589,12 +600,13 @@ Qed.
 
 Theorem string_length_unknown : string_length_unknown_statement.
 Proof.
-  intros R HA HM HU dacc term arg arg_ty x tenv arg_m d
+  intros R HM HU dacc term arg arg_ty x tenv arg_m d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh) Hprover.
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim.
   unfold U.simplify_string_length.
-  m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
-  eapply if_returns_bind; [exact (Hprover te Hte) | ].
+  apply if_returns_bind_assoc_rev.
+  eapply if_returns_bind;
+    [exact (if_returns_bind _ _ _ _ Hprover (fun _ H => H)) | ].
   intros answer Hanswer. cbv beta in Hanswer. subst answer. cbv beta iota.
   exact (create_unknown_right R HU term _ [arg_m] dacc tenv x K.naked_immediate
            d Hprim eq_refl
@@ -604,7 +616,7 @@ Qed.
 
 (* The steps of the shared function of [Num_conv] where the kinds differ
    and the prover knows nothing, the same for each instance. *)
-Ltac int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+Ltac int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover :=
   let Hacc := fresh "Hacc" in
   let Harg := fresh "Harg" in
@@ -617,11 +629,8 @@ Ltac int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
   unfold U.Make_simplify_int_conv.simplify; cbv beta;
   eapply if_returns_bind; [exact Hdiffer | ];
   intros same Hsame; cbv beta in Hsame; subst same; cbv iota;
-  m_assoc;
   eapply if_returns_bind;
-  [exact (typing_env_of_accumulator R HA dacc tenv Hacc) | ];
-  intros te Hte;
-  eapply if_returns_bind; [exact (Hprover te Hte) | ];
+    [exact (if_returns_bind _ _ _ _ Hprover (fun _ H => H)) | ];
   intros answer Hanswer; cbv beta in Hanswer; subst answer; cbv beta iota;
   eapply if_returns_bind; [exact (to_kind_int_or_float R HK dst) | ];
   intros result_kind Hresult_kind;
@@ -632,64 +641,64 @@ Ltac int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
 
 Theorem int_conv_tagged_unknown : int_conv_tagged_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_tagged_immediate.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_naked_imm_unknown : int_conv_naked_imm_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_immediate.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_int8_unknown : int_conv_int8_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_int8.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_int16_unknown : int_conv_int16_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_int16.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_int32_unknown : int_conv_int32_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_int32.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_int64_unknown : int_conv_int64_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_int64.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
 Theorem int_conv_nativeint_unknown : int_conv_nativeint_unknown_statement.
 Proof.
-  intros R HA HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
+  intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises Hdiffer Hprover.
   unfold U.Simplify_int_conv_naked_nativeint.simplify.
-  int_conv_unknown_steps R HA HU HK dst dst_m dacc term arg x tenv arg_m
+  int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
     Hdst d Hpremises Hdiffer Hprover.
 Qed.
 
@@ -700,10 +709,9 @@ Proof.
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim.
   unfold U.Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify,
     U.Make_simplify_reinterpret_64_bit_word.simplify.
-  pose proof Hacc as Hacc_runs. unfold accumulator_reads in Hacc_runs.
-  m_with Hacc_runs as denv Hdenv. m_with Hdenv as te Hte.
+  m_with Hprover as denv Hdenv. m_with Hdenv as te Hte.
   m_any machine_width.
-  eapply if_returns_bind; [exact (Hprover te Hte) | ].
+  eapply if_returns_bind; [exact Hte | ].
   intros answer Hanswer. cbv beta in Hanswer. subst answer. cbv beta iota.
   m_with
     (make_variable R HM dacc x T.any_naked_int64 tenv _ Hacc Hnot_bottom
