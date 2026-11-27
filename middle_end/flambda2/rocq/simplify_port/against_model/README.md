@@ -169,6 +169,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `known_in_range_run`, `good_runs_in_range` (the same section) | the statement of each name, in `FlambdaModelJoinExitsSpec.v` | ABOUT THE MODEL ALONE: a valuation that is in range where a use knows (`known_in_range`), under a valid static environment, has `run_with_values`, the property of the runs for which the transcribed join is proved; so the premise `good_runs` is had for those runs where the property of the valuation of a use gives the two |
 | `add_equations_on_params_names` (the section "The environment of a use") | `add_equations_on_params_names_statement` | A SECOND STATEMENT OF THE LOOP `add_equations_on_params` of `Join_points.v`: under the premises of the first (`add_equations_on_params`) and ONE MORE THING ASKED OF THE CALLS OF THE LOOP (`loop_adds_no_name`: the environment that each meet and each equation answers knows no name that the one given did not), if it returns, the environment returned reads as one that has `equations_added` and KNOWS NO NAME THAT THE ONE GIVEN DID NOT. It does not say that the loop returns |
 | `compute_use_env_with_ids` (the same section) | `compute_use_env_with_ids_statement` | `compute_use_env_with_ids` of `Join_points.v`, which makes the environment of a use of a continuation: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and it is shown of the use (`use_shown` of `FlambdaModelJoinExitsSpec.v`), with the property `use_good` of the valuation. It does not say that the function returns |
+| `add_parameters_unknown_types` (the section "The parameters at the unknown types of their subkinds") | `add_parameters_unknown_types_statement` | `DE.add_parameters_with_unknown_types` of Simplify, called with neither of its optional arguments, for either value of its flag `extra`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_typed`: it keeps the one given; the names that it knows are those of the one given and the parameters, AND NO OTHER; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, under a valid static environment and with the tags, with the parameters bound to values of their kinds and subkinds, gives a valuation that agrees with it, parameters bound, on what the environment returned knows, and satisfies that environment strictly, with the tags. It does not say that the function returns |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
@@ -282,7 +283,11 @@ join in `FlambdaModelJoinExitsSpec.v` and
 `FlambdaModelJoinExitsProofs.v`; the two theorems of the environment
 of a use of a continuation in `SimplifyJoinUseEnvSpec.v` and
 `SimplifyJoinUseEnvProofs.v`, with their groups of contracts in
-`SimplifyJoinUseEnvContractsSpec.v`. This page is about the
+`SimplifyJoinUseEnvContractsSpec.v`; the theorem of the parameters at
+the unknown types of their subkinds in
+`SimplifyJoinUnknownTypesSpec.v` and
+`SimplifyJoinUnknownTypesProofs.v`, with its groups of contracts in
+`SimplifyJoinUnknownTypesContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4494,6 +4499,95 @@ environment.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target printed 292 before them and prints 294 with them.
+
+## The parameters at the unknown types of their subkinds
+
+ONE THEOREM, `add_parameters_unknown_types`
+(`SimplifyJoinUnknownTypesSpec.v`), about
+`DE.add_parameters_with_unknown_types` of Simplify
+(`env/Downwards_env.v`), called with neither of its optional arguments,
+for either value of its flag `extra`. `Join_points.v` calls it so where
+it makes the environment of a handler without a join, and
+`Simplify_let_cont_expr.v` for the parameters of a recursive handler:
+it defines each parameter, in turn, and gives it the unknown type of
+its kind and subkind. UNDER ALL THE PREMISES OF THE STATEMENT, IF IT
+RETURNS, the typing environment of the environment returned reads as
+an environment of the model with `params_typed`, which has four parts.
+It keeps the environment given (`typing_env_kept`). THE NAMES THAT IT
+KNOWS, at any name mode, ARE THOSE OF THE ENVIRONMENT GIVEN AND THE
+PARAMETERS, AND NO OTHER. The simples that may occur in terms are those
+that could and the parameters. And a valuation OF WHICH THREE THINGS
+ARE SUPPOSED (the static environment is valid; it satisfies the
+environment given strictly; no name under a `Get_tag` relation of that
+environment holds an immediate in it), with the parameters bound to
+values of their kinds and subkinds, one for one, gives a valuation that
+gives each variable that the environment returned knows the value that
+the first, parameters bound, gives it, satisfies the environment
+returned strictly, and in which no name under a `Get_tag` relation of
+it holds an immediate.
+
+THE ENVIRONMENT RETURNED IS NOT NAMED: the statement does not say that
+it is the model's environment after its own definitions and equations.
+What it says is what the claims about `TE.add_definition` (the group
+`definitions`), about `T.Typing_env.add_equation` and about
+`T.unknown_with_subkind` (the group `environments`) say, for each
+parameter in turn.
+
+THE PREMISES that are not groups. The typing environment given reads
+and fits; the parameters read; they are distinct; the environment
+knows none of them. If there is a parameter, the width of the machine
+of the downwards environment is the 64-bit one: the claims about
+`T.unknown_with_subkind` are of that width only. `unknown_types_asks`:
+what is asked of the calls. IT IS NO RECORD OF ONE RUN: wherever the
+call that makes one unknown allocation mode for each parameter
+returns, wherever, for each parameter in turn, the two calls that make
+its type return (the kind with a subkind of the parameter; the unknown
+type of it, at the mode and the width: `types_ask`), and then, for
+each parameter in turn, wherever the calls of its definition return,
+the environment after the equation on the parameter
+still fits (`equation_keeps`) and knows no new name
+(`equation_adds_no_name`); and so on, from the environment that the
+equation answers. It does not say that a call returns. No contract
+claims what an equation keeps, nor that it defines no variable.
+
+THE TWO NEW GROUPS (`SimplifyJoinUnknownTypesContractsSpec.v`), each
+field ASSUMED, each with the lines that were read. `unknown_types_texts`,
+one field: `DE.add_parameters_with_unknown_types` runs as its Rocq
+text, through the reading of a downwards environment as the text's
+record, for any value of its flag and of its two optional arguments;
+the text and the three functions of that file that it calls were read
+beside the OCaml original, line for line. `two_lists`, two fields:
+`ListLabels.map2` and `List.fold_left2` return only on two lists of one
+length; the first returns, at each place, what the call on the two
+elements at that place returned, and the second is said as an invariant
+of the elements gone through and of the value reached. NOT TESTED YET.
+
+WHAT IT RESTS ON. The groups `environments`
+(`SimplifyTypingEnvContractsSpec.v`), `parameters`
+(`SimplifyJoinContractsSpec.v`), `definitions`
+(`SimplifyBindingSpec.v`), `parameter_variables`
+(`SimplifyJoinDefineContractsSpec.v`), the two new groups, the lemma of
+`SimplifyDefineVariableLemmas.v` about the text of `define_variable0`,
+and lemmas of the three Proofs files of the sections before it. WHAT
+THE TARGET PRINTS UNDER `Axioms:` for the theorem: 137 names,
+each a name that Simplify's Rocq text declares and does not define. No
+name of the model and no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that the function returns (as for
+`DE.define_parameters`, an empty stack of the variables defined by
+scope can make it stop; so can two lists of two lengths); AT WHICH KIND
+the environment returned has each parameter; anything of the function
+called with allocation modes or with a name mode; anything of the other
+fields of the downwards environment; what the caller does with the
+environment. WHAT THE FLAG `extra` CHANGES: of an environment THAT IS
+RETURNED, only fields other than the typing environment (the replay
+history, the variables defined by scope); AND WHETHER THE FUNCTION
+RETURNS: with the flag set, the calls on the replay history and on the
+stack of the variables defined by scope are not made, so the stop at
+an empty stack is passed by.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 294 before it and prints 295 with it.
 
 ## The model's statements about a primitive, said of its run
 
