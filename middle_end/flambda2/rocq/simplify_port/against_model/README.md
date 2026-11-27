@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SIXTY-NINE FILES NAME THE MODEL ONLY: those whose
+SEVENTY-ONE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Seven of them are the
@@ -143,6 +143,12 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
 | `simplify_named_binary_binds` (the section "`simplify_named`, at a binary primitive") | `simplify_named_binary_binds_statement` | `simplify_named` OF SIMPLIFY WHERE THE DEFINING EXPRESSION IS A BINARY PRIMITIVE and the pattern binds one variable at the normal name mode: under the readings, the groups and the premises of `simplify_prim_binary_binds`, the group `library`, two new groups of claims and ALL THE PREMISES OF THE STATEMENT, if it returns and the primitive reads, the answer is not Rewritten; it is Invalid, and the primitive has no value; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern given, with a term that reads as some term of the model that the primitive runs as, and of which `dacc`, if it returns, returns an accumulator that reads as SOME environment that follows the `Let` (`let_starts`: from a good start, where the primitive has run in range to a value of the kind, a run starts under it with the variable bound to the value). The model's term is the primitive ON THE ARGUMENTS THAT THE TERM HAS. NOT COVERED: a defining expression that is no binary primitive; a pattern at another name mode; reification; what `simplify_prim_binary_binds` does not cover. It does not say that the function returns, nor which operations it counts as removed |
 | `try_to_reify_keeps` (the section "Reification, where it keeps the term") | `try_to_reify_keeps_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: under the premise `reify_keeps`, if it returns, it returns the term given, as a result that is Ok, and the accumulator given. No group of contracts, no reading, nothing of the model. The premise is a nest on the declared calls of the text: of what `T.reify` answers at its call it asks `Cannot_reify`, or a `Lift` where the name mode is not the normal one or lifting is not allowed, or a `Simple` of which `Simple.equal` answers true with the variable; an answer that is Invalid is shut out. NOT COVERED: a constant that is lifted, a term that becomes another `Simple`, Invalid. It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 2482 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise lets through; the premise is of every fuel and state and of every two functions that have its two predicates, which a run does not decide, and it was checked at no call) |
+| `found_type_holds` (the section "Reification, for the `Let`") | `found_type_holds_statement` | ABOUT THE MODEL ALONE: in a valuation that satisfies an environment strictly, the value of a variable has the type that the environment finds for it (`Typing_env.find`), at whatever kind it is asked |
+| `found_type_well_formed` (the same section) | `found_type_well_formed_statement` | ABOUT THE MODEL ALONE: the type that an environment whose types are well formed finds for a variable is an input that reification may be asked about (`well_formed_input`) |
+| `reified_simple_does_as` (the same section) | `reified_simple_does_as_statement` | ABOUT THE MODEL ALONE: where an environment follows a `Let` (`let_starts`), and the type that it finds for the variable of the `Let` has only the value of a `Simple` (`only_value_of`) that is not the variable and may occur in terms under it, the `Simple` does as the defining expression does (`named_as`), IF THE DEFINING EXPRESSION IS NO PRIMITIVE OF THE HEAP (`named_changes_heap`) |
+| `reified_invalid_no_value` (the same section) | `reified_invalid_no_value_statement` | ABOUT THE MODEL ALONE: where that type has no value (`no_value_of`): from a start under the environment of the `Let` (`starts good`), no run of the defining expression that is in range (`named_run_in_range`: of the variables, the static environment, the heap before, the value and the heap after) gives a value of the kind. It is the premise of the model's rule for a `Let` that goes wrong |
+| `equation_keeps_start` (the same section) | `equation_keeps_start_statement` | ABOUT THE MODEL ALONE: a start under an environment is a start under another in which the same simples may occur in terms, with a valuation that keeps what the first knew (`extended_from`), satisfies the other strictly and has the property |
+| `let_starts_after_alias` (the same section) | `let_starts_after_alias_statement` | ABOUT THE MODEL ALONE: the environment after an equation that makes the variable of a `Let` an alias of a `Simple` follows the `Let`, where the environment before it does, the type found for the variable has only the value of the `Simple`, the equation loses no valuation and keeps the simples that may occur in terms, and the property of the valuation is kept (`good_kept_by_equation`). It does not say that an equation is so: the claims about the compiler's `add_equation` do |
 | `simplify_mutable_load_binds` (the section "The load and the store of a field of a block, for the `Let`") | `simplify_mutable_load_binds_statement` | A LOAD MARKED MUTABLE, the function `simplify_mutable_block_load`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE, in the form `result_binds_as`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the model's load has no value, or the result has a term that reads as SOME term of the model, the load runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the load has run in range to a value of the kind of the values, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), when the result is Invalid, that the function returns, nor anything of the value that is loaded but its kind. NOT COVERED: a load of a block of floats or of a mixed block |
 | `result_binds_as_itself` (the same section) | `result_binds_as_itself_statement` | `result_binds` is `result_binds_as` at the reading of a term that it has (`result_term_reads`): the two differ in the reading of the term of an Ok result and in nothing else. No claim about the compiler |
 | `simplify_block_set_binds` (the same section) | `simplify_block_set_binds_statement` | A STORE TO A FIELD OF A BLOCK, the function `simplify_block_set`, with the same form of conclusion, at the kind of the values: under the readings, five groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has, nor that the result is not Invalid, and it has no formula of the heap after the store: `runs_as` says that the store given and the term of the result leave the same heap after, and not which. NOT COVERED: a store into a block of floats or into a mixed block, and a store whose mark does not read |
@@ -462,7 +468,9 @@ rewrite in SimplifySwitchKeptSpec.v, with its contract in
 SimplifySwitchKeptContractsSpec.v and its proof in
 SimplifySwitchKeptProofs.v; the theorem of reification where it keeps
 the term in `SimplifyReifyKeepsSpec.v` and
-`SimplifyReifyKeepsProofs.v`. This page is about the first
+`SimplifyReifyKeepsProofs.v`; the six of the model about reification,
+said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
+`FlambdaModelReifyRunsProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4135,6 +4143,79 @@ the pair.
 
 THE COUNT. The two files add one theorem to what the target prints.
 The target printed 505 before it and prints 506 with it.
+
+## Reification, for the `Let`
+
+SIX THEOREMS OF THE MODEL (`FlambdaModelReifyRunsSpec.v`), for the
+theorem about `try_to_reify` that this section has. The file imports
+the model only, and two files of this folder that move to the model
+with it (`FlambdaModelTagsSpec.v`, `FlambdaModelExitsSpec.v`). Nothing
+is assumed. EACH THEOREM IS UNDER ALL THE PREMISES OF ITS STATEMENT:
+what is said of one below names the premises that carry it, not all
+of them.
+
+THE ENVIRONMENT IS THE ONE AFTER THE BINDING. After the primitive of a
+`Let` is simplified, Simplify may ask what the type of the variable
+says of its value, in the environment in which the variable is
+already bound. The model's statement of reification
+(`FlambdaReifySpec.reify_sound_statement`) is of a valuation that
+satisfies that environment strictly. The six theorems carry it to the
+runs of the `Let` from a start under the environment where the `Let`
+is.
+
+`found_type_holds`: in a valuation that satisfies an environment
+strictly, the value of a variable has the type that the environment
+finds for it. `found_type_well_formed`: that type is an input that
+reification may be asked about, where the types of the environment
+are well formed.
+
+TWO DEFINITIONS, of a type under an environment: `only_value_of`, in
+every valuation that satisfies the environment strictly every value
+of the type is the value of a `Simple`; `no_value_of`, no value has
+the type. They are what the model's statement of reification says of
+an answer `Simple` and of an answer Invalid, whoever says them.
+
+`reified_simple_does_as`: where the type found has only the value of a
+`Simple` that is not the variable and may occur in terms, the `Simple`
+does as the defining expression does (`named_as`: from a start where
+the defining expression has run in range to a value of the kind, the
+`Simple` runs to the same value, heap and record). THE DEFINING
+EXPRESSION IS TO BE NO PRIMITIVE OF THE HEAP: that is asked so that
+the heap after is the heap before (`named_as` is of the heap after,
+and a `Simple` leaves the heap as it came). The test is conservative:
+it is not said that the theorem is false of every primitive of the
+heap. The model has four: a block that is made mutable or unique, an
+array that is made mutable, and the two stores.
+`reified_invalid_no_value`: where the type found has no value: from a
+start under the environment of the `Let` (`starts good`), no run of
+the defining expression that is in range (`named_run_in_range`: of the
+variables, the static environment, the heap before, the value and the
+heap after) gives a value of the kind. It does not require
+`named_changes_heap d = false`.
+
+`equation_keeps_start` and `let_starts_after_alias`: the environment
+after the equation that makes the variable an alias of the `Simple`
+follows the `Let`. What is asked of the equation is in the form of
+the claims about the compiler's `add_equation`
+(`SimplifyTypingEnvContractsSpec.v`, `equation_ok` and
+`equation_terms`): it loses no valuation in which the variable has a
+value of the type added, and the same simples may occur in terms. The
+type added is the alias type of the `Simple`, at the kind of the type
+found. And what is asked of the property of the valuation: it says
+that the static environment is valid and that no name under a
+`Get_tag` relation holds an immediate, and it is kept by such an
+equation (`good_kept_by_equation`, a definition of the file).
+
+WHAT THEY DO NOT SAY. That reification answers so. Anything of an
+answer `Lift`. `reified_simple_does_as` SHUTS OUT A DEFINING EXPRESSION
+THAT IS A PRIMITIVE OF THE HEAP; `reified_invalid_no_value` and
+`let_starts_after_alias` keep such a defining expression, under their
+own premises. WHERE SATISFACTION IS ASKED IT IS STRICT: no theorem
+here weakens it to the relation that exempts the names that hold
+poison.
+
+THE COUNT. The two files add six theorems to what the target prints.
+The target printed 506 before them and prints 512 with them.
 
 ## The load and the store of a field of a block, for the `Let`
 
