@@ -46,10 +46,13 @@ unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
 primitives that record a kind, and the dispatcher"); and one of the
 dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives"). TEN FILES NAME THE MODEL ONLY: those whose
+the binary primitives"). FIFTEEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
-are here until the model's own folder takes them.
+are here until the model's own folder takes them. Five of them are the
+model's rules for exits (the section "The model's rules for exits"),
+which the theorems about expressions rest on: 84 theorems about the
+model, and nothing about Simplify.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -93,6 +96,21 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `unary_int_arith_unknown`, the seven `int_arith_*_unknown`, `string_length_unknown`, the seven `int_conv_*_unknown`, `reinterp_tagged_int64_unknown` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS, WITH NO DISJUNCTION: if, beside the premises of the row above, the prover that Simplify asks answers that it knows nothing wherever it returns (`prover_knows_nothing`: a premise on that declared call, no claim about the prover), and for `Num_conv` the test of the two kinds answers that they differ (`kinds_differ`), then the result reads as a decision that is right |
 | `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
 | `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
+| `refines_from_unit` (the section "The model's rules for exits") | `refines_from_unit_statement` | THE TOP, for any property `good` of valuations: if a run of the source unit starts under the environment that knows nothing with a valuation that is `good`, the numbers of the source unit are in range (`numbers_in_range source = true`) and the target is `expr_refines_from good` of the source under that environment, then the target unit refines the source unit, each run from the same imports (`unit_refines`, the model's refinement of two units). It says nothing of Simplify |
+| `refines_from_always_unit` (the same section) | `refines_from_always_unit_statement` | the same with the property that every valuation has: the premise on the start is proved, and one premise on the unit is left, `numbers_in_range source = true` |
+| `refines_from_tags_unit` (the same section) | `refines_from_tags_unit_statement` | the same with the property of the tags (`with_tags good_always`: no name under a `Get_tag` relation of the environment holds an immediate), which the environment that knows nothing has: the same one premise on the unit |
+| `starts_always`, `starts_parts`, `starts_satisfies`, `starts_value`, `starts_weaker`, `within_parts`, `with_tags_parts`, `start_in_range_alone`, `start_in_range_parts`, `named_run_in_range_parts`, `block_tag_in_range` (the same section) | the statement of each name | WHAT A START IS, stated so that no proof unfolds it: `starts` is its four parts, and with the property that every valuation has it is the model's strict satisfaction of the environment by the machine; a variable that may occur in terms has one value in the machine and in the valuation; `start_in_range` is the model's `state_in_range` of the term run alone; the tag of a block that a name holds at a start in range is a tag |
+| `expr_refines_from_always`, `rebuilt_same_refines` (the same section) | the statement of each name | AT THE ANSWERS THAT LEAVE AS THE TERM DOES the judgement of the way up is a refinement: `rebuilt_under good tenv answers_same e e'` of two terms whose code is closed gives `expr_refines_from good tenv e e'`, refinement from every continuation environment; with the property that every valuation has, that is the model's refinement under a typing environment from the states whose static code is closed and that are in range |
+| `exits_shown_included`, `apply_cont_exits_shown`, `apply_cont_exits_shown_other`, `apply_cont_exits_admit`, `apply_cont_rebuilt`, `apply_cont_rebuilt_same` (the same section) | the statement of each name | AN `Apply_cont`: it leaves by its continuation only, and that exit is its own use (the environment where it is, and its arguments); the list of uses may be made longer; an application that the model's `application_admits` accepts admits the environment of the handler; any term that ends as the answers say of that one exit is a rebuilding of it, and it is a rebuilding of itself where the answers leave its continuation as it is |
+| `answers_same_avoid`, `answers_same_stable`, `answers_same_at_avoid`, `answers_same_at_stable`, `answers_dropping_none`, `answers_dropping_avoid`, `answers_dropping_stable` (the same section) | the statement of each name | THE TWO PROPERTIES OF ANSWERS that the rules of a `Let_cont` and of a `Let` ask (`answers_avoid`, `answers_stable`) hold of the answers that leave as the term does, and are kept by the answers that leave one continuation as it is and by the answers that drop the arguments of one continuation; with no mask, dropping changes nothing |
+| `let_cont_rebuilt`, `let_cont_exits_shown`, `apply_cont_dropping_rebuilt`, `let_cont_dropping_rebuilt` (the same section) | the statement of each name | A NON-RECURSIVE `Let_cont`: the body rebuilt with the exits by its continuation left as they are, and the handler rebuilt under an environment that every exit of the body by that continuation admits, give a rebuilding of the `Let_cont`; its exits by a continuation are among those of the body and those of the handler; the same where the handler loses parameters that it does not use and each application of the continuation loses the arguments at their places |
+| `wrong_rebuilt`, `wrong_exits_shown`, `invalid_wrong`, `let_wrong`, `switch_wrong` (the same section) | the statement of each name | A TERM THAT GOES WRONG from every start (`goes_wrong_from`): any term is a rebuilding of it and it has no exit to show; `Invalid` is one, a `Let` whose defining expression has no value of the kind is one, and a `Switch` none of whose arms is taken is one |
+| `named_as_same`, `named_as_canonical`, `let_rebuilt`, `let_rebuilt_unused`, `let_exits_shown` (the same section) | the statement of each name | A `Let`: kept, with a defining expression that does as its own does (`named_as`; itself, or a `Simple` become its canonical element) and a body rebuilt under an environment that follows the `Let` (`let_starts`); removed, if the rebuilt body does not use the variable and the defining expression changes no heap; and the exits of the body are those of the `Let` |
+| `good_always_follows`, `within_follows`, `let_starts_declared`, `let_starts_typed`, `let_starts_simple`, `let_starts_named_as`, `good_follows_named_as` (the same section) | the statement of each name | HOW THE ENVIRONMENT FOLLOWS A `Let`, in the three ways of the model (the variable defined at its kind; defined with a type that every value of the defining expression has; made equal to a `Simple`), each with the valuation said, so that a property of valuations is kept (`good_follows`); and what follows the `Let` of one defining expression follows the `Let` of another that does as it does |
+| `simple_as_same`, `simple_as_canonical`, `arm_starts_as`, `arm_not_taken_as`, `switch_exits_shown`, `switch_rebuilt`, `switch_rebuilt_one`, `switch_known_rebuilt`, `switch_known_exits_shown`, `arm_not_taken_known`, `arm_starts_same`, `arm_starts_alias` (the same section) | the statement of each name | A `Switch`, each arm under an environment of its own (`arm_starts`) or not taken (`arm_not_taken`): kept, with arms removed; become one term; and, where the scrutinee is known to be a constant, its arm for that constant. Two environments of an arm are given: the one of the `Switch`, and that one with a `Simple` that has the value of the scrutinee made equal to the discriminant |
+| `tags_blocks`, `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased`, `get_tag_no_immediate`, `tags_follow_declared`, `tags_follow_typed`, `tags_follow_simple`, `tags_follow_get_tag`, `let_starts_get_tag` (the same section) | the statement of each name | A TAG IS THE TAG OF NO IMMEDIATE (`tags_of_blocks` of FlambdaModelTagsSpec.v, the valuations of which the claims about the compiler's meet are made): the steps of an environment keep it, the three ways of a `Let` keep it, the run of `Get_tag` gives it, and it gives, for a name whose type says that it is the tag of another name, that the other holds a block of that tag. `let_starts_get_tag` is the whole rule of the `Let` of `Get_tag`; ONE PREMISE OF IT IS ABOUT THE RUN: the name holds no location of the heap |
+| `params_dropped_refines`, `params_dropped_refines_under` (the same section) | the statement of each name, in `FlambdaModelParamsDroppedSpec.v` | PARAMETERS THAT A HANDLER DOES NOT USE, REMOVED WITH THEIR ARGUMENTS, as a relation between two whole terms (`params_dropped`: each rule is one local step; an unused `Let` whose defining expression changes no heap may go too): a term is refined by every term that it is so related to with no mask in scope, under all environments and under a typing environment. It is a refinement only: an argument that is removed is no longer evaluated. The rules for exits use three definitions of that file (`dropped`, `mask_fits`, `metadata_kept`) and not the relation |
+| `starts_defined`, `terms_kept_in_scope`, `starts_extended`, `arm_starts_extended`, `let_starts_agreeing`, `let_starts_extended`, `within_defined`, `within_extended` (the same section) | the statement of each name | A START UNDER AN ENVIRONMENT THAT IS NOT NAMED: one of which is known only that the same `Simple`s may occur in terms and that a valuation has become one that keeps what the environment given knew and satisfies the new one strictly (the form of the claims about an equation and a meet of the compiler). They give `let_starts` and `arm_starts` for such an environment, and keep what an outer place knew (`within`) where the environment given knows every variable that the outer one knows |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -109,16 +127,17 @@ term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
 model's term and Exactly in `FlambdaPortIntArithExactlySpec.v` and
 `FlambdaPortIntArithExactlyProofs.v`; the two about two claims on
 OCaml's `List` in `FlambdaPortListClaimsSpec.v` and
-`FlambdaPortListClaimsProofs.v`; the one about the port's check on
-the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
+`FlambdaPortListClaimsProofs.v`; the one about the check of Simplify's
+Rocq text on the set of one number in
+`FlambdaPortIntArithExactlyKernelSpec.v` and
 `FlambdaPortIntArithExactlyKernelProofs.v`; the four about what
 `simplify` returns where its table answers Exactly in
 `FlambdaPortIntArithExactlyResultSpec.v` and
 `FlambdaPortIntArithExactlyResultProofs.v`; the one about what
 `simplify` returns where both arguments have one known number in
 `FlambdaPortIntArithBothKnownSpec.v` and
-`FlambdaPortIntArithBothKnownProofs.v`; the three about the port's
-operation on two known numbers in
+`FlambdaPortIntArithBothKnownProofs.v`; the three about the operation
+of Simplify's Rocq text on two known numbers in
 `FlambdaPortIntArithTwoNumbersSpec.v` and
 `FlambdaPortIntArithTwoNumbersProofs.v`; the two that have both
 together where both arguments have one known number, in
@@ -153,7 +172,11 @@ primitives that record a kind in `SimplifyUnaryKindsSpec.v` and
 `SimplifyUnaryKindsProofs.v`, with their contracts in
 `SimplifyUnaryKindsContractsSpec.v`; the theorem of the dispatcher of
 the binary primitives in `SimplifyBinaryPrimitiveSpec.v` and
-`SimplifyBinaryPrimitiveProofs.v`. This page is about the
+`SimplifyBinaryPrimitiveProofs.v`; the model's rules for exits in `FlambdaModelExitsSpec.v` and
+`FlambdaModelExitsProofs.v`, the relation of the parameters that a
+handler loses in `FlambdaModelParamsDroppedSpec.v` and
+`FlambdaModelParamsDroppedProofs.v`, and the definitions of
+`FlambdaModelTagsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3068,6 +3091,159 @@ not cover and does not say holds here too.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target then prints 109 theorems.
+
+## The model's rules for exits
+
+84 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 82 in
+`FlambdaModelExitsSpec.v` (to be reviewed: its definitions and its
+statements; the proofs in `FlambdaModelExitsProofs.v`) and two in
+`FlambdaModelParamsDroppedSpec.v` (to be reviewed; the proofs in
+`FlambdaModelParamsDroppedProofs.v`). `FlambdaModelTagsSpec.v` holds
+definitions only. The five files name the model only and are here
+until the model's folder takes them.
+They are the rules that the theorems about Simplify's way down and way
+up conclude with: a theorem of Simplify says that a result reads as a
+term of which one of these judgements holds, and these rules make a
+refinement of the judgements.
+
+WHAT THE JUDGEMENTS ARE. A term is run ALONE: from no continuation, so
+that an application of a continuation that the term does not bind is
+an exit of the run, with its values, heap and static environment.
+- `starts good tenv statics vars valuation`: a run starts under the
+  typing environment `tenv`. The machine binds the variables that may
+  occur in terms; ONE valuation satisfies `tenv` strictly, gives those
+  variables the values of the machine, and has the property `good`,
+  which the rules carry (what an outer place knew, `within`; the tags,
+  `with_tags`).
+- `exits_shown good tenv e k metadata uses`, THE WAY DOWN: every exit
+  of `e` by the continuation `k` FROM A START THAT THE JUDGEMENT
+  ADMITS (a start under `tenv` with a valuation that is `good`, whose
+  static code is closed and that is in range), with values of the
+  kinds AND OF THE SUBKINDS that the handler gives its parameters
+  (`metadata`), is one of the uses recorded for `k`: for
+  SOME variables in range, a run starts from them under the
+  environment of that use, and the arguments of the use have under
+  them the values of the exit. Nothing says that they are the
+  variables of the machine where the term left: the world of an exit
+  has no variables. What ties the valuation of a use to the place
+  where the continuation is bound is `good`, at `within`.
+- `exits_admit good good' tenv e k params metadata target`: at every
+  such exit (from the same starts, with values of the same kinds and
+  subkinds) a handler with these parameters starts under `target`.
+  A join turns the first into the second.
+- `rebuilt_under good tenv after e e'`, THE WAY UP: `e'` is a right
+  rebuilding of `e` where the continuations that `e` does not bind
+  have become what `after` says. `after` gives, for an exit of `e`,
+  the ways in which `e'` may end there. `e'` ends only as `after` says
+  of an exit of `e`, unless `e` goes wrong; and where `e` exits and
+  `after` gives that exit an answer and does not let `e'` fail there,
+  `e'` ends. THE JUDGEMENT HOLDS OF ANY `after`, and says only that
+  `e'` ends as `after` permits. The intended reading, WHICH NO
+  DEFINITION ENFORCES: a caller takes for `after` what the term around
+  does after an exit, so that `after` lets `e'` fail at an exit only
+  where the term around goes wrong after it. An arbitrary `after` may
+  permit a failure at an exit that is otherwise valid. IT IS NOT
+  REFINEMENT BY ITSELF: it is one at the answers that leave as the
+  term does (`rebuilt_same_refines`).
+THE JUDGEMENTS OF THE RUN OF A TERM (`exits_shown`, `exits_admit`,
+`rebuilt_under`, `expr_refines_from`, `goes_wrong_from`) are about the
+runs from a start whose static code is closed and THAT IS IN RANGE
+(below). The others are not: `starts`, `simple_as`, `arm_starts`,
+`arm_not_taken` and `application_starts` are about one state and no
+run, and ask neither; `let_starts`, `named_as` and `good_follows` are
+about a defining expression that has run, and ask that it has run in
+range (`named_run_in_range`), and no closed code.
+
+WHAT THE TOP CONCLUDES. `refines_from_unit`, and its two forms with a
+property chosen: the target unit refines the source unit
+(`FlambdaImportsSpec.unit_refines`: the model's refinement of two
+units, each run on its own from the same imports). THE PREMISES: the
+judgement `expr_refines_from` of the two units under the environment
+that knows nothing; a start of the unit that has the property (proved
+for the two properties of the two other statements); and
+`numbers_in_range source = true`, the numbers of the source unit are
+in range. THAT LAST PREMISE IS THE MODEL'S WHOLE CHECK OF NUMBERS, a
+part of the well-formedness of a unit
+(`FlambdaWellFormedSpec.well_formed_unit`): the tags of the blocks
+(the decision D23 of the model) and the constants in the range of
+their kind (its decision D13, which is ruled). Of the tags, in the
+words of the head of the file: "The model's machine makes a block with
+any integer as its tag and does not test it; the types speak of tags
+from 0 to 255 only. THE DECISION D23 OF THE MODEL is that such tags
+are ruled out by the well-formedness of the unit and not by the
+machine; the model's index has it as "Decided": a choice made for the
+proof, which the human may overrule." What the imports bind the
+symbols to is proved in range, and a step of the machine keeps a state
+in range (the model's `step_in_range`), so no other premise on numbers
+is seen.
+
+TWO LIMITS OF THE TOP.
+- It concludes `unit_refines`, which is WEAKER than the model's
+  `expr_refines` (refinement from every state), the conclusion of the
+  model's theorem of its own pass: it is a statement about a unit, and
+  not about a term in any context. The model's file of it
+  (`FlambdaImportsSpec.v`) says in its head that it is a prototype;
+  and what the model's `refines` compares at an exit is under the
+  model's decisions D40 (the two heaps are to be equal) and D57 (the
+  static environments are not compared).
+- The unit starts under the environment that knows nothing, which
+  defines no symbol, and no rule here defines one: there is no rule
+  for `Let_static`. So under the environments that the rules name from
+  that start, a symbol is no `Simple` that may occur in terms: the
+  rules cover the terms that name no symbol where a rule asks for such
+  a `Simple`.
+
+WHAT IS NOT SAID.
+- Nothing of Simplify: no theorem here says that a result of Simplify
+  has one of the judgements.
+- No rule OF THE JUDGEMENTS OF EXITS for a recursive `Let_cont`, a
+  call, a `Let` of static bindings or of a set of closures. (The
+  relation `params_dropped`, in the same five files, has a rule for a
+  recursive `Let_cont`, for a call and for a `Let` of static bindings:
+  it is a relation between two whole terms, and its two theorems say
+  nothing of the judgements of exits.) A term that binds other statics
+  than its source is not at the answers that leave as the term does:
+  the world of an exit has the static environment.
+- No rule for a handler put where its one application is, nor for an
+  application made to go where a handler goes.
+- A `Let` is removed only if its defining expression changes no heap
+  (one that allocates is removed under another relation of the model,
+  decision D40).
+- A match on a block that has an identity (a constructor with a
+  mutable field) is not covered: such a block is a location of the
+  heap, and neither the `Get_tag` relation nor the type of a variant
+  holds of a location (no head of a value that is not null does; the
+  unknown type of values does). It is the one premise about the run of
+  `let_starts_get_tag`.
+- The machine does not execute trap actions; nothing is said of them.
+- The relation `params_dropped` has no rule for a call that returns to
+  a continuation that has lost a parameter, for arguments added to an
+  application, or for parameters put in another order.
+
+THE PARAMETERS THAT A HANDLER LOSES. `params_dropped_refines` and
+`params_dropped_refines_under` are about a relation between two whole
+terms: removing a parameter changes the binder and every application
+in its scope together. The relation is the one that the model's own
+proof of its pass uses, written again in a Spec file, rule for rule,
+to be reviewed; the proof maps each rule to the rule of the model, by
+the forms of a term. IT IS WRITTEN AGAINST THE MODEL AS IT IS BEFORE
+ITS STAGE 140, AND ONE RULE IS TO BE ADDED: that stage adds one rule
+to the model's `drops`, for a `Let` of a set of closures
+(`Let_set_of_closures`, a constructor that the stage adds), which
+`params_dropped` has not; it is to be added, with its case in the
+Proofs file, when the stage has landed, and until then the two
+theorems say nothing of a term with that constructor (the head of
+`FlambdaModelParamsDroppedSpec.v` says so). The 82 rules for exits do
+not use the relation:
+they use the masks of that file (`dropped`, `mask_fits`,
+`metadata_kept`) in the rules of a `Let_cont` whose handler loses
+parameters.
+
+WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 84: "Closed
+under the global context".
+
+THE COUNT. This unit adds 84 theorems to what the target prints. The
+target then prints 193 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 

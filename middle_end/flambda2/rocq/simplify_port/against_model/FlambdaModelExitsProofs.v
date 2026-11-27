@@ -1,0 +1,2572 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(* The proofs of the statements of FlambdaModelExitsSpec.v. This file
+   names the model only; it moves to the model after the model's stage
+   140. Nothing here needs review.
+
+   How a state ends is read off its run ([ends_run], [ends_step]). A
+   term run from a continuation environment ends as the term run alone
+   does and then, where that exits, as what the environment binds the
+   continuation of the exit to, applied to the world that the term
+   left ([under_ends], from FlambdaRunUnderProofs.v). A [Let_cont] run
+   alone is its body run from the closure of its handler
+   ([let_cont_alone]). A [Let] run alone is its body run with the
+   variable bound ([let_alone]). A term ends in the same way from
+   variables that agree on its free variables ([agree_ends], through
+   the relation of FlambdaUnusedParamsProofs.v, of which the worlds of
+   two exits are read off here: [drops_exits]). The three ways in which
+   the environment follows a [Let] are made of three steps on a start
+   ([starts_defined], [starts_typed], [starts_aliased]): the proofs of
+   FlambdaTypingEnvRefinementProofs.v with the valuation kept. A
+   [Switch] run alone is the arm that it finds, run alone
+   ([switch_alone]); the two parts of [rebuilt_under] at one start
+   ([rebuilt_here]) hold of a term that ends as another does there.
+   A state that a state in range runs to is in range
+   (FlambdaRangeProofs.v), so the world that a start in range leaves
+   is in range ([exits_in_range]), and the starts of the parts of a
+   term are in range where the start of the term is.
+   A handler that has lost parameters starts where the handler with
+   all of them does, from variables that agree on what it uses
+   ([handler_start_masked], from FlambdaUnusedParamsProofs.v). A
+   name under a relation of a type is a free variable of the type
+   ([tag_names_free], by the induction on types of
+   FlambdaTypeGrammarProofs.v), so a variable that is defined is under
+   no relation of an environment that is well formed. *)
+
+From Stdlib Require Import ZArith List Bool Lia Setoid.
+From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveProofs
+  FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaRoundsProofs FlambdaExitWorldSpec FlambdaExitWorldProofs
+  FlambdaBindersSpec FlambdaRunUnderSpec FlambdaRunUnderProofs
+  FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
+  FlambdaUnusedParamsProofs FlambdaWellFormedSpec FlambdaRangeSpec
+  FlambdaRangeProofs.
+From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
+  FlambdaTypeGrammarProofs FlambdaTypeAliasKindsProofs FlambdaTypeMeaningSpec
+  FlambdaTypeMeaningProofs FlambdaBindingTime FlambdaTypingEnv
+  FlambdaTypingEnvSpec FlambdaTypingEnvProofs FlambdaTypingEnvInvariantSpec
+  FlambdaTypingEnvInvariantProofs FlambdaTypingEnvOperationsSpec
+  FlambdaTypingEnvOperationsProofs FlambdaTypingEnvKindedSpec
+  FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs
+  FlambdaSimplifyPassSpec FlambdaSimplifyPrimitivesSpec
+  FlambdaSimplifyPrimitivesProofs FlambdaMeetSpec.
+From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+  FlambdaModelTagsSpec FlambdaModelExitsSpec.
+Import ListNotations.
+
+(* ======================================================================== *)
+(* How a state ends                                                         *)
+(* ======================================================================== *)
+
+Lemma world_eta (w : exit_world) :
+  Exit_world (exit_cont w) (exit_values w) (exit_statics w) (exit_heap w)
+    (exit_reads w)
+  = w.
+Proof. destruct w. reflexivity. Qed.
+
+(* A state ends in one way at most. *)
+Lemma ends_unique (s : state) (o o' : ending) :
+  ends s o -> ends s o' -> o = o'.
+Proof.
+  destruct o as [w | ], o' as [w' | ]; cbn [ends]; intros H H'.
+  - f_equal. exact (exits_world_unique s w w' H H').
+  - pose proof (behaviour_unique s _ _ (exits_world_exits s w H) H') as Heq.
+    discriminate Heq.
+  - pose proof (behaviour_unique s _ _ (exits_world_exits s w' H') H) as Heq.
+    discriminate Heq.
+  - reflexivity.
+Qed.
+
+(* A state ends as a state that it runs to. *)
+Lemma ends_run (n : nat) (s t : state) (o : ending) :
+  run n s = Step t -> ends s o <-> ends t o.
+Proof.
+  intros Hrun. destruct o as [w | ]; simpl.
+  - split.
+    + intros (m & last & Hm & Hstep & Hst).
+      destruct (Nat.le_gt_cases n m) as [Hle | Hgt].
+      * exists (m - n), last.
+        split; [ exact (run_step_prefix n m s t last Hle Hrun Hm) | ].
+        split; assumption.
+      * exfalso. assert (Hle : m <= n) by lia.
+        pose proof (run_step_prefix m n s last t Hle Hm Hrun) as H.
+        destruct (n - m) as [ | d] eqn:Hd; [ lia | ].
+        rewrite run_succ, Hstep in H. discriminate H.
+    + intros (m & last & Hm & Hstep & Hst). exists (n + m), last.
+      rewrite run_add, Hrun. split; [ exact Hm | split; assumption ].
+  - pose proof (run_behaves n s Goes_wrong) as H. rewrite Hrun in H.
+    exact H.
+Qed.
+
+(* How what a step comes to ends: [statics] is the static environment
+   of the state that took the step, which an exit leaves. *)
+Definition result_ends (statics : static_env) (r : step_result) (o : ending)
+    : Prop :=
+  match r with
+  | Step s => ends s o
+  | Exit k vs hp rd => o = Leaves (Exit_world k vs statics hp rd)
+  | Undefined => o = Fails
+  end.
+
+Lemma ends_step (s : state) (o : ending) :
+  ends s o <-> result_ends (state_statics s) (step s) o.
+Proof.
+  destruct (step s) as [s' | k vs hp rd | ] eqn:Hstep; simpl.
+  - apply (ends_run 1). simpl. rewrite Hstep. reflexivity.
+  - assert (Hw : ends s (Leaves (Exit_world k vs (state_statics s) hp rd))).
+    { exists 0, s.
+      split; [ reflexivity | split; [ exact Hstep | reflexivity ] ]. }
+    split; [ intros Ho; exact (ends_unique s _ _ Ho Hw) | intros ->; exact Hw ].
+  - assert (Hw : ends s Fails) by exact (step_undefined_wrong s Hstep).
+    split; [ intros Ho; exact (ends_unique s _ _ Ho Hw) | intros ->; exact Hw ].
+Qed.
+
+(* ======================================================================== *)
+(* A term run from a continuation environment                               *)
+(* ======================================================================== *)
+
+(* Where the term run alone exits, the run from [base] ends as what
+   [base] binds the continuation of the exit to, applied to the world
+   of the exit. *)
+Lemma under_ends (base : cont_env) (e : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) (w : exit_world)
+    (o : ending) :
+  code_closed e = true ->
+  static_code_closed statics ->
+  exits_world (alone e vars statics hp rd) w ->
+  ends (State e vars base statics hp rd) o
+  <-> result_ends (exit_statics w)
+        (apply_cont_value (resolve (exit_cont w) base) (exit_values w)
+           (exit_statics w) (exit_heap w) (exit_reads w))
+        o.
+Proof.
+  intros Hcode Hstatics (n & last & Hrun & Hstep & Hst).
+  destruct
+    (exit_under base e vars statics hp rd n last _ _ _ _ Hcode Hstatics Hrun
+       Hstep)
+    as (last' & Hrun' & Hsame & Hstep').
+  destruct Hsame as (_ & _ & Hst' & _).
+  rewrite (ends_run n _ last' o Hrun'), (ends_step last' o), Hstep', <- Hst',
+    Hst.
+  reflexivity.
+Qed.
+
+(* Where the term run alone goes wrong, so does the run from [base]. *)
+Lemma under_wrong_alone (base : cont_env) (e : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  code_closed e = true ->
+  static_code_closed statics ->
+  behaves (alone e vars statics hp rd) Goes_wrong ->
+  behaves (State e vars base statics hp rd) Goes_wrong.
+Proof.
+  intros Hcode Hstatics.
+  exact
+    (proj1 (proj2 (behaves_under base e vars statics hp rd Hcode Hstatics))).
+Qed.
+
+(* Where the run from [base] ends, the term run alone has ended. *)
+Lemma under_ended (base : cont_env) (e : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) (o : ending) :
+  code_closed e = true ->
+  static_code_closed statics ->
+  ends (State e vars base statics hp rd) o ->
+  behaves (alone e vars statics hp rd) Goes_wrong
+  ∨ ∃ w : exit_world, exits_world (alone e vars statics hp rd) w.
+Proof.
+  intros Hcode Hstatics Ho.
+  assert (Hn :
+    ∃ n : nat,
+      match run n (State e vars base statics hp rd) with
+      | Step _ => False
+      | Exit _ _ _ _ | Undefined => True
+      end).
+  { destruct o as [w | ]; simpl in Ho.
+    - destruct Ho as (n & last & Hrun & Hstep & _). exists (n + 1).
+      rewrite (last_run_exit n _ last _ _ _ _ Hrun Hstep). exact I.
+    - destruct Ho as [n Hrun]. exists n. rewrite Hrun. exact I. }
+  destruct Hn as [n Hn]. unfold alone.
+  destruct (run n (State e vars [] statics hp rd)) as [s | k vs hp' rd' | ]
+    eqn:Hrun.
+  - destruct (run_under base e vars statics hp rd n s Hcode Hstatics Hrun)
+      as (s' & Hrun' & _).
+    rewrite Hrun' in Hn. contradiction.
+  - right. destruct (run_exit_last n _ k vs hp' rd' Hrun)
+      as (m & last & Hm & Hlast).
+    exists (Exit_world k vs (state_statics last) hp' rd'), m, last. simpl.
+    auto.
+  - left. exists n. exact Hrun.
+Qed.
+
+(* The static code stays closed along the run of a term whose code is
+   closed. *)
+Lemma exits_statics_closed (e : expr) (vars : env) (statics : static_env)
+    (hp : heap) (rd : read_record) (w : exit_world) :
+  code_closed e = true ->
+  static_code_closed statics ->
+  exits_world (alone e vars statics hp rd) w ->
+  static_code_closed (exit_statics w).
+Proof.
+  intros Hcode Hstatics (n & last & Hrun & _ & Hst).
+  destruct
+    (run_under_steps [] n _ _ last
+       (initial_under [] e vars statics hp rd Hcode Hstatics) Hrun)
+    as (last' & _ & Hunder).
+  destruct Hunder as (_ & _ & _ & Hclosed). rewrite <- Hst. exact Hclosed.
+Qed.
+
+(* ======================================================================== *)
+(* Starts in range                                                          *)
+(* ======================================================================== *)
+
+Theorem start_in_range_parts : start_in_range_parts_statement.
+Proof. intros e vars statics hp. split; intros H; exact H. Qed.
+
+Theorem named_run_in_range_parts : named_run_in_range_parts_statement.
+Proof. intros vars statics hp v hp'. split; intros H; exact H. Qed.
+
+Theorem start_in_range_alone : start_in_range_alone_statement.
+Proof.
+  intros e vars statics hp rd. split.
+  - intros (He & Hvars & Hstatics & Hheap).
+    split; [ exact He | ]. split; [ exact Hvars | ].
+    split; [ intros k c [] | ]. split; [ exact Hstatics | exact Hheap ].
+  - intros (He & Hvars & _ & Hstatics & Hheap).
+    exact (conj He (conj Hvars (conj Hstatics Hheap))).
+Qed.
+
+(* A state that a state in range runs to is in range. *)
+Lemma run_state_in_range (n : nat) (s t : state) :
+  state_in_range s -> run n s = Step t -> state_in_range t.
+Proof.
+  intros Hs Hrun. pose proof (run_result_in_range n s Hs) as Hresult.
+  rewrite Hrun in Hresult. exact Hresult.
+Qed.
+
+(* The world that a state in range leaves is in range: an exit leaves
+   the heap of the state that exits. *)
+Lemma exits_in_range (s : state) (w : exit_world) :
+  state_in_range s ->
+  exits_world s w ->
+  forallb value_in_range (exit_values w) = true
+  ∧ statics_in_range (exit_statics w)
+  ∧ heap_in_range (exit_heap w).
+Proof.
+  intros Hs (n & last & Hrun & Hstep & Hst).
+  pose proof (run_state_in_range n s last Hs Hrun) as Hlast.
+  pose proof (step_result_in_range last Hlast) as Hresult.
+  rewrite Hstep in Hresult.
+  destruct Hlast as (_ & _ & _ & Hstatics & Hheap).
+  split; [ exact Hresult | ]. split.
+  - rewrite <- Hst. exact Hstatics.
+  - rewrite (step_exit_heap last _ _ _ _ Hstep). exact Hheap.
+Qed.
+
+(* A unit whose numbers are in range starts in range: what its imports
+   bind the symbols to is in range, and it starts with no cell. *)
+Lemma unit_start_in_range (imports : list (symbol * import_class))
+    (source : expr) :
+  numbers_in_range source = true ->
+  start_in_range source [] (imports_statics imports) empty_heap.
+Proof.
+  intros Hnumbers. split; [ exact Hnumbers | ].
+  split; [ intros x v [] | ]. split; [ | intros l c [] ].
+  split; [ intros id c [] | ].
+  intros s allocated Hin. simpl in Hin. apply in_map_iff in Hin.
+  destruct Hin as [[s0 c] [Heq _]]. injection Heq as _ <-. reflexivity.
+Qed.
+
+(* The defining expression of a [Let] that starts in range has run in
+   range. *)
+Lemma let_run_in_range (x : variable) (kind : flambda_kind) (d : named)
+    (body : expr) (vars : env) (statics : static_env) (hp hp' : heap)
+    (rd rd' : read_record) (v : value) :
+  start_in_range (Let x kind d body) vars statics hp ->
+  exec_named statics hp rd vars d = Some (v, hp', rd') ->
+  named_run_in_range vars statics hp v hp'.
+Proof.
+  intros (He & Hvars & Hstatics & Hheap) Hd. simpl in He.
+  apply andb_true_iff in He. destruct He as [Hnamed _].
+  destruct
+    (exec_named_in_range statics Hstatics vars Hvars hp hp' rd rd' d v Hnamed
+       Hheap Hd)
+    as [Hv Hheap'].
+  exact (conj Hvars (conj Hstatics (conj Hheap (conj Hv Hheap')))).
+Qed.
+
+(* So its body starts in range. *)
+Lemma let_body_in_range (x : variable) (kind : flambda_kind) (d : named)
+    (body : expr) (vars : env) (statics : static_env) (hp hp' : heap)
+    (rd rd' : read_record) (v : value) :
+  start_in_range (Let x kind d body) vars statics hp ->
+  exec_named statics hp rd vars d = Some (v, hp', rd') ->
+  start_in_range body ((x, v) :: vars) statics hp'.
+Proof.
+  intros Hrange Hd.
+  destruct
+    (let_run_in_range x kind d body vars statics hp hp' rd rd' v Hrange Hd)
+    as (Hvars & Hstatics & _ & Hv & Hheap').
+  destruct Hrange as (He & _). simpl in He.
+  apply andb_true_iff in He. destruct He as [_ Hbody].
+  split; [ exact Hbody | ].
+  split; [ | split; [ exact Hstatics | exact Hheap' ] ].
+  intros y w [[= <- <-] | Hin]; [ exact Hv | exact (Hvars y w Hin) ].
+Qed.
+
+(* The body of a [Let_cont] starts in range where the [Let_cont]
+   does, ... *)
+Lemma let_cont_body_in_range (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler body : expr) (vars : env)
+    (statics : static_env) (hp : heap) :
+  start_in_range
+    (Let_cont_non_recursive k (Handler params metadata handler) body) vars
+    statics hp ->
+  start_in_range body vars statics hp.
+Proof.
+  intros (He & Hrest). simpl in He. apply andb_true_iff in He.
+  destruct He as [_ Hbody]. exact (conj Hbody Hrest).
+Qed.
+
+(* ... and its handler starts in range on the values of an exit of the
+   body. *)
+Lemma let_cont_handler_in_range (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler body : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) (w : exit_world)
+    (hv : env) :
+  start_in_range
+    (Let_cont_non_recursive k (Handler params metadata handler) body) vars
+    statics hp ->
+  exits_world (alone body vars statics hp rd) w ->
+  bind_params params (exit_values w) vars = Some hv ->
+  start_in_range handler hv (exit_statics w) (exit_heap w).
+Proof.
+  intros Hrange Hw Hbind.
+  pose proof
+    (let_cont_body_in_range k params metadata handler body vars statics hp
+       Hrange)
+    as Hbody.
+  destruct
+    (exits_in_range _ w
+       (proj1 (start_in_range_alone body vars statics hp rd) Hbody) Hw)
+    as (Hvalues & Hstatics & Hheap).
+  destruct Hrange as (He & Hvars & _). simpl in He.
+  apply andb_true_iff in He. destruct He as [Hhandler _].
+  split; [ exact Hhandler | ].
+  split; [ | split; [ exact Hstatics | exact Hheap ] ].
+  exact (bind_params_in_range params (exit_values w) vars hv Hvalues Hvars
+           Hbind).
+Qed.
+
+(* The arm that a [Switch] finds starts in range where the [Switch]
+   does. *)
+Lemma switch_arm_in_range (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (statics : static_env) (hp : heap) (d : Z)
+    (ac : apply_cont) :
+  start_in_range (Switch scrutinee arms) vars statics hp ->
+  find_arm d arms = Some ac ->
+  start_in_range (Apply_cont ac) vars statics hp.
+Proof.
+  intros (He & Hrest) Hfind. simpl in He. apply andb_true_iff in He.
+  destruct He as [_ Harms].
+  pose proof
+    (proj1 (forallb_forall _ _) Harms (d, ac) (find_arm_in d arms ac Hfind))
+    as Harm.
+  apply andb_true_iff in Harm. destruct Harm as [_ Hac].
+  exact (conj Hac Hrest).
+Qed.
+
+(* What a mask keeps of a list that has a property has it. *)
+Lemma forallb_keep {A : Type} (f : A -> bool) (mask : list bool) :
+  ∀ l : list A, forallb f l = true -> forallb f (keep mask l) = true.
+Proof.
+  induction mask as [ | b mask IH]; intros [ | a l] H;
+    [ reflexivity | reflexivity | destruct b; reflexivity | ].
+  simpl in H. apply andb_true_iff in H. destruct H as [Ha Hl].
+  destruct b; simpl; [ rewrite Ha; exact (IH l Hl) | exact (IH l Hl) ].
+Qed.
+
+(* An [Apply_cont] with the arguments that a mask keeps starts in
+   range where the [Apply_cont] does. *)
+Lemma apply_cont_kept_in_range (ac : apply_cont) (mask : option (list bool))
+    (vars : env) (statics : static_env) (hp : heap) :
+  start_in_range (Apply_cont ac) vars statics hp ->
+  start_in_range
+    (Apply_cont
+       (Apply_cont_expr (ac_continuation ac) (keep_all_or mask (ac_args ac))
+          (ac_trap_action ac)))
+    vars statics hp.
+Proof.
+  intros (He & Hrest). split; [ | exact Hrest ].
+  change (forallb simple_in_range (ac_args ac) = true) in He.
+  change (forallb simple_in_range (keep_all_or mask (ac_args ac)) = true).
+  destruct mask as [mask | ];
+    [ exact (forallb_keep simple_in_range mask _ He) | exact He ].
+Qed.
+
+Theorem block_tag_in_range : block_tag_in_range_statement.
+Proof.
+  intros vars statics n w tag fields Hvars Hstatics Hw Hblock.
+  assert (Hrange : value_in_range w = true).
+  { destruct n as [x | sym].
+    - rewrite value_of_name_var in Hw.
+      exact (Hvars x w (lookup_in _ _ _ Hw)).
+    - injection Hw as <-. reflexivity. }
+  destruct (block_of_in_range statics w tag fields) as [Htag _];
+    [ | exact Hrange | exact Hblock | ].
+  - intros sym allocated _.
+    exact (lookup_symbol_in_range statics Hstatics sym allocated).
+  - unfold tag_in_range in Htag. apply andb_true_iff in Htag.
+    destruct Htag as [Hlow Hhigh]. apply Z.leb_le in Hlow.
+    apply Z.ltb_lt in Hhigh. unfold is_tag. lia.
+Qed.
+
+(* ======================================================================== *)
+(* Where a run starts                                                       *)
+(* ======================================================================== *)
+
+Theorem starts_always : starts_always_statement.
+Proof.
+  intros tenv statics vars. split.
+  - intros (valuation & Hbound & Hsat & Hagrees & _).
+    split; [ exact Hbound | ]. exists valuation. split; assumption.
+  - intros (Hbound & valuation & Hsat & Hagrees). exists valuation.
+    split; [ exact Hbound | ]. split; [ exact Hsat | ].
+    split; [ exact Hagrees | exact I ].
+Qed.
+
+(* A start is a state that satisfies the environment strictly. *)
+Theorem starts_satisfies : starts_satisfies_statement.
+Proof.
+  intros good tenv statics vars valuation (Hbound & Hsat & Hagrees & _).
+  split; [ exact Hbound | ].
+  exists valuation. split; assumption.
+Qed.
+
+Theorem exits_shown_included : exits_shown_included_statement.
+Proof.
+  intros good tenv e k metadata uses uses' Hincluded Hshown vars statics hp rd
+    w valuation Hstart Hstatics Hrange Hw Hk Hkinds Hsubkinds.
+  destruct
+    (Hshown vars statics hp rd w valuation Hstart Hstatics Hrange Hw Hk
+       Hkinds Hsubkinds)
+    as (use & vars_use & valuation' & Hin & Huse & Hargs).
+  exists use, vars_use, valuation'.
+  split; [ exact (Hincluded use Hin) | split; assumption ].
+Qed.
+
+(* ======================================================================== *)
+(* The two parts of [rebuilt_under] at one start                            *)
+(* ======================================================================== *)
+
+Definition rebuilt_here (after : answers) (e e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) : Prop :=
+  (∀ w : exit_world,
+    exits_world (alone e vars statics hp rd) w ->
+    (∃ o : ending, after vars w o) ->
+    ~ after vars w Fails ->
+    ∃ o : ending, ends (alone e' vars statics hp rd) o)
+  ∧ (∀ o : ending,
+      ends (alone e' vars statics hp rd) o ->
+      behaves (alone e vars statics hp rd) Goes_wrong
+      ∨ ∃ w : exit_world,
+          exits_world (alone e vars statics hp rd) w ∧ after vars w o).
+
+(* Where the answers give an exit of the term one answer, an exit with
+   a world, the rebuilt term exits with that world. *)
+Lemma rebuilt_here_exits (after : answers) (e e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record)
+    (w w' : exit_world) :
+  rebuilt_here after e e' vars statics hp rd ->
+  exits_world (alone e vars statics hp rd) w ->
+  after vars w (Leaves w') ->
+  (∀ o : ending, after vars w o -> o = Leaves w') ->
+  exits_world (alone e' vars statics hp rd) w'.
+Proof.
+  intros [Hprogress Hends] Hw Hafter Hunique.
+  destruct (Hprogress w Hw) as [o Ho].
+  { exists (Leaves w'). exact Hafter. }
+  { intros Hfails. pose proof (Hunique Fails Hfails) as Heq.
+    discriminate Heq. }
+  destruct (Hends o Ho) as [Hwrong | (w2 & Hw2 & Hafter2)].
+  - exfalso.
+    pose proof (ends_unique _ (Leaves w) Fails Hw Hwrong) as Heq.
+    discriminate Heq.
+  - rewrite (exits_world_unique _ _ _ Hw2 Hw) in Hafter2.
+    rewrite (Hunique o Hafter2) in Ho. exact Ho.
+Qed.
+
+(* They hold where the rebuilt term exits with every world that the
+   answers give an exit of the term, and ends only as they say. *)
+Lemma rebuilt_here_strong (after : answers) (e e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  (∀ w w' : exit_world,
+    exits_world (alone e vars statics hp rd) w ->
+    after vars w (Leaves w') ->
+    exits_world (alone e' vars statics hp rd) w') ->
+  (∀ o : ending,
+    ends (alone e' vars statics hp rd) o ->
+    behaves (alone e vars statics hp rd) Goes_wrong
+    ∨ ∃ w : exit_world,
+        exits_world (alone e vars statics hp rd) w ∧ after vars w o) ->
+  rebuilt_here after e e' vars statics hp rd.
+Proof.
+  intros Hexits Hends. split; [ | exact Hends ].
+  intros w Hw [o Ho] Hnot. destruct o as [w' | ]; [ | contradiction (Hnot Ho) ].
+  exists (Leaves w'). exact (Hexits w w' Hw Ho).
+Qed.
+
+(* Where the term goes wrong, they hold of any term. *)
+Lemma wrong_rebuilt_here (after : answers) (e e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  behaves (alone e vars statics hp rd) Goes_wrong ->
+  rebuilt_here after e e' vars statics hp rd.
+Proof.
+  intros Hwrong. split.
+  - intros w Hw _ _. exfalso.
+    pose proof (ends_unique _ (Leaves w) Fails Hw Hwrong) as Heq.
+    discriminate Heq.
+  - intros o _. left. exact Hwrong.
+Qed.
+
+(* They hold of a source that ends as another does there, ... *)
+Lemma rebuilt_here_source (after : answers) (e0 e e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  (∀ o : ending,
+    ends (alone e0 vars statics hp rd) o
+    <-> ends (alone e vars statics hp rd) o) ->
+  rebuilt_here after e e' vars statics hp rd ->
+  rebuilt_here after e0 e' vars statics hp rd.
+Proof.
+  intros Hsame [Hprogress Hends]. split.
+  - intros w Hw Hsome Hnot. apply (Hsame (Leaves w)) in Hw.
+    exact (Hprogress w Hw Hsome Hnot).
+  - intros o Ho. destruct (Hends o Ho) as [Hwrong | (w & Hw & Hafter)].
+    + left. exact (proj2 (Hsame Fails) Hwrong).
+    + right. exists w.
+      split; [ exact (proj2 (Hsame (Leaves w)) Hw) | exact Hafter ].
+Qed.
+
+(* ... and of a rebuilt term that ends as another does there. *)
+Lemma rebuilt_here_target (after : answers) (e e0' e' : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  (∀ o : ending,
+    ends (alone e0' vars statics hp rd) o
+    <-> ends (alone e' vars statics hp rd) o) ->
+  rebuilt_here after e e' vars statics hp rd ->
+  rebuilt_here after e e0' vars statics hp rd.
+Proof.
+  intros Hsame [Hprogress Hends]. split.
+  - intros w Hw Hsome Hnot.
+    destruct (Hprogress w Hw Hsome Hnot) as [o Ho]. exists o.
+    apply (Hsame o). exact Ho.
+  - intros o Ho. apply (Hsame o) in Ho. exact (Hends o Ho).
+Qed.
+
+(* The judgement is the same of answers that say the same. *)
+Lemma rebuilt_answers_iff (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (after after' : answers) (e e' : expr) :
+  (∀ (vars : env) (w : exit_world) (o : ending),
+    after vars w o <-> after' vars w o) ->
+  rebuilt_under good tenv after e e' ->
+  rebuilt_under good tenv after' e e'.
+Proof.
+  intros Hiff Hrebuilt vars statics hp rd valuation Hstart Hstatics Hrange.
+  destruct (Hrebuilt vars statics hp rd valuation Hstart Hstatics Hrange)
+    as [Hprogress Hends].
+  split.
+  - intros w Hw [o Ho] Hnot. apply (Hprogress w Hw).
+    + exists o. apply (Hiff vars w o). exact Ho.
+    + intros Hfails. apply Hnot. apply (Hiff vars w Fails). exact Hfails.
+  - intros o Ho.
+    destruct (Hends o Ho) as [Hwrong | (w & Hw & Hafter)];
+      [ left; exact Hwrong | right ].
+    exists w. split; [ exact Hw | apply (Hiff vars w o); exact Hafter ].
+Qed.
+
+(* ======================================================================== *)
+(* At [answers_same]: a refinement                                          *)
+(* ======================================================================== *)
+
+Theorem expr_refines_from_always : expr_refines_from_always_statement.
+Proof.
+  intros tenv source target. split.
+  - intros Hrefines vars conts statics hp rd Hsat Hstatics Hrange.
+    destruct (proj2 (starts_always tenv statics vars) Hsat)
+      as [valuation Hstart].
+    exact (Hrefines vars conts statics hp rd valuation Hstart Hstatics
+             Hrange).
+  - intros Hrefines vars conts statics hp rd valuation Hstart Hstatics
+      Hrange.
+    apply Hrefines; [ | exact Hstatics | exact Hrange ].
+    exact (starts_satisfies _ _ _ _ _ Hstart).
+Qed.
+
+Theorem rebuilt_same_refines : rebuilt_same_refines_statement.
+Proof.
+  intros good tenv e e' Hcode Hcode' Hrebuilt vars conts statics hp rd
+    valuation Hstart Hstatics Hrange.
+  pose proof (Hrebuilt vars statics hp rd valuation Hstart Hstatics Hrange)
+    as Hhere.
+  (* Where [e] alone exits, [e'] alone exits with the same world. *)
+  assert (Hexits :
+    ∀ w : exit_world,
+      exits_world (alone e vars statics hp rd) w ->
+      exits_world (alone e' vars statics hp rd) w).
+  { intros w Hw.
+    apply (rebuilt_here_exits answers_same e e' vars statics hp rd w w Hhere
+             Hw eq_refl).
+    intros o Ho. exact Ho. }
+  destruct Hhere as [_ Hends].
+  (* Where [e] alone exits, the two runs from [conts] end alike. *)
+  assert (Hboth :
+    ∀ w : exit_world,
+      exits_world (alone e vars statics hp rd) w ->
+      ∀ o : ending,
+        ends (State e vars conts statics hp rd) o
+        <-> ends (State e' vars conts statics hp rd) o).
+  { intros w Hw o. pose proof (Hexits w Hw) as Hw'.
+    rewrite (under_ends conts e vars statics hp rd w o Hcode Hstatics Hw),
+      (under_ends conts e' vars statics hp rd w o Hcode' Hstatics Hw').
+    reflexivity. }
+  (* Where the run of [e'] ends, that of [e] ends so or goes wrong. *)
+  assert (Hback :
+    ∀ o : ending,
+      ends (State e' vars conts statics hp rd) o ->
+      ends (State e vars conts statics hp rd) o
+      ∨ behaves (State e vars conts statics hp rd) Goes_wrong).
+  { intros o Ho.
+    destruct (under_ended conts e' vars statics hp rd o Hcode' Hstatics Ho)
+      as [Hwrong' | [w' Hw']].
+    - destruct (Hends Fails Hwrong') as [Hwrong | (w & _ & Hafter)];
+        [ | discriminate Hafter ].
+      right.
+      exact (under_wrong_alone conts e vars statics hp rd Hcode Hstatics
+               Hwrong).
+    - destruct (Hends (Leaves w') Hw') as [Hwrong | (w & Hw & _)].
+      + right.
+        exact (under_wrong_alone conts e vars statics hp rd Hcode Hstatics
+                 Hwrong).
+      + left. apply (Hboth w Hw). exact Ho. }
+  split.
+  - intros k vs hp1 Hb. apply exits_world_behaves in Hb.
+    destruct Hb as (st & rd1 & Hw).
+    destruct
+      (under_ended conts e vars statics hp rd (Leaves _) Hcode Hstatics Hw)
+      as [Hwrong | [w0 Hw0]].
+    + exfalso.
+      pose proof
+        (under_wrong_alone conts e vars statics hp rd Hcode Hstatics Hwrong)
+        as HU.
+      pose proof (ends_unique _ (Leaves _) Fails Hw HU) as Heq.
+      discriminate Heq.
+    + apply (Hboth w0 Hw0 (Leaves _)) in Hw.
+      exact (exits_world_exits _ _ Hw).
+  - intros b Hnot Hb.
+    destruct b as [k vs hp1 | | ]; [ | | contradiction Hnot; reflexivity ].
+    + apply exits_world_behaves in Hb. destruct Hb as (st & rd1 & Hw).
+      destruct (Hback (Leaves _) Hw) as [Ho | Hwrong];
+        [ left; exact (exits_world_exits _ _ Ho) | right; exact Hwrong ].
+    + destruct (Hback Fails Hb) as [Ho | Hwrong];
+        [ left; exact Ho | right; exact Hwrong ].
+Qed.
+
+Theorem refines_from_unit : refines_from_unit_statement.
+Proof.
+  intros good imports source target valuation Hstart Hnumbers Hrefines.
+  apply (Hrefines [] [] _ _ _ valuation Hstart).
+  - unfold static_code_closed. simpl. constructor.
+  - exact (unit_start_in_range imports source Hnumbers).
+Qed.
+
+Theorem refines_from_always_unit : refines_from_always_unit_statement.
+Proof.
+  intros imports source target Hnumbers Hrefines.
+  destruct
+    (proj2 (starts_always Typing_env.create (imports_statics imports) [])
+       (create_satisfied _ _))
+    as [valuation Hstart].
+  exact (refines_from_unit good_always imports source target valuation Hstart
+           Hnumbers Hrefines).
+Qed.
+
+(* ======================================================================== *)
+(* An [Apply_cont]                                                          *)
+(* ======================================================================== *)
+
+(* An [Apply_cont] run alone leaves at once, or goes wrong. *)
+Lemma apply_cont_alone (ac : apply_cont) (vars : env) (statics : static_env)
+    (hp : heap) (rd : read_record) (o : ending) :
+  ends (alone (Apply_cont ac) vars statics hp rd) o
+  <-> match eval_simples vars (ac_args ac) with
+      | Some vs => o = Leaves (Exit_world (ac_continuation ac) vs statics hp rd)
+      | None => o = Fails
+      end.
+Proof.
+  rewrite ends_step. unfold alone. rewrite step_apply_cont.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ]; reflexivity.
+Qed.
+
+Theorem apply_cont_exits_shown : apply_cont_exits_shown_statement.
+Proof.
+  intros good tenv ac metadata vars statics hp rd w valuation Hstart Hstatics
+    Hrange Hw Hk _ _.
+  apply (proj1 (apply_cont_alone ac vars statics hp rd (Leaves w))) in Hw.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
+    [ | discriminate Hw ].
+  injection Hw as ->. exists (tenv, ac_args ac), vars, valuation.
+  split; [ left; reflexivity | ]. split; [ exact Hstart | ].
+  split; [ exact Hargs | exact (proj1 (proj2 Hrange)) ].
+Qed.
+
+Theorem apply_cont_exits_shown_other : apply_cont_exits_shown_other_statement.
+Proof.
+  intros good tenv ac k metadata Hne vars statics hp rd w valuation Hstart
+    Hstatics _ Hw Hk _ _.
+  apply (proj1 (apply_cont_alone ac vars statics hp rd (Leaves w))) in Hw.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ];
+    [ | discriminate Hw ].
+  injection Hw as ->. simpl in Hk. congruence.
+Qed.
+
+Theorem apply_cont_exits_admit : apply_cont_exits_admit_statement.
+Proof.
+  intros good tenv ac params metadata target Hadmits vars statics hp rd w hv
+    valuation Hstart Hstatics _ Hw Hk Hkinds _ Hbind.
+  apply (proj1 (apply_cont_alone ac vars statics hp rd (Leaves w))) in Hw.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
+    [ | discriminate Hw ].
+  injection Hw as ->. simpl in Hkinds, Hbind |- *.
+  apply (proj2 (starts_always target statics hv)).
+  exact (Hadmits statics vars vs hv (starts_satisfies _ _ _ _ _ Hstart) Hargs
+           Hkinds Hbind).
+Qed.
+
+Theorem apply_cont_rebuilt : apply_cont_rebuilt_statement.
+Proof.
+  intros good tenv after ac e' Hdoes vars statics hp rd valuation Hstart
+    Hstatics _.
+  pose proof (apply_cont_alone ac vars statics hp rd) as Halone.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
+    [ | apply wrong_rebuilt_here; exact (proj2 (Halone Fails) eq_refl) ].
+  destruct (Hdoes vars statics hp rd valuation vs Hstart Hstatics Hargs)
+    as [Hexits Hends].
+  assert (Hw :
+    exits_world (alone (Apply_cont ac) vars statics hp rd)
+      (Exit_world (ac_continuation ac) vs statics hp rd))
+    by exact (proj2 (Halone (Leaves _)) eq_refl).
+  apply rebuilt_here_strong.
+  - intros w w' Hw0 Hafter.
+    rewrite (exits_world_unique _ _ _ Hw0 Hw) in Hafter.
+    exact (Hexits w' Hafter).
+  - intros o Ho. right. eexists. split; [ exact Hw | exact (Hends o Ho) ].
+Qed.
+
+Theorem apply_cont_rebuilt_same : apply_cont_rebuilt_same_statement.
+Proof.
+  intros good tenv after ac Hsame. apply apply_cont_rebuilt.
+  intros vars statics hp rd valuation vs Hstart Hstatics Hargs.
+  pose proof (apply_cont_alone ac vars statics hp rd) as Halone.
+  rewrite Hargs in Halone.
+  set (w := Exit_world (ac_continuation ac) vs statics hp rd) in *.
+  assert (Hk : exit_cont w = ac_continuation ac) by reflexivity.
+  split.
+  - intros w' Hafter. apply (Hsame vars w (Leaves w') Hk) in Hafter.
+    exact (proj2 (Halone (Leaves w')) Hafter).
+  - intros o Ho. apply (Hsame vars w o Hk).
+    exact (proj1 (Halone o) Ho).
+Qed.
+
+(* ======================================================================== *)
+(* A non-recursive [Let_cont]                                               *)
+(* ======================================================================== *)
+
+(* The variables under which a handler starts, where it is applied to
+   the values of an exit: none where the machine has no step, for the
+   kinds, for what is stated of the parameters, or for their number. *)
+Definition handler_start (params : list variable)
+    (metadata : handler_metadata) (vars : env) (w : exit_world)
+    : option env :=
+  if kinds_eqb (map kind_of_value (exit_values w)) (hm_params_kinds metadata)
+     && values_of_subkinds (exit_statics w) (exit_values w)
+          (hm_params_subkinds metadata)
+  then bind_params params (exit_values w) vars
+  else None.
+
+Lemma handler_start_some (params : list variable)
+    (metadata : handler_metadata) (vars : env) (w : exit_world)
+    (handler_vars : env) :
+  handler_start params metadata vars w = Some handler_vars ->
+  map kind_of_value (exit_values w) = hm_params_kinds metadata
+  ∧ values_of_subkinds (exit_statics w) (exit_values w)
+      (hm_params_subkinds metadata)
+    = true
+  ∧ bind_params params (exit_values w) vars = Some handler_vars.
+Proof.
+  unfold handler_start.
+  destruct
+    (kinds_eqb (map kind_of_value (exit_values w)) (hm_params_kinds metadata))
+    eqn:Hkinds; [ | discriminate ].
+  destruct
+    (values_of_subkinds (exit_statics w) (exit_values w)
+       (hm_params_subkinds metadata))
+    eqn:Hsubkinds; [ | discriminate ].
+  simpl. intros Hbind.
+  split; [ exact (proj1 (kinds_eqb_eq _ _) Hkinds) | ].
+  split; [ reflexivity | exact Hbind ].
+Qed.
+
+(* How the closure of a handler, defined under no continuation, ends
+   where it is applied to the world of an exit. *)
+Lemma closure_ends (params : list variable) (metadata : handler_metadata)
+    (handler : expr) (vars : env) (w : exit_world) (o : ending) :
+  result_ends (exit_statics w)
+    (apply_cont_value (Closure (Handler params metadata handler) vars [] [])
+       (exit_values w) (exit_statics w) (exit_heap w) (exit_reads w))
+    o
+  <-> match handler_start params metadata vars w with
+      | Some handler_vars =>
+        ends
+          (alone handler handler_vars (exit_statics w) (exit_heap w)
+             (exit_reads w))
+          o
+      | None => o = Fails
+      end.
+Proof.
+  unfold handler_start. simpl.
+  destruct
+    (kinds_eqb (map kind_of_value (exit_values w)) (hm_params_kinds metadata));
+    [ | reflexivity ].
+  destruct
+    (values_of_subkinds (exit_statics w) (exit_values w)
+       (hm_params_subkinds metadata));
+    [ | reflexivity ].
+  simpl.
+  destruct (bind_params params (exit_values w) vars); reflexivity.
+Qed.
+
+(* A [Let_cont] run alone: it goes wrong where its body does; it ends
+   only where its body has ended; and where its body exits, it ends as
+   the handler does from there if the exit is by its continuation, and
+   leaves as the body does otherwise. *)
+Lemma let_cont_alone (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler body : expr) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) :
+  code_closed body = true ->
+  static_code_closed statics ->
+  let whole :=
+    alone (Let_cont_non_recursive k (Handler params metadata handler) body)
+      vars statics hp rd
+  in
+  let body_alone := alone body vars statics hp rd in
+  (behaves body_alone Goes_wrong -> behaves whole Goes_wrong)
+  ∧ (∀ o : ending,
+      ends whole o ->
+      behaves body_alone Goes_wrong
+      ∨ ∃ w : exit_world, exits_world body_alone w)
+  ∧ (∀ w : exit_world,
+      exits_world body_alone w ->
+      exit_cont w = k ->
+      ∀ o : ending,
+        ends whole o
+        <-> match handler_start params metadata vars w with
+            | Some handler_vars =>
+              ends
+                (alone handler handler_vars (exit_statics w) (exit_heap w)
+                   (exit_reads w))
+                o
+            | None => o = Fails
+            end)
+  ∧ (∀ w : exit_world,
+      exits_world body_alone w ->
+      exit_cont w <> k ->
+      ∀ o : ending, ends whole o <-> o = Leaves w).
+Proof.
+  intros Hcode Hstatics whole body_alone.
+  set (base := [(k, Closure (Handler params metadata handler) vars [] [])]).
+  assert (Hstep :
+    ∀ o : ending,
+      ends whole o <-> ends (State body vars base statics hp rd) o).
+  { intros o. apply (ends_run 1). reflexivity. }
+  split; [ | split; [ | split ] ].
+  - intros Hwrong. apply (Hstep Fails).
+    exact (under_wrong_alone base body vars statics hp rd Hcode Hstatics
+             Hwrong).
+  - intros o Ho. apply (Hstep o) in Ho.
+    exact (under_ended base body vars statics hp rd o Hcode Hstatics Ho).
+  - intros w Hw Hk o.
+    rewrite (Hstep o),
+      (under_ends base body vars statics hp rd w o Hcode Hstatics Hw), Hk.
+    unfold base. rewrite resolve_head. apply closure_ends.
+  - intros w Hw Hne o.
+    rewrite (Hstep o),
+      (under_ends base body vars statics hp rd w o Hcode Hstatics Hw).
+    unfold base. rewrite (resolve_other _ _ _ _ Hne).
+    unfold resolve. simpl. rewrite world_eta. reflexivity.
+Qed.
+
+Theorem answers_same_avoid : answers_same_avoid_statement.
+Proof. intros k vars w w' Hne [= <-] Hk. contradiction (Hne Hk). Qed.
+
+Theorem answers_same_stable : answers_same_stable_statement.
+Proof. intros params vars handler_vars vs _ w o. reflexivity. Qed.
+
+Theorem answers_same_at_avoid : answers_same_at_avoid_statement.
+Proof.
+  intros k k0 after Havoid vars w w' Hne Hafter Hk o.
+  unfold answers_same_at in Hafter |- *.
+  destruct (Pos.eqb (exit_cont w) k0).
+  - injection Hafter as <-. contradiction (Hne Hk).
+  - exact (Havoid vars w w' Hne Hafter Hk o).
+Qed.
+
+Theorem answers_same_at_stable : answers_same_at_stable_statement.
+Proof.
+  intros params k after Hstable vars handler_vars vs Hbind w o.
+  unfold answers_same_at.
+  destruct (Pos.eqb (exit_cont w) k);
+    [ reflexivity | exact (Hstable vars handler_vars vs Hbind w o) ].
+Qed.
+
+Theorem let_cont_exits_shown : let_cont_exits_shown_statement.
+Proof.
+  intros good tenv target k k0 params metadata metadata0 handler body
+    uses_body uses_handler Hcode Hadmit Hbody Hhandler vars statics hp rd w0
+    valuation Hstart Hstatics Hrange HP Hk0 Hkinds0 Hsubkinds0.
+  pose proof
+    (let_cont_body_in_range k params metadata handler body vars statics hp
+       Hrange)
+    as Hrange_body.
+  destruct
+    (let_cont_alone k params metadata handler body vars statics hp rd Hcode
+       Hstatics)
+    as (Pwrong & Pended & Pk & Pother).
+  destruct (Pended (Leaves w0) HP) as [Hwrong | [w Hw]].
+  { exfalso.
+    pose proof (ends_unique _ (Leaves w0) Fails HP (Pwrong Hwrong)) as Heq.
+    discriminate Heq. }
+  destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hnek].
+  - (* The body left by [k], and the handler by [k0]. *)
+    apply (Pk w Hw Hk (Leaves w0)) in HP.
+    destruct (handler_start params metadata vars w) as [hv | ] eqn:Hstart_h;
+      [ | discriminate HP ].
+    destruct (handler_start_some params metadata vars w hv Hstart_h)
+      as (Hkinds & Hsubkinds & Hbind).
+    destruct
+      (Hadmit vars statics hp rd w hv valuation Hstart Hstatics Hrange_body
+         Hw Hk Hkinds Hsubkinds Hbind)
+      as [valuation' Hstart'].
+    destruct
+      (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) w0 valuation'
+         Hstart'
+         (exits_statics_closed body vars statics hp rd w Hcode Hstatics Hw)
+         (let_cont_handler_in_range k params metadata handler body vars
+            statics hp rd w hv Hrange Hw Hbind)
+         HP Hk0 Hkinds0 Hsubkinds0)
+      as (use & vars_use & valuation'' & Hin & Huse & Hargs).
+    exists use, vars_use, valuation''.
+    split; [ apply in_or_app; right; exact Hin | split; assumption ].
+  - (* The body left by [k0]. *)
+    apply (Pother w Hw Hnek (Leaves w0)) in HP. injection HP as ->.
+    destruct
+      (Hbody vars statics hp rd w valuation Hstart Hstatics Hrange_body Hw
+         Hk0 Hkinds0 Hsubkinds0)
+      as (use & vars_use & valuation' & Hin & Huse & Hargs).
+    exists use, vars_use, valuation'.
+    split; [ apply in_or_app; left; exact Hin | split; assumption ].
+Qed.
+
+(* ======================================================================== *)
+(* A term that goes wrong                                                   *)
+(* ======================================================================== *)
+
+Theorem wrong_rebuilt : wrong_rebuilt_statement.
+Proof.
+  intros good tenv after e e' Hwrong vars statics hp rd valuation Hstart
+    Hstatics Hrange.
+  apply wrong_rebuilt_here.
+  exact (Hwrong vars statics hp rd valuation Hstart Hstatics Hrange).
+Qed.
+
+Theorem wrong_exits_shown : wrong_exits_shown_statement.
+Proof.
+  intros good tenv e k metadata Hwrong vars statics hp rd w valuation Hstart
+    Hstatics Hrange Hw _ _ _.
+  exfalso.
+  pose proof
+    (ends_unique _ (Leaves w) Fails Hw
+       (Hwrong vars statics hp rd valuation Hstart Hstatics Hrange))
+    as Heq.
+  discriminate Heq.
+Qed.
+
+(* [Invalid] run alone goes wrong. *)
+Lemma invalid_alone (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) (o : ending) :
+  ends (alone Invalid vars statics hp rd) o <-> o = Fails.
+Proof. rewrite ends_step. reflexivity. Qed.
+
+Theorem invalid_wrong : invalid_wrong_statement.
+Proof.
+  intros good tenv vars statics hp rd valuation _ _ _.
+  exact (proj2 (invalid_alone vars statics hp rd Fails) eq_refl).
+Qed.
+
+(* ======================================================================== *)
+(* A term run from variables that agree on its free variables               *)
+(* ======================================================================== *)
+
+(* The relation of FlambdaUnusedParamsProofs.v between two states: the
+   second run leaves the world that the first leaves. (That file reads
+   off the exits without their static environments; the two states of
+   the relation have the same.) *)
+Lemma drops_exits (n : nat) :
+  ∀ (s s' last : state) (w : exit_world),
+    state_drops s s' ->
+    run n s = Step last ->
+    step last
+    = Exit (exit_cont w) (exit_values w) (exit_heap w) (exit_reads w) ->
+    state_statics last = exit_statics w ->
+    exits_world s' w.
+Proof.
+  induction n as [ | n IH]; intros s s' last w Hrel Hrun Hstep Hst.
+  - simpl in Hrun. injection Hrun as <-.
+    assert (Hsame : state_statics s' = state_statics s)
+      by (destruct Hrel; reflexivity).
+    destruct (drops_step s s' Hrel)
+      as [Hsim
+         | (known & x & kind & d & body & e' & vars & vars' & conts & conts'
+            & statics & hp & rd & Hs & Hs' & Hheap & Hbody & Hunused & Hvars
+            & Hconts)].
+    + rewrite Hstep in Hsim.
+      destruct (step s') as [t' | k' vs' hp' rd' | ] eqn:Hstep';
+        simpl in Hsim; try contradiction.
+      destruct Hsim as (<- & <- & <- & <-). exists 0, s'.
+      split; [ reflexivity | ]. split; [ exact Hstep' | ].
+      rewrite Hsame. exact Hst.
+    + subst s. rewrite step_let_exec in Hstep.
+      destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
+        [ | discriminate Hstep ].
+      destruct (kind_eqb (kind_of_value v) kind); discriminate Hstep.
+  - rewrite run_succ in Hrun.
+    destruct (step s) as [t | k0 vs0 hp0 rd0 | ] eqn:Hstep_s;
+      [ | discriminate Hrun | discriminate Hrun ].
+    destruct (drops_step s s' Hrel)
+      as [Hsim
+         | (known & x & kind & d & body & e' & vars & vars' & conts & conts'
+            & statics & hp & rd & Hs & Hs' & Hheap & Hbody & Hunused & Hvars
+            & Hconts)].
+    + rewrite Hstep_s in Hsim.
+      destruct (step s') as [t' | k' vs' hp' rd' | ] eqn:Hstep';
+        simpl in Hsim; try contradiction.
+      apply (ends_step s' (Leaves w)). rewrite Hstep'.
+      exact (IH t t' last w Hsim Hrun Hstep Hst).
+    + subst s s'. rewrite step_let_exec in Hstep_s.
+      destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd;
+        [ | discriminate Hstep_s ].
+      pose proof (exec_named_keeps_reads statics hp hp' rd rd' vars d v Hd)
+        as ->.
+      pose proof (exec_named_same_heap statics hp hp' rd rd vars d v Hheap Hd)
+        as ->.
+      destruct (kind_eqb (kind_of_value v) kind); [ | discriminate Hstep_s ].
+      injection Hstep_s as <-.
+      refine (IH _ _ last w _ Hrun Hstep Hst).
+      apply (State_drops known); [ exact Hbody | | exact Hconts ].
+      intros y Hy. simpl.
+      destruct (Pos.eqb_spec y x) as [-> | Hne];
+        [ contradiction (Hunused Hy) | apply Hvars, Hy ].
+Qed.
+
+(* Two states related both ways end alike. *)
+Lemma drops_ends (s s' : state) (o : ending) :
+  state_drops s s' -> state_drops s' s -> ends s o <-> ends s' o.
+Proof.
+  intros Hrel Hrel'. destruct o as [w | ]; simpl.
+  - split; intros (n & last & Hrun & Hstep & Hst).
+    + exact (drops_exits n s s' last w Hrel Hrun Hstep Hst).
+    + exact (drops_exits n s' s last w Hrel' Hrun Hstep Hst).
+  - destruct (rounds_refines state_drops drops_round s s' Hrel) as [_ H].
+    destruct (rounds_refines state_drops drops_round s' s Hrel') as [_ H'].
+    assert (Hterm : Goes_wrong <> Diverges) by discriminate.
+    split; intros Hwrong.
+    + destruct (H' Goes_wrong Hterm Hwrong) as [Hw | Hw]; exact Hw.
+    + destruct (H Goes_wrong Hterm Hwrong) as [Hw | Hw]; exact Hw.
+Qed.
+
+(* A term run alone ends in the same way from two environments that
+   agree on its free variables. *)
+Lemma agree_ends (e : expr) (vars vars' : env) (statics : static_env)
+    (hp : heap) (rd : read_record) (o : ending) :
+  (∀ y : variable, var_free_in_expr y e -> lookup y vars = lookup y vars') ->
+  ends (alone e vars statics hp rd) o <-> ends (alone e vars' statics hp rd) o.
+Proof.
+  intros Hagree.
+  assert (Hrefl : drops [] e e) by (apply drops_refl; reflexivity).
+  apply drops_ends; apply (State_drops []);
+    try exact Hrefl; try (intros k; apply Same_drops).
+  - exact Hagree.
+  - intros y Hy. symmetry. exact (Hagree y Hy).
+Qed.
+
+(* ======================================================================== *)
+(* A [Let]                                                                  *)
+(* ======================================================================== *)
+
+(* A [Let] run alone: its body with the variable bound, where the
+   defining expression has a value of the kind. *)
+Lemma let_alone (x : variable) (kind : flambda_kind) (d : named)
+    (body : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) (o : ending) :
+  ends (alone (Let x kind d body) vars statics hp rd) o
+  <-> match exec_named statics hp rd vars d with
+      | Some (v, hp', rd') =>
+        if kind_eqb (kind_of_value v) kind
+        then ends (alone body ((x, v) :: vars) statics hp' rd') o
+        else o = Fails
+      | None => o = Fails
+      end.
+Proof.
+  rewrite ends_step. unfold alone. rewrite step_let_exec.
+  destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ];
+    [ | reflexivity ].
+  destruct (kind_eqb (kind_of_value v) kind); reflexivity.
+Qed.
+
+Theorem named_as_same : named_as_same_statement.
+Proof.
+  intros good tenv kind d statics hp hp' rd rd' vars valuation v _ _ Hd _.
+  exact Hd.
+Qed.
+
+Theorem named_as_canonical : named_as_canonical_statement.
+Proof.
+  intros good tenv kind s canonical Hcanonical statics hp hp' rd rd' vars
+    valuation v Hstart _ Hd _.
+  rewrite exec_named_not_prim in Hd |- * by (intros ? ?; discriminate).
+  simpl in Hd |- *.
+  rewrite
+    (canonical_in_terms_sound tenv statics vars s canonical
+       (starts_satisfies _ _ _ _ _ Hstart) Hcanonical).
+  exact Hd.
+Qed.
+
+(* The [Let] is rebuilt to any term that ends, where the defining
+   expression has run, as the rebuilt body does with the variable
+   bound. *)
+Lemma let_rebuilt_as (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv tenv' : Typing_env.t) (after : answers) (x : variable)
+    (kind : flambda_kind) (d : named) (body body' e' : expr) :
+  let_starts good good' tenv x kind d tenv' ->
+  answers_stable [x] after ->
+  rebuilt_under good' tenv' after body body' ->
+  (∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
+     (vars valuation : env) (v : value),
+    starts good tenv statics vars valuation ->
+    named_run_in_range vars statics hp v hp' ->
+    exec_named statics hp rd vars d = Some (v, hp', rd') ->
+    kind_of_value v = kind ->
+    ∀ o : ending,
+      ends (alone e' vars statics hp rd) o
+      <-> ends (alone body' ((x, v) :: vars) statics hp' rd') o) ->
+  rebuilt_under good tenv after (Let x kind d body) e'.
+Proof.
+  intros Hstarts Hstable Hbody Hsame vars statics hp rd valuation Hstart
+    Hstatics Hrange.
+  pose proof (let_alone x kind d body vars statics hp rd) as Halone.
+  destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd.
+  2: { apply wrong_rebuilt_here. exact (proj2 (Halone Fails) eq_refl). }
+  destruct (kind_eqb (kind_of_value v) kind) eqn:Hkind.
+  2: { apply wrong_rebuilt_here. exact (proj2 (Halone Fails) eq_refl). }
+  apply (proj1 (kind_eqb_eq _ _)) in Hkind.
+  pose proof
+    (let_run_in_range x kind d body vars statics hp hp' rd rd' v Hrange Hd)
+    as Hrun.
+  destruct
+    (Hstarts statics hp hp' rd rd' vars valuation v Hstart Hrun Hd Hkind)
+    as [valuation' Hstart'].
+  destruct
+    (Hbody ((x, v) :: vars) statics hp' rd' valuation' Hstart' Hstatics
+       (let_body_in_range x kind d body vars statics hp hp' rd rd' v Hrange
+          Hd))
+    as [Hprogress Hends].
+  pose proof
+    (Hsame statics hp hp' rd rd' vars valuation v Hstart Hrun Hd Hkind)
+    as Hs.
+  assert (Hbind : bind_params [x] [v] vars = Some ((x, v) :: vars))
+    by reflexivity.
+  split.
+  - intros w Hw [o Ho] Hnot. apply (Halone (Leaves w)) in Hw.
+    destruct (Hprogress w Hw) as [o' Ho'].
+    { exists o. apply (Hstable vars _ _ Hbind). exact Ho. }
+    { intros Hfails. apply Hnot. apply (Hstable vars _ _ Hbind).
+      exact Hfails. }
+    exists o'. apply (Hs o'). exact Ho'.
+  - intros o Ho. apply (Hs o) in Ho.
+    destruct (Hends o Ho) as [Hwrong | (w & Hw & Hafter)].
+    + left. apply (Halone Fails). exact Hwrong.
+    + right. exists w. split; [ apply (Halone (Leaves w)); exact Hw | ].
+      apply (Hstable vars _ _ Hbind). exact Hafter.
+Qed.
+
+Theorem let_rebuilt : let_rebuilt_statement.
+Proof.
+  intros good good' tenv tenv' after x kind d d' body body' Hnamed Hstarts
+    Hstable Hbody.
+  apply (let_rebuilt_as good good' tenv tenv' after x kind d body body');
+    [ exact Hstarts | exact Hstable | exact Hbody | ].
+  intros statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind o.
+  rewrite (let_alone x kind d' body' vars statics hp rd o),
+    (Hnamed statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind),
+    (proj2 (kind_eqb_eq _ _) Hkind).
+  reflexivity.
+Qed.
+
+Theorem let_rebuilt_unused : let_rebuilt_unused_statement.
+Proof.
+  intros good good' tenv tenv' after x kind d d' body body' Hnamed Hheap
+    Hunused Hstarts Hstable Hbody.
+  apply (let_rebuilt_as good good' tenv tenv' after x kind d body body');
+    [ exact Hstarts | exact Hstable | exact Hbody | ].
+  intros statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind o.
+  pose proof
+    (Hnamed statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind)
+    as Hd'.
+  pose proof (exec_named_keeps_reads statics hp hp' rd rd' vars d' v Hd')
+    as ->.
+  pose proof (exec_named_same_heap statics hp hp' rd rd vars d' v Hheap Hd')
+    as ->.
+  apply agree_ends. intros y Hy. symmetry. apply lookup_other.
+  intros ->. exact (Hunused Hy).
+Qed.
+
+Theorem let_exits_shown : let_exits_shown_statement.
+Proof.
+  intros good tenv tenv' x kind d body k metadata uses Hstarts Hbody vars
+    statics hp rd w valuation Hstart Hstatics Hrange Hw Hk Hkinds Hsubkinds.
+  apply (proj1 (let_alone x kind d body vars statics hp rd (Leaves w))) in Hw.
+  destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd;
+    [ | discriminate Hw ].
+  destruct (kind_eqb (kind_of_value v) kind) eqn:Hkind; [ | discriminate Hw ].
+  apply (proj1 (kind_eqb_eq _ _)) in Hkind.
+  destruct
+    (Hstarts statics hp hp' rd rd' vars valuation v Hstart
+       (let_run_in_range x kind d body vars statics hp hp' rd rd' v Hrange
+          Hd)
+       Hd Hkind)
+    as [valuation' Hstart'].
+  exact (Hbody ((x, v) :: vars) statics hp' rd' w valuation' Hstart' Hstatics
+           (let_body_in_range x kind d body vars statics hp hp' rd rd' v
+              Hrange Hd)
+           Hw Hk Hkinds Hsubkinds).
+Qed.
+
+Theorem let_wrong : let_wrong_statement.
+Proof.
+  intros good tenv x kind d body Hnever vars statics hp rd valuation Hstart _
+    Hrange.
+  apply (proj2 (let_alone x kind d body vars statics hp rd Fails)).
+  destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hd;
+    [ | reflexivity ].
+  destruct (kind_eqb (kind_of_value v) kind) eqn:Hkind; [ | reflexivity ].
+  exfalso.
+  exact (Hnever statics hp hp' rd rd' vars valuation v Hstart
+           (let_run_in_range x kind d body vars statics hp hp' rd rd' v
+              Hrange Hd)
+           Hd (proj1 (kind_eqb_eq _ _) Hkind)).
+Qed.
+
+(* ======================================================================== *)
+(* The three ways in which the environment follows a [Let]                  *)
+(* ======================================================================== *)
+
+Theorem good_always_follows : good_always_follows_statement.
+Proof.
+  intros good tenv x kind d tenv' statics hp hp' rd rd' vars valuation v _ _
+    _ _.
+  exact I.
+Qed.
+
+Theorem within_follows : within_follows_statement.
+Proof.
+  intros good good' outer vars_outer tenv x kind d tenv' Hwf Hfresh Hfollows
+    statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind.
+  destruct Hstart as (Hbound & Hsat & Hagrees0 & Hg & Hsatisfied & Hagrees).
+  split.
+  { apply (Hfollows statics hp hp' rd rd' vars valuation v);
+      [ | exact Hrange | exact Hd | exact Hkind ].
+    split; [ exact Hbound | ]. split; [ exact Hsat | ].
+    split; [ exact Hagrees0 | exact Hg ]. }
+  split.
+  - apply (satisfied_but_coincide _ statics valuation ((x, v) :: valuation)
+             outer);
+      [ | exact Hsatisfied ].
+    intros y Hy. symmetry. apply lookup_other. intros ->.
+    exact (well_formed_not_mentioned outer x Hwf Hfresh Hy).
+  - intros y Hy.
+    exact (eq_trans
+             (lookup_other y x v valuation
+                (not_bound_not_in_scope outer x y Hfresh Hy))
+             (Hagrees y Hy)).
+Qed.
+
+(* A variable is defined, and the machine binds it to a value of the
+   kind: the valuation with the variable bound to that value. *)
+Theorem starts_defined : starts_defined_statement.
+Proof.
+  intros good good' tenv statics vars valuation x kind v Hwf Hfresh Hkind
+    (Hbound & Hsatisfied & Hagrees & _) Hgood.
+  split; [ | split; [ | split; [ | exact Hgood ] ] ].
+  - intros y Hy.
+    apply (add_variable_definition_in_scope tenv x kind y Hwf) in Hy.
+    destruct Hy as [-> | [Hne Hy]].
+    + exists v. apply lookup_head.
+    + destruct (Hbound y Hy) as [w Hw]. exists w.
+      exact (eq_trans (lookup_other y x v vars Hne) Hw).
+  - apply add_variable_definition_satisfied_bind;
+      [ exact Hsatisfied | | exact Hkind ].
+    exact (well_formed_not_mentioned tenv x Hwf Hfresh).
+  - intros y Hy.
+    apply (add_variable_definition_in_scope tenv x kind y Hwf) in Hy.
+    destruct Hy as [-> | [Hne Hy]].
+    + exact (eq_trans (lookup_head x v valuation)
+               (eq_sym (lookup_head x v vars))).
+    + exact (eq_trans (lookup_other y x v valuation Hne)
+               (eq_trans (Hagrees y Hy)
+                  (eq_sym (lookup_other y x v vars Hne)))).
+Qed.
+
+(* A variable in scope is given a type that the value that the machine
+   has for it has: the same valuation. *)
+Lemma starts_typed (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (statics : static_env) (vars valuation : env)
+    (x : variable) (ty : flambda_type) :
+  in_scope_in_terms tenv x ->
+  (∀ y : variable, y ∈ free_variables ty -> in_scope_in_terms tenv y) ->
+  (∀ v : value, lookup x vars = Some v -> type_satisfied statics vars v ty) ->
+  starts good tenv statics vars valuation ->
+  good' (Typing_env.replace_equation tenv (Name_var x) ty) statics valuation
+  ->
+  starts good' (Typing_env.replace_equation tenv (Name_var x) ty) statics
+    vars valuation.
+Proof.
+  intros Hx Hfree Htype (Hbound & Hsatisfied & Hagrees & _) Hgood.
+  split; [ | split; [ | split; [ | exact Hgood ] ] ].
+  - intros y Hy. apply Hbound. apply (replace_equation_in_scope tenv x ty y).
+    exact Hy.
+  - apply replace_equation_satisfied; [ exact Hsatisfied | ].
+    intros v Hv. right. rewrite value_of_name_var in Hv.
+    rewrite (Hagrees x Hx) in Hv.
+    apply (type_satisfied_coincide statics vars valuation v ty);
+      [ | exact (Htype v Hv) ].
+    intros y Hin. symmetry. exact (Hagrees y (Hfree y Hin)).
+  - intros y Hy. apply Hagrees.
+    apply (replace_equation_in_scope tenv x ty y). exact Hy.
+Qed.
+
+(* Two [Simple]s that have the same value in the machine are made
+   equal: the same valuation. *)
+Lemma starts_aliased (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (statics : static_env) (vars valuation : env)
+    (c1 c2 : simple) (result : Typing_env.add_alias_result) :
+  (∀ x : variable, c1 = Var x ∨ c2 = Var x -> in_scope_in_terms tenv x) ->
+  Typing_env.add_alias tenv c1 c2 = Some (Ok result) ->
+  eval_simple vars c1 = eval_simple vars c2 ->
+  starts good tenv statics vars valuation ->
+  good' (Typing_env.add_alias_result_t result) statics valuation ->
+  starts good' (Typing_env.add_alias_result_t result) statics vars valuation.
+Proof.
+  intros Hscope Hadd Heval (Hbound & Hsatisfied & Hagrees & _) Hgood.
+  split; [ | split; [ | split; [ | exact Hgood ] ] ].
+  - intros y Hy. apply Hbound.
+    apply (add_alias_in_scope tenv c1 c2 result y Hadd). exact Hy.
+  - apply (add_alias_satisfied (fun _ => False) statics valuation tenv c1 c2
+             result Hsatisfied Hadd).
+    rewrite (agrees_eval_simple tenv valuation vars c1 Hagrees),
+      (agrees_eval_simple tenv valuation vars c2 Hagrees);
+      [ exact Heval | | ];
+      intros x ->; apply Hscope; [ right | left ]; reflexivity.
+  - intros y Hy. apply Hagrees.
+    apply (add_alias_in_scope tenv c1 c2 result y Hadd). exact Hy.
+Qed.
+
+Theorem let_starts_declared : let_starts_declared_statement.
+Proof.
+  intros good good' tenv x kind d Hwf Hfresh Hgood statics hp hp' rd rd' vars
+    valuation v Hstart Hrange Hd Hkind.
+  exists ((x, v) :: valuation).
+  apply (starts_defined good good' tenv statics vars valuation x kind v Hwf
+           Hfresh Hkind Hstart).
+  exact (Hgood statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind).
+Qed.
+
+Theorem let_starts_typed : let_starts_typed_statement.
+Proof.
+  intros good good' tenv x kind d ty Hwf Hfresh Hfree Htype Hgood statics hp
+    hp' rd rd' vars valuation v Hstart Hrange Hd Hkind.
+  pose proof
+    (Htype statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind)
+    as Hty.
+  exists ((x, v) :: valuation).
+  apply (starts_typed good_always good' _ statics ((x, v) :: vars)
+           ((x, v) :: valuation) x ty).
+  - apply (add_variable_definition_in_scope tenv x _ x Hwf). left.
+    reflexivity.
+  - intros y Hin. apply (add_variable_definition_in_scope tenv x _ y Hwf).
+    right. split; [ | exact (Hfree y Hin) ].
+    exact (not_bound_not_in_scope tenv x y Hfresh (Hfree y Hin)).
+  - intros v' Hlookup.
+    pose proof (eq_trans (eq_sym Hlookup) (lookup_head x v vars)) as Heq.
+    injection Heq as ->.
+    apply (type_satisfied_coincide statics vars ((x, v) :: vars) v ty);
+      [ | exact Hty ].
+    intros y Hin. symmetry. apply lookup_other.
+    exact (not_bound_not_in_scope tenv x y Hfresh (Hfree y Hin)).
+  - apply (starts_defined good good_always tenv statics vars valuation x _ v
+             Hwf Hfresh);
+      [ | exact Hstart | exact I ].
+    exact (type_satisfied_kind statics vars v ty Hty).
+  - exact (Hgood statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind).
+Qed.
+
+Theorem let_starts_simple : let_starts_simple_statement.
+Proof.
+  intros good good' tenv x declared s kind result Hwf Hfresh Hscope Hkind
+    Hadd Hgood statics hp hp' rd rd' vars valuation v Hstart Hrange Hd
+    Hdeclared.
+  pose proof
+    (Hgood statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hdeclared)
+    as Hgood'.
+  rewrite exec_named_not_prim in Hd by (intros ? ?; discriminate).
+  simpl in Hd.
+  destruct (eval_simple vars s) as [v0 | ] eqn:Hv; [ | discriminate Hd ].
+  injection Hd as -> _ _.
+  assert (Hother : eval_simple ((x, v) :: vars) s = eval_simple vars s).
+  { destruct s as [y | sym | c]; [ | reflexivity.. ]. simpl.
+    apply lookup_other.
+    exact (not_bound_not_in_scope tenv x y Hfresh (Hscope y eq_refl)). }
+  exists ((x, v) :: valuation).
+  apply (starts_aliased good_always good'
+           (Typing_env.add_variable_definition tenv x kind Name_mode.normal)
+           statics ((x, v) :: vars) ((x, v) :: valuation) (Var x) s result).
+  - intros y [[= <-] | ->];
+      apply (add_variable_definition_in_scope tenv x kind _ Hwf);
+      [ left; reflexivity | right ].
+    split; [ | exact (Hscope y eq_refl) ].
+    exact (not_bound_not_in_scope tenv x y Hfresh (Hscope y eq_refl)).
+  - exact Hadd.
+  - rewrite Hother, Hv. simpl. apply lookup_head.
+  - apply (starts_defined good good_always tenv statics vars valuation x kind
+             v Hwf Hfresh);
+      [ | exact Hstart | exact I ].
+    apply (simple_of_kind_value tenv statics vars s kind v);
+      [ | exact Hscope | exact Hkind | exact Hv ].
+    apply env_satisfies_strictly_env_satisfies.
+    exact (starts_satisfies _ _ _ _ _ Hstart).
+  - exact Hgood'.
+Qed.
+
+(* ======================================================================== *)
+(* A [Switch]                                                               *)
+(* ======================================================================== *)
+
+Lemma naked_immediate_value (v : value) (i : Z) :
+  naked_immediate_of_value v = Some i -> v = Value_const (Naked_immediate i).
+Proof.
+  destruct v as [c | | | | | | | | ]; try discriminate.
+  destruct c; try discriminate. intros [= ->]. reflexivity.
+Qed.
+
+(* A [Switch] run alone: the arm that it finds for the value of its
+   scrutinee, run alone. *)
+Lemma switch_alone (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+    (o : ending) :
+  ends (alone (Switch scrutinee arms) vars statics hp rd) o
+  <-> match eval_simple vars scrutinee with
+      | Some v =>
+        match naked_immediate_of_value v with
+        | Some i =>
+          match find_arm i arms with
+          | Some ac => ends (alone (Apply_cont ac) vars statics hp rd) o
+          | None => o = Fails
+          end
+        | None => o = Fails
+        end
+      | None => o = Fails
+      end.
+Proof.
+  rewrite ends_step. unfold alone. rewrite step_switch.
+  destruct (eval_simple vars scrutinee) as [v | ]; [ | reflexivity ].
+  destruct (naked_immediate_of_value v) as [i | ]; [ | reflexivity ].
+  destruct (find_arm i arms) as [ac | ]; reflexivity.
+Qed.
+
+(* Where the scrutinee has the value [d], the [Switch] ends as what it
+   is at [d]; as its arm, where it finds one. *)
+Lemma switch_arm_expr (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+    (d : Z) (o : ending) :
+  eval_simple vars scrutinee = Some (Value_const (Naked_immediate d)) ->
+  ends (alone (Switch scrutinee arms) vars statics hp rd) o
+  <-> ends (alone (arm_expr d arms) vars statics hp rd) o.
+Proof.
+  intros Hv. rewrite switch_alone, Hv. simpl. unfold arm_expr.
+  destruct (find_arm d arms) as [ac | ]; [ reflexivity | ].
+  symmetry. apply invalid_alone.
+Qed.
+
+Lemma switch_arm (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+    (d : Z) (ac : apply_cont) (o : ending) :
+  eval_simple vars scrutinee = Some (Value_const (Naked_immediate d)) ->
+  find_arm d arms = Some ac ->
+  ends (alone (Switch scrutinee arms) vars statics hp rd) o
+  <-> ends (alone (Apply_cont ac) vars statics hp rd) o.
+Proof.
+  intros Hv Hfind.
+  rewrite (switch_arm_expr scrutinee arms vars statics hp rd d o Hv).
+  unfold arm_expr. rewrite Hfind. reflexivity.
+Qed.
+
+(* A [Switch] run alone goes wrong, or its scrutinee has a value for
+   which it finds an arm. *)
+Lemma switch_cases (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record) :
+  behaves (alone (Switch scrutinee arms) vars statics hp rd) Goes_wrong
+  ∨ ∃ (d : Z) (ac : apply_cont),
+      eval_simple vars scrutinee = Some (Value_const (Naked_immediate d))
+      ∧ find_arm d arms = Some ac.
+Proof.
+  pose proof (switch_alone scrutinee arms vars statics hp rd Fails) as Halone.
+  destruct (eval_simple vars scrutinee) as [v | ] eqn:Hv;
+    [ | left; exact (proj2 Halone eq_refl) ].
+  destruct (naked_immediate_of_value v) as [d | ] eqn:Hd;
+    [ | left; exact (proj2 Halone eq_refl) ].
+  destruct (find_arm d arms) as [ac | ] eqn:Hfind;
+    [ | left; exact (proj2 Halone eq_refl) ].
+  right. exists d, ac. rewrite (naked_immediate_value v d Hd). auto.
+Qed.
+
+Theorem simple_as_same : simple_as_same_statement.
+Proof. intros good tenv s statics vars valuation _. reflexivity. Qed.
+
+Theorem simple_as_canonical : simple_as_canonical_statement.
+Proof.
+  intros good tenv s canonical Hcanonical statics vars valuation Hstart.
+  exact (canonical_in_terms_sound tenv statics vars s canonical
+           (starts_satisfies _ _ _ _ _ Hstart) Hcanonical).
+Qed.
+
+Theorem arm_starts_as : arm_starts_as_statement.
+Proof.
+  intros good good' tenv s s' d tenv' Hsame Harm statics vars valuation Hstart
+    Hv.
+  apply (Harm statics vars valuation Hstart).
+  exact (eq_trans (Hsame statics vars valuation Hstart) Hv).
+Qed.
+
+Theorem arm_not_taken_as : arm_not_taken_as_statement.
+Proof.
+  intros good tenv s s' d Hsame Hnot statics vars valuation Hstart Hv.
+  apply (Hnot statics vars valuation Hstart).
+  exact (eq_trans (Hsame statics vars valuation Hstart) Hv).
+Qed.
+
+Theorem switch_exits_shown : switch_exits_shown_statement.
+Proof.
+  intros good tenv scrutinee arms k metadata uses Harms vars statics hp rd w
+    valuation Hstart Hstatics Hrange Hw Hk Hkinds Hsubkinds.
+  destruct (switch_cases scrutinee arms vars statics hp rd)
+    as [Hwrong | (d & ac & Hv & Hfind)].
+  { exfalso.
+    pose proof (ends_unique _ (Leaves w) Fails Hw Hwrong) as Heq.
+    discriminate Heq. }
+  apply
+    (proj1 (switch_arm scrutinee arms vars statics hp rd d ac (Leaves w) Hv
+              Hfind))
+    in Hw.
+  destruct (Harms d ac Hfind)
+    as [Hnot | (tenv' & uses' & Harm & Hshown & Hincluded)].
+  { exfalso. exact (Hnot statics vars valuation Hstart Hv). }
+  destruct (Harm statics vars valuation Hstart Hv) as [valuation' Hstart'].
+  destruct
+    (Hshown vars statics hp rd w valuation' Hstart' Hstatics
+       (switch_arm_in_range scrutinee arms vars statics hp d ac Hrange
+              Hfind)
+       Hw Hk Hkinds Hsubkinds)
+    as (use & vars_use & valuation'' & Hin & Huse & Hargs).
+  exists use, vars_use, valuation''.
+  split; [ exact (Hincluded use Hin) | split; assumption ].
+Qed.
+
+Theorem switch_rebuilt : switch_rebuilt_statement.
+Proof.
+  intros good tenv after scrutinee scrutinee' arms arms' Hscrutinee Harms vars
+    statics hp rd valuation Hstart Hstatics Hrange.
+  destruct (switch_cases scrutinee arms vars statics hp rd)
+    as [Hwrong | (d & ac & Hv & Hfind)];
+    [ apply wrong_rebuilt_here; exact Hwrong | ].
+  destruct (Harms d ac Hfind) as [Hnot | (good' & tenv' & Harm & Hrebuilt)].
+  { exfalso. exact (Hnot statics vars valuation Hstart Hv). }
+  destruct (Harm statics vars valuation Hstart Hv) as [valuation' Hstart'].
+  pose proof (eq_trans (Hscrutinee statics vars valuation Hstart) Hv) as Hv'.
+  apply (rebuilt_here_source after _ (Apply_cont ac)).
+  { intros o.
+    exact (switch_arm scrutinee arms vars statics hp rd d ac o Hv Hfind). }
+  apply (rebuilt_here_target after _ _ (arm_expr d arms')).
+  { intros o.
+    exact (switch_arm_expr scrutinee' arms' vars statics hp rd d o Hv'). }
+  exact (Hrebuilt vars statics hp rd valuation' Hstart' Hstatics
+           (switch_arm_in_range scrutinee arms vars statics hp d ac Hrange
+              Hfind)).
+Qed.
+
+Theorem switch_wrong : switch_wrong_statement.
+Proof.
+  intros good tenv scrutinee arms Harms vars statics hp rd valuation Hstart _
+    _.
+  destruct (switch_cases scrutinee arms vars statics hp rd)
+    as [Hwrong | (d & ac & Hv & Hfind)];
+    [ exact Hwrong | ].
+  exfalso. exact (Harms d ac Hfind statics vars valuation Hstart Hv).
+Qed.
+
+Theorem switch_rebuilt_one : switch_rebuilt_one_statement.
+Proof.
+  intros good tenv after scrutinee arms e' Harms vars statics hp rd valuation
+    Hstart Hstatics Hrange.
+  destruct (switch_cases scrutinee arms vars statics hp rd)
+    as [Hwrong | (d & ac & Hv & Hfind)];
+    [ apply wrong_rebuilt_here; exact Hwrong | ].
+  destruct (Harms d ac Hfind) as [Hnot | (good' & tenv' & Harm & Hrebuilt)].
+  { exfalso. exact (Hnot statics vars valuation Hstart Hv). }
+  destruct (Harm statics vars valuation Hstart Hv) as [valuation' Hstart'].
+  apply (rebuilt_here_source after _ (Apply_cont ac)).
+  - intros o.
+    exact (switch_arm scrutinee arms vars statics hp rd d ac o Hv Hfind).
+  - exact (Hrebuilt vars statics hp rd valuation' Hstart' Hstatics
+             (switch_arm_in_range scrutinee arms vars statics hp d ac Hrange
+              Hfind)).
+Qed.
+
+Theorem switch_known_rebuilt : switch_known_rebuilt_statement.
+Proof.
+  intros good tenv after scrutinee i arms ac e' Hknown Hfind Hrebuilt vars
+    statics hp rd valuation Hstart Hstatics Hrange.
+  pose proof (eq_sym (Hknown statics vars valuation Hstart)) as Hv.
+  apply (rebuilt_here_source after _ (Apply_cont ac)).
+  - intros o.
+    exact (switch_arm scrutinee arms vars statics hp rd i ac o Hv Hfind).
+  - exact (Hrebuilt vars statics hp rd valuation Hstart Hstatics
+             (switch_arm_in_range scrutinee arms vars statics hp i ac Hrange
+              Hfind)).
+Qed.
+
+Theorem switch_known_exits_shown : switch_known_exits_shown_statement.
+Proof.
+  intros good tenv scrutinee i arms ac k metadata uses Hknown Hfind Hshown
+    vars statics hp rd w valuation Hstart Hstatics Hrange Hw Hk Hkinds
+    Hsubkinds.
+  pose proof (eq_sym (Hknown statics vars valuation Hstart)) as Hv.
+  apply
+    (proj1 (switch_arm scrutinee arms vars statics hp rd i ac (Leaves w) Hv
+              Hfind))
+    in Hw.
+  exact (Hshown vars statics hp rd w valuation Hstart Hstatics
+           (switch_arm_in_range scrutinee arms vars statics hp i ac Hrange
+              Hfind)
+           Hw Hk Hkinds Hsubkinds).
+Qed.
+
+Theorem arm_not_taken_known : arm_not_taken_known_statement.
+Proof.
+  intros good tenv scrutinee i d Hknown Hne statics vars valuation Hstart Hv.
+  pose proof (eq_trans (Hknown statics vars valuation Hstart) Hv) as Heq.
+  injection Heq as Heq. exact (Hne (eq_sym Heq)).
+Qed.
+
+Theorem arm_starts_same : arm_starts_same_statement.
+Proof.
+  intros good tenv scrutinee d statics vars valuation Hstart _.
+  exists valuation. exact Hstart.
+Qed.
+
+Theorem arm_starts_alias : arm_starts_alias_statement.
+Proof.
+  intros good good' tenv scrutinee s d result Hsame Hscope Hadd Hgood statics
+    vars valuation Hstart Hv.
+  exists valuation.
+  apply (starts_aliased good good' tenv statics vars valuation s
+           (Const (Naked_immediate d)) result);
+    [ | exact Hadd | | exact Hstart | ].
+  - intros x [Hx | Hx]; [ exact (Hscope x Hx) | discriminate Hx ].
+  - exact (eq_trans (Hsame statics vars valuation Hstart) Hv).
+  - apply Hgood. exact (proj2 (proj2 (proj2 Hstart))).
+Qed.
+
+(* ======================================================================== *)
+(* A non-recursive [Let_cont] whose handler loses parameters                *)
+(* ======================================================================== *)
+
+Theorem answers_dropping_none : answers_dropping_none_statement.
+Proof.
+  intros k after vars w o. unfold answers_dropping, world_kept. simpl.
+  rewrite world_eta. destruct (Pos.eqb (exit_cont w) k); reflexivity.
+Qed.
+
+Theorem answers_dropping_avoid : answers_dropping_avoid_statement.
+Proof.
+  intros k k0 mask after Havoid vars w w' Hne Hafter Hk o.
+  unfold answers_dropping in Hafter |- *.
+  destruct (Pos.eqb (exit_cont w) k0).
+  - exact (Havoid vars (world_kept mask w) w' Hne Hafter Hk o).
+  - exact (Havoid vars w w' Hne Hafter Hk o).
+Qed.
+
+Theorem answers_dropping_stable : answers_dropping_stable_statement.
+Proof.
+  intros params k mask after Hstable vars handler_vars vs Hbind w o.
+  unfold answers_dropping.
+  destruct (Pos.eqb (exit_cont w) k);
+    exact (Hstable vars handler_vars vs Hbind _ o).
+Qed.
+
+Theorem apply_cont_dropping_rebuilt : apply_cont_dropping_rebuilt_statement.
+Proof.
+  intros good tenv after ac mask e' Hrebuilt vars statics hp rd valuation
+    Hstart Hstatics Hrange.
+  pose proof (apply_cont_alone ac vars statics hp rd) as Halone.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hargs;
+    [ | apply wrong_rebuilt_here; exact (proj2 (Halone Fails) eq_refl) ].
+  set (w := Exit_world (ac_continuation ac) vs statics hp rd) in *.
+  (* The application with the arguments kept leaves with the values
+     kept. *)
+  pose proof
+    (apply_cont_alone
+       (Apply_cont_expr (ac_continuation ac) (keep_all_or mask (ac_args ac))
+          (ac_trap_action ac))
+       vars statics hp rd)
+    as Hkept.
+  cbn [ac_args ac_continuation] in Hkept.
+  rewrite (eval_simples_masked mask (ac_args ac) vars vars vs Hargs)
+    in Hkept by reflexivity.
+  change (Exit_world (ac_continuation ac) (keep_all_or mask vs) statics hp rd)
+    with (world_kept mask w) in Hkept.
+  assert (Hw : exits_world (alone (Apply_cont ac) vars statics hp rd) w)
+    by exact (proj2 (Halone (Leaves w)) eq_refl).
+  assert (Hat :
+    ∀ o : ending,
+      answers_dropping (ac_continuation ac) mask after vars w o
+      <-> after vars (world_kept mask w) o).
+  { intros o. unfold answers_dropping. cbn [w exit_cont].
+    rewrite Pos.eqb_refl. reflexivity. }
+  destruct
+    (Hrebuilt vars statics hp rd valuation Hstart Hstatics
+       (apply_cont_kept_in_range ac mask vars statics hp Hrange))
+    as [Hprogress Hends].
+  split.
+  - intros w0 Hw0 [o Ho] Hnot.
+    rewrite (exits_world_unique _ _ _ Hw0 Hw) in Ho, Hnot.
+    apply (Hprogress (world_kept mask w)
+             (proj2 (Hkept (Leaves _)) eq_refl)).
+    + exists o. exact (proj1 (Hat o) Ho).
+    + intros Hfails. apply Hnot. exact (proj2 (Hat Fails) Hfails).
+  - intros o Ho. right. exists w. split; [ exact Hw | ].
+    apply (Hat o).
+    destruct (Hends o Ho) as [Hwrong | (w2 & Hw2 & Hafter)].
+    + exfalso.
+      pose proof (proj1 (Hkept Fails) Hwrong) as Heq. discriminate Heq.
+    + pose proof (proj1 (Hkept (Leaves w2)) Hw2) as Heq.
+      injection Heq as ->. exact Hafter.
+Qed.
+
+(* Where [after] leaves the exits by [k] as they are. *)
+Lemma dropping_same_at (k : continuation) (mask : option (list bool))
+    (after : answers) (vars : env) (w : exit_world) (o : ending) :
+  answers_dropping k mask (answers_same_at k after) vars w o
+  <-> if Pos.eqb (exit_cont w) k
+      then o = Leaves (world_kept mask w)
+      else after vars w o.
+Proof.
+  unfold answers_dropping, answers_same_at. cbn [world_kept exit_cont].
+  destruct (Pos.eqb (exit_cont w) k); reflexivity.
+Qed.
+
+(* Where the handler with all its parameters starts, the handler that
+   a fitting mask leaves starts on the values kept, from variables
+   that agree with the first on what the rebuilt handler uses. *)
+Lemma handler_start_masked (mask : option (list bool))
+    (params : list variable) (metadata metadata' : handler_metadata)
+    (handler' : expr) (vars : env) (w : exit_world) (hv : env) :
+  mask_fits mask params handler' ->
+  metadata_kept mask metadata metadata' ->
+  handler_start params metadata vars w = Some hv ->
+  ∃ hv' : env,
+    handler_start (keep_all_or mask params) metadata' vars
+      (world_kept mask w)
+    = Some hv'
+    ∧ ∀ x : variable,
+        var_free_in_expr x handler' -> lookup x hv = lookup x hv'.
+Proof.
+  intros Hfits [Hkept_kinds Hkept_subkinds] Hstart.
+  destruct (handler_start_some params metadata vars w hv Hstart)
+    as (Hkinds & Hsubkinds & Hbind).
+  destruct
+    (bind_params_masked mask params metadata' handler' (exit_values w) vars
+       vars hv Hfits Hbind (fun _ _ => eq_refl))
+    as (hv' & Hbind' & Hagree).
+  exists hv'. split; [ | exact Hagree ].
+  unfold handler_start, world_kept.
+  cbn [exit_values exit_statics].
+  rewrite
+    (kinds_masked mask (exit_values w) (hm_params_kinds metadata)
+       (hm_params_kinds metadata') Hkept_kinds
+       (proj2 (kinds_eqb_eq _ _) Hkinds)),
+    (subkinds_masked mask (exit_statics w) (exit_values w)
+       (hm_params_subkinds metadata) (hm_params_subkinds metadata')
+       Hkept_subkinds Hsubkinds).
+  exact Hbind'.
+Qed.
+
+Theorem let_cont_dropping_rebuilt : let_cont_dropping_rebuilt_statement.
+Proof.
+  intros good good' tenv target after k params metadata metadata' mask handler
+    handler' body body' Hcode Hcode' Havoid Hstable Hfits Hkept Hadmit Hbody
+    Hhandler vars statics hp rd valuation Hstart Hstatics Hrange.
+  pose proof
+    (let_cont_body_in_range k params metadata handler body vars statics hp
+       Hrange)
+    as Hrange_body.
+  destruct (Hbody vars statics hp rd valuation Hstart Hstatics Hrange_body)
+    as [Hbody_progress Hbody_ends].
+  destruct
+    (let_cont_alone k params metadata handler body vars statics hp rd Hcode
+       Hstatics)
+    as (Pwrong & Pended & Pk & Pother).
+  destruct
+    (let_cont_alone k (keep_all_or mask params) metadata' handler' body' vars
+       statics hp rd Hcode' Hstatics)
+    as (Pwrong' & Pended' & Pk' & Pother').
+  (* What the answers of the body say of an exit by [k], and of an
+     exit by another continuation. *)
+  assert (Hat_k :
+    ∀ (w : exit_world) (o : ending),
+      exit_cont w = k ->
+      answers_dropping k mask (answers_same_at k after) vars w o
+      <-> o = Leaves (world_kept mask w)).
+  { intros w o Hk.
+    pose proof (dropping_same_at k mask after vars w o) as H.
+    rewrite Hk, Pos.eqb_refl in H. exact H. }
+  assert (Hat_other :
+    ∀ (w : exit_world) (o : ending),
+      exit_cont w <> k ->
+      answers_dropping k mask (answers_same_at k after) vars w o
+      <-> after vars w o).
+  { intros w o Hne.
+    pose proof (dropping_same_at k mask after vars w o) as H.
+    rewrite (proj2 (Pos.eqb_neq _ _) Hne) in H. exact H. }
+  (* Where the body leaves by [k], the rebuilt body leaves by [k] with
+     the values kept. *)
+  assert (Hkept_exit :
+    ∀ w : exit_world,
+      exits_world (alone body vars statics hp rd) w ->
+      exit_cont w = k ->
+      exits_world (alone body' vars statics hp rd) (world_kept mask w)).
+  { intros w Hw Hk.
+    apply
+      (rebuilt_here_exits (answers_dropping k mask (answers_same_at k after))
+         body body' vars statics hp rd w (world_kept mask w)
+         (conj Hbody_progress Hbody_ends) Hw).
+    - exact (proj2 (Hat_k w _ Hk) eq_refl).
+    - intros o Ho. exact (proj1 (Hat_k w o Hk) Ho). }
+  (* The two handlers, from an exit of the body by [k]: the second
+     starts on the values kept, from variables that agree with those
+     of the first on what it uses. *)
+  assert (Hh :
+    ∀ (w : exit_world) (hv : env),
+      exits_world (alone body vars statics hp rd) w ->
+      exit_cont w = k ->
+      handler_start params metadata vars w = Some hv ->
+      ∃ hv' : env,
+        handler_start (keep_all_or mask params) metadata' vars
+          (world_kept mask w)
+        = Some hv'
+        ∧ (∀ w0 : exit_world,
+            exits_world
+              (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+              w0
+            ->
+            (∃ o : ending, after vars w0 o) ->
+            ~ after vars w0 Fails ->
+            ∃ o : ending,
+              ends
+                (alone handler' hv' (exit_statics w) (exit_heap w)
+                   (exit_reads w))
+                o)
+        ∧ (∀ o : ending,
+            ends
+              (alone handler' hv' (exit_statics w) (exit_heap w)
+                 (exit_reads w))
+              o ->
+            behaves
+              (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+              Goes_wrong
+            ∨ ∃ w0 : exit_world,
+                exits_world
+                  (alone handler hv (exit_statics w) (exit_heap w)
+                     (exit_reads w))
+                  w0
+                ∧ after vars w0 o)).
+  { intros w hv Hw Hk Hhs.
+    destruct (handler_start_some params metadata vars w hv Hhs)
+      as (Hkinds & Hsubkinds & Hbind).
+    destruct
+      (handler_start_masked mask params metadata metadata' handler' vars w hv
+         Hfits Hkept Hhs)
+      as (hv' & Hhs' & Hagree).
+    exists hv'. split; [ exact Hhs' | ].
+    destruct
+      (Hadmit vars statics hp rd w hv valuation Hstart Hstatics Hrange_body
+         Hw Hk Hkinds Hsubkinds Hbind)
+      as [valuation' Hstart'].
+    destruct
+      (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation'
+         Hstart'
+         (exits_statics_closed body vars statics hp rd w Hcode Hstatics Hw)
+         (let_cont_handler_in_range k params metadata handler body vars
+            statics hp rd w hv Hrange Hw Hbind))
+      as [Hprogress Hends].
+    pose proof
+      (fun o : ending =>
+         agree_ends handler' hv hv' (exit_statics w) (exit_heap w)
+           (exit_reads w) o Hagree)
+      as Hsame.
+    split.
+    - intros w0 Hw0 [o Ho] Hnot.
+      destruct (Hprogress w0 Hw0) as [o' Ho'].
+      { exists o. apply (Hstable vars hv _ Hbind). exact Ho. }
+      { intros Hfails. apply Hnot. apply (Hstable vars hv _ Hbind).
+        exact Hfails. }
+      exists o'. apply (Hsame o'). exact Ho'.
+    - intros o Ho. apply (Hsame o) in Ho.
+      destruct (Hends o Ho) as [Hwrong | (w0 & Hw0 & Hafter)];
+        [ left; exact Hwrong | right ].
+      exists w0. split; [ exact Hw0 | ].
+      apply (Hstable vars hv _ Hbind). exact Hafter. }
+  split.
+  - (* Where the [Let_cont] exits and the answers do not let the
+       rebuilt one fail, the rebuilt one ends. *)
+    intros w0 HP [o0 Ho0] Hnot0.
+    destruct (Pended (Leaves w0) HP) as [Hwrong | [w Hw]].
+    { exfalso.
+      pose proof (ends_unique _ (Leaves w0) Fails HP (Pwrong Hwrong)) as Heq.
+      discriminate Heq. }
+    destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hne].
+    + apply (Pk w Hw Hk (Leaves w0)) in HP.
+      destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs;
+        [ | discriminate HP ].
+      destruct (Hh w hv Hw Hk Hhs) as (hv' & Hhs' & Hprogress & _).
+      destruct (Hprogress w0 HP) as [o Ho];
+        [ exists o0; exact Ho0 | exact Hnot0 | ].
+      exists o.
+      apply (Pk' (world_kept mask w) (Hkept_exit w Hw Hk) Hk o).
+      rewrite Hhs'. exact Ho.
+    + apply (Pother w Hw Hne (Leaves w0)) in HP. injection HP as ->.
+      destruct (Hbody_progress w Hw) as [o1 Ho1].
+      { exists o0. apply (Hat_other w o0 Hne). exact Ho0. }
+      { intros Hfails. apply Hnot0. apply (Hat_other w Fails Hne).
+        exact Hfails. }
+      destruct (Hbody_ends o1 Ho1) as [Hwrong | (w2 & Hw2 & Hafter)].
+      { exfalso.
+        pose proof (ends_unique _ (Leaves w) Fails Hw Hwrong) as Heq.
+        discriminate Heq. }
+      rewrite (exits_world_unique _ _ _ Hw2 Hw) in Hafter.
+      apply (Hat_other w o1 Hne) in Hafter.
+      destruct o1 as [w1 | ]; [ | contradiction (Hnot0 Hafter) ].
+      destruct (Pos.eq_dec (exit_cont w1) k) as [Hk1 | Hne1].
+      * exfalso. apply Hnot0. exact (Havoid vars w w1 Hne Hafter Hk1 Fails).
+      * exists (Leaves w1). apply (Pother' w1 Ho1 Hne1 (Leaves w1)).
+        reflexivity.
+  - (* Where the rebuilt [Let_cont] ends. *)
+    intros o HP'.
+    destruct (Pended' o HP') as [Hwrong' | [w1 Hw1]].
+    + assert (Ho : o = Fails)
+        by exact (ends_unique _ o Fails HP' (Pwrong' Hwrong')).
+      subst o.
+      destruct (Hbody_ends Fails Hwrong') as [Hwrong | (w & Hw & Hafter)];
+        [ left; exact (Pwrong Hwrong) | ].
+      destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hne].
+      * apply (Hat_k w Fails Hk) in Hafter. discriminate Hafter.
+      * apply (Hat_other w Fails Hne) in Hafter. right. exists w.
+        split; [ | exact Hafter ].
+        apply (Pother w Hw Hne (Leaves w)). reflexivity.
+    + destruct (Hbody_ends (Leaves w1) Hw1)
+        as [Hwrong | (w & Hw & Hafter)];
+        [ left; exact (Pwrong Hwrong) | ].
+      destruct (Pos.eq_dec (exit_cont w) k) as [Hk | Hne].
+      * apply (Hat_k w (Leaves w1) Hk) in Hafter. injection Hafter as ->.
+        apply (Pk' (world_kept mask w) Hw1 Hk o) in HP'.
+        pose proof (Pk w Hw Hk) as HP.
+        destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs.
+        -- destruct (Hh w hv Hw Hk Hhs) as (hv' & Hhs' & _ & Hen).
+           rewrite Hhs' in HP'.
+           destruct (Hen o HP') as [Hwrong | (w0 & Hw0 & Hafter)].
+           ++ left. exact (proj2 (HP Fails) Hwrong).
+           ++ right. exists w0.
+              split; [ exact (proj2 (HP (Leaves w0)) Hw0) | exact Hafter ].
+        -- left. exact (proj2 (HP Fails) eq_refl).
+      * apply (Hat_other w (Leaves w1) Hne) in Hafter.
+        destruct (Pos.eq_dec (exit_cont w1) k) as [Hk1 | Hne1].
+        -- right. exists w.
+           split; [ apply (Pother w Hw Hne (Leaves w)); reflexivity | ].
+           exact (Havoid vars w w1 Hne Hafter Hk1 o).
+        -- apply (Pother' w1 Hw1 Hne1 o) in HP'. subst o.
+           right. exists w. split; [ | exact Hafter ].
+           apply (Pother w Hw Hne (Leaves w)). reflexivity.
+Qed.
+
+(* With no mask: the handler keeps its parameters. *)
+Theorem let_cont_rebuilt : let_cont_rebuilt_statement.
+Proof.
+  intros good good' tenv target after k params metadata handler handler' body
+    body' Hcode Hcode' Havoid Hstable Hadmit Hbody Hhandler.
+  apply
+    (let_cont_dropping_rebuilt good good' tenv target after k params metadata
+       metadata None handler handler' body body' Hcode Hcode' Havoid Hstable
+       I (conj eq_refl eq_refl) Hadmit);
+    [ | exact Hhandler ].
+  apply (rebuilt_answers_iff good tenv (answers_same_at k after));
+    [ | exact Hbody ].
+  intros vars w o. symmetry. apply answers_dropping_none.
+Qed.
+
+(* ======================================================================== *)
+(* A tag is the tag of no immediate                                         *)
+(* ======================================================================== *)
+
+(* The names under a [Get_tag] relation among some relations. *)
+Local Abbreviation tags_of :=
+  (flat_map
+     (fun relation : Relation.t * name =>
+        match fst relation with
+        | Relation.Get_tag => [snd relation]
+        | Relation.Is_null | Relation.Is_int => []
+        end)).
+
+(* The variables of some names are among some variables. *)
+Local Abbreviation tag_covered :=
+  (covered (fun n : name => free_variables_of_name n)).
+
+Lemma tag_names_of_block_case_covered (case : row_like_block_case) :
+  P_block_case
+    (fun t => tag_covered (tag_names t) (free_variables t))
+    (fun extension =>
+       tag_covered (names_of_env_extension tags_of extension)
+         (free_variables_of_env_extension extension))
+    case ->
+  tag_covered
+    (names_of_block_case (names_in tags_of) (names_of_env_extension tags_of)
+       case)
+    (free_variables_of_block_case free_variables
+       free_variables_of_env_extension case).
+Proof.
+  intros [Htypes Hextension]. apply covered_app; [ | exact Hextension ].
+  apply covered_flat_map. exact Htypes.
+Qed.
+
+(* The variables of the names under a relation of a type are free in
+   the type: the recursion of [names_in] is that of
+   [free_variables]. *)
+Lemma tags_covered_all :
+  (∀ t : flambda_type, tag_covered (tag_names t) (free_variables t))
+  ∧ (∀ head : head_of_kind_value,
+      tag_covered (names_of_head_of_kind_value tags_of head)
+        (free_variables_of_head_of_kind_value head))
+  ∧ (∀ head : head_of_kind_value_non_null,
+      tag_covered (names_of_head_of_kind_value_non_null tags_of head)
+        (free_variables_of_head_of_kind_value_non_null head))
+  ∧ (∀ blocks : row_like_for_blocks,
+      tag_covered (names_of_row_like_for_blocks tags_of blocks)
+        (free_variables_of_row_like_for_blocks blocks))
+  ∧ (∀ closures : row_like_for_closures,
+      tag_covered (names_of_row_like_for_closures tags_of closures)
+        (free_variables_of_row_like_for_closures closures))
+  ∧ (∀ entry : closures_entry,
+      tag_covered (names_of_closures_entry tags_of entry)
+        (free_variables_of_closures_entry entry))
+  ∧ (∀ extension : env_extension,
+      tag_covered (names_of_env_extension tags_of extension)
+        (free_variables_of_env_extension extension)).
+Proof.
+  apply types_induction.
+  - (* Type_value *)
+    intros ty Hhead. destruct ty as [ | [head | s] | ]; simpl;
+      [ apply covered_nil | exact Hhead | apply covered_nil
+      | apply covered_nil ].
+  - (* Type_naked_immediate *)
+    intros ty. destruct ty as [ | [head | s] | ]; simpl;
+      [ apply covered_nil | | apply covered_nil | apply covered_nil ].
+    apply covered_flat_map. intros [relation n] _. simpl.
+    destruct relation; try apply covered_nil.
+    intros a x [<- | []] Hx. exact Hx.
+  - intros k ty. apply covered_nil.
+  - intros ty. apply covered_nil.
+  - intros ty. apply covered_nil.
+  - (* Head_of_kind_value *)
+    intros non_null is_null Hnon_null.
+    destruct non_null as [ | head | ]; simpl;
+      [ apply covered_nil | | apply covered_nil ].
+    intros a x Hin Hx. apply in_or_app. left.
+    exact (Hnon_null a x Hin Hx).
+  - (* Variant *)
+    intros is_int immediates get_tag blocks extensions is_unique Himmediates
+      Hblocks Hextensions.
+    simpl. apply covered_right. apply covered_app.
+    { destruct immediates as [ty | ];
+        [ exact Himmediates | apply covered_nil ]. }
+    apply covered_right. apply covered_app.
+    { destruct blocks as [row | ]; [ exact Hblocks | apply covered_nil ]. }
+    destruct extensions as [ | when_immediate when_block];
+      [ apply covered_nil | ].
+    exact (covered_app _ _ _ _ _ (proj1 Hextensions) (proj2 Hextensions)).
+  - (* Mutable_block *)
+    intros alloc_mode. apply covered_nil.
+  - (* Boxed_number *)
+    intros k contents alloc_mode Hcontents. exact Hcontents.
+  - (* Closures *)
+    intros by_function_slot alloc_mode Hclosures. exact Hclosures.
+  - (* String *)
+    intros strs. apply covered_nil.
+  - (* Row_like_for_blocks *)
+    intros known_tags other_tags alloc_mode Hknown Hother. simpl.
+    apply covered_app.
+    + apply covered_flat_map. intros [tag [case | ]] Hin; simpl;
+        [ | apply covered_nil ].
+      exact (tag_names_of_block_case_covered case (Hknown tag case Hin)).
+    + destruct other_tags as [case | ]; [ | apply covered_nil ].
+      exact (tag_names_of_block_case_covered case Hother).
+  - (* Row_like_for_closures *)
+    intros known_closures Hknown. simpl. apply covered_flat_map.
+    intros [slot case] Hin. destruct (Hknown slot case Hin)
+      as [Hentry Hextension].
+    exact (covered_app _ _ _ _ _ Hentry Hextension).
+  - (* Closures_entry *)
+    intros function_types closure_types value_slot_types Hclosures Hslots.
+    simpl. apply covered_app; apply covered_flat_map; intros [slot ty] Hin;
+      [ exact (Hclosures slot ty Hin) | exact (Hslots slot ty Hin) ].
+  - (* Env_extension *)
+    intros equations Htypes. simpl. apply covered_flat_map.
+    intros [n ty] Hin. simpl. apply covered_right. exact (Htypes n ty Hin).
+Qed.
+
+Lemma tag_names_free (t : flambda_type) (x : variable) :
+  Name_var x ∈ tag_names t -> x ∈ free_variables t.
+Proof.
+  intros Hin.
+  exact (proj1 tags_covered_all t (Name_var x) x Hin (or_introl eq_refl)).
+Qed.
+
+Lemma tag_names_unknown (kind : flambda_kind) : tag_names (unknown kind) = [].
+Proof. destruct kind as [ | nk | | ]; [ | destruct nk | | ]; reflexivity. Qed.
+
+(* A binding of a variable changes the value of no other name. *)
+Lemma value_of_name_other (valuation : env) (x : variable) (v : value)
+    (n : name) :
+  n <> Name_var x ->
+  value_of_name ((x, v) :: valuation) n = value_of_name valuation n.
+Proof.
+  intros Hne. destruct n as [y | sym]; [ | reflexivity ].
+  rewrite !value_of_name_var. apply lookup_other. intros ->.
+  exact (Hne eq_refl).
+Qed.
+
+Theorem tags_blocks : tags_blocks_statement.
+Proof.
+  intros statics valuation tenv n m mode v (_ & Htypes & _) Htags Hlookup
+    Hvalue.
+  destruct (Htypes n _ mode v Hlookup Hvalue) as [[[] _] | Hty].
+  apply get_tag_for_block_satisfied in Hty.
+  destruct Hty as (i & w & -> & Hw & [Himmediate | [[fields Hblock] Htag]]).
+  - exfalso.
+    exact (Htags n _ mode Hlookup m w (or_introl eq_refl) Hw Himmediate).
+  - exists i, w, fields. auto.
+Qed.
+
+Theorem tags_create : tags_create_statement.
+Proof. intros valuation n ty mode Hlookup. discriminate Hlookup. Qed.
+
+Theorem refines_from_tags_unit : refines_from_tags_unit_statement.
+Proof.
+  intros imports source target Hnumbers Hrefines.
+  destruct
+    (proj2 (starts_always Typing_env.create (imports_statics imports) [])
+       (create_satisfied _ _))
+    as [valuation (Hbound & Hsat & Hagrees & Hg)].
+  apply
+    (refines_from_unit (with_tags good_always) imports source target
+       valuation);
+    [ | exact Hnumbers | exact Hrefines ].
+  split; [ exact Hbound | ]. split; [ exact Hsat | ].
+  split; [ exact Hagrees | ]. split; [ exact Hg | apply tags_create ].
+Qed.
+
+Theorem tags_defined : tags_defined_statement.
+Proof.
+  intros valuation tenv x kind mode v Hwf Hfresh Htags n ty btm Hlookup y w
+    Hin Hvalue.
+  rewrite add_variable_definition_lookup in Hlookup.
+  destruct (keyed_eqb_spec name_eqb name_eqb_eq n (Name_var x))
+    as [Heq | Hne].
+  - injection Hlookup as <- _. rewrite tag_names_unknown in Hin.
+    contradiction Hin.
+  - assert (Hy : y <> Name_var x).
+    { intros ->. apply (well_formed_not_mentioned tenv x Hwf Hfresh).
+      right. left. exists n, ty, btm.
+      split; [ exact Hlookup | exact (tag_names_free ty x Hin) ]. }
+    rewrite (value_of_name_other valuation x v y Hy) in Hvalue.
+    exact (Htags n ty btm Hlookup y w Hin Hvalue).
+Qed.
+
+Theorem tags_params : tags_params_statement.
+Proof.
+  intros valuation valuation' tenv params. revert tenv valuation.
+  induction params as [ | [x kind] params IH];
+    intros tenv valuation vs Hinvariant Hdistinct Hfresh Hbind Htags.
+  - destruct vs; [ | discriminate Hbind ]. injection Hbind as <-.
+    exact Htags.
+  - destruct vs as [ | v vs]; [ discriminate Hbind | ]. simpl in Hbind.
+    change (negb (among x (map fst params)) && distinct (map fst params)
+            = true) in Hdistinct.
+    apply andb_true_iff in Hdistinct. destruct Hdistinct as [Hx Hdistinct].
+    apply negb_true_iff in Hx.
+    assert (Hfresh_x : Typing_env.mem None tenv (Name_var x) = false).
+    { apply Hfresh. left. reflexivity. }
+    apply (IH (Typing_env.add_variable_definition tenv x kind
+                 Name_mode.normal) ((x, v) :: valuation) vs).
+    + apply add_variable_definition_invariant; assumption.
+    + exact Hdistinct.
+    + intros y Hin. rewrite mem_add_variable_definition.
+      * apply Hfresh. right. exact Hin.
+      * intros ->. apply among_In in Hin. congruence.
+    + exact Hbind.
+    + apply tags_defined;
+        [ exact (proj1 Hinvariant) | exact Hfresh_x | exact Htags ].
+Qed.
+
+Theorem tags_typed : tags_typed_statement.
+Proof.
+  intros valuation tenv n ty Htags Hty m ty1 btm Hlookup.
+  destruct (replace_equation_lookup_cases tenv n ty m ty1 btm Hlookup)
+    as [[_ ->] | Hold];
+    [ exact Hty | exact (Htags m ty1 btm Hold) ].
+Qed.
+
+Theorem tags_aliased : tags_aliased_statement.
+Proof.
+  intros valuation tenv c1 c2 result Hadd Htags n ty btm Hlookup.
+  pose proof (add_alias_frame tenv c1 c2 result Hadd) as Hframe.
+  cbv zeta in Hframe.
+  destruct Hframe as [_ [_ [_ [_ [Hnames _]]]]].
+  rewrite Hnames in Hlookup. exact (Htags n ty btm Hlookup).
+Qed.
+
+Theorem get_tag_no_immediate : get_tag_no_immediate_statement.
+Proof.
+  intros good tenv statics hp hp' rd rd' vars valuation s v w
+    (_ & _ & Hagrees & _) Hscope Hd Hw [i ->].
+  rewrite (agrees_eval_simple tenv valuation vars s Hagrees Hscope) in Hw.
+  unfold exec_named in Hd. simpl in Hd. rewrite Hw in Hd.
+  cbn in Hd. discriminate Hd.
+Qed.
+
+Theorem tags_follow_declared : tags_follow_declared_statement.
+Proof.
+  intros good good' tenv x kind d Hwf Hfresh Hfollows statics hp hp' rd rd'
+    vars valuation v Hstart Hrange Hd Hkind.
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hg & Htags). split.
+  - exact (Hfollows statics hp hp' rd rd' vars valuation v
+             (conj Hbound (conj Hsat (conj Hagrees Hg))) Hrange Hd Hkind).
+  - apply tags_defined; assumption.
+Qed.
+
+Theorem tags_follow_typed : tags_follow_typed_statement.
+Proof.
+  intros good good' tenv x kind d ty Hwf Hfresh Hty Hfollows statics hp hp' rd
+    rd' vars valuation v Hstart Hrange Hd Hkind.
+  pose proof (Hty statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind)
+    as Htype.
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hg & Htags). split.
+  - exact (Hfollows statics hp hp' rd rd' vars valuation v
+             (conj Hbound (conj Hsat (conj Hagrees Hg))) Hrange Hd Hkind).
+  - apply tags_typed; [ apply tags_defined; assumption | exact Htype ].
+Qed.
+
+Theorem tags_follow_simple : tags_follow_simple_statement.
+Proof.
+  intros good good' tenv x declared s kind result Hwf Hfresh Hadd Hfollows
+    statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind.
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hg & Htags). split.
+  - exact (Hfollows statics hp hp' rd rd' vars valuation v
+             (conj Hbound (conj Hsat (conj Hagrees Hg))) Hrange Hd Hkind).
+  - apply (tags_aliased _ _ (Var x) s result Hadd).
+    apply tags_defined; assumption.
+Qed.
+
+Theorem tags_follow_get_tag : tags_follow_get_tag_statement.
+Proof.
+  intros good good' tenv x kind n Hwf Hfresh Hscope.
+  apply tags_follow_typed; [ exact Hwf | exact Hfresh | ].
+  intros statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind m w Hin
+    Hvalue.
+  destruct Hin as [<- | []]. cbn [snd] in Hvalue.
+  destruct n as [y | sym].
+  - pose proof (Hscope y eq_refl) as Hy.
+    rewrite value_of_name_var in Hvalue.
+    pose proof
+      (eq_trans
+         (eq_sym
+            (lookup_other y x v valuation
+               (not_bound_not_in_scope tenv x y Hfresh Hy)))
+         Hvalue)
+      as Hvalue'.
+    apply
+      (get_tag_no_immediate (with_tags good) tenv statics hp hp' rd rd' vars
+         valuation (Var y) v w Hstart);
+      [ intros z [= <-]; exact Hy | exact Hd | exact Hvalue' ].
+  - injection Hvalue as <-. intros [i Heq]. discriminate Heq.
+Qed.
+
+Theorem let_starts_get_tag : let_starts_get_tag_statement.
+Proof.
+  intros good good' tenv x kind n Hwf Hfresh Hscope Hno_location Hfollows.
+  apply let_starts_typed; [ exact Hwf | exact Hfresh | | | ].
+  - intros y Hin. destruct n as [z | sym]; simpl in Hin;
+      [ | contradiction Hin ].
+    destruct Hin as [<- | []]. exact (Hscope z eq_refl).
+  - intros statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind.
+    destruct
+      (unary_prim_exec statics hp hp' rd rd' vars Get_tag (simple_of_name n)
+         v Hd)
+      as (w & Hw & _ & _ & [[_ Hprim] | (l & c & Hl & _ & _)]).
+    + apply (get_tag_relation_type statics vars n w v Hw Hprim).
+      intros tag fields Hblock. destruct Hrange as (Hvars & Hstatics & _).
+      exact (block_tag_in_range vars statics n w tag fields Hvars Hstatics Hw
+               Hblock).
+    + exfalso. exact (Hno_location statics vars valuation w l Hstart Hw Hl).
+  - apply tags_follow_get_tag; assumption.
+Qed.
+
+(* ======================================================================== *)
+(* A start read, and a start under an environment that is not named         *)
+(* ======================================================================== *)
+
+Theorem starts_parts : starts_parts_statement.
+Proof.
+  intros good tenv statics vars valuation. split; intros H; exact H.
+Qed.
+
+Theorem within_parts : within_parts_statement.
+Proof.
+  intros good outer vars_outer tenv statics valuation.
+  split; intros H; exact H.
+Qed.
+
+Theorem with_tags_parts : with_tags_parts_statement.
+Proof.
+  intros good tenv statics valuation. split; intros H; exact H.
+Qed.
+
+Theorem starts_value : starts_value_statement.
+Proof.
+  intros good tenv statics vars valuation x (Hbound & _ & Hagrees & _) Hx.
+  destruct (Hbound x Hx) as [v Hv]. exists v.
+  split; [ exact Hv | exact (eq_trans (Hagrees x Hx) Hv) ].
+Qed.
+
+Theorem starts_weaker : starts_weaker_statement.
+Proof.
+  intros good good' tenv statics vars valuation Hweaker
+    (Hbound & Hsat & Hagrees & Hgood).
+  exact (conj Hbound (conj Hsat (conj Hagrees (Hweaker Hgood)))).
+Qed.
+
+(* A variable that may occur in terms is known. *)
+Lemma in_scope_known (tenv : Typing_env.t) (x : variable) :
+  in_scope_in_terms tenv x -> Typing_env.mem None tenv (Name_var x) = true.
+Proof.
+  unfold in_scope_in_terms, Typing_env.mem.
+  destruct
+    (Keyed.lookup name_eqb (Name_var x) (Typing_env.names_to_types tenv))
+    as [[ty binding_time_and_mode] | ]; [ reflexivity | discriminate ].
+Qed.
+
+Theorem terms_kept_in_scope : terms_kept_in_scope_statement.
+Proof.
+  intros tenv tenv' Hsame x. pose proof (Hsame (Var x)) as H.
+  change
+    (Typing_env.mem (Some Name_mode.normal) tenv' (Name_var x)
+     = Typing_env.mem (Some Name_mode.normal) tenv (Name_var x))
+    in H.
+  unfold in_scope_in_terms.
+  split; intros K; [ exact (eq_trans (eq_sym H) K) | exact (eq_trans H K) ].
+Qed.
+
+Theorem starts_extended : starts_extended_statement.
+Proof.
+  intros good good' tenv tenv' statics vars valuation valuation' Hscope Hext
+    Hsat Hgood (Hbound & _ & Hagrees & _).
+  split; [ | split; [ exact Hsat | split; [ | exact Hgood ] ] ].
+  - intros x Hx. exact (Hbound x (Hscope x Hx)).
+  - intros x Hx. pose proof (Hscope x Hx) as Hx0.
+    exact (eq_trans (Hext x (in_scope_known tenv x Hx0)) (Hagrees x Hx0)).
+Qed.
+
+Theorem arm_starts_extended : arm_starts_extended_statement.
+Proof.
+  intros good good' tenv scrutinee d tenv' Hscope Hmeans statics vars
+    valuation Hstart Hvalue.
+  destruct (Hmeans statics vars valuation Hstart Hvalue)
+    as (valuation' & Hext & Hsat & Hgood).
+  exists valuation'.
+  exact (starts_extended good good' tenv tenv' statics vars valuation
+           valuation' Hscope Hext Hsat Hgood Hstart).
+Qed.
+
+Theorem let_starts_agreeing : let_starts_agreeing_statement.
+Proof.
+  intros good good' tenv x kind d tenv' Hscope Hmeans statics hp hp' rd rd'
+    vars valuation v Hstart Hrange Hd Hkind.
+  destruct
+    (Hmeans statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind)
+    as (valuation' & Hkeeps & Hx & Hsat & Hgood).
+  destruct Hstart as (Hbound & _ & Hagrees & _).
+  exists valuation'.
+  split; [ | split; [ exact Hsat | split; [ | exact Hgood ] ] ].
+  - intros y Hy. destruct (Pos.eq_dec y x) as [-> | Hne].
+    + exists v. apply lookup_head.
+    + destruct (Hscope y Hy) as [Heq | Hy0]; [ contradiction (Hne Heq) | ].
+      destruct (Hbound y Hy0) as [w Hw]. exists w.
+      exact (eq_trans (lookup_other y x v vars Hne) Hw).
+  - intros y Hy. destruct (Pos.eq_dec y x) as [-> | Hne].
+    + exact (eq_trans Hx (eq_sym (lookup_head x v vars))).
+    + destruct (Hscope y Hy) as [Heq | Hy0]; [ contradiction (Hne Heq) | ].
+      exact (eq_trans (Hkeeps y Hy0 Hne)
+               (eq_trans (Hagrees y Hy0)
+                  (eq_sym (lookup_other y x v vars Hne)))).
+Qed.
+
+(* A variable that is defined is known. *)
+Lemma defined_known (tenv : Typing_env.t) (x : variable) (kind : flambda_kind)
+    (mode : Name_mode.t) :
+  Typing_env.mem None (Typing_env.add_variable_definition tenv x kind mode)
+    (Name_var x)
+  = true.
+Proof.
+  rewrite mem_var_is_bound. unfold Keyed.is_bound.
+  rewrite add_variable_definition_lookup.
+  destruct (keyed_eqb_spec name_eqb name_eqb_eq (Name_var x) (Name_var x))
+    as [_ | Hne]; [ reflexivity | contradiction (Hne eq_refl) ].
+Qed.
+
+Theorem let_starts_extended : let_starts_extended_statement.
+Proof.
+  intros good good' tenv x kind kind' d tenv' Hwf Hterms Hmeans.
+  apply let_starts_agreeing.
+  - intros y Hy.
+    apply (proj1 (terms_kept_in_scope _ _ Hterms y)) in Hy.
+    apply (add_variable_definition_in_scope tenv x kind' y Hwf) in Hy.
+    destruct Hy as [Heq | [_ Hy]]; [ left; exact Heq | right; exact Hy ].
+  - intros statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind.
+    destruct
+      (Hmeans statics hp hp' rd rd' vars valuation v Hstart Hrange Hd Hkind)
+      as (valuation' & Hext & Hsat & Hgood).
+    exists valuation'.
+    split; [ | split; [ | split; [ exact Hsat | exact Hgood ] ] ].
+    + intros y Hy Hne.
+      refine (eq_trans (Hext y _) (lookup_other y x v valuation Hne)).
+      exact (eq_trans
+               (mem_add_variable_definition tenv x kind' Name_mode.normal y
+                  Hne)
+               (in_scope_known tenv y Hy)).
+    + exact (eq_trans
+               (Hext x (defined_known tenv x kind' Name_mode.normal))
+               (lookup_head x v valuation)).
+Qed.
+
+Theorem let_starts_named_as : let_starts_named_as_statement.
+Proof.
+  intros good good' tenv x kind d d' tenv' Hnamed Hstarts statics hp hp' rd
+    rd' vars valuation v Hstart Hrange Hd Hkind.
+  exact (Hstarts statics hp hp' rd rd' vars valuation v Hstart Hrange
+           (Hnamed statics hp hp' rd rd' vars valuation v Hstart Hrange Hd
+              Hkind)
+           Hkind).
+Qed.
+
+Theorem good_follows_named_as : good_follows_named_as_statement.
+Proof.
+  intros good good' tenv x kind d d' tenv' Hnamed Hfollows statics hp hp' rd
+    rd' vars valuation v Hstart Hrange Hd Hkind.
+  exact (Hfollows statics hp hp' rd rd' vars valuation v Hstart Hrange
+           (Hnamed statics hp hp' rd rd' vars valuation v Hstart Hrange Hd
+              Hkind)
+           Hkind).
+Qed.
+
+Theorem within_defined : within_defined_statement.
+Proof.
+  intros good good' outer vars_outer tenv tenv' statics valuation x v Hwf
+    Hfresh (_ & Hsatisfied & Hagrees) Hgood.
+  split; [ exact Hgood | split ].
+  - apply (satisfied_but_coincide _ statics valuation ((x, v) :: valuation)
+             outer);
+      [ | exact Hsatisfied ].
+    intros y Hy. symmetry. apply lookup_other. intros ->.
+    exact (well_formed_not_mentioned outer x Hwf Hfresh Hy).
+  - intros y Hy.
+    exact (eq_trans
+             (lookup_other y x v valuation
+                (not_bound_not_in_scope outer x y Hfresh Hy))
+             (Hagrees y Hy)).
+Qed.
+
+Theorem within_extended : within_extended_statement.
+Proof.
+  intros good good' outer vars_outer tenv tenv' statics valuation valuation'
+    Hwf Hknows Hext (_ & Hsatisfied & Hagrees) Hgood.
+  split; [ exact Hgood | split ].
+  - apply (satisfied_but_coincide _ statics valuation valuation' outer);
+      [ | exact Hsatisfied ].
+    intros y Hy. symmetry. apply Hext. apply Hknows.
+    destruct (Typing_env.mem None outer (Name_var y)) eqn:Hmem;
+      [ reflexivity | ].
+    exfalso. exact (well_formed_not_mentioned outer y Hwf Hmem Hy).
+  - intros y Hy.
+    exact (eq_trans (Hext y (Hknows y (in_scope_known outer y Hy)))
+             (Hagrees y Hy)).
+Qed.
