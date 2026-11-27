@@ -138,6 +138,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_arith_tagged_binds` (the same section) | `simplify_arith_tagged_binds_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, the function of `simplify_arith_tagged_right`, with the same form of conclusion, at the kind of the values: under the readings, eleven groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has. TWO PREMISES THAT THE FIRST STATEMENT HAS NOT: the type of each argument is of the kind of the values |
 | `simplify_phys_equal_binds` (the same section) | `simplify_phys_equal_binds_statement` | PHYSICAL EQUALITY, the function of `simplify_phys_equal_right`, with the same form of conclusion, at the kind of the naked immediates: under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, for both answers of the prover. It does not say which term an Ok result has, nor that the result is not Invalid. NOT COVERED, as in the first statement: two arguments that are both the poison constant of one kind |
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
+| `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
 | `opaque_identity_binds`, `unary_int_arith_binds` and the seven `int_arith_*_binds`, `string_length_binds`, the seven `int_conv_*_binds`, `reinterp_tagged_int64_binds` (the section "The unary primitives, for the `Let`") | the statement of each, of the same name with `_statement` | EIGHTEEN FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE UNKNOWN TYPE OF A KIND, the functions of `opaque_identity_right` and of the seventeen `..._unknown`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE: under the readings, the groups of the first statements, the group `unary_binders`, `result_flags`, the four groups of the binding and ALL THE PREMISES OF THE STATEMENT (those of the first one, with `binds_premises` in the place of the premises on the bottom environment and on the type of the variable), if it returns, the result is Invalid and the primitive never runs, or it has SOME term that reads as a term that runs as the primitive, and its accumulator reads as SOME environment under which a run starts, from a good start, after a run of the primitive in range that succeeds with a value of the kind of the model's primitive, with the variable bound to it (`result_binds`); and the result does not ask for reification (`does_not_reify`). THAT THE TERM IS KEPT, AS IT IS, IS WHAT THE TEXT DOES, and not what `result_binds` says |
 | `simplify_tag_immediate_binds`, `simplify_box_number_binds`, `simplify_is_int_binds` (the same section) | the statement of each, of the same name with `_statement` | THREE FUNCTIONS OF `simplify_tag_immediate_right`, `simplify_box_number_right` AND `simplify_is_int_right` (without `variant_only`), with the same form of conclusion: the type of the argument by `argument_typed`; for `Tag_immediate` and `Box_number` the type of the argument is of the kind of the number, and the conclusion is `result_binds` only (the text sets their flag true; the statement says nothing of the flag); for `Is_int`, both answers of the prover, and `does_not_reify` too |
 | `unary_int_arith_cases` and the seven `int_arith_*_cases`, `string_length_cases`, the seven `int_conv_*_cases`, `reinterp_tagged_int64_cases`, `simplify_is_int_cases` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS FOR EVERY ANSWER OF THE PROVER, with no premise on it, the functions of the seventeen `..._right` with a disjunction and of `simplify_is_int_right`: `result_binds` and `does_not_reify`, OR one of the NOT COVERED parts of the first statements, shown in the conclusion and unchanged (`computed_type_not_read`, `invalid_not_shown`, `argument_not_shown`, `kept_type_not_read`), of which NOTHING IS SAID of the `Let` |
@@ -322,8 +323,10 @@ primitives for a `Let` in `SimplifyUnaryBindsSpec.v` and
 of the kinds in `SimplifyArgKindMismatchSpec.v` and
 `SimplifyArgKindMismatchProofs.v`; a witness that the premises on the
 model's side of those theorems can hold together, in
-`SimplifyBindsWitnessSpec.v` and `SimplifyBindsWitnessProofs.v`. This
-page is about the
+`SimplifyBindsWitnessSpec.v` and `SimplifyBindsWitnessProofs.v`; the
+theorem of `simplify_primitive` at a binary primitive in
+`SimplifyPrimitiveBinaryBindsSpec.v` and
+`SimplifyPrimitiveBinaryBindsProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3593,6 +3596,154 @@ cover.
 
 THE COUNT. This unit adds four theorems to what the target prints. The
 target printed 255 before them and prints 259 with them.
+
+## `simplify_primitive`, at a binary primitive
+
+ONE THEOREM, `simplify_prim_binary_binds`
+(`SimplifyPrimitiveBinaryBindsSpec.v`), about `simplify_primitive` of
+Simplify (`Simplify_primitive.v`) where the primitive is a binary one.
+It is the function that calls the dispatcher of the binary primitives.
+THE CONCLUSION IS THAT OF THE DISPATCHER (`binary_binds_answer`, the
+table of the section before this one), SAID OF THE MODEL'S TERM OF THE
+PRIMITIVE ON THE ARGUMENTS THAT THE TERM HAS. The dispatcher's theorem
+says it of the term on the canonical elements that Simplify puts for
+the arguments; the model's `prim_canonical_runs` says that the two
+terms run the same.
+
+WHAT THE TEXT DOES there, and what the proof has of each step. It reads
+the name mode of the variable of the result (a premise: the normal
+one). It simplifies each argument (`S.simplify_simple`, a declared
+call: it runs as its text, and the theorem of `SimplifySimpleSpec.v`
+gives the type of the argument and its canonical element). It tests
+the kind of each type against the kind that the primitive takes
+(`arg_kind_mismatch`). WHERE A KIND DIFFERS: with the checks of kinds
+on (`Flambda_features.kind_checks ()`) THE COMPILER STOPS WITH A FATAL
+ERROR, and the theorem says nothing; with them off the result is
+Invalid, and the primitive has no value, by the model's
+`kind_mismatch_never_runs`. It looks the primitive up among the common
+subexpressions (`try_cse`); where none is found it MAY record the
+primitive there: it records one that is eligible, and otherwise
+returns the accumulator unchanged. The accumulator may change; its
+typing environment does not (three claims of text, and a proof). It
+calls the dispatcher (a declared call: it runs as its text).
+
+THE PREMISES ARE NESTED RETURNS ON CALLS, and none writes two calls as
+one program. Outside the nest: the accumulator reads; the two arguments
+read, and the model's environment has each at the normal mode; the
+types of the environment are well formed; the variable of the result
+reads at the normal mode. `cse_finds_nothing`, a nest of every fuel
+and every state at each call, and not of one run: under what the two
+calls of `S.simplify_simple` return, `apply_cse` of the text answers
+none.
+NOT COVERED, SO: EVERY PRIMITIVE THAT THE COMMON SUBEXPRESSIONS HAVE.
+How often Simplify on a term finds one is not known: no count of that
+exists (on the test calls below, on states built by hand, the check
+that `apply_cse` answers none failed on 1 of 7512).
+`premises_after_cse`: under those two returns and under the
+return of `try_cse` of the text, the premises of the case of the
+dispatcher (`binary_binds_premises`, with `binds_premises` for the term
+at the canonical elements and `recovers_nothing`), of the accumulator
+that `try_cse` returned. They are asked only for readings that the
+theorem has shown: each type is the type of its argument, each simple
+its canonical element, and each type is of the kind that the primitive
+takes. So the two premises of the arithmetic on the kinds are given to
+a caller, not asked of it. THAT THE ENVIRONMENT FITS (`typing_env_fits`)
+IS SHOWN BY NO THEOREM. Each premise of a nest is of every fuel and
+every state at its call: it is not one trace of one run.
+
+TWO NEW GROUPS OF CLAIMS, 8 CLAIMS, EACH ASSUMED, each with a line of
+evidence. `primitive_texts`, 5: `S.simplify_simple`, the declared
+dispatcher, `DA.map_denv`, `DA.merge_debuginfo_rewrite` and `DE.add_cse`
+run as their texts. `primitive_checks`, 3: `K.equal` answers true
+exactly of two kinds that read as one; the kinds that
+`P.args_kind_of_binary_primitive` returns for a primitive that reads
+are those that the model's primitive takes; the kit's physical equality
+of two simples answers true only of one simple.
+WHAT WAS TESTED, on 27 November 2026, outside the tree: each of the
+eight claims; none fails, and the line
+of evidence of each says on which inputs. For a claim that a function
+runs as its text, the compiler's function was compared with the OCaml
+that the build extracts from the text, on the same inputs (the whole
+dispatcher on 35383 inputs). A test is no proof.
+
+THE TEST OF THE KINDS, BY A THEOREM. What an answer of
+`arg_kind_mismatch` means is the theorem `arg_kind_mismatch_answer`
+(`SimplifyArgKindMismatchSpec.v`), a statement about Simplify's own
+Rocq text: if the function answers that a kind differs, a run of the
+test of the kind of some argument returned that two kinds differ; if
+it answers that none differs, for every argument a run of the test
+returned that they are equal. THAT THEOREM IS UNDER FOUR PREMISES,
+WHICH THIS STATEMENT TAKES AS IT HAS THEM: three contracts of the kit
+(a read of a reference after it is made, and after it is written,
+returns the value; `List.iter` runs as its text) and one group of
+claims about the compiler, `writes_no_reference`, 3 fields: of each
+call of a test, a reference that holds a value holds it still when the
+call has returned or raised (it is not that the call writes nothing).
+WHAT `arg_kind_mismatch` ANSWERS IS NOT ASSUMED IN THIS UNIT: it is
+that theorem. The claims that a function runs as its text, and the
+contracts of the kit, remain assumptions. THE FALLBACK, if one of the
+four is found
+false in a case, is written in the Spec file (`mismatch_not_found`, a
+premise that the statement does not take): with it in the place of the
+four, a run on which a kind differs is not covered,
+`kind_mismatch_never_runs` is not used, and the two premises of the
+arithmetic on the kinds are asked.
+
+REACH: reach not shown (the parts of the premises that a run can
+decide hold together on states built by hand, in calls of
+`simplify_primitive` and not in a run of Simplify on a term:
+`t55_witness_primitive.txt`, outside the tree).
+
+WITNESSES THAT PREMISES CAN HOLD, OF THE MODEL'S SIDE. A WITNESS OF
+THE SIDE ON CALLS, AND ONE OF ALL THE PREMISES TOGETHER, IS NOT YET
+ESTABLISHED. The premises that are about the model (the model's side
+of `binds_premises`, the types of the environment, each argument at
+the normal mode): PROVED TOGETHER of two closed instances
+(`SimplifyBindsWitnessSpec.v`). The premises on what calls return
+(`cse_finds_nothing`, the nest of `premises_after_cse`): PARTS OF THEM
+SEEN ON TEST CALLS, which are calls of the function on states built by
+hand, and not runs of Simplify on a term.
+Tested, outside the tree, on 27 November 2026: 7512
+calls of `simplify_primitive` (2 accumulators, the 24 primitives that
+read, two simples of the kind of values from a pool of 12 or 13). The
+two calls of `S.simplify_simple` returned on all; the call of
+`apply_cse` answered none on 7511; ON 7491 TEST CALLS, AT ONCE, the
+call of `apply_cse` answered none, `try_cse` answered an accumulator,
+every part of `premises_after_cse` that a call can decide held of it,
+and `simplify_primitive` returned. THAT IS NOT `cse_finds_nothing` NOR
+`premises_after_cse`, which are of every fuel and every state. The 21
+others: 20 where a comparison is recovered, and 1 where the check that
+`apply_cse` answers none failed (the test seeds there a primitive that
+the common subexpressions have; ITS OUTPUT DOES NOT TELL A HIT FROM AN
+EXCEPTION). DECIDED IN PART ONLY: `typing_env_fits` and
+`binding_keeps`. NOT FOR A TEST CALL: `good_valid`,
+`good_kept_by_binding`.
+`apply_cse` and `try_cse` are not exported: the test ran the
+compiler's lines, copied by a script.
+TEST CALLS, HOWEVER MANY, DO NOT PROVE A PREMISE THAT IS OF EVERY FUEL
+AND EVERY STATE: they show that the parts of it that a call can decide
+held on the calls tried.
+
+WHAT IT RESTS ON. The premises of the statement, which are not proved.
+The theorems `simplify_simple_right`, `binary_primitive_binds` and
+`arg_kind_mismatch_answer`. Of the model: `kind_mismatch_never_runs`
+(`FlambdaModelKindMismatchRunsSpec.v`), `prim_canonical_runs` and three
+facts on the type of an argument (`FlambdaModelPrimitiveRunsSpec.v`),
+`starts_satisfies` (`FlambdaModelExitsSpec.v`). The claim `kind_of_type`
+of the group `definitions`. WHAT THE TARGET PRINTS UNDER `Axioms:` for
+the theorem: 618 names, each a name that Simplify's Rocq text declares
+and does not define: 608 of `decl/`, 8 of the monad (among them the
+four of a reference, and physical equality), one of `Simplify_simple.v`
+and one of `Simplify_binary_primitive.v`. No name of the model and no
+name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that `simplify_primitive` returns; anything of
+`simplify_primitive` at a primitive that is not binary; what the caller
+does with the result. What the dispatcher's theorem does not cover is
+not covered here.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 347 before it and prints 348 with it.
 
 ## The unary primitives, for the `Let`
 
