@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FIFTY-SEVEN FILES NAME THE MODEL ONLY: those whose
+FIFTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -177,6 +177,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `tags_read_kept_by_meet_not_proved`: STATED, NOT PROVED. A DEFINITION, NOT A THEOREM | the definition of that name, in `FlambdaModelTagsReadSpec.v` | STATED, NOT PROVED: no theorem has it. It says: an equation added by the model's meet (`model_add_equation`) keeps `tags_read`, of a valuation that satisfies what the meet answers and has the property before, where the type added has the property of the value of the name. What is known: one closed instance of its premises with its conclusion is proved (`tags_read_meet_witness`, in the unit of the witnesses, in this range); a test outside this tree, WHICH IS NOT A PROOF, with the test function that is proved to decide the property (the unit after this one), found no failure on 28 meets that the model's functions compute, in 18098 cases that it enumerated; 12 of the 28 meets (4430 cases) were seen to need the join inside the meet. What a case is (some valuations are counted more than once), what the test checks of a case (some of the premises, not all) and how the need of the join was seen are said in the section of the witnesses, in this range. Why it is not proved: it is about what the model's meet does on values, and the model has not shown that its meet is right on values. A unit that needs the property after a meet carries `tags_read` of the new environment as a premise of its own. WHAT THAT PREMISE LEAVES OUT, as far as is known: the model's file of the meaning of types says (`types/grammar/FlambdaTypeMeaningSpec.v`, its head at `Get_tag`) that the compiler's unboxing records the relation of a parameter that may be an immediate, and passes the tag 0 on the paths where it is one; on such a path `tags_read` is false by its definition, as `tags_of_blocks` is, so a unit that carries it says nothing of those paths |
 | `tags_read_kept_by_join_not_proved`: STATED, NOT PROVED. A DEFINITION, NOT A THEOREM | the definition of that name, in `FlambdaModelTagsReadSpec.v` | STATED, NOT PROVED: no theorem has it. It says: the model's join (`model_join`, the model's counterpart of the compiler's n-way join, and no other join) keeps `tags_read`, where the valuation of a use satisfies the use and the source and has the property at both, and the valuation of the target has what the contract of the join says. What is known: one closed instance of its premises with its conclusion is proved, on the join at which `tags_of_blocks` fails (`tags_read_join_witness`, in the unit of the witnesses, in this range); the premise at the source excludes a valuation of a second join, at which a use has lost a relation of the source (`tags_read_at_lost_instance`, the same unit; that theorem does not say that the property fails at the target for that valuation); the same test outside this tree, WHICH IS NOT A PROOF, found no failure on 20 joins that the model's functions compute, in 12519 cases that it enumerated (a use, a valuation of it and a valuation of the target; some are counted more than once, and the test checks some of the premises, not all: the section of the witnesses, in this range, says which). The contract of a join of environments is not seen to give the property. A unit that needs the property at the target of a join carries `tags_read` of the target as a premise of its own. WHAT THAT PREMISE LEAVES OUT, as far as is known: the model's file of the meaning of types says (`types/grammar/FlambdaTypeMeaningSpec.v`, its head at `Get_tag`) that the compiler's unboxing records the relation of a parameter that may be an immediate, and passes the tag 0 on the paths where it is one; on such a path `tags_read` is false by its definition, as `tags_of_blocks` is, so a unit that carries it says nothing of those paths. Nothing is said of the compiler's binary join |
 | `type_tags_read_b_iff`, `tags_read_b_iff` (the section "A test that decides the property of the tags") | the statement of each name, in `FlambdaModelTagsReadTestSpec.v` | Of the model only. The property `tags_read` as functions that answer a boolean (`type_tags_read_b` of a type and a value, `tags_read_b` of an environment), written beside the model's test of the meaning of types (`type_satisfied_b`). The test of a type answers `true` exactly when the type has the property of the value; the same of an environment. So an answer `false` says that the property fails of that valuation, in the model's terms; it says nothing of whether the compiler makes that environment or that valuation |
+| `tags_read_join_witness`, `tags_read_at_lost_instance`, `tags_read_meet_witness` (the section "Witnesses: the property of the tags on two joins and a meet of the model") | the statement of each name, in `FlambdaModelTagsReadInstancesSpec.v` | WITNESSES, NOT RESULTS ABOUT SIMPLIFY: two joins and one meet that the model's functions compute (`model_join` and `model_add_equation`, the model's counterparts of the compiler's n-way join and of its meet, with the compiler's choices), and valuations that the Spec file writes (no term is stepped and no run is observed). On the join at which `tags_of_blocks` fails, the premises of the definition `tags_read_kept_by_join_not_proved` hold together, each as it is written there, and its conclusion with them: `tags_read` holds at the use, at the source and at the target, and `tags_of_blocks` fails at the target. On a join where a use has lost a relation of the source, a valuation in which the name of the relation holds an immediate has not `tags_read` at the source (so the premise at the source leaves it out), and one in which it holds a block has it at the use, the source and the target. On a meet that copies the type of a name, with its extension, into the extension of a case of the type of another name, the premises of `tags_read_kept_by_meet_not_proved` hold together, with its conclusion. THE TWO DEFINITIONS STAY STATED, NOT PROVED: an instance shows that their premises can hold together and that they are true there; it does not show them. Nothing is said of the compiler's join or meet |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `rebuild_apply_cont_dropping` (the section "Apply_cont: arguments dropped and shortcuts") | `rebuild_apply_cont_dropping_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION'S REWRITE DROPS ARGUMENTS, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no handler inlined in place, a rewrite that reads as a mask): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
@@ -306,7 +307,10 @@ as the meaning of types reads a type, what gives it, what it gives and
 which steps keep it, in `FlambdaModelTagsReadSpec.v` and
 `FlambdaModelTagsReadProofs.v`; a test that decides that property, in
 `FlambdaModelTagsReadTestSpec.v` and
-`FlambdaModelTagsReadTestProofs.v`; the two theorems of the
+`FlambdaModelTagsReadTestProofs.v`; witnesses of that property on two
+joins and a meet of the model, in
+`FlambdaModelTagsReadInstancesSpec.v` and
+`FlambdaModelTagsReadInstancesProofs.v`; the two theorems of the
 way down and the way up of an `Apply_cont` in
 `SimplifyApplyContSpec.v`, `SimplifyApplyContUpSpec.v` and their Proofs
 files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
@@ -5085,6 +5089,108 @@ proof of a statement about all.
 
 THE COUNT. This unit adds 2 theorems to what the target prints. The
 target printed 413 before them and prints 415 with them.
+
+## Witnesses: the property of the tags on two joins and a meet of the model
+
+WITNESSES, NOT RESULTS ABOUT SIMPLIFY. THREE THEOREMS, BY
+COMPUTATION: `tags_read_join_witness`, `tags_read_at_lost_instance`
+and `tags_read_meet_witness`, in
+`FlambdaModelTagsReadInstancesSpec.v` (to be reviewed: how the
+second and the third instance are made, the valuations and the
+three statements; the proofs in
+`FlambdaModelTagsReadInstancesProofs.v`). The two files name the
+model, `FlambdaModelTagsSpec.v`, the witness pair of the join and
+the pairs of the property and of its test.
+
+WHAT IT IS FOR. Two definitions of `FlambdaModelTagsReadSpec.v` are
+STATED, NOT PROVED: the model's join keeps `tags_read`
+(`tags_read_kept_by_join_not_proved`), and the model's meet keeps it
+(`tags_read_kept_by_meet_not_proved`). A statement with many
+premises may be true because its premises never hold together.
+These witnesses show, for each of the two, one join or meet and
+valuations at which every premise holds and the conclusion with
+them; and, at one more join, a valuation that the premise at the
+source excludes (the theorem of that join does not say what the
+target has for that valuation).
+
+THE FUNCTIONS are the model's: `model_join` and `model_add_equation`
+of `types/join/FlambdaJoinMeet.v`, with the compiler's choices. A
+CALL OF ONE OF THEM IS NOT A RUN OF SIMPLIFY. Each valuation is
+written in the Spec file: no term is stepped.
+
+- `tags_read_join_witness`: the join of the witness pair of the
+  join (three uses of a parameter `p`: an immediate; a block of tag
+  0; a block of tag 1), at its first use, of the valuation in which
+  `p` holds an immediate. The premises of
+  `tags_read_kept_by_join_not_proved` hold, each as it is written
+  there and in that order; `tags_of_blocks` fails at the target;
+  `tags_read` holds at the target. That join LEARNS a `Get_tag`
+  relation: the target has "a variable is the tag of `p`" in the
+  extension for blocks of the type of `p`, and no use has it.
+- `tags_read_at_lost_instance`: a second join. Its source has "`t`
+  is the tag of `y`", and its first use has replaced the type of
+  `t`. A valuation in which `y` holds an immediate has not
+  `tags_read` at the source: the premise at the source leaves it
+  out. A valuation in which `y` holds a block, of which `t` is the
+  tag, satisfies the use, the source and the target, and has
+  `tags_read` at the three.
+- `tags_read_meet_witness`: a meet on a name `q` that copies the
+  type of `p`, with its extension, into the extension of a case of
+  the type of `q`. The premises of
+  `tags_read_kept_by_meet_not_proved` hold, in its order, and its
+  conclusion. (A property that asks the relations of an extension
+  only at the top of the type of a name fails after this meet;
+  `tags_read` goes down a type with the value, and holds.)
+
+WHAT IS KNOWN BESIDE THESE, of the two definitions that are not
+proved: A TEST OUTSIDE THIS TREE, NOT A PROOF. The test function of
+the section before this one was evaluated on joins and meets that
+the model's functions compute.
+- WHAT IT ENUMERATES. For a join: each use that is not bottom, each
+  choice of values for the variables of the use from a short list,
+  and each choice for the variables of the target. For a meet: each
+  choice of values for the variables. Two of the lists have a value
+  twice, so THE CASES COUNTED ARE NOT ALL DIFFERENT VALUATIONS.
+- WHAT IT CHECKS OF A CASE before it counts it. For a join: the
+  valuation of the use passes the boolean test of satisfaction at
+  the use and at the source, and the test of the property at both;
+  the valuation of the target agrees with it, passes the test of
+  satisfaction at the target, and the definitions of the analysis
+  hold. For a meet: the valuation passes the test of satisfaction
+  after the meet, the test of the property before it, and the test
+  of the property of the type added, at the value of the name.
+  THESE ARE SOME OF THE PREMISES OF THE TWO DEFINITIONS, NOT ALL:
+  that the environment fits (`typing_env_fits`) is not tested, and
+  satisfaction is tested name by name, which is not the whole of
+  strict satisfaction. A case counted is not a full witness. THE
+  FULL WITNESSES ARE TWO OF THE THEOREMS ABOVE,
+  `tags_read_join_witness` and `tags_read_meet_witness`: each has
+  every premise of its definition and its conclusion. The theorem
+  `tags_read_at_lost_instance` is not one: it says that the premise
+  at the source excludes one valuation, and gives facts of another.
+- THE COUNTS. 20 joins, 12519 cases: the property is false at the
+  target in none. 28 meets, 18098 cases: false after none. Of the 28
+  meets, 12 (4430 cases) answer nothing if the model's meet is given
+  a join that answers nothing in the place of the model's join. That
+  is how "the meet needs the join" was seen; no call was recorded.
+- BY THE SAME TEST, AND NOT BY THE THEOREM
+  `tags_read_at_lost_instance`: the join of the second instance
+  without the premise at the source, 952 cases, false at the target
+  in 340. The old property `tags_of_blocks`, by the same count on 16
+  of the joins: 9659 cases, false in 1734, all at the join of the
+  first instance.
+
+WHAT IT DOES NOT SHOW.
+- The two definitions: three instances and a test do not show a
+  statement about every join and every meet.
+- Nothing of the compiler: the joins and the meet are the model's.
+  The join that Simplify runs by default is the compiler's binary
+  join, of which the model has no transcription (decision D61 of
+  the model's `DECISIONS.md`).
+- Not that a machine reaches a use with one of these valuations.
+
+THE COUNT. This unit adds 3 theorems to what the target prints. The
+target printed 415 before them and prints 418 with them.
 
 ## Apply_cont: the way down and the way up
 
