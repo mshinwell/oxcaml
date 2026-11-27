@@ -30,8 +30,8 @@
    Simplify's way down and way up are stated with. A lemma of the
    model.
 
-   This file names the model only; it moves to the model after the
-   model's stage 140. It is to be reviewed: the definitions and the
+   This file names the model only; it moves to the model's folder
+   later. It is to be reviewed: the definitions and the
    statements.
 
    A term run from no continuation ([alone]) leaves where it applies a
@@ -153,10 +153,14 @@
    valuation gives every variable that the environment knows a value
    in range, with the world of an exit from a start in range; and
    the rules of a non-recursive [Let_cont] whose handler is put where
-   its one application is, on the way up and on the way down; and,
-   last, the rules of a recursive [Let_cont] of which each handler
-   has one environment or none, and each that has one is kept and
-   rebuilt under it, on the way up and on the way down.
+   its one application is, on the way up and on the way down; the
+   rules of a recursive [Let_cont] of which each handler has one
+   environment or none, and each that has one is kept and rebuilt
+   under it, on the way up and on the way down; and, last, the
+   answers that permit every ending at an exit, for a continuation
+   that has become unreachable: an [Apply_cont] of it rebuilt to any
+   term, and a non-recursive [Let_cont] whose handler is rebuilt to
+   [Invalid], gone.
 
    Not covered. The world of an exit has the static environment
    (FlambdaExitWorldSpec.exit_world), and [answers_same] asks the same
@@ -2589,3 +2593,251 @@ Definition let_cont_rec_exits_shown_statement : Prop :=
           metadata0 uses) ->
     exits_shown good tenv (Let_cont_recursive handlers body) k0 metadata0
       uses.
+
+(* ======================================================================== *)
+(* An exit at which every ending is permitted                               *)
+(* ======================================================================== *)
+
+(* WHAT OF SIMPLIFY THE RULES ARE FOR: a continuation that is
+   unreachable on the way up. THE ACCOUNT WAS GIVEN TO THE WRITER OF
+   THESE RULES, by the writer of the theorems about Simplify's
+   [Switch], with the files and lines below. OF ITS FIVE PLACES IN
+   THE COMPILER, ONE HAD BEEN READ BY THE WRITER OF THESE RULES,
+   earlier and for the shortcut: simplify/simplify_let_cont_expr.ml,
+   lines 740 to 767, which have the lines of the first place below.
+   THE FOUR OTHERS, AND SIMPLIFY'S ROCQ TEXT, WERE NOT READ BY THE
+   WRITER OF THESE RULES. By that account:
+   - a continuation is recorded as unreachable in the upwards
+     environment at one place, where the handler of a non-recursive
+     [Let_cont] has been rebuilt to [Invalid]
+     (simplify/simplify_let_cont_expr.ml, lines 748 to 751 and 762
+     to 765, with the test of simplify/rebuilt_expr.ml, lines 86 to
+     93, and simplify/env/upwards_env.ml, lines 136 to 137); and not
+     for every such handler: not for the handler of an exception,
+     nor where the continuation has one use that is put in its
+     place, nor where terms are not rebuilt or a flag keeps such
+     handlers;
+   - the way up of a [Switch] drops an arm that applies such a
+     continuation (simplify/simplify_switch_expr.ml, lines 102 to
+     108, 132 and 143 to 146);
+   - and where one arm is then left, or the arms left have one
+     [Apply_cont], the [Switch] becomes that ONE [Apply_cont]
+     (simplify/expr_builder.ml, lines 464 to 491).
+   So a [Switch] on a variable that may be 0 or 1, with an arm for
+   each, may be rebuilt to the [Apply_cont] of its arm for 0: from a
+   start where the variable is 1 the term leaves by the unreachable
+   continuation, and the rebuilt term leaves by another. THE ACCOUNT
+   DOES NOT SAY what Simplify makes of the [Let_cont] itself; the
+   rule below is of a [Let_cont] that is gone, and who uses it owes
+   that.
+
+   THE READING. At an exit by a continuation that is unreachable the
+   answers permit EVERY ENDING ([answers_any_at]). (Answers that
+   permit only [Fails] there are too strong: the rebuilt [Switch]
+   above does not fail.) It is what [answers_through] says where the
+   handler goes wrong or does not start. The rule below of a
+   [Let_cont] that is gone says when a continuation may be read so:
+   its handler is rebuilt to [Invalid]. NO DEFINITION AND NO RULE
+   ABOVE CHANGES. That the upwards environment of Simplify is read
+   in this way, and that the term of a rule is the one that Simplify
+   makes, is not proved here. *)
+
+(* A THIRD PROPERTY OF ANSWERS, beside [answers_avoid] and
+   [answers_stable]: where they permit [Fails] at an exit, they
+   permit every ending there. WHAT IT IS NOT: it is not the reading
+   of answers that [rebuilt_under] states (a caller lets the rebuilt
+   term fail only where the term around goes wrong), and it does not
+   enforce that reading. Answers of that reading need not have it:
+   [answers_forwarded] says [Fails] and nothing else where an
+   argument of the forwarded application has no value. And answers
+   that permit every ending at every exit have it. WHAT IS TRUE:
+   where the term around goes wrong after an exit a refinement may
+   do anything, so answers MAY permit every ending there; the
+   property says of some answers that they do. SO IT IS A PREMISE of
+   the rules that need it: nothing gives it of the answers of a
+   caller. The answers of the top have it ([answers_same] never
+   permits [Fails]); the forms above keep it, but
+   [answers_forwarded]; and [answers_closed] makes answers that have
+   it. *)
+Definition answers_fail_any (after : answers) : Prop :=
+  ∀ (vars : env) (w : exit_world),
+    after vars w Fails -> ∀ o : ending, after vars w o.
+
+(* [after], but for the exits by [k], where every ending is
+   permitted. *)
+Definition answers_any_at (k : continuation) (after : answers) : answers :=
+  fun (vars : env) (w : exit_world) (o : ending) =>
+    if Pos.eqb (exit_cont w) k then True else after vars w o.
+
+(* [after], and every ending where [after] permits [Fails]. *)
+Definition answers_closed (after : answers) : answers :=
+  fun (vars : env) (w : exit_world) (o : ending) =>
+    after vars w o ∨ after vars w Fails.
+
+(* The answers of the top have the property, and the forms keep it. *)
+Definition answers_same_fail_any_statement : Prop :=
+  answers_fail_any answers_same.
+
+Definition answers_same_at_fail_any_statement : Prop :=
+  ∀ (k : continuation) (after : answers),
+    answers_fail_any after -> answers_fail_any (answers_same_at k after).
+
+Definition answers_same_among_fail_any_statement : Prop :=
+  ∀ (ks : list continuation) (after : answers),
+    answers_fail_any after -> answers_fail_any (answers_same_among ks after).
+
+Definition answers_dropping_fail_any_statement : Prop :=
+  ∀ (k : continuation) (mask : option (list bool)) (after : answers),
+    answers_fail_any after -> answers_fail_any (answers_dropping k mask after).
+
+Definition answers_through_fail_any_statement : Prop :=
+  ∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+    (handler : expr) (after : answers),
+    answers_fail_any after ->
+    answers_fail_any (answers_through k params metadata handler after).
+
+(* [answers_any_at] keeps the three properties. *)
+Definition answers_any_at_fail_any_statement : Prop :=
+  ∀ (k : continuation) (after : answers),
+    answers_fail_any after -> answers_fail_any (answers_any_at k after).
+
+Definition answers_any_at_avoid_statement : Prop :=
+  ∀ (k k0 : continuation) (after : answers),
+    answers_avoid k after -> answers_avoid k (answers_any_at k0 after).
+
+Definition answers_any_at_stable_statement : Prop :=
+  ∀ (params : list variable) (k : continuation) (after : answers),
+    answers_stable params after ->
+    answers_stable params (answers_any_at k after).
+
+(* [answers_closed after] has the property, whatever [after] is, and
+   keeps the two others; it permits what [after] permits; it says
+   what [after] says where [after] has the property; ... *)
+Definition answers_closed_fail_any_statement : Prop :=
+  ∀ after : answers, answers_fail_any (answers_closed after).
+
+Definition answers_closed_avoid_statement : Prop :=
+  ∀ (k : continuation) (after : answers),
+    answers_avoid k after -> answers_avoid k (answers_closed after).
+
+Definition answers_closed_stable_statement : Prop :=
+  ∀ (params : list variable) (after : answers),
+    answers_stable params after -> answers_stable params (answers_closed after).
+
+Definition answers_closed_permits_statement : Prop :=
+  ∀ (after : answers) (vars : env) (w : exit_world) (o : ending),
+    after vars w o -> answers_closed after vars w o.
+
+Definition answers_closed_same_statement : Prop :=
+  ∀ (after : answers) (vars : env) (w : exit_world) (o : ending),
+    answers_fail_any after ->
+    answers_closed after vars w o <-> after vars w o.
+
+(* ... and it is the LEAST such answers: answers that permit what
+   [after] permits and have the property permit what
+   [answers_closed after] permits. *)
+Definition answers_closed_least_statement : Prop :=
+  ∀ after after' : answers,
+    (∀ (vars : env) (w : exit_world) (o : ending),
+      after vars w o -> after' vars w o) ->
+    answers_fail_any after' ->
+    ∀ (vars : env) (w : exit_world) (o : ending),
+      answers_closed after vars w o -> after' vars w o.
+
+(* WEAKER ANSWERS. A rebuilding under some answers is one under
+   answers that, at the exits of the term from the starts of the
+   judgement, permit every ending that the first permit, and answer
+   only where the first answer or they permit [Fails]. *)
+Definition rebuilt_answers_weaker_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after after' : answers) (e e' : expr),
+    (∀ (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+       (valuation : env) (w : exit_world),
+      starts good tenv statics vars valuation ->
+      static_code_closed statics ->
+      start_in_range e vars statics hp ->
+      exits_world (alone e vars statics hp rd) w ->
+      (∀ o : ending, after vars w o -> after' vars w o)
+      ∧ ((∃ o : ending, after' vars w o) ->
+         ~ after' vars w Fails ->
+         ∃ o : ending, after vars w o)) ->
+    rebuilt_under good tenv after e e' ->
+    rebuilt_under good tenv after' e e'.
+
+(* So a rebuilding under some answers is one under their closure. *)
+Definition rebuilt_closed_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after : answers) (e e' : expr),
+    rebuilt_under good tenv after e e' ->
+    rebuilt_under good tenv (answers_closed after) e e'.
+
+(* THE LEAF. Where the answers permit every ending at the exits by
+   the continuation of an [Apply_cont], any term is a rebuilding of
+   it. ([apply_cont_rebuilt_statement] does not give it: it asks
+   that the rebuilt term leaves with every world that the answers
+   permit at the exit, and answers that permit every ending permit
+   more than one.) *)
+Definition apply_cont_any_rebuilt_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after : answers) (ac : apply_cont) (e' : expr),
+    (∀ (vars : env) (w : exit_world) (o : ending),
+      exit_cont w = ac_continuation ac -> after vars w o) ->
+    rebuilt_under good tenv after (Apply_cont ac) e'.
+
+(* THE [Let_cont] GONE. A non-recursive [Let_cont] whose handler is
+   rebuilt to [Invalid]: the body, rebuilt with every ending
+   permitted at its exits by [k], is a rebuilding of the [Let_cont].
+   UNDER ALL THE PREMISES: the code of the body is closed; the
+   answers have [answers_fail_any], and [answers_stable] of the
+   parameters; every exit of the body by [k] admits the environment
+   of the handler ([exits_admit]); and the handler is rebuilt to
+   [Invalid] under that environment: from each of its starts it goes
+   wrong, or it leaves at an exit where the answers permit [Fails],
+   and so every ending. NO [answers_avoid k after] IS ASKED: the
+   rebuilt body may still leave by [k], which nothing of the rebuilt
+   term binds, and the answers of the [Let_cont] permit that ending
+   where the [Let_cont] leaves, or the [Let_cont] goes wrong. The
+   way down is [let_cont_exits_shown_statement] as it is: the exits
+   of the handler are among its uses, and
+   [wrong_exits_shown_statement] gives none where the handler goes
+   wrong from every start. *)
+Definition let_cont_invalid_rebuilt_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (handler body body' : expr),
+    code_closed body = true ->
+    answers_fail_any after ->
+    answers_stable params after ->
+    exits_admit good good' tenv body k params metadata target ->
+    rebuilt_under good' target after handler Invalid ->
+    rebuilt_under good tenv (answers_any_at k after) body body' ->
+    rebuilt_under good tenv after
+      (Let_cont_non_recursive k (Handler params metadata handler) body) body'.
+
+(* THE SHORTCUT, WITH THE CLOSED ANSWERS. [answers_forwarded] NEED
+   NOT HAVE [answers_fail_any]: where an argument of the forwarded
+   application has no value it says [Fails] and nothing else. So a
+   rule that needs the property cannot be used, as it is, on a body
+   rebuilt under it. This is [let_cont_forwarded_rebuilt_statement]
+   with the body rebuilt under the closure of those answers, and
+   with [answers_fail_any after]: the property is used where the
+   forwarded application has no value. A rebuilding under
+   [answers_forwarded] is one under its closure
+   ([rebuilt_closed_statement]), so the leaf
+   [apply_cont_forwarded_rebuilt_statement] serves as it is. *)
+Definition let_cont_forwarded_closed_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target_env : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata) (handler : expr)
+    (target : apply_cont) (body body' : expr),
+    code_closed body = true ->
+    distinct params = true ->
+    answers_fail_any after ->
+    answers_stable params after ->
+    exits_admit good good' tenv body k params metadata target_env ->
+    rebuilt_under good tenv
+      (answers_closed (answers_forwarded k params target after)) body body' ->
+    rebuilt_under good' target_env after handler (Apply_cont target) ->
+    rebuilt_under good tenv after
+      (Let_cont_non_recursive k (Handler params metadata handler) body) body'.

@@ -25,20 +25,23 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CLOSED INSTANCES of the rules of a recursive [Let_cont]
-   (FlambdaModelExitsSpec.v): terms and environments written out, of
-   which ALL THE PREMISES of a rule are proved together, so that its
-   premises can hold together. A fault shows that a premise is needed;
-   an instance shows that it can be had. The term is a loop that a run
-   enters and enters again, with a second handler that no run enters
-   and that has no environment. Nothing here is about Simplify. *)
+(* CLOSED INSTANCES of the rules of a recursive [Let_cont] and of an
+   exit at which every ending is permitted (FlambdaModelExitsSpec.v):
+   terms and environments written out, of which ALL THE PREMISES of a
+   rule are proved together, so that its premises can hold together.
+   A fault shows that a premise is needed; an instance shows that it
+   can be had. The first term is a loop that a run enters and enters
+   again, with a second handler that no run enters and that has no
+   environment; the others are a non-recursive [Let_cont] around the
+   body of the loop, whose handler goes wrong, and one whose handler
+   is one application. Nothing here is about Simplify. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRunUnderSpec
-  FlambdaWellFormedSpec FlambdaRangeSpec.
+  FlambdaWellFormedSpec FlambdaRangeSpec FlambdaForwardSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvProofs FlambdaTypingEnvInvariantSpec
@@ -463,3 +466,222 @@ Lemma loop_body_entered_here :
   exits_admit_outside (within good_always Typing_env.create) Typing_env.create
     [] loop_body loop_k [loop_x] loop_metadata (Some loop_env).
 Proof. apply exits_admit_outside_here. exact loop_body_admits. Qed.
+
+(* ======================================================================== *)
+(* An exit at which every ending is permitted                               *)
+(* ======================================================================== *)
+
+(* The property that keeps what the empty start knew. *)
+Definition top_good : Typing_env.t -> static_env -> env -> Prop :=
+  within good_always Typing_env.create [].
+
+(* THE THIRD PROPERTY: the answers of the top have it, and each form
+   keeps it from them. *)
+Lemma loop_fail_any_same_at :
+  answers_fail_any (answers_same_at loop_k answers_same).
+Proof. apply answers_same_at_fail_any, answers_same_fail_any. Qed.
+
+Lemma loop_fail_any_same_among :
+  answers_fail_any (answers_same_among [loop_k; loop_dead] answers_same).
+Proof. apply answers_same_among_fail_any, answers_same_fail_any. Qed.
+
+Lemma loop_fail_any_dropping :
+  answers_fail_any (answers_dropping loop_k (Some [false]) answers_same).
+Proof. apply answers_dropping_fail_any, answers_same_fail_any. Qed.
+
+Lemma loop_fail_any_through :
+  answers_fail_any
+    (answers_through loop_k [loop_x] loop_metadata (Apply_cont out)
+       answers_same).
+Proof. apply answers_through_fail_any, answers_same_fail_any. Qed.
+
+Lemma loop_any_at :
+  answers_fail_any (answers_any_at loop_k answers_same)
+  ∧ answers_avoid loop_out (answers_any_at loop_k answers_same)
+  ∧ answers_stable [loop_x] (answers_any_at loop_k answers_same).
+Proof.
+  split; [ apply answers_any_at_fail_any, answers_same_fail_any | ].
+  split; [ apply answers_any_at_avoid, answers_same_avoid | ].
+  apply answers_any_at_stable, answers_same_stable.
+Qed.
+
+Lemma loop_closed :
+  answers_avoid loop_out (answers_closed answers_same)
+  ∧ answers_stable [loop_x] (answers_closed answers_same)
+  ∧ ∀ (vars : env) (w : exit_world) (o : ending),
+      answers_closed answers_same vars w o <-> answers_same vars w o.
+Proof.
+  split; [ apply answers_closed_avoid, answers_same_avoid | ].
+  split; [ apply answers_closed_stable, answers_same_stable | ].
+  intros vars w o.
+  exact (answers_closed_same answers_same vars w o answers_same_fail_any).
+Qed.
+
+(* [answers_forwarded] NEED NOT HAVE THE PROPERTY. THESE ANSWERS HAVE
+   IT NOT: an application forwarded to one whose argument has no
+   value. At an exit by [loop_k] they permit [Fails] and no exit. *)
+Definition stuck : apply_cont :=
+  Apply_cont_expr loop_out [Var 9%positive] None.
+
+Lemma forwarded_not_fail_any :
+  ~ answers_fail_any (answers_forwarded loop_k [loop_x] stuck answers_same).
+Proof.
+  intros Hfail.
+  set (w :=
+    Exit_world loop_k [Value_const (Naked_immediate 0)] empty_static_env
+      empty_heap []).
+  pose proof (Hfail [] w eq_refl (Leaves w)) as Hleaves.
+  cbv in Hleaves. discriminate Hleaves.
+Qed.
+
+(* Their closure has it, and is the least: here it permits no more
+   than the answers that permit every ending at [loop_k]
+   ([answers_closed_least], with its two premises). *)
+Lemma forwarded_closed_least (vars : env) (w : exit_world) (o : ending) :
+  answers_closed (answers_forwarded loop_k [loop_x] stuck answers_same) vars w
+    o ->
+  answers_any_at loop_k answers_same vars w o.
+Proof.
+  apply
+    (answers_closed_least
+       (answers_forwarded loop_k [loop_x] stuck answers_same)
+       (answers_any_at loop_k answers_same)).
+  - intros vars0 w0 o0. unfold answers_forwarded, answers_any_at.
+    destruct (Pos.eqb (exit_cont w0) loop_k);
+      [ intros _; exact I | intros Hsame; exact Hsame ].
+  - apply answers_any_at_fail_any, answers_same_fail_any.
+Qed.
+
+Lemma forwarded_closed_permits (vars : env) (w : exit_world) (o : ending) :
+  answers_forwarded loop_k [loop_x] stuck answers_same vars w o ->
+  answers_closed (answers_forwarded loop_k [loop_x] stuck answers_same) vars w
+    o.
+Proof. apply answers_closed_permits. Qed.
+
+(* WEAKER ANSWERS, with the two premises: the body of the loop, a
+   rebuilding of itself where the exits by [loop_k] are left as they
+   are, is one where every ending is permitted there; and one under
+   the closure of its answers. *)
+Lemma loop_body_weaker :
+  rebuilt_under good_always Typing_env.create
+    (answers_any_at loop_k answers_same) loop_body loop_body.
+Proof.
+  apply
+    (rebuilt_answers_weaker good_always Typing_env.create
+       (answers_same_among [loop_k] answers_same)
+       (answers_any_at loop_k answers_same) loop_body loop_body);
+    [ | apply loop_body_rebuilt ].
+  intros vars statics hp rd valuation w _ _ _ _. unfold answers_any_at.
+  destruct (Pos.eqb (exit_cont w) loop_k).
+  - split; [ intros o _; exact I | ]. intros _ Hnot.
+    contradiction (Hnot I).
+  - split.
+    + intros o Ho. exact (proj1 (loop_answers [loop_k] vars w o) Ho).
+    + intros _ _. exists (Leaves w).
+      exact (proj2 (loop_answers [loop_k] vars w (Leaves w)) eq_refl).
+Qed.
+
+Lemma loop_body_closed :
+  rebuilt_under good_always Typing_env.create
+    (answers_closed (answers_same_among [loop_k] answers_same)) loop_body
+    loop_body.
+Proof. apply rebuilt_closed, loop_body_rebuilt. Qed.
+
+(* THE LEAF: where every ending is permitted at the exits by [loop_k],
+   the body of the loop is rebuilt to an application of another
+   continuation. *)
+Lemma loop_body_any :
+  rebuilt_under top_good Typing_env.create
+    (answers_any_at loop_k answers_same) loop_body (Apply_cont out).
+Proof.
+  apply apply_cont_any_rebuilt. intros vars w o Hk. unfold answers_any_at.
+  rewrite Hk. exact I.
+Qed.
+
+(* THE [Let_cont] GONE, with all its premises. The handler is a
+   [Switch] with no arm, which goes wrong from every start, and so is
+   rebuilt to [Invalid]; the body is rebuilt to an application of
+   another continuation. *)
+Definition wrong_handler : expr := Switch (Var loop_x) [].
+Definition gone : expr :=
+  Let_cont_non_recursive loop_k (Handler [loop_x] loop_metadata wrong_handler)
+    loop_body.
+
+Lemma gone_rebuilt :
+  rebuilt_under top_good Typing_env.create answers_same gone (Apply_cont out).
+Proof.
+  apply
+    (let_cont_invalid_rebuilt top_good top_good Typing_env.create loop_env
+       answers_same loop_k [loop_x] loop_metadata wrong_handler loop_body
+       (Apply_cont out) eq_refl answers_same_fail_any
+       (answers_same_stable [loop_x]) (loop_body_admits [])).
+  - apply wrong_rebuilt, switch_wrong. intros d ac Hfind.
+    discriminate Hfind.
+  - exact loop_body_any.
+Qed.
+
+(* A run of that [Let_cont] from the empty start goes wrong, and the
+   rebuilt term leaves: the answers of the top permit it because the
+   term goes wrong. *)
+Lemma gone_goes_wrong :
+  behaves (alone gone [] empty_static_env empty_heap []) Goes_wrong.
+Proof. exists 3%nat. reflexivity. Qed.
+
+Lemma gone_rebuilt_leaves :
+  exits_world (alone (Apply_cont out) [] empty_static_env empty_heap [])
+    (Exit_world loop_out [] empty_static_env empty_heap []).
+Proof.
+  exists 0%nat. eexists. split; [ reflexivity | ]. split; reflexivity.
+Qed.
+
+(* THE SHORTCUT WITH THE CLOSED ANSWERS, with all its premises. The
+   handler is one application, of [loop_out] to its parameter; the
+   body is rebuilt to that application with its argument put for the
+   parameter (the leaf of the shortcut, and [rebuilt_closed]). *)
+Definition pass : apply_cont := Apply_cont_expr loop_out [Var loop_x] None.
+Definition short : expr :=
+  Let_cont_non_recursive loop_k
+    (Handler [loop_x] loop_metadata (Apply_cont pass)) loop_body.
+
+Lemma short_rebuilt :
+  rebuilt_under top_good Typing_env.create answers_same short
+    (Apply_cont
+       (FlambdaForwardSpec.forwarded_keeping None [loop_x]
+          [Const (Naked_immediate 0)] pass)).
+Proof.
+  apply
+    (let_cont_forwarded_closed top_good top_good Typing_env.create loop_env
+       answers_same loop_k [loop_x] loop_metadata (Apply_cont pass) pass
+       loop_body _ eq_refl eq_refl answers_same_fail_any
+       (answers_same_stable [loop_x]) (loop_body_admits [])).
+  - apply rebuilt_closed.
+    apply
+      (apply_cont_forwarded_rebuilt top_good Typing_env.create answers_same
+         loop_k [loop_x] pass [Const (Naked_immediate 0)]
+         [Const (Naked_immediate 0)] None None).
+    constructor; [ apply simple_as_same | constructor ].
+  - apply apply_cont_rebuilt_same. intros vars w o _. reflexivity.
+Qed.
+
+(* A run of that [Let_cont] from the empty start leaves by [loop_out]
+   with 0, and so does the rebuilt term. *)
+Lemma short_leaves :
+  exits_world (alone short [] empty_static_env empty_heap [])
+    (Exit_world loop_out [Value_const (Naked_immediate 0)] empty_static_env
+       empty_heap []).
+Proof.
+  exists 2%nat. eexists. split; [ reflexivity | ]. split; reflexivity.
+Qed.
+
+Lemma short_rebuilt_leaves :
+  exits_world
+    (alone
+       (Apply_cont
+          (FlambdaForwardSpec.forwarded_keeping None [loop_x]
+             [Const (Naked_immediate 0)] pass))
+       [] empty_static_env empty_heap [])
+    (Exit_world loop_out [Value_const (Naked_immediate 0)] empty_static_env
+       empty_heap []).
+Proof.
+  exists 0%nat. eexists. split; [ reflexivity | ]. split; reflexivity.
+Qed.

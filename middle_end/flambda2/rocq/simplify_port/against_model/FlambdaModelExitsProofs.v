@@ -25,9 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: this file applies and follows three lemmas of the
+   model's FlambdaSemanticsProofs.v: [step_let_exec], [step_apply_cont]
+   and [step_switch]. The lemmas [let_alone], [switch_alone],
+   [apply_cont_alone] and [drops_exits] apply them; the statements of
+   [let_alone] and [switch_alone] read as those of [step_let_exec] and
+   [step_switch]; and statement and tactic lines of those lemmas, and
+   of the proofs here that go by the same cases, are lines of that
+   file. It applies fifteen more lemmas of that file by name, none of
+   which it follows: [behaviour_unique], [exec_named_keeps_reads],
+   [exec_named_not_prim], [exec_named_same_heap], [find_arm_in],
+   [kinds_eqb_eq], [resolve_head], [resolve_other],
+   [resolve_rec_closures], [run_add], [run_behaves], [run_succ],
+   [step_exit_heap], [step_let_cont_recursive] and
+   [step_undefined_wrong]. Since the model's stage 140 that file has
+   the head of the compiler's licence (LGPL-2.1 with the special
+   exception on linking, the file LICENSE at the root of this
+   repository): its head says that parts of it are written after
+   parts of two files of the compiler, and lists them (lemmas of the
+   load of a field of a tuple, and the statement of [detuple_cases]).
+   None of the eighteen lemmas is among those parts, and the three
+   that are followed are the text that they were before the stage.
+   The head above is the MIT head of this folder. Which notice should
+   this file carry? *)
+
 (* The proofs of the statements of FlambdaModelExitsSpec.v. This file
-   names the model only; it moves to the model after the model's stage
-   140. Nothing here needs review.
+   names the model only; it moves to the model's folder later.
+   Nothing here needs review.
 
    How a state ends is read off its run ([ends_run], [ends_step]). A
    term run from a continuation environment ends as the term run alone
@@ -60,7 +84,12 @@
    [Let_cont] run alone is its body and then its handlers, each run
    alone from the exit before it ([group_ends],
    [let_cont_recursive_alone], from FlambdaRunUnderProofs.v again and
-   by an induction on the number of steps of a run). *)
+   by an induction on the number of steps of a run). A [Let_cont]
+   whose handler is rebuilt to [Invalid], and the shortcut with the
+   closed answers, are the rule of a handler put where its
+   application is ([let_cont_through_rebuilt]) under weaker answers
+   ([rebuilt_answers_weaker]), by what the judgement of the handler
+   gives at an exit of the body ([handler_judged]). *)
 
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -4971,4 +5000,315 @@ Proof.
        (Hshown_body vars statics hp rd w valuation Hstart Hstatics Hrange_body
           Hw)
        Hk0 Hkinds0 Hsubkinds0).
+Qed.
+
+(* ======================================================================== *)
+(* An exit at which every ending is permitted                               *)
+(* ======================================================================== *)
+
+Theorem answers_same_fail_any : answers_same_fail_any_statement.
+Proof. intros vars w H o. discriminate H. Qed.
+
+Theorem answers_same_at_fail_any : answers_same_at_fail_any_statement.
+Proof.
+  intros k after Hfail vars w. unfold answers_same_at.
+  destruct (Pos.eqb (exit_cont w) k);
+    [ intros H; discriminate H | exact (Hfail vars w) ].
+Qed.
+
+Theorem answers_same_among_fail_any : answers_same_among_fail_any_statement.
+Proof.
+  intros ks after Hfail vars w. unfold answers_same_among.
+  destruct (among (exit_cont w) ks);
+    [ intros H; discriminate H | exact (Hfail vars w) ].
+Qed.
+
+Theorem answers_dropping_fail_any : answers_dropping_fail_any_statement.
+Proof.
+  intros k mask after Hfail vars w. unfold answers_dropping.
+  destruct (Pos.eqb (exit_cont w) k); apply Hfail.
+Qed.
+
+Theorem answers_through_fail_any : answers_through_fail_any_statement.
+Proof.
+  intros k params metadata handler after Hfail vars w.
+  unfold answers_through.
+  destruct (Pos.eqb (exit_cont w) k); [ | exact (Hfail vars w) ].
+  intros HF o Hnumbers Hclosed. specialize (HF Hnumbers Hclosed).
+  destruct (handler_start params metadata vars w) as [hv | ]; [ | exact I ].
+  destruct HF as [Hwrong | (w' & Hw' & Hafter)]; [ left; exact Hwrong | ].
+  right. exists w'. split; [ exact Hw' | exact (Hfail vars w' Hafter o) ].
+Qed.
+
+Theorem answers_any_at_fail_any : answers_any_at_fail_any_statement.
+Proof.
+  intros k after Hfail vars w. unfold answers_any_at.
+  destruct (Pos.eqb (exit_cont w) k);
+    [ intros _ o; exact I | exact (Hfail vars w) ].
+Qed.
+
+Theorem answers_any_at_avoid : answers_any_at_avoid_statement.
+Proof.
+  intros k k0 after Havoid vars w w' Hne Hafter Hk o.
+  unfold answers_any_at in Hafter |- *.
+  destruct (Pos.eqb (exit_cont w) k0); [ exact I | ].
+  exact (Havoid vars w w' Hne Hafter Hk o).
+Qed.
+
+Theorem answers_any_at_stable : answers_any_at_stable_statement.
+Proof.
+  intros params k after Hstable vars handler_vars vs Hbind w o.
+  unfold answers_any_at.
+  destruct (Pos.eqb (exit_cont w) k); [ reflexivity | ].
+  exact (Hstable vars handler_vars vs Hbind w o).
+Qed.
+
+Theorem answers_closed_fail_any : answers_closed_fail_any_statement.
+Proof. intros after vars w [H | H] o; right; exact H. Qed.
+
+Theorem answers_closed_avoid : answers_closed_avoid_statement.
+Proof.
+  intros k after Havoid vars w w' Hne [H | HF] Hk o;
+    [ left; exact (Havoid vars w w' Hne H Hk o) | right; exact HF ].
+Qed.
+
+Theorem answers_closed_stable : answers_closed_stable_statement.
+Proof.
+  intros params after Hstable vars handler_vars vs Hbind w o.
+  unfold answers_closed.
+  rewrite (Hstable vars handler_vars vs Hbind w o),
+    (Hstable vars handler_vars vs Hbind w Fails).
+  reflexivity.
+Qed.
+
+Theorem answers_closed_permits : answers_closed_permits_statement.
+Proof. intros after vars w o H. left. exact H. Qed.
+
+Theorem answers_closed_same : answers_closed_same_statement.
+Proof.
+  intros after vars w o Hfail. split.
+  - intros [H | HF]; [ exact H | exact (Hfail vars w HF o) ].
+  - intros H. left. exact H.
+Qed.
+
+Theorem answers_closed_least : answers_closed_least_statement.
+Proof.
+  intros after after' Hpermits Hfail vars w o [H | HF].
+  - exact (Hpermits vars w o H).
+  - exact (Hfail vars w (Hpermits vars w Fails HF) o).
+Qed.
+
+Theorem rebuilt_answers_weaker : rebuilt_answers_weaker_statement.
+Proof.
+  intros good tenv after after' e e' Hweaker Hrebuilt vars statics hp rd
+    valuation Hstart Hstatics Hrange.
+  destruct (Hrebuilt vars statics hp rd valuation Hstart Hstatics Hrange)
+    as [Hprogress Hends].
+  split.
+  - intros w Hw Hsome Hnot.
+    destruct
+      (Hweaker vars statics hp rd valuation w Hstart Hstatics Hrange Hw)
+      as [Himp Hans].
+    apply (Hprogress w Hw); [ exact (Hans Hsome Hnot) | ].
+    intros HF. exact (Hnot (Himp Fails HF)).
+  - intros o Ho.
+    destruct (Hends o Ho) as [Hwrong | (w & Hw & Hafter)];
+      [ left; exact Hwrong | right ].
+    exists w. split; [ exact Hw | ].
+    exact
+      (proj1
+         (Hweaker vars statics hp rd valuation w Hstart Hstatics Hrange Hw) o
+         Hafter).
+Qed.
+
+Theorem rebuilt_closed : rebuilt_closed_statement.
+Proof.
+  intros good tenv after e e'.
+  apply (rebuilt_answers_weaker good tenv after (answers_closed after)).
+  intros vars statics hp rd valuation w _ _ _ _. split.
+  - intros o H. left. exact H.
+  - intros [o [H | HF]] Hnot;
+      [ exists o; exact H | contradiction (Hnot (or_intror HF)) ].
+Qed.
+
+Theorem apply_cont_any_rebuilt : apply_cont_any_rebuilt_statement.
+Proof.
+  intros good tenv after ac e' Hany vars statics hp rd valuation Hstart
+    Hstatics Hrange.
+  pose proof (apply_cont_alone ac vars statics hp rd) as Halone.
+  destruct (eval_simples vars (ac_args ac)) as [vs | ] eqn:Hvs;
+    [ | apply wrong_rebuilt_here; exact (proj2 (Halone Fails) eq_refl) ].
+  set (w := Exit_world (ac_continuation ac) vs statics hp rd) in *.
+  assert (Hw : exits_world (alone (Apply_cont ac) vars statics hp rd) w)
+    by exact (proj2 (Halone (Leaves w)) eq_refl).
+  split.
+  - intros w0 Hw0 _ Hnot. exfalso. apply Hnot. apply Hany.
+    rewrite (exits_world_unique _ _ _ Hw0 Hw). reflexivity.
+  - intros o _. right. exists w.
+    split; [ exact Hw | apply Hany; reflexivity ].
+Qed.
+
+(* What the start of a handler gives, at an exit of the body of its
+   [Let_cont] by its continuation from a start of the body: the
+   judgement of the handler, read at the variables of the
+   [Let_cont]. *)
+Lemma handler_judged (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (handler handler' body : expr) (vars : env) (statics : static_env)
+    (hp : heap) (rd : read_record) (valuation : env) (w : exit_world)
+    (hv : env) :
+  answers_stable params after ->
+  exits_admit good good' tenv body k params metadata target ->
+  rebuilt_under good' target after handler handler' ->
+  starts good tenv statics vars valuation ->
+  static_code_closed statics ->
+  start_in_range body vars statics hp ->
+  exits_world (alone body vars statics hp rd) w ->
+  exit_cont w = k ->
+  numbers_in_range handler = true ->
+  static_code_closed (exit_statics w) ->
+  handler_start params metadata vars w = Some hv ->
+  ∀ o : ending,
+    ends (alone handler' hv (exit_statics w) (exit_heap w) (exit_reads w)) o ->
+    behaves (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+      Goes_wrong
+    ∨ ∃ w' : exit_world,
+        exits_world
+          (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w)) w'
+        ∧ after vars w' o
+        ∧ after hv w' o.
+Proof.
+  intros Hstable Hadmit Hhandler Hstart Hstatics Hrange Hw Hk Hnumbers Hclosed
+    Hhs o Ho.
+  destruct (handler_start_some params metadata vars w hv Hhs)
+    as (Hkinds & Hsubkinds & Hbind).
+  destruct
+    (Hadmit vars statics hp rd w hv valuation Hstart Hstatics Hrange Hw Hk
+       Hkinds Hsubkinds Hbind)
+    as [valuation' Hstart'].
+  destruct
+    (exits_in_range _ w
+       (proj1 (start_in_range_alone body vars statics hp rd) Hrange) Hw)
+    as (Hvalues & Hstatics_w & Hheap_w).
+  destruct Hrange as (_ & Hvars & _).
+  destruct
+    (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation'
+       Hstart' Hclosed
+       (conj Hnumbers
+          (conj
+             (bind_params_in_range params (exit_values w) vars hv Hvalues
+                Hvars Hbind)
+             (conj Hstatics_w Hheap_w))))
+    as [_ Hends].
+  destruct (Hends o Ho) as [Hwrong | (w' & Hw' & Hafter)];
+    [ left; exact Hwrong | right ].
+  exists w'. split; [ exact Hw' | ].
+  split; [ | exact Hafter ].
+  exact (proj1 (Hstable vars hv (exit_values w) Hbind w' o) Hafter).
+Qed.
+
+Theorem let_cont_invalid_rebuilt : let_cont_invalid_rebuilt_statement.
+Proof.
+  intros good good' tenv target after k params metadata handler body body'
+    Hcode Hfail Hstable Hadmit Hhandler Hbody.
+  apply (let_cont_through_rebuilt good tenv after k params metadata handler
+           body body' Hcode).
+  apply
+    (rebuilt_answers_weaker good tenv (answers_any_at k after)
+       (answers_through k params metadata handler after) body body');
+    [ | exact Hbody ].
+  intros vars statics hp rd valuation w Hstart Hstatics Hrange Hw.
+  unfold answers_any_at, answers_through.
+  destruct (Pos.eqb (exit_cont w) k) eqn:Hk.
+  2: { split; [ intros o H; exact H | intros Hsome _; exact Hsome ]. }
+  apply Pos.eqb_eq in Hk.
+  split; [ | intros _ _; exists Fails; exact I ].
+  intros o _ Hnumbers Hclosed.
+  destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs;
+    [ | exact I ].
+  destruct
+    (handler_judged good good' tenv target after k params metadata handler
+       Invalid body vars statics hp rd valuation w hv Hstable Hadmit Hhandler
+       Hstart Hstatics Hrange Hw Hk Hnumbers Hclosed Hhs Fails
+       (proj2 (invalid_alone hv _ _ _ Fails) eq_refl))
+    as [Hwrong | (w' & Hw' & Hafter & _)]; [ left; exact Hwrong | right ].
+  exists w'. split; [ exact Hw' | exact (Hfail vars w' Hafter o) ].
+Qed.
+
+Theorem let_cont_forwarded_closed : let_cont_forwarded_closed_statement.
+Proof.
+  intros good good' tenv target_env after k params metadata handler target
+    body body' Hcode Hdistinct Hfail Hstable Hadmit Hbody Hhandler.
+  apply (let_cont_through_rebuilt good tenv after k params metadata handler
+           body body' Hcode).
+  apply
+    (rebuilt_answers_weaker good tenv
+       (answers_closed (answers_forwarded k params target after))
+       (answers_through k params metadata handler after) body body');
+    [ | exact Hbody ].
+  intros vars statics hp rd valuation w Hstart Hstatics Hrange Hw.
+  unfold answers_closed, answers_forwarded, answers_through.
+  destruct (Pos.eqb (exit_cont w) k) eqn:Hk.
+  2: { split.
+       - intros o [H | HF]; [ exact H | exact (Hfail vars w HF o) ].
+       - intros [o Ho] _. exists o. left. exact Ho. }
+  apply Pos.eqb_eq in Hk. split.
+  2: { intros _ _.
+       destruct
+         (eval_simples (combine params (exit_values w) ++ vars)
+            (ac_args target))
+         as [vs | ];
+         [ eexists; left; reflexivity | exists Fails; left; reflexivity ]. }
+  intros o HA Hnumbers Hclosed.
+  destruct (handler_start params metadata vars w) as [hv | ] eqn:Hhs;
+    [ | exact I ].
+  destruct (handler_start_some params metadata vars w hv Hhs)
+    as (_ & _ & Hbind).
+  (* How the application ends from the start of the handler. *)
+  assert (Happ :
+    ∀ o' : ending,
+      ends
+        (alone (Apply_cont target) hv (exit_statics w) (exit_heap w)
+           (exit_reads w))
+        o'
+      <-> match
+            eval_simples (combine params (exit_values w) ++ vars)
+              (ac_args target)
+          with
+          | Some vs =>
+            o'
+            = Leaves
+                (Exit_world (ac_continuation target) vs (exit_statics w)
+                   (exit_heap w) (exit_reads w))
+          | None => o' = Fails
+          end).
+  { intros o'.
+    rewrite
+      (apply_cont_alone target hv (exit_statics w) (exit_heap w)
+         (exit_reads w) o').
+    rewrite
+      (eval_simples_coincide hv (combine params (exit_values w) ++ vars)
+         (ac_args target));
+      [ reflexivity | ].
+    intros x _.
+    exact (bind_params_lookup params (exit_values w) vars hv x Hdistinct
+             Hbind). }
+  pose proof
+    (handler_judged good good' tenv target_env after k params metadata
+       handler (Apply_cont target) body vars statics hp rd valuation w hv
+       Hstable Hadmit Hhandler Hstart Hstatics Hrange Hw Hk Hnumbers Hclosed
+       Hhs)
+    as Hjudged.
+  revert HA Happ.
+  destruct
+    (eval_simples (combine params (exit_values w) ++ vars) (ac_args target))
+    as [vs | ]; intros HA Happ.
+  - destruct HA as [-> | HF]; [ | discriminate HF ].
+    destruct (Hjudged _ (proj2 (Happ _) eq_refl))
+      as [Hwrong | (w' & Hw' & Hafter & _)]; [ left; exact Hwrong | right ].
+    exists w'. split; [ exact Hw' | exact Hafter ].
+  - destruct (Hjudged Fails (proj2 (Happ Fails) eq_refl))
+      as [Hwrong | (w' & Hw' & Hafter & _)]; [ left; exact Hwrong | right ].
+    exists w'. split; [ exact Hw' | exact (Hfail vars w' Hafter o) ].
 Qed.
