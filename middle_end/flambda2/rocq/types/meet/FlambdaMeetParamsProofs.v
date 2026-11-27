@@ -160,8 +160,10 @@ Proof.
     + exact (extended_from_bind scoped_env valuation q v5
                (Hscoped_unknown scoped_env Hin)).
     + apply replace_equation_satisfied.
-      * apply Hsat1.
-        -- exact (satisfied_strictly_extended statics initial_tenv valuation
+      * apply (add_variable_definition_satisfied (fun _ => False) statics
+                 valuation1 initial_tenv q K Name_mode.in_types).
+        -- exact (satisfied_strictly_extended (V := standard_validity)
+                    statics initial_tenv valuation
                     valuation1 Hwf
                     (extended_from_bind initial_tenv valuation q v5 Hunknown)
                     Hinitial).

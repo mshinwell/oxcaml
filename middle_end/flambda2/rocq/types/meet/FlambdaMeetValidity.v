@@ -26,27 +26,30 @@
  ******************************************************************************)
 
 
-(* The contracts of the meet, with two parameters: what it is for a
-   static environment to be valid, and what is said of the equations
-   that a meet adds.
+(* The contracts of the meet, with three parameters: what it is for a
+   static environment to be valid, what is said of the equations
+   that a meet adds, and what it is for a valuation to satisfy an
+   environment.
 
    Nothing here is a statement, and nothing here is to be reviewed
    for what it says of the compiler: the definitions below are made
    from definitions of FlambdaMeetSpec.v, FlambdaMeetStepsSpec.v and
    FlambdaMeetEnvSpec.v by a tactic that puts a parameter where they
-   have [statics_valid] (FlambdaClosuresSpec.v) and one where they
-   have [keeps_equations_valued] (FlambdaMeetSpec.v), and at those two
-   each is the definition it was made from, by computation
-   ([..._at_standard] below).
+   have [statics_valid] (FlambdaClosuresSpec.v), one where they have
+   [keeps_equations_valued] (FlambdaMeetSpec.v) and one where they
+   have [typing_env_satisfied_strictly] (FlambdaTypingEnvSpec.v), and
+   at those three each is the definition it was made from, by
+   computation ([..._at_standard] below).
 
    What it is for. Every clause of those contracts that speaks of
    values supposes a valid static environment. The proofs of the
    functions of the meet never look into that supposition: they hand
    it on, and to the facts about closures that need it. So they hold
    as they are for any predicate on static environments that implies
-   validity ([validity]). With [statics_valid] and
-   [keeps_equations_valued], the generalized contracts are the signed
-   contracts ([standard_validity]). At the predicate that is false of
+   validity ([validity]). With [statics_valid],
+   [keeps_equations_valued] and [typing_env_satisfied_strictly], the
+   generalized contracts are the signed contracts
+   ([standard_validity]). At the predicate that is false of
    every static environment ([no_validity]) the clauses about values
    say nothing,
    and what is left is the half that speaks of environments and
@@ -63,7 +66,21 @@
    [keeps_equations_valued] gives the signed contracts. At the
    relation of FlambdaMeetValuedSpec.v ([precise_validity]) they say
    of a meet what that file states. The laws of the two relations are
-   proved in FlambdaMeetValuedLaws.v. *)
+   proved in FlambdaMeetValuedLaws.v.
+
+   The third parameter. Where the proofs of the functions of the meet
+   are given a valuation that satisfies an environment strictly, they
+   use that it does ([satisfies_gives]); and they make an environment
+   that a valuation satisfies in five ways only ([satisfies_extended]
+   to [satisfies_add_variable_definition] below). So they hold as
+   they are for any predicate that implies strict satisfaction and
+   has the five laws ([satisfies]): the contracts then speak of the
+   runs that have the predicate, and say that the environment
+   answered has it. With [typing_env_satisfied_strictly] they are
+   the signed contracts; the five laws of strict satisfaction are
+   proved in FlambdaMeetSatisfiedLaws.v. FlambdaMeetRunsSpec.v states
+   the contracts with a predicate on runs beside strict
+   satisfaction. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -76,13 +93,16 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv
   FlambdaMeet FlambdaMeetSpec FlambdaMeetStepsSpec FlambdaMeetEnvSpec
   FlambdaMeetScopesSpec FlambdaMeetHeadsSpec FlambdaMeetRowLikeSpec
-  FlambdaMeetFuelSpec FlambdaMeetValuedSpec FlambdaMeetValuedLaws.
+  FlambdaMeetFuelSpec FlambdaMeetValuedSpec FlambdaMeetValuedLaws
+  FlambdaMeetSatisfiedLaws.
 Import ListNotations.
 
-(* A predicate on static environments that implies validity; and a
+(* A predicate on static environments that implies validity; a
    relation between an environment and a valuation before a step and
    after it, with the laws that the proofs of the meet use of
-   [keeps_equations_valued]. *)
+   [keeps_equations_valued]; and a predicate that implies strict
+   satisfaction, with the laws that the proofs of the meet use where
+   they make a satisfied environment. *)
 Class validity : Type := {
   valid : static_env -> Prop;
   valid_statics :
@@ -135,11 +155,81 @@ Class validity : Type := {
       (name_mode : Name_mode.t) (valuation : env),
       Typing_env.mem None tenv (Name_var x) = false ->
       keeps_valued tenv (Typing_env.add_variable_definition tenv x k name_mode)
-        valuation valuation
+        valuation valuation;
+  satisfies : static_env -> env -> Typing_env.t -> Prop;
+  (* It gives strict satisfaction. *)
+  satisfies_gives :
+    ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t),
+      satisfies statics valuation tenv ->
+      typing_env_satisfied_strictly statics valuation tenv;
+  (* The same environment, under a valuation extended from the first. *)
+  satisfies_extended :
+    ∀ (statics : static_env) (tenv : Typing_env.t) (valuation valuation' : env),
+      typing_env_well_formed tenv = true ->
+      extended_from tenv valuation valuation' ->
+      satisfies statics valuation tenv ->
+      satisfies statics valuation' tenv;
+  (* A name is given a type that its value, if it has one, has. *)
+  satisfies_replace_equation :
+    ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
+      (n : name) (ty : flambda_type),
+      satisfies statics valuation tenv ->
+      (∀ v : value,
+         value_of_name valuation n = Some v ->
+         type_satisfied statics valuation v ty) ->
+      satisfies statics valuation (Typing_env.replace_equation tenv n ty);
+  (* Two [Simple]s that have the same value, or none, are made
+     aliases. *)
+  satisfies_add_alias :
+    ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
+      (canonical_element1 canonical_element2 : simple)
+      (result : Typing_env.add_alias_result),
+      satisfies statics valuation tenv ->
+      Typing_env.add_alias tenv canonical_element1 canonical_element2
+      = Some (Ok result) ->
+      eval_simple valuation canonical_element1
+      = eval_simple valuation canonical_element2 ->
+      satisfies statics valuation (Typing_env.add_alias_result_t result);
+  (* A scope is entered. *)
+  satisfies_increment_scope :
+    ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t),
+      satisfies statics valuation tenv ->
+      satisfies statics valuation (Typing_env.increment_scope tenv);
+  (* A variable is defined for types only. Its value, if it has one,
+     is of the kind, and some environment that the valuation satisfies
+     knows the variable. *)
+  satisfies_add_variable_definition :
+    ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
+      (x : variable) (k : flambda_kind),
+      satisfies statics valuation tenv ->
+      (∀ v : value,
+         lookup x valuation = Some v ->
+         kind_of_value v = k
+         ∧ ∃ tenv0 : Typing_env.t,
+             satisfies statics valuation tenv0
+             ∧ Typing_env.mem None tenv0 (Name_var x) = true) ->
+      satisfies statics valuation
+        (Typing_env.add_variable_definition tenv x k Name_mode.in_types)
 }.
 
-(* The laws of [keeps_equations_valued], with a predicate on static
-   environments. *)
+(* Where a proof has that a valuation satisfies an environment in the
+   sense of the third parameter and gives it to a fact about strict
+   satisfaction, the law that gives strict satisfaction is put in. *)
+Coercion satisfies_gives : satisfies >-> typing_env_satisfied_strictly.
+
+(* The same, for a fact that is stated of satisfaction with exempt
+   names ([typing_env_satisfied_but], FlambdaTypingEnvSpec.v) and
+   used with none. *)
+Definition satisfies_gives_but {V : validity} (statics : static_env)
+    (valuation : env) (tenv : Typing_env.t)
+    (H : satisfies statics valuation tenv)
+    : typing_env_satisfied_but (fun _ => False) statics valuation tenv :=
+  satisfies_gives statics valuation tenv H.
+
+Coercion satisfies_gives_but : satisfies >-> typing_env_satisfied_but.
+
+(* The laws of [keeps_equations_valued] and of strict satisfaction,
+   with a predicate on static environments. *)
 Definition validity_of (valid : static_env -> Prop)
     (valid_statics :
        ∀ statics : static_env, valid statics -> statics_valid statics)
@@ -159,11 +249,18 @@ Definition validity_of (valid : static_env -> Prop)
      keeps_valued_same_env := valued_same_env;
      keeps_valued_add_variable_definition :=
        fun tenv x k name_mode valuation _ =>
-         valued_add_variable_definition tenv x k name_mode valuation |}.
+         valued_add_variable_definition tenv x k name_mode valuation;
+     satisfies := typing_env_satisfied_strictly;
+     satisfies_gives := fun _ _ _ H => H;
+     satisfies_extended := strictly_extended;
+     satisfies_replace_equation := strictly_replace_equation;
+     satisfies_add_alias := strictly_add_alias;
+     satisfies_increment_scope := strictly_increment_scope;
+     satisfies_add_variable_definition := strictly_add_variable_definition |}.
 
-(* Validity itself, and what the contract says of the equations. The
-   proofs that are made for any [validity] are read at this one for
-   the signed statements. *)
+(* Validity itself, what the contract says of the equations, and
+   strict satisfaction. The proofs that are made for any [validity]
+   are read at this one for the signed statements. *)
 #[global] Instance standard_validity : validity | 100 :=
   validity_of statics_valid (fun _ H => H).
 
@@ -171,8 +268,8 @@ Definition validity_of (valid : static_env -> Prop)
 Definition no_validity : validity :=
   validity_of (fun _ => False) (fun _ (H : False) => match H with end).
 
-(* Validity itself, and the precise relation of
-   FlambdaMeetValuedSpec.v. *)
+(* Validity itself, the precise relation of FlambdaMeetValuedSpec.v,
+   and strict satisfaction. *)
 Definition precise_validity : validity :=
   {| valid := statics_valid;
      valid_statics := fun _ H => H;
@@ -184,22 +281,34 @@ Definition precise_validity : validity :=
      keeps_valued_add_alias := precisely_add_alias;
      keeps_valued_same_env := precisely_same_env;
      keeps_valued_add_variable_definition :=
-       precisely_add_variable_definition |}.
+       precisely_add_variable_definition;
+     satisfies := typing_env_satisfied_strictly;
+     satisfies_gives := fun _ _ _ H => H;
+     satisfies_extended := strictly_extended;
+     satisfies_replace_equation := strictly_replace_equation;
+     satisfies_add_alias := strictly_add_alias;
+     satisfies_increment_scope := strictly_increment_scope;
+     satisfies_add_variable_definition := strictly_add_variable_definition |}.
 
 (* [meet_expanded_head_sound], [join_scoped_envs_sound]
    (FlambdaMeetSpec.v), [meet_call_ok] and [part_meet_ok]
    (FlambdaMeetStepsSpec.v), with [valid] where they have
-   [statics_valid] and [keeps_valued] where they have
-   [keeps_equations_valued], using the corresponding parameterized
-   contracts where they are nested. *)
+   [statics_valid], [keeps_valued] where they have
+   [keeps_equations_valued] and [satisfies] where they have
+   [typing_env_satisfied_strictly], using the corresponding
+   parameterized contracts where they are nested. *)
 Definition meet_expanded_head_sound_for {V : validity}
     : meet_expanded_head -> Prop :=
   ltac:(let t :=
           eval cbv delta [meet_expanded_head_sound] in meet_expanded_head_sound
         in
-        let f := eval pattern statics_valid, keeps_equations_valued in t in
+        let f :=
+          eval pattern statics_valid, keeps_equations_valued,
+            typing_env_satisfied_strictly
+          in t
+        in
         lazymatch f with
-        | ?F _ _ => exact (F valid keeps_valued)
+        | ?F _ _ _ => exact (F valid keeps_valued satisfies)
         end).
 
 Definition join_scoped_envs_sound_for {V : validity}
@@ -209,18 +318,23 @@ Definition join_scoped_envs_sound_for {V : validity}
         in
         let f :=
           eval pattern statics_valid, keeps_equations_valued,
-            meet_expanded_head_sound
+            typing_env_satisfied_strictly, meet_expanded_head_sound
           in t
         in
         lazymatch f with
-        | ?F _ _ _ => exact (F valid keeps_valued meet_expanded_head_sound_for)
+        | ?F _ _ _ _ =>
+          exact (F valid keeps_valued satisfies meet_expanded_head_sound_for)
         end).
 
 Definition meet_call_ok_for {V : validity} :=
   ltac:(let t := eval cbv delta [meet_call_ok] in (@meet_call_ok) in
-        let f := eval pattern statics_valid, keeps_equations_valued in t in
+        let f :=
+          eval pattern statics_valid, keeps_equations_valued,
+            typing_env_satisfied_strictly
+          in t
+        in
         lazymatch f with
-        | ?F _ _ => exact (F valid keeps_valued)
+        | ?F _ _ _ => exact (F valid keeps_valued satisfies)
         end).
 
 Definition part_meet_ok_for {V : validity} :=
@@ -234,12 +348,16 @@ Arguments meet_call_ok_for {V A}%_type_scope fits satisfied menv a1 a2 result.
 Arguments part_meet_ok_for {V A}%_type_scope fits satisfied meet.
 
 (* [meet_env_added] and [meet_env_sound] (FlambdaMeetEnvSpec.v), with
-   [keeps_valued] where the first has [keeps_equations_valued]. *)
+   [keeps_valued] where the first has [keeps_equations_valued] and
+   [satisfies] where it has [typing_env_satisfied_strictly]. *)
 Definition meet_env_added_for {V : validity} :=
   ltac:(let t := eval cbv delta [meet_env_added] in meet_env_added in
-        let f := eval pattern keeps_equations_valued in t in
+        let f :=
+          eval pattern keeps_equations_valued, typing_env_satisfied_strictly
+          in t
+        in
         lazymatch f with
-        | ?F _ => exact (F keeps_valued)
+        | ?F _ _ => exact (F keeps_valued satisfies)
         end).
 
 Definition meet_env_sound_for {V : validity} :=
@@ -306,12 +424,14 @@ Definition value_heads_right_for {V : validity} :=
 
 (* A statement of the files of the meet, with the ten definitions
    above where it has those of the signed files, [valid] where it has
-   [statics_valid] and [keeps_valued] where it has
-   [keeps_equations_valued]. *)
+   [statics_valid], [keeps_valued] where it has
+   [keeps_equations_valued] and [satisfies] where it has
+   [typing_env_satisfied_strictly]. *)
 Ltac generalise_validity X :=
   let t := eval cbv delta [X] in X in
   let f :=
-    eval pattern statics_valid, keeps_equations_valued, (@part_meet_ok),
+    eval pattern statics_valid, keeps_equations_valued,
+      typing_env_satisfied_strictly, (@part_meet_ok),
       (@meet_call_ok), meet_expanded_head_sound, join_scoped_envs_sound,
       meet_disjunction_right, (@type_part_meet_ok),
       meet_row_like_for_closures_right, value_heads_right, meet_env_added,
@@ -319,12 +439,13 @@ Ltac generalise_validity X :=
     in t
   in
   lazymatch f with
-  | ?F _ _ _ _ _ _ _ _ _ _ _ _ =>
+  | ?F _ _ _ _ _ _ _ _ _ _ _ _ _ =>
     lazymatch goal with
     | V : validity |- _ =>
       let g :=
         eval cbv beta in
-          (F (@valid V) (@keeps_valued V) (@part_meet_ok_for V)
+          (F (@valid V) (@keeps_valued V) (@satisfies V)
+             (@part_meet_ok_for V)
              (@meet_call_ok_for V) (@meet_expanded_head_sound_for V)
              (@join_scoped_envs_sound_for V) (@meet_disjunction_right_for V)
              (@type_part_meet_ok_for V)

@@ -49,10 +49,13 @@ Import ListNotations.
 
 (* The proofs in this section are parameterized by [V : validity]. It
    supplies a predicate on static environments that implies
-   [statics_valid], and a relation with the seven laws of
-   FlambdaMeetValidity.v. The local abbreviations name the contracts
-   with these parameters. The theorems of the signed statements follow
-   the section, at [standard_validity]. *)
+   [statics_valid], a relation with the seven laws of
+   FlambdaMeetValidity.v, and a predicate that implies strict
+   satisfaction with the five laws of that file. The local
+   abbreviations name the contracts with these parameters; in this
+   section [typing_env_satisfied_strictly] is the third. The theorems
+   of the signed statements follow the section, at
+   [standard_validity]. *)
 From OxCamlFlambda2Types Require Import FlambdaMeetValidity.
 
 Section Validity.
@@ -70,6 +73,7 @@ Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
 Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation typing_env_satisfied_strictly := satisfies.
 Abbreviation meet_env_added := meet_env_added_for.
 Abbreviation meet_env_sound := meet_env_sound_for.
 
@@ -85,14 +89,16 @@ Lemma satisfied_strictly_extended (statics : static_env)
   extended_from tenv valuation valuation' ->
   typing_env_satisfied_strictly statics valuation tenv ->
   typing_env_satisfied_strictly statics valuation' tenv.
-Proof.
-  intros Hwf Hextended.
-  apply (satisfied_but_coincide (fun _ => False) statics valuation valuation'
-           tenv).
-  intros x Hmentions. symmetry. apply Hextended.
-  destruct (Typing_env.mem None tenv (Name_var x)) eqn:Hmem; [ reflexivity | ].
-  exfalso. exact (well_formed_not_mentioned tenv x Hwf Hmem Hmentions).
-Qed.
+Proof. exact (satisfies_extended statics tenv valuation valuation'). Qed.
+
+(* The value that a valuation has for a variable is of the kind, and
+   some environment that the valuation satisfies knows the variable. *)
+Definition vouched (statics : static_env) (valuation : env) (y : variable)
+    (k : flambda_kind) (v : value) : Prop :=
+  kind_of_value v = k
+  ∧ ∃ tenv0 : Typing_env.t,
+      typing_env_satisfied_strictly statics valuation tenv0
+      ∧ Typing_env.mem None tenv0 (Name_var y) = true.
 
 (* A name that has an equation in a level has a type. *)
 Lemma equation_name_bound (tenv : Typing_env.t)
@@ -381,7 +387,7 @@ Definition defined_from (kind_of : variable -> option flambda_kind)
           kind_of y = Some k ->
           Typing_env.mem None tenv (Name_var y) = false ->
           lookup y valuation = Some v ->
-          kind_of_value v = k) ->
+          vouched statics valuation y k v) ->
        typing_env_satisfied_strictly statics valuation tenv')
   ∧ (∀ valuation : env, keeps_equations_valued tenv tenv' valuation valuation).
 
@@ -441,7 +447,8 @@ Lemma define_fresh (menv : Meet_env.t) (x : variable) (k : flambda_kind) :
        y = x ∨ Typing_env.mem None tenv (Name_var y) = true)
   ∧ (∀ (statics : static_env) (valuation : env),
        typing_env_satisfied_strictly statics valuation tenv ->
-       (∀ v : value, lookup x valuation = Some v -> kind_of_value v = k) ->
+       (∀ v : value,
+          lookup x valuation = Some v -> vouched statics valuation x k v) ->
        typing_env_satisfied_strictly statics valuation tenv')
   ∧ (∀ valuation : env, keeps_equations_valued tenv tenv' valuation valuation).
 Proof.
@@ -466,8 +473,8 @@ Proof.
     - right. rewrite mem_var_is_bound. exact Hy. }
   split.
   { intros statics valuation Hsatisfied Hkind.
-    exact (add_variable_definition_satisfied (fun _ => False) statics
-             valuation tenv x k Name_mode.in_types Hsatisfied Hkind). }
+    exact (satisfies_add_variable_definition statics valuation tenv x k
+             Hsatisfied Hkind). }
   intros valuation.
   exact (keeps_valued_add_variable_definition tenv x k Name_mode.in_types
            valuation Hfresh).
@@ -829,7 +836,7 @@ Qed.
 (* The extension made of the level is true, where the names of its
    equations have values. *)
 Lemma scoped_extension_satisfied (statics : static_env) (valuation : env) :
-  typing_env_satisfied_strictly statics valuation stenv ->
+  FlambdaTypingEnvSpec.typing_env_satisfied_strictly statics valuation stenv ->
   equations_valued stenv (Typing_env.current_scope tenv) valuation ->
   env_extension_satisfied statics valuation (extension_of_level level).
 Proof.
@@ -955,7 +962,7 @@ Qed.
    that the level defines is of the kind. *)
 Lemma scoped_defined_value_kind (statics : static_env) (valuation : env)
     (x : variable) (k : flambda_kind) (v : value) :
-  typing_env_satisfied_strictly statics valuation stenv ->
+  FlambdaTypingEnvSpec.typing_env_satisfied_strictly statics valuation stenv ->
   Typing_env_level.find_kind level x = Some k ->
   lookup x valuation = Some v ->
   kind_of_value v = k.
@@ -966,6 +973,20 @@ Proof.
   destruct (Htypes (Name_var x) ty binding_time_and_mode v Hlookup Hv)
     as [ [[] _] | Hty ].
   exact (type_satisfied_kind statics valuation v ty Hty).
+Qed.
+
+(* And [stenv], which knows the variable, vouches for the value. *)
+Lemma scoped_defined_value_vouched (statics : static_env) (valuation : env)
+    (x : variable) (k : flambda_kind) (v : value) :
+  typing_env_satisfied_strictly statics valuation stenv ->
+  Typing_env_level.find_kind level x = Some k ->
+  lookup x valuation = Some v ->
+  vouched statics valuation x k v.
+Proof.
+  intros Hsatisfied Hk Hv. split.
+  - exact (scoped_defined_value_kind statics valuation x k v Hsatisfied Hk Hv).
+  - exists stenv. split; [ exact Hsatisfied | ].
+    exact (scoped_in_order_known x k Hk).
 Qed.
 
 End Scoped.
@@ -1517,7 +1538,7 @@ Proof.
       (Meet_env.typing_env menv1)).
   { apply (Hsatisfied01 statics valuation_s Hsatisfied0).
     intros y k v _ Hk _ Hv.
-    exact (scoped_defined_value_kind tenv stenv Hscoped_fits
+    exact (scoped_defined_value_vouched tenv stenv Hscoped_fits
              alternative_scoped statics valuation_s y k v Hsatisfied_s Hk
              Hv). }
   assert (Htrue :
@@ -1967,9 +1988,14 @@ Proof.
       assert (Hy_a := scoped_in_order_known tenv tenv_a Hfits_a
                         joined_scoped_a y k Hk).
       destruct Hwhich as [ Hwhich | Hwhich ]; subst scoped_x.
-      * rewrite (Hextended' y Hy_a) in Hv.
-        exact (scoped_defined_value_kind tenv tenv_a Hfits_a joined_scoped_a
-                 statics valuation_x y k v Hsatisfied_x Hk Hv).
+      * split.
+        -- rewrite (Hextended' y Hy_a) in Hv.
+           exact (scoped_defined_value_kind tenv tenv_a Hfits_a
+                    joined_scoped_a statics valuation_x y k v Hsatisfied_x Hk
+                    Hv).
+        -- exists tenv_a. split; [ | exact Hy_a ].
+           exact (satisfied_strictly_extended statics tenv_a valuation_x _
+                    (proj1 (proj1 Hfits_a)) Hextended' Hsatisfied_x).
       * exfalso. rewrite lookup_restrict_valuation in Hv. unfold keep in Hv.
         rewrite Hunknown in Hv.
         destruct (Typing_env.mem None tenv_b (Name_var y)) eqn:Hy_b;
@@ -1994,9 +2020,14 @@ Proof.
         rewrite (proj1 joined_knows_initial _
                    (alternatives_disjoint y Hy_a Hy_b)) in Hunknown0.
         discriminate Hunknown0.
-      * rewrite (Hextended' y Hy_b) in Hv.
-        exact (scoped_defined_value_kind tenv tenv_b Hfits_b joined_scoped_b
-                 statics valuation_x y k v Hsatisfied_x Hk Hv).
+      * split.
+        -- rewrite (Hextended' y Hy_b) in Hv.
+           exact (scoped_defined_value_kind tenv tenv_b Hfits_b
+                    joined_scoped_b statics valuation_x y k v Hsatisfied_x Hk
+                    Hv).
+        -- exists tenv_b. split; [ | exact Hy_b ].
+           exact (satisfied_strictly_extended statics tenv_b valuation_x _
+                    (proj1 (proj1 Hfits_b)) Hextended' Hsatisfied_x).
   - apply (keeps_valued_trans _ _ _ _ _ _
              (keeps_valued_same_env tenv valuation valuation_x (proj1 Hfits)
                 Hextended)).
@@ -2149,7 +2180,7 @@ Proof.
              (increment_scope_knows tenv) Hx2). }
   split.
   - intros statics valuation Hsatisfied.
-    apply (increment_scope_satisfied (fun _ => False)). exact Hsatisfied.
+    apply satisfies_increment_scope. exact Hsatisfied.
   - intros valuation valuation' Hextended. exact Hextended.
 Qed.
 

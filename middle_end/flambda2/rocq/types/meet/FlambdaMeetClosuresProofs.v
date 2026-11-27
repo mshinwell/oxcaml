@@ -53,10 +53,13 @@ Import ListNotations.
 
 (* The proofs in this section are parameterized by [V : validity]. It
    supplies a predicate on static environments that implies
-   [statics_valid], and a relation with the seven laws of
-   FlambdaMeetValidity.v. The local abbreviations name the contracts
-   with these parameters. The theorems of the signed statements follow
-   the section, at [standard_validity]. *)
+   [statics_valid], a relation with the seven laws of
+   FlambdaMeetValidity.v, and a predicate that implies strict
+   satisfaction with the five laws of that file. The local
+   abbreviations name the contracts with these parameters; in this
+   section [typing_env_satisfied_strictly] is the third. The theorems
+   of the signed statements follow the section, at
+   [standard_validity]. *)
 From OxCamlFlambda2Types Require Import FlambdaMeetValidity.
 
 Section Validity.
@@ -74,6 +77,7 @@ Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
 Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation typing_env_satisfied_strictly := satisfies.
 Abbreviation meet_env_added := meet_env_added_for.
 Abbreviation meet_env_sound := meet_env_sound_for.
 

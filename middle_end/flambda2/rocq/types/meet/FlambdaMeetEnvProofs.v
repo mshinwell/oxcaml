@@ -52,10 +52,13 @@ Import ListNotations.
 
 (* The proofs in this section are parameterized by [V : validity]. It
    supplies a predicate on static environments that implies
-   [statics_valid], and a relation with the seven laws of
-   FlambdaMeetValidity.v. The local abbreviations name the contracts
-   with these parameters. The theorems of the signed statements follow
-   the section, at [standard_validity]. *)
+   [statics_valid], a relation with the seven laws of
+   FlambdaMeetValidity.v, and a predicate that implies strict
+   satisfaction with the five laws of that file. The local
+   abbreviations name the contracts with these parameters; in this
+   section [typing_env_satisfied_strictly] is the third. The theorems
+   of the signed statements follow the section, at
+   [standard_validity]. *)
 From OxCamlFlambda2Types Require Import FlambdaMeetValidity.
 
 Section Validity.
@@ -73,6 +76,7 @@ Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
 Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation typing_env_satisfied_strictly := satisfies.
 Abbreviation meet_env_added := meet_env_added_for.
 Abbreviation meet_env_sound := meet_env_sound_for.
 
@@ -1998,12 +2002,12 @@ Proof.
     assert (Hsatisfied1 :
       typing_env_satisfied_strictly statics valuation
         (Typing_env.add_alias_result_t result)).
-    { apply (add_alias_satisfied _ statics valuation tenv _ _ result
+    { apply (satisfies_add_alias statics valuation tenv _ _ result
                Hsatisfied Hadd).
       exact Hvalue. }
     split.
-    + apply replace_equation_satisfied; [ exact Hsatisfied1 | ].
-      intros v' Hv'. right. rewrite Hvalue in Hv'. injection Hv' as <-.
+    + apply satisfies_replace_equation; [ exact Hsatisfied1 | ].
+      intros v' Hv'. rewrite Hvalue in Hv'. injection Hv' as <-.
       apply alias_satisfied. split; reflexivity.
     + assert (Hdifferent : simple_of_name n <> Const const).
       { destruct n; discriminate. }
@@ -2015,8 +2019,8 @@ Proof.
       exact (replace_equation_valued _ n _ valuation _ Hvalue).
   - destruct (get_alias_opt ty); [ discriminate Hreplace | ].
     injection Hreplace as <-. split.
-    + apply replace_equation_satisfied; [ exact Hsatisfied | ].
-      intros v' Hv'. right. rewrite Hvalue in Hv'. injection Hv' as <-.
+    + apply satisfies_replace_equation; [ exact Hsatisfied | ].
+      intros v' Hv'. rewrite Hvalue in Hv'. injection Hv' as <-.
       exact Hty.
     + exact (replace_equation_valued tenv n ty valuation v Hvalue).
 Qed.
@@ -2258,8 +2262,8 @@ Proof.
   { rewrite <- Hkind_found.
     exact (type_satisfied_kind statics valuation v _ Hv_found). }
   assert (Hsatisfied1 : typing_env_satisfied_strictly statics valuation tenv1).
-  { apply replace_equation_satisfied; [ exact Hsatisfied | ].
-    intros v' Hv'. right. rewrite Hvalue_demoted in Hv'. injection Hv' as <-.
+  { apply satisfies_replace_equation; [ exact Hsatisfied | ].
+    intros v' Hv'. rewrite Hvalue_demoted in Hv'. injection Hv' as <-.
     apply alias_satisfied. split; assumption. }
   assert (Hvalued1 : keeps_equations_valued tenv tenv1 valuation valuation).
   { exact (replace_equation_valued tenv demoted alias valuation v
@@ -2368,7 +2372,7 @@ Proof.
     assert (Hsatisfied1 :
       typing_env_satisfied_strictly statics valuation
         (Typing_env.add_alias_result_t result0)).
-    { apply (add_alias_satisfied _ statics valuation tenv _ _ result0
+    { apply (satisfies_add_alias statics valuation tenv _ _ result0
                Hsatisfied Halias).
       rewrite Hvalue1, Hvalue2. reflexivity. }
     set (tenv1 := Typing_env.add_alias_result_t result0) in *.
@@ -2804,7 +2808,7 @@ Qed.
 (* An environment that a valuation satisfies is not bottom. *)
 Lemma satisfied_not_bottom (statics : static_env) (valuation : env)
     (tenv : Typing_env.t) :
-  typing_env_satisfied_strictly statics valuation tenv ->
+  FlambdaTypingEnvSpec.typing_env_satisfied_strictly statics valuation tenv ->
   Typing_env.is_bottom tenv = false.
 Proof. intros [Hnot_bottom _]. exact Hnot_bottom. Qed.
 

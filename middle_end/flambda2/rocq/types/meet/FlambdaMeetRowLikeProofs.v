@@ -88,10 +88,13 @@ Import ListNotations.
 
 (* The proofs in this section are parameterized by [V : validity]. It
    supplies a predicate on static environments that implies
-   [statics_valid], and a relation with the seven laws of
-   FlambdaMeetValidity.v. The local abbreviations name the contracts
-   with these parameters. The theorems of the signed statements follow
-   the section, at [standard_validity]. *)
+   [statics_valid], a relation with the seven laws of
+   FlambdaMeetValidity.v, and a predicate that implies strict
+   satisfaction with the five laws of that file. The local
+   abbreviations name the contracts with these parameters; in this
+   section [typing_env_satisfied_strictly] is the third. The theorems
+   of the signed statements follow the section, at
+   [standard_validity]. *)
 From OxCamlFlambda2Types Require Import FlambdaMeetValidity.
 
 Section Validity.
@@ -109,6 +112,7 @@ Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
 Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation typing_env_satisfied_strictly := satisfies.
 Abbreviation meet_env_added := meet_env_added_for.
 Abbreviation meet_env_sound := meet_env_sound_for.
 
@@ -1285,8 +1289,8 @@ Lemma base_satisfied (names : list variable) (statics : static_env)
   typing_env_satisfied_strictly statics valuation
     (Meet_env.typing_env (Meet_env.with_names_to_avoid base names)).
 Proof.
-  intros Hsatisfied. apply (increment_scope_satisfied (fun _ => False)).
-  exact Hsatisfied.
+  intros Hsatisfied.
+  exact (satisfies_increment_scope statics valuation tenv Hsatisfied).
 Qed.
 
 (* Two cases that are unknown: the base itself is kept. *)
@@ -2256,8 +2260,12 @@ Proof.
         destruct (Hscoped e Hin_e) as [Hextends_e Hfits_e].
         destruct (envs_apart_in _ Hapart e stenv Hin_e Hin)
           as [ -> | Hdisjoint ].
-        -- exact (scoped_defined_value_kind tenv stenv Hfits_s Hextends_s
-                    statics valuation_k y k v Hsatisfied_k Hlevel Hv).
+        -- split.
+           ++ exact (scoped_defined_value_kind tenv stenv Hfits_s Hextends_s
+                       statics valuation_k y k v Hsatisfied_k Hlevel Hv).
+           ++ exists stenv. split; [ | exact Hy ].
+              exact (satisfied_strictly_extended statics stenv valuation_k _
+                       (proj1 (proj1 Hfits_s)) Hextended' Hsatisfied_k).
         -- exfalso.
            rewrite (proj1 Hknows0 _
                       (Hdisjoint y
