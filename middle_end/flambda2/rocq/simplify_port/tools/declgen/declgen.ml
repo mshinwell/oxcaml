@@ -183,13 +183,34 @@ let compare_loaded loaded =
 
 (* The comment under the header of a file of declarations: what the file is, and
    the text that it follows, by the name that Git gives that text. *)
-let head_of_compiler ~name ~rel ~blob =
-  [ "(* GENERATED, not written by hand: the declarations of what the port of";
-    Printf.sprintf
-      "   Simplify uses of the compiler's module [%s], after its interface" name;
-    "   " ^ rel;
-    Printf.sprintf "   (Git blob %s). Made by tools/declgen" blob;
-    "   (see decl/README.md): a change is made there, not here. *)" ]
+let head_of_compiler ~name ~makers ~rel ~blob =
+  if makers = 0
+  then
+    [ "(* GENERATED, not written by hand: the declarations of what the port of";
+      Printf.sprintf
+        "   Simplify uses of the compiler's module [%s], after its interface"
+        name;
+      "   " ^ rel;
+      Printf.sprintf "   (Git blob %s). Made by tools/declgen" blob;
+      "   (see decl/README.md): a change is made there, not here. *)" ]
+  else
+    [ "(* GENERATED, not written by hand: the declarations of what the port of";
+      Printf.sprintf "   Simplify uses of the compiler's module [%s], and of %s"
+        name
+        (if makers = 1 then "one maker" else Printf.sprintf "%d makers" makers);
+      "   that no file of Simplify uses: a constructor of the interface, \
+       declared";
+      "   under the generator's name mk_C for the statements about the port";
+      "   (against_model/). After its interface";
+      "   " ^ rel;
+      Printf.sprintf "   (Git blob %s). Made by tools/declgen" blob;
+      "   (see decl/README.md): a change is made there, not here. *)" ]
+
+(* The makers for the statements about the port that the last pass wrote in the
+   file of the unit [u] ([Walk.statement_makers_now]): what was written, not
+   what the list [Walk.makers_for_statements] names. *)
+let statement_makers u =
+  Option.value ~default:0 (Hashtbl.find_opt Walk.statement_makers_now u)
 
 let head_of_local ~rel ~blob =
   [ "(* GENERATED, not written by hand: the declarations of the modules that";
@@ -278,6 +299,7 @@ let pass scanned =
   Decl_out.left := [];
   Decl_out.variants := [];
   Walk.emitted_now := SS.empty;
+  Hashtbl.reset Walk.statement_makers_now;
   Hashtbl.reset Decl_out.native_now;
   Hashtbl.reset Emit_types.labelled_now;
   let forced_units =
@@ -560,7 +582,9 @@ let () =
                       "%s: the digest of its compiled interface is not known" u)
              in
              head_of_library ~name:(short_unit u) ~rel ~blob ~digest
-           else head_of_compiler ~name:(short_unit u) ~rel ~blob);
+           else
+             head_of_compiler ~name:(short_unit u) ~makers:(statement_makers u)
+               ~rel ~blob);
         Buffer.add_char b '\n';
         Buffer.add_string b "From SimplifyPort Require Import Port_monad.\n";
         let deps = SS.elements (SS.remove u deps) in

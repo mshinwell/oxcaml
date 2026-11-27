@@ -8335,6 +8335,7 @@ Target_ocaml_int.unsigned_mod	Target_ocaml_int.unsigned_mod	value	2	target_ocaml
 Target_ocaml_int.xor	Target_ocaml_int.xor	value	2	target_ocaml_int.mli:166
 Target_ocaml_int.zero	Target_ocaml_int.zero	value	1	target_ocaml_int.mli:37
 Target_ocaml_int.zero_one_and_minus_one	Target_ocaml_int.zero_one_and_minus_one	value	1	target_ocaml_int.mli:49
+Target_system.Machine_width.Sixty_four	Target_system.Machine_width.mk_Sixty_four	maker	0	target_system.mli:52
 Target_system.Machine_width.equal	Target_system.Machine_width.equal	value	2	target_system.mli:56
 Target_system.Machine_width.print	Target_system.Machine_width.print	value	2	target_system.mli:54
 Target_system.Machine_width.t	Target_system.Machine_width.t	type	0	target_system.mli:49

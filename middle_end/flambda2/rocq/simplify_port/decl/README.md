@@ -333,6 +333,24 @@ OCaml name, Rocq name, kind, number of arguments, interface and line.
   constructor and one eliminator `match_T` whose branches are in `M`. (No
   maker for a private type: OCaml makes none outside its module. No
   eliminator for a GADT.)
+- A variant that no file of Simplify builds or matches is abstract and has
+  no maker. ONE EXCEPTION, by a list of the generator
+  (`makers_for_statements` of `tools/declgen/walk.ml`), which is for the
+  statements about the port (`against_model/`): a statement may need the
+  name of a constructor of such a variant. A constant constructor of the
+  list has its maker `mk_C`, a value of the declared type, realised by
+  the constructor. The list has one today, and its maker is
+  `Target_system.Machine_width.mk_Sixty_four`. Nothing else is declared
+  for it: no eliminator, and nothing that says that it differs from
+  another constructor of its type. No file of Simplify uses it, so no
+  extracted file names it, and the comment GENERATED of its file says
+  that the file has such a maker. WHEN A TYPE OF THE LIST IS WRITTEN AS
+  AN ABSTRACT TYPE, the generator stops if a name that the list gives for
+  it is no constant constructor of a public variant that has no type
+  parameter in OCaml. The list forces nothing: a type of the list that
+  is not written, or is not written as an abstract type, gets no maker,
+  and the generator does not say so (the file of `decl/` then differs
+  from the one of the tree).
 - A module that a file of Simplify names by an alias exists, though empty.
 - Every file ends with an empty module of its own name (`Module Simple. End
   Simple.` in `Simple.v`), which the interface does not have. It is there so

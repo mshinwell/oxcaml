@@ -206,6 +206,70 @@ let declare_abstract comps (decl : Types.type_declaration) params rname place =
   add_index (Print.ocaml_name comps) rname "type" (List.length params) place;
   emit_instances comps params rname place
 
+(* Constant constructors for the statements about the port (against_model/): a
+   statement may need the name of a constructor of a variant that is abstract
+   here because no file of Simplify builds or matches it. For each constructor
+   of this list: the maker [mk_C], pure, realised by the constructor. Nothing
+   else is declared for it: no eliminator, and nothing that says that two
+   constructors differ. A constructor is added to this list when a statement
+   needs its name. The variant must be public and have no type parameter in
+   OCaml (the parameters of the declaration itself, not those that Rocq keeps):
+   that is looked at when a type of the list is written as an abstract type, and
+   only then. The list forces nothing: a type of it that is not written so gets
+   no maker. *)
+let makers_for_statements =
+  [["Target_system"; "Machine_width"; "t"], ["Sixty_four"]]
+
+(* The makers of that list that the pass has written, by the unit of their type
+   (the number of them): the comment GENERATED of a file says how many such
+   makers the file has ([Declgen.head_of_compiler]), by this count of what was
+   written and not by the list. Emptied before each pass. *)
+let statement_makers_now : (string, int) Hashtbl.t = Hashtbl.create 7
+
+let emit_makers_for_statements comps (decl : Types.type_declaration) rname =
+  match List.assoc_opt comps makers_for_statements with
+  | None -> ()
+  | Some names ->
+    let modc, _ = Print.split_last comps in
+    let constant c =
+      match decl.type_kind with
+      | Type_variant (cds, _)
+        when (match decl.type_params with [] -> true | _ -> false)
+             && decl.type_private = Asttypes.Public ->
+        List.find_opt
+          (fun (cd : Types.constructor_declaration) ->
+            Ident.name cd.cd_id = c
+            && cd.cd_res = None
+            && match cd.cd_args with Cstr_tuple [] -> true | _ -> false)
+          cds
+      | _ -> None
+    in
+    List.iter
+      (fun c ->
+        match constant c with
+        | None ->
+          failwith
+            (Printf.sprintf
+               "declgen: %s is no constant constructor of a public variant %s \
+                without parameters"
+               c (Print.ocaml_name comps))
+        | Some cd ->
+          line
+            "(* A maker that no file of Simplify uses: it is declared for the \
+             statements about the port (against_model/). *)";
+          let place = comment cd.cd_loc ("constructor " ^ c) in
+          let mname = claim ("mk_" ^ c) in
+          let real = Print.ocaml_name (modc @ [c]) in
+          line "Parameter %s : %s." mname rname;
+          extract mname real;
+          add_index real mname "maker" 0 place;
+          let u = List.hd comps in
+          Hashtbl.replace statement_makers_now u
+            (1
+            + Option.value ~default:0 (Hashtbl.find_opt statement_makers_now u)
+            ))
+      names
+
 (* A type that is abstract, or an abbreviation. [canon]: the module of which the
    open module is an alias; the type is then the type of the same name there.
    [gap]: why it is abstract though Simplify takes it apart. *)
@@ -229,7 +293,8 @@ let emit_type ?gap ~canon modc name =
         | Some why -> line "(* PORT-GAP(type): %s. *)" why
         | None -> ());
         declare_abstract comps decl params rname place;
-        emit_coercions comps place
+        emit_coercions comps place;
+        emit_makers_for_statements comps decl rname
       in
       let definition body =
         let binders =

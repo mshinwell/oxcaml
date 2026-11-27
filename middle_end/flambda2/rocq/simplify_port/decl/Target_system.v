@@ -6,7 +6,10 @@
    supplies none. What notice should this generated file carry? *)
 
 (* GENERATED, not written by hand: the declarations of what the port of
-   Simplify uses of the compiler's module [Target_system], after its interface
+   Simplify uses of the compiler's module [Target_system], and of one maker
+   that no file of Simplify uses: a constructor of the interface, declared
+   under the generator's name mk_C for the statements about the port
+   (against_model/). After its interface
    utils/target_system.mli
    (Git blob b06bc4df780ddffc16ee29cdff65e79c3c1af4c4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
@@ -21,6 +24,10 @@ Module Machine_width.
   (* target_system.mli:49  type t = | Thirty_two ( * Traditional 32-bit OCaml with GC tag bit * ) | Thirty_two_no_gc_tag_bit ( * JavaScript mode with full 32-bit integers * ) | Sixty_four ( * Traditional 64-bit OCaml with GC tag bit * ) *)
   Parameter t : Type.
   Extract Inlined Constant t => "Target_system.Machine_width.t".
+  (* A maker that no file of Simplify uses: it is declared for the statements about the port (against_model/). *)
+  (* target_system.mli:52  | Sixty_four ( * Traditional 64-bit OCaml with GC tag bit * ) *)
+  Parameter mk_Sixty_four : t.
+  Extract Inlined Constant mk_Sixty_four => "Target_system.Machine_width.Sixty_four".
   (* target_system.mli:54  val print : Format.formatter -> t -> unit *)
   Parameter print : Format.formatter -> t -> M unit.
   Extract Inlined Constant print => "Target_system.Machine_width.print".
