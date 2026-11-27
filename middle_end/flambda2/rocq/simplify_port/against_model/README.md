@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FORTY-FIVE FILES NAME THE MODEL ONLY: those whose
+FORTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -78,11 +78,12 @@ is no function on expressions and has the form of the theorems of the
 primitives (the section "The equations on the parameters at a use").
 One is of the definition of the parameters of a continuation in an
 environment, in the form of the theorems of the primitives (the
-section "The parameters of a continuation, defined"). Twelve files of
-the model say the model's statements about a primitive of the RUN of
-its defining expression, for the theorems that carry a result to its
-`Let` (the section "The model's statements about a primitive, said of
-its run").
+section "The parameters of a continuation, defined"). Sixteen files of
+the model are about the RUN of the defining expression of a primitive,
+for the theorems that carry a result to its `Let` (the section "The
+model's statements about a primitive, said of its run"): twelve say
+the model's statements about a primitive of that run, and four are
+about the runs of the load and of the store of a field of a block.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -198,6 +199,14 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `kind_mismatch_never_runs` (the same section) | `kind_mismatch_never_runs_statement` | ABOUT THE MODEL ALONE, by the same owner: a primitive that is not one of the heap, whose arguments so typed are not of the kinds that the primitive takes, or not as many as it takes, has no value in a state that satisfies the environment strictly. Of a primitive of regions it is true and says nothing of Simplify: the model's machine gives none of them a value |
 | `canonical_may_occur` and four more (the same section) | `canonical_may_occur_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in a well-formed environment, the canonical element that the environment answers at the normal name mode for a `Simple` that may occur in terms may itself occur in terms; so, in a well-formed environment, an argument so typed may occur in terms (also said of an environment that fits). With no premise on the environment: every free variable of the type of an argument so typed, and of the alias type of the argument at any kind, may occur in terms. The conclusions are that a `Simple` is bound at the normal name mode and that a variable is in scope: nothing is said of a valuation, of kinds, or of whether the alias type fits |
 | `get_tag_of_immediate_runs` (the section "The model's statements about a primitive, said of its run") | `get_tag_of_immediate_runs_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover `prove_is_int` proves, of the type of an argument so typed (`argument_typed`), that every value of it is a tagged immediate, `Get_tag` of the argument has no value in a state that satisfies the environment strictly, on any heap (`never_runs`). It is the model's statement about the `Let` of such a `Get_tag`, said of the run |
+| `load_of_constant_no_value` (the section "The model's statements about a primitive, said of its run") | `load_of_constant_no_value_statement` | ABOUT THE MODEL ALONE, by the owner of the model's heap: a `Block_load` whose argument is a constant has no value, in every state of the machine and on every heap, whatever its access kind, its field and its mark |
+| `load_of_constant_never_runs` (the same section) | `load_of_constant_never_runs_statement` | ABOUT THE MODEL ALONE, by the same owner: the same, in the form that the model's rule for a `Let` that goes wrong takes (`never_runs`), under every environment. It asks nothing of the environment |
+| `block_load_runs_typed` (the same section) | `block_load_runs_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value that a run of a `Block_load` gives has the unknown type of the kind of the values (`runs_typed`). It says the kind of the value and nothing more |
+| `unknown_fits` (the same section) | `unknown_fits_statement` | ABOUT THE MODEL ALONE, by the same owner: the unknown type of a kind fits every environment (`type_fits`) |
+| `block_load_witnesses` (the same section) | `block_load_witnesses_statement` | ABOUT THE MODEL ALONE, by the same owner: TWO CLOSED RUNS. The load of field 0 from the constant 5 has no value on the empty heap; the same load, marked `Mutable`, from a variable bound to a location whose cell is a mutable block with the one field 7, has the value 7 and leaves the heap and the record as they came |
+| `block_set_value` (the same section) | `block_set_value_statement` | ABOUT THE MODEL ALONE, by the same owner: every value that a run of a `Block_set` gives is the unit constant, in every state of the machine and on every heap, whatever the access kind, the field, the mark and the arguments. It does not say that a store runs, and it says nothing of the heap after |
+| `block_set_runs_typed` (the same section) | `block_set_runs_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value that a run of a `Block_set` on two arguments gives has the type of the tagged immediate 0 (`runs_typed`) |
+| `block_set_witness` (the same section) | `block_set_witness_statement` | ABOUT THE MODEL ALONE, by the same owner: ONE CLOSED RUN. On a heap that binds a location to a mutable block with the one field 7, the store of 9 to field 0 of a variable bound to that location has the value unit, and the heap after has, in front, the location bound to the block with the field 9 |
 | `aliases_of_simple_has` (the section "The aliases of a `Simple`, in the model") | `aliases_of_simple_has_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the set that the model's `aliases_of_simple` answers has the aliases of the `Simple` (`Aliases.get_aliases`) whose name mode in the environment is at least the one asked for, and no other `Simple` |
 | `aliases_of_simple_in_scope` (the same section) | `aliases_of_simple_in_scope_statement` | ABOUT THE MODEL ALONE: at the normal name mode, a variable of that set may occur in terms |
 | `aliases_of_simple_same_value` (the same section) | `aliases_of_simple_same_value_statement` | ABOUT THE MODEL ALONE: at the normal name mode, where the `Simple` asked about is a symbol, a constant, or a variable that may occur in terms, every `Simple` of that set has the value of the `Simple` asked about, in every state that satisfies the environment |
@@ -358,7 +367,11 @@ theorem of the way up of an `Apply_cont` with a trap action in
 model about a variant of a term, in `FlambdaModelAlphaVariantSpec.v`
 and `FlambdaModelAlphaVariantProofs.v`; the four of the model about
 steps that keep `typing_env_fits`, in `FlambdaModelFitsKeptSpec.v` and
-`FlambdaModelFitsKeptProofs.v`. This page is about the first
+`FlambdaModelFitsKeptProofs.v`; the eight of the model about the load
+and the store of a field of a block, said of their runs, in
+`FlambdaModelBlockLoadRunsSpec.v` and
+`FlambdaModelBlockSetRunsSpec.v`, each with its Proofs file. This page
+is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -5723,8 +5736,10 @@ target printed 296 before it and prints 297 with it.
 
 ## The model's statements about a primitive, said of its run
 
-TWENTY-NINE THEOREMS ABOUT THE MODEL ALONE, in six pairs of files by
-the owner of the model's `simplify/FlambdaSimplifyPrimitivesSpec.v`.
+THIRTY-SEVEN THEOREMS ABOUT THE MODEL ALONE, in eight pairs of files:
+twenty-nine in six pairs by the owner of the model's
+`simplify/FlambdaSimplifyPrimitivesSpec.v`, and eight in two pairs by
+the owner of the model's `heap/FlambdaHeapSpec.v`.
 They name the model and each other, and no file of Simplify in Rocq.
 NO THEOREM OF THIS FOLDER ABOUT SIMPLIFY USES THEM YET: they are here
 for the proof that follows Simplify through a `Let`. They move to the
@@ -5860,6 +5875,65 @@ value on a tagged immediate (D5). It does not say that Simplify asks
 the prover, nor of which type, and it says nothing of the other
 answers of the prover.
 
+THE LOAD OF A FIELD OF A BLOCK (`FlambdaModelBlockLoadRunsSpec.v`, five
+theorems, by the owner of the model's heap). `load_of_constant_no_value`:
+a `Block_load` whose argument is a constant has no value, in every
+state of the machine and on every heap, whatever its access kind, its
+field and its mark: a constant is no block, no symbol and no location,
+and those are the three things that a load reads.
+`load_of_constant_never_runs` is the same in the form
+`never_runs`; it asks nothing of the environment. Simplify answers
+Invalid for a load marked `Mutable` of a constant
+(`simplify_mutable_block_load`); for a load with another mark its
+dispatcher calls another function, which the theorem of the
+dispatcher of the unary primitives does not cover (its reason:
+through the meet), and nothing of that way is said here.
+`block_load_runs_typed`: every value of a `Block_load` has the unknown
+type of the kind of the values. IT SAYS THE KIND AND NOTHING MORE:
+there is no general law here of which value a load marked `Mutable`
+reads from a location (the laws of the model's `heap/FlambdaHeapSpec.v`
+say that); the witness shows one such read. `unknown_fits`: the
+unknown type of a kind fits every environment. `block_load_witnesses`:
+two closed runs, so that the first theorem is seen to be about the
+argument: from a constant the load has no value, and from a variable
+bound to a location of a mutable block it has the value of the field.
+
+THE STORE TO A FIELD OF A BLOCK (`FlambdaModelBlockSetRunsSpec.v`,
+three theorems, by the same owner). `block_set_value`: every value
+that a run of a `Block_set` gives is the unit constant, the tagged
+immediate 0. `block_set_runs_typed`: so it has the type of that one
+constant, which is the type that Simplify gives the variable of a
+store (`simplify_block_set`, by `create_unit`). `block_set_witness`:
+one closed run of a store, with the heap after. THE FIRST TWO SAY
+NOTHING OF THE HEAP AFTER A STORE, NOR THAT A STORE RUNS: there is no
+general law of either, and the witness shows one store. A store has no
+value on anything but a location whose cell is a block made
+`Mutable`.
+
+OF THE EIGHT, NOTHING IS ASSUMED: `Print Assumptions` answers "Closed
+under the global context" of each. No decision of the model is about a
+load from a constant: that it has no value is how the machine is
+defined. WHICH THEOREMS ABOUT SIMPLIFY USE THEM (the section "The load
+and the store of a field of a block, for the `Let`").
+`simplify_mutable_load_binds` uses three theorems of
+`FlambdaModelBlockLoadRunsProofs.v`: `load_of_constant_never_runs`
+where the argument is a constant, and `block_load_runs_typed` and
+`unknown_fits` where it is not. `simplify_block_set_binds` uses one of
+`FlambdaModelBlockSetRunsProofs.v`, `block_set_runs_typed`. The
+readings of a load and of a store in
+`SimplifyBlockAccessContractsSpec.v` are written with the definitions
+`block_load` and `block_set` of the two Spec files, and the two closed
+instances of `SimplifyBlockAccessWitnessSpec.v` with those and with
+`any_value_field`, `one_cell_heap` and `cell_with_field`. NO PROOF OF
+A THEOREM ABOUT SIMPLIFY APPLIES THE OTHER FOUR DIRECTLY. Two of them
+are applied in the proofs of the two files themselves, so the
+theorems about Simplify rest on them: `load_of_constant_no_value` in
+the proof of `load_of_constant_never_runs`, and `block_set_value` in
+the proof of `block_set_runs_typed`. The two witnesses,
+`block_load_witnesses` and `block_set_witness`, are applied in no
+proof. The eight move to the model later, beside
+`heap/FlambdaHeapSpec.v`.
+
 WHAT IT RESTS ON. Nothing is assumed: of each of the twenty-nine,
 `Print Assumptions` answers "Closed under the global context". The
 decisions of the model that the statements beside them rest on: the
@@ -5882,8 +5956,9 @@ kinds: where the compiler's checks of kinds are on, it stops with a
 fatal error. Not that the kinds of the model are those of the
 compiler's test.
 
-THE COUNT. The files of this section add twenty-nine theorems to what
-the target prints. Twenty-eight came together: seventeen of
+THE COUNT. The files of this section add thirty-seven theorems to what
+the target prints. Of the twenty-nine by the owner of the model's
+statements, twenty-eight came together: seventeen of
 `FlambdaModelPrimitiveRunsProofs.v`, two of
 `FlambdaModelResultTypesFitProofs.v`, three of
 `FlambdaModelArgumentFitsProofs.v`, one of
@@ -5891,7 +5966,10 @@ the target prints. Twenty-eight came together: seventeen of
 `FlambdaModelArgumentInTermsProofs.v`. The target printed 224 before
 them and prints 252 with them. One came after, of
 `FlambdaModelUnaryPrimitiveRunsProofs.v`: the target printed 253
-before it and prints 254 with it.
+before it and prints 254 with it. Eight more are by the owner of the
+model's heap: five of `FlambdaModelBlockLoadRunsProofs.v` and three of
+`FlambdaModelBlockSetRunsProofs.v`. The target printed 363 before them
+and prints 371 with them.
 
 ## The aliases of a `Simple`, in the model
 
