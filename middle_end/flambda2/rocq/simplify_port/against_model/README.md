@@ -53,12 +53,13 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SIXTY-SIX FILES NAME THE MODEL ONLY: those whose
+SIXTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
-are here until the model's own folder takes them. Five of them are the
-model's rules for exits (the section "The model's rules for exits"),
-which the theorems about expressions rest on: 181 theorems about the
+are here until the model's own folder takes them. Seven of them are the
+model's rules for exits and for a call that is kept (the section
+"The model's rules for exits"),
+which the theorems about expressions rest on: 196 theorems about the
 model, and nothing about Simplify.
 
 THE THEOREMS ABOUT EXPRESSIONS have another form, because Simplify's
@@ -176,6 +177,9 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `refines_from_start_unit`, `imports_statics_valid`, `refines_from_valid_unit`, `refines_from_valid_tags_unit`, `expr_refines_from_stronger`, `rebuilt_under_stronger`, `exits_shown_stronger` (the same section) | the statement of each name | THE TOP FROM ANOTHER ENVIRONMENT, AND A JUDGEMENT AT A STRONGER PROPERTY. `refines_from_start_unit`: `refines_from_unit` at ANY environment, UNDER ALL ITS PREMISES: a run of the source unit from its imports starts under that environment with a valuation that is `good` (THE START IS A PREMISE; the environment may know the symbols that the unit imports); `numbers_in_range source = true`; and the judgement `expr_refines_from good` of the two units under that environment. `imports_statics_valid`: what the imports of a unit bind the symbols to is valid (`FlambdaClosuresSpec.statics_valid`). So, from the environment that knows nothing, two forms of the top more, with the property that the static environment is valid: with the tags (`refines_from_valid_tags_unit`), and with the tags and the range (`refines_from_valid_unit`); each has the one premise `numbers_in_range source = true` beside the judgement. A JUDGEMENT AT A PROPERTY IS ONE AT A STRONGER PROPERTY, UNDER ITS PREMISE that the stronger gives the weaker at the environment of the judgement: `expr_refines_from_stronger`, `rebuilt_under_stronger`. FOR THE WAY DOWN THAT IS NOT ENOUGH, the uses have to show the stronger property: `exits_shown_stronger` has a second premise, that at each use of the list a start with the weaker property, whose variables and static environment are in range, gives SOME start with the stronger from the same variables. Nothing here gives that premise of a property and an environment of Simplify. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `apply_cont_answers_at`, `answers_mapped_avoid`, `answers_mapped_stable`, `answers_mapped_fail_any`, `apply_cont_mapped_rebuilt`, `apply_cont_reordered_rebuilt`, `answers_first_free_avoid`, `answers_first_free_stable`, `answers_first_free_fail_any`, `apply_cont_first_rebuilt` (the same section) | the statement of each name | AN `Apply_cont`: THE ANSWERS AT ITS OWN EXITS, AND ITS VALUES MAPPED. `apply_cont_answers_at`: an `Apply_cont` is judged by the answers at the exits by its continuation only; answers that say the same there may be put for others. `answers_mapped k g after`: what `after` says, of an exit by `k`, of that exit with its values mapped by `g`. `apply_cont_mapped_rebuilt`, THE LEAF, UNDER ALL ITS PREMISES: from every start of the judgement, new arguments have the values of the arguments of the application mapped by `g`; the numbers of the application with the new arguments are in range where those of the application are; and the application with the new arguments is rebuilt to a term under `after`. THEN that term is a rebuilding of the application under `answers_mapped`. `answers_reordered k inv used after` is that form at the map that puts the values that a first mask keeps before those that a second keeps, and `apply_cont_reordered_rebuilt` is its leaf, with one premise (the application with its arguments so put is rebuilt under `after`). `answers_first_free k after`: what `after` says, of an exit by `k`, of that exit with SOME first value. `apply_cont_first_rebuilt`, UNDER ALL ITS PREMISES: the arguments after the first have the values of those of the application (`simple_as`); and `after` permits, at an exit by `k` whose first value is the constant, that the rebuilt term leaves with that exit. THEN the application with the constant for its first argument is a rebuilding of the application under `answers_first_free k after`. The two forms keep the three properties of answers. WHAT THE TWO FORMS ARE FOR is an account of Simplify that the writer of the rules was given and read; of the lines of the compiler that the account names, and of Simplify's Rocq text, the writer of the rules read none (the paragraph says it); that an entry of Simplify's upwards environment, or its accumulator, reads as one of them is proved by none of these. NOT COVERED: a rewrite with extra parameters. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `within_all_nil`, `within_all_cons`, `within_all_parts`, `outers_known_parts`, `outers_known_nil`, `outers_known_cons`, `outers_known_here`, `outers_known_more`, `within_all_follows`, `within_all_defined`, `within_all_extended`, `exits_shown_all_here`, `exits_shown_all_within` (the same section) | the statement of each name | WHAT A LIST OF OUTER PLACES KNEW, for a way down that says the exits of each term with every outer place kept. `within_all good outers` is `within` once for each pair (an environment, variables) of the list, that of the first pair outermost: the valuation is `good` and, for each pair, it satisfies the environment strictly and gives its variables of terms the values that the variables of the pair give them (`within_all_parts`). `outers_known tenv outers`, THE LISTS THAT THE PROPERTY IS KEPT FOR: each environment of the list is well formed, and `tenv` knows every variable that it knows. The list of no place is one; one more place may be put in front, UNDER THOSE TWO PREMISES of it (`outers_known_cons`; the environment itself, if it is well formed: `outers_known_here`); and a list known to an environment is known to one that knows every variable that the first knows (`outers_known_more`). THE PROPERTY IS KEPT where the committed rules keep `within`, once for each place, EACH UNDER ITS PREMISES: it follows a `Let` (`within_all_follows`: the list is known to the environment, the environment does not know the variable of the `Let`, and the property given follows the `Let`); it is kept where a variable is bound that the environment does not know (`within_all_defined`); and where the valuation has become one that keeps what the environment knew, as at the answer of an equation or of a meet (`within_all_extended`). `exits_shown_all good tenv e k metadata uses`: `exits_shown` at `within_all good outers`, for every list known to `tenv`. It gives `exits_shown` at `good` (`exits_shown_all_here`) and, where `tenv` is well formed, the exits seen from every start of the term at the property with any known list kept (`exits_shown_all_within`): what the committed rules of a `Let_cont` ask of the body. NOTHING HERE IS A NEW RULE OF A TERM: the committed rules, which hold of every property, are used at `within_all good outers`. That a way down of Simplify has this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `quiet_keeps_statics`, `apply_leaves_by`, `apply_returns_kinds` (the same section; in `FlambdaModelCallsSpec.v`, the proofs in `FlambdaModelCallsProofs.v`) | the statement of each name | WHAT THE MODEL'S MACHINE DOES AT A CALL: THREE FACTS OF THE MODEL ALONE. `quiet_keeps_statics`, UNDER ITS PREMISE (the term binds nothing static, `binds_statics`): at every exit of the term run alone the static environment is that of the start. A call is such a term, whatever code it runs: the machine has no step for a call of code whose body binds something static. `apply_leaves_by`, UNDER ITS PREMISE (the static code is closed): a call run alone leaves by its return continuation or by its exception continuation. `apply_returns_kinds`, UNDER ALL ITS PREMISES (the static code is closed; the two continuations of the call differ): the values of an exit of the call by its return continuation are of the kinds of its return arity, unarized. It is of every exit of the whole run of the call, through the calls that an over-application makes; the model had it of one step. NOT SAID: anything of the values of an exit by the exception continuation (the machine lets code raise any number of values of any kinds), and anything of what a return arity states beyond kinds (the machine does not test it). CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
+| `apply_exits_shown`, `apply_exits_shown_other`, `results_start_declared`, `declared_knows`, `good_declares_always`, `good_declares_within_all`, `good_declares_tags`, `good_declares_range` (the same section and files) | the statement of each name | THE WAY DOWN OF A CALL. The values of an exit of a call are not arguments that the term names: they are what the model's machine makes of the call: what the code that runs returns or raises or, where the call is a partial application, the value of the partial application, with no code run (after what the code raises, the exception continuation is given the values of the extra arguments of the call, which the term does name; no rule here uses that the last values of such an exit are those). `results_start good tenv metadata tenv' results`: THE ENVIRONMENT `tenv'` AND THE `Simple`s `results` FOLLOW A CALL under `tenv`, for a handler with this metadata: from a start under `tenv` whose variables are in range, and for ANY values in range of the kinds that the handler gives its parameters and of what it states of them, a run starts under `tenv'`, with the same static environment and variables in range, in which `results` hold those values. `apply_exits_shown`, UNDER ITS PREMISE (`results_start`): the exits of a call by a continuation, ANY continuation, WHOSE VALUES THE HANDLER ACCEPTS (the exits that `exits_shown` is about: values of the kinds that the handler gives its parameters and of what it states of them), are shown by the one use `(tenv', results)`; it is the same rule for the return continuation and for the exception continuation, and for a call of any kind. `apply_exits_shown_other`, UNDER ITS PREMISES (the continuation is neither of the two of the call): no use. `results_start_declared`, UNDER ALL ITS PREMISES (the environment has the model's invariant; the variables are all different and the environment knows none of them; their kinds are those that the handler gives its parameters; the property of valuations follows their definition, `good_declares`): the environment with those variables defined at those kinds, and the variables, follow the call. `declared_knows`: the environment with parameters defined knows every name that the environment knows, at any name mode (so a list of outer places that is known to the environment of the call is known to the environment of the use). `good_declares good tenv params`: from a start under `tenv`, the property holds, under the environment with the parameters defined, of the valuation with the parameters bound to values in range of their kinds. Four rules give it: for the property that every valuation has; for a property with a list of outer places kept (`within_all`), UNDER ITS PREMISES (the list is known to the environment, `outers_known`; the environment knows none of the variables; the property inside has it); for a property with the tags (`with_tags`), UNDER ITS PREMISES (the invariant; the variables different and not known; the property inside has it); for a property with the range (`with_range`), where the property inside has it. NO RULE HERE GIVES `results_start` FOR A USE WHOSE TYPES SAY MORE THAN THE KINDS: `results_start` is a condition on runs and may hold of such an environment, but the one rule that gives it is for the environment that defines the variables at their kinds and knows nothing more of them (the paragraph says which calls that leaves out, by the account). That a use that Simplify records reads as the use of `apply_exits_shown` is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
+| `call_as_same`, `call_as_trans`, `call_as_simples`, `apply_rebuilt_as` (the same section and files) | the statement of each name | THE WAY UP OF A CALL THAT IS KEPT, ITS TWO CONTINUATIONS LEFT AS THEY ARE. `call_as good tenv ap ap'`: from a start under `tenv` where the call `ap` has a step, the call `ap'` has the same step. It holds of a call and itself (`call_as_same`) and of two in a row (`call_as_trans`). `call_as_simples`, UNDER ALL ITS PREMISES (the call has a callee; the new callee, and each new argument, has from every start the value of the one that it replaces, `simple_as`): the call with its callee and its arguments so replaced (the model's `with_callee_and_args`) does as the call does. `apply_rebuilt_as`, UNDER ALL ITS PREMISES (`call_as`; and the answers permit, at every exit of the first call from a start that the judgement counts, that the rebuilt term leaves as the term does, with the same world): the second call is a rebuilding of the first under those answers. The premise on the answers is one direction, and is asked of no other exit. `call_as` IS AN EQUALITY OF STEPS OF THE MACHINE, NOT OF THE TWO CALLS AS THEY ARE WRITTEN, and it asks nothing where the first call has no step. The rules here that give it are for a call and itself, for two in a row, and for the callee and the arguments replaced, which leaves the two continuations and the kind as they are. NO RULE HERE GIVES IT for a call whose return continuation or exception continuation is not left as it is (by the account that the writer of the rules was given: it has lost or gained a parameter, or has become another, or the exception continuation has gained extra arguments), nor for a call whose kind is changed. A call that is inlined is not a call that is kept. HOW MANY CALLS OF A PROGRAM THE WAY UP OF THESE RULES REACHES HAS NOT BEEN COUNTED, AND IT MAY BE FEW. That the call that Simplify makes on the way up is the second call of a rule is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
 | `target_valued_in_range` (the section "The range of the valuation of the target of a join") | `target_valued_in_range_statement`, in `FlambdaModelJoinTargetRangeSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: for one use of a join, a valuation of that use and a second valuation. UNDER SEVEN PREMISES the second valuation gives every variable that the target knows a value in range (`valued_in_range`, the second part of `known_in_range` of the rules for exits). THREE OF THE PREMISES ARE SHOWN BY NO FILE OF THIS FOLDER: the use knows every variable that the source knows; every variable that the target knows is known to the source or has a definition in the analysis (it FAILS where the target knows a variable that the source does not know and that has no definition in the analysis; a meet of the last phase of a join can define such a variable; no join at which it fails is built or proved here); a constant that a definition has at this use is in range. Nothing of the static environment, and nothing of the names under a relation of the tag |
 | `tags_instance_target`, `tags_do_not_pass_join` (the section "A witness: the property of the tags does not pass a join of the model") | the statement of each name, in `FlambdaModelTagsJoinInstanceSpec.v` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: one join that the model's functions compute (`model_join`, the model's counterpart of the compiler's n-way join, with `compiler_choices`), of three uses of a parameter that is an immediate at one and a block at the two others. The target has, in the extension for blocks of the type of the parameter, "a variable is the tag of the parameter". OF THE VALUATION OF THE FIRST USE THAT THE SPEC FILE WRITES, IN WHICH THE PARAMETER HOLDS AN IMMEDIATE (a valuation; no term is stepped and no run is observed): the valuation of the use has `tags_of_blocks` at the use, the valuation of the target has all that the contract of a join says of it, and NO valuation that agrees with the valuation of the use on what the use knows has `tags_of_blocks` at the target. So `tags_of_blocks` is not kept by every join. It is one join of the model: nothing is said of the compiler's join, nor of another join |
 | `type_tags_give_tags_read`, `tags_give_tags_read`, `type_tags_read_agreeing`, `tags_read_agreeing`, `tags_read_blocks`, `tags_read_create`, `tags_read_defined`, `tags_read_params`, `tags_read_typed`, `tags_read_aliased` (the section "The property of the tags as the meaning of types reads a type") | the statement of each name, in `FlambdaModelTagsReadSpec.v` | Of the model only. `tags_read`: each name of an environment that has a value has it of its type in this sense: a `Get_tag` relation is on a name that holds no immediate, asked only where the value is in the part of the type that has the relation (the recursion of `type_satisfied`). The old property `tags_of_blocks` gives it, of a type and of an environment; it depends on the valuation only through the variables that the type mentions and, of an environment that is well formed, through those that the environment knows; with strict satisfaction it gives what the Switch on a tag takes (`tags_blocks` with this property); the five steps of an environment keep it (the statements of `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased` with this property; the one of a name given a type asks the new type of the value of the name). NOT HERE: that a join or a meet keeps it (the two rows below) |
@@ -4265,13 +4269,16 @@ target printed 341 before it and prints 342 with it.
 
 ## The model's rules for exits
 
-181 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 179 in
+196 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 179 in
 `FlambdaModelExitsSpec.v` (to be reviewed: its definitions and its
-statements; the proofs in `FlambdaModelExitsProofs.v`) and two in
+statements; the proofs in `FlambdaModelExitsProofs.v`), 15 in
+`FlambdaModelCallsSpec.v` (to be reviewed: its definitions and its
+statements; the proofs in `FlambdaModelCallsProofs.v`) and two in
 `FlambdaModelParamsDroppedSpec.v` (to be reviewed; the proofs in
 `FlambdaModelParamsDroppedProofs.v`). `FlambdaModelTagsSpec.v` holds
-definitions only. The five files, and the two files of closed instances
-(`FlambdaModelExitsInstances.v` and
+definitions only. The seven files, and the three files of closed
+instances (`FlambdaModelExitsInstances.v`,
+`FlambdaModelCallsInstances.v` and
 `FlambdaModelParamsDroppedInstances.v`), name the model only and are
 here until the model's folder takes them. They are the rules that the
 theorems about Simplify's way down and way up conclude with: a theorem
@@ -4405,13 +4412,17 @@ TWO LIMITS OF THE TOP.
 WHAT IS NOT SAID.
 - Nothing of Simplify: no theorem here says that a result of Simplify
   has one of the judgements.
-- No rule OF THE JUDGEMENTS OF EXITS for a call, a `Let` of static
-  bindings or of a set of closures. A RECURSIVE `Let_cont` HAS RULES
-  ONLY FOR A GROUP OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE,
-  AND THAT KEEPS, WITH ITS PARAMETERS AND ITS METADATA, EACH HANDLER
-  THAT HAS ONE (the paragraph on it says what is not covered). (The
-  relation `params_dropped`, in the same five files, has a rule for a
-  recursive `Let_cont`, for a call and for a `Let` of static bindings:
+- No rule OF THE JUDGEMENTS OF EXITS for a `Let` of static bindings or
+  of a set of closures; and for a call, the rules of a call that is kept
+  only (the paragraph "A CALL THAT IS KEPT" says for what no rule of
+  them is given: a use whose types say more than the kinds, a call whose
+  continuations or whose kind are changed; a call that is inlined is not
+  a call that is kept). A RECURSIVE `Let_cont` HAS RULES ONLY FOR A
+  GROUP OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE, AND THAT
+  KEEPS, WITH ITS PARAMETERS AND ITS METADATA, EACH HANDLER THAT HAS ONE
+  (the paragraph on it says what is not covered). (The relation
+  `params_dropped`, in `FlambdaModelParamsDroppedSpec.v`, has a rule for
+  a recursive `Let_cont`, for a call and for a `Let` of static bindings:
   it is a relation between two whole terms, and its two theorems say
   nothing of the judgements of exits.) The world of an exit has the
   static environment: where a rebuilding is judged at the answers that
@@ -4777,25 +4788,25 @@ rebuilt to `Invalid` and stays may be under the rule of a recursive
 A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN
 EXIT OR NOT. WHY ANOTHER FORM OF ANSWERS: the form above for a
 `Let_cont` that stays, `answers_dropping k mask (answers_same_at k
-after)`, says of EVERY exit by `k` that the rebuilt term leaves by
-`k` with the values that the mask keeps. An `Apply_cont` of `k`
-rebuilt with the arguments kept does so whatever its arguments are
-(`apply_cont_dropping_rebuilt`). A term that leaves by `k` with
-values that it does not choose need not: a call that returns or
-raises to `k` leaves with what the model's machine makes of the
-call (what the code that runs gives or, where the call is a partial
-application, its value, with no code run), and the machine lets
-code raise any number of values
-(`FlambdaSemanticsSpec.apply_cont_value`: a way out tests nothing).
-Kept as it is, such a call leaves with all the values, and the form
-above asks that it leave with as many as the mask has. Where the
-handler of `k` does not accept the values of an exit, the `Let_cont`
-of `k` goes wrong there, and a refinement may do anything: so the
-answers of the body may permit EVERY ENDING at such an exit. THERE IS
-NO RULE FOR A CALL YET: the seven theorems are of the model only, the
-form is what a rule for a call can be stated with, and the closed
-instance of an exit that the handler does not accept is an
-application of the continuation to no argument. NO COMMITTED
+after)`, says of EVERY exit by `k` that the rebuilt term leaves by `k`
+with the values that the mask keeps. An `Apply_cont` of `k` rebuilt with
+the arguments kept does so whatever its arguments are
+(`apply_cont_dropping_rebuilt`). A term that leaves by `k` with values
+that it does not choose need not: a call that returns or raises to `k`
+leaves with what the model's machine makes of the call (what the code
+that runs gives or, where the call is a partial application, its value,
+with no code run), and the machine lets code raise any number of values
+(`FlambdaSemanticsSpec.apply_cont_value`: a way out tests nothing). Kept
+as it is, such a call leaves with all the values, and the form above
+asks that it leave with as many as the mask has. Where the handler of
+`k` does not accept the values of an exit, the `Let_cont` of `k` goes
+wrong there, and a refinement may do anything: so the answers of the
+body may permit EVERY ENDING at such an exit. THE RULES FOR A CALL THAT
+IS KEPT ARE IN `FlambdaModelCallsSpec.v` (the paragraph "A CALL THAT IS
+KEPT" below), and are stated for any answers: the seven theorems are of
+the model only, the form is what a rule for a call can be stated with,
+and the closed instance of an exit that the handler does not accept is
+an application of the continuation to no argument. NO COMMITTED
 DEFINITION OR RULE CHANGES.
 - `accepts metadata w`: the values of the exit `w` are of the kinds
   that the handler with this metadata gives its parameters, and of
@@ -5044,6 +5055,112 @@ part of a term satisfies the environment of the term around. No rule
 here gives it, and the property with a list kept is carried along
 the valuation so that none needs it.
 
+A CALL THAT IS KEPT (`FlambdaModelCallsSpec.v`; the proofs in
+`FlambdaModelCallsProofs.v`). WHAT OF SIMPLIFY THE RULES ARE FOR: a
+call of a function that Simplify does not inline, on the path where
+it knows nothing of the callee
+(`simplify_function_call_where_callee's_type_unavailable` of
+`simplify/simplify_apply_expr.ml`, with `simplify_apply_shared` before
+it and `rebuild_apply` on the way up). THE ACCOUNT OF THAT PATH WAS
+GIVEN TO THE WRITER OF THE RULES, who read it: by the writer of the
+theorems about Simplify's `Apply`, in a note, and by the owner of the
+model's statements, in a message. THE WRITER OF THE RULES READ NO
+FILE OF THE COMPILER AND NOTHING OF SIMPLIFY'S ROCQ TEXT FOR THEM. By
+that account Simplify records, on the way down, one use of the
+return continuation and one use of the exception continuation, each
+at the environment of the call, with the unknown types of an arity
+for the values (the return arity of the call; for the exception, one
+value and then the extra arguments); and on the way up it makes the
+call again with its callee and its arguments replaced by what they
+were simplified to. The fifteen theorems are of the model only:
+THAT A USE OF SIMPLIFY READS AS THE USE OF A RULE, AND THAT THE CALL
+OF A RULE IS THE ONE THAT SIMPLIFY MAKES, IS NOT PROVED HERE.
+- WHAT THE MACHINE DOES AT A CALL. `quiet_keeps_statics`: a term that
+  binds nothing static leaves the static environment that it started
+  with, at every exit; no premise on code. `apply_leaves_by`: where
+  the static code is closed, a call run alone leaves by one of its
+  two continuations. `apply_returns_kinds`: where the static code is
+  closed and the two continuations of the call differ, what the call
+  gives its return continuation is of the kinds of its return arity,
+  unarized, at every exit of its whole run. Where the two
+  continuations are the same the statement says nothing: an
+  exception then leaves by the same continuation, with values that
+  nothing tests.
+- THE WAY DOWN. The values of an exit of a call are what the machine
+  makes of the call (what the code that runs returns or raises; for
+  a partial application, its value, with no code run), not arguments
+  that the term names (the extra arguments of the exception
+  continuation are named in the term, and the machine gives their
+  values after what the code raises; no rule here uses that). So the use of a rule is at an
+  environment that FOLLOWS the environment of the call
+  (`results_start`): from a start under the environment of the call
+  whose variables are in range, and for any values in range that
+  the handler accepts, a run starts under it, with the same static
+  environment and variables in range, in which some `Simple`s hold
+  those values. `apply_exits_shown`: with such an environment and
+  such `Simple`s, the exits of the call by any continuation whose
+  values the handler accepts are shown by that one use. It needs of the machine
+  only that a call leaves the static environment as it was and that
+  an exit of a run from a start in range is in range; it supposes
+  nothing of the kinds of what the call returns, because the way
+  down is about the exits whose values the handler accepts. `starts`
+  reads no heap, so nothing is asked of what the code did to the
+  heap. `apply_exits_shown_other`: a continuation that is neither of
+  the two has no use. `results_start_declared`: THE ENVIRONMENT THAT
+  KNOWS ONLY THE KINDS, with variables that it did not know defined
+  at the kinds that the handler gives its parameters, follows the
+  call, where the property of valuations follows that definition
+  (`good_declares`). `declared_knows`: that environment knows every
+  name that the environment of the call knows. The four rules for
+  `good_declares` are for the properties of
+  `FlambdaModelExitsSpec.v`: every valuation, a list of outer places
+  kept, the tags, the range.
+- THE WAY UP. `call_as`: the second call has the first step of the
+  first, from every start where the first has a step.
+  `call_as_simples`: the callee and the arguments replaced by
+  `Simple`s that have their values from every start.
+  `apply_rebuilt_as`: such a second call is a rebuilding of the
+  first, where the answers permit, at every exit of the first call
+  from a start that the judgement counts, that the rebuilt term
+  leaves as the term does. Those exits are by the two continuations
+  of the call (`apply_leaves_by`), and those by its return
+  continuation have values of the kinds of its return arity where
+  the two differ (`apply_returns_kinds`): so a caller shows the
+  premise at those exits only.
+FOR WHAT NO RULE HERE IS GIVEN, AND WHICH CALLS THAT IS, BY THE
+ACCOUNT. `results_start` and `call_as` are conditions on runs of the
+model's machine, not on the text of an environment or of a call:
+they exclude nothing by the form of what they are given, and what
+follows is that no rule here GIVES them, not that they fail. The way
+down: `results_start` may hold of an environment whose types say
+more than the kinds; the one rule that gives it is for the
+environment that knows only the kinds, so NO RULE HERE GIVES IT FOR
+A USE WHOSE TYPES SAY MORE THAN THE KINDS. That is a call of code
+whose result types Simplify knows, and a call at an arity that
+states something beyond kinds (the return arity of the call or,
+where Simplify knows the code, the result arity of the code): the
+types that Simplify gives the values have what the arity states,
+and the model's machine does not test, where code returns, what an
+arity states beyond kinds (decision D81). The way up: `call_as` is
+an equality of steps of the machine, not of the two calls as they
+are written, and asks nothing where the first call has no step; the
+rules that give it are for a call and itself, for two in a row, and
+for the callee and the arguments replaced, which leaves the two
+continuations and the kind as they are. So NO RULE HERE GIVES IT
+for: a call whose return continuation has lost or gained a
+parameter (Simplify then puts the call under a new continuation); a
+call whose return or exception continuation has become another; a
+call whose exception continuation has gained extra arguments; a
+call whose kind is changed (by the account Simplify changes it on
+this path in three cases, and by the message of the owner of the
+model's statements two of those changes are no refinement in the
+model without a premise). A call that is inlined is not a call that
+is kept. HOW MANY CALLS OF A PROGRAM THE RULES OF THE WAY UP REACH
+HAS NOT BEEN COUNTED, AND IT MAY BE FEW: they give `call_as`
+neither for a call whose result is not used, where Simplify removes
+the parameter of the handler, nor for a call whose kind Simplify
+changes.
+
 CLOSED INSTANCES (`FlambdaModelExitsInstances.v`). One term written out,
 a loop: the body enters the handler of a continuation with 0; that
 handler, at 0, enters itself with 1, and at 1 leaves by a continuation
@@ -5159,6 +5276,45 @@ gives of the run of `short` (`short_exit_covered`);
 It shows that the committed rule of a `Let_cont` can be used with every
 list kept, of one term; it says nothing of a way down of Simplify.
 
+CLOSED INSTANCES OF THE RULES FOR A CALL
+(`FlambdaModelCallsInstances.v`). A static environment that binds one
+code, which gives its one parameter to its return continuation; a
+call of unknown arity of a variable that holds a closure of that
+code, to one argument, a variable that holds a tagged immediate; and
+the environment that defines the two variables. The file proves: that
+the start is one that the judgements count (`call_start_counted`) and
+that a run of the call leaves by its return continuation with the
+argument (`the_call_leaves`); `quiet_keeps_statics` with its premise,
+of the call under a `Let_static` that binds deleted code only
+(`under_deleted_keeps_statics`, `under_deleted_leaves`);
+`apply_leaves_by` and `apply_returns_kinds` with their premises, of
+that run (`the_call_leaves_by`, `the_call_returns_kinds`). THE WAY
+DOWN: all the premises of `results_start_declared`, with
+`good_declares_always` (`result_follows`); `apply_exits_shown` with
+its premise (`the_call_shown`), and what it gives of the run: a use
+whose variable holds the value that the call returned
+(`the_call_exit_covered`); `apply_exits_shown_other` with its
+premises (`the_call_shown_other`). The same at a property with a
+list of one outer place, the tags and the range: `declared_knows`
+with its premise, in `outers_known_more` (`call_places_known_more`);
+`good_declares_tags`, `good_declares_range` and
+`good_declares_within_all`, each with all its premises
+(`result_declares_tags`, `result_declares_range`,
+`result_declares_all`); a start of the call that has the property
+(`call_start_all`); the use and the run (`result_follows_all`,
+`the_call_shown_all`, `the_call_exit_covered_all`). THE WAY UP, under
+a property of valuations that says that the argument holds the
+constant: a start that has it (`call_start_pinned`); the constant
+has the value of the argument (`arg_as_const`); `call_as_simples`,
+`call_as_same` and `call_as_trans`, each with all its premises
+(`the_call_as_const`, `the_call_as_itself`,
+`the_call_as_const_in_two`); all the premises of `apply_rebuilt_as`,
+at the answers of the top (`the_call_rebuilt`); the rebuilt call
+ends, and leaves as the call does (`the_call_rebuilt_ends`,
+`the_call_const_leaves`). WHAT AN INSTANCE SHOWS: that the premises
+of a rule can hold together, of one call. It does not show that they
+hold of a call that Simplify makes.
+
 THE PARAMETERS THAT A HANDLER LOSES. `params_dropped_refines` and
 `params_dropped_refines_under` are about a relation between two whole
 terms: removing a parameter changes the binder and every application in
@@ -5191,10 +5347,10 @@ value (`pair_source_leaves`, `pair_target_leaves`). It shows that the
 premise can hold of a term with a `Let` of a set of closures; it says
 nothing of a term that Simplify makes.
 
-WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 181: "Closed
+WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 196: "Closed
 under the global context".
 
-THE COUNT. This unit adds 181 theorems to what the target prints: 84
+THE COUNT. This unit adds 196 theorems to what the target prints: 84
 when it came (the target then printed 193), 20 with the shortcut and the
 range of a valuation, which came after the units of the three sections
 that follow (the target printed 199 before them and prints 219 with
@@ -5203,11 +5359,12 @@ them), 10 with the rules of a handler put where its one application is
 the rules of a recursive `Let_cont` (the target printed 376 before them
 and prints 383 with them), 19 with the rules of an exit at which every
 ending is permitted (the target printed 383 before them and prints 402
-with them), and 41 with the rules of a continuation that stays, of a
+with them), 41 with the rules of a continuation that stays, of a
 `Let_cont` that is not made again, of the top from another environment
 and at a stronger property, of an `Apply_cont` whose values are mapped
 and of a list of outer places kept (the target printed 436 before them
-and prints 477 with them).
+and prints 477 with them), and 15 with the rules of a call that is kept
+(the target printed 477 before them and prints 492 with them).
 
 ## The range of the valuation of the target of a join
 
