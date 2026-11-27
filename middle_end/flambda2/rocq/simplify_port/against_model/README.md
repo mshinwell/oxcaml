@@ -37,10 +37,12 @@ direct proof: the interface"). The first is of the arithmetic of tagged
 immediates (the section "The arithmetic of tagged immediates is
 right"); the second of physical equality (the section "Physical
 equality is right"); then four of unary primitives (the section "Four
-unary primitives are right outside relations"). SIX FILES NAME THE
-MODEL ONLY: those whose names begin `FlambdaModel` are lemmas of the
-model that such a theorem needs. They are here until the model's own
-folder takes them.
+unary primitives are right outside relations"); and two of the function
+that reads the simples of a term (the section "The simples of a term
+are read right"), which give the premises `argument_type` of the
+others. SIX FILES NAME THE MODEL ONLY: those whose names begin
+`FlambdaModel` are lemmas of the model that such a theorem needs. They
+are here until the model's own folder takes them.
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -76,6 +78,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `simplify_phys_equal_right` (the section "Physical equality is right") | `simplify_phys_equal_right_statement` | THE WHOLE FUNCTION `simplify_phys_equal`, FOR BOTH ANSWERS OF THE PROVER: under the readings, the group `makers` and four fields in two new groups (`accumulator`, `physical_equality`), if the inputs read as the model's, the two types are not both the alias type of the poison constant of one kind, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's physical equality of the two arguments. Where a run of the model's term has no value (two immutable allocated values; null or poison against anything) nothing is asked of the decision. It does not say that the function returns, nor what the caller does with the result |
 | `simplify_tag_immediate_right`, `simplify_box_number_right`, `simplify_is_int_right`, `simplify_get_tag_right` (the section "Four unary primitives are right outside relations") | the statement of each, of the same name with `_statement` | FOUR WHOLE FUNCTIONS OF `Simplify_unary_primitive`: under the readings, the group `makers` and the new groups `unary_makers` and `unary_provers` (and `accumulator` for the last two), if the inputs read as the model's, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's term of the primitive, OR IT IS A RELATIONAL CASE, WHICH IS NOT COVERED AND WHICH THE CONCLUSION SHOWS (`kept_type_not_read`: the term is kept and nothing is said of the type that the variable gets): `Is_int` with `variant_only`, and `Get_tag` where the prover does not prove an immediate |
 | `is_int_proved_value`, `is_int_proved_typed` (the same section) | `is_int_proved_value_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover proves a boolean of `Is_int` without `variant_only`, every value of the primitive is that boolean as a naked immediate, and so has the type of that one number |
+| `simplify_simple_right`, `simplify_simples_right` (the section "The simples of a term are read right") | `simplify_simple_right_statement`, `simplify_simples_right_statement` | THE WHOLE FUNCTIONS `simplify_simple` AND `simplify_simples` OF `Simplify_simple`: under the readings and the groups `accumulator` and `simples`, if the accumulator and the simple read as the model's, the model's environment has the simple (NOT COVERED: a name that the model's environment has not, as a symbol of another compilation unit that only a term names) and the function returns, the type and the simple returned read as the type and the canonical element that the model's `Typing_env.type_simple_in_term_exn` answers at the same name mode; at the normal mode, for a simple that is bound at it (A PREMISE FROM THE CALLER: Simplify does not test it), that is the model's `argument_type` and `canonical_in_terms`. The second says it of a list |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -122,7 +125,9 @@ in `SimplifyUnaryPrimitivesSpec.v` and
 `SimplifyUnaryPrimitivesProofs.v`, with their contracts in
 `SimplifyUnaryContractsSpec.v`, and the model's lemma for `Is_int` in
 `FlambdaModelIsIntProvedSpec.v` and
-`FlambdaModelIsIntProvedProofs.v`. This page is about the
+`FlambdaModelIsIntProvedProofs.v`; the two of the simples in
+`SimplifySimpleSpec.v` and `SimplifySimpleProofs.v`, with their
+contracts in `SimplifySimpleContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2782,6 +2787,46 @@ folder later.
 
 THE COUNT. With this section the target prints 64 theorems: four of
 `SimplifyUnaryPrimitivesProofs.v` and two of the model's Proofs file.
+
+## The simples of a term are read right
+
+SimplifySimpleSpec.v (proofs: SimplifySimpleProofs.v): the simples of a
+term are read right. Under the readings, the shared group accumulator
+(SimplifyAccumulatorContractsSpec.v) and the group simples
+(SimplifySimpleContractsSpec.v: four fields, each ASSUMED, of
+TE.type_simple_in_term_exn, Simple.coercion with Coercion.is_id,
+List.fold_right and Name_mode.normal), a type and a simple that
+simplify_simple returns, for a simple that the model's environment has,
+read as the type and the canonical element that the model's
+Typing_env.type_simple_in_term_exn answers at the same name mode; at
+the normal mode, for a simple bound at it (a premise from the caller),
+that is the model's argument_type and canonical_in_terms. The second
+statement says it of simplify_simples, in Forall2 form, for the
+theorems of the primitives and of the rewrites to canonical elements.
+Not covered: a name that the model's environment has not, as a name of
+another compilation unit, of which the compiler answers and the model,
+which has one unit, does not.
+SimplifySimpleContractsSpec.v transcribes the four lines of the
+library's fold_right (stdlib/list.ml 131 to 134) as fold_right_text; a
+CR under its head asks what notice that mixed file should carry.
+
+WHAT IT IS FOR. Every theorem of a primitive has the model's
+`argument_type` of each argument as a premise. `simplify_simple` is
+the function of Simplify that reads the arguments, and these two
+theorems give that premise of what it returns; a theorem that rewrites
+arguments to their canonical elements takes `canonical_in_terms` from
+them.
+
+THE CONTRACTS. EACH OF THE FOUR FIELDS IS ASSUMED, and has a line on
+its evidence. The field of `TE.type_simple_in_term_exn` asks that the
+compiler's function agrees with the model's on what reads; the tests
+compare the canonical element, not the type returned. It leaves out a
+name that the model's environment has not: of a symbol of another
+compilation unit that only a term names, and at one name mode of such
+a variable, the compiler answers and the model does not (read, and
+seen by a test outside this tree).
+
+THE COUNT. With this section the target prints 66 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
