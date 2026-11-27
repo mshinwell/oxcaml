@@ -61,10 +61,13 @@ return, for every input of the kind that the statement describes,
 makes Simplify's function give that property on return. The first two
 are of an `Apply_cont` (the section "Apply_cont: the way down and the
 way up"); the third is of the way down of a `Switch` (the section "The
-way down of a Switch"), with two lemmas of the model. One theorem is
-of a loop of `Join_points.v`, which is no function on expressions and
-has the form of the theorems of the primitives (the section "The
-equations on the parameters at a use").
+way down of a Switch"), with two lemmas of the model. Two more are of
+the way up of an `Apply_cont` where arguments are dropped or a
+shortcut is followed, with three theorems on the premises about `good`
+of the way down (the section "Apply_cont: arguments dropped and
+shortcuts"). One theorem is of a loop of `Join_points.v`, which is no
+function on expressions and has the form of the theorems of the
+primitives (the section "The equations on the parameters at a use").
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -127,6 +130,11 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `known_in_range_parts`, `with_range_parts`, `range_create`, `refines_from_range_unit`, `refines_from_range_tags_unit`, `range_defined`, `range_params`, `range_typed`, `range_aliased`, `range_extended`, `range_follows`, `range_follow_declared`, `range_follow_typed`, `range_follow_simple`, `exit_in_range` (the same section) | the statement of each name | THE RANGE OF A VALUATION (`known_in_range`: what every symbol is bound to is in range, and every variable that the environment knows has in the valuation a value in range; `with_range`: that, with another property). EACH RULE UNDER ITS PREMISES: the environment that knows nothing has it IF WHAT THE SYMBOLS ARE BOUND TO IS IN RANGE (`range_create`: premise `statics_in_range statics`), which the imports of a unit are, so that the refinement of two units follows from the judgement with it (premise `numbers_in_range source = true`, as for the other forms of the top); a variable defined keeps it if its value is in range, parameters bound keep it if their values are; a name given a type and two `Simple`s made equal keep it; the three ways of a `Let` keep it (the value that the defining expression gave is in range by `named_run_in_range`); an environment that is not named keeps it IF IT KNOWS NO VARIABLE THAT THE ENVIRONMENT GIVEN DID NOT; and the world of an exit from a start in range is in range: its values, its static environment and its heap. `known_in_range` IS NOT the join's `run_with_values` (the paragraph "THE RANGE OF A VALUATION" says what it gives of it) |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
+| `rebuild_apply_cont_dropping` (the section "Apply_cont: arguments dropped and shortcuts") | `rebuild_apply_cont_dropping_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION'S REWRITE DROPS ARGUMENTS, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no handler inlined in place, a rewrite that reads as a mask): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
+| `rebuild_apply_cont_forwarded` (the same section) | `rebuild_apply_cont_forwarded_statement` | THE WAY UP `rebuild_apply_cont` WHERE A SHORTCUT IS RECORDED FOR THE CONTINUATION (a reading of the recorded data), under ALL the premises that it shows (no trap action, no specialised use, no rewrite, distinct parameters, the continuation of the target stays): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_forwarded k params target after` makes `rebuild_apply_cont` give `Q` on return. It does not say what the rebuilt term is, that `after_rebuild` is called, nor that the function returns |
+| `valid_with_tags_meet_valued` (the same section) | `valid_with_tags_meet_valued_statement` | THE FIRST PREMISE ON `good` of the way down holds of `with_tags` of a valid static environment |
+| `valid_with_tags_kept_by_meets` (the same section) | `valid_with_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` of the way down holds of the same property |
+| `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 
@@ -203,7 +211,10 @@ files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
 `FlambdaModelSwitchArmSpec.v` and `FlambdaModelSwitchArmProofs.v`; the theorem of the equations on the parameters of a continuation at a
 use in `SimplifyJoinEquationsSpec.v` and `SimplifyJoinEquationsProofs.v`,
 with its readings in `SimplifyJoinReadingsSpec.v` and its group of
-contracts in `SimplifyJoinContractsSpec.v`. This page is about the
+contracts in `SimplifyJoinContractsSpec.v`; the two theorems of the way up of an `Apply_cont` where arguments are
+dropped or a shortcut is followed, and the three of the premises on
+`good`, in `SimplifyApplyContDropSpec.v`, `SimplifyApplyContForwardSpec.v`,
+`SimplifyApplyContGoodSpec.v` and their Proofs files. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3427,6 +3438,97 @@ the model and no name of this folder.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target then prints 195 theorems.
+
+## Apply_cont: arguments dropped and shortcuts
+
+TWO THEOREMS about `rebuild_apply_cont` of Simplify, for the two cases
+that the way up of the section before leaves out, and THREE about the
+premises on `good` of its way down. They rest on the model's rules for
+exits (`answers_dropping`, `apply_cont_dropping_rebuilt`,
+`answers_forwarded`, `apply_cont_forwarded_rebuilt`).
+
+ARGUMENTS DROPPED, `rebuild_apply_cont_dropping`
+(`SimplifyApplyContDropSpec.v`). The continuation has a rewrite that
+reads as a mask (`SimplifyExprRewriteReadingsSpec.v`, `rewrite_reads`:
+no extra parameter, for every use no entry of extra arguments or the
+empty list, each parameter kept or dropped), and stays or is
+unreachable. Under the readings, the groups of contracts and ALL the
+premises that the statement shows, an `after_rebuild` that gives `Q` on
+return for every rebuilt term that is a rebuilding of the `Apply_cont`
+under `answers_dropping k (Some mask) after`, where the accumulator
+reads as `after` at the exits by `k` with the values kept
+(`uacc_answers_dropping`), makes `rebuild_apply_cont` give `Q` on
+return. Simplify rebuilds the application with the arguments kept.
+
+A SHORTCUT FOLLOWED, `rebuild_apply_cont_forwarded`
+(`SimplifyApplyContForwardSpec.v`). The upwards environment records
+for the continuation a shortcut that reads as parameters `params` and
+one application `target` (`shortcut_to`): a reading of the recorded
+data, not a proof that the handler was rebuilt to `target`. Under the
+readings, the groups of contracts and ALL the premises that the
+statement shows (no trap action, no specialised use, no rewrite,
+distinct parameters, the continuation of `target` stays:
+`target_stays`), an `after_rebuild` that gives `Q` on return for every
+rebuilt term that is a rebuilding of the `Apply_cont` under
+`answers_forwarded k params target after`, for any `after`, makes
+`rebuild_apply_cont` give `Q` on return. The answers send an exit by
+`k` to the exit of `target` with the parameters bound to its values,
+or to `Fails` where an argument of `target` has no value. The statement
+does not say what the rebuilt term is: that it is the application of
+`target` with the canonical arguments put for the parameters (the
+model's `forwarded_keeping`) is what Simplify's text builds, not a
+consequence of `rebuilt_under` alone.
+
+`rebuilt_under` IS RELATIVE TO THE ANSWERS and to starts with `good`,
+with closed static code and in range; it is not refinement by itself.
+Where the continuation is unreachable, the branch of Simplify's text
+builds `Invalid`, and the answers permit only `Fails`; that does not
+prove that it is unreachable.
+
+NOT COVERED: an `Apply_cont` with a trap action; a use specialised to
+another continuation; a handler inlined in place; a rewrite that adds
+parameters, uses one as an invariant or records for a use a non-empty or
+invalid entry of extra arguments; a shortcut and a rewrite both; a
+target whose continuation is inlined in place or unreachable.
+
+NOT SAID: that `rebuild_apply_cont` returns, or that its callback is
+called; anything of a run that fails or does not end.
+
+THE PREMISES ON `good` of the way down are met by `with_tags` of a
+valid static environment (`valid_with_tags_meet_valued`,
+`valid_with_tags_kept_by_meets`); of `with_tags good_always` only the
+second (`always_tags_kept_by_meets`). The facts are not shown to hold
+jointly of one native instance: no instance of a whole run is given.
+
+THE NEW GROUP OF CONTRACTS, each field ASSUMED, with its evidence:
+`rewrites` (eleven fields) in `SimplifyExprRewriteContractsSpec.v`: the
+declared `EB.rewrite_apply_cont` and `Apply_cont_rewrite.make_rewrite`
+run as their Rocq texts; two of `find` in the map of extra arguments;
+three functions of lists on empty lists; three functions of
+`Flambda.Import.Apply_cont`; and what applying a shortcut answers
+(`cs_apply`, false if the reading admits a simple with a coercion that
+is not the identity: the intended reading refuses such a simple, an
+arbitrary reading need not). TESTED: ten of the eleven fields were run
+by a test outside this tree, on a 64-bit target, and none fails; each
+field says what was run. The compiler's `EB.rewrite_apply_cont` and
+`make_rewrite` agree with the OCaml extracted from their texts on 80640
+and 1260 inputs (controls differ in 2752 of 4024 and 336 of 432);
+`cs_apply` holds in 288 cases. `ac_import_args` was not run: it holds by
+the reading that the test uses. The test did not use the model's reading
+of a simple; the flow result in its upwards accumulators is a
+placeholder, and it made 4 upwards environments only. Of `cs_apply` a
+second test made a suite of 9 cases, eight with a coercion that is not
+the identity and one control without: the compiler puts the argument
+given with the target's coercion applied; the reading of the tests
+refuses such a simple, so the field claims nothing in the 8 with a
+coercion (the control holds); under a reading that read such a simple as
+itself the conclusion would fail in 6 of the 9. The field is safe only
+as long as the reading refuses such a simple. Under an arbitrary reading
+nothing is shown, and every field stays assumed. New readings in
+`SimplifyExprRewriteReadingsSpec.v`.
+
+THE COUNT. This unit adds five theorems to what the target prints. The
+target printed 219 before them and prints 224 with them.
 
 ## The way down of a Switch
 
