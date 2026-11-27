@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SIXTY-ONE FILES NAME THE MODEL ONLY: those whose
+SIXTY-TWO FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -6765,6 +6765,63 @@ before it and prints 254 with it. Eight more are by the owner of the
 model's heap: five of `FlambdaModelBlockLoadRunsProofs.v` and three of
 `FlambdaModelBlockSetRunsProofs.v`. The target printed 363 before them
 and prints 371 with them.
+
+## Closed instances of the model's statements about a primitive
+
+CLOSED INSTANCES (`FlambdaModelPrimitivesInstances.v`). THE ONE
+ENVIRONMENT OF THE INSTANCES IS AN EXAMPLE OF THE MODEL AND NOT AN
+ENVIRONMENT OF THE COMPILER: it is `example_env` of the model's
+`types/env/FlambdaTypingEnvExamplesSpec.v`, in which `p` is known to
+be the tagged immediate 7 or 8, `x` and `y` are aliases of `p` and `c`
+is a closure, with the machine in which `p` holds 7. That meets may
+be made in it and that the machine satisfies it strictly is
+`example_env_fits` (the section "An environment with aliases in which
+meets may be made"). The file is by the owner of the model's typing
+environment. It names the model and files of this folder that name
+the model only, and no file of Simplify in Rocq. IT HAS NO THEOREM:
+66 lemmas.
+
+WHAT IT PROVES. Eleven pairs of this folder that name the model only
+have 39 theorems about a primitive of tagged immediates, about the
+type of an argument and about a run: the pairs of
+`FlambdaModelIntArithOtherPrimitiveSpec.v`,
+`FlambdaModelIntArithTheseTypedSpec.v`,
+`FlambdaModelIsIntProvedSpec.v`, `FlambdaModelIntCompPossibleSpec.v`,
+`FlambdaModelUnsignedCompareSpec.v`,
+`FlambdaModelPrimitiveRunsSpec.v`,
+`FlambdaModelKindMismatchRunsSpec.v`,
+`FlambdaModelUnaryPrimitiveRunsSpec.v`,
+`FlambdaModelArgumentFitsSpec.v`, `FlambdaModelArgumentInTermsSpec.v`
+and `FlambdaModelResultTypesFitSpec.v`. Of the 39, 33 have a premise.
+FOR EACH OF THE 33 the file has a lemma, named after the theorem
+with `_instance`, whose statement is the conclusion of the theorem at
+arguments written out and whose proof applies the theorem to proofs
+of ALL ITS PREMISES; so the premises of each can hold together. No
+such lemma has a premise of its own. An argument on which no premise
+of the theorem bears is left general: the variable, the kind and the
+body of a `Let`; in one lemma the primitive, the heap and the record;
+in one lemma two values. The arguments written out: `x`, whose type
+has the two numbers 7 and 8; `x` and `y`, which are not canonical;
+the closure `c`, which may be no tagged immediate; and constants.
+The provers answer of them by computation.
+So `x` times zero runs as zero, one times `x` runs as `x`, `x`
+divided by zero has no value, minus one times `x` runs as the
+negation of `x`, `x` less than 100 runs as 1, a comparison of `c`
+has no value, `Is_int` of `x` is 1, `Get_tag` of `x` has no value,
+and `x` and `p` are physically equal. The six others have no premise
+(`int_arith_prim_identities`, `int_comp_values`, `result_types_fit`,
+`this_const_fits`, `int_arith_tagged_any_runs`, and `runs_as_simple`,
+an equivalence). Two more lemmas say what three of the conclusions
+give of the machine: `x` times one runs to 7, as `x` does; `x`
+divided by zero and `Get_tag` of `x` have no value.
+
+WHAT IT DOES NOT SHOW. That the compiler reaches the arguments of an
+instance: the environment is the model's example. That a premise is
+needed. Anything of other arguments than those written out. Nothing
+in the file is about Simplify.
+
+THE COUNT. This commit adds no theorem to what the target prints. The
+target prints 429, as before.
 
 ## The aliases of a `Simple`, in the model
 
