@@ -53,14 +53,17 @@
    REACH (the tester's count of 27 November 2026 on the 1021 .fl test
    units of the tree; the compiler's Simplify with the n-way join,
    which is not the default; counted in the compiler, not in the
-   model). Both parts of the check hold at every n-way join that a
-   meet calls: 4881 joins at the default level and 5255 at -O3, of
-   which 801 and 910 give an equation; in 62480 and 67100 meet
-   operations. The units are tests of the tree, not programs with the
-   standard library. At the join of the uses of a continuation, which
-   no meet calls and of which nothing is stated here, the check holds
-   at 2014 joins at the default level and 2397 at -O3; it fails by
-   part (a) alone at 422 and 556, and by both parts at 80 and 180.
+   model; the numbers are for the default level and for -O3). The
+   check holds at every n-way join inside each meet operation that
+   Simplify makes: 62480 and 67100 operations. Of those joins, 1003
+   and 1117 of meet_disjunction and 3077 and 3228 of meet_row_like
+   give no equation; 801 and 910 of meet_row_like give an equation,
+   and part (b) holds. The units are tests of the tree, not programs
+   with the standard library. Of the joins of the uses of a
+   continuation, which no meet calls and of which nothing is stated
+   here, each counted with the meets inside it: the check holds at
+   every join of 2014 and 2397; part (a) fails at some join, and part
+   (b) at none, of 422 and 556; both fail at some join of 80 and 180.
 
    The predicate on runs ([run_admitted]). The tag of every block
    that a [Simple] of variables that the environment knows evaluates
