@@ -40,9 +40,12 @@ equality is right"); then four of unary primitives (the section "Four
 unary primitives are right outside relations"); and two of the function
 that reads the simples of a term (the section "The simples of a term
 are read right"), which give the premises `argument_type` of the
-others; and one of the comparison of tagged immediates (the section
-"The comparison of tagged immediates is right"). TEN FILES NAME THE
-MODEL ONLY: those whose names begin
+others; one of the comparison of tagged immediates (the section
+"The comparison of tagged immediates is right"); and thirty-six of the
+unary primitives of which Simplify records the kind only, one of them
+of the dispatcher of the unary primitives (the section "The unary
+primitives that record a kind, and the dispatcher"). TEN FILES NAME
+THE MODEL ONLY: those whose names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them.
 
@@ -84,6 +87,9 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `simplify_comp_tagged_right` (the section "The comparison of tagged immediates is right") | `simplify_comp_tagged_right_statement` | THE WHOLE FUNCTION `Binary_int_comp_tagged_immediate.simplify`, BOTH FORMS OF A COMPARISON (one that yields a boolean; one that behaves as the compare functions do), FOR EVERY ANSWER OF THE TWO PROVERS, FOR THE 64-BIT WIDTH ONLY: under the readings, seven groups of contracts and ALL THE PREMISES OF THE STATEMENT (the inputs read as the model's, the numbers that the two provers answer fit, the environment is not bottom, the variable of the result is fresh; and four premises of the model that the reading of the inputs does not give: the type of each argument is the type that the environment answers for it, and it and the types of the environment are well formed), if `simplify` returns, its result reads as a decision that is right of the model's term of the comparison. Where the term stays, the list of the type of its variable COVERS the results of the comparison and may have more. It does not say that `simplify` returns (it does not, where an assertion of its text that a set of known numbers is not empty fails), nor what the caller does with the result |
 | `int_comp_values` and three more (the same section) | `int_comp_values_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the comparison of two integers can be (0 or 1 where it yields a boolean; -1, 0 or 1 where it behaves as the compare functions do); and three conclusions over the numbers that the two arguments of a comparison of tagged immediates may be: no pair, the `Let` is equivalent to Invalid; one result on every pair, the `Let` refines the `Let` of that naked immediate; a list that has the result of every pair, every value of the comparison satisfies the type of the naked immediates of the list |
 | `unsigned_compare_by_signs` (the same section) | `unsigned_compare_by_signs_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements: on two integers in the range of the tagged immediates, the model's comparison as unsigned, where it behaves as the compare functions do, is 1 where only the first is negative, -1 where only the second is, and the comparison as signed otherwise. No proof of this folder uses it: it is the arithmetic behind the evidence of the field `compare_unsigned` |
+| `opaque_identity_right`, `string_length_right`, `unary_int_arith_right` and the seven `int_arith_*_right`, the seven `int_conv_*_right`, `reinterp_tagged_int64_right` (the section "The unary primitives that record a kind, and the dispatcher") | the statement of each, of the same name with `_statement` | WHOLE FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE TYPE OF ITS KIND: under the readings and the groups that each statement shows, if the inputs read as the model's, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's term of the primitive, OR ONE OF THREE PARTS THAT ARE NOT COVERED holds, which the conclusion shows: Simplify computed from what the prover knew and nothing is said of the type (`computed_type_not_read`); the result is Invalid and that it is right is not shown (`invalid_not_shown`); the term became its argument (`argument_not_shown`). THESE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT DECISION HOLDS: the next row does |
+| `unary_int_arith_unknown`, the seven `int_arith_*_unknown`, `string_length_unknown`, the seven `int_conv_*_unknown`, `reinterp_tagged_int64_unknown` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS, WITH NO DISJUNCTION: if, beside the premises of the row above, the prover that Simplify asks answers that it knows nothing wherever it returns (`prover_knows_nothing`: a premise on that declared call, no claim about the prover), and for `Num_conv` the test of the two kinds answers that they differ (`kinds_differ`), then the result reads as a decision that is right |
+| `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -139,7 +145,10 @@ comparison of tagged immediates in `SimplifyIntCompTaggedSpec.v` and
 comparison in `FlambdaModelIntCompPossibleSpec.v` and
 `FlambdaModelIntCompPossibleProofs.v`; the one of the model on the
 unsigned comparison in `FlambdaModelUnsignedCompareSpec.v` and
-`FlambdaModelUnsignedCompareProofs.v`. This page is about the
+`FlambdaModelUnsignedCompareProofs.v`; the thirty-six of the unary
+primitives that record a kind in `SimplifyUnaryKindsSpec.v` and
+`SimplifyUnaryKindsProofs.v`, with their contracts in
+`SimplifyUnaryKindsContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2948,6 +2957,49 @@ of `SimplifyIntCompTaggedProofs.v`, four of
 `FlambdaModelIntCompPossibleProofs.v` and one of
 `FlambdaModelUnsignedCompareProofs.v`. The target
 then prints 72 theorems.
+
+## The unary primitives that record a kind, and the dispatcher
+
+SimplifyUnaryKindsSpec.v states, of the unary primitives of which
+Simplify records only the kind (Opaque_identity; the shared function of
+the unary Int_arith and its seven instances; String_length; the seven
+Num_conv from an integer kind, to an integer kind; the reinterpretation
+of a tagged integer as a naked int64), that if the inputs read as the
+model's and the function returns, its result reads as a decision that is
+right of the model's term (the term stays with the unknown type of its
+kind), OR one of three NOT COVERED parts holds, shown in the conclusion:
+the term is kept and its type is not read (computed_type_not_read), the
+result is Invalid (invalid_not_shown), or the term became the argument
+(argument_not_shown). THESE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT
+DECISION HOLDS; a second statement of each function but Opaque_identity
+does, with no disjunction, under the premise prover_knows_nothing (and
+for Num_conv kinds_differ). prover_knows_nothing is not a fact seen in
+one call: it is a premise on the prover in every typing environment of
+the compiler that reads as the model's environment, at this type:
+wherever the prover returns there, it answers Need_meet; kinds_differ is
+the same of the test of the two kinds; neither says that the call
+returns. It states the dispatcher simplify_unary_primitive case by case
+(unary_answer), KEEPING THE DISJUNCTIONS: for the four primitives of
+SimplifyUnaryPrimitivesSpec.v and the functions of this file, the
+conclusion of their statements; for every other primitive, not_covered
+with the reason (through the meet; the model has not the primitive; a
+lemma of the model is missing; no value in the model's machine; a
+reading not given), which says nothing. No statement without
+disjunction is given of the dispatcher: the seventeen are of the
+functions only. SimplifyUnaryKindsProofs.v proves the 36 statements.
+The reading of the five primitives and the group kind_contracts are in
+SimplifyUnaryKindsContractsSpec.v. Each statement has the premises that
+the accumulator's environment is not bottom and that the variable of
+the result is fresh.
+
+WHAT THE DISPATCHER'S THEOREM IS FOR. It is the list, which Rocq
+checks, of what is covered of `simplify_unary_primitive` and of what is
+not, with the reason for each primitive that is not. IT IS NOT A
+THEOREM THAT THE DISPATCHER IS RIGHT: where its answer is `not_covered`
+the conclusion is `True`.
+
+THE COUNT. With this section the target prints 108 theorems:
+thirty-six of `SimplifyUnaryKindsProofs.v`.
 
 ## The bridge: three ways from the compiler's types to the model's
 
