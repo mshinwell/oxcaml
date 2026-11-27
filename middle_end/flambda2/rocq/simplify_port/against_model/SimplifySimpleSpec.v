@@ -30,6 +30,11 @@
    [simplify_simple] and of [simplify_simples] of Simplify
    (Simplify_simple.v).
 
+   REACH: reach not shown. On runs of Simplify on the tree's test units (a
+   count outside this tree, version 7 of the tester's table, at the default
+   flags: 975 units simplified), [simplify_simple] is called 47592 times,
+   and no premise of either statement is decided on those calls.
+
    Under the readings and the groups [accumulator]
    (SimplifyAccumulatorContractsSpec.v) and [simples]
    (SimplifySimpleContractsSpec.v): if the accumulator reads as [tenv],

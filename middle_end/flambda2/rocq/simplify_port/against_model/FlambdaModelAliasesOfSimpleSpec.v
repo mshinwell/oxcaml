@@ -36,8 +36,8 @@
    written for these proofs: the statements and the comments. The head
    above is the MIT head of this folder. For this mixed file, which
    notice should it carry: the donor's head, this one, or both with
-   separately scoped notices? The two definitions are to move into the
-   model's types/env/FlambdaTypingEnv.v, which has the donor's head. *)
+   separately scoped notices? The place of the two definitions in the
+   model is types/env/FlambdaTypingEnv.v, which has the donor's head. *)
 
 (* [Typing_env.aliases_of_simple]: the aliases of a [Simple] that have
    a name mode at least a given one; and, at the normal name mode, for
@@ -46,13 +46,13 @@
    the value of the [Simple]. Two definitions and a lemma of the model.
 
    THIS FILE NAMES THE MODEL ONLY. It names no file of Simplify in
-   Rocq. It is in this folder because nothing lands outside the folder
-   until the model's stage 140 has landed. After that the two
-   definitions move into the module [Typing_env] of the model's
-   types/env/FlambdaTypingEnv.v (whose head says that
-   [aliases_of_simple] is not yet there), and the statements beside
-   types/env/FlambdaTypingEnvSpec.v. Their owner is the owner of those
-   files.
+   Rocq. It is in this folder, with a question open at its head (the
+   comment above). The two definitions are functions of the typing
+   environment: their place in the model is the module [Typing_env]
+   of types/env/FlambdaTypingEnv.v (whose head lists
+   [aliases_of_simple] among the functions that are left out), and the
+   place of the statements is beside types/env/FlambdaTypingEnvSpec.v.
+   Their owner is the owner of those files.
 
    This file is to be reviewed: the two definitions and the three
    statements.
@@ -120,8 +120,8 @@
    set has. The first premise of the third statement, and what the
    second says of a [Simple] of the set, are the model's
    [simple_in_terms] (simplify/FlambdaSimplifyProjectionsSpec.v),
-   written out: this file is to sit with the files of the environment,
-   and that file comes after them.
+   written out: the place of this file in the model is with the files
+   of the environment, and that file imports some of them.
    [FlambdaSimplifyProjectionsSpec.canonical_simple_in_terms_statement]
    says of the canonical element at the normal name mode what the
    second says of every [Simple] of the set.

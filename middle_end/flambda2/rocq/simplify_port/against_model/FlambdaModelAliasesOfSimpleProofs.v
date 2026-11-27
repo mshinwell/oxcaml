@@ -28,8 +28,8 @@
 
 (* The proofs of the statements of FlambdaModelAliasesOfSimpleSpec.v.
    Nothing here needs review but that each theorem has the statement
-   of its name. This file names the model only, and it moves to the
-   model with its Spec file. Nothing is assumed.
+   of its name. This file names the model only, and it is in this
+   folder with its Spec file. Nothing is assumed.
 
    Where the proofs come from. The third statement is the model's
    FlambdaEnvAliasesProofs.respected_aliases, taken from a valuation

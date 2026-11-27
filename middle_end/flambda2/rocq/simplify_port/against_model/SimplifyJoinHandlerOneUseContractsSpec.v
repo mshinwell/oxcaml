@@ -117,7 +117,12 @@ Record setter_texts (X : expr_readings) : Prop := {
      FALSE IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
-     Tested: NOT YET. *)
+     Tested: by a test outside this tree, test 61, on 27 November
+     2026, on inputs built by hand: the compiler's function against
+     this text, the same outcome on 16 inputs (what is returned,
+     compared as data, or the exception caught on each side, compared
+     as strings; the state after is not compared); a control differs
+     on 4 of 4. Not a run of Simplify on a term. *)
   text_de_set_inlining_state :
     forall (denv : SimplifyPort.decl.Downwards_env.t)
       (inlining_state : SimplifyPort.decl.Inlining_state.t),
@@ -131,7 +136,12 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 706 to 709, with the update of
      the record, 669 to 703; the original:
      simplify/env/downwards_env.ml 323 to 324.
-     FALSE IF: as above. Tested: NOT YET. *)
+     FALSE IF: as above. Tested: by a test outside this tree, test
+     61, on 27 November 2026, on inputs built by hand: the same
+     outcome on 24 inputs (what is returned, compared as data, or the
+     exception caught on each side, compared as strings; the state
+     after is not compared); a control differs on 4 of 4. Not a run of
+     Simplify on a term. *)
   text_de_set_inlining_history_tracker :
     forall (tracker : SimplifyPort.decl.Inlining_history.Tracker.t)
       (denv : SimplifyPort.decl.Downwards_env.t),
@@ -147,7 +157,12 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 1646 to 1648, with the update
      of the record, 1610 to 1643; the original:
      simplify/env/downwards_env.ml 670 to 671.
-     FALSE IF: as above. Tested: NOT YET. *)
+     FALSE IF: as above. Tested: by a test outside this tree, test
+     61, on 27 November 2026, on inputs built by hand: the same
+     outcome on 36 inputs (what is returned, compared as data, or the
+     exception caught on each side, compared as strings; the state
+     after is not compared); a control differs on 4 of 4. Not a run of
+     Simplify on a term. *)
   text_de_set_inlined_debuginfo :
     forall denv from : SimplifyPort.decl.Downwards_env.t,
       runs_as_text
@@ -159,7 +174,12 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 610 to 612, with the update of
      the record, 575 to 607; the original:
      simplify/env/downwards_env.ml 307.
-     FALSE IF: as above. Tested: NOT YET. *)
+     FALSE IF: as above. Tested: by a test outside this tree, test
+     61, on 27 November 2026, on inputs built by hand: the same
+     outcome on 8 inputs (what is returned, compared as data, or the
+     exception caught on each side, compared as strings; the state
+     after is not compared); a control differs on 8 of 8. Not a run of
+     Simplify on a term. *)
   text_de_set_at_unit_toplevel_state :
     forall (denv : SimplifyPort.decl.Downwards_env.t)
       (at_unit_toplevel : bool),
@@ -181,7 +201,11 @@ Record param_definitions (J : join_readings) : Prop := {
      It is not claimed to return. *)
   (* ASSUMED. Read: types/env/typing_env.ml 896 to 904 (a fold over
      the list of the parameters, from the environment given: of no
-     parameter it is that environment). Tested: NOT YET. *)
+     parameter it is that environment). Tested: by a test outside
+     this tree, test 61, on 27 November 2026, on inputs built by
+     hand: on 4 environments the environment returned is physically
+     the one given; a control (one parameter) is equal on 0 of 4.
+     Not a run of Simplify on a term. *)
   definitions_of_no_param :
     forall (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
       (params : SimplifyPort.decl.Bound_parameters.t),

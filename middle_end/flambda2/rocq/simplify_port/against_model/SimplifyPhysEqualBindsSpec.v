@@ -121,6 +121,17 @@
    before it. The limits of every theorem over the contracts are in the
    head of SimplifyContractsSpec.v. No premise is on the machine width.
 
+   REACH: reach not shown. By a count outside this tree (version 7 of
+   the table of reach, row simplify_phys_equal_binds), on runs of
+   Simplify on the tree's test units the premises that it checks hold
+   together on 153 of the 170 calls of the dispatcher on a physical
+   equality ([binding_keeps] in part, and for the type that the function
+   gave only). On the others the environment does not read as one of the
+   model's (8 calls), or an argument that is a symbol is not known to
+   the environment at the normal name mode, and [argument_typed] fails
+   (9). It does not check what is asked of the term given, [good_valid]
+   nor [good_kept_by_binding].
+
    The proof is in SimplifyPhysEqualBindsProofs.v. This file follows no
    file of the compiler. *)
 

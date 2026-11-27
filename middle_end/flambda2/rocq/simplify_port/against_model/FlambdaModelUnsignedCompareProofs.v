@@ -28,7 +28,7 @@
 
 (* The proof of the statement of FlambdaModelUnsignedCompareSpec.v.
    Nothing here needs review but that the theorem has the statement of
-   its name. This file names the model only, and it moves to the model
+   its name. This file names the model only, and it is in this folder
    with its Spec file. Nothing is assumed. *)
 
 From Stdlib Require Import ZArith List Bool Lia.

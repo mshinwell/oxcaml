@@ -77,6 +77,18 @@
    The limits of every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
+   REACH: reach not shown. By a count outside this tree (version 7 of
+   the table of reach, row simplify_arith_tagged_binds), on runs of
+   Simplify on the tree's test units the premises that it checks hold
+   together on 1860 of the 1930 calls of the dispatcher on an arithmetic
+   of tagged immediates that it checked (of 1995). THE ROW COUNTS THE
+   PREMISES OF THE LATER STATEMENT of the same function
+   (SimplifyIntArithTaggedBindsSpec.v). Of the premises of this one it
+   checks the readings of the environment, of the two simples and of the
+   two types, [width_is_64], [answer_fits], [argument_type] and
+   [well_formed_input]; it does not check what is asked of the term
+   given, that the environment is not bottom, nor [type_of_variable].
+
    The proof is in SimplifyIntArithTaggedProofs.v. This file follows no
    file of the compiler. *)
 

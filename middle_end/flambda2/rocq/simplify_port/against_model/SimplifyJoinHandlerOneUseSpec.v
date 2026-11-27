@@ -43,18 +43,35 @@
    two uses or more with no join (SimplifyJoinHandlerNoJoinSpec.v),
    and a join.
 
-   REACH: reach not shown. (No run of Simplify on a term is recorded
-   in which the premises hold together. What was checked, on states
-   that the tester built: selected projections of some premises, as
-   they were observed there, one at a time; no premise that is over
-   every fuel and state is validated by it. Seven fields of the
-   groups are not tested yet. OUTSIDE, by the premises: an addition
-   of the constants lifted after the fork after which, on some
-   return of the call, the typing environment does not read as each
-   environment of the model that it read as before; extra
-   parameters, which the lifting of continuations gives, off by
-   default; a parameter whose kind with a subkind does not read as
-   one of the model. That the environment read fits has no test.)
+   REACH: reach not shown. A count outside this tree (version 8 of
+   the table of reach, 27 November 2026, row
+   compute_handler_env_one_use): at the default flags, 2454 calls of
+   the function in this case, of which 2357 are calls where no
+   premise that a run decides fails; at -O3, 2613 and 2514. The
+   premises about the calls made inside are not decided there. (No
+   run of Simplify on a term is recorded in which the premises hold
+   together. What was checked, on states that the tester built:
+   selected projections of some premises, as they were observed
+   there, one at a time; no premise that is over every fuel and
+   state is validated by it. The seven fields of the groups that had
+   no test have one now, on inputs built by hand (a test outside
+   this tree, test 61, on 27 November 2026). OUTSIDE, by the
+   premises: an addition of the constants lifted after the fork
+   after which, on some return of the call, the typing environment
+   does not read as each environment of the model that it read as
+   before; extra parameters, which the lifting of continuations
+   gives, off by default; a parameter whose kind with a subkind does
+   not read as one of the model. THAT THE ENVIRONMENT READ FITS IS
+   DECIDED IN THE RUNS OF THE TABLE (from its version 6), by tests
+   extracted from the model, ON THE MODEL ENVIRONMENT THAT THE
+   COMPILER'S ENVIRONMENT READS AS: at the default flags it holds of
+   the environment of the fork on the 2405 calls where that
+   environment reads (on 49 it does not read), and of the
+   environment of the use on 2357. The comparison of types given to
+   the test is TRUSTED to be exact, and its part about the levels
+   holds by the way of reading: it is no evidence about the
+   compiler's own levels. It is of those calls, and no witness of
+   ALL THE PREMISES TOGETHER.)
 
    NOT COVERED, IN PLAIN WORDS:
    - EXTRA PARAMETERS FROM AN EARLIER PASS. The statement supposes

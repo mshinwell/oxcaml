@@ -73,6 +73,16 @@
    every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
+   REACH: reaches no term that Simplify makes: it asks no rewrite, and
+   only a continuation bound by a [Let_cont] has a shortcut, and
+   Simplify records a rewrite for every such continuation. On runs of
+   Simplify on the tree's test units, the premises that a run decides
+   hold together on 0 of 5433 checked calls (a count outside this
+   tree: the tester's table of reach, version 7); [uacc_names] is
+   decided in part only, and what is asked of [after_rebuild] and of
+   [Q] for every state and the claims of the groups of contracts are
+   decided by no run.
+
    The proofs are in SimplifyApplyContForwardProofs.v. This file follows
    no file of the compiler. *)
 

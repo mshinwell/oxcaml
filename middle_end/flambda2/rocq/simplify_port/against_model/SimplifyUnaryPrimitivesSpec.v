@@ -31,6 +31,21 @@
    ([Simplify_unary_primitive]): [simplify_tag_immediate],
    [simplify_box_number], [simplify_is_int], [simplify_get_tag].
 
+   REACH: reach not shown. On runs of Simplify on the tree's test units (a
+   count outside this tree, version 7 of the tester's table, at the default
+   flags: 975 units simplified), the premises that a run decides of these
+   statements and of their twins of the [Let] (SimplifyUnaryBindsSpec.v),
+   counted together, hold on 1235 of the 1251 calls of
+   [simplify_tag_immediate] that were checked (of 1712), on all 168 of
+   [simplify_box_number], on 153 of the 159 of [simplify_is_int] (with or
+   without [variant_only]: the count does not split them) and on all 36 of
+   [simplify_get_tag]; on the 22 others the environment does not read as
+   one of the model's (a type that the model has not), and there
+   [typing_env_fits] and the other premises on the environment are not
+   decided; elsewhere [typing_env_fits] is decided of the environment read.
+   The claims of the groups of contracts are not counted, and
+   [binding_keeps] of the twins is decided only in part.
+
    Under the readings and the groups of contracts that each statement
    shows (SimplifyReadingsSpec.v, SimplifyContractsSpec.v,
    SimplifyAccumulatorContractsSpec.v, SimplifyUnaryContractsSpec.v): if

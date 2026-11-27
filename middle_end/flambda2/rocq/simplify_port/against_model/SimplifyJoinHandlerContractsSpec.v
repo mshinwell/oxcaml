@@ -78,7 +78,13 @@ Record handler_texts (X : expr_readings) : Prop := {
      FALSE IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
-     Tested: NOT YET. *)
+     Tested: by a test outside this tree, test 61, on 27 November
+     2026, on inputs built by hand: the compiler's function against
+     this text, the same outcome on 4 inputs (what is returned,
+     compared as data, or the exception caught on each side, compared
+     as strings; the state after is not compared), WITH NO ANALYSIS
+     ONLY (the test made no value of an analysis). THE TEST HAS NO
+     CONTROL FOR THIS FIELD. Not a run of Simplify on a term. *)
   text_de_with_join_analysis :
     forall
       (join_analysis :
@@ -115,7 +121,10 @@ Record maps : Prop := {
   (* [List.map]: what holds of what each call returns, for the element
      at one place, holds of the element returned at that place. So the
      list returned has the length of the list given. *)
-  (* ASSUMED. Read: stdlib/list.ml 86 to 94. Tested: NOT YET. *)
+  (* ASSUMED. Read: stdlib/list.ml 86 to 94. Tested: by a test
+     outside this tree, test 61, on 27 November 2026, on inputs built
+     by hand: it holds on 6 lists; a control differs on 4 of 4. Not a
+     run of Simplify on a term. *)
   map_inv :
     forall (A B : Type) (f : A -> M B) (l : list A)
       (holds : A -> B -> Prop),

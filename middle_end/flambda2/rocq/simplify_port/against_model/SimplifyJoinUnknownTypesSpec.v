@@ -33,16 +33,21 @@
    handler without a join: it defines each parameter, in turn, and
    gives it the unknown type of its kind and subkind.
 
-   REACH: reach not shown. (No run of Simplify on a term is recorded
-   in which the premises hold together. What was checked, on states
-   that the tester built: selected projections of some premises, as
-   they were observed there, one at a time; no premise that is over
-   every fuel and state is validated by it. Three fields are not
-   tested yet. OUTSIDE, by the premises: a parameter whose kind with
-   a subkind does not read as one of the model; WHERE THERE IS A
-   PARAMETER, a machine that is not of 64 bits (of no parameter the
-   statement is of every width). That the environment read fits has
-   no test.)
+   REACH: reach not shown. The table of reach (a count outside this
+   tree, version 8, 27 November 2026) has no row for this function.
+   (No run of Simplify on a term is recorded in which the premises
+   hold together. What was checked, on states that the tester built:
+   selected projections of some premises, as they were observed
+   there, one at a time; no premise that is over every fuel and
+   state is validated by it. The three fields that had no test have
+   one now, on inputs built by hand (a test outside this tree, test
+   61, on 27 November 2026). OUTSIDE, by the premises: a parameter
+   whose kind with a subkind does not read as one of the model;
+   WHERE THERE IS A PARAMETER, a machine that is not of 64 bits (of
+   no parameter the statement is of every width). That the
+   environment read fits has no test for this function (the table
+   decides that premise, from its version 6, for the functions that
+   have a row).)
 
    THE STATEMENT. Under the readings, the six groups of contracts that
    it shows and ALL THE PREMISES OF THE STATEMENT: if the typing

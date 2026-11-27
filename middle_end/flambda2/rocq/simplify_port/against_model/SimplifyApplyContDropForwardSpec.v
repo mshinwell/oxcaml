@@ -83,7 +83,14 @@
    the contracts are in the head of SimplifyContractsSpec.v.
 
    REACH: reach not shown (no run of Simplify on a term in which all
-   its premises hold together is recorded; the tester's count is asked).
+   its premises hold together is recorded). On runs of Simplify on the
+   tree's test units, the premises that a run decides hold together on
+   44 of 5433 checked calls (a count outside this tree: version 10 of
+   the table of reach, row "rebuild_ac_dropped_forwarded"), that the
+   rewrite reads as a mask decided for every use that the rewrite
+   records; [uacc_names] is decided in part only, and what is asked of
+   [after_rebuild] and of [Q] for every state and the claims of the
+   groups of contracts are decided by no run.
 
    The proofs are in SimplifyApplyContDropForwardProofs.v. The
    statement takes the form of those of SimplifyApplyContDropSpec.v

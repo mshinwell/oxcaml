@@ -380,7 +380,7 @@ its run, in `FlambdaModelUnaryPrimitiveRunsSpec.v` and
 `SimplifyBindingSpec.v` and `SimplifyBindingProofs.v`, with one lemma
 about the text of `define_variable0`, for that proof, in
 `SimplifyDefineVariableLemmas.v`, a file of one lemma, of which the
-target prints nothing;the stronger theorem of that binding in
+target prints nothing; the stronger theorem of that binding in
 `SimplifyBindingFullySpec.v` and `SimplifyBindingFullyProofs.v`, and
 two definitions about the environment after a `Let` in
 `SimplifyEnvironmentAfterSpec.v`, a file of definitions with no
@@ -3254,8 +3254,9 @@ result). Of the interface: the lemma of `SimplifyTactics.v` on the type
 that the variable gets, at each of the two places where Simplify gives
 the variable a type. ONE MORE THEOREM OF THE MODEL, WHICH NO PROOF
 HERE USES: `unsigned_compare_by_signs`
-(`FlambdaModelUnsignedCompareSpec.v`, by the same owner; it moves to
-the model too). It is the arithmetic behind the evidence of the field
+(`FlambdaModelUnsignedCompareSpec.v`, by the same owner; it is a mixed
+file, in this folder with a question open at its head). It is the
+arithmetic behind the evidence of the field
 `compare_unsigned`: the order by signs, which the lines read of the
 compiler have, is the order of the model's unsigned readings on two
 integers in the range of the tagged immediates. The field stays an
@@ -4633,8 +4634,9 @@ a load with an access kind of values is the kind of the values);
 type of the kind); `type_this_tagged_zero` (`T.this_tagged_immediate`
 of the number 0 reads as the model's type of the tagged immediate 0);
 `named_of_term` (`Simplified_named.create` of a simple or of a
-primitive returns a record whose term is that one; READ ONLY, not
-tested). TWO ARE CLAIMS OF TEXT, `text_create_unknown` and
+primitive returns a record whose term is that one; tested on 11
+terms at three machine widths, by a later test outside the tree, on
+inputs built by hand). TWO ARE CLAIMS OF TEXT, `text_create_unknown` and
 `text_create_unit`, in the form of the group `texts`, AND ARE OF THE
 WHOLE RUN, not only of what is returned: with every fuel and from
 every state, the declared `SPR.create_unknown` and `SPR.create_unit`,
@@ -4653,8 +4655,13 @@ accumulator, and the theorems for a `Let` take the theorem of the
 binding (`add_variable_starts`), which is about `DA.add_variable`.
 WHAT WAS COMPARED IN THE TESTS OF THE TWO TEXTS is the compiler's
 function with the calls of its original made in turn, the last being
-the compiler's own `create`; the OCaml extracted from the Rocq text
-was not run. TWO THINGS THAT THE TESTS FOUND, said in the evidence of
+the compiler's own `create`; and, by a later test outside the tree,
+with THE OCAML EXTRACTED FROM THE ROCQ TEXT, on inputs built by hand
+(3300 and 176; the two agree on each: what is returned, compared as
+data, or the string of the exception caught on both sides; the state
+after is not compared; where one does not return, an exception is
+caught on both sides). TWO THINGS THAT THE TESTS FOUND, said in the
+evidence of
 the fields: the control of `text_create_unit` does not differ in an
 accumulator that has a variable of the bottom type, so there the test
 cannot tell the text from a wrong one; and `type_this_tagged_zero` was
@@ -4954,10 +4961,15 @@ TWO LIMITS OF THE TOP.
   `expr_refines` (refinement from every state), the conclusion of the
   model's theorem of its own pass: it is a statement about a unit, and
   not about a term in any context. The model's file of it
-  (`FlambdaImportsSpec.v`) says in its head that it is a prototype;
-  and what the model's `refines` compares at an exit is under the
-  model's decisions D40 (the two heaps are to be equal) and D57 (the
-  static environments are not compared).
+  (`FlambdaImportsSpec.v`) says in its head that it is a prototype.
+  The model's `refines` is the strict relation: at an exit the two
+  heaps are to be equal. By the model's decision D40 a refinement
+  observes neither unreachable garbage nor which location a cell is
+  at; the relation that observes neither
+  (`FlambdaUpToLocationsSpec.refines_up_to_locations`) stands beside
+  `refines`, which implies it. Every rule here that concludes a
+  refinement concludes the strict one. By D57 the static environments
+  are not compared.
 - No rule here defines a symbol: there is no rule for `Let_static`. In
   all the forms of the top but one the unit starts under the environment
   that knows nothing, which defines no symbol; so under the environments
@@ -5006,8 +5018,13 @@ WHAT IS NOT SAID.
   variable defined, of parameters bound and of a `Let` let in new
   variables, whose values are in range.)
 - A `Let` is removed only if its defining expression changes no heap
-  (one that allocates is removed under another relation of the model,
-  decision D40).
+  (for one that allocates the model has a statement under another
+  relation, its refinement up to locations:
+  `unused_let_up_to_locations_statement` of
+  `FlambdaUpToLocationsMachineSpec.v`, decision D40. Its premises: the
+  variable is not free in the body, and the defining expression has
+  at most generative effects. It is from the states whose heap binds
+  every location that the state holds).
 - A match on a block that has an identity (a constructor with a
   mutable field) is not covered: such a block is a location of the
   heap, and neither the `Get_tag` relation nor the type of a variant
@@ -7673,7 +7690,9 @@ beside the OCaml original, line for line. `two_lists`, two fields:
 `ListLabels.map2` and `List.fold_left2` return only on two lists of one
 length; the first returns, at each place, what the call on the two
 elements at that place returned, and the second is said as an invariant
-of the elements gone through and of the value reached. NOT TESTED YET.
+of the elements gone through and of the value reached. EACH OF THE
+THREE FIELDS IS TESTED ON INPUTS BUILT BY HAND (a test outside this
+tree, test 61), not on a run of Simplify on a term.
 
 WHAT IT RESTS ON. The groups `environments`
 (`SimplifyTypingEnvContractsSpec.v`), `parameters`
@@ -7776,8 +7795,9 @@ THE FLAG SET, whatever the flags of a run are, and of such a compiler
 the theorem says nothing. That the flag is off, or is never set, in
 one run does not give the premise. The statement read over fewer
 states is another statement, which is not made here and would need
-its own argument. A THEOREM BY CASES ON THE FLAG, with no premise
-that the flag has one value, is to follow this one.
+its own argument. THE THEOREM BY CASES ON THE FLAG, with no premise
+that the flag has one value, is `compute_handler_env_at_fork`
+(`SimplifyJoinHandlerJoinSpec.v`).
 `no_extra_params`, above. `no_join_asks`: what is asked
 of the calls. IT IS NO RECORD OF ONE RUN: wherever the call that sets
 the replay history returns, and from what it returns wherever the call
@@ -7795,8 +7815,10 @@ record. THE SECOND IS A REPEAT: it is, word for word, the field
 again so that this theorem does not take the twenty other claims of
 that group; it is one claim, tested once, there. `maps`, one field:
 `List.map` returns, at each place, what the call on the element at
-that place returned. The two fields that are not the repeat are NOT
-TESTED YET.
+that place returned. The two fields that are not the repeat are
+TESTED ON INPUTS BUILT BY HAND (a test outside this tree, test 61),
+not on a run of Simplify on a term; for `DE.with_join_analysis` the
+test is with no analysis only, and it HAS NO CONTROL.
 
 WHAT IT RESTS ON. The theorem of the section before this one and its
 groups; the group `use_denv_texts` (the text of
@@ -7903,7 +7925,9 @@ setters of the downwards environment (`set_inlining_state`,
 `param_definitions`, one field: `TE.add_definitions_of_params` of
 parameters that are none, WHERE IT RETURNS, returns the environment
 that it was given; it is not claimed to return.
-The five fields that are not repeats are NOT TESTED YET.
+The five fields that are not repeats are TESTED ON INPUTS BUILT BY
+HAND (a test outside this tree, test 61), not on a run of Simplify on
+a term.
 
 WHAT IT RESTS ON. The theorem of the section "The environment of a
 use" and its groups; the group `two_lists` of the section "The
@@ -8615,7 +8639,8 @@ name the model, and no file of Simplify in Rocq. NO THEOREM OF THIS
 FOLDER ABOUT SIMPLIFY USES THEM YET: they are here for the way up of a
 `Switch` whose arms all go to one continuation, where Simplify looks
 for a `Simple` that is an alias of the argument of every arm. They
-move to the model later.
+are in this folder; the first is a mixed file, with a question open
+at its head.
 
 THE DEFINITIONS (`FlambdaModelAliasesOfSimpleSpec.v`, to be reviewed).
 `aliases_of_simple` is the compiler's `Typing_env.aliases_of_simple`,

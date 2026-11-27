@@ -87,6 +87,24 @@
    and does not say is in its file. The limits of every theorem over
    the contracts are in the head of SimplifyContractsSpec.v.
 
+   REACH: reach not shown. By a count outside this tree (version 7 of
+   the table of reach, row binary_primitive_binds), on runs of Simplify
+   on the tree's test units the premises that it checks hold together on
+   2533 of the 2647 calls of [simplify_binary_primitive] on a primitive
+   of the three cases that it checked (of 2930). THE ROW COUNTS THE
+   PREMISES OF THE LATER STATEMENT of the same function
+   (SimplifyBinaryPrimitiveBindsSpec.v). Of the premises of this one it
+   does not check that the environment is not bottom, nor
+   [type_of_variable], and TWO IT DECIDES IN PART ONLY. That the
+   primitive given is [prim] on two simples that read as the arguments:
+   it checks that the primitive given is a binary primitive and that its
+   two simples read as the arguments, not that its operator is [prim].
+   [recovers_nothing], which is of every run on which
+   [recover_comparison_primitive] returns: it runs a copy of that
+   function once, on the arguments of the call. The other premises are
+   among those that it checks. It counts no claim of the groups that the
+   statement takes, and no call on a primitive of another case.
+
    The proof is in SimplifyBinaryPrimitiveProofs.v. This file follows
    no file of the compiler: it names the functions of the Rocq text of
    Simplify, and writes out none of them. *)

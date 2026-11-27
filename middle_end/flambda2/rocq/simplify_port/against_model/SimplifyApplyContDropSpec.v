@@ -70,6 +70,20 @@
    limits of every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
+   REACH: reach not shown (it is of the shape that a continuation bound
+   by a [Let_cont] takes, a rewrite read as a mask; the test
+   t51_witness_up, outside this tree, checks on states built by hand
+   some clauses of the premises that a run decides, [uacc_names] in
+   part only; it is not an instance of a whole run in which every
+   premise holds). On runs of Simplify on the tree's test units, the
+   premises that a run decides hold together on 166 of 5433 checked
+   calls (a count outside this tree: version 10 of the table of reach,
+   row "rebuild_apply_cont_dropping"), that the rewrite reads as a mask
+   decided for every use that the rewrite records; [uacc_names] is
+   decided in part only, and [uacc_answers_dropping], what is asked of
+   [after_rebuild] and of [Q] for every state, and the claims of the
+   groups of contracts are decided by no run.
+
    The proofs are in SimplifyApplyContDropProofs.v. This file follows no
    file of the compiler. *)
 

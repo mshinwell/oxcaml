@@ -43,23 +43,42 @@
    statements: one use that is inlinable, where the handler is
    simplified under the environment of that use; and a join.
 
-   REACH: reach not shown. (No run of Simplify on a term is recorded
-   in which the premises hold together. What was checked, on states
-   that the tester built: selected projections of some premises, as
-   they were observed there, one at a time; no premise that is over
-   every fuel and state is validated by it. Five fields of the groups
-   are not tested yet. OUTSIDE, by the premises: EVERY COMPILER IN
-   WHICH SOME STATE HAS THE FLAG SET: the premise on the flag
-   ([join_flag_off]) holds of no such compiler, and of it the
-   statement says nothing; an addition of the constants lifted after
-   the fork after which, on some return of the call, the typing
-   environment does not read as each environment of the model that
-   it read as before; extra parameters, which the lifting of
-   continuations gives, off by default; a parameter whose kind with
-   a subkind does not read as one of the model; where there is a
-   parameter, a machine that is not of 64 bits. That the environment
-   read fits has no test. A THEOREM BY CASES ON THE FLAG, with no
-   premise that the flag has one value, is to follow this one.)
+   REACH: reach not shown. A count outside this tree (version 8 of
+   the table of reach, 27 November 2026, row
+   compute_handler_env_no_join): at the default flags, 386 calls of
+   the function in this case, of which 377 are calls where no
+   premise that a run decides fails (a run decides what the flag
+   reads as at the call, which is off; the premise on the flag is of
+   every state). The premises about the calls made inside are not
+   decided there. (No run of Simplify on a term is recorded in which
+   the premises hold together. What was checked, on states that the
+   tester built: selected projections of some premises, as they were
+   observed there, one at a time; no premise that is over every fuel
+   and state is validated by it. The five fields of the groups that
+   had no test have one now, on inputs built by hand (a test outside
+   this tree, test 61, on 27 November 2026); for one of them,
+   [text_de_with_join_analysis], the test has no control. OUTSIDE,
+   by the premises: EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG
+   SET: the premise on the flag ([join_flag_off]) holds of no such
+   compiler, and of it the statement says nothing; an addition of
+   the constants lifted after the fork after which, on some return
+   of the call, the typing environment does not read as each
+   environment of the model that it read as before; extra
+   parameters, which the lifting of continuations gives, off by
+   default; a parameter whose kind with a subkind does not read as
+   one of the model; where there is a parameter, a machine that is
+   not of 64 bits. THAT THE ENVIRONMENT READ FITS IS DECIDED IN THE
+   RUNS OF THE TABLE (from its version 6), by tests extracted from
+   the model, ON THE MODEL ENVIRONMENT THAT THE COMPILER'S
+   ENVIRONMENT READS AS: it holds of the environment of the fork on
+   the 383 calls where that environment reads (on 3 it does not
+   read), and of the environments of the uses on 381. The comparison
+   of types given to the test is TRUSTED to be exact, and its part
+   about the levels holds by the way of reading: it is no evidence
+   about the compiler's own levels. It is of those calls, and no
+   witness of ALL THE PREMISES TOGETHER. THE THEOREM BY CASES ON THE
+   FLAG, with no premise that the flag has one value, is
+   [compute_handler_env_at_fork] (SimplifyJoinHandlerJoinSpec.v).)
 
    NOT COVERED, IN PLAIN WORDS:
    - EXTRA PARAMETERS FROM AN EARLIER PASS. The statement supposes
@@ -128,8 +147,9 @@
      run are. That the flag is off, or is never set, in one run
      does not give it. The statement read over fewer states is
      another statement, which is not made here and would need its
-     own argument. A THEOREM BY CASES ON THE FLAG, which has no such
-     premise, is to follow this one;
+     own argument. THE THEOREM BY CASES ON THE FLAG, which has no
+     such premise, is [compute_handler_env_at_fork]
+     (SimplifyJoinHandlerJoinSpec.v);
    - [no_extra_params], above;
    - WHAT IS ASKED OF THE CALLS ([no_join_asks]). IT IS NO RECORD OF
      ONE RUN: wherever the call that sets the replay history returns,

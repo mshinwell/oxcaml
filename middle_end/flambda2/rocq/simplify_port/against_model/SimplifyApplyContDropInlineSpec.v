@@ -90,7 +90,18 @@
    SimplifyContractsSpec.v.
 
    REACH: reach not shown (no run of Simplify on a term in which all
-   its premises hold together is recorded; the tester's count is asked).
+   its premises hold together is recorded). On runs of Simplify on the
+   tree's test units, the premises that a run decides hold together on
+   2335 of 5433 checked calls (a count outside this tree: version 10
+   of the table of reach, row "rebuild_ac_dropped_inlined"), that the
+   rewrite reads as a mask decided for every use that the rewrite
+   records; [uacc_names] is decided in part only, and [uacc_rebuilds],
+   that the parameters are distinct, that the kept arguments are not
+   captured, [application_starts], [answers_stable], that the handler
+   is rebuilt under [after] ([rebuilt_under]), what is asked of
+   [after_rebuild] and of [Q] for every state, and the claims of the
+   groups of contracts and [create_simple_is_simple] are decided by no
+   run.
 
    The proofs are in SimplifyApplyContDropInlineProofs.v. The statement
    takes the form of those of SimplifyApplyContInlineSpec.v and

@@ -124,6 +124,14 @@
    error where the variable is of another compilation unit or of
    another kind than the type (types/env/typing_env.ml 647 to 664).
 
+   REACH: reach not shown. By a count outside this tree (version 7 of
+   the table of reach, row add_variable_starts), on runs of Simplify on
+   the tree's test units the premises that it checks hold together on
+   12021 of the 12473 calls of [DA.add_variable] that it checked (of
+   15493; [type_fits] and [binding_keeps] in part). On the others the
+   environment or the type does not read as one of the model's. It does
+   not check [runs_typed] nor the three premises on the two properties.
+
    The proof is in SimplifyBindingProofs.v. This file follows no file
    of the compiler: the lines that it names as read are named, and none
    is taken. *)

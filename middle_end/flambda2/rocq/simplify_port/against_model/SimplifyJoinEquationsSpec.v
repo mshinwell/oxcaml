@@ -77,6 +77,21 @@
    is said of those valuations only, not of every run of the compiler
    in which a meet answers [Bottom].
 
+   REACH: reach not shown. The table of reach (a count outside this
+   tree, version 8, 27 November 2026) has no row for this function.
+   (No run of Simplify on a term is recorded in which the premises
+   hold together. What was checked, on states that the tester built:
+   selected projections of some premises, as they were observed
+   there, one at a time; no premise that is over every fuel and
+   state is validated by it. OUTSIDE, by the premises: a use whose
+   arguments have types that are not aliases of simples, as the use
+   that a call records for its exception continuation has, and for
+   its return continuation where the result types of the callee are
+   not known and the callee returns at least one value; a loop that
+   asks the width of the machine where it is not of 64 bits; a loop
+   of which a meet or an equation answers, from some state, an
+   environment that does not fit.)
+
    NOT SAID: that the function returns (it stops where there are more
    parameters than types). NOR THAT [tenv'] KNOWS NO VARIABLE THAT
    [tenv] DID NOT (a meet of the loop may define a variable that exists

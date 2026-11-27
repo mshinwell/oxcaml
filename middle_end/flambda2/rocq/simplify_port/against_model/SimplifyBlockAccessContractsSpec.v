@@ -92,16 +92,17 @@
    the interface about the declared [SPR.create] ([make_result],
    [flag_of_create]) are not used: the text has the flag.
 
-   WHAT WAS TESTED, on 27 November 2026, outside this tree: five of
-   the seven fields; [type_unknown] by a test of the tree;
-   [named_of_term] is read only. The line of evidence of each says on
-   which inputs. Types, simples and kinds of the compiler were read as
-   the model's by tests/semantics/types/type_converter.ml. FOR THE TWO
-   TEXTS, WHAT WAS COMPARED with the compiler's function is the calls
-   of its ORIGINAL made in turn, the last being the compiler's own
-   [create]; the OCaml that the build extracts from the Rocq text was
-   not run. LIMITS of that evidence: one OCaml state, the inputs
-   tried; not every fuel and every state. A test is no proof.
+   WHAT WAS TESTED, on 27 November 2026, outside this tree: six of
+   the seven fields; [type_unknown] by a test of the tree. The line
+   of evidence of each says on which inputs. Types, simples and kinds
+   of the compiler were read as the model's by
+   tests/semantics/types/type_converter.ml. FOR THE TWO TEXTS, TWO
+   THINGS WERE COMPARED with the compiler's function: the calls of
+   its ORIGINAL made in turn, the last being the compiler's own
+   [create]; and, by a later test, THE OCAML THAT THE BUILD EXTRACTS
+   FROM THE ROCQ TEXT. LIMITS of that evidence: one OCaml state, the
+   inputs tried, which the tests built by hand; not every fuel and
+   every state. A test is no proof.
 
    THE LIMITS of every theorem over the contracts are in the head of
    SimplifyContractsSpec.v. This file follows no file of the
@@ -374,7 +375,13 @@ Record block_access (R : readings) : Prop := {
      by the constructor of the one given; a fatal error on a set of
      closures and on static constants). The claim [make_result] of
      SimplifyContractsSpec.v says the same of [SPR.create], which
-     calls this function, and names the same lines. NOT TESTED. *)
+     calls this function, and names the same lines.
+     Tested, by a test outside this tree, on inputs built by hand:
+     on 11 terms (5 a simple, 6 a primitive), at each of three
+     machine widths, the function returns, and the term of the
+     record is the term given (the same simple; the same primitive
+     and the same debugging information); the control (the term of
+     the next input) fails on 11 of 11. *)
   named_of_term :
     forall (machine_width : Target_system.Machine_width.t) (term : Named.t),
       if_returns (SimplifyPort.decl.Simplified_named.create machine_width term)
@@ -393,8 +400,18 @@ Record block_access (R : readings) : Prop := {
      accumulators, 15 kinds, 5 variables for each kind, 11 terms): the
      two agree on each (on 1276 of them neither returns: the same
      fatal error); the control (the flag true) differs on 2024 of the
-     2024 on which the function returns. NOT RUN: the OCaml extracted
-     from the text. *)
+     2024 on which the function returns.
+     Tested again, by a later test outside this tree, WITH THE OCAML
+     EXTRACTED FROM THE TEXT, on 3300 inputs built by hand (4
+     accumulators, 15 kinds, 5 variables for each kind, 11 terms):
+     the compiler's function and the extracted one agree on each
+     (what is returned, compared as data, or the string of the
+     exception caught on both sides; the state after is not
+     compared; on 1276 of them neither returns: an exception is
+     caught on both sides); two controls (the extracted function
+     against the original with the flag true; the extracted
+     function on the next term) differ on 2024 of 2024 and on 1840
+     of 1840. That test ran at one machine width, of 64 bits. *)
   text_create_unknown :
     forall (dacc : DA.t) (x : Bound_var.t) (kind : K.t) (term : Named.t),
       runs_as_text (SPR.create_unknown dacc x kind term) result_text
@@ -411,8 +428,19 @@ Record block_access (R : readings) : Prop := {
      132 on which the function returns. THE 33 ON WHICH THE CONTROL
      DOES NOT DIFFER are those of the one accumulator that has a
      variable of the bottom type: there the test cannot tell the
-     function from a wrong one. NOT RUN: the OCaml extracted from the
-     text. *)
+     function from a wrong one.
+     Tested again, by a later test outside this tree, WITH THE OCAML
+     EXTRACTED FROM THE TEXT, on 176 inputs built by hand (4
+     accumulators, 4 variables, 11 terms): the compiler's function
+     and the extracted one agree on each (what is returned,
+     compared as data, or the string of the exception caught on
+     both sides; the state after is not compared; on 44 of them
+     neither returns: an exception is caught on both sides); the
+     first control (the extracted function against the original
+     with the type of the number 1) differs on 99 of 132, and on
+     none in that same accumulator; the second (the extracted
+     function on the next term) differs on 120 of 120. That test
+     ran at one machine width, of 64 bits. *)
   text_create_unit :
     forall (dacc : DA.t) (x : Bound_var.t) (term : Named.t),
       runs_as_text (SPR.create_unit dacc x term) result_text

@@ -30,9 +30,18 @@
    [rebuild_switch] of Simplify (Simplify_switch_expr.v), in the form of
    a theorem about a function of Simplify on expressions.
 
-   REACH: reach not shown. (No run of Simplify on a term in which all
-   the premises were checked together is recorded. The runs of the
-   test t46 are on states built by hand and check the merge only.)
+   REACH: reach not shown. On runs of Simplify on the tree's test units
+   (a count outside this tree: the tester's table of reach, version 7,
+   at the default flags, 975 units simplified), the premises that a run
+   decides hold together on 36 of the 925 calls of [rebuild_switch]: on
+   the others an arm's continuation has a rewrite or a shortcut, or
+   another premise fails. [uacc_answers] and the premises of the model
+   in [switch_data_described] ([arm_starts], [arm_not_taken]) are
+   decided by no run there, and [merge_fails], the readings of the
+   environments of all but three arms and [uacc_names] only in part.
+   [arms_not_merged_covered] is a theorem about premises: it says
+   nothing of a run. The runs of the test t46 are on states built by
+   hand and check the merge only.
 
    (U) IT IS NOT A THEOREM THAT [after_rebuild] IS CALLED. UNDER ALL
    THE PREMISES: the readings (SimplifyReadingsSpec.v,

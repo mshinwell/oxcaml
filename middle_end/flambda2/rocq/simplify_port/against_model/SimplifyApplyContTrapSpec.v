@@ -80,6 +80,12 @@
    every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
+   REACH: reach not shown; it can reach only the return or exception
+   continuation of a function or of the unit (it asks no rewrite, and
+   Simplify records a rewrite for every continuation whose [Let_cont]
+   handler it rebuilds). The tester's table of reach (outside this
+   tree) has no row for it.
+
    The proofs are in SimplifyApplyContTrapProofs.v. The statement takes
    the form of that of SimplifyApplyContUpSpec.v, with the group
    [traps] added and the premise of no trap action replaced by that of

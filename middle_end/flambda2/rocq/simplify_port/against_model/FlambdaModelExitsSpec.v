@@ -100,9 +100,14 @@
    FlambdaSemanticsSpec.expr_refines (from every state), which the
    model's theorem of its own pass concludes: it is a statement about
    a unit, and not about a term in any context. (The model's file of
-   it says in its head that it is a prototype; and what the model's
-   [refines] compares at an exit is under the model's decisions D40,
-   the two heaps are to be equal, and D57, the static environments
+   it says in its head that it is a prototype. The model's [refines]
+   is the strict relation: at an exit the two heaps are to be equal.
+   By the model's decision D40 a refinement observes neither
+   unreachable garbage nor which location a cell is at; the relation
+   that observes neither
+   (FlambdaUpToLocationsSpec.refines_up_to_locations) stands beside
+   [refines], which implies it. Every rule here that concludes a
+   refinement concludes the strict one. By D57 the static environments
    are not compared.) No rule here defines a symbol: there is no
    rule for [Let_static]. In all those statements but one the unit
    starts under the environment that knows nothing, which defines no
@@ -196,8 +201,14 @@
    said of the static environments where the term goes wrong, nor of
    what a run binds that does not leave. And a
    [Let] is removed here only if its defining expression changes no
-   heap: one that allocates is removed under another relation
-   (FlambdaHeapMachineSpec.delete_unused_let_statement, decision D40).
+   heap: for one that allocates the model has a statement under
+   another relation, its refinement up to locations
+   (FlambdaUpToLocationsMachineSpec.unused_let_up_to_locations_statement,
+   decision D40). Its premises: the variable is not free in the body,
+   and the defining expression has at most generative effects
+   (FlambdaHeapSpec.named_at_most_generative_effects). It is from the
+   states whose heap binds every location that the state holds
+   (FlambdaUpToLocationsSpec.expr_refines_up_to_locations).
    A match on a block that has an identity (a constructor with a
    mutable field, a unique block) is not covered: such a block is a
    location of the heap, the run of [Get_tag] has a value on it, and

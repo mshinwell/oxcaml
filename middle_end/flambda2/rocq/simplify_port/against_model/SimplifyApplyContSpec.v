@@ -91,6 +91,21 @@
    theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
+   REACH: reach not shown (the test t47_witness_down, outside this
+   tree, checks on states built by hand some clauses of the premises
+   that a run decides, four of them in part only; it is not an instance
+   of a whole run in which every premise holds). On runs of Simplify on
+   the tree's test units, the premises that a run decides hold together
+   on 4967 of 5458 checked calls (a count outside this tree: the
+   tester's table of reach, version 7); [typing_env_fits], that the
+   arguments are known at the normal name mode, and [args_of_kinds] are
+   decided by no run on the 226 calls whose environment does not read,
+   and [args_of_kinds] in part only on the others; [uses_read],
+   [arity_recorded_as] and [fold_meets_keep] are decided in part only.
+   [good_meet_valued], [good_kept_by_meets], what is asked of
+   [down_to_up] and of [Q] for every state, and the claims of the
+   groups of contracts are decided by no run.
+
    The proofs are in SimplifyApplyContProofs.v. This file follows no
    file of the compiler. *)
 

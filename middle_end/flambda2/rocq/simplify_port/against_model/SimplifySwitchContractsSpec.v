@@ -114,7 +114,7 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (SimplifyPort.Simplify_simple.simplify_simple dacc s mode);
   (* The declared [Simplify_apply_cont_expr.simplify_apply_cont] runs as
      its text, with every [down_to_up]. *)
-  (* ASSUMED. Text: Simplify_apply_cont_expr.v 243 to 283; the
+  (* ASSUMED. Text: Simplify_apply_cont_expr.v 243 to 277; the
      original: simplify/simplify_apply_cont_expr.ml (simplify_apply_cont).
      Tested outside this tree: 3696 inputs, none against it. *)
   text_simplify_apply_cont :

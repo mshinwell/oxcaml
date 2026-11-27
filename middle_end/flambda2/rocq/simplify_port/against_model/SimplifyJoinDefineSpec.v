@@ -56,6 +56,14 @@
    knows none of them (the compiler stops on a variable that is bound
    only where it checks its invariants).
 
+   REACH: reach not shown. The table of reach (a count outside this
+   tree, version 8, 27 November 2026) has no row for this function.
+   (No run of Simplify on a term is recorded in which the premises
+   hold together. What was checked, on states that the tester built:
+   selected projections of some premises, as they were observed
+   there, one at a time; no premise that is over every fuel and
+   state is validated by it.)
+
    NOT SAID: that the function returns. An empty stack of the
    variables defined by scope CAN make it stop: on the branch that is
    neither [extra] nor a lifted variable. With [extra], for a lifted

@@ -32,6 +32,12 @@
    it on the type of each argument with the kind that the primitive
    takes.
 
+   REACH: reach not shown. The four premises are claims (three contracts
+   and one group), which no run decides, and no count of the calls of
+   [arg_kind_mismatch] in runs of Simplify on a term is recorded; the runs
+   of the paragraph BOTH ANSWERS HAPPEN below are of a copy of the text, on
+   lists built by hand.
+
    WHAT THE TEXT DOES. A reference starts false ([mk_ref false], OCaml's
    [ref false]). [List.iter] walks the list. On each element it asks the
    kind of the type ([T.kind]) and tests it against the kind that is

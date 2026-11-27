@@ -30,6 +30,17 @@
    Simplify (Simplify_switch_expr.v), in the form of a theorem about a
    function of Simplify on expressions (FORM, section 3).
 
+   REACH: reach not shown. On runs of Simplify on the tree's test units
+   (a count outside this tree: the tester's table of reach, version 7,
+   at the default flags, 975 units simplified), the premises that a run
+   decides hold together on 1036 of the 1116 calls of
+   [simplify_switch]; [arms_run_ok] is decided by no run there, nor are
+   [good_meet_valued] and [good_kept_by_meets] of the model's [good];
+   on the 36 calls whose environment does not read, the reading of the
+   accumulator fails and [typing_env_fits], [no_extensions], the
+   scrutinee and the arguments of the arms are not decided; and
+   [arity_recorded_as] and [uses_read] are decided only in part.
+
    (D) UNDER ALL THE PREMISES: the readings (SimplifyReadingsSpec.v,
    SimplifyExprReadingsSpec.v, SimplifySwitchReadingsSpec.v), the
    groups of contracts that it shows, and a property [good] of the

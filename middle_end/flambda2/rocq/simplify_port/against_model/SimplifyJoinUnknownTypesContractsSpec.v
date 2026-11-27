@@ -83,7 +83,14 @@ Record unknown_types_texts (X : expr_readings) : Prop := {
      FALSE IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
-     Tested: NOT YET. *)
+     Tested: by a test outside this tree, test 61, on 27 November
+     2026, on inputs built by hand: the compiler's function against
+     this text, the same outcome on 600 inputs (what is returned,
+     compared as data, or the exception caught on each side, compared
+     as strings: on 360 of them an exception is caught on both; the
+     state after is not compared); a control (the other value of
+     [extra]) differs on 192 of 192. Not a run of Simplify on a
+     term. *)
   text_de_add_parameters_with_unknown_types :
     forall (extra : bool)
       (alloc_modes : option (list SimplifyPort.decl.Alloc_mode.For_types.t))
@@ -107,7 +114,11 @@ Record two_lists : Prop := {
      and what holds of what each call returns, for the two elements at
      one place, holds of the element returned at that place. *)
   (* ASSUMED. Read: stdlib/list.ml 136 to 146 (stdlib/listLabels.ml
-     includes that file). Tested: NOT YET. *)
+     includes that file). Tested: by a test outside this tree, test
+     61, on 27 November 2026, on inputs built by hand: it holds on 36
+     pairs of lists (the function returns on the 6 pairs of one
+     length and on no pair of two lengths); a control differs on 4 of
+     4. Not a run of Simplify on a term. *)
   map2_inv :
     forall (A B C : Type) (f : A -> B -> M C) (la : list A) (lb : list B)
       (holds : A -> B -> C -> Prop),
@@ -123,7 +134,10 @@ Record two_lists : Prop := {
      first elements on, holds of what is returned. [inv] is of the
      elements gone through (two prefixes of one length) and of the
      value reached. *)
-  (* ASSUMED. Read: stdlib/list.ml 164 to 168. Tested: NOT YET. *)
+  (* ASSUMED. Read: stdlib/list.ml 164 to 168. Tested: by a test
+     outside this tree, test 61, on 27 November 2026, on inputs built
+     by hand: it holds on 36 pairs of lists; a control differs on 4
+     of 4. Not a run of Simplify on a term. *)
   fold_left2_inv :
     forall (Acc A B : Type) (f : Acc -> A -> B -> M Acc) (acc : Acc)
       (la : list A) (lb : list B) (inv : list A -> list B -> Acc -> Prop),

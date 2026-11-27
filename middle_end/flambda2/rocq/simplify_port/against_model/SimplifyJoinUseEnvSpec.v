@@ -95,6 +95,20 @@
      (SimplifyJoinEquationsSpec.v) and [loop_adds_no_name]. It does
      not say that a call returns.
 
+   REACH: reach not shown. The table of reach (a count outside this
+   tree, version 8, 27 November 2026) has no row for these two functions.
+   (No run of Simplify on a term is recorded in which the premises
+   hold together. What was checked, on states that the tester built:
+   selected projections of some premises, as they were observed
+   there, one at a time; no premise that is over every fuel and
+   state is validated by it. OUTSIDE, by the premises: a use
+   whose arguments have types that are not aliases of simples, as
+   the use that a call records for its exception continuation has,
+   and for its return continuation where the result types of the
+   callee are not known and the callee returns at least one value;
+   a loop with a meet that defines a variable that exists only in
+   types.)
+
    NOT SAID: that the function returns. NOR AT WHICH KIND [tenv'] HAS
    EACH PARAMETER (the model's join asks that the source and a use
    have a name at one kind; no claim about [TE.add_definition] says

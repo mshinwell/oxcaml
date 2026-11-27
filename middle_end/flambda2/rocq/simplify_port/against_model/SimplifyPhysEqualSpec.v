@@ -29,6 +29,17 @@
 (* PHYSICAL EQUALITY IS RIGHT: one statement of the whole function
    [simplify_phys_equal] of Simplify (Simplify_binary_primitive.v).
 
+   REACH: reach not shown. On runs of Simplify on the tree's test units
+   (a count outside this tree: the tester's table of reach, version 7,
+   at the default flags, 975 units simplified), the premises that a run
+   decides of the statement of the [Let] around it
+   (SimplifyPhysEqualBindsSpec.v), which the count is of, not of this
+   one, hold together on 153 of the 170 calls of [simplify_phys_equal];
+   [argument_typed], [well_formed_input], that the environment does not
+   know the variable bound, [typing_env_well_formed], [typing_env_fits]
+   and [binding_keeps] are not decided on the calls whose environment
+   does not read, and [binding_keeps] only in part on the others.
+
    Under the readings, the groups [makers] (SimplifyContractsSpec.v),
    [accumulator] (SimplifyAccumulatorContractsSpec.v) and
    [physical_equality] (SimplifyPhysEqualContractsSpec.v): if
