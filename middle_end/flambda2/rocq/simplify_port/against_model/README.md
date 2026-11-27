@@ -171,6 +171,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `compute_use_env_with_ids` (the same section) | `compute_use_env_with_ids_statement` | `compute_use_env_with_ids` of `Join_points.v`, which makes the environment of a use of a continuation: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and it is shown of the use (`use_shown` of `FlambdaModelJoinExitsSpec.v`), with the property `use_good` of the valuation. It does not say that the function returns |
 | `add_parameters_unknown_types` (the section "The parameters at the unknown types of their subkinds") | `add_parameters_unknown_types_statement` | `DE.add_parameters_with_unknown_types` of Simplify, called with neither of its optional arguments, for either value of its flag `extra`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_typed`: it keeps the one given; the names that it knows are those of the one given and the parameters, AND NO OTHER; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, under a valid static environment and with the tags, with the parameters bound to values of their kinds and subkinds, gives a valuation that agrees with it, parameters bound, on what the environment returned knows, and satisfies that environment strictly, with the tags. It does not say that the function returns |
 | `compute_handler_env_no_join` (the section "The environment of a handler, where no join is made") | `compute_handler_env_no_join_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION HAS TWO USES OR MORE AND THE FLAG OF THE JOIN AT JOIN POINTS IS OFF IN EVERY STATE (a premise that holds of no compiler in which some state has the flag set): under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `handler_made`: it keeps the environment of the fork; the names that it knows are those of that environment and the parameters, and no other; and it is SHOWN AS A TARGET (`target_shown` of `FlambdaModelJoinExitsSpec.v`): where a valuation that has `use_good` at the environment of the fork (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows) satisfies that environment through the variables of the machine, those variables, with the parameters bound to values in range, of the kinds and subkinds, satisfy it through a valuation that has `use_good` at it. NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises); EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG SET, whatever the flags of a run are. It does not say that the function returns |
+| `compute_handler_env_one_use` (the section "The environment of a handler, for one inlinable use") | `compute_handler_env_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `one_use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and THE APPLICATION STARTS THE HANDLER UNDER IT (`application_starts` of `FlambdaModelExitsSpec.v`), where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, the variables of the use with the parameters bound to those values start a run under it, with a valuation that has `use_good` (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows). NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
@@ -292,7 +293,11 @@ the unknown types of their subkinds in
 environment of a handler where no join is made in
 `SimplifyJoinHandlerNoJoinSpec.v` and
 `SimplifyJoinHandlerNoJoinProofs.v`, with its groups of contracts in
-`SimplifyJoinHandlerContractsSpec.v`. This page is about the
+`SimplifyJoinHandlerContractsSpec.v`; the theorem of the environment
+of a handler for one inlinable use in
+`SimplifyJoinHandlerOneUseSpec.v` and
+`SimplifyJoinHandlerOneUseProofs.v`, with its groups of contracts in
+`SimplifyJoinHandlerOneUseContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4709,6 +4714,112 @@ environment, so not whether it is marked cold; anything of the field
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 295 before it and prints 296 with it.
+
+## The environment of a handler, for one inlinable use
+
+ONE THEOREM, `compute_handler_env_one_use`
+(`SimplifyJoinHandlerOneUseSpec.v`), about `compute_handler_env` of
+`Join_points.v`.
+
+WHICH CASE. THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS
+INLINABLE. The compiler then makes no join and does not start from
+the environment of the `Let_cont` (the fork): THE HANDLER IS SIMPLIFIED
+UNDER THE ENVIRONMENT OF THAT USE, with the parameters defined and
+given the types of the arguments (the theorem of the section "The
+environment of a use"). From the environment of the fork it takes four
+fields that are no typing environment (the inlining state, the tracker
+of the inlining history, the inlined debugging information, whether it
+is at the toplevel of the unit).
+
+NOT COVERED, IN PLAIN WORDS. EXTRA PARAMETERS FROM AN EARLIER PASS: the
+statement supposes that the extra parameters given to the function are
+none (`no_extra_params`). (The extra ARGUMENTS given are looked up for
+the use, and the function stops if there is none or if they say that
+the use is invalid: so nothing is supposed of them.) CONSTANTS
+LIFTED AFTER THE FORK, WHERE ADDING THEM LOSES A READING: the
+statement supposes (in `one_use_asks`) that, on each return of the call
+which adds them, under each return of the calls before it, the typing
+environment returned reads as EVERY environment of the model that the
+typing environment before the call read as. ONE WAY: it is not asked
+that the two read as the same environments, nor that nothing changed.
+NOT EVERY LIFTING IS SHUT OUT BY THIS: an addition that keeps every
+earlier reading is not excluded by this condition, subject to all the
+other premises. One run that was observed does not give the premise:
+it is over every fuel and state.
+
+WHAT IT SAYS. UNDER ALL THE PREMISES OF THE STATEMENT, IF IT RETURNS,
+the result says that it is the case of one inlinable use, it has the
+extra parameters and arguments that were given, and the typing
+environment of its environment for the handler reads as an environment
+`target` of the model with `one_use_made`, which has four parts. It
+keeps the environment of the use (`typing_env_kept`). The names that it
+knows are those of that environment and the parameters, and no other.
+The simples that may occur in terms are those that could and the
+parameters. And THE APPLICATION STARTS THE HANDLER UNDER IT
+(`application_starts`, `FlambdaModelExitsSpec.v`), for every handler
+whose parameters have the kinds and the subkinds read: where a run
+starts at the use with a valuation that is `good`, and the arguments
+have values in range, of the kinds and subkinds, the variables of the
+use with the parameters bound to those values start a run under
+`target`, with a valuation that has `use_good` (the static environment
+is valid; no name under a `Get_tag` relation of the environment holds
+an immediate; THE WHOLE STATIC ENVIRONMENT IS IN RANGE, the numbers of
+the code that it binds and what each symbol is bound to,
+`statics_in_range`; and every variable that the environment knows has
+a value in range).
+WHAT IT IS FOR: the model's rules for a handler that is put where its
+one application is take `application_starts`. The rule of the way down
+takes it with ONE property on both sides: it is to be a property that
+gives `use_good` and that `use_good` gives.
+
+THE PREMISES that are not groups. Those of the theorem of the
+environment of a use (the use reads; the parameters read; the inputs
+fit, `use_inputs_fit`; what is asked of its calls, `use_asks`; `good`
+gives `use_good`). `use_inlinable`: wherever the getter of the kind of
+the use returns, it returns `Inlinable`: a premise about this use, and
+no claim. `no_extra_params`, above. `one_use_asks`: what is asked of
+three calls. IT IS NO RECORD OF ONE RUN: wherever the function that
+makes the environment of the use returns, wherever the setting of the
+typing environment of what it returned to itself then returns, and
+wherever the call that adds the lifted constants then returns, the
+typing environment reads as before. It does not say that a call
+returns.
+
+THE THREE NEW GROUPS (`SimplifyJoinHandlerOneUseContractsSpec.v`),
+each field ASSUMED, each with the lines that were read.
+`typing_env_texts`, two fields: `DE.typing_env` and
+`DE.with_typing_env` run as their Rocq texts. BOTH ARE REPEATS: they
+are, word for word, the fields `text_de_typing_env` and
+`text_de_with_typing_env` of the group `texts` of the expressions,
+stated again, in a group of their own, so that a theorem about a
+handler does not take the eight other claims of that group; each is
+one claim, tested once, there. `setter_texts`, four fields: four
+setters of the downwards environment (`set_inlining_state`,
+`set_inlining_history_tracker`, `set_inlined_debuginfo`,
+`set_at_unit_toplevel_state`) run as their Rocq texts.
+`param_definitions`, one field: `TE.add_definitions_of_params` of
+parameters that are none, WHERE IT RETURNS, returns the environment
+that it was given; it is not claimed to return.
+The five fields that are not repeats are NOT TESTED YET.
+
+WHAT IT RESTS ON. The theorem of the section "The environment of a
+use" and its groups; the group `two_lists` of the section "The
+parameters at the unknown types of their subkinds"; the three new
+groups; the definition `application_starts` of the model's rules for
+exits; `no_extra_params` of the section before this one.
+WHAT THE TARGET PRINTS UNDER `Axioms:` for the theorem: 206
+names, each a name that Simplify's Rocq text declares and does not
+define. No name of the model and no name of this folder is in the
+list.
+
+WHAT IT DOES NOT SAY: that the function returns; AT WHICH KIND `target`
+has each parameter; anything of the other fields of the downwards
+environment, so not of the four that are taken from the environment of
+the fork; nothing is supposed of the environment of the fork; what the
+caller does with the result.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 296 before it and prints 297 with it.
 
 ## The model's statements about a primitive, said of its run
 
