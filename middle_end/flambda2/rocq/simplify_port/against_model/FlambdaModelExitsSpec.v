@@ -50,7 +50,9 @@
    the compiler's can be (FlambdaRangeSpec.state_in_range): the tags
    of the blocks, and the constants in the range of their kind. (The
    judgements about one state and no run ask no range: [simple_as],
-   [arm_starts], [arm_not_taken], [application_starts].) The model's
+   [arm_starts], [arm_not_taken]. [application_starts] is about one
+   state too; it supposes that the values of the arguments are in
+   range, and nothing else of range.) The model's
    machine makes a block with any integer as its tag and does not
    test it; the types speak of tags from 0 to 255 only. THE DECISION
    D23 OF THE MODEL is that such tags are ruled out by the
@@ -149,7 +151,9 @@
    uses go where that application goes and the [Let_cont] is gone;
    and that the rules keep, with any other property, that the
    valuation gives every variable that the environment knows a value
-   in range, with the world of an exit from a start in range.
+   in range, with the world of an exit from a start in range; and,
+   last, the rules of a non-recursive [Let_cont] whose handler is put
+   where its one application is, on the way up and on the way down.
 
    Not covered. The world of an exit has the static environment
    (FlambdaExitWorldSpec.exit_world), and [answers_same] asks the same
@@ -188,6 +192,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPassSpec FlambdaSimplifyPrimitivesSpec FlambdaMeetSpec.
+From OxCamlFlambda2 Require FlambdaApplySpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec.
 Import ListNotations.
@@ -386,11 +391,32 @@ Definition exits_admit (good good' : Typing_env.t -> static_env -> env -> Prop)
    the variables of the application, to the values of its arguments, a
    run starts under [target]. It is for a handler that is put where
    its one application is, and is simplified under the environment of
-   that application; [exits_admit] is false of such an environment,
-   which has in terms the variables bound between the [Let_cont] and
-   the application. (FlambdaSimplifyPassSpec.application_admits is
-   this with [good_always] twice, the valuations hidden and nothing
-   asked of what the handler states.) *)
+   that application; [exits_admit] need not hold of such an
+   environment, which has in terms the variables bound between the
+   [Let_cont] and the application, and a handler started where the
+   [Let_cont] is does not bind them. (It holds of any environment
+   where the term has no such exit from a start.)
+
+   THE VALUES OF THE ARGUMENTS ARE SUPPOSED IN RANGE (the hypothesis
+   [forallb value_in_range vs = true]). So the definition asks less
+   of an environment than it would without that hypothesis: nothing
+   is asked of [target] where a value is out of range. It is needed.
+   An argument may be a constant, and the start at the application
+   says nothing of the value of a constant: with [good'] a property
+   that has [known_in_range] ([with_range]), who shows the definition
+   of an environment OWES a valuation for [target] that gives every
+   parameter that [target] knows a value in range, and for a
+   parameter whose argument is a constant nothing but this hypothesis
+   says that the value is in range. The rules
+   that take the definition have the hypothesis: the values are those
+   of the arguments of an application run from a start in range, or
+   those of an exit of a run from such a start
+   ([exit_in_range_statement]).
+
+   (FlambdaSimplifyPassSpec.application_admits is this with
+   [good_always] twice and the valuations hidden, and it supposes
+   nothing of what the handler states nor of the range of the values:
+   it asks more of an environment.) *)
 Definition application_starts
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (metadata : handler_metadata)
@@ -402,6 +428,7 @@ Definition application_starts
     eval_simples vars args = Some vs ->
     map kind_of_value vs = hm_params_kinds metadata ->
     values_of_subkinds statics vs (hm_params_subkinds metadata) = true ->
+    forallb value_in_range vs = true ->
     bind_params params vs vars = Some handler_vars ->
     ∃ valuation' : env, starts good' target statics handler_vars valuation'.
 
@@ -777,9 +804,14 @@ Definition let_rebuilt_statement : Prop :=
 
 (* The way up, the [Let] removed: the rebuilt body does not use the
    variable, and the defining expression changes no heap. That is
-   asked of [d'], what the defining expression has become, as Simplify
-   asks it; [d'] may be [d] ([named_as_same]). It is a rebuilding
-   only: the defining expression may have no value. *)
+   asked of [d'], what the defining expression has become; [d'] may
+   be [d] ([named_as_same]). THE CONDITION IS THE MODEL'S
+   ([named_changes_heap]). Simplify's own test before it removes a
+   [Let] is another one ([at_most_generative_effects] and a test of
+   regions, in simplify/simplify_let_expr.ml, lines 160 to 205; that
+   file was not read to write this: the account was given to the
+   writer of the rules), and the two are not compared here. It is a
+   rebuilding only: the defining expression may have no value. *)
 Definition let_rebuilt_unused_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv' : Typing_env.t) (after : answers) (x : variable)
@@ -960,8 +992,13 @@ Definition arm_starts (good good' : Typing_env.t -> static_env -> env -> Prop)
     ∃ valuation' : env, starts good' tenv' statics vars valuation'.
 
 (* The arm of discriminant [d] is not taken: from no start under
-   [tenv] has the scrutinee the value [d]. (Simplify removes such an
-   arm: the meet answers bottom.) *)
+   [tenv] has the scrutinee the value [d]. (Where the meet of the
+   type of the scrutinee with the discriminant answers bottom,
+   Simplify removes the arm: simplify/simplify_switch_expr.ml, lines
+   1047 to 1055; that file was not read to write this: the account
+   was given to the writer of the rules. That is ONE DIRECTION ONLY:
+   nothing here says that Simplify removes every arm that is not
+   taken.) *)
 Definition arm_not_taken (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (scrutinee : simple) (d : Z) : Prop :=
   ∀ (statics : static_env) (vars valuation : env),
@@ -1963,3 +2000,302 @@ Definition exit_in_range_statement : Prop :=
     forallb value_in_range (exit_values w) = true
     ∧ statics_in_range (exit_statics w)
     ∧ heap_in_range (exit_heap w).
+
+(* ======================================================================== *)
+(* A handler put where its one application is                               *)
+(* ======================================================================== *)
+
+(* Where the continuation of a non-recursive [Let_cont] is applied
+   once and nothing else uses it, Simplify simplifies the handler
+   under the environment of that application, with the parameters
+   defined there ([application_starts]), and puts the rebuilt handler
+   where the application was, under [Let]s of parameters to their
+   arguments; the [Let_cont] is gone. So the handler is simplified in
+   the scope of the variables that are bound between the [Let_cont]
+   and the application, and no join is made. The term is made by
+   Simplify's [inline_linearly_used_continuation]
+   (simplify/simplify_apply_cont_expr.ml, lines 20 to 70: no trap
+   action; a [Let] of each parameter to its argument in the order of
+   the parameters, none where the argument is the variable of that
+   parameter) and [make_new_let_bindings] of
+   simplify/expr_builder.ml (the first binding outermost). Those
+   files were not read to write the rules: the account of them was
+   given to the writer of the rules. The rules are about the model
+   only, and that the term of a rule is the one that the function
+   makes is not proved here.
+
+   Not covered: a handler of an exception; a continuation that a call
+   returns to. The machine does not execute trap actions, so nothing
+   is asked of them. *)
+
+(* ANSWERS THAT SAY THE SAME AT THE EXITS OF THE TERM. The judgement
+   reads the answers at the exits of the term only, from the starts
+   of the judgement. So answers may be put for others that say the
+   same there. (An exit of a term whose code is closed, run from
+   closed static code, is by a continuation that is free in it: the
+   statement after this one.) *)
+Definition rebuilt_answers_at_exits_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after after' : answers) (e e' : expr),
+    (∀ (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+       (valuation : env) (w : exit_world),
+      starts good tenv statics vars valuation ->
+      static_code_closed statics ->
+      start_in_range e vars statics hp ->
+      exits_world (alone e vars statics hp rd) w ->
+      ∀ o : ending, after' vars w o <-> after vars w o) ->
+    rebuilt_under good tenv after e e' ->
+    rebuilt_under good tenv after' e e'.
+
+(* A TERM WHOSE CODE IS CLOSED, RUN FROM CLOSED STATIC CODE, LEAVES BY
+   NO CONTINUATION THAT IS NOT FREE IN IT. The two premises on code
+   are there for a reason: the free continuations of a term are not
+   looked for in the code that a [Let_static] binds
+   ([cont_free_in_expr]), and the machine runs called code under the
+   two continuations of that code only, where any other continuation
+   is a way out; so code that is not closed may leave by a
+   continuation that is not free in the term. (That is read from the
+   definitions; no such term is built here.) Compare
+   FlambdaNominalSpec.unused_let_cont_statement, which is another
+   fact: a [Let_cont] of a continuation that is not free in its body
+   is equivalent to the body from every state, with no premise on
+   code. The proof of this statement applies it. *)
+Definition leaves_by_free_statement : Prop :=
+  ∀ (e : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) (w : exit_world) (k : continuation),
+    code_closed e = true ->
+    static_code_closed statics ->
+    ~ cont_free_in_expr k e ->
+    exits_world (alone e vars statics hp rd) w ->
+    exit_cont w <> k.
+
+(* The variables under which the machine starts a handler with these
+   parameters, defined under [vars], on the values of an exit: none
+   where the machine has no step, for the kinds of the values, for
+   what the handler states of its parameters, or for their number. *)
+Definition handler_start (params : list variable)
+    (metadata : handler_metadata) (vars : env) (w : exit_world)
+    : option env :=
+  if kinds_eqb (map kind_of_value (exit_values w)) (hm_params_kinds metadata)
+     && values_of_subkinds (exit_statics w) (exit_values w)
+          (hm_params_subkinds metadata)
+  then bind_params params (exit_values w) vars
+  else None.
+
+(* Stated, so that no proof need unfold it. *)
+Definition handler_start_parts_statement : Prop :=
+  ∀ (params : list variable) (metadata : handler_metadata) (vars : env)
+    (w : exit_world) (handler_vars : env),
+    handler_start params metadata vars w = Some handler_vars
+    <-> map kind_of_value (exit_values w) = hm_params_kinds metadata
+        ∧ values_of_subkinds (exit_statics w) (exit_values w)
+            (hm_params_subkinds metadata)
+          = true
+        ∧ bind_params params (exit_values w) vars = Some handler_vars.
+
+(* [after], but for the exits by [k]: there the rebuilt term ends as
+   [after] permits where the HANDLER, defined under [vars] (the
+   variables that the answers are given) and started by the machine
+   on the values of the exit, leaves. THOSE VARIABLES ARE THE ONES OF
+   THE DEFINITION OF THE HANDLER at the rule of the [Let_cont], which
+   gives the answers the variables of its start. At an application
+   of [k] taken alone they are the variables of the application;
+   what ties the two is [answers_through_stable_statement], for
+   variables bound between that are not free in the handler with its
+   parameters. Where the handler goes wrong from there, and where
+   the machine has no step to the handler, the rebuilt term may end
+   in any way: the [Let_cont] goes wrong there.
+   THIS IS UNDER TWO GUARDS, the premises of an implication: the
+   numbers of the handler are in range, and the static code at the
+   exit is closed. Where one of them fails, the answers permit ANY
+   ending. The definition does not prove the guards: the rule of the
+   [Let_cont] has them from its start (a start in range, and closed
+   static code, which stays closed along the run of a body whose
+   code is closed); an application of [k] taken alone has not. *)
+Definition answers_through (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler : expr) (after : answers)
+    : answers :=
+  fun (vars : env) (w : exit_world) (o : ending) =>
+    if Pos.eqb (exit_cont w) k
+    then
+      numbers_in_range handler = true ->
+      static_code_closed (exit_statics w) ->
+      match handler_start params metadata vars w with
+      | Some handler_vars =>
+        behaves
+          (alone handler handler_vars (exit_statics w) (exit_heap w)
+             (exit_reads w))
+          Goes_wrong
+        ∨ ∃ w' : exit_world,
+            exits_world
+              (alone handler handler_vars (exit_statics w) (exit_heap w)
+                 (exit_reads w))
+              w'
+            ∧ after vars w' o
+      | None => True
+      end
+    else after vars w o.
+
+(* It keeps the two properties of answers: the first for a
+   continuation that is not free in the handler (the handler put
+   under a [Let_cont] of that continuation is not caught by it), the
+   second for variables that are not free in the handler with its
+   parameters. *)
+Definition answers_through_avoid_statement : Prop :=
+  ∀ (k k0 : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler : expr) (after : answers),
+    answers_avoid k after ->
+    code_closed handler = true ->
+    ~ cont_free_in_expr k handler ->
+    answers_avoid k (answers_through k0 params metadata handler after).
+
+Definition answers_through_stable_statement : Prop :=
+  ∀ (bound : list variable) (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler : expr) (after : answers),
+    answers_stable bound after ->
+    (∀ x : variable,
+      x ∈ bound -> ~ var_free_in_handler x (Handler params metadata handler))
+    ->
+    answers_stable bound (answers_through k params metadata handler after).
+
+(* THE USE. The handler is rebuilt under an environment that the
+   application starts ([application_starts]). A term that ends as the
+   rebuilt handler does, from the variables of the application with
+   the parameters bound to the values of the arguments, is a
+   rebuilding of the application. *)
+Definition apply_cont_through_rebuilt_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target_env : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (handler handler' : expr) (args : list simple)
+    (action : option trap_action) (e' : expr),
+    application_starts good good' params metadata tenv args target_env ->
+    answers_stable params after ->
+    rebuilt_under good' target_env after handler handler' ->
+    (∀ (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+       (valuation : env) (vs : list value) (handler_vars : env),
+      starts good tenv statics vars valuation ->
+      eval_simples vars args = Some vs ->
+      map kind_of_value vs = hm_params_kinds metadata ->
+      bind_params params vs vars = Some handler_vars ->
+      ∀ o : ending,
+        ends (alone e' vars statics hp rd) o
+        <-> ends (alone handler' handler_vars statics hp rd) o) ->
+    rebuilt_under good tenv (answers_through k params metadata handler after)
+      (Apply_cont (Apply_cont_expr k args action)) e'.
+
+(* A TERM OF THE FORM [FlambdaApplySpec.let_params] OVER THE
+   PARAMETERS THAT A MASK KEEPS: the rebuilt handler under a [Let] of
+   each such parameter to its argument, the first outermost, at the
+   kind that the handler gives the parameter. The arguments are any
+   that have the values of those of the application ([simple_as]);
+   the mask fits the rebuilt handler, so a parameter that has no
+   [Let] is not used; and no parameter is free in an argument, so the
+   [Let]s bind the parameters as the machine does. With the mask
+   that keeps all, the term is the one of
+   [inline_linearly_used_continuation], as that function is written,
+   where no argument is the variable of its own parameter; the rule
+   then still asks ALL its premises, among them that no parameter is
+   free in any argument, which is more than that. The statement
+   after this one is for the term where an argument is the variable
+   of its own parameter. *)
+Definition apply_cont_inlined_rebuilt_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target_env : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (handler handler' : expr) (args args' : list simple)
+    (action : option trap_action) (mask : option (list bool)),
+    application_starts good good' params metadata tenv args target_env ->
+    answers_stable params after ->
+    rebuilt_under good' target_env after handler handler' ->
+    Forall2 (simple_as good tenv) args args' ->
+    mask_fits mask params handler' ->
+    (∀ x : variable, x ∈ params -> ~ var_free_in_simples x args') ->
+    rebuilt_under good tenv (answers_through k params metadata handler after)
+      (Apply_cont (Apply_cont_expr k args action))
+      (FlambdaApplySpec.let_params (keep_all_or mask params)
+         (keep_all_or mask (hm_params_kinds metadata))
+         (keep_all_or mask args') handler').
+
+(* THE TERM OF [inline_linearly_used_continuation], AS THAT FUNCTION
+   IS WRITTEN: a [Let] of each parameter to its argument in the
+   order of the parameters, and NONE WHERE THE ARGUMENT IS THE
+   VARIABLE OF THAT PARAMETER. A mask says which parameters have a
+   [Let]. A parameter that has none is its own argument, so that it
+   is bound at the application to the value that the machine gives
+   the parameter; or it is not free in the rebuilt handler. The
+   parameters are distinct; the mask has an entry for each; and no
+   parameter that has a [Let] is free in an argument that has one
+   (an argument may name a parameter that has no [Let]). That
+   Simplify's term is of this form, with the mask that drops the
+   parameters that are their own arguments and no other, is not
+   proved here. *)
+Definition apply_cont_inlined_id_rebuilt_statement : Prop :=
+  ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
+    (tenv target_env : Typing_env.t) (after : answers) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (handler handler' : expr) (args args' : list simple)
+    (action : option trap_action) (mask : list bool),
+    application_starts good good' params metadata tenv args target_env ->
+    answers_stable params after ->
+    rebuilt_under good' target_env after handler handler' ->
+    Forall2 (simple_as good tenv) args args' ->
+    distinct params = true ->
+    length mask = length params ->
+    (∀ (x : variable) (a : simple),
+      (x, a) ∈ dropped mask (combine params args') ->
+      a = Var x ∨ ~ var_free_in_expr x handler') ->
+    (∀ x : variable,
+      x ∈ keep mask params -> ~ var_free_in_simples x (keep mask args')) ->
+    rebuilt_under good tenv (answers_through k params metadata handler after)
+      (Apply_cont (Apply_cont_expr k args action))
+      (FlambdaApplySpec.let_params (keep mask params)
+         (keep mask (hm_params_kinds metadata)) (keep mask args') handler').
+
+(* THE [Let_cont], GONE. The body rebuilt with its exits by [k]
+   answered through the handler is a rebuilding of the [Let_cont].
+   Nothing is asked of the handler here: it is rebuilt where [k] is
+   applied. *)
+Definition let_cont_through_rebuilt_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (after : answers) (k : continuation) (params : list variable)
+    (metadata : handler_metadata) (handler body body' : expr),
+    code_closed body = true ->
+    rebuilt_under good tenv (answers_through k params metadata handler after)
+      body body' ->
+    rebuilt_under good tenv after
+      (Let_cont_non_recursive k (Handler params metadata handler) body) body'.
+
+(* THE WAY DOWN. Every exit of the [Let_cont] is COVERED by the uses
+   of its body with those of its handler: it is one of the two lists
+   together, which may list more. The handler is taken from one
+   recorded use of [k]: a premise says that every exit of the body by
+   [k] is that use. That is a cover too: it does not say that the
+   text has one application of [k], nor that a run reaches one. The
+   exits of the handler are shown from the start that the
+   application gives ([application_starts]), under the variables of
+   that use. The machine starts the handler under the variables of
+   the [Let_cont]; the two agree on what the handler uses, since the
+   valuation of the use keeps what the place of the [Let_cont] knew
+   ([within]) and every variable that is free in the handler, but
+   for its parameters, may occur in terms at both places. One
+   property is kept all the way. *)
+Definition let_cont_through_exits_shown_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv tenv_use target_env : Typing_env.t) (k k0 : continuation)
+    (params : list variable) (metadata metadata0 : handler_metadata)
+    (handler body : expr) (args : list simple)
+    (uses_body uses_handler : list (Typing_env.t * list simple)),
+    code_closed body = true ->
+    (∀ x : variable,
+      var_free_in_handler x (Handler params metadata handler) ->
+      in_scope_in_terms tenv x ∧ in_scope_in_terms tenv_use x) ->
+    (∀ vars_outer : env,
+      exits_shown (within good tenv vars_outer) tenv body k metadata
+        [(tenv_use, args)]) ->
+    application_starts good good params metadata tenv_use args target_env ->
+    exits_shown good tenv body k0 metadata0 uses_body ->
+    exits_shown good target_env handler k0 metadata0 uses_handler ->
+    exits_shown good tenv
+      (Let_cont_non_recursive k (Handler params metadata handler) body) k0
+      metadata0 (uses_body ++ uses_handler).
