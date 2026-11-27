@@ -129,6 +129,11 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
 | `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
 | `add_variable_starts` (the section "The binding of the variable of a result") | `add_variable_starts_statement` | `DA.add_variable`, WHERE SIMPLIFY GIVES THE VARIABLE OF A `Let` ITS TYPE: under the readings, two claims of text, the group `definitions`, the shared group `environments` and ALL THE PREMISES OF THE STATEMENT, if it returns, the accumulator returned reads as SOME environment that follows the `Let` (the model's `let_starts`): from a start under the environment given, where the defining expression has run in range to a value of the kind of the `Let`, a run starts under it with the variable bound to the value. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. The premises that no claim gives are shown: the environment and the type fit (shown, not discharged); what the equation answers keeps the environment (a nest of premises on what the calls return); the static environment is valid; the tags; every value of the defining expression has the type; the variable is fresh and at the normal mode. It does not say that `DA.add_variable` returns |
+| `binds_premises_split` (the section "A witness for the premises on the model's side") | `binds_premises_split_statement` | THE PREMISES ON THE BINDING ARE OF TWO SIDES: `binds_premises` is equivalent to `binds_calls_side` (what the calls return: the variable reads at the normal mode; the nest `binding_keeps`) together with `binds_model_side` (the model alone: the environment has not the variable, is well formed and fits; `good_valid`; `good_kept_by_binding`). No claim is used |
+| `property_side_holds` (the same section) | `property_side_holds_statement` | A STATEMENT ABOUT THE MODEL ALONE: with the property `valid_with_tags` before and after the `Let` (the static environment is valid, and no name under a `Get_tag` relation holds an immediate), the premises `good_valid` and `good_kept_by_binding` hold of EVERY environment, variable, kind and defining expression |
+| `constant_side` (the same section) | `constant_side_statement` | A STATEMENT ABOUT THE MODEL ALONE: under every environment whose types are well formed, every constant has the side of an argument (`argument_side`: the environment has it at the normal mode; `argument_typed`; `well_formed_input`; the kind) with the type of that one constant, at the kind of the constant |
+| `model_side_at_start` (the same section) | `model_side_at_start_statement` | THE FIRST CLOSED INSTANCE, about the model alone: of the environment that knows nothing, with any variable for the result, two tagged immediates and any constant as arguments, the premises on the model's side HOLD TOGETHER (`binds_model_side` with the property; `argument_side` of each argument; the types of the environment are well formed; not two poisons of one kind), and a start exists. IT DOES NOT SAY THAT THEY HOLD OF AN ENVIRONMENT THAT SIMPLIFY BUILDS |
+| `model_side_with_a_variable` (the same section) | `model_side_with_a_variable_statement` | THE SECOND CLOSED INSTANCE: the same of the environment in which one variable is defined, of the kind of values and at the normal mode, with that variable and a tagged immediate as arguments, any constant, and another variable for the result; a start exists with the variable bound to any value of that kind |
 | `simplify_comp_tagged_binds` (the section "The binary primitives, for the `Let`") | `simplify_comp_tagged_binds_statement` | THE COMPARISON OF TAGGED IMMEDIATES, the function of `simplify_comp_tagged_right`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE (`result_binds`): under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the comparison has no value, or the result has a term that reads as SOME term of the model, the comparison runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the comparison has run in range to a value of the kind, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), that the function returns, nor which numbers the type of the variable has |
 | `simplify_arith_tagged_binds` (the same section) | `simplify_arith_tagged_binds_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, the function of `simplify_arith_tagged_right`, with the same form of conclusion, at the kind of the values: under the readings, eleven groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has. TWO PREMISES THAT THE FIRST STATEMENT HAS NOT: the type of each argument is of the kind of the values |
 | `simplify_phys_equal_binds` (the same section) | `simplify_phys_equal_binds_statement` | PHYSICAL EQUALITY, the function of `simplify_phys_equal_right`, with the same form of conclusion, at the kind of the naked immediates: under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, for both answers of the prover. It does not say which term an Ok result has, nor that the result is not Invalid. NOT COVERED, as in the first statement: two arguments that are both the poison constant of one kind |
@@ -315,7 +320,10 @@ primitives for a `Let` in `SimplifyUnaryBindsSpec.v` and
 `SimplifyUnaryBindsProofs.v`, with their contracts in
 `SimplifyUnaryBindsContractsSpec.v`; the one of the answer of the test
 of the kinds in `SimplifyArgKindMismatchSpec.v` and
-`SimplifyArgKindMismatchProofs.v`. This page is about the
+`SimplifyArgKindMismatchProofs.v`; a witness that the premises on the
+model's side of those theorems can hold together, in
+`SimplifyBindsWitnessSpec.v` and `SimplifyBindsWitnessProofs.v`. This
+page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3394,6 +3402,84 @@ binding (`good_kept_by_binding`, at the kind; it gives that property
 only). Which types a function may give is an argument of the form.
 
 THE COUNT. This file adds no theorem to what the target prints.
+
+## A witness for the premises on the model's side
+
+FIVE THEOREMS (`SimplifyBindsWitnessSpec.v`). A WITNESS, NOT A RESULT
+ABOUT SIMPLIFY: four are lemmas about the model alone, proved under no
+claim, and one only rearranges the premises on the binding in two
+sides. NO THEOREM HERE ESTABLISHES A PREMISE OF THE SIDE ON CALLS. WHY
+THEY ARE HERE: the
+theorems that carry a result to its `Let` are under premises that no
+theorem shows, and a premise that nothing can satisfy makes a theorem
+that says nothing. These five show that the premises that are about
+the model are satisfied together, of two closed instances.
+
+THE TWO SIDES. `binds_premises` (`SimplifyResultBindsSpec.v`) has seven
+conjuncts. Two are about what calls return (`binds_calls_side`: the
+variable reads at the normal mode; `binding_keeps`, a nest on what the
+calls of the text of `DA.add_variable` return). Five are about the
+model alone (`binds_model_side`: the environment has not the variable;
+it is well formed; it fits, `typing_env_fits`; `good_valid`;
+`good_kept_by_binding`). `binds_premises_split` says that the premises
+are those two sides and no more.
+
+THE PROPERTY. `valid_with_tags`: the static environment is valid, and
+no name under a `Get_tag` relation of the environment holds an
+immediate. With it before and after the `Let`, the two premises on the
+property hold of every environment, every variable, every kind and
+every defining expression (`property_side_holds`): FOR THIS PROPERTY
+THEY ARE THEOREMS, and a caller that takes it owes neither.
+
+THE ARGUMENTS. `argument_side` is what the theorems ask of an argument
+and of its type on the model's side. Every constant has it under every
+environment whose types are well formed, with the type of that one
+constant and at the kind of the constant (`constant_side`).
+`argument_typed`, in it, is the model's account of the type that
+Simplify has for an argument; it is no proof of which type Simplify
+returned.
+
+THE TWO INSTANCES. `model_side_at_start`: the environment that knows
+nothing; any variable for the result, any defining expression and any
+kind; two tagged immediates, any two numbers, and any constant.
+`model_side_with_a_variable`: the environment in which one variable is
+defined, of the kind of values and at the normal name mode; another
+variable for the result; the variable of the environment and a tagged
+immediate, and any constant. OF EACH, IN ONE STATEMENT: the model's
+side of the premises on the binding, with the property; the side of
+each argument; the types of the environment are well formed; the types
+of the first two arguments are not two poisons of one kind; AND A
+START EXISTS under the environment with the property, so the premises
+that begin from a start are not true for want of one.
+
+WHAT THEY DO NOT SHOW. That the premises hold of an environment that
+Simplify builds: `typing_env_fits` is shown of the two environments of
+the instances only, and of no environment with an equation, an alias,
+a symbol or a relation. That the premises on the calls hold: what can
+hold of a declared call is seen on test calls of the compiler's
+functions, on states built by hand, and the head of each Spec file of
+a theorem for a `Let` says what was seen; a test decides parts of
+them on the test calls tried and on no other. NO JOINT INSTANCE HAS
+BEEN ESTABLISHED, HERE OR BY THE TESTS: none is shown to have all the
+premises of a theorem for a `Let` at once. That the premises of the
+theorem of the binding that are about a
+run of the defining expression and a type hold (`runs_typed`,
+`type_tags_hold`): they are not in `binds_premises`.
+
+WHAT THEY REST ON. Of the model: that the environment that knows
+nothing has the invariant, has types that are well formed and is
+kinded, and that the definition of a variable keeps each
+(`FlambdaTypingEnvInvariantSpec.v`, `FlambdaTypingEnvKindedSpec.v`);
+`create_satisfied`; and `starts_always`, `starts_defined`,
+`tags_create` and `tags_defined` (`FlambdaModelExitsSpec.v`). WHAT THE
+TARGET PRINTS UNDER `Axioms:`: for `binds_premises_split`, 106
+names, each a name that Simplify's Rocq text declares and does not
+define (105 of `decl/` and one of the monad): they are the types that
+the statement names, and no claim.
+For each of the four others: `Closed under the global context`.
+
+THE COUNT. This unit adds five theorems to what the target prints. The
+target printed 342 before them and prints 347 with them.
 
 ## The binary primitives, for the `Let`
 
