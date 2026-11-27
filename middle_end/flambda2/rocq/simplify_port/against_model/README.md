@@ -173,6 +173,8 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
 | `rebuild_apply_cont_inlined` (the section "Apply_cont: a handler inlined at its one use") | `rebuild_apply_cont_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION IS `Linearly_used_and_inlinable` AND HAS NO REWRITE (SO NOT THE CONTINUATION OF A `Let_cont` WHOSE HANDLER IS REBUILT, for which a rewrite is recorded before the entry; on that path, the only one that records the entry, these premises are not met together). REACH: reaches no term that Simplify makes, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no rewrite, an accumulator that rebuilds terms, distinct parameters, no parameter with a `Let` free in an argument with one, the rebuilt handler a rebuilding of the model's handler from a start that the application gives): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps around the rebuilt handler and is accepted by `rebuilt_under` under `answers_through k params metadata handler after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `inline_instance` (the same section) | `inline_instance_statement` | A WITNESS: the premises of `rebuild_apply_cont_inlined` said of the model's terms, environments and answers hold together of one instance with one parameter and a constant argument (any `good`, any `tenv`); not a run of Simplify |
+| `rebuild_ac_dropped_forwarded` (the section "Apply_cont: a rewrite, then a shortcut or an inlined handler") | `rebuild_ac_dropped_forwarded_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND A SHORTCUT IS RECORDED FOR IT, the case of the continuation of a `Let_cont` whose handler was rebuilt to one application, under ALL the premises that it shows (no trap action, no specialised use, distinct parameters, the continuation of the target stays): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_forwarded k params target after)` makes `rebuild_apply_cont` give `Q` on return. REACH: reach not shown. It does not say what the rebuilt term is, that `after_rebuild` is called, nor that the function returns |
+| `rebuild_ac_dropped_inlined` (the same section) | `rebuild_ac_dropped_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND IS `Linearly_used_and_inlinable` WITH THE PARAMETERS KEPT, the case of the continuation of a `Let_cont` whose handler is inlined at its one use, under ALL the premises that it shows (those of `rebuild_apply_cont_inlined` with the rewrite in the place of "no rewrite", the arguments read through the mask): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps of the kept arguments around the rebuilt handler and is accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_through k params metadata handler after)` makes `rebuild_apply_cont` give `Q` on return. REACH: reach not shown. It does not say that `after_rebuild` is called, nor that the function returns |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
 | `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`, STATED AGAIN: the premise `arms_not_merged` goes, `arms_not_single` and `merge_fails` come, and `arms_not_merged_covered` shows that the old premise gives the two new ones, so every run the first statement covered the second covers UNDER THE WIDER CONTRACTS (the group `lists` and five more fields of `switches_up`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. It does not cover an arm whose continuation has a rewrite, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. Nor does it cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], a merge that succeeds (`merge_fails`, a premise about the data of this run, of the answers of the calls on any run), arms rebuilt to one [Apply_cont] (`arms_not_single`), an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
 | `arms_not_merged_covered` (the same section) | `arms_not_merged_covered_statement` | THE OLD PREMISE GIVES THE TWO NEW ONES: for the data of a [Switch] and an accumulator, `arms_not_merged` (the premise of the statement as first committed: no arm stays, or two that stay go to two continuations) gives `arms_not_single` and `merge_fails`. So every run that the first statement of `rebuild_switch_up` covered, the second covers, under the wider contracts. A theorem about premises: it says nothing of a run. REACH: reach not shown. |
@@ -339,7 +341,11 @@ environment with aliases, in `FlambdaModelFitsWitnessSpec.v` and
 `FlambdaModelFitsWitnessProofs.v`; the theorem of the way up of an
 `Apply_cont` whose handler is inlined at its one use, and its witness,
 in `SimplifyApplyContInlineSpec.v`, `SimplifyApplyContInstancesSpec.v`
-and their Proofs files. This page is about the
+and their Proofs files; the two theorems of the way up of an
+`Apply_cont` whose continuation has a rewrite and then a shortcut or
+an inlined handler in `SimplifyApplyContDropForwardSpec.v`,
+`SimplifyApplyContDropInlineSpec.v` and their Proofs files. This page
+is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4699,6 +4705,65 @@ premises together.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target printed 351 before them and prints 353 with them.
+
+## Apply_cont: a rewrite, then a shortcut or an inlined handler
+
+TWO THEOREMS about `rebuild_apply_cont` of Simplify for the continuation
+of a non-recursive `Let_cont` whose handler reaches rebuilding. There a
+rewrite is recorded for the continuation, also where every parameter is
+used, and then the shortcut or the inlinable handler
+(`Simplify_let_cont_expr.v`, `rebuild_single_non_recursive_handler`,
+lines 1045 to 1048, then 1065 or 1105), with the parameters that the
+rewrite keeps. Simplify keeps the arguments that the mask keeps
+(`EB.rewrite_apply_cont`), then follows the shortcut
+(`EB.apply_continuation_shortcuts`) or inlines the handler
+(`inline_linearly_used_continuation`). The theorems
+`rebuild_apply_cont_forwarded` and `rebuild_apply_cont_inlined` ask no
+rewrite and do not reach these continuations;
+`rebuild_apply_cont_dropping` asks a rewrite and no shortcut and no
+inlinable handler. Each theorem here rests on two of the model's rules,
+composed: `apply_cont_dropping_rebuilt` with
+`apply_cont_forwarded_rebuilt`, and with
+`apply_cont_inlined_id_rebuilt`.
+
+A REWRITE, THEN A SHORTCUT, `rebuild_ac_dropped_forwarded`
+(`SimplifyApplyContDropForwardSpec.v`): the premises of
+`rebuild_apply_cont_dropping` and `rebuild_apply_cont_forwarded`
+together, without "no shortcut" and "no rewrite"; the shortcut reads as
+the kept parameters `params` and one application `target`. The answers
+are `answers_dropping k (Some mask) (answers_forwarded k params target
+after)`, for any `after`: an exit by `k` is answered, with the values
+that the mask keeps, by the exit of `target` with the parameters bound
+to them.
+
+A REWRITE, THEN THE HANDLER INLINED, `rebuild_ac_dropped_inlined`
+(`SimplifyApplyContDropInlineSpec.v`): the premises of
+`rebuild_apply_cont_inlined` with "no rewrite" replaced by a rewrite
+that reads as a mask, and the start of the handler, the premise of
+capture and the term built said of the kept arguments. The answers are
+`answers_dropping k (Some mask) (answers_through k params metadata
+handler after)`. The two premises that Simplify's text does not check
+(distinct parameters, no capture) are shown as there.
+
+NOT COVERED, by both: a trap action; a use specialised to another
+continuation; a rewrite that adds parameters or uses one as an
+invariant, or records for a use a non-empty or invalid entry of extra
+arguments. By the shortcut theorem: a target whose continuation is
+inlined in place or unreachable (`target_stays` reads only the entry of
+the target's continuation, and does not forbid a rewrite of it);
+parameters that are not distinct. By the inlined-handler theorem: a
+continuation with a shortcut; an accumulator that does not rebuild
+terms; parameters that are not distinct or a capture, as in
+`rebuild_apply_cont_inlined`.
+
+NOT SAID: that `rebuild_apply_cont` returns, or that its callback is
+called; anything of a run that fails or does not end.
+
+REACH: reach not shown, for both: no run of Simplify on a term in which
+all the premises hold together is recorded.
+
+THE COUNT. This unit adds two theorems to what the target prints. The
+target printed 353 before them and prints 355 with them.
 
 ## The way down of a Switch
 
