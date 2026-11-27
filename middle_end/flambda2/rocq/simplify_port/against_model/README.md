@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FORTY-ONE FILES NAME THE MODEL ONLY: those whose
+FORTY-THREE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -202,6 +202,9 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `aliases_of_simple_in_scope` (the same section) | `aliases_of_simple_in_scope_statement` | ABOUT THE MODEL ALONE: at the normal name mode, a variable of that set may occur in terms |
 | `aliases_of_simple_same_value` (the same section) | `aliases_of_simple_same_value_statement` | ABOUT THE MODEL ALONE: at the normal name mode, where the `Simple` asked about is a symbol, a constant, or a variable that may occur in terms, every `Simple` of that set has the value of the `Simple` asked about, in every state that satisfies the environment |
 | `example_env_fits` (the section "An environment with aliases in which meets may be made") | `example_env_fits_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment. Of the model's `example_env`, an example of the model patterned on what Simplify builds for a small term and not an environment of the compiler, in which two names are aliases of a third: it is built; meets may be made in it (`typing_env_fits`); it is not bottom; the valuation where the third name holds 7 satisfies it strictly. TWO PREMISES ARE WITNESSED TOGETHER, not all the premises of a theorem |
+| `alpha_numbers_in_range` (the section "A variant of a term, in the model") | `alpha_numbers_in_range_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements for these proofs: two terms that are `alpha_equivalent` have their numbers in range together |
+| `refines_from_variant` (the same section) | `refines_from_variant_statement` | ABOUT THE MODEL ALONE: in every state, a term that refines a term that is `alpha_equivalent` to the source refines the source |
+| `unit_refines_from_variant` (the same section) | `unit_refines_from_variant_statement` | ABOUT THE MODEL ALONE: a unit that refines a unit that is `alpha_equivalent` to the source unit refines the source unit, each run on its own from the same imports |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -347,8 +350,10 @@ and their Proofs files; the two theorems of the way up of an
 an inlined handler in `SimplifyApplyContDropForwardSpec.v`,
 `SimplifyApplyContDropInlineSpec.v` and their Proofs files; the
 theorem of the way up of an `Apply_cont` with a trap action in
-`SimplifyApplyContTrapSpec.v` and its Proofs file. This page is about
-the first three until the section "The seven kinds of integer".
+`SimplifyApplyContTrapSpec.v` and its Proofs file; the three of the
+model about a variant of a term, in `FlambdaModelAlphaVariantSpec.v`
+and `FlambdaModelAlphaVariantProofs.v`. This page is about the first
+three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -5992,6 +5997,44 @@ values.
 
 THE COUNT. This commit adds one theorem to what the target prints. The
 target printed 350 before it and prints 351 with it.
+
+## A variant of a term, in the model
+
+THREE THEOREMS ABOUT THE MODEL ALONE, in one pair of files by the
+owner of the model's statements for these proofs. Simplify opens a
+binder at a fresh name (the variable of a `Let`, the parameters of a
+handler), so what is shown of its run is shown of the term with those
+names, and not of the term that it was given. ONCE THE TERM WITH
+THOSE NAMES IS SHOWN TO BE `alpha_equivalent` TO THE TERM GIVEN
+(`nominal/FlambdaAlphaSpec.v`), WHICH THESE FILES DO NOT DO, it is a
+variant of it. The model says that such terms are equivalent under
+all environments and have their code closed together. These three
+theorems are what was lacking to carry a conclusion from a variant to
+the term that was given. They name the model, and no file of Simplify
+in Rocq. NO THEOREM OF THIS FOLDER USES THEM YET: they are for the
+statement about a whole unit.
+
+THE THEOREMS. `alpha_numbers_in_range`: two terms that are
+`alpha_equivalent` have their numbers in range together
+(`numbers_in_range`); the model had it of a term and its renaming.
+`refines_from_variant`: in every state, a term that refines a variant
+of the source refines the source. `unit_refines_from_variant`: the
+same of two units, each run on its own from the same imports
+(`unit_refines`).
+
+WHAT THEY DO NOT SAY. That a term which Simplify builds at fresh
+names IS `alpha_equivalent` to the term that it was given: that is
+for the proofs about Simplify, by the rules of the relation. The six
+rules that rename a bound name each ask that the code of the term
+renamed is closed and that the renaming fixes its other free names;
+the rule of code asks only that the code is closed; the four rules
+that make it an equivalence under contexts ask neither. Nothing is
+said of a variant of the term that refines. Nothing is said of the
+static environment at an exit, which the refinement of the model does
+not compare.
+
+THE COUNT. This commit adds three theorems to what the target prints.
+The target printed 356 before them and prints 359 with them.
 
 ## The bridge: three ways from the compiler's types to the model's
 
