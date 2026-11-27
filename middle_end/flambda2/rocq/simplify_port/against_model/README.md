@@ -244,7 +244,8 @@ its run, in `FlambdaModelUnaryPrimitiveRunsSpec.v` and
 `SimplifyBindingSpec.v` and `SimplifyBindingProofs.v`, with one lemma
 about the text of `define_variable0`, for that proof, in
 `SimplifyDefineVariableLemmas.v`, a file of one lemma, of which the
-target prints nothing. This page is about the
+target prints nothing; the definitions of what a result gives a `Let`, which the theorems of
+that form conclude, in `SimplifyResultBindsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3260,6 +3261,69 @@ premise on what the calls return holds on a run of the compiler.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 254 before it and prints 255 with it.
+
+## What a result gives the `Let`
+
+WHY A SECOND FORM OF CONCLUSION. The theorems of the functions on a
+primitive conclude that the result reads as a decision that is right of
+a `Let` (`decision_right`, `SimplifyOutcomeSpec.v`). The model's rules
+for a `Let` (`FlambdaModelExitsSpec.v`) speak of RUNS of the defining
+expression, and the model has no rule from the first to the second.
+`SimplifyResultBindsSpec.v` says what a result gives those rules. IT
+HAS NO THEOREM: definitions, and one group of two claims.
+
+`result_binds`, of a result, the defining expression `d` of the `Let`,
+its variable and its kind. A result that is Invalid: `d` has no value
+(`never_runs`), so the `Let` goes wrong. A result with a term: the term
+reads as some `d'`, `d` runs as `d'` (`runs_as`), and the accumulator
+of the result reads as SOME environment that follows the `Let`
+(`let_starts`): from a start, where `d` has run in range to a value of
+the kind, a run starts under it with the variable bound. A RESULT THAT
+IS REWRITTEN IS REJECTED: `result_binds` is false of it. It is not a
+case that is left uncovered. THE TYPE OF THE VARIABLE IS NOT READ BACK,
+and no environment of the model is named: the section before this one
+says why.
+
+THE TERM OF A RESULT (`result_term_reads`): a simple, or a primitive
+that reads in one of four ways, side by side: as the interface reads
+it; as one of the three binary primitives of the theorems (the
+arithmetic and the comparison of tagged immediates, physical equality);
+as a unary primitive of `SimplifyUnaryContractsSpec.v`; as one of
+`SimplifyUnaryKindsContractsSpec.v`. No other term reads.
+
+THE FLAG `try_reify` IS NOT IN `result_binds`: a result gives the `Let`
+the same with either value of it. `does_not_reify` IS A CONDITION ON
+THE CONSTRUCTOR AND ON THE FLAG, and no more: the result is not
+rewritten, and is Invalid or has the flag false, so that it asks for no
+reification. Of an Invalid result the flag is not constrained. WHAT THE
+FUNCTION THAT TAKES THE RESULT THEN DOES IS NOT SAID: a file of
+definitions proves nothing of it.
+
+ONE GROUP OF CONTRACTS, `result_flags`, 2 fields, EACH ASSUMED, each
+with a line of evidence, and each tested outside the tree. THEY SPEAK
+OF A RESULT THAT IS `Simplified`: where the result of
+`Simplify_primitive_result.create` is one, its flag is the flag given;
+where the result of `create_unknown` is one, its flag is false. THE TWO
+FIELDS ALONE DO NOT EXCLUDE A `Rewritten` RESULT: of one they say
+nothing. A proof has that from the claims of the other files on those
+two functions, which do not speak of the flag.
+
+THE PREMISES ON THE BINDING, IN ONE FORM (`binds_premises`): what the
+theorem of the binding asks and no claim gives, for every theorem that
+concludes `result_binds`. The variable of the result reads at the
+normal mode, and the environment has it at no mode. The environment is
+well formed and fits (`typing_env_fits`: SHOWN BY NO THEOREM). What the
+equation of the variable answers keeps the environment
+(`binding_keeps`), ASKED FOR EVERY TYPE THAT READS AS ONE THAT THE
+FUNCTION MAY GIVE THE VARIABLE AND FOR NO OTHER: it is a family of
+premises, one for each such type, and not what one call was seen to
+do; each is a nest of premises on what the calls return, and not one
+trace of a run. The
+property of the valuation is valid (`good_valid`) and is kept by the
+binding (`good_kept_by_binding`, at the kind; it gives that property
+only). Which types a function may give is an argument of the form.
+
+THE COUNT. This file adds no theorem to what the target prints.
 
 ## The model's rules for exits
 
