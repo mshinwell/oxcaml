@@ -40,7 +40,9 @@ equality is right"); then four of unary primitives (the section "Four
 unary primitives are right outside relations"); and two of the function
 that reads the simples of a term (the section "The simples of a term
 are read right"), which give the premises `argument_type` of the
-others. SIX FILES NAME THE MODEL ONLY: those whose names begin
+others; and one of the comparison of tagged immediates (the section
+"The comparison of tagged immediates is right"). TEN FILES NAME THE
+MODEL ONLY: those whose names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them.
 
@@ -79,6 +81,9 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `simplify_tag_immediate_right`, `simplify_box_number_right`, `simplify_is_int_right`, `simplify_get_tag_right` (the section "Four unary primitives are right outside relations") | the statement of each, of the same name with `_statement` | FOUR WHOLE FUNCTIONS OF `Simplify_unary_primitive`: under the readings, the group `makers` and the new groups `unary_makers` and `unary_provers` (and `accumulator` for the last two), if the inputs read as the model's, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's term of the primitive, OR IT IS A RELATIONAL CASE, WHICH IS NOT COVERED AND WHICH THE CONCLUSION SHOWS (`kept_type_not_read`: the term is kept and nothing is said of the type that the variable gets): `Is_int` with `variant_only`, and `Get_tag` where the prover does not prove an immediate |
 | `is_int_proved_value`, `is_int_proved_typed` (the same section) | `is_int_proved_value_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover proves a boolean of `Is_int` without `variant_only`, every value of the primitive is that boolean as a naked immediate, and so has the type of that one number |
 | `simplify_simple_right`, `simplify_simples_right` (the section "The simples of a term are read right") | `simplify_simple_right_statement`, `simplify_simples_right_statement` | THE WHOLE FUNCTIONS `simplify_simple` AND `simplify_simples` OF `Simplify_simple`: under the readings and the groups `accumulator` and `simples`, if the accumulator and the simple read as the model's, the model's environment has the simple (NOT COVERED: a name that the model's environment has not, as a symbol of another compilation unit that only a term names) and the function returns, the type and the simple returned read as the type and the canonical element that the model's `Typing_env.type_simple_in_term_exn` answers at the same name mode; at the normal mode, for a simple that is bound at it (A PREMISE FROM THE CALLER: Simplify does not test it), that is the model's `argument_type` and `canonical_in_terms`. The second says it of a list |
+| `simplify_comp_tagged_right` (the section "The comparison of tagged immediates is right") | `simplify_comp_tagged_right_statement` | THE WHOLE FUNCTION `Binary_int_comp_tagged_immediate.simplify`, BOTH FORMS OF A COMPARISON (one that yields a boolean; one that behaves as the compare functions do), FOR EVERY ANSWER OF THE TWO PROVERS, FOR THE 64-BIT WIDTH ONLY: under the readings, seven groups of contracts and ALL THE PREMISES OF THE STATEMENT (the inputs read as the model's, the numbers that the two provers answer fit, the environment is not bottom, the variable of the result is fresh; and four premises of the model that the reading of the inputs does not give: the type of each argument is the type that the environment answers for it, and it and the types of the environment are well formed), if `simplify` returns, its result reads as a decision that is right of the model's term of the comparison. Where the term stays, the list of the type of its variable COVERS the results of the comparison and may have more. It does not say that `simplify` returns (it does not, where an assertion of its text that a set of known numbers is not empty fails), nor what the caller does with the result |
+| `int_comp_values` and three more (the same section) | `int_comp_values_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the comparison of two integers can be (0 or 1 where it yields a boolean; -1, 0 or 1 where it behaves as the compare functions do); and three conclusions over the numbers that the two arguments of a comparison of tagged immediates may be: no pair, the `Let` is equivalent to Invalid; one result on every pair, the `Let` refines the `Let` of that naked immediate; a list that has the result of every pair, every value of the comparison satisfies the type of the naked immediates of the list |
+| `unsigned_compare_by_signs` (the same section) | `unsigned_compare_by_signs_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements: on two integers in the range of the tagged immediates, the model's comparison as unsigned, where it behaves as the compare functions do, is 1 where only the first is negative, -1 where only the second is, and the comparison as signed otherwise. No proof of this folder uses it: it is the arithmetic behind the evidence of the field `compare_unsigned` |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -127,7 +132,14 @@ in `SimplifyUnaryPrimitivesSpec.v` and
 `FlambdaModelIsIntProvedSpec.v` and
 `FlambdaModelIsIntProvedProofs.v`; the two of the simples in
 `SimplifySimpleSpec.v` and `SimplifySimpleProofs.v`, with their
-contracts in `SimplifySimpleContractsSpec.v`. This page is about the
+contracts in `SimplifySimpleContractsSpec.v`; the theorem of the
+comparison of tagged immediates in `SimplifyIntCompTaggedSpec.v` and
+`SimplifyIntCompTaggedProofs.v`, with its contracts in
+`SimplifyIntCompContractsSpec.v`; the four of the model on that
+comparison in `FlambdaModelIntCompPossibleSpec.v` and
+`FlambdaModelIntCompPossibleProofs.v`; the one of the model on the
+unsigned comparison in `FlambdaModelUnsignedCompareSpec.v` and
+`FlambdaModelUnsignedCompareProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -2827,6 +2839,115 @@ a variable, the compiler answers and the model does not (read, and
 seen by a test outside this tree).
 
 THE COUNT. With this section the target prints 66 theorems.
+
+## The comparison of tagged immediates is right
+
+ONE THEOREM OF THE WHOLE FUNCTION, `simplify_comp_tagged_right`
+(`SimplifyIntCompTaggedSpec.v`): `simplify` of Simplify's
+`Binary_arith_like` at the comparisons of the tagged immediates, for
+BOTH FORMS of a comparison: the one that yields a boolean, and the one
+that behaves as the compare functions do. It is not
+`recover_comparison_primitive`. The premises are those of the theorem
+of the arithmetic (the section before), with the term read in the
+unit's own file. THEY ARE ALL PREMISES OF THE STATEMENT: the reading of
+the inputs does not give the four of the model (`argument_type` and
+`well_formed_input`, each of the two arguments), which a caller has to
+show. THEN THE RESULT READS AS A DECISION THAT IS RIGHT of the model's
+term of the comparison on the two arguments: the `Let` is Invalid; or
+it refines the `Let` of the constant of a naked immediate; or the term
+stays and every value of it has the type that the result gives its
+variable. That type is the type of the naked immediates of a list.
+Where both provers answer sets and neither set has more numbers than
+the bound of Simplify's text (`max_num_possible_results`), the list has
+the results of the comparison on the pairs. Where nothing more is
+known, and where a set has more numbers than the bound, it has 0 and 1,
+or -1, 0 and 1.
+
+THE LIST COVERS THE RESULTS, AND MAY HAVE MORE. The claims about the
+sets of result numbers (`result_all_bools`,
+`result_zero_one_and_minus_one`, `result_set_of_list`) say which
+numbers a set has, and not that it has no other. So the theorem does
+not say that the list is the results exactly, nor that it is the least
+list. (Of one number the model's type of the naked immediates of a list
+is the alias type of that constant, and of no number the bottom type,
+as the compiler's. The theorem does not say how many numbers the list
+has.)
+
+WHAT THE UNIT HAS BESIDE THE INTERFACE (`SimplifyIntCompContractsSpec.v`).
+The reading of a primitive of the interface has no comparison, so the
+unit reads its own term (`int_comp_inputs_read`): it is the comparison
+of two simples that read as the two arguments. The reading of a result
+of the interface is used as it is. A SECOND RECORD OF READINGS,
+`result_readings`: the result of a comparison is a number of the
+compiler's `Target_ocaml_int`, which Rocq has as a declared type that
+is not the type of the numbers of the arguments. THREE NEW GROUPS OF
+CONTRACTS, 11 fields, EACH ASSUMED, with a line on its evidence:
+`comparisons` (the two compare functions of the numbers of the
+arguments: what each returns says what the model's three-way comparison
+of the two integers is, as signed and as unsigned), `results` (seven
+fields: the numbers of a boolean and of -1, 0 and 1, the two sets of
+them, and the compare, the set of a list and the one number of a set of
+result numbers) and `result_makers` (the type of the naked immediates
+of a set, and the constant of a naked immediate). No field is added to
+a group of the interface; of its five groups the theorem takes four
+(`sets`, `lists`, `makers`, `provers`). EACH OF THE ELEVEN WAS ALSO RUN
+BY A TEST OUTSIDE THIS TREE, at the 64-bit width, on 98 numbers: none
+fails. The head of the file says what that test ran and what it did
+not; a test shows nothing of the other numbers, and the fields stay
+assumed.
+
+WHAT IT RESTS ON. The premises of the statement, which are not proved:
+the seven groups. Four theorems of the model, of
+`FlambdaModelIntCompPossibleSpec.v`, which names the model only and
+moves to the model (its owner is the owner of the model's
+`simplify/FlambdaSimplifyPrimitivesSpec.v`, which it continues):
+`let_int_comp_tagged_none` (Invalid), `let_int_comp_tagged_one` (the
+constant), `int_comp_tagged_these_typed` (the type of a list) and
+`int_comp_values` (the lists of 0 and 1, and of -1, 0 and 1, have every
+result). Of the interface: the lemma of `SimplifyTactics.v` on the type
+that the variable gets, at each of the two places where Simplify gives
+the variable a type. ONE MORE THEOREM OF THE MODEL, WHICH NO PROOF
+HERE USES: `unsigned_compare_by_signs`
+(`FlambdaModelUnsignedCompareSpec.v`, by the same owner; it moves to
+the model too). It is the arithmetic behind the evidence of the field
+`compare_unsigned`: the order by signs, which the lines read of the
+compiler have, is the order of the model's unsigned readings on two
+integers in the range of the tagged immediates. The field stays an
+assumption about the compiler's function. WHAT THE TARGET PRINTS UNDER
+`Axioms:` for the
+theorem: 89 names, each a name that Simplify's Rocq text declares and
+does not define: 87 of `decl/` and two of the monad. No name of the
+model and no name of this folder is in the list.
+
+HOW THE PROOF GOES. As that of the arithmetic, on Simplify's functor at
+another module of operations: the lemmas of that proof are about its
+own use of the functor, so the three central ones are proved again
+here. Two things are simpler: every element of the set of possible
+results is a number, and the two tables always answer that they cannot
+simplify. So where one argument only is known the term stays; and if
+the set of known numbers reads as empty, the result is Invalid, and
+then no number is possible for that argument.
+
+NOT COVERED, by four premises of the statement, as for the arithmetic:
+a run on which a prover answers a number that does not fit; an
+accumulator whose typing environment is bottom; a variable of the
+result for which the accumulator has a type already.
+
+WHAT IT DOES NOT SAY: that `simplify` returns (the three assertions of
+the section before are in this function too). Not that Simplify's
+answer is the answer of the model's own function: for the form that
+behaves as the compare functions do, the model's function gives the
+variable the kind only, where Simplify gives it the type of -1, 0 and
+1. Not what the caller does with the result. Nothing of a run of
+another machine width. Where the term becomes a constant, and where the
+result is Invalid, the type that Simplify gives the variable is not
+read.
+
+THE COUNT. This unit adds six theorems to what the target prints: one
+of `SimplifyIntCompTaggedProofs.v`, four of
+`FlambdaModelIntCompPossibleProofs.v` and one of
+`FlambdaModelUnsignedCompareProofs.v`. The target
+then prints 72 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
