@@ -65,8 +65,9 @@ way down of a Switch"), with two lemmas of the model. Two more are of
 the way up of an `Apply_cont` where arguments are dropped or a
 shortcut is followed, with three theorems on the premises about `good`
 of the way down (the section "Apply_cont: arguments dropped and
-shortcuts"). One theorem is of a loop of `Join_points.v`, which is no
-function on expressions and has the form of the theorems of the
+shortcuts"). One is of the way up of a `Switch` (the section "The way
+up of a Switch"). One theorem is of a loop of `Join_points.v`, which
+is no function on expressions and has the form of the theorems of the
 primitives (the section "The equations on the parameters at a use").
 Ten files of the model say the model's statements about a primitive of
 the RUN of its defining expression, for the theorems that carry a
@@ -140,6 +141,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `valid_with_tags_kept_by_meets` (the same section) | `valid_with_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` of the way down holds of the same property |
 | `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
+| `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`. It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. It does not cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], arms that may be merged, an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
@@ -226,7 +228,9 @@ dropped or a shortcut is followed, and the three of the premises on
 `SimplifyApplyContGoodSpec.v` and their Proofs files; the twenty-eight of the model about a primitive, said of its run, in
 `FlambdaModelPrimitiveRunsSpec.v`, `FlambdaModelResultTypesFitSpec.v`,
 `FlambdaModelArgumentFitsSpec.v`, `FlambdaModelKindMismatchRunsSpec.v`
-and `FlambdaModelArgumentInTermsSpec.v`, each with its Proofs file. This page is about the
+and `FlambdaModelArgumentInTermsSpec.v`, each with its Proofs file; the theorem of the way up of a [Switch] in `SimplifySwitchUpSpec.v` and
+`SimplifySwitchUpProofs.v`, with its contracts in
+`SimplifySwitchUpContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3620,6 +3624,81 @@ is in the list.
 
 THE COUNT. This unit adds 3 theorems to what the target prints. The
 target then prints 198 theorems.
+
+## The way up of a Switch
+
+ONE THEOREM, `rebuild_switch_up` (`SimplifySwitchUpSpec.v`), about
+`rebuild_switch` of Simplify, in the form of the way up of an
+[Apply_cont]. IT IS NOT A THEOREM THAT `after_rebuild` IS CALLED. UNDER
+ALL THE PREMISES: let Simplify's data of a [Switch]
+describe the model's `Switch s_m arms_m` under `tenv` as the way down
+gives them (`switch_data_described`: a [Switch] on the canonical
+element of `s_m`, each arm kept an arm of the source with an
+environment that follows the [Switch] into it, every arm left out not
+taken; an arm kept may still be unreachable), and let the accumulator
+read as `after` and its free names as `names`. Let `after_rebuild` give
+Q on return for every rebuilt term that reads as a term `e'` with
+`rebuilt_under good tenv after (Switch s_m arms_m) e'` (of the starts
+with `good`, closed static code and in range) and for every accumulator
+whose upwards environment and creation accumulator are those of the one
+given and whose free names are `names` and those of `e'`. Then
+`rebuild_switch` gives Q on return.
+
+NOT COVERED, each by a premise that the statement shows:
+- an arm with a trap action;
+- an arm whose use the specialisation map sends to another
+  continuation, or whose continuation has a shortcut, a rewrite of its
+  arguments, or a handler to inline in place: each continuation of an
+  arm stays or is unreachable;
+- a goto to a continuation whose handler is one [Apply_cont];
+- arms that may be merged: some arm stays and all those that stay go
+  to one continuation (`arms_not_merged` asks that none stays, or that
+  two that stay go to two continuations);
+- an accumulator that does not rebuild terms (`rebuilds_terms`). It is
+  a premise about this run's accumulator, read through the TEXT of
+  `UA.are_rebuilding_terms`: the run asks it of a later accumulator, and
+  a premise on the declared function for the accumulator given says
+  nothing of that one, as the declared function is not known to answer
+  the same for both; the text reads only the creation accumulator,
+  which the steps between keep.
+`rebuilds_terms` and the clause of `arm_up_ok` on a goto are
+obligations on what each call returns, wherever it returns (nested, for
+`rebuilds_terms`): not answers observed (`true`, `None`), and not that
+the calls return. In `switch_data_described`, `arm_starts` is a
+conditional: it does not say that a run of an arm kept exists.
+
+NOT SAID: that `rebuild_switch` returns.
+
+WHAT IT RESTS ON. The readings of the way down of a [Switch] and of the
+way up of an [Apply_cont], and ONE READING more, of a set of
+[Apply_cont]s (`SimplifySwitchUpContractsSpec.v`, the record
+`switch_up_readings`, one field). The groups of the way up of an
+[Apply_cont] (`cmaps`, `apply_conts`, `up_texts`, `up_terms`), the
+group `switches` of the way down of a [Switch], and ONE NEW GROUP,
+`switches_up` (`SimplifySwitchUpContractsSpec.v`, 18 fields, each
+ASSUMED; a test outside this tree ran 17 of them, the other true by its
+reading, on its inputs, and found none false; a test is not a proof):
+the texts of `EB.rewrite_switch_arm` and `EB.create_switch`
+and of three functions of the accumulator, `EB.bind_let_conts` with no
+new continuation, the getters and makers of an [Apply_cont], of an arm
+and of a [Switch], `Option.is_some`, `Continuation.equal`, the sets of
+[Apply_cont]s (where `get_singleton` answers `Some a`, every member that
+the set is read to hold is `a`), the free names of a [Switch] and
+`RE.create_switch`. The field of the text of `EB.rewrite_switch_arm`
+(`runs_related`) is one way: where the declared function returns, the
+text returns with the same fuel and state; it is not an equivalence of
+all outcomes. The rules of the model's way up of a [Switch]
+(`switch_rebuilt`, `switch_rebuilt_one`, `simple_as_canonical`) and the
+two lemmas of the way up of an [Apply_cont] (`rebuilt_stays`,
+`rebuilt_unreachable`) are used by name. WHAT THE TARGET PRINTS UNDER `Axioms:` for the theorem:
+388 names, each a name that Simplify's Rocq text declares and does not
+define: 384 of `decl/`, two of the monad and two of the texts
+(`Simple_not_in_scope` of `Simplify_simple.v`,
+`Argument_cannot_be_used_in_lookup_table` of `Simplify_switch_expr.v`).
+No name of the model and no name of this folder is in the list.
+
+THE COUNT. This unit adds 1 theorem to what the target prints. The
+target printed 252 before it and prints 253 with it.
 
 ## The equations on the parameters at a use
 
