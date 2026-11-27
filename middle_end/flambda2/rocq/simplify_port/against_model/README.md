@@ -52,6 +52,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `check_of_one_number` (the section "What the port's check returns on the set of the one number") | `check_of_one_number_statement` | ABOUT THE PORT ALONE: for every relation `num_simple` that the reader gives between a number and a simple, the port's check of the possible results, on the set of the one element `Exactly i`, if it returns, returns the term of a simple that the relation relates to `i`; under the two contracts of `../contracts/List.v`, the two claims on the makers and three new claims about declared functions. NOTHING OF THE MODEL IS NAMED |
 | `gives_exactly_right_known` and three more (the section "What the ported Simplify returns where its table answers Exactly") | `gives_exactly_right_known_statement`, .. | for ONE known number of which the port's table answers `Exactly`: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number of such an answer, under the seven premises of `check_of_one_number` and NO NEW CLAIM ABOUT THE COMPILER; and that answer together with the model's refinement to the `Let` of the constant, where the simple reads as that constant UNDER A LAW BETWEEN RELATIONS OF THE READER THAT NOTHING SUPPLIES (`constants_read_as_constants`) |
 | `gives_number_both_known` (the section "What the ported Simplify returns where both arguments have one known number") | `gives_number_both_known_statement` | ABOUT THE PORT ALONE: where EACH argument has ONE known number, each `cardinal`, if it returns, returns at most 10, and the call of the port's own operation on the two numbers, if it returns, returns a number that has a property that the reader chooses: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number that has the property; under the seven premises of `check_of_one_number`, the rule of the fold twice and ONE NEW CLAIM ABOUT TWO DECLARED FUNCTIONS (`cross_product_of_one_number_each`). NOTHING OF THE MODEL IS NAMED, and nothing is said of what that number is for the model's operation |
+| `op_of_two_numbers_sound` and two more (the section "The port's operation on two known numbers against the model's operation") | `op_of_two_numbers_statement`, .. | FOR A MACHINE WIDTH THAT IS EQUAL TO THE PORT'S DECLARED MAKER OF THE 64-BIT ONE, under TEN NEW CLAIMS ABOUT TEN DECLARED FUNCTIONS of the numbers. On two compatible numbers whose readings are in the range of the model's tagged immediates: where the port's own operation answers a number, every result of the model's `eval_int_arith` on what the two read as is what that number reads as. On two compatible numbers, with no premise on the range: where the operation answers a number, a `Let` of the model refines the `Let` of the constant that the number reads as, where, for the type of each argument, no number is possible in the model but what its number reads as. Nothing of what `simplify` returns |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -73,10 +74,13 @@ the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
 `FlambdaPortIntArithExactlyKernelProofs.v`; the four about what
 `simplify` returns where its table answers Exactly in
 `FlambdaPortIntArithExactlyResultSpec.v` and
-`FlambdaPortIntArithExactlyResultProofs.v`; the last one, about what
-`simplify` returns where both arguments have one known number, in
+`FlambdaPortIntArithExactlyResultProofs.v`; the one about what
+`simplify` returns where both arguments have one known number in
 `FlambdaPortIntArithBothKnownSpec.v` and
-`FlambdaPortIntArithBothKnownProofs.v`. This page is about the first
+`FlambdaPortIntArithBothKnownProofs.v`; the last three, about the
+port's operation on two known numbers, in
+`FlambdaPortIntArithTwoNumbersSpec.v` and
+`FlambdaPortIntArithTwoNumbersProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -163,6 +167,10 @@ NOTHING IS ASSUMED of the compiler's arithmetic on its numbers
 (`Num.add`, `Num.mul`, ..): the table does not compute, it compares the
 known number with three constants. No premise says that the known number
 is in a range: a test that succeeds says that it reads as 0, 1 or -1.
+THAT IS SO OF THESE TWO THEOREMS, and not of the whole folder: two
+theorems of the section "The port's operation on two known numbers
+against the model's operation" have ten claims about that arithmetic as
+premises.
 
 THE CONTRACTS HAVE A MODEL (`contracts_have_a_model`): a type of numbers
 with a reading, a set of compatible numbers and four functions that have
@@ -1672,7 +1680,10 @@ returns, returns a result that is THE TERM OF A SIMPLE THAT A RELATION
 OF THE READER RELATES TO A NUMBER THAT HAS THE PROPERTY. That answer
 together with a conclusion of the model is NOT here: it needs what the
 port's operation on two numbers means for the model's operation, and
-nothing here says that.
+nothing here says that. (The section "The port's operation on two known
+numbers against the model's operation", after this one, says it for the
+port's operation alone, under ten more claims. No theorem has the two
+together.)
 
 ONE NEW CLAIM ABOUT THE COMPILER IS IN THIS THEOREM:
 `cross_product_of_one_number_each`, about two declared functions. No
@@ -1911,6 +1922,340 @@ THE COUNT. With this one the target prints 47 theorems, where it printed
 the twenty older files of this folder were not touched. THE NEW THEOREM
 IS THE FIRST OF THE TEXT, and not the last: the target takes the Proofs
 files in the order of their names.
+
+## The port's operation on two known numbers against the model's operation
+
+`FlambdaPortIntArithTwoNumbersSpec.v` and
+`FlambdaPortIntArithTwoNumbersProofs.v`. NOTHING HERE SAYS WHAT THE
+PORTED `simplify` RETURNS, and no theorem here has a call of a prover.
+The three theorems are about the port's own operation on two numbers of
+the tagged immediates (`op`, the text that `simplify` calls on a pair of
+known numbers), about ten declared functions of the numbers, and about
+the model's operation and terms.
+
+EVERY CLAIM AND EVERY RESULT OF THIS SECTION THAT IS ABOUT ARITHMETIC IS
+FOR THE 64-BIT MACHINE WIDTH ONLY. The equation `machine_width =
+Target_system.Machine_width.mk_Sixty_four` is the first premise of each
+of the ten claims below, and a premise of the first and of the third
+theorem. `mk_Sixty_four` IS A DECLARED NAME of the port: a maker of
+`../decl/Target_system.v`, a value of the declared type of the machine
+widths, which the port's extraction replaces by the compiler's
+constructor `Sixty_four`. IN THESE THEOREMS THE EQUATION IS ABOUT THE
+READER'S `machine_width`: it says that the machine width that the reader
+gives is equal to that fixed maker. It is not a condition on a typing
+environment of the model, and not a condition on a run of the compiler:
+neither is in that premise. A 32-BIT TARGET IS OUTSIDE EVERY THEOREM
+THAT HAS THE EQUATION. That is not a new limit of the model: it is the
+model's decision D17, that the target has 64 bits, which is open
+(`DECISIONS.md` of the model, line 61).
+
+TEN NEW CLAIMS ABOUT THE COMPILER ARE PREMISES OF THE FIRST AND OF THE
+THIRD THEOREM, one about each of the ten declared functions. THEY ARE
+NOT PROVED. The second theorem has no claim.
+
+WHAT WAS OPEN, AND WHAT THE THEOREMS SAY, EACH UNDER ITS OWN PREMISES.
+The section "What the ported Simplify returns where both arguments have
+one known number" says what `simplify` returns in that case: the term of
+a simple that a relation of the reader relates to a number that has a
+property of the reader. It makes no claim about the ten declared
+functions, and so it does not say what that number is for the model's
+operation. THESE THEOREMS SAY IT, FOR `op` ALONE. THE FIRST, under the
+equation and the ten claims, for two compatible numbers WHOSE READINGS
+ARE IN THE RANGE of the model's tagged immediates: where `op` answers a
+number, every result of the model's `eval_int_arith` on what the two
+numbers read as is what that number reads as. THE THIRD, under the
+equation and the ten claims, for two compatible numbers, WITH NO PREMISE
+ON THE RANGE: where `op` answers a number, the model's `Let` of the
+operation on two arguments refines the `Let` of the constant that the
+number reads as, for every typing environment of the model, every two
+types of which the two numbers are the covers there (for the type of
+each argument, no number is possible in the model but what its number
+reads as), and every two arguments of the model that have those types,
+if the types of the environment are well formed. THE SECOND has no
+equation and no claim: for the six operations that are no division and
+no remainder, `op`, if it returns, answers a number. A theorem that has
+`simplify` with these is not here.
+
+| theorem | statement | says |
+|---|---|---|
+| `op_of_two_numbers_sound` | `op_of_two_numbers_statement` | THE PORT'S `op` IS SOUND FOR THE MODEL'S OPERATION ON TWO NUMBERS. For a machine width that is equal to the maker, under the ten claims, for every operation and every two compatible numbers `c1` and `c2` whose readings are in the range of the model's tagged immediates: if the call of `op` on them returns `Some e`, then EVERY RESULT of `eval_int_arith tagged_width (int_arith_op_of_port op) (value c1) (value c2)` is `value e`. Nothing is said of an answer `None`, and it is not said that the model's operation has a result |
+| `op_answers_a_number` | `op_answers_a_number_statement` | UNDER NO CLAIM, at any machine width and on any two numbers: for the six operations that are no division and no remainder (`is_not_a_division`), the call of `op`, if it returns, returns `Some` of a number. It is the port's own text, which wraps what the declared function returned |
+| `model_let_of_two_numbers` | `model_let_of_two_numbers_statement` | THE MODEL'S TERM. For a machine width that is equal to the maker, under the ten claims, for every operation and every two compatible numbers `c1` and `c2`: if the call of `op` on them returns `Some e`, then `e` has the property `model_let_is_the_number value op c1 c2`: for every typing environment `tenv` of the model, every two types of the model of which `c1` and `c2` are the covers (below), and every two simples of the model that have those types in `tenv`, if the types of `tenv` are well formed, the model's `Let` of the operation on the two simples REFINES the `Let` of the constant `value e` (`model_let_is_the_constant` of `FlambdaPortIntArithExactlySpec.v`). No premise asks that the two readings are in the range |
+
+THE PORT'S SIDE. `op` of `Int_ops_for_binary_arith` of
+`../Simplify_binary_primitive.v`, at the tagged immediates: the port's
+own text (its lines 824 to 842). It does not use the machine width that
+it is given. For each operation it calls ONE declared function of the
+numbers (`Number_adjuncts.For_tagged_immediates.Num` of
+`../decl/Number_adjuncts.v`, lines 3110 to 3167). For `Add`, `Sub`,
+`Mul`, `And`, `Or` and `Xor` it calls `Num.add`, `Num.sub`, `Num.mul`,
+`Num.and_`, `Num.or_` and `Num.xor`: each returns a number IF IT
+RETURNS, and the port then wraps it in `Some`. For the signed `Div` and
+`Mod` it calls `Num.div` and `Num.mod_`, and for the unsigned ones
+`Num.unsigned_div` and `Num.unsigned_mod`: each returns an optional
+number, if it returns, and `op` answers what it returned. THE TEN ARE
+DECLARED: Rocq knows the type of each and no more. The port has a text
+of the module (the ported `../Number_adjuncts.v`), and `op` does not
+call it. Nothing here says that a declared function is its ported text.
+
+THE MODEL'S SIDE. `semantics/FlambdaPrimitiveSpec.v`, `eval_int_arith`:
+the model's integer operation, which answers an optional integer. THE
+SPEC FILE NAMES IT AND WRITES NO SENTENCE OF IT AGAIN. It is called at
+`tagged_width` of `simplify/FlambdaSimplifyArithSpec.v`, the width of
+the model's tagged immediates, 63, and at the port's operation read as
+the model's (`int_arith_op_of_port`). The model's division and remainder
+have NO RESULT on a zero divisor (the model's decision D14). And
+`simplify/FlambdaSimplifyArithSpec.v`, `let_int_arith_tagged_statement`,
+its first conclusion: if, on every two numbers that are possible for the
+two types (`possible_tagged_immediate`), the operation HAS NO RESULT OR
+ITS RESULT IS `result`, the `Let` of the primitive refines the `Let` of
+the constant `result`. The model proves that statement
+(`let_int_arith_tagged`); the third theorem uses it as it is and ends
+with ITS conclusion.
+
+THE EQUATION OF THE MACHINE WIDTH: WHAT IT DOES, AND WHAT IT DOES NOT.
+
+- THE NAME. `Target_system.Machine_width.mk_Sixty_four` is declared in
+  the module `Machine_width` of `../decl/Target_system.v`, and the
+  port's extraction replaces it by the compiler's constructor
+  `Sixty_four` (`utils/target_system.mli`, line 52). The name with `mk_`
+  is the port's, as the names of the other makers of `../decl/` are
+  (`../decl/README.md`); the compiler has no such name. Rocq knows the
+  type of the maker and no more: not that it differs from the two other
+  machine widths of the compiler, which `../decl/` does not name. No
+  file of the ported Simplify uses the maker.
+- WHAT IT DOES. A claim begins `machine_width =
+  Target_system.Machine_width.mk_Sixty_four -> ..`. At a machine width
+  that is not equal to the maker the claim says nothing, and so it is
+  true there whatever the compiler does. A theorem that has a claim as
+  a premise has the equation as a premise also, and the target prints
+  it: the reader of the statement sees the limit in the statement. IN
+  THE FIRST AND THE THIRD THEOREM THE EQUATION DOES ONE THING ONLY: it
+  lets the proof use the ten claims. The port's `op` ignores the machine
+  width that it is given.
+- WHAT IT DOES NOT. IT FIXES THE CASE OF THIS INTERFACE, NOT THE WIDTH
+  OF THE TWO NUMBERS. The ten declared functions take no machine width.
+  `value` and `compatible` stay the reader's, and nothing ties them to
+  the equation. The equation alone gives no instance of a claim, and it
+  does not prove that a compatible number is a number of 63 bits.
+- WHY IT IS THERE. In the compiler a number has one of three forms, of
+  31, 32 and 63 bits, and an operation on two numbers of one form
+  computes in that form (the lines are in the table below). The model's
+  operation here is at 63 bits. For the `value` and the `compatible`
+  that are meant at one of the two other machine widths a claim without
+  the equation WOULD BE FALSE of the compiler, by a reading: by lines
+  113, 264 and 454 of `target_ocaml_int.ml` and lines 137 and 210 of
+  `one_bit_fewer.ml`, if OCaml's functions of 32-bit integers are what
+  their names say, the sum of the two numbers of the 31-bit form that
+  read as 2^30 - 1 and as 1 reads as -2^30; and the model's sum at 63
+  bits is 2^30. The four claims of the section "What is assumed"
+  (`zero_is_0`, `one_is_1`, `minus_one_is_m1`, `equal_is_equality`) are
+  made at every machine width: these ten are the first claims on the
+  numbers that are made at one only.
+
+THE TEN CLAIMS: EACH IS A CLAIM ABOUT THE COMPILER THAT IS NOT PROVED.
+Each is a named proposition of the Spec file and a premise of the first
+and of the third theorem. None is a theorem. `value` and `compatible`
+are the reader's, as in the section "What is assumed". `OP` is the
+port's operation read as the model's.
+
+| claim | the declared entry (`../decl/Number_adjuncts.v`), and the port's operation | what is assumed, after the equation of the machine width |
+|---|---|---|
+| `add_is_sound`, `sub_is_sound`, `mul_is_sound`, `and_is_sound`, `or_is_sound`, `xor_is_sound` | `Num.add`, `Num.sub`, `Num.mul`, `Num.and_`, `Num.or_`, `Num.xor` of `Number_adjuncts.For_tagged_immediates`; `Add`, `Sub`, `Mul`, `And`, `Or`, `Xor` | the form `result_is_sound`: on two compatible numbers `a` and `b` whose readings are in the range of `tagged_width`: if the call returns the number `c`, then `eval_int_arith tagged_width OP (value a) (value b) = Some (value c)` |
+| `div_is_sound`, `mod_is_sound`, `unsigned_div_is_sound`, `unsigned_mod_is_sound` | `Num.div`, `Num.mod_`, `Num.unsigned_div`, `Num.unsigned_mod`; the signed `Div` and `Mod`, and the unsigned ones | the form `some_result_is_sound`: on the same two numbers: if the call returns `Some c`, then EVERY RESULT of `eval_int_arith tagged_width OP (value a) (value b)` is `value c` |
+
+- WHAT THE FOUR DO NOT SAY. That the model's operation HAS a result
+  where the declared function returns `Some c`: if the model has none,
+  the claim holds, since there is no result to speak of. And NOTHING
+  WHERE THE DECLARED FUNCTION RETURNS `None`. This weaker direction is
+  what the model's first conclusion asks (no result, or the chosen
+  result). It does not cover Invalid: a statement that needs a result of
+  the model to exist, or that needs something of `None`, must have it
+  from another premise.
+- WHY `compatible`, AND WHY THE RANGE. In the compiler each of the ten
+  functions of `target_ocaml_int.ml`, on two numbers of different forms,
+  ends in a fatal error (its dispatch). The four of division and
+  remainder of the numbers of the tagged immediates are the wrappers of
+  `number_adjuncts.ml`, and a wrapper FIRST ASSERTS that the two machine
+  widths are equal (lines 216 to 218): it may stop there, before the
+  function under it is called. So the claims are made on the compatible
+  numbers, as `equal_is_equality` is. The readings are asked to be in
+  the range because the model's operation is the model's word only
+  there: its unsigned reading of an integer is one only in the range.
+  For the numbers that are meant every reading is in the range: the
+  premise makes each claim a smaller one.
+- WHAT NO CLAIM SAYS. That a call returns: a function that never returns
+  has its claim. That a call does not raise, and anything of the state.
+  That the number that is returned is compatible. Anything of `Num.zero`
+  or of `Num.equal`, which the wrapper of the four calls in the
+  compiler. NOT THAT THESE ARE THE WEAKEST CLAIMS THAT WOULD DO. NOT
+  THAT THE CLAIMS ARE NOT EMPTY: no theorem here gives a `value` and a
+  `compatible` that have the ten claims and a compatible number. (The
+  four claims of the section "What is assumed" have such a theorem,
+  `contracts_have_a_model`; these ten have none.)
+
+THE EVIDENCE OF THE TEN: READ, WITH A BOUND. The lines are of this tree.
+
+| file | lines, and what was read there |
+|---|---|
+| `middle_end/flambda2/simplify/number_adjuncts.ml` | lines 198 to 199: the numbers of the tagged immediates include `Target_ocaml_int`. Lines 200 to 291 define no `add`, `sub`, `mul`, `and_`, `or_` or `xor`, so those six are the ones of that file. Lines 216 to 229: each of the four of division is ONE WRAPPER around the function of that file: it asserts that the two numbers have the same machine width, answers none where the `equal` of the numbers answers yes on the second number and the `zero` of the machine width of the first, and otherwise answers `Some` of the result of the function |
+| `middle_end/flambda2/numbers/target_ocaml_int.ml` | lines 19 to 22: a number has one of three forms, `Int31`, `Int32` and `Int63`, over a 32-bit, a 32-bit and a 64-bit integer of OCaml. Lines 264 to 265: the operations of `Int31` and of `Int63` are `One_bit_fewer.Make` of the 32-bit and of the 64-bit ones. Lines 272 to 275: the machine width of a number of the form `Int63` is `Sixty_four`, and it is so of no other form. Lines 452 to 562: each of the ten functions, on two numbers of one form, computes in that form, and on two numbers of different forms it is a fatal error. Lines 232 to 256: the 64-bit operations and shifts are those of OCaml's `Int64` (`add`, `sub`, `mul`, `rem`, `unsigned_rem`, `div`, `unsigned_div`, `logand`, `logor`, `logxor`, `shift_left`, `shift_right`, `shift_right_logical`) |
+| `middle_end/flambda2/numbers/one_bit_fewer.ml` | lines 137 and 139: `sign_extend` and `zero_extend` are `shift_left` by one bit and then `shift_right` or `shift_right_logical` by one bit. Lines 210 to 214: `add`, `sub` and `mul` are `sign_extend` of the 64-bit operation. Line 217: `mod_` is the 64-bit one. Line 222: `div` is `sign_extend` of the 64-bit one. Lines 219 to 220 and 224 to 225: `unsigned_mod` and `unsigned_div` are `sign_extend` of the 64-bit unsigned operation on the `zero_extend` of each. Lines 227 to 231: `and_`, `or_` and `xor` are the 64-bit ones |
+
+WHAT THE LINES GIVE, AND UNDER WHAT. For two numbers of the form
+`Int63`, and for the reading that is meant (the integer of the 64-bit
+integer that holds the number), each of the ten has the shape of the
+model's sentence at 63 bits, and the four answer none only through the
+wrapper. THAT IS A READING, AND NOT A PROOF. It takes each function of
+OCaml's `Int64` to be what its name says, and it takes the comparison of
+each shape with the model's sentence (the wrap at 63 bits against the
+sign extension; the unsigned reading against the zero extension; the
+least integer divided by minus one) as an argument of arithmetic that
+nothing here proves. The owner of the model's statement compared, BY A
+CALCULATION that it wrote, a transcription of these lines with the ten
+sentences of the model, on pairs in the range, and found no difference:
+that is a calculation, not a run of the compiler and not a proof.
+
+WHO READ EACH LINE, AND WHAT IS NOT READ. Each line that the table names
+was read by the writer of the file, AND BY TWO SECOND READERS, each in
+its own bounds. THE OWNER OF THE MODEL'S STATEMENT read every line of
+the table, and line 52 of `utils/target_system.mli`; it says that each
+is as is said here. That is a reading also, and not a proof. Of the
+files of the port that are named here it says nothing. THE PORT'S
+REVIEWER opened lines 198 to 291 of `number_adjuncts.ml`; lines 19 to
+22, 113, 232 to 256, 264 to 265, 272 to 275 and 452 to 562 of
+`target_ocaml_int.ml`; lines 137 to 139 and 210 to 231 of
+`one_bit_fewer.ml`; and lines 49 to 52 of `utils/target_system.mli`.
+What it gives are OBSERVATIONS OF THE SHAPE OF THE SOURCE, WITH A BOUND:
+not a proof that the wrap is the same, nothing of what a build links,
+and not the claims for an actual `value` and `compatible`. It did not
+read or run the calculation of the owner of the model's statement, and
+it made no calculation and no test of its own. BOTH READINGS WERE MADE
+on the files of earlier commits of this branch, and Git finds no
+difference between those files there and in this tree. NO TOOL COMPARES
+A CLAIM WITH THE LINES, and no new check is added for the ten. NOT READ,
+BY ANY OF THE THREE: the functions of OCaml's `Int64` and `Int32`; the
+`equal` and the `zero` of the numbers; what a declared entry of the port
+is linked to in a build. NOT AUDITED: the arithmetic under the forms
+`Int31` and `Int32`, beyond the one sum that is said above. The branches
+of the dispatch for two numbers of one of those forms are in lines 452
+to 562 of `target_ocaml_int.ml`, which were read.
+
+THE TWO COVERS (`one_number_covers`), in the third theorem. The model's
+first conclusion is over the numbers that are possible for the two
+types. `one_number_covers value tenv ty c` says: every number that is
+possible in the model for the type `ty` in `tenv` is `value c`. IT IS
+WHAT THE CLAUSE OF THE PROVER GIVES, at the list of the one number `c`,
+of a call of the prover that returned the known set
+(`known_result_covers` of `FlambdaPortIntArithInvalidTermSpec.v`). THE
+CLAUSE ITSELF IS NOT A PREMISE HERE: it is about what a call of the
+prover returns, if it returns, and no theorem here has a call of a
+prover. A cover is a condition inside the conclusion of the third
+theorem: the reader, or a later theorem that has a run of `simplify`,
+supplies it. Nothing here says that a cover holds. A cover does not say
+that a number is possible: where no number is possible for a type,
+every number covers it, and the model's conclusion then holds of every
+constant. THAT IS WHY THE THIRD THEOREM HAS NO PREMISE ON THE RANGE: a
+number that is possible in the model is in the range, and where a
+reading is out of the range no number is possible for its type.
+
+WHAT IS ASSUMED, each a premise and none a theorem. THE READER CHOOSES:
+the machine width, `value` and `compatible`, as in the section "What is
+assumed"; the operation and the two numbers; in the third theorem also
+what is inside the property: the typing environment, the two types and
+the two simples of the model. THE EQUATION OF THE MACHINE WIDTH, in the
+first and the third. TEN CLAIMS THAT ARE NOT PROVED, in the first and
+the third. In the first and the third: that `c1` and `c2` are
+compatible. In the first: that the two readings are in the range. INSIDE
+THE PROPERTY OF THE THIRD: the two covers, and the premises of the
+model, as the theorems of the section "The model's term where the port's
+table answers Exactly" have them (`argument_type` twice,
+`types_well_formed tenv`). NOT A PREMISE: the four claims of the section
+"What is assumed"; the clause of the prover; the rule of the fold;
+anything of `simplify`, of a prover, of a comparison or of a set. In the
+second theorem: one premise, that the operation is one of the six.
+
+WHAT IT DOES NOT SAY. The head of the Spec file has each of these in
+full.
+
+- NOT THAT A CLAIM IS TRUE of the compiler, and not that the claims are
+  not empty.
+- NOT THE FORMS OF 31 AND OF 32 BITS: at a machine width that is not
+  equal to the maker, the first and the third theorem say nothing.
+- NOTHING OF AN ANSWER `None` of `op`: not that the model's operation
+  then has no result, and not that the term is Invalid. That is the
+  fourth conclusion of the model's statement and the model's decision
+  D14; it is not stated here.
+- NOT THAT THE MODEL'S OPERATION HAS A RESULT where `op` answers a
+  number. The first theorem says what every result is, and not that
+  there is one.
+- NOT THAT `op` RETURNS, and nothing of a run that raises or is out of
+  fuel: each statement is of the form `if_returns`.
+- NOT MORE THAN ONE NUMBER ON A SIDE: the third theorem is for two types
+  of each of which one number is the cover.
+- NOTHING OF `simplify`, of a prover, of the set of possible results or
+  of what the compiler builds: no theorem here says that the compiler's
+  rewriting is right. Not that the simple that the compiler makes of `e`
+  reads as the constant `value e`: that is the law
+  `constants_read_as_constants` of the section "What the ported Simplify
+  returns where its table answers Exactly", a premise with a name, which
+  is not here.
+- EVERY LIMIT OF THE MODEL'S FIRST CONCLUSION IS A LIMIT OF THE THIRD
+  THEOREM: nothing of a state that satisfies the environment only with
+  poison exempt (the model's decision D26); what is asked of the types
+  of the environment (D32); the 64-bit target (D17); and any two simples
+  of the model that have the two types are in the source. The section
+  "The model's term where the port's table answers Exactly" has these.
+- NOT THE SIX OTHER KINDS OF INTEGER, and not the shifts.
+- That the extracted OCaml does what the Rocq text of the port says is
+  not proved here.
+
+THE PROOFS WRITE NO FUNCTION OF THE PORT'S TEXT. The first theorem is by
+cases on the operation: Rocq computes the port's `op` at each, and each
+case is one of the ten claims at the two numbers. The third is from the
+first and one lemma of `FlambdaPortIntArithExactlyProofs.v`
+(`model_constant`, the first conclusion of the model's theorem at the
+port's operation read as the model's), in three cases: both readings in
+the range; the second out of it; the first out of it.
+
+WHAT THE TARGET PRINTS OF THESE THREE. The two forms, the ten claims,
+the cover, the property and the model's conclusion
+(`model_let_is_the_constant`) are definitions of Spec files of this
+folder: the target unfolds them, and `if_returns` with them. So THE
+EQUATION STANDS ELEVEN TIMES in what it prints of the first and of the
+third theorem: once as the premise of the theorem, and once at the head
+of each of the ten claims. THE MODEL'S NAMES ARE PRINTED BY THEIR NAMES,
+in full (`OxCamlFlambda2.FlambdaPrimitiveSpec.eval_int_arith`,
+`OxCamlFlambda2.FlambdaPrimitiveSpec.in_range`,
+`OxCamlFlambda2Types.FlambdaSimplifyArithSpec.tagged_width`,
+`OxCamlFlambda2Types.FlambdaSimplifyArithSpec.possible_tagged_immediate`,
+and the model's terms): the target does not unfold a definition of the
+model. Read them there. `int_arith_op_of_port` is printed by its name
+also: it is no proposition. THE PREMISE OF THE SECOND THEOREM IS PRINTED
+AS A `match` on the operation: `False` at `Div` and at `Mod`, `True` at
+the others.
+
+WHAT `Print Assumptions` SHOWS of the three today. Of the first and of
+the third: 14 names each, THE SAME 14. Thirteen are parameters of
+`decl/`: the type `Num.t` of `Number_adjuncts.For_tagged_immediates`,
+the ten declared functions, the type `Target_system.Machine_width.t`
+and THE MAKER `Target_system.Machine_width.mk_Sixty_four`. One is of the
+kit: `ocaml_state`. Of the second: 13 names, those 14 without the
+maker. THE LIST OF THE SECOND HAS ALL TEN FUNCTIONS, the four of
+division and remainder too: the port's `op` names them, and the theorem
+is about `op`. NO NAME OF THE MODEL IS IN A LIST: the model's theorem
+that the third uses brings none. The equation, the ten claims and the
+other premises stand in the statements, and the lists do not show them.
+THE MAKER IN A LIST IS A DECLARED VALUE, AND NOT A CLAIM: what is
+assumed with it is the equation, which is in the statement.
+
+THE COUNT. With these three the target prints 50 theorems, where it
+printed 47; of each of the 47 it prints, line for line, what it printed
+before; the twenty-two older files of this folder were not touched. THE
+THREE ARE NOT THE LAST OF THE TEXT: the target takes the Proofs files in
+the order of their names, and the block of this file stands after the
+block of `FlambdaPortIntArithTableProofs.v` and before the block of
+`FlambdaPortListClaimsProofs.v`.
 
 ## The bridge: three ways from the compiler's types to the model's
 
@@ -2159,6 +2504,13 @@ the global context.
   from the goal (`fold_of_one_element` of
   `FlambdaPortIntArithBothKnownProofs.v`, for the rule of the fold at
   the list of one element).
+- A CASE OF THE COMPILER THAT A STATEMENT NAMES (a machine width): where
+  `../decl/` declares the type without its constructors, the statement
+  has an equation with a maker that the generator declares for the
+  statements (`makers_for_statements`; `../decl/README.md` has the
+  rule). Rocq knows the type of the maker and no more. Say in the Spec
+  file that the equation is about the value that the reader gives, and
+  what it does not fix.
 - A PROPOSITION THAT HAS VARIABLES (a contract over a reading that the
   reader gives) is a definition in a `Section` of the Spec file. A
   STATEMENT is after the section, at the left margin, and binds what
