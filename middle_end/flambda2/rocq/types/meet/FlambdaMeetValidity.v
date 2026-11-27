@@ -44,9 +44,11 @@
    functions of the meet never look into that supposition: they hand
    it on, and to the facts about closures that need it. So they hold
    as they are for any predicate on static environments that implies
-   validity ([validity]). At [statics_valid] they are the signed
-   statements. At the predicate that is false of every static
-   environment ([no_validity]) the clauses about values say nothing,
+   validity ([validity]). With [statics_valid] and
+   [keeps_equations_valued], the generalized contracts are the signed
+   contracts ([standard_validity]). At the predicate that is false of
+   every static environment ([no_validity]) the clauses about values
+   say nothing,
    and what is left is the half that speaks of environments and
    types only: what a meet keeps. That is how
    FlambdaMeetKeepsSpec.v gets, for a join that has only the half of
@@ -56,8 +58,9 @@
    The second parameter. The proofs of the functions of the meet use
    of [keeps_equations_valued] only seven laws ([keeps_valued_gives]
    to [keeps_valued_add_variable_definition] below). So they hold as
-   they are for any relation that has the laws ([keeps_valued]). At
-   [keeps_equations_valued] they are the signed statements. At the
+   they are for any relation that has the laws ([keeps_valued]). With
+   the first parameter fixed to [statics_valid], choosing
+   [keeps_equations_valued] gives the signed contracts. At the
    relation of FlambdaMeetValuedSpec.v ([precise_validity]) they say
    of a meet what that file states. The laws of the two relations are
    proved in FlambdaMeetValuedLaws.v. *)
@@ -186,7 +189,9 @@ Definition precise_validity : validity :=
 (* [meet_expanded_head_sound], [join_scoped_envs_sound]
    (FlambdaMeetSpec.v), [meet_call_ok] and [part_meet_ok]
    (FlambdaMeetStepsSpec.v), with [valid] where they have
-   [statics_valid]. *)
+   [statics_valid] and [keeps_valued] where they have
+   [keeps_equations_valued], using the corresponding parameterized
+   contracts where they are nested. *)
 Definition meet_expanded_head_sound_for {V : validity}
     : meet_expanded_head -> Prop :=
   ltac:(let t :=

@@ -42,12 +42,12 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetSpec FlambdaMeetStepsSpec.
 Import ListNotations.
 
-(* The proofs below, as far as the end of the section, are for any
-   predicate on static environments that implies validity
-   (FlambdaMeetValidity.v): in them the names of the four contracts
-   that suppose a valid static environment stand for the same with
-   that predicate. The theorems of the signed statements are after the
-   section, at validity itself. *)
+(* The proofs in this section are parameterized by [V : validity]. It
+   supplies a predicate on static environments that implies
+   [statics_valid], and a relation with the seven laws of
+   FlambdaMeetValidity.v. The local abbreviations name the contracts
+   with these parameters. The theorems of the signed statements follow
+   the section, at [standard_validity]. *)
 From OxCamlFlambda2Types Require Import FlambdaMeetValidity.
 
 Section Validity.
