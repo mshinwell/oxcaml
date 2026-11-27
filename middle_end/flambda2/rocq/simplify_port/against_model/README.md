@@ -205,6 +205,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `add_parameters_unknown_types` (the section "The parameters at the unknown types of their subkinds") | `add_parameters_unknown_types_statement` | `DE.add_parameters_with_unknown_types` of Simplify, called with neither of its optional arguments, for either value of its flag `extra`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_typed`: it keeps the one given; the names that it knows are those of the one given and the parameters, AND NO OTHER; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, under a valid static environment and with the tags, with the parameters bound to values of their kinds and subkinds, gives a valuation that agrees with it, parameters bound, on what the environment returned knows, and satisfies that environment strictly, with the tags. It does not say that the function returns |
 | `compute_handler_env_no_join` (the section "The environment of a handler, where no join is made") | `compute_handler_env_no_join_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION HAS TWO USES OR MORE AND THE FLAG OF THE JOIN AT JOIN POINTS IS OFF IN EVERY STATE (a premise that holds of no compiler in which some state has the flag set): under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `handler_made`: it keeps the environment of the fork; the names that it knows are those of that environment and the parameters, and no other; and it is SHOWN AS A TARGET (`target_shown` of `FlambdaModelJoinExitsSpec.v`): where a valuation that has `use_good` at the environment of the fork (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows) satisfies that environment through the variables of the machine, those variables, with the parameters bound to values in range, of the kinds and subkinds, satisfy it through a valuation that has `use_good` at it. NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises); EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG SET, whatever the flags of a run are. It does not say that the function returns |
 | `compute_handler_env_one_use` (the section "The environment of a handler, for one inlinable use") | `compute_handler_env_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `one_use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and THE APPLICATION STARTS THE HANDLER UNDER IT (`application_starts` of `FlambdaModelExitsSpec.v`), where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, the variables of the use with the parameters bound to those values start a run under it, with a valuation that has `use_good` (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows). NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns |
+| `handler_env_made_of_one_use` (the section "The environment of a handler, for one inlinable use") | `handler_env_made_of_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: THE CASE, THE GROUPS AND EVERY PREMISE OF `compute_handler_env_one_use_statement`, AND A CONCLUSION THAT SAYS MORE: if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `use_made` (`SimplifyJoinUseEnvSpec.v`): it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and IT IS SHOWN OF THE USE (`use_shown` of `FlambdaModelJoinExitsSpec.v`): where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, there is a valuation that AGREES WITH THE VALUATION OF THE USE, with the parameters bound to those values, on what the environment of the use knows and on the parameters, satisfies the environment strictly and has `use_good`. NOT COVERED, as in the row of `compute_handler_env_one_use`: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns |
 | `join_points_join` (the section "The join at a join point") | `join_points_join_statement` | `join` of `Join_points.v`, which `compute_handler_env` calls where a join of typing environments makes the environment of a handler. IN THE RUNS IN WHICH the join of the equations of common subexpressions answers nothing, there is no extra parameter, the extra arguments answer `Ok` for each use, and the join of typing environments answers no analysis: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY PROPERTY `shown` of environments of the model (also one that no environment has), if the join of typing environments, wherever it returns on the typing environment of the fork and those of the uses, answers an environment that reads as one of the model with `shown`, then, if `join` returns, it returns no analysis, the extra parameters and arguments that it was given, and an environment whose typing environment reads as one of the model with `shown`. IT SAYS NOTHING OF WHAT A JOIN OF TYPING ENVIRONMENTS ANSWERS: it says that the typing environment of what `join` gives the handler reads as an environment with `shown`; it does not say that it is the answer itself, and it says nothing of the other fields. It does not say that the function returns |
 | `compute_handler_env_at_fork` (the section "The environment of a handler, made from the environment of the fork") | `compute_handler_env_at_fork_statement` | `compute_handler_env` of `Join_points.v`, IN EVERY CASE BUT THE ONE INLINABLE USE OF A CONTINUATION THAT IS NOT RECURSIVE, BY CASES ON WHAT THE FLAG OF THE JOIN AT JOIN POINTS READS AS: the statement has no premise that the flag has one value. Under the readings, sixteen groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY RELATION `joined` between a source, the environments of the uses and an answer (also one that nothing has): if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of the environment for the handler reads as a target of the model of which ONE OF TWO THINGS HOLDS: there are two uses or more and the target has `handler_made` (no join: the parameters at the unknown types of their subkinds); OR there are a source, which is the environment of the fork with the parameters defined (`params_defined`), and an environment for each use, made of its application (`use_made`), and `joined` holds of them and the target. WHICH OF THE TWO IS NOT SAID. IT SAYS NOTHING OF WHAT A JOIN ANSWERS. NOT COVERED, where a join is made or may be: a use whose arguments have types that are not aliases, AS THE USE THAT A CALL RECORDS FOR ITS EXCEPTION CONTINUATION HAS, AND FOR ITS RETURN CONTINUATION WHERE THE RESULT TYPES OF THE CALLEE ARE NOT KNOWN; what the theorem of `join` does not cover. In every case: a parameter whose kind with a subkind does not read as one of the model; lifted constants whose addition loses a reading of the environment; extra parameters. It does not say that the function returns |
 | `target_good_run_parts`, `target_good_run_witnessed` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinExitsWitnessSpec.v` | ABOUT THE MODEL ALONE: A WITNESS OF THE HYPOTHESES OF A PREMISE, AND NO RULE. The premise `target_good` of `joined_exits_admit` is, word for word, "of every use and valuations of which twelve things hold (`target_good_run`), the valuation of the target has the property" (`target_good_run_parts`). OF THE FIRST USE OF ONE JOIN THAT THE MODEL'S FUNCTIONS COMPUTE, AND OF VALUATIONS THAT ARE WRITTEN OUT, THE TWELVE HOLD TOGETHER (`target_good_run_witnessed`): three uses of a parameter, the valuation of the first use; the application is taken to be the use itself, with no argument and no parameter; the static environment is empty. NO TERM IS RUN, in the model or in the compiler. The static environment is valid and in range, the valuation of the target is in range where the target knows, and IT HAS NOT THE TAGS: so it is no witness of `target_good` itself, and a `target_good` that concluded the tags is false of these valuations. It does not witness the six other premises of `joined_exits_admit` with this one; `join_guarantees_on` is proved of no closed join that learns something |
@@ -431,7 +432,10 @@ with its group of contracts in
 join for valuations in range in `FlambdaModelJoinInRangeSpec.v` and
 `FlambdaModelJoinInRangeProofs.v`, with a closed witness of its
 premises in `FlambdaModelJoinInRangeWitnessSpec.v` and
-`FlambdaModelJoinInRangeWitnessProofs.v`. This page is about the first
+`FlambdaModelJoinInRangeWitnessProofs.v`; the second theorem of the
+environment of a handler for one inlinable use in
+`SimplifyJoinHandlerOneUseMadeSpec.v` and
+`SimplifyJoinHandlerOneUseMadeProofs.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6608,6 +6612,59 @@ caller does with the result.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 296 before it and prints 297 with it.
+
+A SECOND THEOREM OF THE SAME CASE, `handler_env_made_of_one_use`
+(`SimplifyJoinHandlerOneUseMadeSpec.v`). THE CALL, THE CASE, THE
+READINGS, THE TWELVE GROUPS AND EVERY PREMISE ARE THOSE OF
+`compute_handler_env_one_use`; no definition of a premise is new.
+UNDER ALL OF THEM, THE CONCLUSION SAYS MORE: the TYPING environment
+of the environment for the handler reads as a `target` that has
+`use_made` (`SimplifyJoinUseEnvSpec.v`), of which
+the last part is that it is SHOWN OF THE USE (`use_shown`,
+`FlambdaModelJoinExitsSpec.v`): where a run starts at the use with a
+valuation that is `good`, and the arguments have values in range, of
+the kinds and subkinds, THERE IS A VALUATION THAT AGREES WITH THE
+VALUATION OF THE USE, WITH THE PARAMETERS BOUND TO THOSE VALUES, ON
+WHAT THE ENVIRONMENT OF THE USE KNOWS AND ON THE PARAMETERS, satisfies
+`target` strictly and has `use_good`. `one_use_made` follows from
+`use_made` where the parameters are distinct (the first lemma of
+`SimplifyJoinHandlerOneUseProofs.v`). NO CONVERSE IS PROVED HERE, and
+none is refuted. `application_starts` gives a valuation that agrees
+with the variables of the run on those that may occur in terms; it
+does not explicitly retain the agreement that `use_shown` states:
+with the valuation of the use, on every variable that the environment
+of the use knows, and on the parameters. WHAT IT IS FOR: the model's
+rule for a handler that is put where its one application is, taken at
+a property that keeps a place around the term (`within`,
+`FlambdaModelExitsSpec.v`), asks that the application starts the
+handler with that place kept; it is kept by a valuation that agrees
+with the valuation of the use on what its environment knows.
+
+REACH: reach not shown. A count outside this tree (version 8 of the
+table of reach, 27 November 2026, row `compute_handler_env_one_use`,
+whose premises this statement shares): at the default flags, 2454
+calls of the function in this case, of which 2357 are calls where no
+premise that a run decides fails; at -O3, 2613 and 2514. The premises
+about the calls made inside are not decided there, and the table has
+no count of the conclusion. No run of Simplify on a term is recorded
+in which the premises hold together. The premises are those of the first
+theorem of the section, and what is said there of what was checked
+and of what is outside holds here, word for word.
+
+THE PROOF is the proof of `compute_handler_env_one_use` written again,
+step for step, with another last step; the lemmas of
+`SimplifyJoinHandlerOneUseProofs.v` about the setters and the extra
+parameters are used by their names. No new group and no new field.
+WHAT THE TARGET PRINTS UNDER `Axioms:` for the theorem: names that
+Simplify's Rocq text declares and does not define, and no name of the
+model and no name of this folder.
+
+WHAT IT DOES NOT SAY: that the function returns; at which kind `target`
+has each parameter; anything of the other fields of the downwards
+environment.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 435 before it and prints 436 with it.
 
 ## The join at a join point
 
