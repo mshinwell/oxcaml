@@ -139,6 +139,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_phys_equal_binds` (the same section) | `simplify_phys_equal_binds_statement` | PHYSICAL EQUALITY, the function of `simplify_phys_equal_right`, with the same form of conclusion, at the kind of the naked immediates: under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, for both answers of the prover. It does not say which term an Ok result has, nor that the result is not Invalid. NOT COVERED, as in the first statement: two arguments that are both the poison constant of one kind |
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
 | `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
+| `simplify_named_binary_binds` (the section "`simplify_named`, at a binary primitive") | `simplify_named_binary_binds_statement` | `simplify_named` OF SIMPLIFY WHERE THE DEFINING EXPRESSION IS A BINARY PRIMITIVE and the pattern binds one variable at the normal name mode: under the readings, the groups and the premises of `simplify_prim_binary_binds`, the group `library`, two new groups of claims and ALL THE PREMISES OF THE STATEMENT, if it returns and the primitive reads, the answer is not Rewritten; it is Invalid, and the primitive has no value; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern given, with a term that reads as some term of the model that the primitive runs as, and of which `dacc`, if it returns, returns an accumulator that reads as SOME environment that follows the `Let` (`let_starts`: from a good start, where the primitive has run in range to a value of the kind, a run starts under it with the variable bound to the value). The model's term is the primitive ON THE ARGUMENTS THAT THE TERM HAS. NOT COVERED: a defining expression that is no binary primitive; a pattern at another name mode; reification; what `simplify_prim_binary_binds` does not cover. It does not say that the function returns, nor which operations it counts as removed |
 | `opaque_identity_binds`, `unary_int_arith_binds` and the seven `int_arith_*_binds`, `string_length_binds`, the seven `int_conv_*_binds`, `reinterp_tagged_int64_binds` (the section "The unary primitives, for the `Let`") | the statement of each, of the same name with `_statement` | EIGHTEEN FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE UNKNOWN TYPE OF A KIND, the functions of `opaque_identity_right` and of the seventeen `..._unknown`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE: under the readings, the groups of the first statements, the group `unary_binders`, `result_flags`, the four groups of the binding and ALL THE PREMISES OF THE STATEMENT (those of the first one, with `binds_premises` in the place of the premises on the bottom environment and on the type of the variable), if it returns, the result is Invalid and the primitive never runs, or it has SOME term that reads as a term that runs as the primitive, and its accumulator reads as SOME environment under which a run starts, from a good start, after a run of the primitive in range that succeeds with a value of the kind of the model's primitive, with the variable bound to it (`result_binds`); and the result does not ask for reification (`does_not_reify`). THAT THE TERM IS KEPT, AS IT IS, IS WHAT THE TEXT DOES, and not what `result_binds` says |
 | `simplify_tag_immediate_binds`, `simplify_box_number_binds`, `simplify_is_int_binds` (the same section) | the statement of each, of the same name with `_statement` | THREE FUNCTIONS OF `simplify_tag_immediate_right`, `simplify_box_number_right` AND `simplify_is_int_right` (without `variant_only`), with the same form of conclusion: the type of the argument by `argument_typed`; for `Tag_immediate` and `Box_number` the type of the argument is of the kind of the number, and the conclusion is `result_binds` only (the text sets their flag true; the statement says nothing of the flag); for `Is_int`, both answers of the prover, and `does_not_reify` too |
 | `unary_int_arith_cases` and the seven `int_arith_*_cases`, `string_length_cases`, the seven `int_conv_*_cases`, `reinterp_tagged_int64_cases`, `simplify_is_int_cases` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS FOR EVERY ANSWER OF THE PROVER, with no premise on it, the functions of the seventeen `..._right` with a disjunction and of `simplify_is_int_right`: `result_binds` and `does_not_reify`, OR one of the NOT COVERED parts of the first statements, shown in the conclusion and unchanged (`computed_type_not_read`, `invalid_not_shown`, `argument_not_shown`, `kept_type_not_read`), of which NOTHING IS SAID of the `Let` |
@@ -326,7 +327,10 @@ model's side of those theorems can hold together, in
 `SimplifyBindsWitnessSpec.v` and `SimplifyBindsWitnessProofs.v`; the
 theorem of `simplify_primitive` at a binary primitive in
 `SimplifyPrimitiveBinaryBindsSpec.v` and
-`SimplifyPrimitiveBinaryBindsProofs.v`. This page is about the
+`SimplifyPrimitiveBinaryBindsProofs.v`; the theorem of
+`simplify_named` at a binary primitive in
+`SimplifyNamedBinaryBindsSpec.v` and
+`SimplifyNamedBinaryBindsProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3744,6 +3748,142 @@ not covered here.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 347 before it and prints 348 with it.
+
+## `simplify_named`, at a binary primitive
+
+ONE THEOREM, `simplify_named_binary_binds`
+(`SimplifyNamedBinaryBindsSpec.v`), about `simplify_named` of Simplify
+(`Simplify_named.v`) where the defining expression is a binary
+primitive and the pattern binds one variable at the normal name mode.
+It is the function that calls `simplify_primitive` and makes of its
+result what the function of the `Let` takes. THE CONCLUSION
+(`named_binds`), WHERE THE PRIMITIVE READS (`binary_primitive_reads`
+answers a primitive of the model): the answer is not Rewritten, and it
+is Invalid, and the primitive has no value; or it is a result of which
+TWO DECLARED GETTERS are read. IF `bindings_to_place` RETURNS, it
+returns ONE binding, which keeps the pattern given, with a term that
+reads as SOME term of the model that the primitive runs as (`runs_as`)
+and with the defining expression given as its original. IF `dacc`
+RETURNS, it returns an accumulator that reads as SOME environment that
+follows the `Let` (`let_starts`: from a start under the environment
+given with the property of valuations, where the primitive has run in
+range to a value of the kind, a run starts under it with the variable
+bound to the value). EACH OF THE TWO IS OF EVERY FUEL AND EVERY STATE:
+two separate statements; neither getter is said to return, the two
+are not one trace, and it is not said that `simplify_named` calls
+them. OF A PRIMITIVE THAT DOES NOT READ THE CONCLUSION IS
+TRUE AND SAYS NOTHING. The model's term is the primitive ON THE
+ARGUMENTS THAT THE TERM HAS. Of an Invalid answer nothing is read.
+WHICH OPERATIONS THE ANSWER COUNTS AS REMOVED IS NOT SAID.
+
+WHAT THE TEXT DOES there, and what the proof has of each step. The
+pattern is at the normal mode and is one variable (a premise,
+`pattern_binds`, on the declared calls). The cost of specialization is
+noted in the accumulator (`DA.map_denv` with
+`DE.map_specialization_cost`): it changes the accumulator and not its
+typing environment (two claims of text, and a proof). The debugging
+information is completed (a declared call, of which nothing is
+needed). `simplify_primitive` is called (a declared call: it runs as
+its text, and `simplify_prim_binary_binds` says what its result is). A
+result that is Invalid gives the answer Invalid. For a result with a
+term: where the checks of invariants are on and the variable is not in
+the environment of the result, THE COMPILER STOPS WITH A FATAL ERROR;
+the statement is of a call that returns, so it holds of that run and
+says nothing of it. The flag `try_reify` of the result is false
+(`does_not_reify`), so the binding is kept as the result has it. UNDER
+THE PREMISES, AND WHERE THE PRIMITIVE READS, THE BRANCH THAT REIFIES IS
+NOT REACHED. `simplify_named`
+runs that under a handler of the fatal error, which raises the error
+again (the group `library`), then counts the operations removed (a
+function of the text, of which nothing is needed).
+
+TWO NEW GROUPS OF CLAIMS, 4 CLAIMS, EACH ASSUMED, each with a line of
+evidence. `named_texts`, 2: `simplify_primitive` and
+`DE.map_specialization_cost` run as their texts; THE FIRST IS THE WHOLE
+OF `Simplify_primitive.v`, for a primitive of every arity.
+`named_results`, 2: of what `Simplify_named_result.create` returns,
+`bindings_to_place` returns the list of the one binding given, and
+`dacc` the accumulator given.
+WHAT WAS TESTED, on 27 November 2026, outside the tree: each of the
+four claims; none fails, and the line of evidence of each says on
+which inputs. `simplify_primitive` was compared with the OCaml that the
+build extracts from its text on 199 inputs, primitives of every arity.
+The two getters were tried on bindings that are kept only: no deleted
+binding. A test is no proof.
+
+THE PREMISES. Those of `simplify_prim_binary_binds` that are not
+nests: the accumulator reads; the two arguments read, and the model's
+environment has each at the normal mode; the types of the environment
+are well formed; the variable reads at the normal mode.
+`pattern_binds`: the name mode of the pattern is one that
+`Name_mode.is_normal` answers true of, and
+`Bound_pattern.must_be_singleton` returns the variable: nests on
+declared calls. `primitive_premises`: the two nests of
+`simplify_prim_binary_binds` (`cse_finds_nothing`,
+`premises_after_cse`), ASKED OF WHAT THE CALLS RETURN: of the
+accumulator that `DA.map_denv` returns and of the debugging information
+that `DE.add_inlined_debuginfo` returns. Each call is asked at every
+fuel and in every state: it is not one trace of one run.
+
+REACH: reach not shown (the parts of the premises that a run can
+decide hold together on states built by hand, in calls of
+`simplify_named` and not in a run of Simplify on a term:
+`t56_witness_named.txt`, outside the tree).
+
+WITNESSES THAT PREMISES CAN HOLD, OF THE MODEL'S SIDE. A WITNESS OF
+THE SIDE ON CALLS, AND ONE OF ALL THE PREMISES TOGETHER, IS NOT YET
+ESTABLISHED. The premises that are about the model: PROVED TOGETHER of
+two closed instances (`SimplifyBindsWitnessSpec.v`). The premises on
+what calls return (`pattern_binds`, the nests of
+`primitive_premises`): PARTS OF THEM SEEN ON TEST CALLS, which are
+calls of the function on states built by hand, and not runs of
+Simplify on a term. Tested, outside the tree, on 27 November 2026:
+7512 calls of `simplify_named` on a pattern of one variable and a
+binary primitive that reads. On all: the two calls that
+`pattern_binds` is of answered as it asks. On 7491: the parts of
+`primitive_premises` that a call can decide held. ON THOSE 7491 TEST
+CALLS ALL THE PARTS OBSERVED HELD AT ONCE, and `simplify_named`
+returned. THAT IS NOT THE PREMISES THEMSELVES, which are of every fuel
+and every state. The 21 others: 20 where a comparison is recovered,
+and 1 where the check that `apply_cse` answers none failed (the test
+seeds there a primitive that the common subexpressions have; its
+output does not tell a hit from an exception).
+TEST CALLS, HOWEVER MANY, DO NOT PROVE A PREMISE THAT IS OF EVERY FUEL
+AND EVERY STATE: they show that the parts of it that a call can decide
+held on the calls tried.
+
+THE FIRST OPEN POINT, for the statement of the `Let` that will use this
+one. The variable of the statement is the variable of the pattern that
+`simplify_named` is given. Where the function of the `Let` opens the
+term (`Let.pattern_match`), THE OPENING SHOWS A FRESH VARIABLE, AND NOT
+THE ONE THAT THE TERM STORES (seen by a test on every opening tried).
+This statement asks only that the variable reads and that the
+environment has it not: it is about the variable that the opening
+shows. The statement of the `Let` has to say which variable its reading
+of the term has, and what joins the term stored to the term opened.
+
+WHAT IT RESTS ON. The premises of the statement, which are not proved.
+The theorem `simplify_prim_binary_binds`. Four lemmas of
+`SimplifyApplyContProofs.v`, `SimplifySimpleProofs.v` and
+`SimplifyBindingProofs.v` on a function that runs as its text and on a
+handler. The contract of `contracts/Printexc.v` of the text, with the
+group `library`. WHAT THE TARGET PRINTS UNDER `Axioms:` for the
+theorem: 678 names, each a name that Simplify's Rocq text declares and
+does not define: 668 of `decl/`, 8 of the monad, one of
+`Simplify_simple.v` and one of `Simplify_binary_primitive.v`. No name of
+the model and no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that `simplify_named` returns; which operations
+it counts as removed; what the caller does with the answer; anything
+of a defining expression that is no binary primitive (a simple, a set
+of closures, static constants, a `Rec_info`, a primitive of another
+arity), of a pattern at another name mode or that is not one variable,
+of a result with the flag `try_reify` true (reification, and the
+constants that it lifts). What `simplify_prim_binary_binds` does not
+cover is not covered here.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 348 before it and prints 349 with it.
 
 ## The unary primitives, for the `Let`
 
