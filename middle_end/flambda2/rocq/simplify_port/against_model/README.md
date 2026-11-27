@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-THIRTY-NINE FILES NAME THE MODEL ONLY: those whose
+FORTY-ONE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -196,6 +196,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `aliases_of_simple_has` (the section "The aliases of a `Simple`, in the model") | `aliases_of_simple_has_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the set that the model's `aliases_of_simple` answers has the aliases of the `Simple` (`Aliases.get_aliases`) whose name mode in the environment is at least the one asked for, and no other `Simple` |
 | `aliases_of_simple_in_scope` (the same section) | `aliases_of_simple_in_scope_statement` | ABOUT THE MODEL ALONE: at the normal name mode, a variable of that set may occur in terms |
 | `aliases_of_simple_same_value` (the same section) | `aliases_of_simple_same_value_statement` | ABOUT THE MODEL ALONE: at the normal name mode, where the `Simple` asked about is a symbol, a constant, or a variable that may occur in terms, every `Simple` of that set has the value of the `Simple` asked about, in every state that satisfies the environment |
+| `example_env_fits` (the section "An environment with aliases in which meets may be made") | `example_env_fits_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment. Of the model's `example_env`, an example of the model patterned on what Simplify builds for a small term and not an environment of the compiler, in which two names are aliases of a third: it is built; meets may be made in it (`typing_env_fits`); it is not bottom; the valuation where the third name holds 7 satisfies it strictly. TWO PREMISES ARE WITNESSED TOGETHER, not all the premises of a theorem |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -331,7 +332,9 @@ theorem of `simplify_primitive` at a binary primitive in
 `SimplifyPrimitiveBinaryBindsProofs.v`; the theorem of
 `simplify_named` at a binary primitive in
 `SimplifyNamedBinaryBindsSpec.v` and
-`SimplifyNamedBinaryBindsProofs.v`. This page is about the
+`SimplifyNamedBinaryBindsProofs.v`; the one of the model about an
+environment with aliases, in `FlambdaModelFitsWitnessSpec.v` and
+`FlambdaModelFitsWitnessProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -5708,6 +5711,60 @@ say that Simplify calls the function, nor with which arguments.
 
 THE COUNT. This commit adds three theorems to what the target prints.
 The target printed 269 before them and prints 272 with them.
+
+## An environment with aliases in which meets may be made
+
+ONE THEOREM ABOUT THE MODEL ALONE, in one pair of files by the owner
+of the model's typing environment (`types/env/FlambdaTypingEnv.v`).
+Theorems of this folder have `typing_env_fits` among their premises
+(`SimplifyBindingSpec.v`, `SimplifySwitchSpec.v`,
+`SimplifyApplyContSpec.v` and others), and `SimplifyBindingSpec.v`
+speaks of the runs that start under the environment (`starts` of
+`FlambdaModelExitsSpec.v`: a valuation satisfies the environment
+strictly). The closed environments that the model names and proves
+`typing_env_fits` of have no alias between two names.
+`example_env_fits` IS A WITNESS THAT TWO PREMISES HOLD TOGETHER OF ONE
+ENVIRONMENT WITH ALIASES: `typing_env_fits`, and strict satisfaction
+by a machine (`env_satisfies_strictly`, which gives `env_satisfies`).
+IT IS NOT A WITNESS OF ALL THE PREMISES OF A THEOREM: each theorem of
+this folder that has these two has other premises, and nothing here
+says that the others hold with these two, or that the theorem has an
+instance.
+
+THE ENVIRONMENT IS AN EXAMPLE OF THE MODEL, PATTERNED ON A SITUATION
+OF SIMPLIFY, and not an environment that the compiler has built. It is
+the model's `example_env` (`types/env/FlambdaTypingEnvExamplesSpec.v`),
+a term of Rocq made by applying the functions of the model's typing
+environment. The head of that file of the model says that they are
+called as the compiler calls its own for a small term; that is the
+model's reading of the source of the compiler, it is not proved, and
+nothing here compares the example with an environment of a run of the
+compiler. In the example `p` is the tagged immediate 7 or 8, `x` and
+`y` are aliases of `p`, and `c` is a closure whose value slot holds
+`p`. The theorem says: the example is built; meets may be made in it;
+it is not bottom; the machine where `p` holds 7 satisfies it strictly;
+`p` has the type of the tagged immediates 7 and 8; `x` and `y` have
+the alias type of `p` and the aliases know each to be equal to `p`.
+
+THE MACHINE IS A VALUATION, AND NOTHING RUNS. It is the list of the
+values that the four variables hold, written out; no term is stepped
+to reach it. The static environment is the empty one
+(`empty_static_env`): the code `f` of the closure is not bound in it.
+
+It names the model, and no file of Simplify in Rocq. IN THE COMMIT
+THAT ADDS THE PAIR NO OTHER FILE OF THIS FOLDER IMPORTS IT, so no
+theorem about Simplify uses it there.
+
+WHAT IT DOES NOT SAY. Anything of an environment that the compiler
+builds: `example_env` is built by the functions of the model. The
+model does not claim that every environment of Simplify has the five
+conditions of `typing_env_fits`; a run of the compiler is what can
+tell. The environment of the witness has no symbol, no constant among
+its aliases, one scope, and no name of a kind other than that of
+values.
+
+THE COUNT. This commit adds one theorem to what the target prints. The
+target printed 350 before it and prints 351 with it.
 
 ## The bridge: three ways from the compiler's types to the model's
 
