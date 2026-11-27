@@ -46,7 +46,7 @@ unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
 primitives that record a kind, and the dispatcher"); and one of the
 dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives"). TWENTY-SEVEN FILES NAME THE MODEL ONLY: those whose
+the binary primitives"). TWENTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -69,8 +69,8 @@ shortcuts"). One is of the way up of a `Switch` (the section "The way
 up of a Switch"). One theorem is of a loop of `Join_points.v`, which
 is no function on expressions and has the form of the theorems of the
 primitives (the section "The equations on the parameters at a use").
-Ten files of the model say the model's statements about a primitive of
-the RUN of its defining expression, for the theorems that carry a
+Twelve files of the model say the model's statements about a primitive
+of the RUN of its defining expression, for the theorems that carry a
 result to its `Let` (the section "The model's statements about a
 primitive, said of its run").
 
@@ -148,6 +148,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
 | `kind_mismatch_never_runs` (the same section) | `kind_mismatch_never_runs_statement` | ABOUT THE MODEL ALONE, by the same owner: a primitive that is not one of the heap, whose arguments so typed are not of the kinds that the primitive takes, or not as many as it takes, has no value in a state that satisfies the environment strictly. Of a primitive of regions it is true and says nothing of Simplify: the model's machine gives none of them a value |
 | `canonical_may_occur` and four more (the same section) | `canonical_may_occur_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in a well-formed environment, the canonical element that the environment answers at the normal name mode for a `Simple` that may occur in terms may itself occur in terms; so, in a well-formed environment, an argument so typed may occur in terms (also said of an environment that fits). With no premise on the environment: every free variable of the type of an argument so typed, and of the alias type of the argument at any kind, may occur in terms. The conclusions are that a `Simple` is bound at the normal name mode and that a variable is in scope: nothing is said of a valuation, of kinds, or of whether the alias type fits |
+| `get_tag_of_immediate_runs` (the section "The model's statements about a primitive, said of its run") | `get_tag_of_immediate_runs_statement` | ABOUT THE MODEL ALONE, by the owner of the model's statements: where the model's prover `prove_is_int` proves, of the type of an argument so typed (`argument_typed`), that every value of it is a tagged immediate, `Get_tag` of the argument has no value in a state that satisfies the environment strictly, on any heap (`never_runs`). It is the model's statement about the `Let` of such a `Get_tag`, said of the run |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -230,7 +231,9 @@ dropped or a shortcut is followed, and the three of the premises on
 `FlambdaModelArgumentFitsSpec.v`, `FlambdaModelKindMismatchRunsSpec.v`
 and `FlambdaModelArgumentInTermsSpec.v`, each with its Proofs file; the theorem of the way up of a [Switch] in `SimplifySwitchUpSpec.v` and
 `SimplifySwitchUpProofs.v`, with its contracts in
-`SimplifySwitchUpContractsSpec.v`. This page is about the
+`SimplifySwitchUpContractsSpec.v`; the one of the model about `Get_tag` of a tagged immediate, said of
+its run, in `FlambdaModelUnaryPrimitiveRunsSpec.v` and
+`FlambdaModelUnaryPrimitiveRunsProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3781,7 +3784,7 @@ target then prints 199 theorems.
 
 ## The model's statements about a primitive, said of its run
 
-TWENTY-EIGHT THEOREMS ABOUT THE MODEL ALONE, in five pairs of files by
+TWENTY-NINE THEOREMS ABOUT THE MODEL ALONE, in six pairs of files by
 the owner of the model's `simplify/FlambdaSimplifyPrimitivesSpec.v`.
 They name the model and each other, and no file of Simplify in Rocq.
 NO THEOREM OF THIS FOLDER ABOUT SIMPLIFY USES THEM YET: they are here
@@ -3903,7 +3906,22 @@ SAYS NOTHING OF SIMPLIFY: the model's test of the kinds answers no of
 each of them whatever it is given, and the model's machine gives none
 of them a value.
 
-WHAT IT RESTS ON. Nothing is assumed: of each of the twenty-eight,
+GET_TAG OF A TAGGED IMMEDIATE (`FlambdaModelUnaryPrimitiveRunsSpec.v`,
+one theorem). `get_tag_of_immediate_runs`: where the model's prover
+`prove_is_int` proves, of the type of an argument so typed, that every
+value of it is a tagged immediate, `Get_tag` of the argument has no
+value (`never_runs`). It is the model's
+`let_get_tag_of_immediate_statement`, said of the run and with
+`argument_typed` in the place of `argument_type`. On a heap `Get_tag`
+has a value on a location whose cell is a block; the premise leaves
+that case out, because no value of a type of which the prover proves
+an answer is a location. It rests on two decisions of the model: the
+states satisfy the environment strictly (D26), and `Get_tag` has no
+value on a tagged immediate (D5). It does not say that Simplify asks
+the prover, nor of which type, and it says nothing of the other
+answers of the prover.
+
+WHAT IT RESTS ON. Nothing is assumed: of each of the twenty-nine,
 `Print Assumptions` answers "Closed under the global context". The
 decisions of the model that the statements beside them rest on: the
 states satisfy the environment strictly (D26); the types asked about
@@ -3918,20 +3936,23 @@ the model: PROVENANCE.md names each.
 
 WHAT IT DOES NOT SAY: that Simplify makes these rewrites, and on which
 inputs; the environment after the `Let`; the kind of the value of a
-primitive; the rewrites of the unary primitives. Not that the
+primitive; the other rewrites of the unary primitives. Not that the
 environments of the compiler are well formed, fit, or have
 `aliases_kinded`. Not that Simplify answers Invalid on a mismatch of
 kinds: where the compiler's checks of kinds are on, it stops with a
 fatal error. Not that the kinds of the model are those of the
 compiler's test.
 
-THE COUNT. This commit adds twenty-eight theorems to what the target
-prints: seventeen of `FlambdaModelPrimitiveRunsProofs.v`, two of
+THE COUNT. The files of this section add twenty-nine theorems to what
+the target prints. Twenty-eight came together: seventeen of
+`FlambdaModelPrimitiveRunsProofs.v`, two of
 `FlambdaModelResultTypesFitProofs.v`, three of
 `FlambdaModelArgumentFitsProofs.v`, one of
 `FlambdaModelKindMismatchRunsProofs.v` and five of
-`FlambdaModelArgumentInTermsProofs.v`. The
-target printed 224 before them and prints 252 with them.
+`FlambdaModelArgumentInTermsProofs.v`. The target printed 224 before
+them and prints 252 with them. One came after, of
+`FlambdaModelUnaryPrimitiveRunsProofs.v`: the target printed 253
+before it and prints 254 with it.
 
 ## The bridge: three ways from the compiler's types to the model's
 
