@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FIFTY-NINE FILES NAME THE MODEL ONLY: those whose
+SIXTY-ONE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -231,6 +231,17 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `replaced_equation_fits` (the same section) | `replaced_equation_fits_statement` | ABOUT THE MODEL ALONE: where a name is given a type by `Typing_env.replace_equation`, an environment that fits still fits, if the type fits, the name is of its kind, the type is neither obviously unknown nor obviously bottom, and it is not an alias unless the name is not canonical |
 | `added_alias_fits` (the same section) | `added_alias_fits_statement` | ABOUT THE MODEL ALONE: if the environment fits, two `Simple`s are canonical, bound and of one kind, AND `Typing_env.add_alias` OF THE TWO ANSWERS `Some (Ok result)`, the environment of the result fits. It does not say that `add_alias` answers so |
 | `model_add_equation_kept` (the same section) | `model_add_equation_kept_statement` | ABOUT THE MODEL ALONE, UNDER ALL ITS PREMISES: the first environment fits (`typing_env_fits`), the type fits it (`type_fits`), the name is of the kind of the type, AND the meet `Flambda2_types.add_equation`, made with the model's join and the choices `repaired_choices`, ANSWERS `Some` of an environment. Then that environment fits and keeps what fitted, was of a kind or was bound in the first (`typing_env_kept`). It does not say that the meet answers `Some` |
+| `kind_of_simple_of_kind` (the section "Tests of two conditions of `typing_env_fits`") | `kind_of_simple_of_kind_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the function `kind_of_simple` answers `Some` of a kind exactly where the `Simple` is of that kind in the environment (`simple_of_kind`) |
+| `levels_agree_by_up_to` (the same section) | `levels_agree_by_up_to_statement` | ABOUT THE MODEL ALONE: the test `levels_agree_by`, GIVEN A COMPARISON OF TWO TYPES, answers `true` exactly when each equation that counts in the levels is of a type that the comparison accepts with the type that the environment has for the name |
+| `levels_agree_by_sound` (the same section) | `levels_agree_by_sound_statement` | ABOUT THE MODEL ALONE: IF THE COMPARISON ACCEPTS TWO TYPES ONLY WHERE THEY ARE EQUAL, `true` of `levels_agree_by` gives `levels_agree`. No such comparison is given in Rocq |
+| `levels_agree_by_complete` (the same section) | `levels_agree_by_complete_statement` | ABOUT THE MODEL ALONE: if the comparison accepts every type with itself, `levels_agree` gives `true` of `levels_agree_by`; so `false` shows that `levels_agree` fails |
+| `levels_agree_type_eqb` (the same section) | `levels_agree_type_eqb_statement` | ABOUT THE MODEL ALONE: the same at the model's `type_eqb`: `levels_agree` gives `true` of `levels_agree_by type_eqb`. The converse is not stated |
+| `aliases_kinded_b_sound` (the same section) | `aliases_kinded_b_sound_statement` | ABOUT THE MODEL ALONE: `true` of the test `aliases_kinded_b` gives `aliases_kinded`, of any environment |
+| `aliases_kinded_b_complete` (the same section) | `aliases_kinded_b_complete_statement` | ABOUT THE MODEL ALONE: IN AN ENVIRONMENT OF WHICH `typing_env_well_formed` ANSWERS `true`, `aliases_kinded` gives `true` of `aliases_kinded_b`; so `false` shows there that `aliases_kinded` fails |
+| `env_fits_b_fits` (the same section) | `env_fits_b_fits_statement` | ABOUT THE MODEL ALONE: IF THE COMPARISON ACCEPTS TWO TYPES ONLY WHERE THEY ARE EQUAL, `true` of `env_fits_b` (the four tests `typing_env_well_formed`, `levels_agree_by`, `aliases_kinded_b` and `types_fit_b`) gives `typing_env_fits`. `false` does not show that `typing_env_fits` fails |
+| `example_env_passes` (the same section) | `example_env_passes_statement` | ABOUT THE MODEL ALONE: the model's `example_env`, which has aliases between names and is an example of the model and not an environment of the compiler, is built and passes the four tests, with `type_eqb` for the comparison |
+| `wrong_kind_env_fails` (the same section) | `wrong_kind_env_fails_statement` | ABOUT THE MODEL ALONE: `wrong_kind_env`, a term of the model's functions in which a variable of the kind of naked immediates is made equal to a variable of the kind of values, is built; it has the invariant, `types_fit_b` answers `true` of it and it is not bottom; `aliases_kinded_b` answers `false`; `aliases_kinded` fails, and `typing_env_fits` fails |
+| `stale_level_env_fails` (the same section) | `stale_level_env_fails_statement` | ABOUT THE MODEL ALONE: of `stale_level_env`, a term of the model's functions in which a variable is given a type in one level and the unknown type in the next, `typing_env_well_formed` and `types_fit_b` answer `true`, its aliases are kinded and it is not bottom; `levels_agree_by type_eqb` answers `false`; `levels_agree` fails, and `typing_env_fits` fails |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -401,8 +412,10 @@ block for a `Let` in `SimplifyMutableBlockLoadSpec.v` and
 `SimplifyBlockSetSpec.v`, each with its Proofs file, with their
 readings and their group of contracts in
 `SimplifyBlockAccessContractsSpec.v` and their witness in
-`SimplifyBlockAccessWitnessSpec.v` and its Proofs file. This page is
-about the first
+`SimplifyBlockAccessWitnessSpec.v` and its Proofs file; the eleven of
+the model about tests of two conditions of `typing_env_fits`, in
+`FlambdaModelEnvTestsSpec.v` and `FlambdaModelEnvTestsProofs.v`. This
+page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6953,6 +6966,103 @@ fourth at the model's join and the repaired choices only.
 
 THE COUNT. This commit adds four theorems to what the target prints.
 The target printed 359 before them and prints 363 with them.
+
+## Tests of two conditions of `typing_env_fits`
+
+ELEVEN THEOREMS ABOUT THE MODEL ALONE, in one pair of files by the
+owner of the model's typing environment
+(`types/env/FlambdaTypingEnv.v`). `typing_env_fits` (the model's
+`types/meet/FlambdaMeetSpec.v`) is a premise of the model's
+statements about meets, and theorems of this folder take it as a
+premise too. The model has a test of the types of an environment,
+`types_fit_b` (`simplify/FlambdaSimplifyPruningSpec.v`), which gives
+`typing_env_fits` with the invariant of typing environments and
+`aliases_kinded`. One part of the invariant,
+`typing_env_well_formed`, is a test. The other part, `levels_agree`,
+and `aliases_kinded` had no test. The pair gives each of the two a
+test, a function to booleans, and says what an answer shows. The
+theorems name the model, and no file of Simplify in Rocq. IN THE
+COMMIT THAT ADDS THE PAIR NO OTHER FILE OF THIS FOLDER IMPORTS IT, so
+no theorem about Simplify uses the eleven there.
+
+WHAT THE PAIR IS FOR. `env_fits_b` is the test by which
+`typing_env_fits` can be shown of an environment of the model that
+is read from a run of the compiler: where it answers `true`, with a
+comparison of two types that accepts them only where they are equal,
+the environment fits. Where it answers `false`, that alone does not
+show that the environment does not fit: it goes by which of the four
+tests answered `false`, as below. The reading of an environment from
+a run, and the running of the extracted tests on such an environment,
+are outside this tree: nothing in this commit extracts the tests, and
+nothing in it runs them on an environment read from the compiler.
+The proofs of the three closed environments below do evaluate the
+tests, by computation in Rocq, on terms of the model.
+
+THE TEST OF THE LEVELS TAKES A COMPARISON OF TWO TYPES.
+`levels_agree` asks the same type, by the equality of Rocq, and the
+model's `type_eqb` decides a coarser relation (`type_equal`: a map
+is compared as a map and a set as a set). So `levels_agree_by` takes
+the comparison as an argument. `levels_agree_by_up_to`: whatever the
+comparison, the test answers `true` exactly when each equation that
+counts is of a type that the comparison accepts with the type of the
+environment. `levels_agree_by_sound`: with a comparison that accepts
+two types only where they are equal, `true` gives `levels_agree`. NO
+SUCH COMPARISON IS GIVEN IN ROCQ. THE TRUST: where the tests are run
+as extracted OCaml with the structural equality of OCaml for the
+comparison, that this equality accepts two extracted types only
+where the types are equal is trusted and not proved; it is not a
+function of Rocq. `levels_agree_by_complete` and
+`levels_agree_type_eqb`: with a comparison that accepts every type
+with itself, as `type_eqb` does, `false` shows that `levels_agree`
+fails.
+
+THE TEST OF THE ALIASES. `aliases_kinded_b` goes through the names
+that the aliases have demoted and asks of each: if the name is of a
+kind, its canonical element is of that kind (`kind_of_simple`, which
+`kind_of_simple_of_kind` relates to `simple_of_kind`).
+`aliases_kinded_b_sound`: `true` gives `aliases_kinded`, of any
+environment. `aliases_kinded_b_complete`: `false` shows that
+`aliases_kinded` fails, IN AN ENVIRONMENT OF WHICH
+`typing_env_well_formed` ANSWERS `true`.
+
+THE FOUR TESTS TOGETHER. `env_fits_b` is `typing_env_well_formed`,
+`levels_agree_by`, `aliases_kinded_b` and `types_fit_b`.
+`env_fits_b_fits`: with a comparison that accepts two types only
+where they are equal, `true` gives `typing_env_fits`. `false` OF
+`env_fits_b` DOES NOT BY ITSELF SHOW THAT `typing_env_fits` FAILS: it
+goes by the test that answered `false`. Of `types_fit_b`, nothing is
+shown: it asks of every name that its type is not obviously bottom,
+where `typing_env_fits` asks it only in an environment that is not
+bottom, and no converse of the model's `types_fit_b_fits` is stated.
+Of the three others: `typing_env_well_formed`, `levels_agree` and
+`aliases_kinded` are parts of `typing_env_fits` (through
+`typing_env_invariant` and `typing_env_kinded`). So `false` of
+`typing_env_well_formed`, or a `false` of one of the two tests of
+this pair that shows, by the theorems above, that its condition
+fails, is a failure of `typing_env_fits`.
+
+THREE CLOSED ENVIRONMENTS, EACH A TERM OF THE MODEL'S FUNCTIONS AND
+NONE AN ENVIRONMENT OF THE COMPILER. `example_env_passes`: the
+model's `example_env`, which has aliases between names, passes the
+four tests with `type_eqb`. `wrong_kind_env_fails`: a variable of
+the kind of naked immediates is made equal to a variable of the kind
+of values by `Typing_env.add_alias`; the invariant holds,
+`types_fit_b` answers `true`, `aliases_kinded_b` answers `false`,
+and `aliases_kinded` and `typing_env_fits` fail.
+`stale_level_env_fails`: a variable is given a type in one level and
+the unknown type in the next, which that level does not record;
+`typing_env_well_formed` and `types_fit_b` answer `true`,
+`levels_agree_by type_eqb` answers `false`, and `levels_agree` and
+`typing_env_fits` fail. So each of the two tests is seen to answer
+both ways, and each `false` is of an environment in which meets may
+not be made.
+
+WHAT THEY DO NOT SAY. That an environment which the compiler builds
+passes the tests, or fails one. That an environment of which
+`env_fits_b` answers `false` does not fit. Anything about values.
+
+THE COUNT. This commit adds eleven theorems to what the target prints.
+The target printed 418 before them and prints 429 with them.
 
 ## The bridge: three ways from the compiler's types to the model's
 
