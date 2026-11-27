@@ -26,15 +26,19 @@
  ******************************************************************************)
 
 
-(* CLOSED INSTANCES of the statements of eleven pairs of files of this
+(* CLOSED INSTANCES of the statements of ten pairs of files of this
    folder that name the model only: the statements about a primitive
    of tagged immediates, about the type of an argument, and about a
    run (FlambdaModelIntArithOtherPrimitiveSpec.v,
    FlambdaModelIntArithTheseTypedSpec.v, FlambdaModelIsIntProvedSpec.v,
-   FlambdaModelIntCompPossibleSpec.v, FlambdaModelUnsignedCompareSpec.v,
-   FlambdaModelPrimitiveRunsSpec.v, FlambdaModelKindMismatchRunsSpec.v,
+   FlambdaModelIntCompPossibleSpec.v, FlambdaModelPrimitiveRunsSpec.v,
+   FlambdaModelKindMismatchRunsSpec.v,
    FlambdaModelUnaryPrimitiveRunsSpec.v, FlambdaModelArgumentFitsSpec.v,
    FlambdaModelArgumentInTermsSpec.v, FlambdaModelResultTypesFitSpec.v).
+   The instance of the statement of an eleventh pair,
+   FlambdaModelUnsignedCompareSpec.v, is in
+   FlambdaModelUnsignedCompareInstance.v; this file does not import
+   that pair.
    Of each statement that has a premise, arguments are written out of
    which ALL THE PREMISES ARE PROVED TOGETHER, so that its premises
    can hold together. That is what an instance shows. A fault planted
@@ -66,8 +70,8 @@
    heap and the record of [prim_canonical_runs_instance]; the two
    values of [type_satisfied_in_valuation_instance]. Where the
    conclusion has a term that computation decides at the arguments
-   (the boolean of a prover, the signs of two numbers, the kind of a
-   type), the statement has what it comes to. And the conclusion of
+   (the boolean of a prover, the kind of a type), the statement has
+   what it comes to. And the conclusion of
    [is_int_proved_value_instance] is then an equation of one closed
    value with itself: what that instance shows is that the premises
    hold together, the run of the primitive among them
@@ -90,7 +94,7 @@
    is about Simplify.
 
    This file names the model and files of this folder that name the
-   model only; it moves to the model with them. *)
+   model only. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -112,7 +116,6 @@ From SimplifyPortAgainstModel Require Import
   FlambdaModelIntArithTheseTypedSpec FlambdaModelIntArithTheseTypedProofs
   FlambdaModelIsIntProvedSpec FlambdaModelIsIntProvedProofs
   FlambdaModelIntCompPossibleSpec FlambdaModelIntCompPossibleProofs
-  FlambdaModelUnsignedCompareSpec FlambdaModelUnsignedCompareProofs
   FlambdaModelPrimitiveRunsSpec FlambdaModelPrimitiveRunsProofs
   FlambdaModelKindMismatchRunsSpec FlambdaModelKindMismatchRunsProofs
   FlambdaModelUnaryPrimitiveRunsSpec FlambdaModelUnaryPrimitiveRunsProofs
@@ -471,20 +474,6 @@ Proof.
            empty_static_env empty_heap empty_heap no_reads no_reads vars0
            (Value_const (Naked_immediate 0)) env_satisfied).
   vm_compute. reflexivity.
-Qed.
-
-(* ======================================================================== *)
-(* FlambdaModelUnsignedCompareSpec.v                                        *)
-(* ======================================================================== *)
-
-(* [unsigned_compare_by_signs_statement], at minus one and one. *)
-Lemma unsigned_compare_by_signs_instance :
-  eval_int_comp tagged_width (Yielding_int_like_compare_functions Unsigned)
-    (-1) 1
-  = 1.
-Proof.
-  rewrite (unsigned_compare_by_signs (-1) 1);
-    [ reflexivity | vm_compute; reflexivity | vm_compute; reflexivity ].
 Qed.
 
 (* ======================================================================== *)
