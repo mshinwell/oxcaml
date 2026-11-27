@@ -141,6 +141,11 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
 | `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
 | `simplify_named_binary_binds` (the section "`simplify_named`, at a binary primitive") | `simplify_named_binary_binds_statement` | `simplify_named` OF SIMPLIFY WHERE THE DEFINING EXPRESSION IS A BINARY PRIMITIVE and the pattern binds one variable at the normal name mode: under the readings, the groups and the premises of `simplify_prim_binary_binds`, the group `library`, two new groups of claims and ALL THE PREMISES OF THE STATEMENT, if it returns and the primitive reads, the answer is not Rewritten; it is Invalid, and the primitive has no value; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern given, with a term that reads as some term of the model that the primitive runs as, and of which `dacc`, if it returns, returns an accumulator that reads as SOME environment that follows the `Let` (`let_starts`: from a good start, where the primitive has run in range to a value of the kind, a run starts under it with the variable bound to the value). The model's term is the primitive ON THE ARGUMENTS THAT THE TERM HAS. NOT COVERED: a defining expression that is no binary primitive; a pattern at another name mode; reification; what `simplify_prim_binary_binds` does not cover. It does not say that the function returns, nor which operations it counts as removed |
+| `simplify_mutable_load_binds` (the section "The load and the store of a field of a block, for the `Let`") | `simplify_mutable_load_binds_statement` | A LOAD MARKED MUTABLE, the function `simplify_mutable_block_load`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE, in the form `result_binds_as`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the model's load has no value, or the result has a term that reads as SOME term of the model, the load runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the load has run in range to a value of the kind of the values, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), when the result is Invalid, that the function returns, nor anything of the value that is loaded but its kind. NOT COVERED: a load of a block of floats or of a mixed block |
+| `result_binds_as_itself` (the same section) | `result_binds_as_itself_statement` | `result_binds` is `result_binds_as` at the reading of a term that it has (`result_term_reads`): the two differ in the reading of the term of an Ok result and in nothing else. No claim about the compiler |
+| `simplify_block_set_binds` (the same section) | `simplify_block_set_binds_statement` | A STORE TO A FIELD OF A BLOCK, the function `simplify_block_set`, with the same form of conclusion, at the kind of the values: under the readings, five groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has, nor that the result is not Invalid, and it has no formula of the heap after the store: `runs_as` says that the store given and the term of the result leave the same heap after, and not which. NOT COVERED: a store into a block of floats or into a mixed block, and a store whose mark does not read |
+| `load_runs_from_a_start` (the same section) | `load_runs_from_a_start_statement` | ABOUT THE MODEL ALONE, A WITNESS: a closed instance (one variable defined in the environment, bound to a location of a heap of one mutable block) in which the premises of what the first theorem concludes of an Ok result hold together: a start with a property that says what `binds_premises` asks of it, a state that satisfies the environment strictly, a run in range of a load to a value of the kind of the values. It is no theorem about Simplify |
+| `store_runs_from_a_start` (the same section) | `store_runs_from_a_start_statement` | ABOUT THE MODEL ALONE, A WITNESS: the same instance, with a store that runs in range to unit, and the heap after |
 | `opaque_identity_binds`, `unary_int_arith_binds` and the seven `int_arith_*_binds`, `string_length_binds`, the seven `int_conv_*_binds`, `reinterp_tagged_int64_binds` (the section "The unary primitives, for the `Let`") | the statement of each, of the same name with `_statement` | EIGHTEEN FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE UNKNOWN TYPE OF A KIND, the functions of `opaque_identity_right` and of the seventeen `..._unknown`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE: under the readings, the groups of the first statements, the group `unary_binders`, `result_flags`, the four groups of the binding and ALL THE PREMISES OF THE STATEMENT (those of the first one, with `binds_premises` in the place of the premises on the bottom environment and on the type of the variable), if it returns, the result is Invalid and the primitive never runs, or it has SOME term that reads as a term that runs as the primitive, and its accumulator reads as SOME environment under which a run starts, from a good start, after a run of the primitive in range that succeeds with a value of the kind of the model's primitive, with the variable bound to it (`result_binds`); and the result does not ask for reification (`does_not_reify`). THAT THE TERM IS KEPT, AS IT IS, IS WHAT THE TEXT DOES, and not what `result_binds` says |
 | `simplify_tag_immediate_binds`, `simplify_box_number_binds`, `simplify_is_int_binds` (the same section) | the statement of each, of the same name with `_statement` | THREE FUNCTIONS OF `simplify_tag_immediate_right`, `simplify_box_number_right` AND `simplify_is_int_right` (without `variant_only`), with the same form of conclusion: the type of the argument by `argument_typed`; for `Tag_immediate` and `Box_number` the type of the argument is of the kind of the number, and the conclusion is `result_binds` only (the text sets their flag true; the statement says nothing of the flag); for `Is_int`, both answers of the prover, and `does_not_reify` too |
 | `unary_int_arith_cases` and the seven `int_arith_*_cases`, `string_length_cases`, the seven `int_conv_*_cases`, `reinterp_tagged_int64_cases`, `simplify_is_int_cases` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS FOR EVERY ANSWER OF THE PROVER, with no premise on it, the functions of the seventeen `..._right` with a disjunction and of `simplify_is_int_right`: `result_binds` and `does_not_reify`, OR one of the NOT COVERED parts of the first statements, shown in the conclusion and unchanged (`computed_type_not_read`, `invalid_not_shown`, `argument_not_shown`, `kept_type_not_read`), of which NOTHING IS SAID of the `Let` |
@@ -370,8 +375,14 @@ steps that keep `typing_env_fits`, in `FlambdaModelFitsKeptSpec.v` and
 `FlambdaModelFitsKeptProofs.v`; the eight of the model about the load
 and the store of a field of a block, said of their runs, in
 `FlambdaModelBlockLoadRunsSpec.v` and
-`FlambdaModelBlockSetRunsSpec.v`, each with its Proofs file. This page
-is about the first
+`FlambdaModelBlockSetRunsSpec.v`, each with its Proofs file; the
+theorems of the load marked `Mutable` and of the store to a field of a
+block for a `Let` in `SimplifyMutableBlockLoadSpec.v` and
+`SimplifyBlockSetSpec.v`, each with its Proofs file, with their
+readings and their group of contracts in
+`SimplifyBlockAccessContractsSpec.v` and their witness in
+`SimplifyBlockAccessWitnessSpec.v` and its Proofs file. This page is
+about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3925,6 +3936,156 @@ cover is not covered here.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 348 before it and prints 349 with it.
+
+## The load and the store of a field of a block, for the `Let`
+
+TWO THEOREMS about two functions of Simplify that had none, each with
+the form of conclusion of the section "What a result gives the `Let`":
+`simplify_mutable_load_binds`, of `simplify_mutable_block_load`
+(`Simplify_unary_primitive.v`), and `simplify_block_set_binds`, of
+`simplify_block_set` (`Simplify_binary_primitive.v`). They are the
+first theorems of this folder about a primitive that reads or changes
+the heap. The dispatcher of the unary primitives calls the first
+function for a load marked `Mutable` only.
+
+WHAT THE TEXT OF SIMPLIFY DOES (the proofs follow it; it is not what
+is concluded). Of a load marked `Mutable`: where the argument is a
+constant the result is Invalid; otherwise the result has the term
+given, and the variable gets the unknown type of the kind of the
+result. Of a store: the result has the term given, and the variable
+gets the type of the tagged immediate 0, which is how the compiler
+writes unit.
+
+WHAT THE CONCLUSION IS, under the premises and if the function
+returns. The result is Invalid and the model's primitive has no value;
+or the result has a term that reads as SOME term of the model, the
+primitive runs as that term, and the accumulator of the result reads
+as SOME environment that follows the `Let` (`let_starts`). And
+`does_not_reify`. IT IS `result_binds_as` AND NOT `result_binds`.
+`result_binds` reads the term of an Ok result (a result with a term)
+by `result_term_reads`, which has four ways to read a primitive and
+none for a load or for a store: of a result that keeps such a term it
+is false. `result_binds_as` (`SimplifyBlockAccessContractsSpec.v`) is
+`result_binds` with the reading of that term as an argument, and
+nothing else changed; `result_binds_as_itself` says that
+`result_binds` is `result_binds_as` at `result_term_reads`. The two
+theorems conclude it at `block_result_term_reads`, the reading of a
+load OR of a store: of the term of an Ok result they say no more than
+that it reads so as SOME term of the model that the primitive given
+runs as. No landed file is changed. THE CONCLUSION DOES NOT SAY WHICH
+TERM AN OK RESULT HAS, nor when the result of the load is Invalid:
+what the text does (the term given is kept, and it runs as itself) is
+a step of the proofs and is not concluded.
+
+THE HEAP. `never_runs`, `runs_as` and `let_starts` are of every heap,
+and `runs_as` is of the heap after too: where the primitive given
+runs, the term of the result runs to the same value, the same heap
+after and the same record. A load changes no heap. A store changes it.
+THE TWO THEOREMS HAVE NO FORMULA OF THE HEAP AFTER A STORE: they say
+that the store given and the term of the result leave the same heap
+after, not which heap, and not that it is the heap as it came. They
+say nothing of the value that a load reads but its kind (the witness
+shows one load and one store, and no more). A store has a value only
+on a location whose cell is a block made `Mutable`; where the
+primitive has no value, the obligations on the run and on the start
+are empty, as in the section before.
+
+THE READINGS (`block_readings`, three fields): a tag as an integer, a
+number of the target as an integer, and the mark of a store as the
+model's, if it reads. The three types are declared names without a
+text. NO CLAIM NAMES THEM: if they are not what the compiler's values
+are, a theorem is about another term of the model than the one meant,
+and no claim becomes false. From them, by the constructors that Rocq
+has, the reading of an access kind (OF VALUES ONLY: the model has no
+block of floats and no mixed block), of a load and of a store.
+
+THE GROUP `block_access R`, seven claims, each ASSUMED. NONE SAYS THAT
+A CALL RETURNS. FIVE are of what a call returns IF IT RETURNS:
+`constant_is_constant` (`Simple.is_const` answers yes only of a simple
+that reads as a constant); `result_kind_of_load` (`P.result_kind'` of
+a load with an access kind of values is the kind of the values);
+`type_unknown` (`T.unknown` of a kind reads as the model's unknown
+type of the kind); `type_this_tagged_zero` (`T.this_tagged_immediate`
+of the number 0 reads as the model's type of the tagged immediate 0);
+`named_of_term` (`Simplified_named.create` of a simple or of a
+primitive returns a record whose term is that one; READ ONLY, not
+tested). TWO ARE CLAIMS OF TEXT, `text_create_unknown` and
+`text_create_unit`, in the form of the group `texts`, AND ARE OF THE
+WHOLE RUN, not only of what is returned: with every fuel and from
+every state, the declared `SPR.create_unknown` and `SPR.create_unit`,
+followed by the reading of what they return, END AS THEIR TEXT ENDS
+(`runs_as_text`), where it returns and where it does not. The text is
+the functions of those names of `Simplify_primitive_result.v`; the
+reading is of a declared result as the record of that file
+(`result_text`, field for field). EACH REFERS TO THE FUNCTION OF THE
+TEXT BY ITS NAME: no line of the text or of the compiler is written in
+the Spec. The proofs step through the text, and through the text of
+`create` that it calls; the claims of the interface about the declared
+`SPR.create` (`make_result`, `flag_of_create`) are not used. WHY THE
+TEXTS: the claim of the interface about `SPR.create_unknown`
+(`make_unknown`) reads the type of the variable back from the
+accumulator, and the theorems for a `Let` take the theorem of the
+binding (`add_variable_starts`), which is about `DA.add_variable`.
+WHAT WAS COMPARED IN THE TESTS OF THE TWO TEXTS is the compiler's
+function with the calls of its original made in turn, the last being
+the compiler's own `create`; the OCaml extracted from the Rocq text
+was not run. TWO THINGS THAT THE TESTS FOUND, said in the evidence of
+the fields: the control of `text_create_unit` does not differ in an
+accumulator that has a variable of the bottom type, so there the test
+cannot tell the text from a wrong one; and `type_this_tagged_zero` was
+run with a process for each machine width, since in one process the
+calls at two widths do not both return.
+
+THE PREMISES. The inputs read as the model's
+(`block_load_inputs_read`, `block_set_inputs_read`): the accumulator,
+and the term given as the model's load or store. THE MARK OF THE LOAD
+IS NOT ASKED TO BE `Mutable`: the function does not look at it. No
+premise is on the types of the arguments. And `binds_premises`, at the
+kind of the values, for the one type that each function may give the
+variable. THAT THE ENVIRONMENT FITS (`typing_env_fits`) IS SHOWN BY NO
+THEOREM HERE.
+
+WHAT IS RIGHT IN THE MODEL comes from two pairs of files about the
+model alone (the section "The model's statements about a primitive,
+said of its run"): a load of a constant has no value; every value of a
+load has the unknown type of the kind of the values, which fits every
+environment; every value of a store has the type of the tagged
+immediate 0.
+
+THE WITNESS (`SimplifyBlockAccessWitnessSpec.v`, two theorems about
+the model alone). A closed instance, with one variable defined in the
+environment and bound to a location of a heap of one mutable block, in
+which what is concluded of an Ok result has premises that hold
+TOGETHER: a start, a state that satisfies the environment strictly, a
+run in range of the load (to the field) and of the store (to unit,
+with the heap after), a value of the kind. On the side of the calls,
+three runs of the compiler's two functions, outside the tree, through
+the two dispatchers, ON STATES THAT THE TEST BUILT BY HAND and not
+ones that Simplify came to on a term: a load of a constant is Invalid;
+a load of a variable and a store keep the term, with the flag false
+and the type that the theorems name. A RUN SHOWS ONE STATE, not a
+premise that is of every state (`binding_keeps`), and the premises of
+the theorems were not checked in those runs.
+
+REACH, of both theorems: reach not shown. No run of Simplify on a term
+is recorded in which the premises of either hold together. The closed
+instance shows that the premises about a run are consistent; it is not
+reach.
+
+WHAT IT DOES NOT SAY: that either function returns; what
+`simplify_named` and the `Let` do with the result (the theorem of the
+`Let` is to take `result_binds_as` at a reading that is given); that a
+binding of a load that is not used may be deleted (the model's rule
+for that asks that the defining expression changes no heap, and one
+that allocates is deleted under another relation); the other case of
+the dispatcher of a load (the function that it calls for a load that
+is not marked `Mutable`), an array, a block of floats, a mixed block.
+
+THE COUNT. The seven files add five theorems to what the target
+prints: two of `SimplifyMutableBlockLoadProofs.v`, one of
+`SimplifyBlockSetProofs.v` and two of
+`SimplifyBlockAccessWitnessProofs.v`. The target printed 371 before
+them and prints 376 with them.
 
 ## The unary primitives, for the `Let`
 
