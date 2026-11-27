@@ -103,9 +103,12 @@
 #     the status 2, if a line of what Rocq printed for a Proofs file has
 #     three dots one after the other: so that every statement is
 #     printed whole is the result of a command, and not of a reading.
-#     (The script does not know why three dots are there: those that a
-#     statement has of its own, in a string, stop it too.) The
-#     sentences:
+#     IT GOES ON ONLY IF grep, asked to count those lines, ends with
+#     the status 1 AND writes the count 0. What grep writes there goes
+#     to no file, so the status that the script reads is grep's own;
+#     and the count is a second witness that grep ran. (The script
+#     does not know why three dots are there: those that a statement
+#     has of its own, in a string, stop it too.) The sentences:
 #     - Rocq CHECKS that the theorem of the Proofs file proves the
 #       statement of the Spec file (a goal of the statement, closed by
 #       the theorem). This prints nothing; if it fails, the script stops.
@@ -136,9 +139,15 @@
 #    the files; in step 5 the first two go on, and the last stops the
 #    script (a statement is cut). At 1, step 3 goes on; in step 5 the
 #    first two refuse the files (a Proofs file without a theorem; a
-#    statement that the Spec file does not define), and the last goes on.
+#    statement that the Spec file does not define), and the last goes on
+#    if grep also wrote the count 0, and stops the script if it did not.
 #    AT ANY OTHER STATUS THE SCRIPT STOPS, whatever grep printed before
 #    it failed.
+#    ONE OF THE FOUR SENDS WHAT GREP WRITES TO A FILE: the lines that
+#    begin `Theorem`. If the shell cannot make that file it gives the
+#    status 1 and does not run grep: the script then refuses the files,
+#    with the words of a Proofs file without a theorem. The three others
+#    send what grep writes to no file, and their status is grep's own.
 #  - Every other command of which a failure would change an answer is a
 #    command that stands alone, or one that gives a variable its text
 #    ($(..)), and `set -e` ends the script when it fails: cd, git, ls, cp,
@@ -359,24 +368,32 @@ for proofs in *Proofs.v; do
     echo "==== the theorems of $proofs: each with its statement's name, then its whole statement, then what it rests on ===="
     "$ROCQ" compile -q "${libraries[@]}" "$check"
   } > theorems.out
-  # Nothing is cut. grep's status is read: 0, a line of what Rocq printed
-  # has three dots; 1, none has; any other, grep failed and nothing is
-  # known.
+  # Nothing is cut. grep counts the lines of what Rocq printed that have
+  # three dots (-c): it writes the count, and ends with 0 if a line has
+  # them, with 1 if none has, with another status if it failed. The count
+  # goes to a variable and to no file: the status that is read is grep's
+  # own. AT 1 THE SCRIPT GOES ON ONLY IF THE COUNT THAT GREP WROTE IS 0.
   status=0
-  grep -n -F '...' theorems.out > dots.tmp || status=$?
+  count=$(grep -c -F '...' theorems.out) || status=$?
   case $status in
   0)
-    cat dots.tmp >&2
-    echo "against-model: $proofs: the lines above, of what Rocq printed, have three dots: its printer cut a statement (Printing Depth), and the text would not be whole" >&2
+    # The lines, for the reader. The script stops whatever this grep
+    # does.
+    grep -n -F '...' theorems.out >&2 || true
+    echo "against-model: $proofs: the lines above, of what Rocq printed, have three dots ($count lines): its printer cut a statement (Printing Depth), and the text would not be whole" >&2
     exit 2
     ;;
-  1) ;;
+  1)
+    if [ "$count" != 0 ]; then
+      echo "against-model: the status is 1 on what Rocq printed for $proofs, and the count that grep wrote is not 0 ('$count'): it is not known whether a statement is cut" >&2
+      exit 2
+    fi
+    ;;
   *)
     echo "against-model: grep failed (status $status) on what Rocq printed for $proofs: it is not known whether a statement is cut" >&2
     exit 2
     ;;
   esac
-  rm -f dots.tmp
   cat theorems.out
   cat theorems.out >> THEOREMS.txt
   rm -f theorems.out

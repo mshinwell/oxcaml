@@ -1792,7 +1792,9 @@ dots in the place of what is nested deeper than its flag `Printing
 Depth` allows (50, if nothing sets it). The target sets the flag to
 100000 where it asks, and it STOPS, with a message, if a line of what
 Rocq printed has three dots: so that each statement is printed whole is
-the result of a command, and not of a reading.
+the result of a command, and not of a reading. It goes on only if
+`grep`, asked to count those lines, ends with the status that says that
+there is none AND writes the count 0.
 
 HOW A NAME IS WRITTEN IN THAT TEXT: IN FULL. The target sets Rocq's
 flag `Printing Fully Qualified` where it asks. Every name is then
