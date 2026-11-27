@@ -22,6 +22,13 @@ the port's check returns on the set of the one number"). It is about the
 port alone, and it is the piece that the theorems of the section "What
 the ported Simplify returns where its table answers Exactly" need.
 
+A THIRD PAIR NAMES NOTHING OF THE MODEL:
+`FlambdaPortIntArithBothKnownSpec.v` and
+`FlambdaPortIntArithBothKnownProofs.v` say what the ported `simplify`
+returns where each of its two arguments has one known number (the
+section "What the ported Simplify returns where both arguments have one
+known number"). It is about the port alone.
+
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
@@ -44,6 +51,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `length_claim_follows` and one more (the section "Two claims about OCaml's List follow from two contracts of the port") | `length_claim_follows_statement`, .. | the two claims about the declared `List.length` and `List.filter_map`, which five theorems of the section "What the ported Simplify returns where its table answers The_other_side" have as premises, follow from two contracts of the port's `../contracts/List.v`: each says that the declared function runs as a text, the function of this tree's `stdlib/list.ml` in the port's monad. NOTHING OF THE MODEL |
 | `check_of_one_number` (the section "What the port's check returns on the set of the one number") | `check_of_one_number_statement` | ABOUT THE PORT ALONE: for every relation `num_simple` that the reader gives between a number and a simple, the port's check of the possible results, on the set of the one element `Exactly i`, if it returns, returns the term of a simple that the relation relates to `i`; under the two contracts of `../contracts/List.v`, the two claims on the makers and three new claims about declared functions. NOTHING OF THE MODEL IS NAMED |
 | `gives_exactly_right_known` and three more (the section "What the ported Simplify returns where its table answers Exactly") | `gives_exactly_right_known_statement`, .. | for ONE known number of which the port's table answers `Exactly`: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number of such an answer, under the seven premises of `check_of_one_number` and NO NEW CLAIM ABOUT THE COMPILER; and that answer together with the model's refinement to the `Let` of the constant, where the simple reads as that constant UNDER A LAW BETWEEN RELATIONS OF THE READER THAT NOTHING SUPPLIES (`constants_read_as_constants`) |
+| `gives_number_both_known` (the section "What the ported Simplify returns where both arguments have one known number") | `gives_number_both_known_statement` | ABOUT THE PORT ALONE: where EACH argument has ONE known number, each `cardinal`, if it returns, returns at most 10, and the call of the port's own operation on the two numbers, if it returns, returns a number that has a property that the reader chooses: if the ported `simplify` returns, its result is the term of a simple that a relation of the reader relates to a number that has the property; under the seven premises of `check_of_one_number`, the rule of the fold twice and ONE NEW CLAIM ABOUT TWO DECLARED FUNCTIONS (`cross_product_of_one_number_each`). NOTHING OF THE MODEL IS NAMED, and nothing is said of what that number is for the model's operation |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -62,11 +70,14 @@ model's term and Exactly in `FlambdaPortIntArithExactlySpec.v` and
 OCaml's `List` in `FlambdaPortListClaimsSpec.v` and
 `FlambdaPortListClaimsProofs.v`; the one about the port's check on
 the set of one number in `FlambdaPortIntArithExactlyKernelSpec.v` and
-`FlambdaPortIntArithExactlyKernelProofs.v`; the last four, about what
-`simplify` returns where its table answers Exactly, in
+`FlambdaPortIntArithExactlyKernelProofs.v`; the four about what
+`simplify` returns where its table answers Exactly in
 `FlambdaPortIntArithExactlyResultSpec.v` and
-`FlambdaPortIntArithExactlyResultProofs.v`. This page is about the
-first three until the section "The seven kinds of integer".
+`FlambdaPortIntArithExactlyResultProofs.v`; the last one, about what
+`simplify` returns where both arguments have one known number, in
+`FlambdaPortIntArithBothKnownSpec.v` and
+`FlambdaPortIntArithBothKnownProofs.v`. This page is about the first
+three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -1644,6 +1655,263 @@ THE COUNT. With these four the target prints 46 theorems, where it
 printed 42; of each of the 42 it prints, line for line, what it printed
 before; the eighteen older files of this folder were not touched.
 
+## What the ported Simplify returns where both arguments have one known number
+
+`FlambdaPortIntArithBothKnownSpec.v` and
+`FlambdaPortIntArithBothKnownProofs.v`. ABOUT THE PORT ALONE: NOTHING OF
+THE MODEL IS NAMED IN THIS THEOREM, and no constant is read into the
+model. The section "What the ported Simplify returns where its table
+answers Exactly" says what `simplify` returns where ONE argument has one
+known number and the other is not known, and names, as not said, the
+case in which both arguments have known numbers. This theorem says it
+for ONE NUMBER ON EACH SIDE: where the prover of each argument answers a
+set, each `cardinal`, if it returns, returns at most 10, and the call of
+the port's own operation on the two numbers, if it returns, returns a
+number that has a property that the reader chooses, `simplify`, if it
+returns, returns a result that is THE TERM OF A SIMPLE THAT A RELATION
+OF THE READER RELATES TO A NUMBER THAT HAS THE PROPERTY. That answer
+together with a conclusion of the model is NOT here: it needs what the
+port's operation on two numbers means for the model's operation, and
+nothing here says that.
+
+ONE NEW CLAIM ABOUT THE COMPILER IS IN THIS THEOREM:
+`cross_product_of_one_number_each`, about two declared functions. No
+claim about a comparison is made, and none about the ten declared
+functions of the numbers that the port's operation calls.
+
+| theorem | statement | says |
+|---|---|---|
+| `gives_number_both_known` | `gives_number_both_known_statement` | ABOUT THE PORT ALONE. For every relation `num_simple` and every property `number_has` of a number, under the seven premises of `check_of_one_number`, the new claim, and the rule of the fold for the list of ONE number for each of the two sets (`c1`, `c2`): where the prover of each argument answers its set, each `cardinal`, if it returns, returns at most 10, and the call of the port's `op` on `c1` and `c2`, if it returns, returns a number `e` with `number_has e`: if `simplify` returns `r`, THERE ARE A NUMBER `e` AND A SIMPLE `s` with `number_has e` and `num_simple e s`, and `r` is the term of `s` (`is_simple_result s r`) |
+
+THE PATH (the head of the Spec file has it call by call). Where the
+prover of each argument answers known numbers, `simplify`: asks
+`ok_to_evaluate`, which is the port's own text at the integers and
+answers yes; asserts, of each set, that the declared `is_empty` answers
+no; calls the declared `cardinal` of the first set and, if that is not
+more than the port's bound (`max_num_possible_results`, 10), the
+declared `cardinal` of the second; where neither is more than the bound,
+calls the declared `cross_product` of the two sets; and gives the
+declared fold of the set of pairs a function that, for a pair of
+numbers, asks the declared `DE.machine_width`, calls the port's `op` on
+the two numbers and, if `op` answers a number `e`, calls the port's
+`add` of the possible result `Exactly e` to the set so far. ON THE
+EMPTY SET `add` computes the set of that one element, and it
+calls nothing: no comparison. Then `simplify_check_possible_results`
+looks at the set, and on the set of the one element `Exactly e` that is
+the theorem of the section "What the port's check returns on the set of
+the one number". THERE IS NO CALL OF THE PORT'S TABLE ON THIS PATH: the
+table is for one unknown argument. NO CLAIM ABOUT `is_empty` IS NEEDED:
+an assertion that fails raises, and the statement is about a run that
+returns.
+
+THE PORT'S `op`, AND WHAT IS NOT SAID OF IT. `op` is the port's own
+text (`Int_ops_for_binary_arith`). For each operation it calls ONE
+declared function of the numbers: ten in all. Six of them return a
+number IF THEY RETURN, and the port then wraps it in `Some`. The four of
+division and remainder return an optional number, if they return.
+NOTHING HERE IS A CLAIM ABOUT THOSE TEN FUNCTIONS. The eighth premise of
+the case says what the call of `op` on the pair returns, if it returns:
+a number that has the property. What that number is for the integers
+that the two numbers read as is not needed to say what `simplify`
+returns.
+
+A PROPERTY OF A NUMBER (`number_has`), as in 1 and 2 of the section
+"What the ported Simplify returns where its table answers Exactly". The
+reader chooses it. With a property that every number has, the theorem
+says only that the result is the term of a simple that `num_simple`
+relates to some number. WHAT IS NOT SAID OF THE NUMBER OF THE
+CONCLUSION: that it is the number that `op` answered on this run. The
+rule of the fold says nothing of the calls of the step.
+
+ONE NUMBER ON EACH SIDE, AND WHY. The rule of the fold of the sets of
+numbers is given twice, for each of the two sets, each time for the list
+of ONE number. The two lists are the reader's: the rule does not say
+that a set has one number. The new claim then gives the rule of the fold
+OF PAIRS for the set that `cross_product` returns and the list of the
+one pair `(c1, c2)`. THE INVARIANT OF THE PROOF is for any list of pairs
+seen, as the rule asks: nothing seen, the empty set; one pair seen, the
+set of the one element `Exactly e` for a number `e` that has the
+property; two or more seen, nothing is said. WITH MORE THAN ONE NUMBER
+ON A SIDE there is more than one pair, and the port's `add` of a
+possible result to a set that is not empty compares it with the first
+by the port's comparison of possible results, which for two numbers is
+the DECLARED comparison of numbers. NO LAW OF THAT COMPARISON IS NEEDED
+IN THIS PROOF: `add` on the empty set computes without one, and after a
+second pair the invariant asks nothing. That is not a promise that no
+run makes a comparison: a fold that calls the step more often, and does
+not keep what those calls return, has the rule.
+
+THE NEW CLAIM (`cross_product_of_one_number_each`): A CLAIM ABOUT THE
+COMPILER THAT IS NOT PROVED. It is a premise and not a theorem.
+
+| premise | what it says | what evidence it has |
+|---|---|---|
+| `cross_product_of_one_number_each` (NEW) | for two sets of numbers of which the declared fold has the rule for the list of one number each, `c1` and `c2`: the declared `cross_product` of the two sets, if it returns, returns a set of pairs of which the declared fold of pairs has, FROM EVERY STATE AND FOR EVERY FUEL, the rule for the list of the one pair `(c1, c2)`. It is in the form that holds across a call: the step of the fold calls the declared `DE.machine_width` and, through `op`, a declared function of the numbers | READ, WITH A BOUND. `middle_end/flambda2/numbers/target_ocaml_int.ml`: lines 628 to 632 (`cross_product` is a fold of the first set, in which a fold of the second set calls the `add` of the set of pairs on the pair of the two elements; the first accumulator is the empty set of pairs), lines 621 to 626 (the pairs are pairs of two numbers, and their sets are `Container_types.Make` of the pairs) and line 613 (the sets of numbers are `Container_types.Make` of the numbers). `middle_end/flambda2/simplify/number_adjuncts.ml`: lines 197 to 199 (the numbers of the tagged immediates include that file); lines 200 to 291 name no `cross_product` and no pair. `middle_end/flambda2/algorithms/container_types.ml`: lines 268 to 270 and 316 to 321 (the set of a `Container_types.Make` is `Set.Make` of OCaml's standard library with functions added, lines 271 to 313, none of which is a `fold`, an `add` or an `empty`). THIS TREE's `stdlib/set.ml`, in `Make` (line 77): `add` of an element to the empty set is the node of that one element, before any comparison (lines 136 to 137); `empty` (line 247); `fold` of the node of one element calls the function once, on that element (lines 385 to 388). By those lines, for two sets that are each the library's set of ONE number, `cross_product` returns the set of the one pair, and a fold of it calls its function once, on that pair. THAT READING DOES NOT DISCHARGE THE CLAIM: the points below |
+
+WHO READ EACH LINE, AND WHAT IS NOT READ. Each line that the table
+names was read by the writer of the file AND BY A SECOND READER. READ
+BY THE WRITER ONLY, and not by the second reader: the comparison of
+pairs (`container_types.ml`, lines 19 to 24); the lines of `add` on the
+empty set and of `fold` that were read do not call it, and nothing here
+rests on it. NOT READ, by either: which implementation of `Set.Make` a
+build of the compiler links (`stdlib/set.ml` of this tree has the
+functions a second time, in `MakePortable`, line 629); the order in
+which a fold of a set gives its elements, which matters only for more
+than one. NO TOOL COMPARES THE CLAIM WITH THE LINES, and no new check is
+added for it.
+
+- THE READING DOES NOT DISCHARGE THE CLAIM. The claim starts from the
+  rule of the fold for `c1` and for `c2`, and the rule does not say that
+  a set holds one number. To pass from the rule to a set of one number,
+  this is needed, and nothing here proves it: that the native fold with
+  the step that notes each element returns, and returns the stored
+  elements; and that the declared folds of the port, which are in the
+  monad, do what those native folds do. So the claim stays a premise.
+- IT DOES NOT FOLLOW FROM THE TWO RULES OF THE FOLD, and nothing here
+  says that it does. The rule is about what a fold RETURNS: not about
+  its calls, and not about which numbers a set holds. A fold of numbers
+  that raises or is out of fuel on every run has the rule for every
+  list, so for `c1` and for `c2` whatever the two are; and then the two
+  rules say nothing that ties the set that `cross_product` returns to
+  the pair `(c1, c2)`. That shows why the claim is a premise of its own.
+  It is not a statement about the functions of the compiler.
+- ITS FORM: THE RULE OF THE FOLD INSIDE AN `if_returns`. The rule is a
+  property of the returned set as a value, from every state and for
+  every fuel. So the claim, where it is assumed, can be used whatever is
+  called between `cross_product` and the fold, and whatever the step of
+  the fold calls. THAT STRENGTH IS ASSUMED WITH THE CLAIM: it is not a
+  theorem that a set which a declared function returned has the rule
+  from every later state. `set_of_one_number` of the section "What the
+  port's check returns on the set of the one number" has the same form.
+- IT IS FOR EVERY TWO SETS AND TWO NUMBERS, and it takes the rule of
+  the fold for each set as a hypothesis. So no choice of the reader is
+  in the claim: the two lists come into the statement by the rule.
+- WHAT IT DOES NOT SAY: that `cross_product` returns; anything of two
+  sets of which a fold has the rule for a longer list; in which order a
+  fold of pairs gives its pairs; that the declared `cross_product` is a
+  ported text (the port has none: the entry is declared).
+
+THE TWO PREMISES ON `cardinal` SELECT THE CASE. Each says: the declared
+`cardinal` of the set, if it returns, returns at most 10. THE BOUND IS
+ON EACH SET, and not on a product: the port's text tests the first, and
+then the second (lines 696 to 701 of `../Simplify_binary_primitive.v`,
+which follow lines 245 to 247 of the compiler's
+`simplify_binary_primitive.ml`; 10 is the port's
+`max_num_possible_results`, line 459, the compiler's line 133). THE 10
+IS WRITTEN AS A NUMBER, so that the reader sees the scope of the
+statement. No check of its own watches the port's bound. The proof uses
+that Rocq computes the port's bound to 10: if the port's bound changes,
+the proof may have to change. With a greater bound of the port the two
+premises would still be enough for the statement. IF A CALL OF
+`cardinal` THAT A RUN REACHES RETURNS MORE THAN 10, the branch of the
+bound calls `simplify_result_unknown` (lines 702 to 703; the compiler's
+line 248), and nothing here is said of that. It is not what follows
+where a premise does not hold: a premise is for every state and every
+fuel, so it can fail at a state or a fuel that is not of the run, and a
+run need not reach the call or return from it. OUTSIDE ITS PREMISES THE
+STATEMENT GIVES NO CONCLUSION. The two are not claims about `cardinal`:
+no premise says that the `cardinal` of a set of one number is 1, and
+none that a `cardinal` is not negative.
+
+WHAT IS ASSUMED, each a premise and none a theorem. THE READER CHOOSES:
+`num_simple`, `number_has`, the machine width, the two sets and the two
+numbers `c1` and `c2`. CONTRACTS AND CLAIMS THAT ARE NOT PROVED, of the
+sections before: the seven premises of `check_of_one_number` (the
+section "What the port's check returns on the set of the one number" has
+each with its evidence) and the rule of the fold of the sets of numbers,
+twice, each for the list of one number. ONE NEW CLAIM THAT IS NOT
+PROVED: `cross_product_of_one_number_each`. THE PREMISES THAT SELECT THE
+CASE: eight. What `DA.denv`, `DE.typing_env`, the two provers, the two
+`cardinal` and `DE.machine_width` return, and what the port's `op`
+returns on the pair. Each says what one call returns IF IT RETURNS, for
+every state and every fuel, and holds of a call that never returns. NOT
+A PREMISE: anything of the ten declared functions of the numbers that
+`op` calls; anything of a comparison; the four contracts of the port's
+table; the clause of the prover; anything of the model.
+
+WHAT IT DOES NOT SAY. The head of the Spec file has each of these in
+full.
+
+- NOT THAT `simplify` RETURNS, and not which runs take the case.
+- NOT MORE THAN ONE NUMBER ON A SIDE: an `add` to a set that is not
+  empty calls the port's comparison, which for two numbers is the
+  declared one, and no law of it is here.
+- NOT THAT THE SET OF A PROVER HAS ONE NUMBER: the two lists are the
+  reader's.
+- NOT THE CASE IN WHICH `op` ANSWERS NO NUMBER. One of the four declared
+  functions of division and remainder may return none. WHAT WAS READ OF
+  THAT, by the writer of the file and by a second reader: in the
+  compiler's `number_adjuncts.ml`, lines 216 to 229, each of the four is
+  ONE WRAPPER around a function of the numbers. The wrapper asserts that
+  the two numbers have the same machine width; it answers none where the
+  `equal` of the numbers answers yes on the second number and the `zero`
+  of the machine width of the first; otherwise it answers `Some` of the
+  result of the function, if that function returns. NOT READ: that
+  `equal`, that `zero`, the four functions, and the representation of
+  the numbers under them. So this is no contract, and no claim about the
+  numbers for which a division answers none. THE NEIGHBOUR, NOT STATED:
+  where `op` answers no number the step of the one pair leaves the set
+  as it is, and the check of the empty set answers what
+  `simplify_result_invalid` returns. A statement that the result is then
+  Invalid would need the same claim and rules, the case with the other
+  answer of `op`, and the landed claim `create_invalid_is_invalid` of
+  the section "The model's term where the ported Simplify answers
+  Invalid"; it would not need the theorem of the section "What the
+  port's check returns on the set of the one number".
+- NOT THE CASE IN WHICH A `cardinal` IS MORE THAN 10.
+- NOTHING OF THE MODEL: not that the number of the result is the model's
+  result of the operation on what the two numbers read as, and not that
+  the simple reads as a constant of the model. Both need premises that
+  are not here.
+- NOTHING OF THE TYPE THAT THE RESULT VARIABLE GETS, of the `dacc` that
+  comes back, of `try_reify`, of the cost or of the free names.
+- NOT WHAT THE SIMPLE IS: only that the reader's relation relates to it
+  a number that has the property. Not that it is a constant of the
+  compiler.
+- NOT THE CONVERSE: not that a result that is the term of such a simple
+  comes from this case.
+- NOT THAT A CONTRACT OR A CLAIM IS TRUE; not that the library that a
+  build links is this tree's text; not that a declared function is its
+  ported text.
+- The statement is of the form `if_returns`: nothing of a run that
+  raises or is out of fuel, and nothing of the compiler's state. That
+  the extracted OCaml does what the Rocq text of the port says is not
+  proved here.
+
+THE PROOF WRITES NO FUNCTION OF THE PORT'S TEXT. One lemma of the Proofs
+file is for ANY fold, ANY step and ANY first accumulator: if the fold
+has the rule for the list of one element, and the step on that element
+and the first accumulator, if it returns, returns an accumulator that
+has a property, then the fold, if it returns, returns an accumulator
+that has the property. The theorem gives the lemma the fold and the step
+of the port's `simplify`, which Rocq takes from the goal.
+
+WHAT THE TARGET PRINTS OF THIS THEOREM: the new claim, the three claims
+of `check_of_one_number` and the two landed ones on the makers, and the
+rule of the fold, unfolded (they are definitions of Spec files of this
+folder), and THE TWO CONTRACTS BY THEIR NAMES
+(`SimplifyPort.contracts.List.length_is_its_text`,
+`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+definitions of `../contracts/List.v`, which the target does not unfold.
+Read them there. THE 10 OF THE TWO PREMISES IS PRINTED AS ROCQ'S BINARY
+NUMBER, `Z.pos (xO (xI (xO xH)))` with each name in full: that is 10,
+its binary digits from the lowest being 0, 1, 0 and 1. What the target
+prints of this theorem has no name of the model.
+
+WHAT `Print Assumptions` SHOWS of it today: 99 names, THE SAME 99 as of
+each of the four theorems of the section "What the ported Simplify
+returns where its table answers Exactly". 96 are parameters of `decl/`;
+two are of the kit (`ocaml_state`, `print_fatal_message`); one is of the
+ported `Simplify_binary_primitive.v`. NO NAME OF THE MODEL IS IN THE
+LIST. The contracts and the claims are premises: they stand in the
+statement, and the list does not show them.
+
+THE COUNT. With this one the target prints 47 theorems, where it printed
+46; of each of the 46 it prints, line for line, what it printed before;
+the twenty older files of this folder were not touched. THE NEW THEOREM
+IS THE FIRST OF THE TEXT, and not the last: the target takes the Proofs
+files in the order of their names.
+
 ## The bridge: three ways from the compiler's types to the model's
 
 The port's functions are over the compiler's types as `decl/` has them.
@@ -1885,6 +2153,12 @@ the global context.
   the function at the port's own module (as
   `Binary_int_arith_tagged_immediate`), and do not apply the port's
   functor again in a statement: the new application has another type.
+- A FOLD THAT A PORTED FUNCTION WRITES WITH ITS STEP INSIDE IT (the fold
+  of pairs of `simplify`): do not write the step again in a proof. A
+  lemma for any fold, any step and any first accumulator takes both
+  from the goal (`fold_of_one_element` of
+  `FlambdaPortIntArithBothKnownProofs.v`, for the rule of the fold at
+  the list of one element).
 - A PROPOSITION THAT HAS VARIABLES (a contract over a reading that the
   reader gives) is a definition in a `Section` of the Spec file. A
   STATEMENT is after the section, at the left margin, and binds what
