@@ -44,8 +44,10 @@ others; one of the comparison of tagged immediates (the section
 "The comparison of tagged immediates is right"); and thirty-six of the
 unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
-primitives that record a kind, and the dispatcher"). TEN FILES NAME
-THE MODEL ONLY: those whose names begin
+primitives that record a kind, and the dispatcher"); and one of the
+dispatcher of the binary primitives (the section "The dispatcher of
+the binary primitives"). TEN FILES NAME THE MODEL ONLY: those whose
+names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them.
 
@@ -90,6 +92,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `opaque_identity_right`, `string_length_right`, `unary_int_arith_right` and the seven `int_arith_*_right`, the seven `int_conv_*_right`, `reinterp_tagged_int64_right` (the section "The unary primitives that record a kind, and the dispatcher") | the statement of each, of the same name with `_statement` | WHOLE FUNCTIONS OF `Simplify_unary_primitive` THAT KEEP THE TERM AND GIVE ITS VARIABLE THE TYPE OF ITS KIND: under the readings and the groups that each statement shows, if the inputs read as the model's, the environment is not bottom, the variable of the result is fresh and the function returns, its result reads as a decision that is right of the model's term of the primitive, OR ONE OF THREE PARTS THAT ARE NOT COVERED holds, which the conclusion shows: Simplify computed from what the prover knew and nothing is said of the type (`computed_type_not_read`); the result is Invalid and that it is right is not shown (`invalid_not_shown`); the term became its argument (`argument_not_shown`). THESE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT DECISION HOLDS: the next row does |
 | `unary_int_arith_unknown`, the seven `int_arith_*_unknown`, `string_length_unknown`, the seven `int_conv_*_unknown`, `reinterp_tagged_int64_unknown` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS, WITH NO DISJUNCTION: if, beside the premises of the row above, the prover that Simplify asks answers that it knows nothing wherever it returns (`prover_knows_nothing`: a premise on that declared call, no claim about the prover), and for `Num_conv` the test of the two kinds answers that they differ (`kinds_differ`), then the result reads as a decision that is right |
 | `unary_primitive_right` (the same section) | `unary_primitive_right_statement` | THE DISPATCHER `simplify_unary_primitive`, CASE BY CASE (`unary_answer`): for a primitive that a theorem of this folder covers, the conclusion of that theorem. FOR EVERY OTHER PRIMITIVE IT SAYS NOTHING: its conclusion there is `not_covered`, which is `True`, with the reason named (through the meet; the model has not the primitive; a lemma of the model is missing; no value in the model's machine; a reading not given) |
+| `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -148,7 +151,9 @@ unsigned comparison in `FlambdaModelUnsignedCompareSpec.v` and
 `FlambdaModelUnsignedCompareProofs.v`; the thirty-six of the unary
 primitives that record a kind in `SimplifyUnaryKindsSpec.v` and
 `SimplifyUnaryKindsProofs.v`, with their contracts in
-`SimplifyUnaryKindsContractsSpec.v`. This page is about the
+`SimplifyUnaryKindsContractsSpec.v`; the theorem of the dispatcher of
+the binary primitives in `SimplifyBinaryPrimitiveSpec.v` and
+`SimplifyBinaryPrimitiveProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3000,6 +3005,69 @@ the conclusion is `True`.
 
 THE COUNT. With this section the target prints 108 theorems:
 thirty-six of `SimplifyUnaryKindsProofs.v`.
+
+## The dispatcher of the binary primitives
+
+ONE THEOREM, `binary_primitive_right` (`SimplifyBinaryPrimitiveSpec.v`),
+about `simplify_binary_primitive` of Simplify: the function that calls,
+by the primitive, the function that simplifies it. The statement has
+the form of the one of the dispatcher of the unary primitives. UNDER
+ALL THE PREMISES OF THE STATEMENT, IF IT RETURNS, ITS RESULT HAS
+`binary_answer` OF THE PRIMITIVE, which is a table. For the arithmetic
+of two tagged immediates, for their comparison in both forms and for
+physical equality, it is the conclusion of the theorem of the function
+that the dispatcher calls (the three sections before): the result reads
+as a decision that is right of the model's term of the primitive on
+what the two arguments read as. FOR EVERY OTHER PRIMITIVE IT IS
+`binary_not_covered` WITH THE REASON, WHICH IS `True`: the theorem says
+nothing of it.
+
+THE PREMISES. THE TEN GROUPS OF CONTRACTS ARE PREMISES OF EVERY CASE:
+also of physical equality, whose theorem takes three of them, and of
+the cases of which nothing is said. Then, of every case: the
+accumulator, the two arguments and their types read; the primitive that
+Simplify is given is the binary primitive on two simples that read as
+the two arguments read; the four premises of the model on the types of
+the arguments; the environment is not bottom; the variable of the
+result is fresh. Then those of one case (`binary_premises`): of the
+premises that are not groups, each covered case has the others of its
+own theorem, and not those of another case.
+
+NOT COVERED: `recover_comparison_primitive` ANSWERING A PRIMITIVE.
+Before it dispatches, Simplify asks that function whether the primitive
+tests the result of a three-way comparison that it has recorded; if it
+answers a primitive, Simplify goes on with that one. The premise
+`recovers_nothing` says that it answers none. It is a premise only for
+physical equality and for the comparison of tagged immediates that
+yields a boolean. For every other primitive the text answers none, and
+that is proved.
+
+WHY A CASE IS NOT COVERED (`binary_gap`): the model has the primitive
+and no theorem of this folder is about the function that Simplify calls
+for it (the arithmetic and the comparison of the six other kinds of
+integers, the shifts, the load from an array, the load from a string or
+a bigstring, the store in a block); or the model has not the primitive
+(the arithmetic and the comparison of floats, the load from a bigarray
+and its alignment, the atomic load, the poke, the read at an offset).
+
+WHAT IT RESTS ON. The three theorems, with their groups of contracts as
+premises: ten groups in all (`numbers`, `sets`, `lists`, `makers`,
+`provers`; `comparisons`, `results`, `result_makers`; `accumulator`,
+`physical_equality`). The proof itself uses one field of `makers`:
+that `Named.create_prim` returns the term of the primitive. NO NEW
+READING AND NO NEW CONTRACT. WHAT THE TARGET PRINTS UNDER `Axioms:` for
+the theorem: 434 names, each a name that Simplify's Rocq text declares
+and does not define: 430 of `decl/`, three of the monad and one of
+`Simplify_binary_primitive.v`. They are many because the text of the
+dispatcher names the function of every binary primitive. No name of the
+model and no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that `simplify_binary_primitive` returns; what
+the caller does with the result. What each of the three theorems does
+not cover and does not say holds here too.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target then prints 109 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
