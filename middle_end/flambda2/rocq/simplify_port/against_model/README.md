@@ -46,7 +46,7 @@ unary primitives of which Simplify records the kind only, one of them
 of the dispatcher of the unary primitives (the section "The unary
 primitives that record a kind, and the dispatcher"); and one of the
 dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives"). SEVENTEEN FILES NAME THE MODEL ONLY: those whose
+the binary primitives"). TWENTY-SEVEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -68,6 +68,10 @@ of the way down (the section "Apply_cont: arguments dropped and
 shortcuts"). One theorem is of a loop of `Join_points.v`, which is no
 function on expressions and has the form of the theorems of the
 primitives (the section "The equations on the parameters at a use").
+Ten files of the model say the model's statements about a primitive of
+the RUN of its defining expression, for the theorems that carry a
+result to its `Let` (the section "The model's statements about a
+primitive, said of its run").
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -137,6 +141,11 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
+| `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
+| `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
+| `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
+| `kind_mismatch_never_runs` (the same section) | `kind_mismatch_never_runs_statement` | ABOUT THE MODEL ALONE, by the same owner: a primitive that is not one of the heap, whose arguments so typed are not of the kinds that the primitive takes, or not as many as it takes, has no value in a state that satisfies the environment strictly. Of a primitive of regions it is true and says nothing of Simplify: the model's machine gives none of them a value |
+| `canonical_may_occur` and four more (the same section) | `canonical_may_occur_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in a well-formed environment, the canonical element that the environment answers at the normal name mode for a `Simple` that may occur in terms may itself occur in terms; so, in a well-formed environment, an argument so typed may occur in terms (also said of an environment that fits). With no premise on the environment: every free variable of the type of an argument so typed, and of the alias type of the argument at any kind, may occur in terms. The conclusions are that a `Simple` is bound at the normal name mode and that a variable is in scope: nothing is said of a valuation, of kinds, or of whether the alias type fits |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -214,7 +223,10 @@ with its readings in `SimplifyJoinReadingsSpec.v` and its group of
 contracts in `SimplifyJoinContractsSpec.v`; the two theorems of the way up of an `Apply_cont` where arguments are
 dropped or a shortcut is followed, and the three of the premises on
 `good`, in `SimplifyApplyContDropSpec.v`, `SimplifyApplyContForwardSpec.v`,
-`SimplifyApplyContGoodSpec.v` and their Proofs files. This page is about the
+`SimplifyApplyContGoodSpec.v` and their Proofs files; the twenty-eight of the model about a primitive, said of its run, in
+`FlambdaModelPrimitiveRunsSpec.v`, `FlambdaModelResultTypesFitSpec.v`,
+`FlambdaModelArgumentFitsSpec.v`, `FlambdaModelKindMismatchRunsSpec.v`
+and `FlambdaModelArgumentInTermsSpec.v`, each with its Proofs file. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3687,6 +3699,160 @@ the caller does with the environment.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target then prints 199 theorems.
+
+## The model's statements about a primitive, said of its run
+
+TWENTY-EIGHT THEOREMS ABOUT THE MODEL ALONE, in five pairs of files by
+the owner of the model's `simplify/FlambdaSimplifyPrimitivesSpec.v`.
+They name the model and each other, and no file of Simplify in Rocq.
+NO THEOREM OF THIS FOLDER ABOUT SIMPLIFY USES THEM YET: they are here
+for the proof that follows Simplify through a `Let`. They move to the
+model later.
+
+WHY. The model's statements about a primitive of which Simplify knows
+the result are about the `Let` that binds it: the `Let` is refined by
+the `Let` of a constant, or it is equivalent to Invalid. A proof that
+follows a run of the machine asks the same facts of the run of the
+defining expression. The proofs of the model have those facts on their
+way, without a name. Here they have names.
+
+THE FORMS (`FlambdaModelPrimitiveRunsSpec.v`: four definitions, to be
+reviewed). Each of the first three is said of every state that
+satisfies the environment strictly, on every heap and with every read
+record. `never_runs`: the defining expression has no value. `runs_as`:
+where it runs, another defining expression runs to the same value, the
+same heap and the same record. `runs_typed`: every value that a run of
+it gives satisfies a type, under the variables of the machine. None
+has a premise on the kind of the value. `argument_typed` is the type
+of an argument as Simplify has it where it simplifies a primitive.
+Simplify simplifies the arguments first, so the primitive that it then
+looks at has the canonical elements for arguments, with the types that
+the environment answered for the arguments of the term. So
+`argument_typed` says of an argument and a type: the type is the one
+that the environment answers for the argument (the model's
+`argument_type`), or for a `Simple` of which the argument is the
+canonical element.
+
+THE SEVENTEEN THEOREMS OF THAT FILE. `runs_as_simple`: to run as a
+`Simple` is to have its value and to leave the heap and the record as
+they came. `never_runs_let`, `runs_as_let`: the statements about the
+`Let` follow (it is equivalent to Invalid; it is refined by the `Let`
+of the other). `type_satisfied_in_valuation`: a type whose variables may
+occur in terms says the same of a value under the variables of the
+machine and under a valuation that agrees with them, with the variable
+of the `Let` bound. Four about `argument_typed`: the two ways to have
+it, such a type is well formed, and the value of the argument has it.
+Then the conclusions of the model's statements, each with the premises
+of the statement about the `Let` that it stands beside and with
+`argument_typed` in the place of `argument_type`.
+`prim_canonical_runs`: a primitive at the canonical elements of its
+arguments runs as the primitive runs (an equality of the two runs).
+The arithmetic of two tagged immediates, over the numbers that the two
+arguments may be. `int_arith_tagged_runs` has four conclusions, each
+under its own condition on every result that the two arguments may
+give: no result but one number, it runs as that constant; no result
+but its second argument, or but its first, it runs as that argument;
+no result, it has no value. `int_arith_tagged_prim_runs` has four
+more, likewise: no result but the negation of an argument, it runs as
+that negation; no result but the complement of an argument, it runs as
+that complement. NO STATEMENT SAYS THAT ONE OF THESE CONDITIONS HOLDS.
+`int_arith_tagged_these_runs`: for a list that has every result, every
+value has the type of the tagged immediates of the list.
+`int_arith_tagged_any_runs`, with no condition: every value is a
+tagged immediate, whatever the arguments. Their comparison, each
+statement under its own condition: `int_comp_tagged_none_runs` (no
+pair of numbers that the two arguments may be: no value),
+`int_comp_tagged_one_runs` (one result on every pair: it runs as that
+naked immediate) and `int_comp_tagged_these_runs` (for a list that has
+the result of every pair: every value has the type of the naked
+immediates of the list). `phys_equal_runs`: where the model's prover
+proves a boolean of the types of the two arguments, `Phys_eq` runs as
+that boolean and `Phys_neq` as the other.
+
+THE TYPES OF THE RESULTS FIT (`FlambdaModelResultTypesFitSpec.v`, two
+theorems). The model's statements about the meet ask, of a type that
+is given to a name, that it fits the environment (`type_fits`).
+`result_types_fit`: the tagged immediates of a list, the naked
+immediates of a list and the type of every tagged immediate fit every
+environment. `this_const_fits`: so does the alias type of a constant.
+
+THE ARGUMENT AND THE KIND OF ITS TYPE (`FlambdaModelArgumentFitsSpec.v`,
+three theorems). `argument_typed_fits`: in an environment that fits
+(`typing_env_fits`, what the model's statements about the meet ask of
+an environment), an argument so typed is of the kind of its type, its
+type fits the environment, and so does the alias type of the argument
+itself at that kind. `argument_typed_kinded` is the same from what is
+needed of that: the environment passes the model's test of
+well-formedness, and its aliases are kinded (`aliases_kinded`: two
+`Simple`s that the aliases make equal are of one kind).
+`typing_env_fits_kinded`: an environment that fits has both. THE TEST
+OF WELL-FORMEDNESS ALONE DOES NOT GIVE THE THREE FACTS: it asks nothing
+of the kinds of two `Simple`s that the aliases make equal. The model
+does not claim that the environments of the compiler have
+`aliases_kinded`.
+
+THE ARGUMENT MAY OCCUR IN TERMS (`FlambdaModelArgumentInTermsSpec.v`,
+five theorems). The model's `argument_type` says that the argument of
+the term may occur in terms. It does not say so of its canonical
+element, which is the argument that Simplify looks at.
+`canonical_may_occur`: IN A WELL-FORMED ENVIRONMENT, the canonical
+element that the environment answers at the normal name mode for a
+`Simple` that may occur in terms may occur in terms.
+`argument_typed_may_occur`: so, in a well-formed environment, an
+argument so typed may occur in terms; `argument_typed_fits_may_occur`
+is the same of an environment that fits. WITH NO PREMISE ON THE
+ENVIRONMENT: `argument_typed_type_in_scope` (every free variable of
+the type of an argument so typed may occur in terms; it is the model's
+`argument_type_in_scope` for `argument_typed`) and
+`argument_typed_alias_in_scope` (so may every free variable of the
+alias type of the argument at any kind). The model's statements about
+the type of the variable of a `Let` ask that scope. WHAT THE FIVE
+CONCLUDE is that a `Simple` is bound at the normal name mode, or that
+a variable is in scope. None says that a valuation exists, none says
+that two kinds agree, and the scope of the alias type at any kind does
+not say that the alias type fits the environment at that kind (the
+paragraph before says at which kind it fits). The proof uses the
+well-formedness only where the canonical element is a symbol.
+
+A MISMATCH OF KINDS (`FlambdaModelKindMismatchRunsSpec.v`, one
+theorem). `kind_mismatch_never_runs`: a primitive that is not one of
+the heap, whose arguments so typed are not of the kinds that the
+primitive takes, or not as many as it takes, has no value
+(`never_runs`). It is the model's statement about the `Let` of such a
+primitive, said of the run. OF A PRIMITIVE OF REGIONS IT IS TRUE AND
+SAYS NOTHING OF SIMPLIFY: the model's test of the kinds answers no of
+each of them whatever it is given, and the model's machine gives none
+of them a value.
+
+WHAT IT RESTS ON. Nothing is assumed: of each of the twenty-eight,
+`Print Assumptions` answers "Closed under the global context". The
+decisions of the model that the statements beside them rest on: the
+states satisfy the environment strictly (D26); the types asked about
+and the types of the environment are well formed (D32); the width of
+the tagged immediates is that of a 64-bit target (D17); a division by
+zero has no value (D14); a mismatch of kinds is undefined where it is
+executed (D10). The proofs use the model's proofs and two files of
+this folder by the same owner,
+`FlambdaModelIntArithOtherPrimitiveProofs.v` and
+`FlambdaModelIntCompPossibleProofs.v`. Some of them follow a proof of
+the model: PROVENANCE.md names each.
+
+WHAT IT DOES NOT SAY: that Simplify makes these rewrites, and on which
+inputs; the environment after the `Let`; the kind of the value of a
+primitive; the rewrites of the unary primitives. Not that the
+environments of the compiler are well formed, fit, or have
+`aliases_kinded`. Not that Simplify answers Invalid on a mismatch of
+kinds: where the compiler's checks of kinds are on, it stops with a
+fatal error. Not that the kinds of the model are those of the
+compiler's test.
+
+THE COUNT. This commit adds twenty-eight theorems to what the target
+prints: seventeen of `FlambdaModelPrimitiveRunsProofs.v`, two of
+`FlambdaModelResultTypesFitProofs.v`, three of
+`FlambdaModelArgumentFitsProofs.v`, one of
+`FlambdaModelKindMismatchRunsProofs.v` and five of
+`FlambdaModelArgumentInTermsProofs.v`. The
+target printed 224 before them and prints 252 with them.
 
 ## The bridge: three ways from the compiler's types to the model's
 
