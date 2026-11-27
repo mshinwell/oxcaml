@@ -61,7 +61,10 @@ return, for every input of the kind that the statement describes,
 makes Simplify's function give that property on return. The first two
 are of an `Apply_cont` (the section "Apply_cont: the way down and the
 way up"); the third is of the way down of a `Switch` (the section "The
-way down of a Switch"), with two lemmas of the model.
+way down of a Switch"), with two lemmas of the model. One theorem is
+of a loop of `Join_points.v`, which is no function on expressions and
+has the form of the theorems of the primitives (the section "The
+equations on the parameters at a use").
 
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
@@ -123,6 +126,7 @@ lemmas about the group `makers`, and tactics, and no statement.
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
+| `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -194,7 +198,10 @@ files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
 `SimplifySwitchProofs.v`, with its readings in
 `SimplifySwitchReadingsSpec.v`, its contracts in
 `SimplifySwitchContractsSpec.v` and two lemmas of the model in
-`FlambdaModelSwitchArmSpec.v` and `FlambdaModelSwitchArmProofs.v`. This page is about the
+`FlambdaModelSwitchArmSpec.v` and `FlambdaModelSwitchArmProofs.v`; the theorem of the equations on the parameters of a continuation at a
+use in `SimplifyJoinEquationsSpec.v` and `SimplifyJoinEquationsProofs.v`,
+with its readings in `SimplifyJoinReadingsSpec.v` and its group of
+contracts in `SimplifyJoinContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3440,6 +3447,85 @@ is in the list.
 
 THE COUNT. This unit adds 3 theorems to what the target prints. The
 target then prints 198 theorems.
+
+## The equations on the parameters at a use
+
+ONE THEOREM, `add_equations_on_params` (`SimplifyJoinEquationsSpec.v`),
+about the loop of that name in `Join_points.v` of Simplify. Where a
+continuation is used, Simplify gives each parameter, in the environment
+of the use, the type of its argument: by an equation, or, where the
+subkind of the parameter says something, by a meet of that type with
+the unknown type of the subkind and then an equation. UNDER ALL THE
+PREMISES OF THE STATEMENT, IF IT RETURNS, the environment returned
+reads as an environment of the model with `equations_added`: it keeps
+the environment given (`typing_env_kept`), the same simples may occur
+in terms, and it HOLDS WHERE THE PARAMETERS HOLD THE VALUES OF THE
+ARGUMENTS. That last part supposes four things of a valuation: the
+static environment is valid; the valuation satisfies the environment
+given strictly; no name under a `Get_tag` relation of that environment
+holds an immediate in it; each parameter holds in it the value of its
+argument, which is of the kind of the parameter and of its subkind.
+Such a valuation gives one that agrees with it on what the environment
+given knew, satisfies the environment returned strictly, and in which
+no name under a `Get_tag` relation of the environment returned holds an
+immediate.
+
+THE PREMISES that are not groups. `equations_inputs_fit`: the
+environment fits and knows the parameters, and the type of each
+argument fits it and is of the kind of its parameter; so ill-kinded
+code is shut out, and there are as many types as parameters.
+`loop_asks`: what is asked of the calls of the loop. IT IS NO RECORD OF
+ONE RUN: of each call that the loop makes, from the environment that
+the call before it answered, it asks a property wherever that call
+returns, with every fuel and from every state; it does not say that a
+call returns, nor that the loop ends. The properties: where the loop
+asks an environment the width of the machine, the answer is the 64-bit
+one; the environment after each meet and after each equation still
+fits (`meet_keeps`, `equation_keeps`), which no contract claims. THE
+WIDTH IS ASKED ONLY WHERE THE LOOP ASKS IT, for a parameter whose
+subkind says something: a loop over no parameter, or over parameters of
+which none has such a subkind, is not shut out on a 32-bit build.
+
+A MEET THAT ANSWERS BOTTOM. The compiler then gives the parameter the
+bottom type. The statement holds there too: the environment returned
+reads and keeps the one given, and no valuation has the four things
+supposed (by the contract of a meet that is bottom). That is said of
+those valuations only, not of every run of the compiler in which a meet
+answers Bottom.
+
+THE READINGS (`SimplifyJoinReadingsSpec.v`), NEW: a record
+`join_readings` of four fields that Rocq cannot define (a variable and
+a name of the compiler as the model's; the list of the parameters of a
+continuation; the variable and the kind with a subkind of a parameter),
+and two definitions: a kind of the compiler as the model's, constructor
+for constructor, and the parameters of a continuation read as the
+model's variables, kinds and subkinds.
+
+THE GROUP `parameters` (`SimplifyJoinContractsSpec.v`), NEW: five
+fields, each ASSUMED, each with the lines of the OCaml original that
+were read: `Bound_parameters.to_list` returns the parameters;
+`Bound_parameter.name` returns a name that reads as the variable of the
+parameter; `Bound_parameter.kind` returns its kind with a subkind;
+`K.With_subkind.kind` returns a kind that reads as the kind of the
+reading; `T.bottom` returns a type that reads as the model's bottom
+type of the kind.
+
+WHAT IT RESTS ON. The group `environments` of
+`SimplifyTypingEnvContractsSpec.v` (the claims about `T.meet`,
+`T.Typing_env.add_equation` and `T.unknown_with_subkind`) and the group
+`parameters`. WHAT THE TARGET PRINTS UNDER `Axioms:` for the theorem:
+116 names, each a name that Simplify's Rocq text declares and does not
+define: 114 of `decl/` and two of the monad. No name of the model and
+no name of this folder is in the list.
+
+WHAT IT DOES NOT SAY: that the loop returns (it stops where there are
+more parameters than types); that the environment returned knows no
+variable that the one given did not (a meet of the loop may define a
+variable that exists only in types), which the join asks of a use; what
+the caller does with the environment.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target then prints 199 theorems.
 
 ## The bridge: three ways from the compiler's types to the model's
 
