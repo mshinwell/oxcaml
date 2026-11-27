@@ -53,12 +53,12 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FORTY-NINE FILES NAME THE MODEL ONLY: those whose
+FIFTY FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
 model's rules for exits (the section "The model's rules for exits"),
-which the theorems about expressions rest on: 114 theorems about the
+which the theorems about expressions rest on: 121 theorems about the
 model, and nothing about Simplify.
 
 THE THEOREMS ABOUT EXPRESSIONS have another form, because Simplify's
@@ -169,6 +169,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `answers_forwarded_avoid`, `answers_forwarded_stable`, `apply_cont_forwarded_rebuilt`, `let_cont_forwarded_rebuilt`, `rebuilt_target_as` (the same section) | the statement of each name | THE SHORTCUT: a non-recursive `Let_cont` whose REBUILT handler is one `Apply_cont`. An application of its continuation is rebuilt to the application of the handler with the arguments put for the parameters (`FlambdaForwardSpec.forwarded_keeping`), and the `Let_cont` is gone: the rebuilt body, whose exits by the continuation go where that application goes (`answers_forwarded`), is a rebuilding of the `Let_cont`, UNDER THE PREMISES of `let_cont_forwarded_rebuilt` (the paragraph "THE SHORTCUT" has them all). The answers so made keep the two properties of answers UNDER PREMISES: `answers_avoid k`, if the answers given have it AND THE CONTINUATION OF THE TARGET IS NOT `k` (`answers_forwarded_avoid`); `answers_stable` for bound variables, if the answers given have it AND NO BOUND VARIABLE IS AN ARGUMENT OF THE TARGET (`answers_forwarded_stable`). A rebuilding stays one where the rebuilt term is put for another that ends as it does from every start of the judgement (`rebuilt_target_as`) |
 | `known_in_range_parts`, `with_range_parts`, `range_create`, `refines_from_range_unit`, `refines_from_range_tags_unit`, `range_defined`, `range_params`, `range_typed`, `range_aliased`, `range_extended`, `range_follows`, `range_follow_declared`, `range_follow_typed`, `range_follow_simple`, `exit_in_range` (the same section) | the statement of each name | THE RANGE OF A VALUATION (`known_in_range`: what every symbol is bound to is in range, and every variable that the environment knows has in the valuation a value in range; `with_range`: that, with another property). EACH RULE UNDER ITS PREMISES: the environment that knows nothing has it IF WHAT THE SYMBOLS ARE BOUND TO IS IN RANGE (`range_create`: premise `statics_in_range statics`), which the imports of a unit are, so that the refinement of two units follows from the judgement with it (premise `numbers_in_range source = true`, as for the other forms of the top); a variable defined keeps it if its value is in range, parameters bound keep it if their values are; a name given a type and two `Simple`s made equal keep it; the three ways of a `Let` keep it (the value that the defining expression gave is in range by `named_run_in_range`); an environment that is not named keeps it IF IT KNOWS NO VARIABLE THAT THE ENVIRONMENT GIVEN DID NOT; and the world of an exit from a start in range is in range: its values, its static environment and its heap. `known_in_range` IS NOT the join's `run_with_values` (the paragraph "THE RANGE OF A VALUATION" says what it gives of it) |
 | `rebuilt_answers_at_exits`, `leaves_by_free`, `handler_start_parts`, `answers_through_avoid`, `answers_through_stable`, `apply_cont_through_rebuilt`, `apply_cont_inlined_rebuilt`, `apply_cont_inlined_id_rebuilt`, `let_cont_through_rebuilt`, `let_cont_through_exits_shown` (the same section) | the statement of each name | A HANDLER PUT WHERE ITS ONE APPLICATION IS: a non-recursive `Let_cont` whose continuation is applied, the handler rebuilt under the environment of that application and put there, the `Let_cont` gone. The four rules that take `application_starts` take it WITH ITS HYPOTHESIS THAT THE VALUES OF THE ARGUMENTS ARE IN RANGE: they ask of the environment of the handler a start only where those values are in range. The body rebuilt under `answers_through` (an exit by the continuation is answered as the handler, started by the machine on the values of the exit, leaves; UNDER TWO GUARDS, where one fails the answers permit any ending) is a rebuilding of the `Let_cont` IF THE CODE OF THE BODY IS CLOSED; the application is rebuilt to any term that ends as the rebuilt handler does with the parameters bound, UNDER THE PREMISES of `apply_cont_through_rebuilt`; to a term of the form `let_params` over the parameters that a mask keeps, UNDER THOSE of `apply_cont_inlined_rebuilt` (among them: no parameter is free in any argument); and to that form where a parameter without a `Let` may be its own argument, UNDER THOSE of `apply_cont_inlined_id_rebuilt` (among them: the parameters are distinct, and no parameter that has a `Let` is free in an argument that has one). The new answers keep the two properties of answers UNDER PREMISES (`answers_avoid k` if the answers given have it, the code of the handler is closed and `k` is not free in the handler; `answers_stable` if the answers given have it and no bound variable is free in the handler with its parameters). On the way down every exit of the `Let_cont` is COVERED by the uses of the body with those of the handler, UNDER THE PREMISES of `let_cont_through_exits_shown`. Two general statements: a term whose code is closed, run from closed static code, leaves by no continuation that is not free in it; and the judgement of the way up reads the answers at the exits of the term only. That the term of a rule is the one that Simplify makes is proved by none of them |
+| `answers_same_among_avoid`, `answers_same_among_stable`, `exits_admit_outside_here`, `exits_admit_outside_none`, `handlers_rebuilt_in_order`, `let_cont_rec_rebuilt`, `let_cont_rec_exits_shown` (the same section) | the statement of each name | A RECURSIVE `Let_cont` OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE (`target k`, one function fixed in a rule), and each handler that has an environment is kept, with its continuation, its parameters and its metadata, and rebuilt under it. `target` MAY GIVE NONE ONLY WHERE NO ENTRY THAT THE RULES COUNT REACHES THE HANDLER; that a handler has an environment says nothing of whether a run enters it. ON THE WAY UP (`let_cont_rec_rebuilt`), UNDER ALL ITS PREMISES: the code of the two terms is closed; the rebuilt handlers bind nothing static if the handlers bind nothing static; the rebuilt group binds no continuation that the group does not; the answers have `answers_avoid k` at each continuation `k` that the REBUILT group binds, and `answers_stable params` at each handler that has an environment; EVERY ENTRY INTO A HANDLER STARTS A RUN UNDER THE ENVIRONMENT OF THAT HANDLER (`entries_admit`: an entry from the body, and one from each handler that has an environment; into a handler that has none there is no such entry); the body is rebuilt with the exits by the group left as they are (`answers_same_among`); and each handler that has an environment has, in the rebuilt group, a handler of the same continuation, parameters and metadata that is a rebuilding of it under that environment (`handlers_rebuilt`). THEN the rebuilt group around the rebuilt body is a rebuilding of the `Let_cont`. Of a handler that has no environment no rebuilding is asked (it may stay, change or go); the premises on the whole rebuilt group stand. ON THE WAY DOWN (`let_cont_rec_exits_shown`) every exit of the `Let_cont` is COVERED by one list of uses that covers the exits of the body and those of each handler that has an environment, UNDER ITS PREMISES (the code closed; `entries_admit`). `entries_admit` IS A PREMISE: nothing here proves it of an environment that Simplify makes. The small statements: `answers_same_among` keeps the two properties of answers; `exits_admit_outside` with nothing bound follows from `exits_admit`, and with no environment from a way down that records no use; two groups given handler by handler in the same order give `handlers_rebuilt` and the premise on the continuations bound. That the term of a rule is the one that Simplify makes is proved by none of them. CLOSED INSTANCES of the seven, with all their premises proved together: `FlambdaModelExitsInstances.v` |
 | `tags_instance_target`, `tags_do_not_pass_join` (the section "A witness: the property of the tags does not pass a join of the model") | the statement of each name, in `FlambdaModelTagsJoinInstanceSpec.v` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: one join that the model's functions compute (`model_join`, the model's counterpart of the compiler's n-way join, with `compiler_choices`), of three uses of a parameter that is an immediate at one and a block at the two others. The target has, in the extension for blocks of the type of the parameter, "a variable is the tag of the parameter". OF THE VALUATION OF THE FIRST USE THAT THE SPEC FILE WRITES, IN WHICH THE PARAMETER HOLDS AN IMMEDIATE (a valuation; no term is stepped and no run is observed): the valuation of the use has `tags_of_blocks` at the use, the valuation of the target has all that the contract of a join says of it, and NO valuation that agrees with the valuation of the use on what the use knows has `tags_of_blocks` at the target. So `tags_of_blocks` is not kept by every join. It is one join of the model: nothing is said of the compiler's join, nor of another join |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
@@ -4204,7 +4205,7 @@ target printed 341 before it and prints 342 with it.
 
 ## The model's rules for exits
 
-114 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 112 in
+121 THEOREMS OF THE MODEL, AND NONE ABOUT SIMPLIFY: 119 in
 `FlambdaModelExitsSpec.v` (to be reviewed: its definitions and its
 statements; the proofs in `FlambdaModelExitsProofs.v`) and two in
 `FlambdaModelParamsDroppedSpec.v` (to be reviewed; the proofs in
@@ -4335,14 +4336,17 @@ TWO LIMITS OF THE TOP.
 WHAT IS NOT SAID.
 - Nothing of Simplify: no theorem here says that a result of Simplify
   has one of the judgements.
-- No rule OF THE JUDGEMENTS OF EXITS for a recursive `Let_cont`, a
-  call, a `Let` of static bindings or of a set of closures. (The
+- No rule OF THE JUDGEMENTS OF EXITS for a call, a `Let` of static
+  bindings or of a set of closures. A RECURSIVE `Let_cont` HAS RULES
+  ONLY FOR A GROUP OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE,
+  AND THAT KEEPS, WITH ITS PARAMETERS AND ITS METADATA, EACH HANDLER
+  THAT HAS ONE (the paragraph on it says what is not covered). (The
   relation `params_dropped`, in the same five files, has a rule for a
   recursive `Let_cont`, for a call and for a `Let` of static bindings:
   it is a relation between two whole terms, and its two theorems say
   nothing of the judgements of exits.) A term that binds other statics
-  than its source is not at the answers that leave as the term does:
-  the world of an exit has the static environment.
+  than its source is not at the answers that leave as the term does: the
+  world of an exit has the static environment.
 - A HANDLER PUT WHERE ITS ONE APPLICATION IS has rules but for a handler
   of an exception and a continuation that a call returns to; that the
   term of those rules is the one that Simplify makes is not proved (the
@@ -4503,6 +4507,138 @@ ONE THAT THE FUNCTION MAKES IS NOT PROVED HERE.
 NOT COVERED: a handler of an exception; a continuation that a call
 returns to.
 
+A RECURSIVE `Let_cont`. The handlers of a recursive `Let_cont` are in
+scope in its body and in one another. Run alone, it is its body run
+alone and then, where that leaves by a continuation of the group, the
+handler of that continuation run alone on the values of the exit,
+with its parameters bound over the variables of the `Let_cont`; and so
+on from handler to handler, until one leaves by a continuation that is
+not of the group. Of two handlers of one name the machine takes the
+first, and the rules speak of the handler that `lookup` finds. WHAT OF
+SIMPLIFY THE RULES ARE FOR: the recursive case of a `Let_cont`
+(`simplify/simplify_let_cont_expr.ml`; the lines 1476 and 1754 of it
+were given to the writer of the rules, with the account of them, and
+NOT READ BY THE WRITER OF THE RULES). By that account each handler
+that an exit reaches is simplified ONCE, under ONE environment, made
+before the applications inside the handlers are known; a handler that
+no exit reaches is not simplified. THE RULES SAY LESS THAN THE
+ACCOUNT: they count no call of Simplify, and they do not say that a
+run enters a handler. The seven theorems are of the model only: THAT
+AN ENVIRONMENT OF SIMPLIFY IS ONE THAT EVERY ENTRY STARTS IS NOT
+PROVED HERE, AND NEITHER IS IT THAT THE TERM OF A RULE IS THE ONE
+THAT SIMPLIFY MAKES.
+- `target k`: the environment of the handler of `k`, OR NONE; one
+  function, fixed in a rule, the same wherever the rule speaks of
+  `k`. A handler that has an environment is rebuilt under it, and
+  keeps its continuation, its parameters and its metadata. THAT A
+  HANDLER HAS AN ENVIRONMENT SAYS NOTHING OF WHETHER A RUN ENTERS IT:
+  `target` may give one to a handler that no run enters. `target` MAY
+  GIVE NONE ONLY WHERE NO ENTRY THAT THE RULES COUNT REACHES THE
+  HANDLER (`entries_admit`): no exit by `k`, of the body or of a
+  handler that has an environment, from a start under the environment
+  of that term with closed static code and in range, with values of
+  the kinds of the handler, of what it states of them, and in the
+  number of its parameters. An exit by `k` that is not such an entry
+  is not excluded. Of a handler that has no environment no rebuilding
+  is asked: it may stay, change or be gone in the rebuilt group. WHAT
+  THE WAY UP ASKS OF THE WHOLE REBUILT GROUP IT ASKS STILL: its code
+  closed, nothing static bound if the group binds nothing static, no
+  continuation bound that the group does not bind, and the answers
+  avoiding every continuation that it binds.
+- `entries_admit good tenv target handlers body`, THE PREMISE ON THE
+  ENVIRONMENTS: at every exit by a continuation `k` of the group, of
+  the body (started under `tenv`) and of each handler that has an
+  environment (started under it, with its parameters bound over the
+  variables of the `Let_cont`), from a start, with values of the
+  kinds of the handler of `k`, of what it states of them and in the
+  number of its parameters, a run starts under
+  `target k` with the parameters of `k` bound over the variables of
+  the `Let_cont`, and with a valuation that keeps what the place of
+  the `Let_cont` knew (`within good tenv`). Where `target k` is none,
+  there is no such exit. It is said with `exits_admit_outside`, which
+  is `exits_admit` for a handler defined outside the term, under
+  variables over which the term runs with others bound. IT SAYS
+  NOTHING OF HOW THE ENVIRONMENTS ARE MADE: who uses the rules owes
+  it of the environments that Simplify makes.
+- THE MODEL HAS NO NOTION OF AN INVARIANT PARAMETER of a group: each
+  handler lists all its parameters, and nothing constrains what a
+  handler passes to a continuation of the group. The rules need none.
+  Where an environment says of a parameter more than its kind, and
+  that holds at the entries from the handlers only because the
+  handlers pass the parameter on unchanged, that fact about the term
+  is owed by who shows `entries_admit`.
+- `let_cont_rec_rebuilt`, the way up, UNDER ALL ITS PREMISES: the
+  code of the two terms is closed; the rebuilt handlers bind nothing
+  static if the handlers bind nothing static (a group of which a
+  handler binds something static goes wrong at once); the rebuilt
+  group binds no continuation that the group does not; `answers_avoid
+  k after` at each continuation `k` that the REBUILT group binds (a
+  handler that has no environment and stays is one of them; one that
+  is gone is not); `answers_stable params after` at each handler that
+  has an environment; `entries_admit`; the body rebuilt under
+  `answers_same_among`
+  of the continuations of the group (an exit by one of them is left
+  as it is); and `handlers_rebuilt`: each handler that has an
+  environment has, in the rebuilt group, a handler of the same
+  continuation, the same parameters and the same metadata, which is a
+  rebuilding of it under that environment and the same answers. THEN
+  the rebuilt group around the rebuilt body is a rebuilding of the
+  `Let_cont`.
+- `let_cont_rec_exits_shown`, the way down, UNDER ALL ITS PREMISES:
+  the code of the `Let_cont` is closed; `entries_admit`; the exits of
+  the body by the continuation asked about are among a list of uses;
+  and so are those of each handler that has an environment, started
+  under it with a valuation that keeps what the place of the
+  `Let_cont` knew. THEN EVERY EXIT OF THE `Let_cont` IS COVERED by
+  that list. It is a cover: the list may say more than the exits that
+  there are, and it does not say that a run reaches a handler.
+- `handlers_rebuilt_in_order`: two groups given handler by handler in
+  the same order (`Forall2 handler_rebuilt`: the same continuation,
+  parameters and metadata at each place, and the second handler a
+  rebuilding of the first where the continuation has an environment)
+  give `handlers_rebuilt` and the premise that the second group binds
+  no continuation that the first does not.
+- `exits_admit_outside_here`: with no variable bound,
+  `exits_admit_outside` at an environment follows from `exits_admit`
+  at the property of each place. `exits_admit_outside_none`: with no
+  environment, it follows from a way down that records no use of the
+  continuation (`exits_shown … []`). `answers_same_among_avoid` and
+  `answers_same_among_stable`: the answers that leave the exits by a
+  list of continuations as they are keep the two properties of
+  answers.
+NOT COVERED: a handler that has an environment and loses parameters
+or gains some, or whose metadata changes (one that has none may
+change in any way that the premises on the whole group allow); a
+group whose continuations are renamed; a handler of an exception; a
+handler left without an environment that an entry which the rules
+count reaches (so a handler removed that a run from such a start
+enters).
+
+CLOSED INSTANCES (`FlambdaModelExitsInstances.v`). One term written
+out, a loop: the body enters the handler of a continuation with 0;
+that handler, at 0, enters itself with 1, and at 1 leaves by a
+continuation that the term does not bind; a second handler is applied
+nowhere. The first handler has an environment (its parameter defined
+at its kind) and the second has none. The file proves, of that term:
+that a run of it from the empty start enters the first handler,
+enters it again, and leaves (`loop_enters`, `loop_enters_again`,
+`loop_leaves`), and that the start is one that the judgements count
+(`loop_start_counted`); ALL THE PREMISES of `let_cont_rec_rebuilt`
+together, twice, with the second handler gone
+(`loop_rebuilt_dead_gone`) and with it changed and kept
+(`loop_rebuilt_dead_changed`, by `handlers_rebuilt_in_order` with its
+premise); all the premises of `let_cont_rec_exits_shown`
+(`loop_exits_shown`); `entries_admit` whole (`loop_entries`, in which
+`exits_admit_outside_none` has its premise, from the body and from
+the handler); `exits_admit_outside_here` with its premise
+(`loop_body_entered_here`); and the two properties of
+`answers_same_among` from those of the answers of the top
+(`loop_answers_avoid`, `loop_answers_stable`). WHAT AN INSTANCE
+SHOWS: that the premises of a rule can hold together, of one term,
+at the answers of the top and at the property that every valuation
+has. It does not show that they hold of a term that Simplify makes,
+and the rebuilt handler of the loop is the handler itself.
+
 THE PARAMETERS THAT A HANDLER LOSES. `params_dropped_refines` and
 `params_dropped_refines_under` are about a relation between two whole
 terms: removing a parameter changes the binder and every application in
@@ -4516,21 +4652,23 @@ model's `drops`, for a `Let` of a set of closures
 `params_dropped` has not; it is to be added, with its case in the Proofs
 file, when the stage has landed, and until then the two theorems say
 nothing of a term with that constructor (the head of
-`FlambdaModelParamsDroppedSpec.v` says so). The 112 rules for exits do
+`FlambdaModelParamsDroppedSpec.v` says so). The 119 rules for exits do
 not use the relation: they use the masks of that file (`dropped`,
 `mask_fits`, `metadata_kept`) in the rules of a `Let_cont` whose handler
 loses parameters, and `dropped` and `mask_fits` in two rules of a
 handler put where its one application is.
 
-WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 114: "Closed
+WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the 121: "Closed
 under the global context".
 
-THE COUNT. This unit adds 114 theorems to what the target prints: 84
+THE COUNT. This unit adds 121 theorems to what the target prints: 84
 when it came (the target then printed 193), 20 with the shortcut and the
 range of a valuation, which came after the units of the three sections
 that follow (the target printed 199 before them and prints 219 with
-them), and 10 with the rules of a handler put where its one application
-is (the target printed 259 before them and prints 269 with them).
+them), 10 with the rules of a handler put where its one application is
+(the target printed 259 before them and prints 269 with them), and 7
+with the rules of a recursive `Let_cont` (the target printed 376 before
+them and prints 383 with them).
 
 ## A witness: the property of the tags does not pass a join of the model
 

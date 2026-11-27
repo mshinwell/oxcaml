@@ -56,7 +56,11 @@
    name under a relation of a type is a free variable of the type
    ([tag_names_free], by the induction on types of
    FlambdaTypeGrammarProofs.v), so a variable that is defined is under
-   no relation of an environment that is well formed. *)
+   no relation of an environment that is well formed. A recursive
+   [Let_cont] run alone is its body and then its handlers, each run
+   alone from the exit before it ([group_ends],
+   [let_cont_recursive_alone], from FlambdaRunUnderProofs.v again and
+   by an induction on the number of steps of a run). *)
 
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -3778,4 +3782,1193 @@ Proof.
       as (use & vars_use & valuation' & Hin & Hrest).
     exists use, vars_use, valuation'.
     split; [ apply in_or_app; left; exact Hin | exact Hrest ].
+Qed.
+
+(* ======================================================================== *)
+(* A recursive [Let_cont]                                                   *)
+(* ======================================================================== *)
+
+(* How the group ends is read off the runs of its body and of its
+   handlers alone ([group_ends], [let_cont_recursive_alone]). A state
+   that ends, ends after a number of steps ([ends_at]); a term run
+   from the closures of the group that leaves, run alone, by a
+   continuation of the group is, one step later, the handler run from
+   those closures, which ends in fewer steps ([under_group_ended]).
+   The two rules are then inductions on [group_ends], with what is
+   known of an exit from which the group goes on ([entered]). *)
+
+Theorem answers_same_among_avoid : answers_same_among_avoid_statement.
+Proof.
+  intros k ks after Havoid vars w w' Hne Hafter Hk o.
+  unfold answers_same_among in Hafter |- *.
+  destruct (among (exit_cont w) ks).
+  - injection Hafter as <-. contradiction (Hne Hk).
+  - exact (Havoid vars w w' Hne Hafter Hk o).
+Qed.
+
+Theorem answers_same_among_stable : answers_same_among_stable_statement.
+Proof.
+  intros params ks after Hstable vars handler_vars vs Hbind w o.
+  unfold answers_same_among.
+  destruct (among (exit_cont w) ks); [ reflexivity | ].
+  exact (Hstable vars handler_vars vs Hbind w o).
+Qed.
+
+Theorem exits_admit_outside_here : exits_admit_outside_here_statement.
+Proof.
+  intros good tenv e k params metadata target Hadmit def_vars bound_values vars
+    statics hp rd w hv valuation Hbound Hstart Hstatics Hrange Hw Hk Hkinds
+    Hsubkinds Hbind.
+  destruct bound_values as [ | v bound_values]; simpl in Hbound;
+    [ | discriminate Hbound ].
+  injection Hbound as <-.
+  exact (Hadmit def_vars def_vars statics hp rd w hv valuation Hstart Hstatics
+           Hrange Hw Hk Hkinds Hsubkinds Hbind).
+Qed.
+
+Theorem exits_admit_outside_none : exits_admit_outside_none_statement.
+Proof.
+  intros good tenv bound e k params metadata Hshown def_vars bound_values vars
+    statics hp rd w hv valuation _ Hstart Hstatics Hrange Hw Hk Hkinds
+    Hsubkinds _.
+  destruct
+    (Hshown def_vars vars statics hp rd w valuation Hstart Hstatics Hrange Hw
+       Hk Hkinds Hsubkinds)
+    as (use & _ & _ & [] & _).
+Qed.
+
+(* A name that the bindings bind is among their names. *)
+Lemma lookup_some_among {A : Type} (k : positive) (a : A)
+    (bindings : list (positive * A)) :
+  lookup k bindings = Some a -> among k (map fst bindings) = true.
+Proof.
+  intros Hlookup. rewrite <- is_bound_among. unfold is_bound.
+  rewrite Hlookup. reflexivity.
+Qed.
+
+(* The answers at an exit by a continuation of the group, and at
+   another exit. *)
+Lemma same_among_in (handlers : list (continuation * continuation_handler))
+    (after : answers) (vars : env) (w : exit_world) (o : ending)
+    (h : continuation_handler) :
+  lookup (exit_cont w) handlers = Some h ->
+  answers_same_among (map fst handlers) after vars w o <-> o = Leaves w.
+Proof.
+  intros Hlookup. unfold answers_same_among.
+  assert (Hin : among (exit_cont w) (map fst handlers) = true)
+    by exact (lookup_some_among _ _ _ Hlookup).
+  rewrite Hin. reflexivity.
+Qed.
+
+Lemma same_among_out (handlers : list (continuation * continuation_handler))
+    (after : answers) (vars : env) (w : exit_world) (o : ending) :
+  lookup (exit_cont w) handlers = None ->
+  answers_same_among (map fst handlers) after vars w o <-> after vars w o.
+Proof.
+  intros Hlookup. unfold answers_same_among.
+  assert (Hout : among (exit_cont w) (map fst handlers) = false)
+    by exact (lookup_none_among _ _ Hlookup).
+  rewrite Hout. reflexivity.
+Qed.
+
+(* How a state ends, and after how many steps: the state that it
+   reaches then has an exit or nothing for its step. *)
+Definition last_ends (statics : static_env) (r : step_result) (o : ending)
+    : Prop :=
+  match r with
+  | Step _ => False
+  | Exit k vs hp rd => o = Leaves (Exit_world k vs statics hp rd)
+  | Undefined => o = Fails
+  end.
+
+Definition ends_at (n : nat) (s : state) (o : ending) : Prop :=
+  ∃ last : state,
+    run n s = Step last ∧ last_ends (state_statics last) (step last) o.
+
+Lemma run_undefined_last (n : nat) :
+  ∀ s : state,
+    run n s = Undefined ->
+    ∃ (m : nat) (last : state), run m s = Step last ∧ step last = Undefined.
+Proof.
+  induction n as [ | n IH]; intros s Hrun;
+    [ simpl in Hrun; discriminate Hrun | ].
+  rewrite run_succ in Hrun.
+  destruct (step s) as [s' | k vs hp rd | ] eqn:Hstep.
+  - destruct (IH s' Hrun) as (m & last & Hm & Hlast).
+    exists (S m), last. rewrite run_succ, Hstep. split; assumption.
+  - discriminate Hrun.
+  - exists 0, s. split; [ reflexivity | exact Hstep ].
+Qed.
+
+Lemma ends_ends_at (s : state) (o : ending) :
+  ends s o <-> ∃ n : nat, ends_at n s o.
+Proof.
+  split.
+  - destruct o as [w | ]; simpl.
+    + intros (n & last & Hrun & Hstep & Hst). exists n, last.
+      split; [ exact Hrun | ]. rewrite Hstep. unfold last_ends.
+      rewrite Hst, world_eta. reflexivity.
+    + intros [n Hrun].
+      destruct (run_undefined_last n s Hrun) as (m & last & Hm & Hlast).
+      exists m, last. split; [ exact Hm | ]. rewrite Hlast. reflexivity.
+  - intros (n & last & Hrun & Hlast).
+    apply (proj2 (ends_run n s last o Hrun)).
+    apply (proj2 (ends_step last o)). revert Hlast.
+    destruct (step last) as [s' | k vs hp rd | ]; simpl;
+      [ intros [] | intros H; exact H | intros H; exact H ].
+Qed.
+
+(* A state that ends after [total] steps and runs to a state has not
+   ended before, and that state ends after the steps that remain. *)
+Lemma ends_at_run (n total : nat) (s t : state) (o : ending) :
+  run n s = Step t ->
+  ends_at total s o ->
+  n <= total ∧ ends_at (total - n) t o.
+Proof.
+  intros Hrun (last & Htotal & Hlast).
+  destruct (Nat.le_gt_cases n total) as [Hle | Hgt].
+  - split; [ exact Hle | ]. exists last.
+    split; [ exact (run_step_prefix n total s t last Hle Hrun Htotal) | ].
+    exact Hlast.
+  - exfalso. assert (Hle : total <= n) by lia.
+    pose proof (run_step_prefix total n s last t Hle Htotal Hrun) as H.
+    destruct (n - total) as [ | d] eqn:Hd; [ lia | ].
+    rewrite run_succ in H. revert Hlast H.
+    destruct (step last) as [s' | k vs hp rd | ]; simpl;
+      [ intros [] | intros _ H; discriminate H | intros _ H; discriminate H ].
+Qed.
+
+(* A term run from the closures of a group of handlers defined under
+   [def_vars] and no continuation. *)
+Definition under_group
+    (handlers : list (continuation * continuation_handler)) (def_vars : env)
+    (e : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) : state :=
+  State e vars (rec_closures handlers def_vars [] ++ []) statics hp rd.
+
+(* What the closures of the group make of an exit. *)
+Lemma group_apply (handlers : list (continuation * continuation_handler))
+    (def_vars : env) (w : exit_world) :
+  apply_cont_value
+    (resolve (exit_cont w) (rec_closures handlers def_vars [] ++ []))
+    (exit_values w) (exit_statics w) (exit_heap w) (exit_reads w)
+  = match lookup (exit_cont w) handlers with
+    | Some (Handler params metadata handler) =>
+      match handler_start params metadata def_vars w with
+      | Some hv =>
+        Step
+          (under_group handlers def_vars handler hv (exit_statics w)
+             (exit_heap w) (exit_reads w))
+      | None => Undefined
+      end
+    | None => Exit (exit_cont w) (exit_values w) (exit_heap w) (exit_reads w)
+    end.
+Proof.
+  rewrite resolve_rec_closures.
+  destruct (lookup (exit_cont w) handlers) as [[params metadata handler] | ];
+    [ | reflexivity ].
+  unfold handler_start, under_group. simpl.
+  destruct
+    (kinds_eqb (map kind_of_value (exit_values w)) (hm_params_kinds metadata));
+    [ | reflexivity ].
+  destruct
+    (values_of_subkinds (exit_statics w) (exit_values w)
+       (hm_params_subkinds metadata));
+    [ | reflexivity ].
+  simpl.
+  destruct (bind_params params (exit_values w) def_vars); reflexivity.
+Qed.
+
+(* Where the term run alone exits, the run from the closures of the
+   group ends as the handler of the continuation of the exit does,
+   run from those closures; it leaves there if the continuation is
+   not of the group. *)
+Lemma under_group_ends
+    (handlers : list (continuation * continuation_handler)) (def_vars : env)
+    (e : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record) (w : exit_world) (o : ending) :
+  code_closed e = true ->
+  static_code_closed statics ->
+  exits_world (alone e vars statics hp rd) w ->
+  ends (under_group handlers def_vars e vars statics hp rd) o
+  <-> match lookup (exit_cont w) handlers with
+      | Some (Handler params metadata handler) =>
+        match handler_start params metadata def_vars w with
+        | Some hv =>
+          ends
+            (under_group handlers def_vars handler hv (exit_statics w)
+               (exit_heap w) (exit_reads w))
+            o
+        | None => o = Fails
+        end
+      | None => o = Leaves w
+      end.
+Proof.
+  intros Hcode Hstatics Hw. unfold under_group at 1.
+  rewrite (under_ends _ e vars statics hp rd w o Hcode Hstatics Hw),
+    group_apply.
+  destruct (lookup (exit_cont w) handlers) as [[params metadata handler] | ].
+  - destruct (handler_start params metadata def_vars w); reflexivity.
+  - simpl. rewrite world_eta. reflexivity.
+Qed.
+
+(* How a group ends after an exit of its body or of one of its
+   handlers. The exit is that of the group where its continuation is
+   not of the group. Otherwise the handler of that continuation runs
+   alone from the world of the exit: the group goes wrong where the
+   handler does not start or goes wrong, and where the handler exits
+   the group ends after that exit in the same way. *)
+Inductive group_ends (handlers : list (continuation * continuation_handler))
+    (def_vars : env) : exit_world -> ending -> Prop :=
+  | Group_leaves (w : exit_world) :
+    lookup (exit_cont w) handlers = None ->
+    group_ends handlers def_vars w (Leaves w)
+  | Group_no_start (w : exit_world) (params : list variable)
+      (metadata : handler_metadata) (handler : expr) :
+    lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+    handler_start params metadata def_vars w = None ->
+    group_ends handlers def_vars w Fails
+  | Group_wrong (w : exit_world) (params : list variable)
+      (metadata : handler_metadata) (handler : expr) (hv : env) :
+    lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+    handler_start params metadata def_vars w = Some hv ->
+    behaves (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+      Goes_wrong ->
+    group_ends handlers def_vars w Fails
+  | Group_step (w w' : exit_world) (params : list variable)
+      (metadata : handler_metadata) (handler : expr) (hv : env) (o : ending) :
+    lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+    handler_start params metadata def_vars w = Some hv ->
+    exits_world
+      (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w)) w' ->
+    group_ends handlers def_vars w' o ->
+    group_ends handlers def_vars w o.
+
+(* An exit by a continuation that is not of the group is the exit of
+   the group. *)
+Lemma group_leaves_inv (handlers : list (continuation * continuation_handler))
+    (def_vars : env) (w : exit_world) (o : ending) :
+  group_ends handlers def_vars w o ->
+  lookup (exit_cont w) handlers = None ->
+  o = Leaves w.
+Proof.
+  intros Hgroup Hlookup.
+  destruct Hgroup
+    as [w Hl | w params metadata handler Hl _
+        | w params metadata handler hv Hl _ _
+        | w w' params metadata handler hv o Hl _ _ _];
+    [ reflexivity | | | ]; rewrite Hl in Hlookup; discriminate Hlookup.
+Qed.
+
+(* A term run from the closures of the group ends as the group does
+   after the exit of the term run alone. *)
+Lemma group_ends_under (handlers : list (continuation * continuation_handler))
+    (def_vars : env) (w : exit_world) (o : ending) :
+  group_ends handlers def_vars w o ->
+  ∀ (e : expr) (vars : env) (statics : static_env) (hp : heap)
+    (rd : read_record),
+    forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+    code_closed e = true ->
+    static_code_closed statics ->
+    exits_world (alone e vars statics hp rd) w ->
+    ends (under_group handlers def_vars e vars statics hp rd) o.
+Proof.
+  intros Hgroup.
+  induction Hgroup
+    as [w Hlookup | w params metadata handler Hlookup Hstart
+        | w params metadata handler hv Hlookup Hstart Hwrong
+        | w w' params metadata handler hv o Hlookup Hstart Hw' Hgroup IH];
+    intros e vars statics hp rd Hhandlers Hcode Hstatics Hw;
+    apply
+      (proj2
+         (under_group_ends handlers def_vars e vars statics hp rd w _ Hcode
+            Hstatics Hw));
+    rewrite Hlookup.
+  - reflexivity.
+  - rewrite Hstart. reflexivity.
+  - rewrite Hstart.
+    exact
+      (under_wrong_alone _ handler hv _ _ _
+         (lookup_forallb handler_code_closed _ _ handlers Hhandlers Hlookup)
+         (exits_statics_closed e vars statics hp rd w Hcode Hstatics Hw)
+         Hwrong).
+  - rewrite Hstart.
+    exact
+      (IH handler hv _ _ _ Hhandlers
+         (lookup_forallb handler_code_closed _ _ handlers Hhandlers Hlookup)
+         (exits_statics_closed e vars statics hp rd w Hcode Hstatics Hw) Hw').
+Qed.
+
+(* Where a term run from the closures of the group ends, the term run
+   alone went wrong, or it exited and the group ended after that
+   exit. By induction on the number of steps: the handler that the
+   exit starts ends in fewer. *)
+Lemma under_group_ended
+    (handlers : list (continuation * continuation_handler)) (def_vars : env) :
+  forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+  ∀ (bound n : nat) (e : expr) (vars : env) (statics : static_env)
+    (hp : heap) (rd : read_record) (o : ending),
+    n < bound ->
+    code_closed e = true ->
+    static_code_closed statics ->
+    ends_at n (under_group handlers def_vars e vars statics hp rd) o ->
+    (behaves (alone e vars statics hp rd) Goes_wrong ∧ o = Fails)
+    ∨ ∃ w : exit_world,
+        exits_world (alone e vars statics hp rd) w
+        ∧ group_ends handlers def_vars w o.
+Proof.
+  intros Hhandlers bound.
+  induction bound as [ | bound IH];
+    intros n e vars statics hp rd o Hn Hcode Hstatics Hat; [ lia | ].
+  assert (Ho : ends (under_group handlers def_vars e vars statics hp rd) o)
+    by (apply (proj2 (ends_ends_at _ o)); exists n; exact Hat).
+  destruct (under_ended _ e vars statics hp rd o Hcode Hstatics Ho)
+    as [Hwrong | [w Hw]].
+  - left. split; [ exact Hwrong | ].
+    exact
+      (ends_unique _ o Fails Ho
+         (under_wrong_alone _ e vars statics hp rd Hcode Hstatics Hwrong)).
+  - right. exists w. split; [ exact Hw | ].
+    pose proof
+      (proj1
+         (under_group_ends handlers def_vars e vars statics hp rd w o Hcode
+            Hstatics Hw)
+         Ho)
+      as Hafter.
+    revert Hafter.
+    destruct (lookup (exit_cont w) handlers)
+      as [[params metadata handler] | ] eqn:Hlookup;
+      [ | intros ->; exact (Group_leaves handlers def_vars w Hlookup) ].
+    destruct (handler_start params metadata def_vars w) as [hv | ] eqn:Hstart;
+      [ intros _
+      | intros ->;
+        exact
+          (Group_no_start handlers def_vars w params metadata handler Hlookup
+             Hstart) ].
+    (* The handler run from the closures ends in fewer steps. *)
+    pose proof Hw as (m & last & Hrun & Hstep & Hst).
+    destruct
+      (exit_under (rec_closures handlers def_vars [] ++ []) e vars statics hp
+         rd m last _ _ _ _ Hcode Hstatics Hrun Hstep)
+      as (last' & Hrun' & _ & Hstep').
+    rewrite Hst, group_apply, Hlookup, Hstart in Hstep'.
+    assert (Hnext :
+      run (m + 1) (under_group handlers def_vars e vars statics hp rd)
+      = Step
+          (under_group handlers def_vars handler hv (exit_statics w)
+             (exit_heap w) (exit_reads w))).
+    { rewrite run_add. unfold under_group at 1. rewrite Hrun'. simpl.
+      rewrite Hstep'. reflexivity. }
+    destruct (ends_at_run (m + 1) n _ _ o Hnext Hat) as [Hle Hat'].
+    assert (Hless : n - (m + 1) < bound) by lia.
+    destruct
+      (IH (n - (m + 1)) handler hv (exit_statics w) (exit_heap w)
+         (exit_reads w) o Hless
+         (lookup_forallb handler_code_closed _ _ handlers Hhandlers Hlookup)
+         (exits_statics_closed e vars statics hp rd w Hcode Hstatics Hw) Hat')
+      as [[Hwrong ->] | (w' & Hw' & Hgroup)].
+    + exact
+        (Group_wrong handlers def_vars w params metadata handler hv Hlookup
+           Hstart Hwrong).
+    + exact
+        (Group_step handlers def_vars w w' params metadata handler hv o
+           Hlookup Hstart Hw' Hgroup).
+Qed.
+
+(* A group of which a handler binds something static goes wrong. *)
+Lemma let_cont_recursive_statics_wrong
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record) :
+  handlers_bind_statics handlers = true ->
+  behaves (alone (Let_cont_recursive handlers body) vars statics hp rd)
+    Goes_wrong.
+Proof.
+  intros Hbind. apply step_undefined_wrong. unfold alone.
+  rewrite step_let_cont_recursive, Hbind. reflexivity.
+Qed.
+
+(* A recursive [Let_cont] run alone: it ends as its body goes wrong,
+   or as the group ends after the exit of its body. *)
+Lemma let_cont_recursive_alone
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record) :
+  code_closed (Let_cont_recursive handlers body) = true ->
+  static_code_closed statics ->
+  handlers_bind_statics handlers = false ->
+  ∀ o : ending,
+    ends (alone (Let_cont_recursive handlers body) vars statics hp rd) o
+    <-> (behaves (alone body vars statics hp rd) Goes_wrong ∧ o = Fails)
+        ∨ ∃ w : exit_world,
+            exits_world (alone body vars statics hp rd) w
+            ∧ group_ends handlers vars w o.
+Proof.
+  intros Hcode Hstatics Hbind o. simpl in Hcode.
+  apply andb_true_iff in Hcode. destruct Hcode as [Hhandlers Hbody].
+  assert (Hstep :
+    ends (alone (Let_cont_recursive handlers body) vars statics hp rd) o
+    <-> ends (under_group handlers vars body vars statics hp rd) o).
+  { apply (ends_run 1). unfold alone.
+    rewrite run_succ, step_let_cont_recursive, Hbind. reflexivity. }
+  rewrite Hstep. split.
+  - intros Ho. destruct (proj1 (ends_ends_at _ o) Ho) as [n Hat].
+    exact
+      (under_group_ended handlers vars Hhandlers (S n) n body vars statics hp
+         rd o (Nat.lt_succ_diag_r n) Hbody Hstatics Hat).
+  - intros [[Hwrong ->] | (w & Hw & Hgroup)].
+    + exact (under_wrong_alone _ body vars statics hp rd Hbody Hstatics Hwrong).
+    + exact
+        (group_ends_under handlers vars w o Hgroup body vars statics hp rd
+           Hhandlers Hbody Hstatics Hw).
+Qed.
+
+(* An exit of the body or of a handler from which the group goes on
+   as the rules suppose: its world is in range and its static code is
+   closed, and a handler of the group that starts on it starts under
+   its environment, with a valuation that keeps what the place of the
+   [Let_cont] knew. *)
+Definition entered (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (handlers : list (continuation * continuation_handler)) (def_vars : env)
+    (w : exit_world) : Prop :=
+  static_code_closed (exit_statics w)
+  ∧ forallb value_in_range (exit_values w) = true
+  ∧ statics_in_range (exit_statics w)
+  ∧ heap_in_range (exit_heap w)
+  ∧ ∀ (params : list variable) (metadata : handler_metadata) (handler : expr)
+      (hv : env),
+      lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+      handler_start params metadata def_vars w = Some hv ->
+      ∃ (target_env : Typing_env.t) (valuation : env),
+        target (exit_cont w) = Some target_env
+        ∧ starts (within good tenv def_vars) target_env (exit_statics w) hv
+            valuation.
+
+(* An exit of the body is one. *)
+Lemma entered_body (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
+    (valuation : env) (w : exit_world) :
+  entries_admit good tenv target handlers body ->
+  code_closed body = true ->
+  starts good tenv statics vars valuation ->
+  static_code_closed statics ->
+  start_in_range body vars statics hp ->
+  exits_world (alone body vars statics hp rd) w ->
+  entered good tenv target handlers vars w.
+Proof.
+  intros Hentries Hcode Hstart Hstatics Hrange Hw.
+  destruct
+    (exits_in_range _ w
+       (proj1 (start_in_range_alone body vars statics hp rd) Hrange) Hw)
+    as (Hvalues & Hstatics_w & Hheap_w).
+  split; [ exact (exits_statics_closed body vars statics hp rd w Hcode
+                    Hstatics Hw) | ].
+  split; [ exact Hvalues | ]. split; [ exact Hstatics_w | ].
+  split; [ exact Hheap_w | ].
+  intros params metadata handler hv Hlookup Hhs.
+  destruct (handler_start_some params metadata vars w hv Hhs)
+    as (Hkinds & Hsubkinds & Hbind).
+  destruct (Hentries (exit_cont w) params metadata handler Hlookup)
+    as [Hbody _].
+  destruct Hstart as (Hbound & Hsat & Hagrees & Hgood).
+  pose proof
+    (Hbody vars [] vars statics hp rd w hv valuation eq_refl
+       (conj Hbound
+          (conj Hsat (conj Hagrees (conj Hgood (conj Hsat Hagrees)))))
+       Hstatics Hrange Hw eq_refl Hkinds Hsubkinds Hbind)
+    as Hadmit.
+  revert Hadmit.
+  destruct (target (exit_cont w)) as [target_env | ]; [ | intros [] ].
+  intros [valuation' Hstart']. exists target_env, valuation'.
+  split; [ reflexivity | exact Hstart' ].
+Qed.
+
+(* The handler that starts on such an exit starts as the judgements
+   of the handlers ask. *)
+Lemma entered_start (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (handlers : list (continuation * continuation_handler)) (def_vars : env)
+    (w : exit_world) (params : list variable) (metadata : handler_metadata)
+    (handler : expr) (hv : env) :
+  forallb (fun '(_, h) => handler_numbers_in_range h) handlers = true ->
+  env_in_range def_vars ->
+  entered good tenv target handlers def_vars w ->
+  lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+  handler_start params metadata def_vars w = Some hv ->
+  ∃ (target_env : Typing_env.t) (valuation : env),
+    target (exit_cont w) = Some target_env
+    ∧ starts (within good tenv def_vars) target_env (exit_statics w) hv
+        valuation
+    ∧ static_code_closed (exit_statics w)
+    ∧ start_in_range handler hv (exit_statics w) (exit_heap w).
+Proof.
+  intros Hnumbers Hvars
+    (Hstatics & Hvalues & Hstatics_range & Hheap & Hstarts) Hlookup Hstart.
+  destruct (Hstarts params metadata handler hv Hlookup Hstart)
+    as (target_env & valuation & Htarget & Hstart_h).
+  exists target_env, valuation. split; [ exact Htarget | ].
+  split; [ exact Hstart_h | ]. split; [ exact Hstatics | ].
+  destruct (handler_start_some params metadata def_vars w hv Hstart)
+    as (_ & _ & Hbind).
+  split;
+    [ exact (lookup_forallb handler_numbers_in_range _ _ handlers Hnumbers
+               Hlookup) | ].
+  split;
+    [ exact (bind_params_in_range params (exit_values w) def_vars hv Hvalues
+               Hvars Hbind) | ].
+  split; [ exact Hstatics_range | exact Hheap ].
+Qed.
+
+(* An exit of that handler is one again. *)
+Lemma entered_next (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (def_vars : env) (w : exit_world) (params : list variable)
+    (metadata : handler_metadata) (handler : expr) (hv : env)
+    (w' : exit_world) :
+  entries_admit good tenv target handlers body ->
+  forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+  forallb (fun '(_, h) => handler_numbers_in_range h) handlers = true ->
+  env_in_range def_vars ->
+  entered good tenv target handlers def_vars w ->
+  lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+  handler_start params metadata def_vars w = Some hv ->
+  exits_world (alone handler hv (exit_statics w) (exit_heap w) (exit_reads w))
+    w' ->
+  entered good tenv target handlers def_vars w'.
+Proof.
+  intros Hentries Hclosed Hnumbers Hvars Hentered Hlookup Hstart Hw'.
+  destruct
+    (entered_start good tenv target handlers def_vars w params metadata
+       handler hv Hnumbers Hvars Hentered Hlookup Hstart)
+    as (target_env & valuation & Htarget & Hstart_h & Hstatics & Hrange).
+  destruct
+    (exits_in_range _ w'
+       (proj1 (start_in_range_alone handler hv _ _ (exit_reads w)) Hrange)
+       Hw')
+    as (Hvalues' & Hstatics_range' & Hheap').
+  pose proof (lookup_forallb handler_code_closed _ _ handlers Hclosed Hlookup)
+    as Hcode.
+  split; [ exact (exits_statics_closed handler hv _ _ _ w' Hcode Hstatics
+                    Hw') | ].
+  split; [ exact Hvalues' | ]. split; [ exact Hstatics_range' | ].
+  split; [ exact Hheap' | ].
+  intros params' metadata' handler' hv' Hlookup' Hstart'.
+  destruct (handler_start_some params' metadata' def_vars w' hv' Hstart')
+    as (Hkinds & Hsubkinds & Hbind').
+  destruct (handler_start_some params metadata def_vars w hv Hstart)
+    as (_ & _ & Hbind).
+  destruct (Hentries (exit_cont w') params' metadata' handler' Hlookup')
+    as [_ Hfrom].
+  pose proof
+    (Hfrom (exit_cont w) params metadata handler target_env Hlookup Htarget
+       def_vars (exit_values w) hv (exit_statics w) (exit_heap w)
+       (exit_reads w) w' hv' valuation Hbind Hstart_h Hstatics Hrange Hw'
+       eq_refl Hkinds Hsubkinds Hbind')
+    as Hadmit.
+  revert Hadmit.
+  destruct (target (exit_cont w')) as [target_env' | ]; [ | intros [] ].
+  intros [valuation' Hstart_h']. exists target_env', valuation'.
+  split; [ reflexivity | exact Hstart_h' ].
+Qed.
+
+(* Where the answers answer an exit that is not of the group by an
+   exit that the rebuilt group catches, they give it every answer:
+   they avoid the continuations that the rebuilt group binds. *)
+Lemma group_caught_all (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (def_vars : env) (w w' : exit_world) (h' : continuation_handler) :
+  (∀ k : continuation, lookup k handlers = None -> lookup k handlers' = None)
+  ->
+  (∀ k : continuation, lookup k handlers' <> None -> answers_avoid k after) ->
+  lookup (exit_cont w) handlers = None ->
+  after def_vars w (Leaves w') ->
+  lookup (exit_cont w') handlers' = Some h' ->
+  ∀ o : ending, after def_vars w o.
+Proof.
+  intros Hnone Havoid Hlookup Hafter Hlookup' o.
+  assert (Hbound : lookup (exit_cont w') handlers' <> None)
+    by (rewrite Hlookup'; discriminate).
+  apply (Havoid (exit_cont w') Hbound def_vars w w');
+    [ | exact Hafter | reflexivity ].
+  intros Heq. rewrite Heq in Hlookup.
+  rewrite (Hnone _ Hlookup) in Hlookup'. discriminate Hlookup'.
+Qed.
+
+(* So they permit however the rebuilt group ends after that exit, ... *)
+Lemma group_outside_answers (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (def_vars : env) (w w' : exit_world) (o : ending) :
+  (∀ k : continuation, lookup k handlers = None -> lookup k handlers' = None)
+  ->
+  (∀ k : continuation, lookup k handlers' <> None -> answers_avoid k after) ->
+  lookup (exit_cont w) handlers = None ->
+  after def_vars w (Leaves w') ->
+  group_ends handlers' def_vars w' o ->
+  after def_vars w o.
+Proof.
+  intros Hnone Havoid Hlookup Hafter Hgroup.
+  pose proof
+    (group_caught_all after handlers handlers' def_vars w w') as Hall.
+  destruct Hgroup
+    as [w' Hl | w' params metadata handler Hl _
+        | w' params metadata handler hv Hl _ _
+        | w' w'' params metadata handler hv o Hl _ _ _].
+  - exact Hafter.
+  - exact (Hall _ Hnone Havoid Hlookup Hafter Hl Fails).
+  - exact (Hall _ Hnone Havoid Hlookup Hafter Hl Fails).
+  - exact (Hall _ Hnone Havoid Hlookup Hafter Hl o).
+Qed.
+
+(* ... and where they do not let the rebuilt term fail there, the
+   rebuilt group leaves by that exit. *)
+Lemma group_outside_leaves (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (def_vars : env) (w w' : exit_world) :
+  (∀ k : continuation, lookup k handlers = None -> lookup k handlers' = None)
+  ->
+  (∀ k : continuation, lookup k handlers' <> None -> answers_avoid k after) ->
+  lookup (exit_cont w) handlers = None ->
+  after def_vars w (Leaves w') ->
+  ~ after def_vars w Fails ->
+  group_ends handlers' def_vars w' (Leaves w').
+Proof.
+  intros Hnone Havoid Hlookup Hafter Hnot. apply Group_leaves.
+  destruct (lookup (exit_cont w') handlers') as [h' | ] eqn:Hlookup';
+    [ exfalso | reflexivity ].
+  apply Hnot.
+  exact
+    (group_caught_all after handlers handlers' def_vars w w' h' Hnone Havoid
+       Hlookup Hafter Hlookup' Fails).
+Qed.
+
+(* THE WAY UP, after an exit by a continuation of the group from
+   which both groups go on: where the rebuilt group ends, the group
+   goes wrong, or it leaves and the answers permit how the rebuilt
+   group ended. *)
+Lemma group_rebuilt_ends (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (body : expr) (def_vars : env) :
+  forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+  forallb (fun '(_, h) => handler_numbers_in_range h) handlers = true ->
+  env_in_range def_vars ->
+  (∀ k : continuation, lookup k handlers = None -> lookup k handlers' = None)
+  ->
+  (∀ k : continuation, lookup k handlers' <> None -> answers_avoid k after) ->
+  (∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+     (handler : expr),
+    lookup k handlers = Some (Handler params metadata handler) ->
+    target k <> None ->
+    answers_stable params after) ->
+  entries_admit good tenv target handlers body ->
+  handlers_rebuilt good target (answers_same_among (map fst handlers) after)
+    handlers handlers' ->
+  ∀ (w : exit_world) (o' : ending),
+    group_ends handlers' def_vars w o' ->
+    ∀ (params : list variable) (metadata : handler_metadata) (handler : expr),
+      lookup (exit_cont w) handlers = Some (Handler params metadata handler) ->
+      entered good tenv target handlers def_vars w ->
+      group_ends handlers def_vars w Fails
+      ∨ ∃ wf : exit_world,
+          group_ends handlers def_vars w (Leaves wf) ∧ after def_vars wf o'.
+Proof.
+  intros Hclosed Hnumbers Hvars Hnone Havoid Hstables Hentries Hrebuilt w o'
+    Hgroup'.
+  induction Hgroup'
+    as [w Hlookup' | w params' metadata' handler' Hlookup' Hstart'
+        | w params' metadata' handler' hv' Hlookup' Hstart' Hwrong'
+        | w w1' params' metadata' handler' hv' o' Hlookup' Hstart' Hw1'
+            Hgroup1' IH];
+    intros params metadata handler Hlookup Hentered;
+    (destruct (handler_start params metadata def_vars w) as [hv | ] eqn:Hstart;
+     [ | left;
+         exact
+           (Group_no_start handlers def_vars w params metadata handler Hlookup
+              Hstart) ]);
+    destruct
+      (entered_start good tenv target handlers def_vars w params metadata
+         handler hv Hnumbers Hvars Hentered Hlookup Hstart)
+      as (target_env & valuation & Htarget & Hstart_h & Hstatics_w
+          & Hrange_h);
+    destruct
+      (Hrebuilt (exit_cont w) params metadata handler target_env Hlookup
+         Htarget)
+      as (handler0 & Hlookup0 & Hhandler);
+    rewrite Hlookup0 in Hlookup'.
+  - discriminate Hlookup'.
+  - injection Hlookup' as <- <- <-. rewrite Hstart in Hstart'.
+    discriminate Hstart'.
+  - injection Hlookup' as <- <- <-. rewrite Hstart in Hstart'.
+    injection Hstart' as <-.
+    destruct
+      (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation
+         (starts_weaker _ good _ _ _ _ (fun H => proj1 H) Hstart_h) Hstatics_w
+         Hrange_h)
+      as [_ Hends].
+    destruct (handler_start_some params metadata def_vars w hv Hstart)
+      as (_ & _ & Hbind).
+    assert (Hhas : target (exit_cont w) <> None)
+      by (rewrite Htarget; discriminate).
+    pose proof (Hstables _ _ _ _ Hlookup Hhas) as Hstable.
+    destruct (Hends Fails Hwrong') as [Hwrong | (w1 & Hw1 & HA)].
+    + left.
+      exact
+        (Group_wrong handlers def_vars w params metadata handler hv Hlookup
+           Hstart Hwrong).
+    + destruct (lookup (exit_cont w1) handlers) as [h1 | ] eqn:Hlookup1.
+      * pose proof (proj1 (same_among_in handlers after hv w1 Fails h1
+                             Hlookup1) HA) as Heq.
+        discriminate Heq.
+      * pose proof (proj1 (same_among_out handlers after hv w1 Fails
+                             Hlookup1) HA) as HA'.
+        right. exists w1. split.
+        -- exact
+             (Group_step handlers def_vars w w1 params metadata handler hv
+                (Leaves w1) Hlookup Hstart Hw1
+                (Group_leaves handlers def_vars w1 Hlookup1)).
+        -- exact (proj1 (Hstable def_vars hv (exit_values w) Hbind w1 Fails)
+                    HA').
+  - injection Hlookup' as <- <- <-. rewrite Hstart in Hstart'.
+    injection Hstart' as <-.
+    destruct
+      (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation
+         (starts_weaker _ good _ _ _ _ (fun H => proj1 H) Hstart_h) Hstatics_w
+         Hrange_h)
+      as [_ Hends].
+    destruct (handler_start_some params metadata def_vars w hv Hstart)
+      as (_ & _ & Hbind).
+    assert (Hhas : target (exit_cont w) <> None)
+      by (rewrite Htarget; discriminate).
+    pose proof (Hstables _ _ _ _ Hlookup Hhas) as Hstable.
+    destruct (Hends (Leaves w1') Hw1') as [Hwrong | (w1 & Hw1 & HA)].
+    + left.
+      exact
+        (Group_wrong handlers def_vars w params metadata handler hv Hlookup
+           Hstart Hwrong).
+    + pose proof
+        (entered_next good tenv target handlers body def_vars w params
+           metadata handler hv w1 Hentries Hclosed Hnumbers Hvars Hentered
+           Hlookup Hstart Hw1)
+        as Hentered1.
+      destruct (lookup (exit_cont w1) handlers)
+        as [[params1 metadata1 handler1] | ] eqn:Hlookup1.
+      * pose proof (proj1 (same_among_in handlers after hv w1 (Leaves w1') _
+                             Hlookup1) HA) as Heq.
+        injection Heq as ->.
+        destruct (IH params1 metadata1 handler1 Hlookup1 Hentered1)
+          as [Hfails | (wf & Hgroup & Hafter)].
+        -- left.
+           exact
+             (Group_step handlers def_vars w w1 params metadata handler hv
+                Fails Hlookup Hstart Hw1 Hfails).
+        -- right. exists wf. split; [ | exact Hafter ].
+           exact
+             (Group_step handlers def_vars w w1 params metadata handler hv
+                (Leaves wf) Hlookup Hstart Hw1 Hgroup).
+      * pose proof (proj1 (same_among_out handlers after hv w1 (Leaves w1')
+                             Hlookup1) HA) as HA'.
+        pose proof (proj1 (Hstable def_vars hv (exit_values w) Hbind w1
+                             (Leaves w1')) HA') as HA''.
+        right. exists w1. split.
+        -- exact
+             (Group_step handlers def_vars w w1 params metadata handler hv
+                (Leaves w1) Hlookup Hstart Hw1
+                (Group_leaves handlers def_vars w1 Hlookup1)).
+        -- exact
+             (group_outside_answers after handlers handlers' def_vars w1 w1'
+                o' Hnone Havoid Hlookup1 HA'' Hgroup1').
+Qed.
+
+(* THE WAY UP, the other part: where the group leaves, by an exit
+   that the answers answer and do not let the rebuilt term fail at,
+   the rebuilt group ends. *)
+Lemma group_rebuilt_progress
+    (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (target : continuation -> option Typing_env.t) (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (body : expr) (def_vars : env) :
+  forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+  forallb (fun '(_, h) => handler_numbers_in_range h) handlers = true ->
+  env_in_range def_vars ->
+  (∀ k : continuation, lookup k handlers = None -> lookup k handlers' = None)
+  ->
+  (∀ k : continuation, lookup k handlers' <> None -> answers_avoid k after) ->
+  (∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+     (handler : expr),
+    lookup k handlers = Some (Handler params metadata handler) ->
+    target k <> None ->
+    answers_stable params after) ->
+  entries_admit good tenv target handlers body ->
+  handlers_rebuilt good target (answers_same_among (map fst handlers) after)
+    handlers handlers' ->
+  ∀ (w : exit_world) (o : ending),
+    group_ends handlers def_vars w o ->
+    ∀ wf : exit_world,
+      o = Leaves wf ->
+      entered good tenv target handlers def_vars w ->
+      (∃ o0 : ending, after def_vars wf o0) ->
+      ~ after def_vars wf Fails ->
+      ∃ o' : ending, group_ends handlers' def_vars w o'.
+Proof.
+  intros Hclosed Hnumbers Hvars Hnone Havoid Hstables Hentries Hrebuilt w o
+    Hgroup.
+  induction Hgroup
+    as [w Hlookup | w params metadata handler Hlookup Hstart
+        | w params metadata handler hv Hlookup Hstart Hwrong
+        | w w1 params metadata handler hv o Hlookup Hstart Hw1 Hgroup1 IH];
+    intros wf Heq Hentered Hsome Hnot.
+  - exists (Leaves w).
+    exact (Group_leaves handlers' def_vars w (Hnone _ Hlookup)).
+  - discriminate Heq.
+  - discriminate Heq.
+  - subst o.
+    destruct
+      (entered_start good tenv target handlers def_vars w params metadata
+         handler hv Hnumbers Hvars Hentered Hlookup Hstart)
+      as (target_env & valuation & Htarget & Hstart_h & Hstatics_w
+          & Hrange_h).
+    destruct
+      (Hrebuilt (exit_cont w) params metadata handler target_env Hlookup
+         Htarget)
+      as (handler' & Hlookup' & Hhandler).
+    destruct
+      (Hhandler hv (exit_statics w) (exit_heap w) (exit_reads w) valuation
+         (starts_weaker _ good _ _ _ _ (fun H => proj1 H) Hstart_h) Hstatics_w
+         Hrange_h)
+      as [Hprogress Hends].
+    destruct (handler_start_some params metadata def_vars w hv Hstart)
+      as (_ & _ & Hbind).
+    assert (Hhas : target (exit_cont w) <> None)
+      by (rewrite Htarget; discriminate).
+    pose proof (Hstables _ _ _ _ Hlookup Hhas) as Hstable.
+    pose proof
+      (entered_next good tenv target handlers body def_vars w params metadata
+         handler hv w1 Hentries Hclosed Hnumbers Hvars Hentered Hlookup Hstart
+         Hw1)
+      as Hentered1.
+    destruct (lookup (exit_cont w1) handlers)
+      as [[params1 metadata1 handler1] | ] eqn:Hlookup1.
+    + (* The handler leaves by a continuation of the group. *)
+      destruct (Hprogress w1 Hw1) as [oh Hoh].
+      { exists (Leaves w1).
+        exact (proj2 (same_among_in handlers after hv w1 (Leaves w1) _
+                        Hlookup1) eq_refl). }
+      { intros HF.
+        pose proof (proj1 (same_among_in handlers after hv w1 Fails _
+                             Hlookup1) HF) as H.
+        discriminate H. }
+      destruct (Hends oh Hoh) as [Hwrong | (w2 & Hw2 & HA)].
+      { exfalso.
+        pose proof (ends_unique _ (Leaves w1) Fails Hw1 Hwrong) as H.
+        discriminate H. }
+      rewrite (exits_world_unique _ _ _ Hw2 Hw1) in HA.
+      pose proof (proj1 (same_among_in handlers after hv w1 oh _ Hlookup1) HA)
+        as ->.
+      destruct (IH wf eq_refl Hentered1 Hsome Hnot) as [o' Hgroup'].
+      exists o'.
+      exact
+        (Group_step handlers' def_vars w w1 params metadata handler' hv o'
+           Hlookup' Hstart Hoh Hgroup').
+    + (* The handler leaves the group: that exit is the one of the
+         group. *)
+      pose proof
+        (group_leaves_inv handlers def_vars w1 (Leaves wf) Hgroup1 Hlookup1)
+        as Heq.
+      injection Heq as ->.
+      destruct (Hprogress w1 Hw1) as [oh Hoh].
+      { destruct Hsome as [o0 Ho0]. exists o0.
+        apply (proj2 (same_among_out handlers after hv w1 o0 Hlookup1)).
+        exact (proj2 (Hstable def_vars hv (exit_values w) Hbind w1 o0) Ho0). }
+      { intros HF. apply Hnot.
+        exact
+          (proj1 (Hstable def_vars hv (exit_values w) Hbind w1 Fails)
+             (proj1 (same_among_out handlers after hv w1 Fails Hlookup1) HF)).
+      }
+      destruct (Hends oh Hoh) as [Hwrong | (w2 & Hw2 & HA)].
+      { exfalso.
+        pose proof (ends_unique _ (Leaves w1) Fails Hw1 Hwrong) as H.
+        discriminate H. }
+      rewrite (exits_world_unique _ _ _ Hw2 Hw1) in HA.
+      pose proof
+        (proj1 (Hstable def_vars hv (exit_values w) Hbind w1 oh)
+           (proj1 (same_among_out handlers after hv w1 oh Hlookup1) HA))
+        as HA'.
+      destruct oh as [w1' | ]; [ | contradiction (Hnot HA') ].
+      exists (Leaves w1').
+      exact
+        (Group_step handlers' def_vars w w1' params metadata handler' hv
+           (Leaves w1') Hlookup' Hstart Hoh
+           (group_outside_leaves after handlers handlers' def_vars w1 w1'
+              Hnone Havoid Hlookup1 HA' Hnot)).
+Qed.
+
+Theorem handlers_rebuilt_in_order : handlers_rebuilt_in_order_statement.
+Proof.
+  intros good target after handlers handlers' Hall.
+  induction Hall
+    as [ | [k [params metadata handler]] [k' [params' metadata' handler']]
+           handlers handlers' Hpair Hall [IHrebuilt IHnone]].
+  - split;
+      [ intros k params metadata handler target_env Hlookup;
+        discriminate Hlookup
+      | intros k _; reflexivity ].
+  - destruct Hpair as (-> & -> & -> & Hpair). split.
+    + intros k0 params0 metadata0 handler0 target_env Hlookup Htarget.
+      revert Hlookup. simpl. destruct (Pos.eqb k0 k) eqn:Hk.
+      * apply Pos.eqb_eq in Hk. subst k0. intros [= <- <- <-].
+        exists handler'. split; [ reflexivity | ].
+        exact (Hpair target_env Htarget).
+      * intros Hlookup.
+        exact (IHrebuilt k0 params0 metadata0 handler0 target_env Hlookup
+                 Htarget).
+    + intros k0. simpl.
+      destruct (Pos.eqb k0 k); [ intros H; discriminate H | exact (IHnone k0) ].
+Qed.
+
+Theorem let_cont_rec_rebuilt : let_cont_rec_rebuilt_statement.
+Proof.
+  intros good tenv target after handlers handlers' body body' Hcode Hcode'
+    Hbind Hnone Havoid Hstables Hentries Hbody Hrebuilt vars statics hp rd
+    valuation Hstart Hstatics Hrange.
+  destruct (handlers_bind_statics handlers) eqn:Hbinds.
+  { apply wrong_rebuilt_here.
+    exact (let_cont_recursive_statics_wrong handlers body vars statics hp rd
+             Hbinds). }
+  pose proof
+    (let_cont_recursive_alone handlers body vars statics hp rd Hcode Hstatics
+       Hbinds)
+    as Hsource.
+  pose proof
+    (let_cont_recursive_alone handlers' body' vars statics hp rd Hcode'
+       Hstatics (Hbind eq_refl))
+    as Htarget.
+  simpl in Hcode. apply andb_true_iff in Hcode.
+  destruct Hcode as [Hclosed Hbody_closed].
+  destruct Hrange as (He & Hvars & Hstatics_range & Hheap). simpl in He.
+  apply andb_true_iff in He. destruct He as [Hnumbers Hbody_numbers].
+  pose proof
+    (conj Hbody_numbers (conj Hvars (conj Hstatics_range Hheap)))
+    as Hrange_body.
+  destruct (Hbody vars statics hp rd valuation Hstart Hstatics Hrange_body)
+    as [Hbody_progress Hbody_ends].
+  pose proof
+    (entered_body good tenv target handlers body vars statics hp rd valuation)
+    as Hentered.
+  split.
+  - (* Where the group leaves, the rebuilt group ends. *)
+    intros wf Hwf [o0 Ho0] Hnot.
+    destruct (proj1 (Hsource (Leaves wf)) Hwf)
+      as [[_ Heq] | (w0 & Hw0 & Hgroup)]; [ discriminate Heq | ].
+    pose proof
+      (Hentered w0 Hentries Hbody_closed Hstart Hstatics Hrange_body Hw0)
+      as Hentered0.
+    destruct (lookup (exit_cont w0) handlers)
+      as [[params0 metadata0 handler0] | ] eqn:Hlookup0.
+    + destruct (Hbody_progress w0 Hw0) as [ob Hob].
+      { exists (Leaves w0).
+        exact (proj2 (same_among_in handlers after vars w0 (Leaves w0) _
+                        Hlookup0) eq_refl). }
+      { intros HF.
+        pose proof (proj1 (same_among_in handlers after vars w0 Fails _
+                             Hlookup0) HF) as H.
+        discriminate H. }
+      destruct (Hbody_ends ob Hob) as [Hwrong | (w & Hw & HA)].
+      { exfalso.
+        pose proof (ends_unique _ (Leaves w0) Fails Hw0 Hwrong) as H.
+        discriminate H. }
+      rewrite (exits_world_unique _ _ _ Hw Hw0) in HA.
+      pose proof (proj1 (same_among_in handlers after vars w0 ob _ Hlookup0)
+                    HA) as ->.
+      destruct
+        (group_rebuilt_progress good tenv target after handlers handlers' body
+           vars Hclosed Hnumbers Hvars Hnone Havoid Hstables Hentries Hrebuilt
+           w0 (Leaves wf) Hgroup wf eq_refl Hentered0 (ex_intro _ o0 Ho0) Hnot)
+        as [o' Hgroup'].
+      exists o'. apply (proj2 (Htarget o')). right. exists w0.
+      split; [ exact Hob | exact Hgroup' ].
+    + pose proof
+        (group_leaves_inv handlers vars w0 (Leaves wf) Hgroup Hlookup0)
+        as Heq.
+      injection Heq as ->.
+      destruct (Hbody_progress w0 Hw0) as [ob Hob].
+      { exists o0.
+        exact (proj2 (same_among_out handlers after vars w0 o0 Hlookup0) Ho0).
+      }
+      { intros HF. apply Hnot.
+        exact (proj1 (same_among_out handlers after vars w0 Fails Hlookup0)
+                 HF). }
+      destruct (Hbody_ends ob Hob) as [Hwrong | (w & Hw & HA)].
+      { exfalso.
+        pose proof (ends_unique _ (Leaves w0) Fails Hw0 Hwrong) as H.
+        discriminate H. }
+      rewrite (exits_world_unique _ _ _ Hw Hw0) in HA.
+      pose proof (proj1 (same_among_out handlers after vars w0 ob Hlookup0)
+                    HA) as HA'.
+      destruct ob as [w0' | ]; [ | contradiction (Hnot HA') ].
+      exists (Leaves w0'). apply (proj2 (Htarget (Leaves w0'))). right.
+      exists w0'. split; [ exact Hob | ].
+      exact
+        (group_outside_leaves after handlers handlers' vars w0 w0' Hnone
+           Havoid Hlookup0 HA' Hnot).
+  - (* Where the rebuilt group ends, the group goes wrong, or leaves
+       and the answers permit that ending. *)
+    intros o' Ho'.
+    destruct (proj1 (Htarget o') Ho')
+      as [[Hwrong' ->] | (w0' & Hw0' & Hgroup')].
+    + destruct (Hbody_ends Fails Hwrong') as [Hwrong | (w0 & Hw0 & HA)].
+      * left. apply (proj2 (Hsource Fails)). left.
+        split; [ exact Hwrong | reflexivity ].
+      * destruct (lookup (exit_cont w0) handlers) as [h0 | ] eqn:Hlookup0.
+        { pose proof (proj1 (same_among_in handlers after vars w0 Fails h0
+                               Hlookup0) HA) as H.
+          discriminate H. }
+        right. exists w0. split.
+        -- apply (proj2 (Hsource (Leaves w0))). right. exists w0.
+           split; [ exact Hw0 | exact (Group_leaves handlers vars w0
+                                         Hlookup0) ].
+        -- exact (proj1 (same_among_out handlers after vars w0 Fails
+                           Hlookup0) HA).
+    + destruct (Hbody_ends (Leaves w0') Hw0') as [Hwrong | (w0 & Hw0 & HA)].
+      * left. apply (proj2 (Hsource Fails)). left.
+        split; [ exact Hwrong | reflexivity ].
+      * pose proof
+          (Hentered w0 Hentries Hbody_closed Hstart Hstatics Hrange_body Hw0)
+          as Hentered0.
+        destruct (lookup (exit_cont w0) handlers)
+          as [[params0 metadata0 handler0] | ] eqn:Hlookup0.
+        -- pose proof (proj1 (same_among_in handlers after vars w0
+                                (Leaves w0') _ Hlookup0) HA) as Heq.
+           injection Heq as ->.
+           destruct
+             (group_rebuilt_ends good tenv target after handlers handlers'
+                body vars Hclosed Hnumbers Hvars Hnone Havoid Hstables
+                Hentries Hrebuilt w0 o' Hgroup' params0 metadata0 handler0
+                Hlookup0 Hentered0)
+             as [Hfails | (wf & Hgroup & Hafter)].
+           ++ left. apply (proj2 (Hsource Fails)). right. exists w0.
+              split; [ exact Hw0 | exact Hfails ].
+           ++ right. exists wf. split; [ | exact Hafter ].
+              apply (proj2 (Hsource (Leaves wf))). right. exists w0.
+              split; [ exact Hw0 | exact Hgroup ].
+        -- pose proof (proj1 (same_among_out handlers after vars w0
+                                (Leaves w0') Hlookup0) HA) as HA'.
+           right. exists w0. split.
+           ++ apply (proj2 (Hsource (Leaves w0))). right. exists w0.
+              split; [ exact Hw0 | exact (Group_leaves handlers vars w0
+                                            Hlookup0) ].
+           ++ exact
+                (group_outside_answers after handlers handlers' vars w0 w0' o'
+                   Hnone Havoid Hlookup0 HA' Hgroup').
+Qed.
+
+(* THE WAY DOWN, after an exit from which the group goes on: an exit
+   of the group is one of the uses, if the exit of the body or of the
+   handler that it is, is. *)
+Definition exit_covered (good : Typing_env.t -> static_env -> env -> Prop)
+    (k0 : continuation) (metadata0 : handler_metadata)
+    (uses : list (Typing_env.t * list simple)) (w : exit_world) : Prop :=
+  exit_cont w = k0 ->
+  map kind_of_value (exit_values w) = hm_params_kinds metadata0 ->
+  values_of_subkinds (exit_statics w) (exit_values w)
+    (hm_params_subkinds metadata0)
+  = true ->
+  ∃ (use : Typing_env.t * list simple) (vars_use valuation' : env),
+    use ∈ uses
+    ∧ starts good (fst use) (exit_statics w) vars_use valuation'
+    ∧ eval_simples vars_use (snd use) = Some (exit_values w)
+    ∧ env_in_range vars_use.
+
+Lemma group_exits_covered (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (k0 : continuation) (metadata0 : handler_metadata)
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (uses : list (Typing_env.t * list simple)) (def_vars : env) :
+  forallb (fun '(_, h) => handler_code_closed h) handlers = true ->
+  forallb (fun '(_, h) => handler_numbers_in_range h) handlers = true ->
+  env_in_range def_vars ->
+  entries_admit good tenv target handlers body ->
+  (∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+     (handler : expr) (target_env : Typing_env.t),
+    lookup k handlers = Some (Handler params metadata handler) ->
+    target k = Some target_env ->
+    ∀ def_vars : env,
+      exits_shown (within good tenv def_vars) target_env handler k0 metadata0
+        uses) ->
+  ∀ (w : exit_world) (o : ending),
+    group_ends handlers def_vars w o ->
+    ∀ w0 : exit_world,
+      o = Leaves w0 ->
+      entered good tenv target handlers def_vars w ->
+      exit_covered good k0 metadata0 uses w ->
+      exit_covered good k0 metadata0 uses w0.
+Proof.
+  intros Hclosed Hnumbers Hvars Hentries Hshown w o Hgroup.
+  induction Hgroup
+    as [w Hlookup | w params metadata handler Hlookup Hstart
+        | w params metadata handler hv Hlookup Hstart Hwrong
+        | w w1 params metadata handler hv o Hlookup Hstart Hw1 Hgroup1 IH];
+    intros w0 Heq Hentered Hcovered.
+  - injection Heq as <-. exact Hcovered.
+  - discriminate Heq.
+  - discriminate Heq.
+  - destruct
+      (entered_start good tenv target handlers def_vars w params metadata
+         handler hv Hnumbers Hvars Hentered Hlookup Hstart)
+      as (target_env & valuation & Htarget & Hstart_h & Hstatics_w
+          & Hrange_h).
+    apply (IH w0 Heq).
+    + exact
+        (entered_next good tenv target handlers body def_vars w params
+           metadata handler hv w1 Hentries Hclosed Hnumbers Hvars Hentered
+           Hlookup Hstart Hw1).
+    + intros Hk0 Hkinds0 Hsubkinds0.
+      destruct
+        (Hshown (exit_cont w) params metadata handler target_env Hlookup
+           Htarget def_vars hv (exit_statics w) (exit_heap w) (exit_reads w)
+           w1 valuation Hstart_h Hstatics_w Hrange_h Hw1 Hk0 Hkinds0
+           Hsubkinds0)
+        as (use & vars_use & valuation' & Hin & Hstart_use & Hrest).
+      exists use, vars_use, valuation'. split; [ exact Hin | ].
+      split; [ | exact Hrest ].
+      exact (starts_weaker _ good _ _ _ _ (fun H => proj1 H) Hstart_use).
+Qed.
+
+Theorem let_cont_rec_exits_shown : let_cont_rec_exits_shown_statement.
+Proof.
+  intros good tenv target k0 metadata0 handlers body uses Hcode Hentries
+    Hshown_body Hshown_handlers vars statics hp rd w0 valuation Hstart
+    Hstatics Hrange Hw0 Hk0 Hkinds0 Hsubkinds0.
+  destruct (handlers_bind_statics handlers) eqn:Hbinds.
+  { exfalso.
+    pose proof
+      (ends_unique _ (Leaves w0) Fails Hw0
+         (let_cont_recursive_statics_wrong handlers body vars statics hp rd
+            Hbinds))
+      as H.
+    discriminate H. }
+  destruct
+    (proj1
+       (let_cont_recursive_alone handlers body vars statics hp rd Hcode
+          Hstatics Hbinds (Leaves w0))
+       Hw0)
+    as [[_ Heq] | (w & Hw & Hgroup)]; [ discriminate Heq | ].
+  simpl in Hcode. apply andb_true_iff in Hcode.
+  destruct Hcode as [Hclosed Hbody_closed].
+  destruct Hrange as (He & Hvars & Hstatics_range & Hheap). simpl in He.
+  apply andb_true_iff in He. destruct He as [Hnumbers Hbody_numbers].
+  pose proof
+    (conj Hbody_numbers (conj Hvars (conj Hstatics_range Hheap)))
+    as Hrange_body.
+  exact
+    (group_exits_covered good tenv target k0 metadata0 handlers body uses vars
+       Hclosed Hnumbers Hvars Hentries Hshown_handlers w (Leaves w0) Hgroup w0
+       eq_refl
+       (entered_body good tenv target handlers body vars statics hp rd
+          valuation w Hentries Hbody_closed Hstart Hstatics Hrange_body Hw)
+       (Hshown_body vars statics hp rd w valuation Hstart Hstatics Hrange_body
+          Hw)
+       Hk0 Hkinds0 Hsubkinds0).
 Qed.

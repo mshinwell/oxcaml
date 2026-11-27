@@ -151,9 +151,12 @@
    uses go where that application goes and the [Let_cont] is gone;
    and that the rules keep, with any other property, that the
    valuation gives every variable that the environment knows a value
-   in range, with the world of an exit from a start in range; and,
-   last, the rules of a non-recursive [Let_cont] whose handler is put
-   where its one application is, on the way up and on the way down.
+   in range, with the world of an exit from a start in range; and
+   the rules of a non-recursive [Let_cont] whose handler is put where
+   its one application is, on the way up and on the way down; and,
+   last, the rules of a recursive [Let_cont] of which each handler
+   has one environment or none, and each that has one is kept and
+   rebuilt under it, on the way up and on the way down.
 
    Not covered. The world of an exit has the static environment
    (FlambdaExitWorldSpec.exit_world), and [answers_same] asks the same
@@ -2299,3 +2302,290 @@ Definition let_cont_through_exits_shown_statement : Prop :=
     exits_shown good tenv
       (Let_cont_non_recursive k (Handler params metadata handler) body) k0
       metadata0 (uses_body ++ uses_handler).
+
+(* ======================================================================== *)
+(* A recursive [Let_cont]                                                   *)
+(* ======================================================================== *)
+
+(* The handlers of a recursive [Let_cont] are in scope in its body and
+   in one another. Run alone, it is its body run alone and then, where
+   that leaves by a continuation of the group, the handler of that
+   continuation run alone on the values of the exit, with its
+   parameters bound over the variables of the [Let_cont]; and so on
+   from handler to handler, until one leaves by a continuation that
+   is not of the group. (A group of which a handler binds something
+   static goes wrong at once: FlambdaSemanticsSpec.step.) Of two
+   handlers of one name the machine takes the first, and so do the
+   rules: they speak of the handler that [lookup] finds.
+
+   WHAT OF SIMPLIFY THE RULES ARE FOR: the recursive case of a
+   [Let_cont] (simplify/simplify_let_cont_expr.ml; the lines 1476 and
+   1754 of it were given to the writer of these rules, with this
+   account, and NOT READ BY THE WRITER OF THESE RULES). By that
+   account each handler that an exit reaches is simplified ONCE,
+   under ONE environment, made before the applications inside the
+   handlers are known; a handler that no exit reaches is not
+   simplified. THE RULES SAY LESS THAN THE ACCOUNT. A rule is given
+   [target], which gives each continuation of the group one
+   environment or none, the same wherever the rule speaks of that
+   continuation. A handler that has an environment is rebuilt under
+   it; of one that has none no rebuilding is asked. No rule counts
+   how many times Simplify simplifies a handler, and none says that
+   a run enters a handler that has an environment: [target] may
+   give an environment to a handler that no run enters. The rules
+   are about the model only: that an environment of Simplify is one
+   that every entry starts ([entries_admit]) is not proved here, and
+   neither is it that the term of a rule is the one that Simplify
+   makes.
+
+   THE MODEL HAS NO NOTION OF AN INVARIANT PARAMETER of a group: each
+   handler lists all its parameters (FlambdaModel.v), and nothing
+   constrains what a handler passes to a continuation of the group.
+   The rules need none. Where an environment says of a parameter
+   more than its kind, and that is true at the entries from the
+   handlers only because the handlers pass the parameter on
+   unchanged, that fact about the term is owed by who shows
+   [entries_admit].
+
+   WHERE A HANDLER HAS NO ENVIRONMENT. [target] may give none to a
+   handler only where NO ENTRY THAT THE RULES COUNT reaches it
+   ([entries_admit], by [exits_admit_outside]): no exit by its
+   continuation, of the body or of a handler that has an
+   environment, from a start under the environment of that term
+   with closed static code and in range, with values of the kinds
+   of the handler, of what it states of them, and in the number of
+   its parameters. An exit by its continuation that is not such an
+   entry is not excluded. Of such a handler no rebuilding is asked
+   ([handlers_rebuilt]): it may stay, change or go. WHAT THE WAY UP
+   ASKS OF THE WHOLE REBUILT GROUP IT ASKS STILL, whatever [target]
+   gives: the code of the rebuilt term is closed; the rebuilt group
+   binds nothing static if the group binds nothing static (the
+   machine tests the whole group); it binds no continuation that
+   the group does not; and the answers avoid every continuation
+   that it binds. A handler that has an environment keeps its
+   continuation, its parameters and its metadata. NOT COVERED: a
+   handler that has an environment and loses parameters or gains
+   some, or whose metadata changes (one that has none may change in
+   any way that the premises on the whole group allow); a group
+   whose continuations are renamed; a handler of an exception. *)
+
+(* [after], but for the exits by the continuations [ks], where the
+   rebuilt term leaves as the term does. *)
+Definition answers_same_among (ks : list continuation) (after : answers)
+    : answers :=
+  fun (vars : env) (w : exit_world) (o : ending) =>
+    if among (exit_cont w) ks then o = Leaves w else after vars w o.
+
+(* It keeps the two properties of answers. *)
+Definition answers_same_among_avoid_statement : Prop :=
+  ∀ (k : continuation) (ks : list continuation) (after : answers),
+    answers_avoid k after -> answers_avoid k (answers_same_among ks after).
+
+Definition answers_same_among_stable_statement : Prop :=
+  ∀ (params : list variable) (ks : list continuation) (after : answers),
+    answers_stable params after ->
+    answers_stable params (answers_same_among ks after).
+
+(* Every exit of the term by [k] admits [target] for a handler with
+   these parameters that is DEFINED OUTSIDE THE TERM: under variables
+   [def_vars], over which the term runs with the variables [bound]
+   bound, to any values. With the parameters bound over [def_vars] to
+   the values of the exit, a run starts under the environment
+   [target]. WHERE [target] IS NO ENVIRONMENT, THE TERM HAS NO SUCH
+   EXIT: none by [k] with values of the kinds of the handler, of what
+   it states of them and in their number, from a start. The property
+   of the valuations is one for each place of a definition: [good] is
+   given the variables of that place, and it is the same at the start
+   of the term and at the start of the handler ([within good outer]
+   is such a property). With no variable bound, the handler is
+   defined where the run starts, as in [exits_admit]. *)
+Definition exits_admit_outside
+    (good : env -> Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (bound : list variable) (e : expr)
+    (k : continuation) (params : list variable) (metadata : handler_metadata)
+    (target : option Typing_env.t) : Prop :=
+  ∀ (def_vars : env) (bound_values : list value) (vars : env)
+    (statics : static_env) (hp : heap) (rd : read_record) (w : exit_world)
+    (handler_vars valuation : env),
+    bind_params bound bound_values def_vars = Some vars ->
+    starts (good def_vars) tenv statics vars valuation ->
+    static_code_closed statics ->
+    start_in_range e vars statics hp ->
+    exits_world (alone e vars statics hp rd) w ->
+    exit_cont w = k ->
+    map kind_of_value (exit_values w) = hm_params_kinds metadata ->
+    values_of_subkinds (exit_statics w) (exit_values w)
+      (hm_params_subkinds metadata)
+    = true ->
+    bind_params params (exit_values w) def_vars = Some handler_vars ->
+    match target with
+    | Some target_env =>
+      ∃ valuation' : env,
+        starts (good def_vars) target_env (exit_statics w) handler_vars
+          valuation'
+    | None => False
+    end.
+
+(* With no variable bound it follows from [exits_admit] at the
+   property of each place; ... *)
+Definition exits_admit_outside_here_statement : Prop :=
+  ∀ (good : env -> Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (e : expr) (k : continuation)
+    (params : list variable) (metadata : handler_metadata)
+    (target : Typing_env.t),
+    (∀ def_vars : env,
+      exits_admit (good def_vars) (good def_vars) tenv e k params metadata
+        target) ->
+    exits_admit_outside good tenv [] e k params metadata (Some target).
+
+(* ... and with no environment, from the way down that records no use
+   of [k]: every exit of the term by [k] is one of no uses. *)
+Definition exits_admit_outside_none_statement : Prop :=
+  ∀ (good : env -> Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (bound : list variable) (e : expr)
+    (k : continuation) (params : list variable) (metadata : handler_metadata),
+    (∀ def_vars : env, exits_shown (good def_vars) tenv e k metadata []) ->
+    exits_admit_outside good tenv bound e k params metadata None.
+
+(* THE ENTRIES OF THE HANDLERS. [target] gives a continuation of the
+   group the environment of its handler, or none. Every entry into a
+   handler of the group starts a run under the environment of that
+   handler, with a valuation that keeps what the place of the
+   [Let_cont] knew ([within]): an entry from the body, which starts
+   under the environment of the [Let_cont]; and an entry from a
+   handler of the group that has an environment, which starts under
+   it with its parameters bound. Where a handler has no environment
+   there is no such entry into it, from either ([exits_admit_outside]
+   says which exits are entries). NOTHING HERE SAYS HOW THE ENVIRONMENTS
+   ARE MADE: where the environment of a handler says of a parameter
+   more than its kind, who shows the entries owes that every
+   application of the continuation, in the body and in the handlers,
+   gives the parameter a value of which that holds. *)
+Definition entries_admit (good : Typing_env.t -> static_env -> env -> Prop)
+    (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    : Prop :=
+  ∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+    (handler : expr),
+    lookup k handlers = Some (Handler params metadata handler) ->
+    exits_admit_outside (within good tenv) tenv [] body k params metadata
+      (target k)
+    ∧ ∀ (k_from : continuation) (params_from : list variable)
+        (metadata_from : handler_metadata) (handler_from : expr)
+        (target_from : Typing_env.t),
+        lookup k_from handlers
+        = Some (Handler params_from metadata_from handler_from) ->
+        target k_from = Some target_from ->
+        exits_admit_outside (within good tenv) target_from params_from
+          handler_from k params metadata (target k).
+
+(* THE HANDLERS REBUILT. Each handler of the group that has an
+   environment has, in the rebuilt group, a handler of the same
+   continuation with the same parameters and the same metadata, and
+   that one is a rebuilding of it under its environment. Of a
+   handler that has no environment THIS asks nothing; what the way
+   up asks of the whole rebuilt group stands. *)
+Definition handlers_rebuilt (good : Typing_env.t -> static_env -> env -> Prop)
+    (target : continuation -> option Typing_env.t) (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler)) : Prop :=
+  ∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
+    (handler : expr) (target_env : Typing_env.t),
+    lookup k handlers = Some (Handler params metadata handler) ->
+    target k = Some target_env ->
+    ∃ handler' : expr,
+      lookup k handlers' = Some (Handler params metadata handler')
+      ∧ rebuilt_under good target_env after handler handler'.
+
+(* Two groups given handler by handler, in the same order: the same
+   continuation, parameters and metadata at each place, and the
+   second handler a rebuilding of the first where the continuation
+   has an environment. Then the handlers are rebuilt, and the second
+   group binds no continuation that the first does not. *)
+Definition handler_rebuilt (good : Typing_env.t -> static_env -> env -> Prop)
+    (target : continuation -> option Typing_env.t) (after : answers)
+    (h h' : continuation * continuation_handler) : Prop :=
+  match h, h' with
+  | (k, Handler params metadata handler),
+    (k', Handler params' metadata' handler') =>
+    k' = k
+    ∧ params' = params
+    ∧ metadata' = metadata
+    ∧ ∀ target_env : Typing_env.t,
+        target k = Some target_env ->
+        rebuilt_under good target_env after handler handler'
+  end.
+
+Definition handlers_rebuilt_in_order_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop)
+    (target : continuation -> option Typing_env.t) (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler)),
+    Forall2 (handler_rebuilt good target after) handlers handlers' ->
+    handlers_rebuilt good target after handlers handlers'
+    ∧ ∀ k : continuation,
+        lookup k handlers = None -> lookup k handlers' = None.
+
+(* THE WAY UP. The body is rebuilt with the exits by the continuations
+   of the group left as they are, and so is each handler that has an
+   environment, under that environment ([handlers_rebuilt]); every
+   entry into a handler starts a run under the environment of that
+   handler ([entries_admit]): the rebuilt group around the rebuilt
+   body is a rebuilding of the [Let_cont]. UNDER ALL THE PREMISES:
+   the code of the two terms is closed; the rebuilt handlers bind
+   nothing static if the handlers bind nothing static; the rebuilt
+   group binds no continuation that the group does not; the answers
+   avoid every continuation that the rebuilt group binds
+   ([answers_avoid]); and they say the same with the parameters of a
+   handler bound ([answers_stable]), for each handler that has an
+   environment. *)
+Definition let_cont_rec_rebuilt_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (target : continuation -> option Typing_env.t) (after : answers)
+    (handlers handlers' : list (continuation * continuation_handler))
+    (body body' : expr),
+    code_closed (Let_cont_recursive handlers body) = true ->
+    code_closed (Let_cont_recursive handlers' body') = true ->
+    (handlers_bind_statics handlers = false ->
+     handlers_bind_statics handlers' = false) ->
+    (∀ k : continuation,
+      lookup k handlers = None -> lookup k handlers' = None) ->
+    (∀ k : continuation,
+      lookup k handlers' <> None -> answers_avoid k after) ->
+    (∀ (k : continuation) (params : list variable)
+       (metadata : handler_metadata) (handler : expr),
+      lookup k handlers = Some (Handler params metadata handler) ->
+      target k <> None ->
+      answers_stable params after) ->
+    entries_admit good tenv target handlers body ->
+    rebuilt_under good tenv (answers_same_among (map fst handlers) after) body
+      body' ->
+    handlers_rebuilt good target (answers_same_among (map fst handlers) after)
+      handlers handlers' ->
+    rebuilt_under good tenv after (Let_cont_recursive handlers body)
+      (Let_cont_recursive handlers' body').
+
+(* THE WAY DOWN. Every exit of the [Let_cont] is COVERED by one list
+   of uses that covers the exits of the body and those of each
+   handler that has an environment, the handler started under that
+   environment with a valuation that keeps what the place of the
+   [Let_cont] knew. It is a cover: the list may say more than the
+   exits that there are; it does not say that a run reaches a
+   handler. *)
+Definition let_cont_rec_exits_shown_statement : Prop :=
+  ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
+    (target : continuation -> option Typing_env.t) (k0 : continuation)
+    (metadata0 : handler_metadata)
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (uses : list (Typing_env.t * list simple)),
+    code_closed (Let_cont_recursive handlers body) = true ->
+    entries_admit good tenv target handlers body ->
+    exits_shown good tenv body k0 metadata0 uses ->
+    (∀ (k : continuation) (params : list variable)
+       (metadata : handler_metadata) (handler : expr)
+       (target_env : Typing_env.t),
+      lookup k handlers = Some (Handler params metadata handler) ->
+      target k = Some target_env ->
+      ∀ def_vars : env,
+        exits_shown (within good tenv def_vars) target_env handler k0
+          metadata0 uses) ->
+    exits_shown good tenv (Let_cont_recursive handlers body) k0 metadata0
+      uses.
