@@ -167,6 +167,8 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `join_guarantees_on_at_source`, `joined_exits_admit`, `target_good_always`, `within_target_good`, `handler_env_source_shown`, `use_env_uses_shown`, `joined_exits_admit_of_use_env` (the same section) | the statement of each name, in `FlambdaModelJoinExitsSpec.v` | ABOUT THE MODEL ALONE: THE EXITS OF ANY BODY BY A CONTINUATION GIVE ITS HANDLER THE TARGET OF A JOIN that has the contract for some runs (`joined_exits_admit`, with the conclusion `exits_admit` of the rules for exits: it is of the exits that `exits_admit` covers, from a start under the environment of the `Let_cont` with the static code closed (`static_code_closed`) and the start in range, by that continuation, with values of the kinds and subkinds of the handler, to which the parameters are bound), UNDER SEVEN PREMISES: the exits are shown of the applications recorded; the source of the join is shown and mentions only variables that each application's environment knows, or parameters; each use is shown of its application, through a valuation that agrees with the valuation of the application on what the application knew and on the parameters (`use_shown`); the join has the contract; the valuations of the uses have the property of the runs (`good_runs`); and what the contract gives of the valuation of the target gives the property of the handler (`target_good`, A PREMISE: the contract gives no more than satisfaction, agreement and the definitions of the analysis). The environments that the model makes are shown so |
 | `source_shown_target_shown`, `unjoined_exits_admit`, `application_admits_starts` (the same section) | the statement of each name, in `FlambdaModelJoinExitsSpec.v` | ABOUT THE MODEL ALONE: NO JOIN. Several applications and an environment for the handler that holds where the environment of the `Let_cont` holds, with the parameters bound to values in range (`target_shown`): every exit of the body by the continuation that `exits_admit` covers starts the handler under it (`unjoined_exits_admit`, under all its premises). And one application whose handler is put in its place: what the model states of one application gives `application_starts` of the rules for exits |
 | `known_in_range_run`, `good_runs_in_range` (the same section) | the statement of each name, in `FlambdaModelJoinExitsSpec.v` | ABOUT THE MODEL ALONE: a valuation that is in range where a use knows (`known_in_range`), under a valid static environment, has `run_with_values`, the property of the runs for which the transcribed join is proved; so the premise `good_runs` is had for those runs where the property of the valuation of a use gives the two |
+| `add_equations_on_params_names` (the section "The environment of a use") | `add_equations_on_params_names_statement` | A SECOND STATEMENT OF THE LOOP `add_equations_on_params` of `Join_points.v`: under the premises of the first (`add_equations_on_params`) and ONE MORE THING ASKED OF THE CALLS OF THE LOOP (`loop_adds_no_name`: the environment that each meet and each equation answers knows no name that the one given did not), if it returns, the environment returned reads as one that has `equations_added` and KNOWS NO NAME THAT THE ONE GIVEN DID NOT. It does not say that the loop returns |
+| `compute_use_env_with_ids` (the same section) | `compute_use_env_with_ids_statement` | `compute_use_env_with_ids` of `Join_points.v`, which makes the environment of a use of a continuation: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and it is shown of the use (`use_shown` of `FlambdaModelJoinExitsSpec.v`), with the property `use_good` of the valuation. It does not say that the function returns |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. No theorem of this folder about Simplify uses them yet |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
@@ -277,7 +279,10 @@ of the parameters of a continuation in `SimplifyJoinDefineSpec.v` and
 for the runs that have a property in `FlambdaModelJoinOnRunsSpec.v`
 and `FlambdaModelJoinOnRunsProofs.v`, and the exits of a body at a
 join in `FlambdaModelJoinExitsSpec.v` and
-`FlambdaModelJoinExitsProofs.v`. This page is about the
+`FlambdaModelJoinExitsProofs.v`; the two theorems of the environment
+of a use of a continuation in `SimplifyJoinUseEnvSpec.v` and
+`SimplifyJoinUseEnvProofs.v`, with their groups of contracts in
+`SimplifyJoinUseEnvContractsSpec.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -4390,6 +4395,105 @@ under the global context".
 
 THE COUNT. This unit adds 19 theorems to what the target prints. The
 target printed 273 before them and prints 292 with them.
+
+## The environment of a use
+
+TWO THEOREMS (`SimplifyJoinUseEnvSpec.v`) about `Join_points.v` of
+Simplify, where it makes the environment of a use of a continuation:
+from the environment recorded with the use, it sets the replay
+history, defines the parameters of the continuation
+(`define_parameters`, above) and gives each the type of its argument
+(the loop `add_equations_on_params`, above).
+
+`add_equations_on_params_names`: THE LOOP, A SECOND TIME. The model's
+statement of the join of environments is for uses that know the
+variables of the source and no other. The first theorem of the loop
+does not say that the environment returned knows no new variable, and
+it cannot: a meet of several cases, under the flag of the n-way join,
+defines variables that exist only in types. So the second statement
+has ONE MORE PREMISE ABOUT THE CALLS OF THE LOOP, `loop_adds_no_name`,
+in the form of `loop_asks`: wherever a call of the loop returns, the
+meet and the equation that follow answer an environment that knows no
+name that the one given did not. IT IS NO RECORD OF ONE RUN and it
+does not say that a call returns. Under it, and the premises of the
+first statement, IF THE LOOP RETURNS, the environment returned has
+`equations_added` and knows no name that the one given did not
+(`no_new_name`). A loop with a meet that defines a variable is shut
+out.
+
+`compute_use_env_with_ids`: THE ENVIRONMENT OF A USE. UNDER ALL THE
+PREMISES OF THE STATEMENT, IF IT RETURNS, the typing environment of
+the environment returned reads as an environment of the model with
+`use_made`, which has four parts. It keeps the environment of the use
+(`typing_env_kept`). The names that it knows are those of the
+environment of the use and the parameters, and no other. The simples
+that may occur in terms are those that could and the parameters. And
+IT IS SHOWN OF THE USE (`use_shown`, `FlambdaModelJoinExitsSpec.v`),
+for a handler whose parameters have the kinds and the subkinds read:
+where a run starts at the use with a valuation that has the property
+`good`, and the parameters are bound to the values of the arguments,
+which are in range and of the kinds and the subkinds, some valuation
+agrees with that one on what the environment of the use knew and on
+the parameters, satisfies the environment returned strictly and has
+`use_good`.
+
+`use_good` has three parts: the static environment is valid; no name
+under a `Get_tag` relation of the environment holds an immediate;
+every variable that the environment knows has a value in range AND
+what every symbol is bound to is in range (`known_in_range` of
+`FlambdaModelExitsSpec.v`). The first two are what the claims of a
+meet suppose of a valuation. The first and the third give the property
+`run_with_values` of the model's join, by `known_in_range_run` of
+`FlambdaModelJoinExitsSpec.v`; they are not that property, and the
+third asks more of numbers than it does. (The join also asks that the
+valuation satisfies the source: that is in the statements of the
+exits, not here.) The property `good` of the statement is any property
+that gives `use_good`.
+
+THE PREMISES that are not groups. `use_inputs_fit`: the environment of
+the use fits; the parameters are distinct and it knows none of them;
+the arguments may occur in terms under it; the type of each argument
+fits it and is of the kind of its parameter. `use_asks`: what is asked
+of the calls: wherever the call that sets the replay history returns,
+and from what it returns wherever the definition of the parameters
+returns, the loop from that environment is asked `loop_asks` and
+`loop_adds_no_name`. IT IS NO RECORD OF ONE RUN.
+
+THE TWO NEW GROUPS (`SimplifyJoinUseEnvContractsSpec.v`), each field
+ASSUMED, each with the lines that were read and with what was tested
+outside the tree. `use_texts`, two fields:
+`One_continuation_use.env_at_use` and `One_continuation_use.arg_types`
+return the environment and the types of the text's record; on 495
+uses the compiler's functions and the text answered the same.
+`use_denv_texts`, two fields: `DE.with_replay_history` and
+`DE.map_typing_env` run as their Rocq texts, through the reading of a
+downwards environment as the text's record; the compiler's functions
+and the OCaml that Rocq extracts from the texts answered the same on
+99 inputs (in 22 neither returns) and on 55 inputs (in 12 neither
+returns). Not seen: a replay history made by a pass of Simplify.
+
+WHAT IT RESTS ON. The two theorems above it (`add_equations_on_params`,
+`define_parameters`) and their groups; the definitions `use_shown` and
+`known_in_range` of the model's side (`FlambdaModelJoinExitsSpec.v`,
+`FlambdaModelExitsSpec.v`); the two new groups. WHAT THE TARGET PRINTS
+UNDER `Axioms:`: for `add_equations_on_params_names` 116 names (114 of
+`decl/` and two of the monad), for `compute_use_env_with_ids` 144
+names (142 of `decl/` and two of the monad), each a name that
+Simplify's Rocq text declares and does not define. No name of the
+model and no name of this folder is in the lists.
+
+WHAT IT DOES NOT SAY: that either function returns; AT WHICH KIND the
+environment returned has each parameter (the model's join asks that
+the source and a use have a name at one kind; no claim about
+`TE.add_definition` says the kind); anything of the other fields of
+the downwards environment; anything of the identifier
+and the kind of the use, which the function returns with the
+environment; that the valuation of the TARGET of a join is in range
+(no statement of the model gives it); what the caller does with the
+environment.
+
+THE COUNT. This unit adds two theorems to what the target prints. The
+target printed 292 before them and prints 294 with them.
 
 ## The model's statements about a primitive, said of its run
 
