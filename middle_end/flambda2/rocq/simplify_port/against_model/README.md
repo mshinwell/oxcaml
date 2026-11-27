@@ -205,6 +205,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `add_parameters_unknown_types` (the section "The parameters at the unknown types of their subkinds") | `add_parameters_unknown_types_statement` | `DE.add_parameters_with_unknown_types` of Simplify, called with neither of its optional arguments, for either value of its flag `extra`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_typed`: it keeps the one given; the names that it knows are those of the one given and the parameters, AND NO OTHER; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, under a valid static environment and with the tags, with the parameters bound to values of their kinds and subkinds, gives a valuation that agrees with it, parameters bound, on what the environment returned knows, and satisfies that environment strictly, with the tags. It does not say that the function returns |
 | `compute_handler_env_no_join` (the section "The environment of a handler, where no join is made") | `compute_handler_env_no_join_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION HAS TWO USES OR MORE AND THE FLAG OF THE JOIN AT JOIN POINTS IS OFF IN EVERY STATE (a premise that holds of no compiler in which some state has the flag set): under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `handler_made`: it keeps the environment of the fork; the names that it knows are those of that environment and the parameters, and no other; and it is SHOWN AS A TARGET (`target_shown` of `FlambdaModelJoinExitsSpec.v`): where a valuation that has `use_good` at the environment of the fork (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows) satisfies that environment through the variables of the machine, those variables, with the parameters bound to values in range, of the kinds and subkinds, satisfy it through a valuation that has `use_good` at it. NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises); EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG SET, whatever the flags of a run are. It does not say that the function returns |
 | `compute_handler_env_one_use` (the section "The environment of a handler, for one inlinable use") | `compute_handler_env_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `one_use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and THE APPLICATION STARTS THE HANDLER UNDER IT (`application_starts` of `FlambdaModelExitsSpec.v`), where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, the variables of the use with the parameters bound to those values start a run under it, with a valuation that has `use_good` (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows). NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns |
+| `join_points_join` (the section "The join at a join point") | `join_points_join_statement` | `join` of `Join_points.v`, which `compute_handler_env` calls where a join of typing environments makes the environment of a handler. IN THE RUNS IN WHICH the join of the equations of common subexpressions answers nothing, there is no extra parameter, the extra arguments answer `Ok` for each use, and the join of typing environments answers no analysis: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY PROPERTY `shown` of environments of the model (also one that no environment has), if the join of typing environments, wherever it returns on the typing environment of the fork and those of the uses, answers an environment that reads as one of the model with `shown`, then, if `join` returns, it returns no analysis, the extra parameters and arguments that it was given, and an environment whose typing environment reads as one of the model with `shown`. IT SAYS NOTHING OF WHAT A JOIN OF TYPING ENVIRONMENTS ANSWERS: it says that the typing environment of what `join` gives the handler reads as an environment with `shown`; it does not say that it is the answer itself, and it says nothing of the other fields. It does not say that the function returns |
 | `target_good_run_parts`, `target_good_run_witnessed` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinExitsWitnessSpec.v` | ABOUT THE MODEL ALONE: A WITNESS OF THE HYPOTHESES OF A PREMISE, AND NO RULE. The premise `target_good` of `joined_exits_admit` is, word for word, "of every use and valuations of which twelve things hold (`target_good_run`), the valuation of the target has the property" (`target_good_run_parts`). OF THE FIRST USE OF ONE JOIN THAT THE MODEL'S FUNCTIONS COMPUTE, AND OF VALUATIONS THAT ARE WRITTEN OUT, THE TWELVE HOLD TOGETHER (`target_good_run_witnessed`): three uses of a parameter, the valuation of the first use; the application is taken to be the use itself, with no argument and no parameter; the static environment is empty. NO TERM IS RUN, in the model or in the compiler. The static environment is valid and in range, the valuation of the target is in range where the target knows, and IT HAS NOT THE TAGS: so it is no witness of `target_good` itself, and a `target_good` that concluded the tags is false of these valuations. It does not witness the six other premises of `joined_exits_admit` with this one; `join_guarantees_on` is proved of no closed join that learns something |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. Proofs of this folder about Simplify apply them: `SimplifyBindingProofs.v`, `SimplifyIntArithTaggedBindsProofs.v`, `SimplifyIntCompTaggedBindsProofs.v`, `SimplifyPhysEqualBindsProofs.v`, `SimplifyPrimitiveBinaryBindsProofs.v` and `SimplifyUnaryBindsProofs.v` each apply one or more of the seventeen |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
@@ -414,8 +415,10 @@ readings and their group of contracts in
 `SimplifyBlockAccessContractsSpec.v` and their witness in
 `SimplifyBlockAccessWitnessSpec.v` and its Proofs file; the eleven of
 the model about tests of two conditions of `typing_env_fits`, in
-`FlambdaModelEnvTestsSpec.v` and `FlambdaModelEnvTestsProofs.v`. This
-page is about the first
+`FlambdaModelEnvTestsSpec.v` and `FlambdaModelEnvTestsProofs.v`; the
+theorem of the join at a join point in `SimplifyJoinPointsJoinSpec.v`
+and `SimplifyJoinPointsJoinProofs.v`, with its group of contracts in
+`SimplifyJoinPointsContractsSpec.v`. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6508,6 +6511,143 @@ caller does with the result.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 296 before it and prints 297 with it.
+
+## The join at a join point
+
+ONE THEOREM, `join_points_join` (`SimplifyJoinPointsJoinSpec.v`), about
+`join` of `Join_points.v`, which `compute_handler_env` calls where the
+environment of a handler is made by joining the environments of the
+uses of its continuation.
+
+IN ONE SENTENCE: `join` passes to the handler what is shown of the
+answer of the join of typing environments, under the reading: the
+typing environment of the environment that it returns reads as an
+environment that has `shown`, where the answer of that join does. IT
+DOES NOT SAY THAT IT IS THE ANSWER ITSELF (the proof keeps the answer;
+the statement shows only its reading, and a reading need not tell two
+environments apart). THE STATEMENT IS TRUE OF EVERY PROPERTY `shown`
+OF THAT ANSWER, ALSO OF ONE THAT NO ENVIRONMENT HAS: it says nothing
+of what a join answers, and it shows something only where a statement
+that uses it gives a `shown` that holds of the answer (a statement of
+`compute_handler_env` where a join is made).
+
+WHAT THE FUNCTION DOES. It asks the join of the equations of common
+subexpressions; it brings the extra parameters into the environment of
+the fork and into the environment of each use; it calls the join of
+typing environments (`T.cut_and_n_way_join`) on the typing environment
+of the fork and those of the uses; it sets the answer as the typing
+environment of the fork's environment; and, where the join answered an
+analysis, it adds extra parameters from it.
+
+WHERE IT IS CALLED. `compute_handler_env` calls `join` where the flag
+of the join at join points is set, or the continuation has one use (or
+none). AT THE DEFAULT FLAGS THAT IS: no use, or one use that is not
+the inlinable use of a continuation that is not recursive.
+
+REACH: reach not shown. A count outside this tree (version 8 of the
+table of reach, 27 November 2026, row `compute_handler_env_join`):
+the table has no row for `join`; its row of the caller where a join
+is made has, at the default flags, 2516 calls, of which 2234 are
+calls where no premise of the caller's statement that a run decides
+fails (3133 and 2783 at -O3). The premises about the calls made
+inside, and so the four premises of this statement, are not decided
+there. No run of Simplify on a term is recorded in which the four
+premises hold together.
+
+WHICH RUNS. THE STATEMENT IS OF THE RUNS IN WHICH FOUR THINGS HOLD,
+each a premise that the statement shows and that no contract covers.
+(1) THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS NOTHING
+(`cse_join_nothing`): it does so where no equation is propagated to
+the handler; a run in which one is propagated is NOT covered. (2)
+THERE IS NO EXTRA PARAMETER FROM AN EARLIER PASS (`no_extra_params`).
+(3) FOR EACH USE THE EXTRA ARGUMENTS ANSWER `Ok` (`extra_args_ok`):
+where they have nothing for a use the function stops; where they say
+that the use is invalid, the function drops that use from the join,
+and such a run is NOT covered. (4) THE JOIN OF TYPING ENVIRONMENTS,
+WHERE IT RETURNS, ANSWERS NO ANALYSIS (in `join_answers`): the
+compiler's join answers an analysis under the n-way join
+(`types/join_levels.ml` 46 to 69) and none under the binary join,
+which is the default; SO A RETURN OF THE N-WAY JOIN IS SHUT OUT BY
+THIS PREMISE (the statement is about the declared function and says
+nothing of the flags; of a call that does not return it holds
+emptily). Each premise is about the calls of this run. IT IS NO
+RECORD OF ONE RUN: each says what a call returns wherever it returns,
+with every fuel and from every state, and does not say that it
+returns.
+
+WHAT IT SAYS. Under all the premises of the statement, for every
+property `shown` of environments of the model: if, wherever the join
+of typing environments returns on the typing environment of the fork,
+the typing environments of the uses, in their order, with their ids
+and kinds, and the parameters, it answers no analysis and an
+environment that reads as an environment of the model that has `shown`
+(`join_answers`), then, IF THE FUNCTION RETURNS, it returns no
+analysis, the extra parameters and arguments that it was given, and an
+environment whose typing environment reads as an environment of the
+model that has `shown`.
+
+NO PROGRAM OF THE COMPILER IS WRITTEN IN THE STATEMENT. The text gives
+the join of the equations of common subexpressions three getters,
+functions of a use. The premise `cse_join_nothing` does not write
+them: it is said of SOME three getters that do, on the uses of the
+list, what `getters_of_uses` says (the first runs as the getter of the
+typing environment of the environment of the use; the second returns
+the id of the use and leaves the state; the third runs as the getter
+of the equations of the environment of the use). The three of the text
+do so, and one claim, `cse_join_getters`, takes the premise to the
+call of the text.
+
+THE NEW GROUP (`SimplifyJoinPointsContractsSpec.v`), `join_calls`, two
+fields, each ASSUMED, each with the lines that were read.
+`filter_map_inv`: `List.filter_map`, where every call answers an
+element, returns at each place the element that the call on the
+element at that place answered; nothing is claimed where a call
+answers no element. `cse_join_getters`: the join of the equations of
+common subexpressions uses its three getters only by calling them on
+the uses that it is given; with three other getters that run the same
+on each of those uses, what holds of what it returns holds too. THIS
+FIELD IS A PARTICULAR CLAIM ABOUT THIS FUNCTION OF THE COMPILER, an
+extensionality in its getters on the uses given: it is assumed, not
+proved here; it is false if the function told two getters apart
+otherwise than by what they do on the uses. It carries a property of
+every return of the join with the first getters to every return with
+the second; it does not pair two runs of the join from one state.
+BOTH FIELDS ARE TESTED ON INPUTS BUILT BY HAND, not on a run of
+Simplify on a term (the comment of each field says what the test
+did). Of the second: three triples of getters that agree on the uses
+given; the three answers are the same AS PRINTED (a printed
+projection: each new variable named by its place, the lines of the
+extension and the allowed names sorted), and ONE COUNTER SHARED BY
+THE THREE GETTERS is at three times the number of the uses (the
+total: not the calls of one getter, nor those on one use). THE TEST
+IS NOT OF THE PREMISE AS STATED (two getters that end with the same
+state, from every state); and a test of some triples does not show
+the claim of every triple.
+
+WHAT IT RESTS ON. The groups `parameters`
+(`SimplifyJoinContractsSpec.v`), `denv_texts` and `folds`
+(`SimplifyJoinDefineContractsSpec.v`), `two_lists`
+(`SimplifyJoinUnknownTypesContractsSpec.v`), `maps`
+(`SimplifyJoinHandlerContractsSpec.v`), `typing_env_texts` and
+`param_definitions` (`SimplifyJoinHandlerOneUseContractsSpec.v`), the
+new group; `no_extra_params` of the section "The environment of a
+handler, where no join is made"; lemmas of the Proofs files of the
+sections before it and one of the unit of `Apply_cont`.
+WHAT THE TARGET PRINTS UNDER `Axioms:` for the theorem: 172
+names, each a name that Simplify's Rocq text declares and does not
+define. No name of the model and no name of this folder is in the
+list.
+
+WHAT IT DOES NOT SAY: that the function returns (an assertion of the
+function on the scope of the fork stops it where it fails); what a
+join of typing environments answers; anything of a run in which an
+equation of a common subexpression is propagated, there is an extra
+parameter, a use is dropped as invalid, or the join answers an
+analysis; anything of the other fields of the environment returned;
+what the caller does with the result.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 429 before it and prints 430 with it.
 
 ## The model's statements about a primitive, said of its run
 
