@@ -72,6 +72,9 @@ Abbreviation type_part_meet_ok := type_part_meet_ok_for.
 Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
+Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation meet_env_added := meet_env_added_for.
+Abbreviation meet_env_sound := meet_env_sound_for.
 
 (* ======================================================================== *)
 (* From one environment to another that has the same names                  *)
@@ -484,19 +487,7 @@ Lemma replace_equation_valued (valuation : env) (v : value) :
   value_of_name valuation n = Some v ->
   keeps_equations_valued tenv tenv' valuation valuation.
 Proof.
-  intros Hv cut_after Hvalued one_level m ty0 Hin Hscope Hequation.
-  assert (Hframe := replace_equation_frame tenv n ty). cbv zeta in Hframe.
-  destruct Hframe as (_ & Hprev & Hcurrent_scope & _).
-  fold tenv' in Hprev, Hcurrent_scope.
-  destruct Hin as [ <- | Hin ].
-  - destruct (replace_equation_equations tenv n m ty ty0 Hequation)
-      as [ [-> _] | Hold ]; [ exists v; exact Hv | ].
-    apply (Hvalued (Typing_env.current_level tenv) m ty0);
-      [ left; reflexivity | | exact Hold ].
-    exact (eq_ind _ (fun scope => (cut_after < scope)%Z) Hscope _
-             Hcurrent_scope).
-  - rewrite Hprev in Hin.
-    exact (Hvalued one_level m ty0 (or_intror Hin) Hscope Hequation).
+  exact (keeps_valued_replace_equation tenv n ty valuation v).
 Qed.
 
 End Replace_equation.
@@ -540,15 +531,18 @@ Proof.
     split; [ | reflexivity ]. rewrite Hnames. exact Hlookup.
 Qed.
 
-Lemma add_alias_valued (valuation : env) :
+(* The name demoted has a value. *)
+Lemma add_alias_valued (valuation : env) (v : value) :
+  aliases_consistent (Typing_env.aliases tenv) ->
+  is_canonical (Typing_env.aliases tenv) canonical_element1 ->
+  is_canonical (Typing_env.aliases tenv) canonical_element2 ->
+  canonical_element1 <> canonical_element2 ->
+  value_of_name valuation (Typing_env.demoted_name result) = Some v ->
   keeps_equations_valued tenv tenv' valuation valuation.
 Proof.
-  assert (Hframe := add_alias_frame tenv _ _ result Hadd).
-  cbv zeta in Hframe.
-  destruct Hframe as (_ & _ & Hprev & Hcurrent & _).
-  fold tenv' in Hprev, Hcurrent.
-  intros cut_after Hvalued one_level n ty Hin.
-  rewrite Hprev, Hcurrent in Hin. exact (Hvalued one_level n ty Hin).
+  intros Hconsistent Hc1 Hc2 Hdifferent Hv.
+  exact (keeps_valued_add_alias tenv _ _ result valuation v Hconsistent Hc1
+           Hc2 Hdifferent Hadd Hv).
 Qed.
 
 Lemma add_alias_fits (kind : flambda_kind) :
@@ -1973,6 +1967,7 @@ Hypothesis Hstatics : statics_valid statics.
 (* [replace_concrete_equation]: the name has a value, of the type. *)
 Lemma replace_concrete_equation_sound (tenv tenv' : Typing_env.t) (n : name)
     (ty : flambda_type) (valuation : env) (v : value) :
+  aliases_consistent (Typing_env.aliases tenv) ->
   typing_env_satisfied_strictly statics valuation tenv ->
   value_of_name valuation n = Some v ->
   type_satisfied statics valuation v ty ->
@@ -1980,7 +1975,7 @@ Lemma replace_concrete_equation_sound (tenv tenv' : Typing_env.t) (n : name)
   typing_env_satisfied_strictly statics valuation tenv'
   ∧ keeps_equations_valued tenv tenv' valuation valuation.
 Proof.
-  intros Hsatisfied Hvalue Hty Hreplace.
+  intros Hconsistent Hsatisfied Hvalue Hty Hreplace.
   unfold Meet_env.replace_concrete_equation in Hreplace.
   destruct (must_be_singleton ty) as [ [ const | ] | ] eqn:Hsing;
     [ | | discriminate Hreplace ]; cbn in Hreplace.
@@ -2010,8 +2005,13 @@ Proof.
     + apply replace_equation_satisfied; [ exact Hsatisfied1 | ].
       intros v' Hv'. right. rewrite Hvalue in Hv'. injection Hv' as <-.
       apply alias_satisfied. split; reflexivity.
-    + apply (keeps_equations_valued_trans _ _ _ _ _ _
-               (add_alias_valued tenv _ _ result Hadd valuation)).
+    + assert (Hdifferent : simple_of_name n <> Const const).
+      { destruct n; discriminate. }
+      apply (keeps_equations_valued_trans _ _ _ _ _ _
+               (add_alias_valued tenv _ _ result Hadd valuation _ Hconsistent
+                  Hcanonical eq_refl Hdifferent
+                  (eq_ind_r (fun m => value_of_name valuation m = Some _)
+                     Hvalue Hdemoted))).
       exact (replace_equation_valued _ n _ valuation _ Hvalue).
   - destruct (get_alias_opt ty); [ discriminate Hreplace | ].
     injection Hreplace as <-. split.
@@ -2064,6 +2064,8 @@ Proof.
               Hstatics Hsatisfied Hv Hv2 Hmeet)
     as (r & menv1 & valuation1 & -> & Hextended1 & Hsatisfied1 & Hanswer
         & Hvalued1).
+  assert (Hfits1 : typing_env_fits (Meet_env.typing_env menv1)).
+  { exact (proj1 (proj2 (Hkeeps menv menv1 ty existing_ty r Hinputs Hmeet))). }
   assert (Hvalue1 : value_of_name valuation1 n = Some v).
   { unfold value_of_name in *.
     rewrite (eval_simple_extended _ _ _ _ Hextended1); [ exact Hvalue | ].
@@ -2080,7 +2082,8 @@ Proof.
         (Or_bottom.Ok (Meet_env.with_typing_env menv1 tenv2))).
   { intros answer tenv2 Hextract Hreplace. rewrite Hextract in Hanswer.
     destruct (replace_concrete_equation_sound _ tenv2 n _ valuation1 v
-                Hsatisfied1 Hvalue1 Hanswer Hreplace)
+                (invariant_aliases_consistent _ (proj1 Hfits1)) Hsatisfied1
+                Hvalue1 Hanswer Hreplace)
       as [Hsatisfied2 Hvalued2].
     eexists. split; [ reflexivity | ]. exists valuation1.
     split; [ exact Hextended1 | ]. split; [ exact Hsatisfied2 | ].
@@ -2373,6 +2376,10 @@ Proof.
       ∀ s : simple, simple_of_kind tenv s kind -> simple_of_kind tenv1 s kind).
     { intros s.
       exact (proj1 (proj2 (proj2 (proj2 (proj2 Hextends1)))) s kind). }
+    assert (Hvalue_demoted :
+      value_of_name valuation (Typing_env.demoted_name result0) = Some v).
+    { unfold value_of_name.
+      destruct Hwhich as [ [_ ->] | [_ ->] ]; assumption. }
     destruct (record_demotion_sound (Meet_env.with_typing_env menv tenv1) kind
                 (Typing_env.demoted_name result0)
                 (Typing_env.canonical_element result0) valuation v result
@@ -2380,15 +2387,15 @@ Proof.
       as (menv2 & -> & Hadded); try assumption.
     + apply Hkept. destruct Hwhich as [ [_ ->] | [_ ->] ]; assumption.
     + apply Hkept. destruct Hwhich as [ [-> _] | [-> _] ]; assumption.
-    + unfold value_of_name.
-      destruct Hwhich as [ [_ ->] | [_ ->] ]; assumption.
     + destruct Hwhich as [ [-> _] | [-> _] ]; assumption.
     + exists menv2. split; [ reflexivity | ].
       apply (meet_env_added_trans statics valuation valuation menv
                (Meet_env.with_typing_env menv tenv1) menv2).
       * exact (proj2 (proj2 (proj2 (proj2 (proj2 Hextends1))))).
       * apply extended_from_refl.
-      * exact (add_alias_valued tenv _ _ result0 Halias valuation).
+      * exact (add_alias_valued tenv _ _ result0 Halias valuation v
+                 (invariant_aliases_consistent tenv Hinvariant) Hc1 Hc2
+                 Hdifferent Hvalue_demoted).
       * exact Hadded.
   - exfalso.
     apply (add_alias_bottom valuation tenv _ _ Halias).
@@ -2689,7 +2696,7 @@ Proof.
     destruct (of_non_alias_type_kind _ _ Hexpanded1) as [Hkind1 Hkind2].
     destruct (alias_canonical_of_kind tenv t2 alias2 Hfits Ht2 Halias2)
       as [_ Hkind_canonical].
-    destruct (add_or_delay_concrete_equation_on_canonical_sound mh Hsound
+    destruct (add_or_delay_concrete_equation_on_canonical_sound mh Hkeeps Hsound
                 statics Hstatics menv
                 (Typing_env.get_canonical_simple_ignoring_name_mode tenv
                    alias2)
@@ -2720,7 +2727,7 @@ Proof.
     destruct (of_non_alias_type_kind _ _ Hexpanded2) as [Hkind1 Hkind2].
     destruct (alias_canonical_of_kind tenv t1 alias1 Hfits Ht1 Halias1)
       as [_ Hkind_canonical].
-    destruct (add_or_delay_concrete_equation_on_canonical_sound mh Hsound
+    destruct (add_or_delay_concrete_equation_on_canonical_sound mh Hkeeps Hsound
                 statics Hstatics menv
                 (Typing_env.get_canonical_simple_ignoring_name_mode tenv
                    alias1)
@@ -2749,7 +2756,7 @@ Proof.
     destruct (alias_canonical_of_kind tenv t2 alias2 Hfits Ht2 Halias2)
       as [Hcanonical2 Hkind_canonical2].
     rewrite <- Hkinds in Hkind_canonical2.
-    destruct (add_alias_between_canonicals_sound mh Hsound
+    destruct (add_alias_between_canonicals_sound mh Hkeeps Hsound
                 statics Hstatics menv (kind t1) _ _ valuation v result0 Hfits
                 Hcanonical1 Hcanonical2 Hkind_canonical1 Hkind_canonical2
                 Hsatisfied
@@ -2779,8 +2786,9 @@ Proof.
   apply (bottom_on_exception_sound statics menv menv' _ valuation) in Hadd;
     [ exact Hadd | ].
   intros result0 Hresult.
-  exact (add_equation_on_simple0_sound mh Hsound statics Hstatics menv s ty
-           valuation v result0 Hfits Hty Hkind Hsatisfied Hvalue Hv Hresult).
+  exact (add_equation_on_simple0_sound mh Hkeeps Hsound statics Hstatics menv
+           s ty valuation v result0 Hfits Hty Hkind Hsatisfied Hvalue Hv
+           Hresult).
 Qed.
 
 Lemma meet_env_add_equation_sound_for :
@@ -2807,7 +2815,7 @@ Proof.
     Hfits Hty Hkind Hstatics Hsatisfied Hvalue Hv Hadd.
   unfold Meet_env.add_equation_strict in Hadd.
   rewrite (satisfied_not_bottom statics valuation _ Hsatisfied) in Hadd.
-  exact (add_equation_on_simple0_sound mh Hsound statics Hstatics menv
+  exact (add_equation_on_simple0_sound mh Hkeeps Hsound statics Hstatics menv
            (simple_of_name n) ty valuation v result Hfits Hty Hkind Hsatisfied
            Hvalue Hv Hadd).
 Qed.
@@ -2856,7 +2864,7 @@ Proof.
   cbv beta iota in Hadd.
   rewrite (kind_of_simple_of_kind tenv _ kind kind' Hsymbols Hkind_canonical1
              Hread) in Hadd.
-  apply (add_alias_between_canonicals_sound mh Hsound
+  apply (add_alias_between_canonicals_sound mh Hkeeps Hsound
            statics Hstatics menv kind _ _ valuation v result Hfits Hcanonical1
            Hcanonical2 Hkind_canonical1 Hkind_canonical2 Hsatisfied);
     [ | | exact Hadd ].
@@ -2940,7 +2948,7 @@ Proof.
     destruct (Meet_env.meet menv t1 t2 mh) as [ result0 | ] eqn:Hmeet0;
       [ | discriminate Hmeet ].
     cbn in Hmeet. injection Hmeet as <-.
-    destruct (meet_env_meet_sound mh Hsound statics Hstatics menv t1 t2
+    destruct (meet_env_meet_sound mh Hkeeps Hsound statics Hstatics menv t1 t2
                 valuation v result0 Hfits Ht1 Ht2 Hsatisfied Hv1 Hv2 Hmeet0)
       as (r & menv' & valuation' & -> & Hextended & Hsatisfied' & Hanswer
           & Hvalued).

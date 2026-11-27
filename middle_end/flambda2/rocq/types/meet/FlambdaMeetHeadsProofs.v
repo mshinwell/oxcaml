@@ -69,6 +69,9 @@ Abbreviation type_part_meet_ok := type_part_meet_ok_for.
 Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
+Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation meet_env_added := meet_env_added_for.
+Abbreviation meet_env_sound := meet_env_sound_for.
 
 (* ======================================================================== *)
 (* Meets of parts, put together                                             *)

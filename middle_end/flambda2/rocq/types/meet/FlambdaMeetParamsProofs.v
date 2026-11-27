@@ -46,7 +46,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetScopesProofs FlambdaMeetImmediateSpec FlambdaMeetImmediateProofs
   FlambdaMeetFuelSpec FlambdaMeetFuelProofs FlambdaMeetClosuresSpec
   FlambdaMeetClosuresProofs FlambdaMeetExamplesSpec FlambdaMeetExamplesProofs
-  FlambdaSimplifySwitchProofs FlambdaMeetParamsSpec.
+  FlambdaSimplifySwitchProofs FlambdaMeetParamsSpec FlambdaMeetValuedLaws
+  FlambdaMeetValidity.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -171,7 +172,7 @@ Proof.
         exists 5. split; [ reflexivity | ].
         split; [ left; reflexivity | intros relation n [] ].
     + intros cut_after Hvalued0.
-      apply (replace_equation_valued tenv1 (Name_var q) naming_join_type
+      apply (valued_replace_equation tenv1 (Name_var q) naming_join_type
                valuation1 v5 Hq_value).
       apply Hvalued1.
       exact (equations_valued_extended initial_tenv cut_after valuation
@@ -384,8 +385,9 @@ Proof.
                   Hstatics Hsatisfied Hvalue Hv Hfirst)
         as (valuation1 & Hextended1 & Hsatisfied1 & Hvalued1).
       assert (Htenv := meet_env_extends_tenv _ _ Hextends1).
-      apply (meet_env_added_trans statics valuation valuation1 menv menv1
-               menv' (proj2 (proj2 (proj2 (proj2 (proj2 Htenv))))) Hextended1
+      apply (meet_env_added_trans (V := standard_validity) statics valuation
+               valuation1 menv menv1 menv'
+               (proj2 (proj2 (proj2 (proj2 (proj2 Htenv))))) Hextended1
                Hvalued1).
       apply (IH param_types menv1 menv' valuation1 Hfits1);
         [ | exact Hsatisfied1 | | exact Hadd ].

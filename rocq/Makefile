@@ -723,6 +723,9 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetTerminationProofs.v \
   types/meet/FlambdaMeetTerminationSpec.v \
   types/meet/FlambdaMeetValidity.v \
+  types/meet/FlambdaMeetValuedLaws.v \
+  types/meet/FlambdaMeetValuedProofs.v \
+  types/meet/FlambdaMeetValuedSpec.v \
   types/provers/FlambdaProvers.v \
   types/provers/FlambdaProversExamplesProofs.v \
   types/provers/FlambdaProversExamplesSpec.v \

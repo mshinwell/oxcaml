@@ -108,6 +108,9 @@ Abbreviation type_part_meet_ok := type_part_meet_ok_for.
 Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
+Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation meet_env_added := meet_env_added_for.
+Abbreviation meet_env_sound := meet_env_sound_for.
 
 (* ======================================================================== *)
 (* The extra variables                                                      *)
@@ -1530,7 +1533,8 @@ Proof.
     split; [ exact Hindex_true4 | ].
     split; [ exact (Htrue statics valuation4 maps' Hholds4) | ].
     apply (Hextension_true statics valuation4 Hsatisfied4).
-    exact (Hvalued4 _ (increment_scope_valued tenv valuation (proj1 Hfits))). }
+    exact (keeps_valued_gives _ _ _ _ Hvalued4 _
+             (increment_scope_valued tenv valuation (proj1 Hfits))). }
   destruct need_join; cbv beta iota in Hanswer.
   - destruct (row_add_extra common_scope stenv state2)
       as [ [extension state3] | ] eqn:Hextra; [ | discriminate Hanswer ].
@@ -2222,8 +2226,8 @@ Proof.
                 (satisfied_strictly_extended statics tenv valuation valuation_k
                    (proj1 (proj1 Hfits)) Hextended_k Hsatisfied)
                 Hsatisfied_k
-                (Hvalued_k _ (increment_scope_valued tenv valuation
-                                (proj1 Hfits))))
+                (keeps_valued_gives _ _ _ _ Hvalued_k _
+                   (increment_scope_valued tenv valuation (proj1 Hfits))))
       as (valuation_j & Hextended_j & Hsatisfied_j & Hvalued_j).
     set (keep := fun x : variable =>
       Typing_env.mem None (Meet_env.typing_env joined) (Name_var x)
@@ -2262,12 +2266,14 @@ Proof.
                          Hy))
              in Hunknown.
            discriminate Hunknown.
-    + intros cut_after Hvalued. apply (Dvalued _).
-      apply (equations_valued_extended (Meet_env.typing_env joined) cut_after
-               valuation_j _ (proj1 Jfits) Hrestricted).
-      apply Hvalued_j.
-      exact (equations_valued_extended tenv cut_after valuation valuation_k
-               (proj1 Hfits) Hextended_k Hvalued).
+    + apply (keeps_valued_trans _ _ _ _ _ _
+               (keeps_valued_same_env tenv valuation valuation_k
+                  (proj1 Hfits) Hextended_k)).
+      apply (keeps_valued_trans _ _ _ _ _ _ Hvalued_j).
+      exact (keeps_valued_trans _ _ _ _ _ _
+               (keeps_valued_same_env _ valuation_j _ (proj1 Jfits)
+                  Hrestricted)
+               (Dvalued _)).
 Qed.
 
 (* ======================================================================== *)

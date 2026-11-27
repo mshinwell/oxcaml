@@ -661,7 +661,7 @@ Lemma variables_defined_valued (valuation : env) :
       valuation valuation.
 Proof.
   induction vars as [ | [y k] vars IH]; intros menv Hfits Hdistinct Hfresh;
-    [ apply keeps_equations_valued_refl | ].
+    [ exact (keeps_equations_valued_refl _ _) | ].
   change (variables_defined meet_env_functions menv ((y, k) :: vars))
     with (variables_defined meet_env_functions
             (Meet_env.add_variable_definition menv y k Name_mode.in_types)

@@ -64,6 +64,9 @@ Abbreviation type_part_meet_ok := type_part_meet_ok_for.
 Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
+Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation meet_env_added := meet_env_added_for.
+Abbreviation meet_env_sound := meet_env_sound_for.
 
 (* ======================================================================== *)
 (* The relations of a naked immediate, reduced                              *)
@@ -437,7 +440,7 @@ Proof.
     exists r, menv, valuation. split; [ reflexivity | ].
     split; [ apply extended_from_refl | ]. split; [ exact Hvaluation | ].
     split; [ exact (Hsatisfied statics valuation Hstatics H1 H2) | ].
-    intros cut_after Hvalued. exact Hvalued.
+    apply keeps_valued_refl.
 Qed.
 
 Lemma meet_unknown_ok_for :
@@ -587,8 +590,7 @@ Proof.
                Hextended2). }
     eexists. exists menv2, valuation2. split; [ reflexivity | ].
     split; [ exact Hextended | ]. split; [ exact Hvaluation2 | ].
-    split; [ | intros cut_after Hvalued;
-               exact (Hvalued2 cut_after (Hvalued1 cut_after Hvalued)) ].
+    split; [ | exact (keeps_valued_trans _ _ _ _ _ _ Hvalued1 Hvalued2) ].
     rewrite Hextract. apply Hsatisfied_c. split.
     + destruct Ha as [ -> | [ -> | -> ] ].
       * exact (Hstable_a2 statics _ valuation valuation2 left_a Hla Hextended
@@ -832,16 +834,14 @@ Qed.
 
 Lemma keeps_equations_valued_refl (tenv : Typing_env.t) (valuation : env) :
   keeps_equations_valued tenv tenv valuation valuation.
-Proof. intros cut_after Hvalued. exact Hvalued. Qed.
+Proof. apply keeps_valued_refl. Qed.
 
 Lemma keeps_equations_valued_trans (tenv1 tenv2 tenv3 : Typing_env.t)
     (valuation1 valuation2 valuation3 : env) :
   keeps_equations_valued tenv1 tenv2 valuation1 valuation2 ->
   keeps_equations_valued tenv2 tenv3 valuation2 valuation3 ->
   keeps_equations_valued tenv1 tenv3 valuation1 valuation3.
-Proof.
-  intros H12 H23 cut_after Hvalued. exact (H23 _ (H12 _ Hvalued)).
-Qed.
+Proof. apply keeps_valued_trans. Qed.
 
 Section Mapping.
 

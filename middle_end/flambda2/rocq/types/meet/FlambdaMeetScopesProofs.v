@@ -69,6 +69,9 @@ Abbreviation type_part_meet_ok := type_part_meet_ok_for.
 Abbreviation meet_row_like_for_closures_right :=
   meet_row_like_for_closures_right_for.
 Abbreviation value_heads_right := value_heads_right_for.
+Abbreviation keeps_equations_valued := keeps_valued.
+Abbreviation meet_env_added := meet_env_added_for.
+Abbreviation meet_env_sound := meet_env_sound_for.
 
 (* ======================================================================== *)
 (* Valuations                                                               *)
@@ -465,11 +468,9 @@ Proof.
   { intros statics valuation Hsatisfied Hkind.
     exact (add_variable_definition_satisfied (fun _ => False) statics
              valuation tenv x k Name_mode.in_types Hsatisfied Hkind). }
-  intros valuation cut_after Hvalued one_level n ty Hin Hscope Hequation.
-  destruct Hin as [ <- | Hin ].
-  - exact (Hvalued (Typing_env.current_level tenv) n ty (or_introl eq_refl)
-             Hscope Hequation).
-  - exact (Hvalued one_level n ty (or_intror Hin) Hscope Hequation).
+  intros valuation.
+  exact (keeps_valued_add_variable_definition tenv x k Name_mode.in_types
+           valuation Hfresh).
 Qed.
 
 (* The variables of a list, each defined with the kind that it has. *)
@@ -1523,7 +1524,7 @@ Proof.
     env_extension_satisfied statics valuation_s (extension_of_level level)).
   { apply (scoped_extension_satisfied tenv stenv Hscoped_fits
              alternative_scoped statics valuation_s Hsatisfied_s).
-    apply Hvalued_s. rewrite Hbase.
+    apply (keeps_valued_gives _ _ _ _ Hvalued_s). rewrite Hbase.
     exact (increment_scope_valued tenv valuation (proj1 Hfits)). }
   destruct (extension_fits_kept _ _ _ Hknows1
               (scoped_extension_fits tenv stenv Hscoped_fits
@@ -1537,9 +1538,10 @@ Proof.
   exists menv2, valuation'. split; [ reflexivity | ]. split.
   { exact (extended_from_knows _ _ _ _ Hknows1 Hextended'). }
   split; [ exact Hsatisfied' | ].
-  intros cut_after Hvalued. apply Hvalued'. apply (Hvalued01 valuation_s).
-  exact (equations_valued_extended tenv cut_after valuation valuation_s
-           (proj1 Hfits) Hextended Hvalued).
+  apply (keeps_valued_trans _ _ _ _ _ _
+           (keeps_valued_same_env tenv valuation valuation_s (proj1 Hfits)
+              Hextended)).
+  exact (keeps_valued_trans _ _ _ _ _ _ (Hvalued01 valuation_s) Hvalued').
 Qed.
 
 End Alternative.
@@ -1935,8 +1937,8 @@ Proof.
               (satisfied_strictly_extended statics tenv valuation valuation_x
                  (proj1 (proj1 Hfits)) Hextended Hsatisfied)
               Hsatisfied_x
-              (Hvalued_x _ (increment_scope_valued tenv valuation
-                              (proj1 Hfits))))
+              (keeps_valued_gives _ _ _ _ Hvalued_x _
+                 (increment_scope_valued tenv valuation (proj1 Hfits))))
     as (valuation_j & Hextended_j & Hsatisfied_j & Hvalued_j).
   set (keep := fun x : variable =>
     Typing_env.mem None rtenv (Name_var x)
@@ -1995,12 +1997,14 @@ Proof.
       * rewrite (Hextended' y Hy_b) in Hv.
         exact (scoped_defined_value_kind tenv tenv_b Hfits_b joined_scoped_b
                  statics valuation_x y k v Hsatisfied_x Hk Hv).
-  - intros cut_after Hvalued. apply (Hvalued2 _). apply (Hvalued1 _).
-    apply (equations_valued_extended rtenv cut_after valuation_j _
-             (proj1 joined_fits) Hrestricted).
-    apply Hvalued_j.
-    exact (equations_valued_extended tenv cut_after valuation valuation_x
-             (proj1 Hfits) Hextended Hvalued).
+  - apply (keeps_valued_trans _ _ _ _ _ _
+             (keeps_valued_same_env tenv valuation valuation_x (proj1 Hfits)
+                Hextended)).
+    apply (keeps_valued_trans _ _ _ _ _ _ Hvalued_j).
+    apply (keeps_valued_trans _ _ _ _ _ _
+             (keeps_valued_same_env rtenv valuation_j _ (proj1 joined_fits)
+                Hrestricted)).
+    exact (keeps_valued_trans _ _ _ _ _ _ (Hvalued1 _) (Hvalued2 _)).
 Qed.
 
 End After_join.
@@ -2549,7 +2553,7 @@ Proof.
                        valuation' _ (proj1 (proj2 Hextension_a)) Hextended').
               exact (scoped_extension_satisfied tenv _ Hfits_a Hscoped_a
                        statics valuation_a Hsatisfied_a
-                       (Hvalued_a _ Hbase_valued)).
+                       (keeps_valued_gives _ _ _ _ Hvalued_a _ Hbase_valued)).
       * destruct (Hlost_b statics valuation Hstatics Hsatisfied Hs1 Hs2)
           as (r & env_c & valuation_b & Heq & Hextended_b & Hsatisfied_b
               & Htrue_b & Hvalued_b).
@@ -2592,7 +2596,7 @@ Proof.
                        valuation' _ (proj1 (proj2 Hextension_b)) Hextended').
               exact (scoped_extension_satisfied tenv _ Hfits_b Hscoped_b
                        statics valuation_b Hsatisfied_b
-                       (Hvalued_b _ Hbase_valued)).
+                       (keeps_valued_gives _ _ _ _ Hvalued_b _ Hbase_valued)).
 Qed.
 
 End Disjunction.
