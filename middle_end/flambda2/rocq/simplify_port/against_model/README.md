@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-FIFTY-FIVE FILES NAME THE MODEL ONLY: those whose
+FIFTY-SEVEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Five of them are the
@@ -176,6 +176,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `type_tags_give_tags_read`, `tags_give_tags_read`, `type_tags_read_agreeing`, `tags_read_agreeing`, `tags_read_blocks`, `tags_read_create`, `tags_read_defined`, `tags_read_params`, `tags_read_typed`, `tags_read_aliased` (the section "The property of the tags as the meaning of types reads a type") | the statement of each name, in `FlambdaModelTagsReadSpec.v` | Of the model only. `tags_read`: each name of an environment that has a value has it of its type in this sense: a `Get_tag` relation is on a name that holds no immediate, asked only where the value is in the part of the type that has the relation (the recursion of `type_satisfied`). The old property `tags_of_blocks` gives it, of a type and of an environment; it depends on the valuation only through the variables that the type mentions and, of an environment that is well formed, through those that the environment knows; with strict satisfaction it gives what the Switch on a tag takes (`tags_blocks` with this property); the five steps of an environment keep it (the statements of `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased` with this property; the one of a name given a type asks the new type of the value of the name). NOT HERE: that a join or a meet keeps it (the two rows below) |
 | `tags_read_kept_by_meet_not_proved`: STATED, NOT PROVED. A DEFINITION, NOT A THEOREM | the definition of that name, in `FlambdaModelTagsReadSpec.v` | STATED, NOT PROVED: no theorem has it. It says: an equation added by the model's meet (`model_add_equation`) keeps `tags_read`, of a valuation that satisfies what the meet answers and has the property before, where the type added has the property of the value of the name. What is known: one closed instance of its premises with its conclusion is proved (`tags_read_meet_witness`, in the unit of the witnesses, in this range); a test outside this tree, WHICH IS NOT A PROOF, with the test function that is proved to decide the property (the unit after this one), found no failure on 28 meets that the model's functions compute, in 18098 cases that it enumerated; 12 of the 28 meets (4430 cases) were seen to need the join inside the meet. What a case is (some valuations are counted more than once), what the test checks of a case (some of the premises, not all) and how the need of the join was seen are said in the section of the witnesses, in this range. Why it is not proved: it is about what the model's meet does on values, and the model has not shown that its meet is right on values. A unit that needs the property after a meet carries `tags_read` of the new environment as a premise of its own. WHAT THAT PREMISE LEAVES OUT, as far as is known: the model's file of the meaning of types says (`types/grammar/FlambdaTypeMeaningSpec.v`, its head at `Get_tag`) that the compiler's unboxing records the relation of a parameter that may be an immediate, and passes the tag 0 on the paths where it is one; on such a path `tags_read` is false by its definition, as `tags_of_blocks` is, so a unit that carries it says nothing of those paths |
 | `tags_read_kept_by_join_not_proved`: STATED, NOT PROVED. A DEFINITION, NOT A THEOREM | the definition of that name, in `FlambdaModelTagsReadSpec.v` | STATED, NOT PROVED: no theorem has it. It says: the model's join (`model_join`, the model's counterpart of the compiler's n-way join, and no other join) keeps `tags_read`, where the valuation of a use satisfies the use and the source and has the property at both, and the valuation of the target has what the contract of the join says. What is known: one closed instance of its premises with its conclusion is proved, on the join at which `tags_of_blocks` fails (`tags_read_join_witness`, in the unit of the witnesses, in this range); the premise at the source excludes a valuation of a second join, at which a use has lost a relation of the source (`tags_read_at_lost_instance`, the same unit; that theorem does not say that the property fails at the target for that valuation); the same test outside this tree, WHICH IS NOT A PROOF, found no failure on 20 joins that the model's functions compute, in 12519 cases that it enumerated (a use, a valuation of it and a valuation of the target; some are counted more than once, and the test checks some of the premises, not all: the section of the witnesses, in this range, says which). The contract of a join of environments is not seen to give the property. A unit that needs the property at the target of a join carries `tags_read` of the target as a premise of its own. WHAT THAT PREMISE LEAVES OUT, as far as is known: the model's file of the meaning of types says (`types/grammar/FlambdaTypeMeaningSpec.v`, its head at `Get_tag`) that the compiler's unboxing records the relation of a parameter that may be an immediate, and passes the tag 0 on the paths where it is one; on such a path `tags_read` is false by its definition, as `tags_of_blocks` is, so a unit that carries it says nothing of those paths. Nothing is said of the compiler's binary join |
+| `type_tags_read_b_iff`, `tags_read_b_iff` (the section "A test that decides the property of the tags") | the statement of each name, in `FlambdaModelTagsReadTestSpec.v` | Of the model only. The property `tags_read` as functions that answer a boolean (`type_tags_read_b` of a type and a value, `tags_read_b` of an environment), written beside the model's test of the meaning of types (`type_satisfied_b`). The test of a type answers `true` exactly when the type has the property of the value; the same of an environment. So an answer `false` says that the property fails of that valuation, in the model's terms; it says nothing of whether the compiler makes that environment or that valuation |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `rebuild_apply_cont_dropping` (the section "Apply_cont: arguments dropped and shortcuts") | `rebuild_apply_cont_dropping_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION'S REWRITE DROPS ARGUMENTS, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no handler inlined in place, a rewrite that reads as a mask): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
@@ -303,7 +304,9 @@ the tags does not pass a join, in `FlambdaModelTagsJoinInstanceSpec.v`
 and `FlambdaModelTagsJoinInstanceProofs.v`; the property of the tags
 as the meaning of types reads a type, what gives it, what it gives and
 which steps keep it, in `FlambdaModelTagsReadSpec.v` and
-`FlambdaModelTagsReadProofs.v`; the two theorems of the
+`FlambdaModelTagsReadProofs.v`; a test that decides that property, in
+`FlambdaModelTagsReadTestSpec.v` and
+`FlambdaModelTagsReadTestProofs.v`; the two theorems of the
 way down and the way up of an `Apply_cont` in
 `SimplifyApplyContSpec.v`, `SimplifyApplyContUpSpec.v` and their Proofs
 files; the theorem of the way down of a [Switch] in `SimplifySwitchSpec.v` and
@@ -5044,6 +5047,44 @@ it.
 
 THE COUNT. This unit adds 10 theorems to what the target prints. The
 target printed 403 before them and prints 413 with them.
+
+## A test that decides the property of the tags
+
+TWO THEOREMS OF THE MODEL ONLY: `type_tags_read_b_iff` and
+`tags_read_b_iff`, in `FlambdaModelTagsReadTestSpec.v` (to be
+reviewed: the functions of the test and the two statements; the
+proofs in `FlambdaModelTagsReadTestProofs.v`). The two files name
+the model and `FlambdaModelTagsReadSpec.v`.
+
+WHAT IT IS FOR. `tags_read` is a proposition. To ask it of an
+environment and a valuation that are given whole (in a proof by
+computation, or in a test), a function that answers a boolean is
+needed, and the knowledge that its answer is the property.
+
+THE TEST. Each function is written beside the one of
+`FlambdaModelTagsReadSpec.v` that has its name without `_b`, and
+beside the model's test of the meaning of types
+(`type_satisfied_b`, `types/grammar/FlambdaTypeMeaningBoolSpec.v`),
+which it follows case by case. Where the meaning's test answers
+`false` because the value is not in the type (a variant asked of a
+value that is no immediate and no block, a boxed number asked of a
+value that is no box), this test answers `true`: nothing is read
+there.
+
+WHAT IS PROVED.
+- `type_tags_read_b_iff`: for every static environment, valuation,
+  value and type, the test answers `true` exactly when the type has
+  the property of the value.
+- `tags_read_b_iff`: the same of an environment.
+
+WHAT IT DOES NOT SHOW. Nothing of the compiler and nothing of
+Simplify. An answer `false` is about one valuation, in the model's
+terms: not that a term has that valuation where Simplify has that
+environment. An answer `true` on some valuations is a test, not a
+proof of a statement about all.
+
+THE COUNT. This unit adds 2 theorems to what the target prints. The
+target printed 413 before them and prints 415 with them.
 
 ## Apply_cont: the way down and the way up
 
