@@ -56,7 +56,9 @@
      computation may look at its fuel, and a function that holds a fuel is
      another function with another fuel. Where a proof needs such a thing,
      it is a statement about the function in hand.
-   - Anything of the state: no rule for references, lazy values or arrays.
+   - Anything of the state. The kit has no law for a reference, a lazy
+     value or an array; the contracts of contracts/Port_monad.v are
+     claims about OCaml's references.
    - Anything of a parameter. What a proof needs of one is a contract
      (contracts/README.md).
    - A tactic that walks the body of a function. *)

@@ -30,7 +30,17 @@
    is extracted. It has no axiom and no parameter. It follows no file of the
    compiler.
 
-   Today: the printing of a fatal error. *)
+   Today: the printing of a fatal error, and two laws of OCaml's
+   references.
+
+   THE LAWS OF REFERENCES ARE CLAIMS ABOUT OCaml'S [ref], [!] AND [:=],
+   for which the kit has four parameters and no law (Kit_laws.v). NO
+   MODEL IS GIVEN: the state is a parameter too. That the two can hold
+   together: let the state be a heap of typed cells, a reference an
+   address at its type, [mk_ref x] a new address that holds [x], [set r
+   x] a write at the address of [r], [get r] a read that changes
+   nothing; then a read after [mk_ref x] or after [set r x] returns [x].
+   ROCQ DOES NOT CHECK THIS ARGUMENT. *)
 
 From SimplifyPort Require Import Port_monad Kit_laws.
 Local Open Scope string_scope.
@@ -90,4 +100,88 @@ Proof.
   intro Hprint. unfold fatal_error. apply wp_bind.
   apply wp_returns_or_fatal;
     [apply Hprint | intros u s' | intros s']; reflexivity.
+Qed.
+
+(* ------------------------------------------------------------------ *)
+(* References                                                         *)
+(* ------------------------------------------------------------------ *)
+
+(* WHAT A READ SEES: in the state [s], a read of [r] returns [v] and
+   keeps the state, at every fuel, 0 included. *)
+Definition holds {A : Type} (r : ref A) (s : ocaml_state) (v : A) : Prop :=
+  forall n : nat, run (get r) n s = Returned v s.
+
+(* A RUN OF [m] KEEPS WHAT [r] HOLDS: from every state in which [r]
+   holds a value, at every fuel, a run of [m] that returns or raises ends
+   in a state in which [r] holds that value. Nothing is said of a run
+   that is out of fuel. A PROPERTY OF WHAT IS HELD, NOT OF THE WRITES: a
+   write of the value held, or a write undone before the end, is not
+   excluded. *)
+Definition keeps {A B : Type} (r : ref A) (m : M B) : Prop :=
+  forall (v : A) (n : nat) (s : ocaml_state),
+    holds r s v ->
+    ends (run m n s) (fun _ s' => holds r s' v) (fun _ s' => holds r s' v).
+
+(* [m] keeps what every reference holds. *)
+Definition keeps_references {B : Type} (m : M B) : Prop :=
+  forall (A : Type) (r : ref A), keeps r m.
+
+(* THE CONTRACT of [mk_ref]: a reference that [mk_ref x] returns holds
+   [x] in the state after it. Nothing is said of the other references,
+   nor that it returns. Tested: a test outside this tree ran OCaml's
+   [ref x] at seven types (int, bool, float, string, a record, a list, a
+   function): two reads after it return [x] (the same value in memory),
+   26 of 26. *)
+Definition mk_ref_holds : Prop :=
+  forall (A : Type) (x : A) (n : nat) (s : ocaml_state) (r : ref A)
+    (s' : ocaml_state),
+    run (mk_ref x) n s = Returned r s' -> holds r s' x.
+
+(* THE CONTRACT of [set]: after [set r x], [r] holds [x]. Nothing is said
+   of the other references, nor that it returns. Tested: the same test,
+   [r := x] on a reference that held [y], each [y] and each [x] of the
+   seven types: a read after it returns [x], 106 of 106; the control
+   (that read is not [y], where [x] is not [y]) 78 of 78. *)
+Definition set_holds : Prop :=
+  forall (A : Type) (r : ref A) (x : A) (n : nat) (s : ocaml_state)
+    (u : unit) (s' : ocaml_state),
+    run (set r x) n s = Returned u s' -> holds r s' x.
+
+(* What does not write a reference. *)
+Lemma keeps_ret {A B : Type} (r : ref A) (b : B) : keeps r (ret b).
+Proof. intros v n s H. exact H. Qed.
+
+Lemma keeps_bind {A B C : Type} (r : ref A) (m : M B) (k : B -> M C) :
+  keeps r m -> (forall b : B, keeps r (k b)) -> keeps r (bind m k).
+Proof.
+  intros Hm Hk v n s H. rewrite run_bind.
+  specialize (Hm v n s H). destruct (run m n s) as [b s' | e s' | ];
+    cbn in Hm |- *; [exact (Hk b v n s' Hm) | exact Hm | exact I].
+Qed.
+
+Lemma keeps_references_ret {B : Type} (b : B) : keeps_references (ret b).
+Proof. intros A r. apply keeps_ret. Qed.
+
+(* A read after a write returns what was written. *)
+Theorem set_then_get :
+  set_holds ->
+  forall (A : Type) (r : ref A) (x : A) (n : nat) (s : ocaml_state),
+    run (set r x ;; get r) n s = run (set r x ;; ret x) n s.
+Proof.
+  intros Hset A r x n s. unfold seq. rewrite !run_bind.
+  destruct (run (set r x) n s) as [u s' | e s' | ] eqn:Hrun;
+    [ | reflexivity | reflexivity].
+  rewrite (Hset A r x n s u s' Hrun n). reflexivity.
+Qed.
+
+(* A read of a reference just made returns what it was made with. *)
+Theorem mk_ref_then_get :
+  mk_ref_holds ->
+  forall (A : Type) (x : A) (n : nat) (s : ocaml_state),
+    run (bind (mk_ref x) get) n s = run (bind (mk_ref x) (fun _ => ret x)) n s.
+Proof.
+  intros Hmk A x n s. rewrite !run_bind.
+  destruct (run (mk_ref x) n s) as [r s' | e s' | ] eqn:Hrun;
+    [ | reflexivity | reflexivity].
+  rewrite (Hmk A x n s r s' Hrun n). reflexivity.
 Qed.

@@ -137,6 +137,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `simplify_tag_immediate_binds`, `simplify_box_number_binds`, `simplify_is_int_binds` (the same section) | the statement of each, of the same name with `_statement` | THREE FUNCTIONS OF `simplify_tag_immediate_right`, `simplify_box_number_right` AND `simplify_is_int_right` (without `variant_only`), with the same form of conclusion: the type of the argument by `argument_typed`; for `Tag_immediate` and `Box_number` the type of the argument is of the kind of the number, and the conclusion is `result_binds` only (the text sets their flag true; the statement says nothing of the flag); for `Is_int`, both answers of the prover, and `does_not_reify` too |
 | `unary_int_arith_cases` and the seven `int_arith_*_cases`, `string_length_cases`, the seven `int_conv_*_cases`, `reinterp_tagged_int64_cases`, `simplify_is_int_cases` (the same section) | the statement of each, of the same name with `_statement` | THE SAME FUNCTIONS FOR EVERY ANSWER OF THE PROVER, with no premise on it, the functions of the seventeen `..._right` with a disjunction and of `simplify_is_int_right`: `result_binds` and `does_not_reify`, OR one of the NOT COVERED parts of the first statements, shown in the conclusion and unchanged (`computed_type_not_read`, `invalid_not_shown`, `argument_not_shown`, `kept_type_not_read`), of which NOTHING IS SAID of the `Let` |
 | `simplify_get_tag_cases` (the same section) | `simplify_get_tag_cases_statement` | THE FUNCTION OF `simplify_get_tag_right`: if it returns, `result_binds` and `does_not_reify`, or `kept_type_not_read` (the relational case, NOT COVERED). In the text the first part is the Invalid result where the prover proves the argument an immediate, shown by the model's `get_tag_of_immediate_runs`; that it is Invalid there is the text's construction, not what the statement says. It has no premise on the binding |
+| `arg_kind_mismatch_answer` (the section "The answer of the test of the kinds") | `arg_kind_mismatch_answer_statement` | `arg_kind_mismatch` OF `Simplify_primitive` ANSWERS BY THE TESTS OF THE KINDS: under three contracts of `contracts/` (`mk_ref_holds`, `set_holds`, `iter_is_its_text`) and the group `writes_no_reference`, if it returns true, some test of the list returned that the two kinds differ; if it returns false, every test returned that they are equal. A test is `kind_tested`: some run of `T.kind` returned a kind, and some run of `K.equal` of it and of the kind taken returned the answer |
 | `refines_from_unit` (the section "The model's rules for exits") | `refines_from_unit_statement` | THE TOP, for any property `good` of valuations: if a run of the source unit starts under the environment that knows nothing with a valuation that is `good`, the numbers of the source unit are in range (`numbers_in_range source = true`) and the target is `expr_refines_from good` of the source under that environment, then the target unit refines the source unit, each run from the same imports (`unit_refines`, the model's refinement of two units). It says nothing of Simplify |
 | `refines_from_always_unit` (the same section) | `refines_from_always_unit_statement` | the same with the property that every valuation has: the premise on the start is proved, and one premise on the unit is left, `numbers_in_range source = true` |
 | `refines_from_tags_unit` (the same section) | `refines_from_tags_unit_statement` | the same with the property of the tags (`with_tags good_always`: no name under a `Get_tag` relation of the environment holds an immediate), which the environment that knows nothing has: the same one premise on the unit |
@@ -312,7 +313,9 @@ premise `target_good` supposes of the valuations in
 `FlambdaModelJoinExitsWitnessProofs.v`; the forty of the unary
 primitives for a `Let` in `SimplifyUnaryBindsSpec.v` and
 `SimplifyUnaryBindsProofs.v`, with their contracts in
-`SimplifyUnaryBindsContractsSpec.v`. This page is about the
+`SimplifyUnaryBindsContractsSpec.v`; the one of the answer of the test
+of the kinds in `SimplifyArgKindMismatchSpec.v` and
+`SimplifyArgKindMismatchProofs.v`. This page is about the
 first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -3577,6 +3580,48 @@ of the NOT COVERED parts of the first statements.
 
 THE COUNT. This unit adds forty theorems to what the target prints.
 The target printed 301 before them and prints 341 with them.
+
+## The answer of the test of the kinds
+
+ONE THEOREM, `arg_kind_mismatch_answer`, about `arg_kind_mismatch` of
+`Simplify_primitive.v`, which `simplify_primitive` calls on the type of
+each argument with the kind that the primitive takes. The function keeps
+its answer in a reference and walks the list with `List.iter`. IT IS
+THE FIRST THEOREM OVER A REFERENCE AND OVER `List.iter`: the kit has no
+law for either, and `contracts/` now has three contracts for them
+(`contracts/README.md`, the section "References", and `contracts/List.v`).
+
+WHAT IT SAYS. If the function answers true, then for some element of the
+list a run of the test of its kind returned that the kinds differ; if
+false, then for every element a run of the test returned that they are
+equal. A run that returns is `returned`: some fuel, some state. It does
+not say that the function returns: where the checks of kinds are on and
+a kind differs, the compiler stops with a fatal error.
+
+WHAT IT RESTS ON. `mk_ref_holds` and `set_holds`: a read after `ref x`
+or after `r := x` returns `x` and keeps the state, at every fuel; nothing of other references, nothing of
+freshness. `iter_is_its_text`: `List.iter` runs as the text of `iter` of
+this tree's `stdlib/list.ml`. The group `writes_no_reference`, three
+claims ASSUMED and tested outside the tree: `T.kind`, `K.equal` and
+`Flambda_features.kind_checks ()` keep what every reference holds
+(`keeps_references` of `contracts/Port_monad.v`: a property of what is
+held after the call, not of its writes; the name of the group says no
+more). The fatal error needs nothing: it never
+returns (`Kit_laws.v`).
+
+BOTH ANSWERS HAPPEN: a test outside the tree ran the OCaml extracted
+from the text: with the checks off, true in 3819 calls and false in 273;
+with them on, false in 91 and a fatal error in 1273.
+
+THE PROOF walks the list with the rule `wp_iter` of `contracts/List.v`
+and an invariant over the part that is done; it unfolds
+`arg_kind_mismatch` by its name and writes out no function of the text.
+The definitions `returned` and `kind_tested` are shared with the
+statement of `simplify_primitive` at a binary primitive, which assumed
+this theorem as a statement owed as a proof and now takes it.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 341 before it and prints 342 with it.
 
 ## The model's rules for exits
 

@@ -20,11 +20,11 @@ The files of this folder are compiled by `make real` only. Nothing of them
 is extracted, and no ported file requires one.
 
 ONE FILE HOLDS A TEXT TAKEN FROM OCaml'S STANDARD LIBRARY:
-`contracts/List.v` has two functions of this tree's `stdlib/list.ml`,
-written in the kit's monad, and its two contracts say that the declared
+`contracts/List.v` has three functions of this tree's `stdlib/list.ml`,
+written in the kit's monad, and its three contracts say that the declared
 functions run as that text (the section "A contract that says: the function
 runs as this text"). One more definition of that file, `kept`, has the
-recursion of one of the two as a pure function of Rocq. So that file begins
+recursion of one of the three as a pure function of Rocq. So that file begins
 with the header of `stdlib/list.ml`, and not with the header of the port's
 own files; a note under it says which definition follows which lines
 (`PROVENANCE.md` has its row). The other files follow no file.
@@ -67,6 +67,11 @@ own files; a note under it says which definition follows which lines
 7. The weakest contract: of a call, that it returns or ends in a fatal
    error (`returns_or_fatal`, in `Kit_laws.v`). It is what a proof needs of
    each call so that a fatal error stays the only exception.
+
+TWO CONTRACTS ARE NOT OF THIS FORM, AND HAVE NO MODEL: those of OCaml's
+references (the section "References"). Each speaks of two parameters of
+the kit and of its state, which is a parameter too; Rocq can give none of
+them a value.
 
 A PREMISE ABOUT ONE CALL of one ported function (this printing, with these
 printers) may stand in the file of the proof instead, as a `Hypothesis` of
@@ -155,8 +160,11 @@ WHAT STAYS TRUSTED ABOUT NAMES. No tool reads a contract of a name.
 | `fatal_error_prints` | `contracts/Port_monad.v` | the same | the same of every `Misc.fatal_error msg` (the format `%s`) |
 | `raise_with_backtrace_raises` | `contracts/Printexc.v` | `Printexc.raise_with_backtrace` | it does not return; if it raises, it raises the value that it is given; nothing of the state after it |
 | `get_raw_backtrace_returns` | `contracts/Printexc.v` | `Printexc.get_raw_backtrace` | it returns, or ends in a fatal error |
+| `mk_ref_holds` | `contracts/Port_monad.v` | the kit's `mk_ref` (OCaml's `ref x`) | the reference that it returns holds `x` after it: a read of it (`get`, OCaml's `!`) returns `x` and keeps the state, at every fuel, 0 included. Nothing of the other references, nor that it returns |
+| `set_holds` | `contracts/Port_monad.v` | the kit's `set` (OCaml's `r := x`) | if it returns, `r` holds `x` after it, in the same sense. Nothing of the other references |
 | `length_is_its_text` | `contracts/List.v` | `List.length` | it runs as the text of `length` of this tree's `stdlib/list.ml`. What follows: it returns the length of the list (as an integer of Rocq, which does not wrap), and the state is as it was |
 | `filter_map_is_its_text` | `contracts/List.v` | `List.filter_map` | it runs as the text of `filter_map` of the same file. What follows: with a function that, on each element of the list, returns what a function of Rocq gives and keeps the state, it returns what that function keeps of the list, and the state is as it was |
+| `iter_is_its_text` | `contracts/List.v` | `List.iter` | it runs as the text of `iter` of the same file. What follows: an invariant over what is done of the list that each call keeps holds at the end (`wp_iter`) |
 | `Invalid_apply_cont_named` | `contracts/Unboxing_epa.v` | `Invalid_apply_cont` of `decl/Unboxing_epa.v` | its name |
 | `Simple_not_in_scope_named` | `contracts/ported/Simplify_simple.v` | `Simple_not_in_scope` of `Simplify_simple.v` | its name |
 | `Invalid_apply_cont_named`, `Prevent_current_unboxing_named` | `contracts/ported/unboxing/Unboxing_epa.v` | the two exceptions of `unboxing/Unboxing_epa.v` | their names |
@@ -219,6 +227,23 @@ WHAT STAYS TRUSTED, beyond what every contract leaves:
 NOT REACHED BY THIS FORM TODAY: the sets of the library (`Set.Make`), which
 the compiler's sets of numbers are, and the arithmetic of `Int32` and
 `Int64`, which is not text of `stdlib/`.
+
+## References
+
+The kit has four parameters for OCaml's references (`ref`, `mk_ref`, `get`,
+`set`) and `Kit_laws.v` has no law for them. The two contracts of
+`contracts/Port_monad.v` are CLAIMS ABOUT OCaml'S `ref x` AND `r := x`: a
+read after either returns `x`. They are what proofs use today, and no more:
+
+- NOTHING OF THE OTHER REFERENCES. That a write of one reference keeps what
+  another holds is not claimed. A proof that needs a reference kept says
+  which calls keep it, as premises of its own (`keeps`, `keeps_references`
+  of `contracts/Port_monad.v`: what a reference holds is held after the
+  call; a property of what is held, not of the writes).
+- NOTHING OF FRESHNESS: not that `ref x` returns a reference that no other
+  is.
+- NO MODEL. The head of `contracts/Port_monad.v` gives an argument that the
+  two hold together (a heap of typed cells). ROCQ DOES NOT CHECK IT.
 
 ## A fatal error that ends in a fatal error
 
