@@ -14,6 +14,14 @@ contracts of the port (the section "Two claims about OCaml's List follow
 from two contracts of the port"). They are here because the claims are
 definitions of this folder.
 
+A SECOND PAIR NAMES NOTHING OF THE MODEL:
+`FlambdaPortIntArithExactlyKernelSpec.v` and
+`FlambdaPortIntArithExactlyKernelProofs.v` say what the port's check of
+the possible results returns on the set of one number (the section "What
+the port's check returns on the set of the one number"). It is about the
+port alone, and it is the piece that a later statement about what
+`simplify` returns needs.
+
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
@@ -34,6 +42,7 @@ of its name. Every `.v` file of the folder is of one of the two kinds.
 | `check_of_one_simple` and six more (the section "What the ported Simplify returns where its table answers The_other_side") | `check_of_one_simple_statement`, .. | for ONE known number: if the ported `simplify` returns, its result is the term of the other argument, under four new claims about declared functions; and that answer together with the model's refinement, for every two simples of the model that a relation of the reader relates to the two arguments |
 | `term_exactly_right_known` and one more (the section "The model's term where the port's table answers Exactly") | `term_exactly_right_known_statement`, .. | where one argument has known numbers, the other is not known, and each call of the port's table on a known number, if it returns, returns `Exactly` a number that reads as one integer `result`: a `Let` of the model REFINES the `Let` of the constant `result`, the first conclusion of the model's `let_int_arith_tagged_statement`, under a reading of types and of typing environments that the reader gives. THEY SAY NOTHING OF WHAT `simplify` RETURNS, and no constant of the compiler is read |
 | `length_claim_follows` and one more (the section "Two claims about OCaml's List follow from two contracts of the port") | `length_claim_follows_statement`, .. | the two claims about the declared `List.length` and `List.filter_map`, which five theorems of the section "What the ported Simplify returns where its table answers The_other_side" have as premises, follow from two contracts of the port's `../contracts/List.v`: each says that the declared function runs as a text, the function of this tree's `stdlib/list.ml` in the port's monad. NOTHING OF THE MODEL |
+| `check_of_one_number` (the section "What the port's check returns on the set of the one number") | `check_of_one_number_statement` | ABOUT THE PORT ALONE: for every relation `num_simple` that the reader gives between a number and a simple, the port's check of the possible results, on the set of the one element `Exactly i`, if it returns, returns the term of a simple that the relation relates to `i`; under the two contracts of `../contracts/List.v`, the two claims on the makers and three new claims about declared functions. NOTHING OF THE MODEL IS NAMED |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -48,10 +57,12 @@ term and The_other_side in `FlambdaPortIntArithOtherSideSpec.v` and
 `simplify` returns in `FlambdaPortIntArithOtherSideResultSpec.v` and
 `FlambdaPortIntArithOtherSideResultProofs.v`; the two about the
 model's term and Exactly in `FlambdaPortIntArithExactlySpec.v` and
-`FlambdaPortIntArithExactlyProofs.v`; the last two, about two claims on
-OCaml's `List`, in `FlambdaPortListClaimsSpec.v` and
-`FlambdaPortListClaimsProofs.v`. This page is about the first three
-until the section "The seven kinds of integer".
+`FlambdaPortIntArithExactlyProofs.v`; the two about two claims on
+OCaml's `List` in `FlambdaPortListClaimsSpec.v` and
+`FlambdaPortListClaimsProofs.v`; the last one, about the port's check
+on the set of one number, in `FlambdaPortIntArithExactlyKernelSpec.v`
+and `FlambdaPortIntArithExactlyKernelProofs.v`. This page is about the
+first three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
@@ -985,11 +996,19 @@ numbering: a variable, of which nothing is assumed.
   `mem_simple` at the normal name mode is true of it: of a constant it
   always is; of a variable only if `tenv` binds it with a name mode of
   at least the normal one; of a symbol only if it is among the defined
-  symbols of `tenv`. That is a part of the premise `argument_type`: a
-  reading does not give it. So a reading of a simple means something
-  only under the same numbering of names as the reading of the
-  environment and of the types. The one `n` of the three relations
-  records that this is meant, and proves no coherence.
+  symbols of `tenv`. THE NAME MODE THERE IS THE SCOPED ONE
+  (`scoped_name_mode` of `types/env/FlambdaBindingTime.v` of the model):
+  a variable that `tenv` bound at `Binding_time.earliest_var` or later,
+  and before its minimal binding time, is out of scope and counts at
+  the mode for types, whatever mode it was bound with. An earlier
+  binding time keeps its mode. The model's condition
+  `binding_times_in_range` (`types/env/FlambdaTypingEnvInvariantSpec.v`)
+  excludes one for every variable of the environment; it is not a
+  premise here. The test `mem_simple` is a part of the premise
+  `argument_type`: a reading does not give it. So a reading of a simple
+  means something only under the same numbering of names as the reading
+  of the environment and of the types. The one `n` of the three
+  relations records that this is meant, and proves no coherence.
 - WHAT IT IS THERE FOR. The theorem of the section before is for ANY two
   simples of the model that have the two model types. 6 is for EVERY two
   simples that the relation relates to the two arguments of `simplify`.
@@ -1281,6 +1300,108 @@ and the list does not show it. No name of the model is in the lists.
 THE COUNT. With these two the target prints 41 theorems, where it
 printed 39; of each of the 39 it prints, line for line, what it printed
 before; the fourteen older files of this folder were not touched.
+
+## What the port's check returns on the set of the one number
+
+`FlambdaPortIntArithExactlyKernelSpec.v` and
+`FlambdaPortIntArithExactlyKernelProofs.v`. ABOUT THE PORT ALONE:
+NOTHING OF THE MODEL IS NAMED IN THIS THEOREM, and no constant is read
+into the model. WHAT IT IS FOR: where the port's table answers `Exactly
+e`, the fold of `simplify` puts the possible result `Exactly e` into a
+set, and `simplify_check_possible_results` looks at the set. The section
+"The model's term where the port's table answers Exactly" says what the
+model's `Let` refines, and nothing of what `simplify` returns. This
+theorem is the piece that a later statement about what it returns needs:
+what the check returns on the set of the one element `Exactly i`. It is
+to that statement what the first theorem of the section "What the ported
+Simplify returns where its table answers The_other_side" is to the two
+after it. No statement here is about `simplify` or about a fold.
+
+| theorem | statement | says |
+|---|---|---|
+| `check_of_one_number` | `check_of_one_number_statement` | for every relation `num_simple` between a number and a simple of the compiler, and under seven premises: the port's `simplify_check_possible_results` at the tagged immediates, on the set of the one element `Exactly i`, if it returns `r`, THERE IS A SIMPLE `s` WITH `num_simple i s` OF WHICH `r` IS THE TERM (`is_simple_result s r`, of the section "What the ported Simplify returns where its table answers The_other_side"). For every `i`, and any function in the place of `result_invalid` |
+
+THE PATH (the head of the Spec file has it call by call, with the lines
+of the port). The port's set is a list. On the list of the one element
+`Exactly i` the port's text: calls the declared `term_unboxed i`;
+filters the numbers of the set with the declared `List.filter_map`,
+which should return the list of `i`; compares the two declared lengths,
+which should be 1 and 1; makes a set of numbers of that list with the
+declared `of_list`; and calls its own `these` of that set, which calls
+the declared `these_unboxed`, `get_singleton`, and, if that answers a
+number, `to_const` and `Simple.const`. Then TWO WAYS. A simple was
+answered: the result is made of it, by the two declared makers. None was
+answered: the result is made of what `term_unboxed i` returned. THE
+CHECK MAKES NO EXPLICIT CALL OF A COMPARISON OF NUMBERS on this path
+(the test on the two lengths is a comparison of two integers of Rocq;
+what a declared function calls inside is not said).
+
+`num_simple` IS THE READER'S: a variable of the statement, `Num.t ->
+Simple.t -> Prop`, read "the simple is a simple of the constant of the
+number". It is a relation that MAY hold. Nothing is supplied for it, and
+no statement says that it is the relation that is meant. It is a
+relation and not a function because a constant of the compiler is a
+number in a table that a reference holds: the theorem does not fix one
+simple for a number, the same in every state (a caution: the table was
+not read). THE SIMPLE OF THE TERM AND THE SIMPLE OF THE CONSTANT ARE NOT
+ASKED TO BE ONE SIMPLE. With a relation that relates everything the
+theorem says only that the result is the term of some simple.
+
+THE SEVEN PREMISES, each a premise and none a theorem.
+
+| premise | what it says | what evidence it has |
+|---|---|---|
+| `length_is_its_text`, `filter_map_is_its_text` | the two CONTRACTS of `../contracts/List.v`: the declared `List.length` and `List.filter_map` run as a text that that file gives. Not the two claims of the section "What the ported Simplify returns where its table answers The_other_side": on this path the function that the filter is given returns a number, and `filter_map_of_none` says nothing of it | `../contracts/README.md`, the section "A contract that says: the function runs as this text": what such a contract is, and what stays trusted |
+| `create_simple_is_simple`, `create_of_simple_is_simple` | the two LANDED CLAIMS on the makers, as they are | the section "What the ported Simplify returns where its table answers The_other_side" |
+| `set_of_one_number` (NEW) | the declared `of_list` of the sets of numbers, of the list of the one number `i`, if it returns, returns a set of which the declared `get_singleton`, FROM EVERY STATE AND FOR EVERY FUEL, if it returns, answers no number or the number `i`. It is in the form that holds across a call: the port calls `these_unboxed` between the two | READ, WITH A BOUND: `middle_end/flambda2/algorithms/container_types.ml` (lines 268 to 270, 278 to 282, 299 to 312), over `Set.Make` of OCaml's standard library, of which THIS TREE's `stdlib/set.ml` was read (`singleton`, `is_empty`, `fold`, `choose_opt`). By those texts the answer is `i`; the claim asks less. THE BOUND: which implementation of `Set.Make` a build of the compiler links was not identified and not read |
+| `term_of_a_number num_simple` (NEW) | the declared `term_unboxed i`, if it returns, returns the named `Simple s` for a simple `s` with `num_simple i s` | for the relation that is meant: READ, `middle_end/flambda2/simplify/number_adjuncts.ml`, lines 288 to 289, with one line each of `terms/flambda.ml` and `identifiers/reg_width_const.ml` and three of `identifiers/int_ids.ml`. The table of constants was not read. The port has the text of the function (the ported `Number_adjuncts.v`), and the path calls the DECLARED one: nothing says that a declared function is its ported text |
+| `constant_of_a_number num_simple` (NEW) | the declared `to_const i`, and then the declared `Simple.const` of the constant THAT THAT CALL RETURNED, if both return, return a simple `s` with `num_simple i s`. The two calls one after the other, as the port's text has them | for the relation that is meant: READ, `number_adjuncts.ml`, line 256, and `int_ids.ml`. The same bound |
+
+EACH LINE THAT THE HEAD NAMES was read by the writer of the file AND BY
+A SECOND READER, who found that the lines say what the head says of
+them, within the bounds that it says. NO TOOL COMPARES THESE CLAIMS WITH
+THE LINES THAT SUPPORT THEM, and no new check is added for them. A guard
+of a donor's text that the port has still applies where a file is
+registered: `make follows` stops if `simplify/number_adjuncts.ml`
+changes, since it is the donor of the ported `Number_adjuncts.v`. That
+guard is of the bytes of a file, and not of a claim.
+
+WHAT IS NOT SAID.
+
+- NOT THAT THE CHECK RETURNS, and nothing of `simplify`: no statement
+  here says that a run of `simplify` reaches this set.
+- NOT WHICH OF THE TWO WAYS IS TAKEN, and not what the simple is: only
+  that the reader's relation relates the number to it. NOT THAT IT READS
+  AS A CONSTANT OF THE MODEL: that is for a later statement, as a
+  premise with a name.
+- Nothing of the type that the result variable gets, of the `dacc` that
+  comes back, of `try_reify`, of the cost or of the free names.
+- Not a set of more than one element, and not the six other kinds of
+  integer.
+- Not that a contract or a claim is true; not that the library that a
+  build links is this tree's text; not that a declared function is its
+  ported text.
+
+WHAT THE TARGET PRINTS OF THIS THEOREM: the three new claims and the two
+landed ones, unfolded (they are definitions of Spec files of this
+folder), and THE TWO CONTRACTS BY THEIR NAMES
+(`SimplifyPort.contracts.List.length_is_its_text`,
+`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+definitions of `../contracts/List.v`, which the target does not unfold.
+Read them there.
+
+WHAT `Print Assumptions` SHOWS of it today: 65 names, THE SAME 65 as of
+`check_of_one_simple`. The two theorems are about one definition of the
+port, and the list has the declared entries that the definition names,
+also in the branches that this path does not take (`Named.create_prim`,
+`T.alias_type_of`). 64 are parameters of `decl/`, and one is of the kit:
+`ocaml_state`. No name of the model is in the list. The contracts and
+the claims are premises: they stand in the statement, and the list does
+not show them.
+
+THE COUNT. With this one the target prints 42 theorems, where it printed
+41; of each of the 41 it prints, line for line, what it printed before;
+the sixteen older files of this folder were not touched.
 
 ## The bridge: three ways from the compiler's types to the model's
 

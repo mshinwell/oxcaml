@@ -162,7 +162,10 @@
    empty: then it holds for every [result], and each statement gives
    the refinement for every [result]. WHY: on a run of [simplify] whose
    first calls return, the clause of the prover says that each integer
-   that the known side may be is [value c] for a number [c] of [known];
+   that the known side may be is [value c] for a number [c] of [known]
+   (THAT IS: each integer that is possible in the model on the known
+   side, by the answer of the model's prover; it is not the values
+   that the argument holds in a run);
    with no number in [known] there is no such integer, so the model's
    premise holds of every [result], and the model's theorem gives its
    conclusion for every [result]. That shows nothing of an empty set of

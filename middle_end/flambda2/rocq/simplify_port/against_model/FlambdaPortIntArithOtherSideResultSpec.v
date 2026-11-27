@@ -242,8 +242,17 @@
      at the normal name mode is true of it. Of a constant it always is;
      of a variable only if [tenv] binds it with a name mode of at least
      the normal one; of a symbol only if it is among the defined
-     symbols of [tenv]. That is a part of the premise [argument_type]:
-     a reading does not give it. So a reading of a simple means
+     symbols of [tenv]. THE NAME MODE THERE IS THE SCOPED ONE
+     ([scoped_name_mode] of types/env/FlambdaBindingTime.v of the
+     model): a variable that [tenv] bound at
+     [Binding_time.earliest_var] or later, and before its minimal
+     binding time, is out of scope and counts at the mode for types,
+     whatever mode it was bound with. An earlier binding time keeps
+     its mode. The model's condition [binding_times_in_range]
+     (types/env/FlambdaTypingEnvInvariantSpec.v) excludes one for
+     every variable of the environment; it is not a premise here. The
+     test [mem_simple] is a part of the premise [argument_type]: a
+     reading does not give it. So a reading of a simple means
      something only under the same numbering of names as the reading
      of the environment and of the types. The one [n] of the three
      relations records that this is meant, and proves no coherence.
