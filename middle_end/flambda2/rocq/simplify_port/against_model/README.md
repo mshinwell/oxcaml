@@ -208,6 +208,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `distinct_vars_merge_fails` (the section "The merge of the arms of a Switch") | `distinct_vars_merge_fails_statement` | A SUFFICIENT CONDITION FOR `merge_fails`, the premise of `rebuild_switch_up`: under the readings, the group `switches` and the new group `merges`, where two arms of the data stay and their arguments at one place read as two distinct variables of the model, `recognize_mergeable_argument` answers `None` at that place wherever it returns. It says nothing of constants or symbols, nor of one variable in two arms. |
 | `rebuild_switch_merged` (the same section) | `rebuild_switch_merged_statement` | THE ARMS MERGED INTO ONE [Apply_cont]: under the premises of `rebuild_switch_up` but `arms_not_single` and `merge_fails`, and with `all_stay` (every arm stays), `one_continuation` (the data has an arm, and all go to one continuation) and `merge_invariant` (a premise about the data of this run, in the nested form of `merge_fails`: every argument of the merge is answered as an invariant simple that has, from every start of each arm's environment, the value of that arm's argument) and the new group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds one [Apply_cont] of the continuation with the invariant simples; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. |
 | `rebuild_switch_stay` (the same section) | `rebuild_switch_stay_statement` | EVERY ARM STAYS: under the premises of `rebuild_switch_up` with `all_stay` in the place of `arms_not_single`, and the group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds [Invalid] where no arm is rebuilt, a [Switch], or one [Apply_cont] where `EB.create_switch` finds one arm or one [Apply_cont] in all the arms; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. |
+| `rebuild_switch_kept` (the section "The way up of a Switch with a mask rewrite") | `rebuild_switch_kept_statement` | THE WAY UP OF A [Switch] WHOSE ARMS' CONTINUATIONS MAY HAVE A REWRITE THAT READS AS A MASK: each arm's continuation stays or is unreachable, with no rewrite or with one that reads as a mask of the length of the arm's arguments (`arm_up_kept_ok`), and the merge of the arguments that the rewrites keep fails (`merge_fails_kept`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], of a [Switch] and of the rewrites, the new group `kepts`, the data of the way down read as describing the model's [Switch], the accumulator read through the relation `uacc_relates` as `after` and its free names as `names`), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: the tester's table of reach, version 10, row rebuild_switch_kept, at the default flags, 975 units simplified), the premises that a run decides hold together on 324 of the 925 calls of `rebuild_switch` (5 of them with a mask that drops an argument); `uacc_relates` and the model's premises in `switch_data_described` (`arm_starts`, `arm_not_taken`) are decided by no run there, and `merge_fails_kept`, the readings of the environments of all but three arms and `uacc_names` only in part. Not covered: a rewrite with extra parameters or extra arguments, a shortcut, a specialised use, a handler to inline, a goto to a handler that is one [Apply_cont], a trap action, a merge that succeeds, an accumulator that does not rebuild terms. It does not say that `rebuild_switch` returns. |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 | `define_parameters` (the section "The parameters of a continuation, defined") | `define_parameters_statement` | `DE.define_parameters` of Simplify, for either value of its flag `extra`: under the readings, the five groups of contracts `definitions`, `parameters`, `parameter_variables`, `denv_texts` and `folds`, and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_defined`: it keeps the one given; the names that it knows are those of the one given and the parameters; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, with the parameters bound to values of their kinds, satisfies it strictly. It does not say that the function returns |
 | `join_guarantees_on_all_runs`, `join_guarantees_on_where_read`, `join_guarantees_on_fewer_runs`, `join_guarantees_on_in_machine`, `model_join_with_guarantees_on` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinOnRunsSpec.v` | ABOUT THE MODEL ALONE: THE CONTRACT OF A JOIN OF TYPING ENVIRONMENTS, WITH THE RUNS AS A PARAMETER (`join_guarantees_on`: the model's contract, with its part about a use said only of the valuations that have a property `run`). With every run it is the model's strict contract; with the runs that have the values that the join reads it is the contract that the model states for the compiler's join; it holds of fewer runs; UNDER ALL THE PREMISES of `join_guarantees_on_in_machine` (among them `terms_in_scope_at_uses`: a variable that may occur in terms in the source may occur in terms at each use; and the machine binds the variables of the use in terms and agrees with the valuation on them), a machine that satisfies a use and the source through a valuation that has the property satisfies the target. And THE TRANSCRIBED JOIN WITH A MEET THAT IS GIVEN has it for the runs `run_with_values`, UNDER THE PREMISES of `model_join_with_guarantees_on` (among them: each use knows the variables of the source and no other, and the answer passes the test `kept_defined_at_uses_b`). It is not of the model's join with the model's meet, nor of the compiler's join |
@@ -455,7 +456,10 @@ and its bridges in `SimplifyExprUpRelationSpec.v`,
 `SimplifyExprUpRelationRwSpec.v` and their Proofs files; the merge of
 the arms of a Switch in SimplifySwitchMergeSpec.v, with its contracts
 in SimplifySwitchMergeContractsSpec.v and its proofs in
-SimplifySwitchMergeProofs.v. This page is about the first
+SimplifySwitchMergeProofs.v; the way up of a Switch with a mask
+rewrite in SimplifySwitchKeptSpec.v, with its contract in
+SimplifySwitchKeptContractsSpec.v and its proof in
+SimplifySwitchKeptProofs.v. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6510,6 +6514,90 @@ answers. The test prints these outcomes; its count of failures does
 not check them. A run is a witness, not a proof: one state, those
 inputs, neither the effects nor the whole state, nor all the premises
 together. REACH: reach not shown.
+
+## The way up of a Switch with a mask rewrite
+
+Simplify records a rewrite for every continuation whose [Let_cont]
+handler it rebuilds (the compiler's simplify/simplify_let_cont_expr.ml
+709 to 712 for a non-recursive handler, 376 for a recursive one), so
+`rebuild_switch_up`, which asks for no rewrite, covers an arm only
+where it goes to the return or exception continuation of a function or
+of the unit. ONE THEOREM, `rebuild_switch_kept`
+(`SimplifySwitchKeptSpec.v`), covers the arms whose continuation has a
+rewrite that READS AS A MASK (`rewrite_mask` of
+`SimplifyExprRewriteReadingsSpec.v`: no extra parameter, no extra
+argument, each original parameter used or unused; the mask of all
+`true` drops nothing). `EB.rewrite_switch_arm` then gives the arm's
+[Apply_cont] with the arguments that the mask keeps, and the theorem
+reads the accumulator through the relation `uacc_relates`
+(`SimplifyExprUpRelationSpec.v`), of which the proof uses only two
+things: at an exit by a continuation that stays it permits that the
+rebuilt term leaves with the values kept (all of them, or those that
+the mask keeps), and at one by an unreachable continuation it permits
+every ending. So an arm whose continuation is unreachable may be
+rebuilt to any term (`apply_cont_any_rebuilt` of the model): there is
+no premise `arms_not_single` or `all_stay`, and the arms may collapse
+to one [Apply_cont] with an unreachable arm kept. `merge_fails_kept`
+is still a premise on the arms together.
+
+THE PREMISES of the arms: `arm_up_kept_ok` (no use specialised; the
+continuation stays or is unreachable, with no rewrite or a mask of the
+length of the arm's arguments; and where its handler is known and of
+no parameter, `RE.to_apply_cont` of it answers `None` wherever it
+returns, whatever the arm's arguments, as the mask may drop them all);
+and `merge_fails_kept`, `merge_fails` of the arms that stay with or
+without a mask and of the arguments that their rewrites keep, in the
+same nested form: its answers are those of any run, so it asks more
+than this run's calls give. `rebuilds_terms` is as for
+`rebuild_switch_up`.
+
+NOT COVERED: an arm whose use is specialised; a continuation with a
+shortcut, a rewrite that does not read as a mask (one with extra
+parameters or extra arguments, for which `EB.rewrite_switch_arm` makes a
+wrapper), or a handler to inline in place; a goto to a continuation
+whose handler is one [Apply_cont]; an arm with a trap action; a merge
+that succeeds; an accumulator that does not rebuild terms. NOT SAID:
+that `rebuild_switch` returns. HOW MUCH IS LEFT OUT, on the same runs
+(the tester's table of reach, version 10, a count outside this tree):
+of the 1926 arms that `rebuild_arm` meets, 589 have a rewrite that does
+not read as a mask and 382 a shortcut (359 have no rewrite, 978 a mask,
+of which 15 drop an argument); of the 925 calls of `rebuild_switch`,
+the compiler merges the arms in 47.
+
+WHAT IT RESTS ON. The groups of `rebuild_switch_up` and `merges_up`,
+the group `rewrites` of the rewrites of an [Apply_cont], and ONE NEW
+GROUP, `kepts` (`SimplifySwitchKeptContractsSpec.v`, one field,
+ASSUMED): `Apply_cont_rewrite.does_nothing` runs as its Rocq text. A
+test outside this tree (test 62) ran it on 520 rewrites built by hand
+with the compiler's `Apply_cont_rewrite.create`, with both answers, and
+found none against it; it compares the booleans returned only, not the
+fuel, the state after or the effects, and it was not run on rewrites of
+real terms. The
+model's rules `switch_rebuilt`, `switch_rebuilt_one`,
+`simple_as_canonical`, `apply_cont_rebuilt`,
+`apply_cont_dropping_rebuilt` and `apply_cont_any_rebuilt`, the lemma
+`rebuilt_stays` of the way up of an [Apply_cont] and `rebuilt_weaker`
+of the relation are used by name. WHAT THE TARGET PRINTS UNDER
+`Axioms:` for the theorem: 397 names, each a name that Simplify's Rocq
+text declares and does not define: 393 of `decl/`, two of the monad
+and two of the texts (`Simple_not_in_scope` of `Simplify_simple.v`,
+`Argument_cannot_be_used_in_lookup_table` of `Simplify_switch_expr.v`).
+No name of the model and no name of this folder is in the list.
+
+THE COUNT. This unit adds 1 theorem to what the target prints. The
+target printed 504 before it and prints 505 with it.
+
+REACH: reach not shown. On runs of Simplify on the tree's test units (a
+count outside this tree: the tester's table of reach, version 10, row
+rebuild_switch_kept, at the default flags, 975 units simplified), the
+premises that a run decides hold together on 324 of the 925 calls of
+`rebuild_switch` (5 of them with a mask that drops an argument);
+`uacc_relates` and the model's premises in `switch_data_described`
+(`arm_starts`, `arm_not_taken`) are decided by no run there, and
+`merge_fails_kept`, the readings of the environments of all but three
+arms and `uacc_names` only in part. (The count reads the extra
+arguments of a rewrite at every use that the rewrite records, as
+`rewrite_mask` asks.)
 
 ## The equations on the parameters at a use
 
