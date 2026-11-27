@@ -62,11 +62,12 @@
    of [keeps_equations_valued] only seven laws ([keeps_valued_gives]
    to [keeps_valued_add_variable_definition] below). So they hold as
    they are for any relation that has the laws ([keeps_valued]). With
-   the first parameter fixed to [statics_valid], choosing
-   [keeps_equations_valued] gives the signed contracts. At the
-   relation of FlambdaMeetValuedSpec.v ([precise_validity]) they say
-   of a meet what that file states. The laws of the two relations are
-   proved in FlambdaMeetValuedLaws.v.
+   the first and the third parameters fixed to [statics_valid] and
+   [typing_env_satisfied_strictly], choosing [keeps_equations_valued]
+   gives the signed contracts. At the relation of
+   FlambdaMeetValuedSpec.v ([precise_validity]) they say of a meet
+   what that file states. The laws of the two relations are proved
+   in FlambdaMeetValuedLaws.v.
 
    The third parameter. Where the proofs of the functions of the meet
    are given a valuation that satisfies an environment strictly, they
@@ -76,11 +77,12 @@
    they are for any predicate that implies strict satisfaction and
    has the five laws ([satisfies]): the contracts then speak of the
    runs that have the predicate, and say that the environment
-   answered has it. With [typing_env_satisfied_strictly] they are
-   the signed contracts; the five laws of strict satisfaction are
-   proved in FlambdaMeetSatisfiedLaws.v. FlambdaMeetRunsSpec.v states
-   the contracts with a predicate on runs beside strict
-   satisfaction. *)
+   answered has it. With the first two parameters fixed to
+   [statics_valid] and [keeps_equations_valued], choosing
+   [typing_env_satisfied_strictly] gives the signed contracts; the
+   five laws of strict satisfaction are proved in
+   FlambdaMeetSatisfiedLaws.v. FlambdaMeetRunsSpec.v states the
+   contracts with a predicate on runs beside strict satisfaction. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

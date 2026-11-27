@@ -40,9 +40,9 @@
    ([model_meet_expanded_head], FlambdaJoinMeet.v), which is made
    with the model's join: nothing here says that the two meets answer
    alike. And the model's join is a text of the compiler's n-way
-   join, which the compiler uses only with the flag
-   -flambda2-join-algorithm n-way; its default is the binary join, of
-   which the model has no text.
+   join, which the flag -flambda2-join-algorithm n-way selects in the
+   runs counted below. The compiler's ordinary default path is the
+   binary join, of which the model has no text.
 
    The check, at a join (FlambdaJoinMeetChecked.v): (a) the last
    phase of the join defines no variable; (b) every name to which
@@ -63,16 +63,22 @@
    continuation, which no meet calls and of which nothing is stated
    here, each counted with the meets inside it: the check holds at
    every join of 2014 and 2397; part (a) fails at some join, and part
-   (b) at none, of 422 and 556; both fail at some join of 80 and 180.
+   (b) at none, of 422 and 556; of 80 and 180, part (a) fails at some
+   join and part (b) fails at some join, which need not be the same
+   join.
 
-   The predicate on runs ([run_admitted]). The tag of every block
-   that a [Simple] of variables that the environment knows evaluates
-   to is in range ([blocks_have_tags], FlambdaJoinSpec.v), and every
+   The predicate on runs ([run_admitted]). Every block that a
+   [Simple] evaluates to, where the environment knows each variable
+   of the [Simple], has its tag in range ([blocks_have_tags],
+   FlambdaJoinSpec.v). A symbol is such a [Simple], since it has no
+   variable: so the static block of every symbol has its tag in
+   range, whether or not the environment has the symbol. And every
    variable that may occur in terms has a value ([bound_in_terms],
    FlambdaTypingEnvSpec.v). A variable that exists only in types may
-   have no value. A valuation in range that agrees with a machine
-   which binds the variables that may occur in terms has the
-   predicate ([in_range_run_admitted_statement]).
+   have no value. A valuation in range, WITH A STATIC ENVIRONMENT IN
+   RANGE, that agrees with a machine which binds the variables that
+   may occur in terms, has the predicate
+   ([in_range_run_admitted_statement]).
 
    What is stated.
    - The predicate is handed on by the five ways in which the
@@ -124,8 +130,10 @@ Import ListNotations.
 (* The predicate on runs                                                    *)
 (* ======================================================================== *)
 
-(* The blocks of the variables that the environment knows have tags
-   in range, and the variables that may occur in terms have values. *)
+(* Every block that a [Simple] evaluates to, where the environment
+   knows each variable of the [Simple], has its tag in range (so the
+   static block of every symbol has: a symbol has no variable); and
+   the variables that may occur in terms have values. *)
 Definition run_admitted : run_predicate :=
   fun statics valuation tenv =>
     blocks_have_tags (knows tenv) statics valuation

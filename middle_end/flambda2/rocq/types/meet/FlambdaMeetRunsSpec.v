@@ -65,14 +65,15 @@
    meet make an environment that a valuation satisfies in five ways:
    the same environment under a valuation that has the same values
    for the variables that it knows; a name given a type that its
-   value has; two [Simple]s of one value made aliases; a scope
-   entered; and a variable defined for types only. [handed_on good]
-   says that each of the five keeps [good], where the valuation
-   satisfied the environment strictly and had [good] before. In the
-   fifth, if the variable has a value, the value is of the kind of
-   the variable and some environment that the valuation satisfies
-   strictly and with [good] knows the variable; nothing else is
-   known of the value there.
+   value has, if the name has a value; two [Simple]s made aliases
+   that evaluate alike (both to one value, or neither to a value); a
+   scope entered; and a variable defined for types only.
+   [handed_on good] says that each of the five keeps [good], where
+   the valuation satisfied the environment strictly and had [good]
+   before. In the fifth, if the variable has a value, the value is
+   of the kind of the variable and some environment that the
+   valuation satisfies strictly and with [good] knows the variable;
+   nothing else is known of the value there.
 
    What is stated.
    - With the predicate that every run has, the contract on runs of a
@@ -93,15 +94,26 @@
      of a meet until a predicate and a join are given.
      FlambdaJoinMeetCheckedSpec.v gives a predicate and a join.
    - The contract on runs of a join is not the signed one with a
-     premise more. It supposes less of the meet that the join is
-     given (the contract on those runs only) and of the run (the
-     predicate), and answers one thing more (the predicate, of the
-     valuation and the environment answered). So it does not follow
-     from the signed one, and the signed one does not follow from it.
-   - The premises about environments, types, static environments and
-     values are the signed ones. What is said of the equations is the
-     signed [keeps_equations_valued], not the precise form of
-     FlambdaMeetValuedSpec.v.
+     premise more. Of the meet that the join is given it supposes
+     the contract on runs, which asks the predicate of the run given
+     and says it of the valuation and the environment answered. Of a
+     valuation it asks the predicate with the environment before the
+     join and with the environment joined, and it says the predicate
+     of the valuation that it answers, with the environment that the
+     join answers. So what is supposed and what is concluded both
+     change. No implication between the two contracts of a join is
+     stated here, in either way.
+   - Every premise of a signed contract that is not strict
+     satisfaction, and not the contract of a meet or of a join, is
+     kept as it is: that the environments and the types fit, that the
+     static environment is valid, that a value has both types. Where
+     a signed contract has strict satisfaction, the contract on runs
+     has strict satisfaction and the predicate. Where it supposes
+     the contract of a meet or of a join, the contract on runs
+     supposes the contract on runs. The last three statements
+     suppose moreover that the predicate is handed on. What is said
+     of the equations is the signed [keeps_equations_valued], not
+     the precise form of FlambdaMeetValuedSpec.v.
    - The functions of [Flambda2_types] (the meet of types,
      [add_equation], [add_env_extension], [add_equations_on_params])
      are not stated on runs: only the meet of expanded types and the
