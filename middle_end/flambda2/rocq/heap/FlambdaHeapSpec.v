@@ -612,10 +612,13 @@ Definition at_most_generative_effects (p : prim) : bool :=
 
 (* The same of a named expression, as [Simplify_let_expr] asks it
    ([Named.at_most_generative_effects]): everything that is not a
-   primitive qualifies. It is the compiler's test, and it is not the
-   premise of the statements of the model that erase a binding. For as
-   long as an exit is compared with its heap, those instead exclude
-   every primitive of the heap ([named_changes_heap], above:
+   primitive qualifies. It is the compiler's test. It is the premise
+   of one statement of the model that erases a binding, which
+   concludes the refinement up to locations
+   (FlambdaUpToLocationsMachineSpec.unused_let_up_to_locations_statement).
+   The statements that conclude [FlambdaSemanticsSpec.refines], where
+   an exit is compared with its heap, instead exclude every primitive
+   of the heap ([named_changes_heap], above:
    FlambdaNominalSpec.unused_let_statement; and
    FlambdaNormaliseSpec.named_may_go leaves those primitives out): an
    allocation of a cell, which this test lets through, is seen in the
@@ -629,8 +632,10 @@ Definition named_at_most_generative_effects (d : named) : bool :=
     true
   end.
 
-(* The stricter test, for as long as exits are compared exactly: an
-   allocation that is deleted is then seen. *)
+(* A stricter, conservative test, for the statements that compare the
+   heaps of two exits exactly: deleting an allocation of a cell can
+   change the heap of an exit. An allocation of an immutable value
+   makes no cell, and this test refuses it too. *)
 Definition named_has_no_effects (d : named) : bool :=
   match d with
   | Prim p _ =>

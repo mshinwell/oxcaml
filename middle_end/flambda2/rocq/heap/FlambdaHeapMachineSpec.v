@@ -30,10 +30,13 @@
    (requests/C4-heap.md) before the machine of FlambdaSemanticsSpec.v
    ran those primitives, which it now does (the two machines agree at
    every step that is not a [Let] of a primitive:
-   [heap_step_agrees_statement]). What this file still has that the
-   other has not is the relation on what is observed at exit up to a
-   correspondence between the locations of two runs, stated of this
-   machine and not of [step] (decision D40).
+   [heap_step_agrees_statement]). What this file still has is its
+   relation on what is observed at exit up to a correspondence between
+   the locations of two runs ([outcome_related]), stated of this
+   machine. Of [step], a refinement that compares two exits up to a
+   renaming of locations is
+   FlambdaUpToLocationsSpec.refines_up_to_locations (decision D40);
+   it is another relation, and nothing here says how the two sit.
 
    This file is to be read with the request. It has
    - a machine with a heap ([heap_state], [heap_step]): that of
