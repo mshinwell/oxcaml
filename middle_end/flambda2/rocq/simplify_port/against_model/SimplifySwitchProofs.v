@@ -191,19 +191,7 @@ Lemma da_decrease_cue (R : readings) (X : expr_readings)
          dacc cost)
       (fun d => cue_of X d = cue_of X dacc).
 Proof.
-  intros W dacc cost.
-  refine (rat_if_returns _ _ _
-            (fun t =>
-               cue_text X (SimplifyPort.env.Downwards_acc.continuation_uses_env
-                             t)
-               = cue_of X dacc)
-            (text_da_decrease_continuation_lifting_budget R X S W dacc cost)
-            _).
-  unfold SimplifyPort.env.Downwards_acc.decrease_continuation_lifting_budget.
-  match goal with |- if_returns (if ?c then _ else _) _ => destruct c end;
-    [m_ret; reflexivity | ].
-  unfold SimplifyPort.env.Downwards_acc.with_continuation_lifting_budget.
-  m_ret. reflexivity.
+  intros W dacc cost. exact (da_decrease_lifting_budget_uses R X S W dacc cost).
 Qed.
 
 Lemma da_with_are_lifting_conts_cue (R : readings) (X : expr_readings)

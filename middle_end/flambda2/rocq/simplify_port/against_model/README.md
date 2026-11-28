@@ -7690,10 +7690,13 @@ fields). The groups of the way down of an [Apply_cont] (`texts`,
 `simples`), the shared group `environments` of the typing environment,
 and ONE NEW GROUP, `switches` (`SimplifySwitchContractsSpec.v`, 21
 fields, each ASSUMED): the texts of `simplify_simple`, of
-`simplify_apply_cont` and of five functions of the accumulator and the
-environment, the getters of a [Switch] and of an arm, the maps from
+`simplify_apply_cont` and of four functions of the accumulator and the
+environment, what `DA.decrease_continuation_lifting_budget` keeps of
+the accumulator, the getters of a [Switch] and of an arm, the maps
+from
 numbers, two creators of simplified expressions and the type of one
-naked immediate. A test outside this tree ran 18 of them (the three
+naked immediate. A test outside this tree ran 18 of them (one as first
+stated) (the three
 getters are true by its reading) on its inputs and found none false; a
 test is not a proof. Two lemmas of the model, proved
 (`FlambdaModelSwitchArmSpec.v`): the two types of the meet of an arm
@@ -7748,6 +7751,37 @@ THE COUNT. This unit adds 1 theorem to what the target prints. The
 target printed 518 before it and prints 519 with it.
 
 REACH: reach not shown (the same line as the row).
+
+A FIELD MENDED. The field `text_da_decrease_continuation_lifting_budget`
+of the group `switches` (`SimplifySwitchContractsSpec.v`), as it stood
+from the commit "Flambda 2 Rocq: Simplify: the way down of a Switch:
+one theorem", was FALSE of the compiler. It said that
+`DA.decrease_continuation_lifting_budget` runs as its Rocq text, which
+sets the budget to `max 0 (budget - cost)` with the subtraction of Z.
+The compiler's subtraction wraps at 63 bits: at a budget of 0 and the
+cost `min_int` the compiler answers the budget 0, the text 2^62. Every
+statement that takes the group stood under the false claim:
+`simplify_switch_down`, `simplify_switch_down_within`,
+`rebuild_switch_up`, `distinct_vars_merge_fails`,
+`rebuild_switch_merged`, `rebuild_switch_stay` and
+`rebuild_switch_kept`. The field is now
+`da_decrease_lifting_budget_uses`: the answer has the uses of the
+accumulator given, at every cost, which is all that the proofs took of
+it (the lemma `da_decrease_cue`); nothing is claimed of the budget's
+number, as the compiler's subtraction wraps and the text's does not.
+The group assumes less; the seven statements print as before. Its
+line of evidence: read,
+`simplify/env/downwards_acc.ml` 303 to 304 and 310 to 315 (the answer is
+the accumulator given or a copy of it with another budget); MAY FAIL IF
+the reading of an accumulator reads the uses of the copy otherwise.
+TESTED, by a test outside this tree (test 94): 693 inputs (eleven
+accumulators, budgets from `min_int` to `max_int`, nine costs among
+them `min_int` and `max_int`): the uses answered are physically those
+given on all; and the field as first stated fails on 99 of them, where
+the compiler's budget is not the text's in exact integers.
+
+THE COUNT. This unit adds 0 theorems to what the target prints. The
+target prints 559, as before.
 
 ## The way up of a Switch
 

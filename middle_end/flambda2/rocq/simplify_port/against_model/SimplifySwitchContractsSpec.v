@@ -47,6 +47,16 @@
    the extraction of the Rocq text trusted: none was false. A test is
    not a proof; the line "Tested" of a field gives its count.
 
+   A FIELD MENDED. As first landed (from the commit "Flambda 2 Rocq:
+   Simplify: the way down of a Switch: one theorem"), the field on
+   DA.decrease_continuation_lifting_budget said that it runs as its
+   text, which subtracts the cost from the budget in Z; the compiler's
+   subtraction wraps, so it was false at a budget of 0 and the cost
+   min_int (the compiler's budget 0, the text's 2^62; test 94). It now
+   says only that the answer has the uses of the accumulator given, at
+   every cost, and nothing of the budget's number; the group assumes
+   less.
+
    The lines of the compiler that it names as read are named, and none
    is taken.
 
@@ -148,18 +158,31 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (da_text X)
         (SimplifyPort.env.Downwards_acc.with_are_lifting_conts
            (da_text X dacc) a);
-  (* [DA.decrease_continuation_lifting_budget] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 854 to 860; the original:
-     simplify/env/downwards_acc.ml 310 to 315.
-     Tested outside this tree: 110 inputs, none against it. *)
-  text_da_decrease_continuation_lifting_budget :
+  (* [DA.decrease_continuation_lifting_budget] answers an accumulator
+     with the uses of the one given, at every cost. *)
+  (* ASSUMED. Read: simplify/env/downwards_acc.ml 310 to 315, with 303
+     to 304: the answer is the accumulator given or a copy of it with
+     another budget; the uses are not read. MAY FAIL IF the reading
+     [da_text] reads the uses of the copy otherwise than those of the
+     accumulator given. Nothing is claimed of the budget's number: the
+     compiler's subtraction wraps and the text's does not. As first
+     stated the field said that the call runs as its text
+     (env/Downwards_acc.v 854 to 860), which subtracts in Z: false where
+     the compiler's subtraction wraps (a budget of 0 and the cost
+     min_int).
+     Tested outside this tree (test 94): 693 inputs (11 accumulators,
+     budgets from min_int to max_int, nine costs among them min_int and
+     max_int), none against it: the uses answered are physically those
+     given. The same test confirms the field as first stated false: at
+     99 of its inputs (at a budget of 0 and the cost min_int, among
+     others) the compiler's budget is not the text's in exact
+     integers. *)
+  da_decrease_lifting_budget_uses :
     forall (dacc : DA.t) (cost : int),
-      runs_as_text
+      if_returns
         (SimplifyPort.decl.Downwards_acc.decrease_continuation_lifting_budget
            dacc cost)
-        (da_text X)
-        (SimplifyPort.env.Downwards_acc.decrease_continuation_lifting_budget
-           (da_text X dacc) cost);
+        (fun d => cue_of X d = cue_of X dacc);
   (* [DA.add_continuation_to_specialize] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 902 to 905; the original:
      simplify/env/downwards_acc.ml 330 to 334.
