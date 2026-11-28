@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SEVENTY-NINE FILES NAME THE MODEL ONLY: those whose
+EIGHTY-THREE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Seven of them are the
@@ -268,6 +268,12 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `joined_in_range_witnessed` (the same section) | `joined_in_range_witnessed_statement`, in `FlambdaModelJoinInRangeWitnessSpec.v` | ABOUT THE MODEL ALONE, A CLOSED INSTANCE: THE EIGHT PREMISES OF `joined_in_range_exits_admit_statement` HOLD TOGETHER of the environment that knows nothing, the term that applies one continuation to no argument, a handler with no parameter, one application, and the inputs of a join whose source and one use are that environment, WITH A TARGET AND AN ANALYSIS THAT ARE CHOSEN (the target is the source; the analysis says nothing): the contract of a join is proved of them directly, and no function that computes a join is called; the property of the valuations is that the static environment is valid and in range. THAT TARGET LEARNS NOTHING, and the environment knows no variable: it is no witness with a join that defines a variable, with a parameter, or with a name known. No term of the compiler is run |
 | `joined_in_range_run` (the same section) | `joined_in_range_run_statement`, in the same file | OF THE SAME WITNESS: a run of the term, from the empty static environment, no variable, the empty heap and no read, with a valuation that has the property, LEAVES BY THE CONTINUATION, and every premise of `exits_admit` about that run holds: so the conclusion of the rule says something of the instance |
 | `in_range_witness_admits` (the same section) | `in_range_witness_admits_statement`, in the same file | OF THE SAME WITNESS: what the rule gives of it (`exits_admit` at the target, which is the source) |
+| `joined_in_range_use_admit` (the section "The model's join for runs, and the exits of a body at a join") | `joined_in_range_use_admit_statement`, in `FlambdaModelJoinInRangeUseSpec.v` | ABOUT THE MODEL ALONE: THE RULE OF `joined_in_range_exits_admit` WITH A PREMISE ON THE ANSWER OF THE JOIN THAT ASKS LESS: `answer_in_range_at_uses` in the place of `answer_in_range`; the conclusion and the seven other premises are those of that row, word for word. THE NEW PREMISE: the analysis describes the uses; and, OF EACH USE THAT IS NOT BOTTOM: it knows every variable that the source knows; every variable that the target knows is known to the source, OR TO THAT USE, or has a definition in the analysis; the definitions are kept there and their constants are in range. So the rule speaks of a join that brings into its target, under its own name, a variable that every use that is not bottom knows. IT SAYS NOTHING WHERE A USE THAT IS NOT BOTTOM DOES NOT KNOW A VARIABLE BROUGHT IN THAT HAS NO DEFINITION (the model's own join does that on instances, computed and not proved, in no file of this folder). THE JOIN HAS THE CONTRACT stays a premise, proved of no closed join that learns something. NOTHING WAS COUNTED OF THIS STATEMENT: the premises on the join are shown of no join of the compiler; what was counted at the compiler's n-way join, of things that correspond to three of the things asked of each use, is in the paragraph of the rule. A CLOSED WITNESS OF THE EIGHT PREMISES, WITH A TARGET CHOSEN THAT KNOWS A VARIABLE OF THE USE, is the row of `in_range_use_witnessed` |
+| `in_range_gives_at_uses` (the same section) | `in_range_gives_at_uses_statement`, in the same file | ABOUT THE MODEL ALONE: `answer_in_range` gives `answer_in_range_at_uses`. So the rule of the row above says no less than `joined_in_range_exits_admit` |
+| `in_range_use_witnessed` (the same section) | `in_range_use_witnessed_statement`, in `FlambdaModelJoinInRangeUseWitnessSpec.v` | ABOUT THE MODEL ALONE, A CLOSED INSTANCE: THE EIGHT PREMISES OF `joined_in_range_use_admit_statement` HOLD TOGETHER of the term, the handler, the application and the property of the witness of `joined_in_range_witnessed`, and of the inputs of a join whose source is the environment that knows nothing and whose ONE USE IS THAT ENVIRONMENT WITH ONE VARIABLE DEFINED (at the kind of values, at the name mode of the variables that may occur in types only, with the unknown type), WITH A TARGET AND AN ANALYSIS THAT ARE CHOSEN: the target is the use, and the analysis says nothing. The contract of a join is proved of them directly. NO FUNCTION THAT COMPUTES A JOIN IS CALLED, AND THE MODEL'S OWN JOIN DOES NOT ANSWER THAT TARGET ON THOSE INPUTS (computed and not proved, in no file of this folder: it answers a target that does not know the variable). THE USE IS NOT THE ENVIRONMENT OF THE APPLICATION, and no term binds the variable. The target has no equation: IT LEARNS NOTHING. No term of the compiler is run |
+| `use_witness_inputs_fit` (the same section) | `use_witness_inputs_fit_statement`, in the same file | OF THE SAME WITNESS: its inputs are inputs of which the model's contract of a join of environments speaks: they are well formed (`join_inputs_well_formed`, with the variable of the use as the one variable to avoid), and the use is kinded |
+| `use_witness_not_in_range` (the same section) | `use_witness_not_in_range_statement`, in the same file | OF THE SAME WITNESS: `answer_in_range` IS FALSE of its target and its analysis (the target knows the variable, the source does not, and the analysis has no definition), which have the contract of a join. So the contract does not give `answer_in_range`, and `joined_in_range_exits_admit` says nothing of this instance |
+| `in_range_use_witness_admits` (the same section) | `in_range_use_witness_admits_statement`, in the same file | OF THE SAME WITNESS: what the rule gives of it (`exits_admit` at the target, which is the use). The term and the start are those of `joined_in_range_run`, which names no join: a run of the term leaves by the continuation |
 | `runs_as_simple` and sixteen more (the section "The model's statements about a primitive, said of its run") | `runs_as_simple_statement`, .. | ABOUT THE MODEL ALONE, by the owner of the model's statements: what the model's statements about the `Let` of a primitive say, said of the RUN of the primitive, in every state that satisfies the environment strictly. Three forms (`never_runs`: it has no value; `runs_as`: where it runs, another defining expression runs to the same value, heap and record; `runs_typed`: every value of it satisfies a type) and the type of an argument as Simplify has it where it simplifies a primitive (`argument_typed`: the type that the environment answers for the argument, or for a `Simple` of which the argument is the canonical element). In those forms: a primitive at the canonical elements of its arguments; the arithmetic of two tagged immediates (each under its own condition on every result that the two arguments may give: it runs as a constant, as an argument, or it has no value; it runs as the negation or the complement of an argument; every value has the type of a list that has every result; and, with no condition, every value is a tagged immediate); their comparison (each under its own condition: no pair of numbers that the arguments may be, it has no value; one result on every pair, it runs as that constant; every value has the type of a list that has the result of every pair); physical equality of which the model's prover proves a boolean (it runs as that boolean for `Phys_eq`, its negation for `Phys_neq`). No statement says that one of the conditions holds. The two statements about the `Let` follow from the first two forms. Proofs of this folder about Simplify apply them: `SimplifyBindingProofs.v`, `SimplifyIntArithTaggedBindsProofs.v`, `SimplifyIntCompTaggedBindsProofs.v`, `SimplifyPhysEqualBindsProofs.v`, `SimplifyPrimitiveBinaryBindsProofs.v` and `SimplifyUnaryBindsProofs.v` each apply one or more of the seventeen |
 | `result_types_fit`, `this_const_fits` (the same section) | `result_types_fit_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: the types that Simplify gives the result of a primitive of tagged immediates (the tagged immediates of a list, the naked immediates of a list, every tagged immediate) and the alias type of a constant fit every environment (`type_fits`, which the model's statements about the meet ask of a type that is given to a name) |
 | `argument_typed_kinded` and two more (the same section) | `argument_typed_kinded_statement`, .. | ABOUT THE MODEL ALONE, by the same owner: in an environment that fits (`typing_env_fits`, what the model's statements about the meet ask of an environment), an argument so typed is of the kind of its type, its type fits the environment, and so does the alias type of the argument at that kind. The first theorem has for premises what is needed of that: the environment passes the model's test of well-formedness, and two `Simple`s that its aliases make equal are of one kind (`aliases_kinded`). The test of well-formedness alone does not give the three facts |
@@ -522,7 +528,12 @@ with its group of contracts in
 join for valuations in range in `FlambdaModelJoinInRangeSpec.v` and
 `FlambdaModelJoinInRangeProofs.v`, with a closed witness of its
 premises in `FlambdaModelJoinInRangeWitnessSpec.v` and
-`FlambdaModelJoinInRangeWitnessProofs.v`; the second theorem of the
+`FlambdaModelJoinInRangeWitnessProofs.v`; the same rule where the join
+brings in a variable that the uses know in
+`FlambdaModelJoinInRangeUseSpec.v` and
+`FlambdaModelJoinInRangeUseProofs.v`, with a closed witness of its
+premises in `FlambdaModelJoinInRangeUseWitnessSpec.v` and
+`FlambdaModelJoinInRangeUseWitnessProofs.v`; the second theorem of the
 environment of a handler for one inlinable use in
 `SimplifyJoinHandlerOneUseMadeSpec.v` and
 `SimplifyJoinHandlerOneUseMadeProofs.v`; the relation of the way up
@@ -8968,6 +8979,135 @@ WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the four theorems:
 
 THE COUNT. The two pairs add 4 theorems to what the target prints. The
 target printed 431 before them and prints 435 with them.
+
+THE RULE WHERE THE JOIN BRINGS IN A VARIABLE THAT THE USES KNOW
+(`FlambdaModelJoinInRangeUseSpec.v`, two theorems, to be reviewed:
+its definition and its two statements). The rule for valuations in
+range, above, takes `answer_in_range`, whose second part (every
+variable that the target knows is known to the source or has a
+definition in the analysis) fails of a join that brings into its
+target, under its own name, a variable that the uses know, that the
+source does not know and that has no definition in the analysis.
+`joined_in_range_use_admit` IS THAT RULE, WORD FOR WORD, WITH
+`answer_in_range_at_uses` IN THE PLACE OF `answer_in_range`. WHAT THE
+NEW PREMISE ASKS: the analysis describes the uses; and, OF EACH USE
+THAT IS NOT BOTTOM: the use knows every variable that the source
+knows; every variable that the target knows is known to the source,
+OR TO THAT USE, or has a definition in the analysis; every variable
+with a definition that the source does not know has a simple at that
+use, and a constant of a definition there is in range. Of a use that
+is bottom these three things are not asked (`answer_in_range` asks
+the first and the last of every use): the proof takes them of a use
+that a valuation satisfies strictly, and no valuation satisfies so a
+use that is bottom. That the analysis describes the uses is asked of
+all the uses, bottom or not. `in_range_gives_at_uses`:
+`answer_in_range` gives the new premise, so this rule says no less
+than the rule above. The proof
+of the rule applies, at each use, `target_valued_in_range_at_use`
+(`FlambdaModelJoinTargetRangeUseSpec.v`). WHAT THE NEW PREMISE COVERS,
+AND WHAT IT DOES NOT. A variable that the target knows, that the
+source does not know and that EVERY use that is not bottom knows: the
+second thing holds of it at each such use. A variable that the target
+knows, that the source does not know, that has no definition and that
+SOME use that is not bottom does not know: the second thing FAILS at
+that use, so of a join that brings in a variable that some of its
+uses know and others do not, this rule says nothing either. Whether a
+meet of the last phase of a join can define a variable of the target
+that no use knows is not known here. WHAT WAS COMPUTED OF THE MODEL'S
+OWN JOIN, not proved, in no file of this folder (28 November 2026),
+on inputs built by hand: where both of two uses know the variable,
+everything that the new premise asks holds of the answer of the
+model's join on 6 of 6 inputs (the analysis has no definition there,
+so what is asked of definitions asks nothing); where one of the two
+uses knows it, on the 4 of 12 inputs on which the target knows the
+variable the second thing fails at the other use, which is not
+bottom. THE OTHER PREMISES are those of the rule above: THE JOIN HAS
+THE CONTRACT ON THE RUNS WITH VALUES stays a premise, proved of no
+closed join that learns something. WHICH JOIN: none is named; where a
+caller takes the model's join, it is the text of the compiler's
+N-WAY join; the compiler's default is the BINARY join, of which the
+model has no text; it makes the n-way join where the flag for the
+join algorithm says n-way, and beside the binary join where it says
+checked. NOTHING WAS COUNTED OF THIS STATEMENT: its premises on the
+join (the contract, `answer_in_range_at_uses`) are shown of no join
+of the compiler, and of no closed join of the model that learns
+something. WHAT WAS COUNTED AT THE COMPILER'S N-WAY JOIN, outside
+this tree, is of three things of the compiler that are LIKE three of
+the things asked of each use. THEY ARE NOT THESE PREMISES, AND THE
+COUNTS ARE NO BOUNDS ON WHERE THE PREMISES HOLD: the second thing
+counted can fail where the premise holds (the variable may have a
+definition in the analysis, which was not counted), and the third
+was not decided at some uses. (The notes of version 17b of the table
+of reach, 28 November 2026: runs of the compiler's Simplify on 1021
+units of the tree's tests under the flag of the n-way join, which is
+not the compiler's default; no input built by hand.) The joins of the
+uses of a continuation are 2516 at the default level and 3133 at
+`-O3`; their
+uses that are not bottom are 2516 (one at each join) and 3720. "The
+use knows every variable that the source knows": at every one of
+those uses. "Every variable that the join brings into its result
+under its own name is known to the use": at 2516 of 2516 and at 3673
+of 3720; IT FAILS at 47 uses, of 41 joins, all at `-O3`: there the
+second thing asked fails unless the analysis has a definition for the
+variable, which was not counted. "Every variable that the join makes
+has a simple at the use": at 2516 of 2516 and at 3714 of 3720; not
+decided at 6 uses, of 2 joins. All three at every use that is not
+bottom: at 2516 of 2516 joins and at 3091 of 3133. NOT COUNTED: that
+a constant of a definition is in range; that the target knows no
+other variable (one that a meet of the last phase of the join
+defines: whether that can be is not known here); the contract;
+anything of the binary join. WHAT IT DOES NOT
+SAY: that a join has the contract, or the things of
+`answer_in_range_at_uses`; anything of the compiler's join; anything
+of a handler that is recursive.
+
+A CLOSED WITNESS OF THE PREMISES OF THAT RULE
+(`FlambdaModelJoinInRangeUseWitnessSpec.v`, four theorems, to be
+reviewed: its three definitions and its four statements).
+`in_range_use_witnessed`: the eight premises of the rule hold
+together of ONE CLOSED INSTANCE. The term, the handler, the
+application and the property of the valuations are those of the
+witness above, by their names. The source of the join is the
+environment that knows nothing; ITS ONE USE IS THAT ENVIRONMENT WITH
+ONE VARIABLE DEFINED, at the kind of values and at the name mode of
+the variables that may occur in types only, with the unknown type of
+the kind; THE TARGET IS CHOSEN TO BE THAT USE, and the analysis is
+the one that says nothing; the one variable to avoid is that
+variable. THE CONTRACT OF A JOIN IS PROVED OF THEM DIRECTLY.
+`use_witness_inputs_fit`: the inputs are well formed in the sense of
+the model's contract of a join of environments, and the use is
+kinded. `use_witness_not_in_range`: `answer_in_range` IS FALSE of
+that target and that analysis; so the contract of a join does not
+give it, and the rule above says nothing of this instance.
+`in_range_use_witness_admits`: what the new rule gives of the
+witness; the term and the start are those of `joined_in_range_run`,
+which names no join, so the conclusion is not empty at the instance.
+WHAT THE WITNESS DOES NOT SHOW, IN PLAIN WORDS. NO FUNCTION OF THE
+MODEL THAT COMPUTES A JOIN IS CALLED, AND THE MODEL'S OWN JOIN DOES
+NOT ANSWER THIS TARGET ON THESE INPUTS: computed and not proved, in
+no file of this folder (28 November 2026), the model's join answers
+there a target that does not know the variable, with the compiler's
+choices and with the repaired ones, with the variable to avoid or
+with none (the use says nothing of the variable but its kind). So it
+is a witness that the premises are not contradictory where the
+target knows a variable of the use, and NO WITNESS THAT A JOIN BRINGS
+THIS VARIABLE IN. THE USE IS NOT THE ENVIRONMENT OF THE APPLICATION:
+that environment knows nothing, no term binds the variable, and what
+is shown of the use is shown with a valuation that gives the
+variable the tagged immediate 0, chosen in the proof. THE TARGET HAS
+NO EQUATION: it says nothing of the variable but its kind, and
+LEARNS NOTHING, as the target of the witness above; the contract of
+a join is still proved of no closed join that learns something.
+There is one use: nothing is shown of a variable that some uses know
+and others do not, of a definition in the analysis, of a parameter.
+No term of the compiler is run, and nothing is said of the
+compiler's join.
+
+WHAT THE TARGET PRINTS UNDER `Axioms:` for each of the six theorems:
+"Closed under the global context".
+
+THE COUNT. The two pairs add 6 theorems to what the target prints. The
+target printed 563 before them and prints 569 with them.
 
 ## The environment of a use
 
