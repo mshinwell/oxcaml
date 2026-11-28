@@ -149,6 +149,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `no_value_goes_wrong` (the same section) | `no_value_goes_wrong_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: a `Let` whose defining expression has `named_no_value` goes wrong from every start under the environment whose static code is closed and that is in range (`goes_wrong_from`; nothing is said of another start), whatever its variable and its body. It is the model's `let_wrong`, with its premise under the name |
 | `named_binds_as_itself` (the same section) | `named_binds_as_itself_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds` holds (the conclusion of `simplify_named_binary_binds`) has `named_binds_as` at the reading of a term of `SimplifyResultBindsSpec.v`: it is not Rewritten; it is Invalid, and the defining expression has, from no start, a value of the kind; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern with a term that reads as some term that does as the defining expression does. WHAT `named_binds` SAYS OF THE ACCUMULATOR OF A RESULT IS NOT IN `named_binds_as`. The converse is not said |
 | `named_binds_fully_gives_as` (the section "What a result gives a `Let`, with more") | `named_binds_fully_gives_as_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds_fully` holds (the form with more: the free names of the binding kept read as the free variables of the model's term; the accumulator of the result keeps the one given under a relation `kept`, and reads as ONE environment that keeps the environment before, with what may occur in terms, and follows the `Let` with every list of outer places kept) has `named_binds_as`, at every reading of the term kept and every relation `kept`. The converse is not said |
+| `arith_tagged_binds_fully` (the section "The binary primitives, for the `Let`, with more") | `arith_tagged_binds_fully_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, AS `simplify_arith_tagged_binds` WITH ANOTHER CONCLUSION: under the readings, the groups of claims and the premises of that statement, word for word, with the reading of the sets of names, ONE NEW CLAIM (`result_names`: the free names of the term that `SPR.create` keeps, for the terms that these functions keep) and ONE PREMISE on the relation `kept` (`kept_by_add_variable`), if the function returns, the result has `result_binds_fully` and does not ask for reification. Of a result that is not Invalid: the term kept does as the primitive does from a start (`named_as`); its free names read as the free variables of the model's term; the accumulator of the result keeps the one given under `kept`, and reads as ONE environment that keeps the environment before (`typing_env_kept`), with what may occur in terms (`terms_kept`), and follows the `Let` with a list of outer places kept, for every list that the environment before knows. Of an Invalid result: the primitive has, from no start, a value of the kind (`named_no_value`). The landed statement does not follow from this one, nor this one from it |
+| `comp_tagged_binds_fully` (the same section) | `comp_tagged_binds_fully_statement` | THE COMPARISON OF TAGGED IMMEDIATES, AS `simplify_comp_tagged_binds` WITH THAT CONCLUSION: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds` |
+| `phys_equal_binds_fully` (the same section) | `phys_equal_binds_fully_statement` | PHYSICAL EQUALITY, AS `simplify_phys_equal_binds` WITH THAT CONCLUSION: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds` |
+| `binary_primitive_binds_fully` (the same section) | `binary_primitive_binds_fully_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, AS `binary_primitive_binds` WITH THAT CONCLUSION, in the cases of the three families: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds` in its table |
 | `try_to_reify_keeps` (the section "Reification, where it keeps the term") | `try_to_reify_keeps_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: under the premise `reify_keeps`, if it returns, it returns the term given, as a result that is Ok, and the accumulator given. No group of contracts, no reading, nothing of the model. The premise is a nest on the declared calls of the text: of what `T.reify` answers at its call it asks `Cannot_reify`, or a `Lift` where the name mode is not the normal one or lifting is not allowed, or a `Simple` of which `Simple.equal` answers true with the variable; an answer that is Invalid is shut out. NOT COVERED: a constant that is lifted, a term that becomes another `Simple`, Invalid. It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 2482 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise lets through; the premise is of every fuel and state and of every two functions that have its two predicates, which a run does not decide, and it was checked at no call) |
 | `found_type_holds` (the section "Reification, for the `Let`") | `found_type_holds_statement` | ABOUT THE MODEL ALONE: in a valuation that satisfies an environment strictly, the value of a variable has the type that the environment finds for it (`Typing_env.find`), at whatever kind it is asked |
 | `found_type_well_formed` (the same section) | `found_type_well_formed_statement` | ABOUT THE MODEL ALONE: the type that an environment whose types are well formed finds for a variable is an input that reification may be asked about (`well_formed_input`) |
@@ -455,7 +459,12 @@ forms, in `SimplifyNamedBindsAsSpec.v` and
 `SimplifyNamedBindsAsProofs.v`; the forms with more of what a result
 gives a `Let`, with one claim on the free names of the term kept and
 one theorem between two forms, in `SimplifyBindsFullySpec.v` and
-`SimplifyBindsFullyProofs.v`; the one of the model about an
+`SimplifyBindsFullyProofs.v`; the theorems of the binary primitives in
+the form with more in `SimplifyBinaryBindsFullySpec.v` and
+`SimplifyBinaryBindsFullyProofs.v`, with the lemmas of the three
+primitives in `SimplifyIntArithTaggedBindsFullyLemmas.v`,
+`SimplifyIntCompTaggedBindsFullyLemmas.v` and
+`SimplifyPhysEqualBindsFullyLemmas.v`; the one of the model about an
 environment with aliases, in `FlambdaModelFitsWitnessSpec.v` and
 `FlambdaModelFitsWitnessProofs.v`; the theorem of the way up of an
 `Apply_cont` whose handler is inlined at its one use, and its witness,
@@ -4387,6 +4396,102 @@ decide whether a primitive reads.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 545 before it and prints 546 with it.
+
+## The binary primitives, for the `Let`, with more
+
+FOUR THEOREMS (`SimplifyBinaryBindsFullySpec.v`), each about a function
+of Simplify that has two theorems already, and each with the conclusion
+of the section before this one (`result_binds_fully`) in the place of
+`result_binds`: `arith_tagged_binds_fully`, `comp_tagged_binds_fully`,
+`phys_equal_binds_fully` and, over the three,
+`binary_primitive_binds_fully`, the dispatcher. THE EARLIER THEOREMS
+STAY.
+
+EACH IS A LANDED STATEMENT WITH ANOTHER CONCLUSION. The new statement,
+and the landed one that it is made from:
+- `arith_tagged_binds_fully_statement`, from
+  `simplify_arith_tagged_binds_statement` of
+  `SimplifyIntArithTaggedBindsSpec.v`;
+- `comp_tagged_binds_fully_statement`, from
+  `simplify_comp_tagged_binds_statement` of
+  `SimplifyIntCompTaggedBindsSpec.v`;
+- `phys_equal_binds_fully_statement`, from
+  `simplify_phys_equal_binds_statement` of
+  `SimplifyPhysEqualBindsSpec.v`;
+- `binary_primitive_binds_fully_statement`, from
+  `binary_primitive_binds_statement` of
+  `SimplifyBinaryPrimitiveBindsSpec.v`.
+THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF THE
+LANDED STATEMENT, WORD FOR WORD, with three things more: the reading of
+the sets of names (`U`); ONE CLAIM, the group `result_names` of
+`SimplifyBindsFullySpec.v`; and ONE PREMISE, `kept_by_add_variable`, on
+the relation `kept` that the statement is of. The sections "The
+arithmetic of tagged immediates is right", "Physical equality is right",
+"The comparison of tagged immediates is right" and "The binary
+primitives, for the `Let`" say the premises of the landed statements,
+what was observed of them on test calls, and what they do not cover and
+do not say.
+
+WHAT IS CONCLUDED is `result_binds_fully` in the place of
+`result_binds`, at the reading of a term of `SimplifyResultBindsSpec.v`
+(`result_term_reads`), and that the result does not ask for reification,
+as before. So, more than the landed statement, of a result that is not
+Invalid: the free names of the term kept; the accumulator of the result
+keeps the accumulator given, under `kept`; and it reads as ONE
+environment that keeps the environment before (`typing_env_kept`), under
+which what may occur in terms under the environment before may occur in
+terms (`terms_kept`), and that follows the `Let` with a list of outer
+places kept, for every list that the environment before knows. THE FREE
+NAMES ARE SAID OF THE TERMS THAT THESE FUNCTIONS KEEP (the claim
+`result_names` is of those, and of no primitive with an allocation
+mode). AND LESS of the term: the two weaker forms of
+`SimplifyNamedBindsAsSpec.v`. THE LANDED STATEMENTS DO NOT FOLLOW FROM
+THESE, and these do not follow from them.
+
+WHICH STATEMENT TO TAKE. For what a result gives a `Let`, take the
+statement of this section: it says of the accumulator of the result all
+that the landed one says, and more. Take the landed statement where the
+stronger form of the term is needed: that the defining expression never
+runs, or runs as the term kept (`never_runs`, `runs_as`,
+`FlambdaModelPrimitiveRunsSpec.v`).
+
+REACH: reach not shown. By counts outside this tree (version 10 of the
+table of reach, rows simplify_arith_tagged_binds,
+simplify_comp_tagged_binds, simplify_phys_equal_binds and
+binary_primitive_binds), on runs of Simplify on the tree's test units
+the premises of the landed statements that it checks hold together on
+1861 of the 1931 calls of the arithmetic that it checked (of 1995), 539
+of the 562 of the comparison (of 765), 153 of the 170 of physical
+equality (of 170) and 2534 of the 2648 of the dispatcher (of 2930). It
+does not check `kept_by_add_variable`, `good_valid` nor
+`good_kept_by_binding`, nor, in the rows of the three primitives, what
+is asked of the term given. THREE PREMISES IT DECIDES IN PART ONLY.
+`binding_keeps`: in part, and for the type that the function gave only.
+In the row of the dispatcher, that the primitive given is `prim` on two
+simples that read as the arguments: it checks that the primitive given
+is a binary primitive and that its two simples read as the arguments,
+not that its operator is `prim`. And `recovers_nothing`, which is of
+every run on which `recover_comparison_primitive` returns: it runs a
+copy of that function once, on the arguments of the call. It counts no
+claim of the groups that the statements take, and no call of the
+dispatcher on a primitive of another case.
+
+HOW IT IS SHOWN. Each proof is the landed proof of the same function,
+line for line, changed where it concludes more: the binding is said by
+the lemma `add_variable_binds_fully` of `SimplifyBindsFullyProofs.v`
+(the theorem `add_variable_keeps_terms`, with the premise on `kept`); a
+result is made by `created_fully`, with the claim of the free names; an
+Invalid result is said by `invalid_fully`. The lemmas of the three
+primitives are in three files of their own
+(`SimplifyIntArithTaggedBindsFullyLemmas.v`,
+`SimplifyIntCompTaggedBindsFullyLemmas.v`,
+`SimplifyPhysEqualBindsFullyLemmas.v`): the lemmas of the sections of
+the landed Proofs files are said again there with the stronger
+conclusion, and the lemmas of those files that are outside a section are
+used from them.
+
+THE COUNT. This unit adds four theorems to what the target prints. The
+target printed 546 before them and prints 550 with them.
 
 ## Reification, where it keeps the term
 
