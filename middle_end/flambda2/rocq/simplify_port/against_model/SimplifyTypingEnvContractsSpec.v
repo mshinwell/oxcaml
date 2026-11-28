@@ -598,8 +598,10 @@ Record environments (R : readings)
      with the type that the name has; an equation that is bottom makes
      the environment bottom). The model: [add_equation_sound] of the
      function made of the repaired meet (FlambdaMeetClosuresSpec.v,
-     [typing_env_functions_of_meet_to_prove_statement]). Tested: none
-     of this function by itself. NONE for the last clause. *)
+     [typing_env_functions_of_meet_to_prove_statement]). The tester
+     observations recorded for [equation_terms] concern normal-mode
+     membership; they do not establish this whole claim. NONE for the
+     last clause. *)
   equation_ok :
     equation_answers R name_of
       (fun tenv n t tenv' =>
@@ -631,8 +633,9 @@ Record environments (R : readings)
            = Typing_env.mem_simple (Some Name_mode.normal) tenv s);
   (* [T.Typing_env.add_equation] forgets no name. *)
   (* ASSUMED. Read and the model: as for [meet_names] (the equation is
-     added by a meet: types/env/meet_env.ml 279 to 305). TESTED: none
-     of this function by itself. *)
+     added by a meet: types/env/meet_env.ml 279 to 305). The tester
+     observations recorded for [equation_terms] concern normal-mode
+     membership; they do not establish this whole claim. *)
   equation_names :
     equation_answers R name_of
       (fun tenv _ _ tenv' =>
