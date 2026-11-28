@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SEVENTY-FIVE FILES NAME THE MODEL ONLY: those whose
+SEVENTY-SEVEN FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Seven of them are the
@@ -211,6 +211,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `call_as_direct` (the same section and files) | its statement | A CALL MADE DIRECT. `call_as_direct`, UNDER ALL ITS PREMISES (the call has a callee; from every start under the environment, a value of the callee is a closure of the code `c`): the call with its kind made `Direct c` (the model's `with_call_kind`) does as the call does (`call_as`), whatever the kind of the call is. With `apply_rebuilt_as` it is a rebuilding of the call. It is one way: where the call has a step. The model has it of a call of unknown arity, as an equivalence: of two states (`apply_indirect_known_statement` of its `semantics/FlambdaApplySpec.v`), and of two terms under an environment of whose callee's type the prover proves an entry (`apply_direct_proved_statement` of its `simplify/FlambdaSimplifyApplySpec.v`, after which this statement is written; `callee_code_proved_statement` of that file gives the premise here from such an answer of the prover). WHAT IT DOES NOT SAY: ANYTHING OF A CALL OF A CLOSURE WHOSE CODE SIMPLIFY REBUILDS UNDER A NEW CODE ID. The rule is for the code of the closure that the callee is, and for no newer version of it: on the model's machine a direct call of a closure of other code than the code named has no step. So `call_as` fails of a call and the direct call of a newer version of the code of its callee WHERE THERE IS A START under the environment at which the call has a step and its callee is a closure of the older code: there the second call has not that step. Of the starts at which the call has no step `call_as` asks nothing. The model states that replacement of another machine (`semantics/FlambdaCodeAgeCallsSpec.v`), which no rule here is about. HOW MANY DIRECT CALLS OF A PROGRAM NAME THE CODE OF THE CLOSURE THAT THEIR CALLEE IS HAS NOT BEEN COUNTED BY THE WRITER OF THE RULES. That the code id that Simplify gives a call is `c` of this rule is proved by none of these. CLOSED INSTANCES, with all the premises: `FlambdaModelCallsInstances.v` |
 | `exits_shown_accepted` (the same section and files) | its statement | A USE WHOSE TYPES SAY MORE THAN THE HANDLER STATES, UNDER A PREMISE ABOUT THE RUNS. `exits_shown_accepted`, UNDER ALL ITS PREMISES (every exit of the term by the continuation, from a start that the judgement counts, that a handler with the metadata `metadata` accepts is accepted by a handler with `metadata'`; the uses show the exits of the term by that continuation for a handler with `metadata'`): the uses show them for a handler with `metadata`. It is for any term. FOR A CALL: `metadata` is the handler's; `metadata'` states what the types of the use say; `params_start_declared`, `params_start_equation`, `results_start_bound` and `apply_exits_shown`, taken at `metadata'`, give the second premise; the first says that what the call gives the continuation, where the handler accepts it, is of what `metadata'` states. NO RULE HERE GIVES THE FIRST PREMISE OF A CALL: the model's machine tests neither what a return arity states beyond kinds nor what is raised. THE RULE DECIDES NOTHING ABOUT WHAT CODE RETURNS OR RAISES: where the premise fails of some run, the rule says nothing. That the exits of a call that Simplify keeps are of what its use states is proved by none of these. CLOSED INSTANCES, with all the premises: `FlambdaModelCallsInstances.v` (of an application of a continuation to a constant, not of a call) |
 | `target_valued_in_range` (the section "The range of the valuation of the target of a join") | `target_valued_in_range_statement`, in `FlambdaModelJoinTargetRangeSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: for one use of a join, a valuation of that use and a second valuation. UNDER SEVEN PREMISES the second valuation gives every variable that the target knows a value in range (`valued_in_range`, the second part of `known_in_range` of the rules for exits). THREE OF THE PREMISES ARE SHOWN BY NO FILE OF THIS FOLDER: the use knows every variable that the source knows; every variable that the target knows is known to the source or has a definition in the analysis (it FAILS where the target knows a variable that the source does not know and that has no definition in the analysis; IT FAILS OF THE MODEL'S OWN JOIN ON INSTANCES, computed and not proved, in no file of this folder: the join brings into the target, under its own name, a variable that the uses know, every use on some instances and one use of two on others, and that the source does not know, and the analysis has no definition for it; whether a meet of the last phase of a join can define such a variable too is not known here; no join at which it fails is built or proved here); a constant that a definition has at this use is in range. Nothing of the static environment, and nothing of the names under a relation of the tag |
+| `target_valued_in_range_at_use` (the section "The range of the valuation of the target of a join, at one use") | `target_valued_in_range_at_use_statement`, in `FlambdaModelJoinTargetRangeUseSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: the conclusion of `target_valued_in_range` (a second valuation gives every variable that the target knows a value in range), for one use, WITH TWO PREMISES CHANGED. The second has one case more: every variable that the target knows is known to the source, OR TO THIS USE, or has a definition in the analysis. The last asks that the second valuation gives the variables that THE USE knows what the first gives them (in the place of the variables that the source knows). So it speaks of a join that brings a variable in (a variable that the target knows, that the source does not know and that the analysis has no definition for), AT A USE THAT KNOWS EVERY SUCH VARIABLE. THREE OF THE PREMISES ARE SHOWN BY NO FILE OF THIS FOLDER: the use knows every variable that the source knows; the second (IT FAILS AT A USE THAT DOES NOT KNOW ONE OF THE VARIABLES BROUGHT IN; on instances of the model's own join, computed and not proved, in no file of this folder, one use of two knows such a variable; ITS REACH IS NOT COUNTED); a constant that a definition has at this use is in range. Nothing of the static environment, and nothing of the names under a relation of the tag |
 | `tags_instance_target`, `tags_do_not_pass_join` (the section "A witness: the property of the tags does not pass a join of the model") | the statement of each name, in `FlambdaModelTagsJoinInstanceSpec.v` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: one join that the model's functions compute (`model_join`, the model's counterpart of the compiler's n-way join, with `compiler_choices`), of three uses of a parameter that is an immediate at one and a block at the two others. The target has, in the extension for blocks of the type of the parameter, "a variable is the tag of the parameter". OF THE VALUATION OF THE FIRST USE THAT THE SPEC FILE WRITES, IN WHICH THE PARAMETER HOLDS AN IMMEDIATE (a valuation; no term is stepped and no run is observed): the valuation of the use has `tags_of_blocks` at the use, the valuation of the target has all that the contract of a join says of it, and NO valuation that agrees with the valuation of the use on what the use knows has `tags_of_blocks` at the target. So `tags_of_blocks` is not kept by every join. It is one join of the model: nothing is said of the compiler's join, nor of another join |
 | `type_tags_give_tags_read`, `tags_give_tags_read`, `type_tags_read_agreeing`, `tags_read_agreeing`, `tags_read_blocks`, `tags_read_create`, `tags_read_defined`, `tags_read_params`, `tags_read_typed`, `tags_read_aliased` (the section "The property of the tags as the meaning of types reads a type") | the statement of each name, in `FlambdaModelTagsReadSpec.v` | Of the model only. `tags_read`: each name of an environment that has a value has it of its type in this sense: a `Get_tag` relation is on a name that holds no immediate, asked only where the value is in the part of the type that has the relation (the recursion of `type_satisfied`). The old property `tags_of_blocks` gives it, of a type and of an environment; it depends on the valuation only through the variables that the type mentions and, of an environment that is well formed, through those that the environment knows; with strict satisfaction it gives what the Switch on a tag takes (`tags_blocks` with this property); the five steps of an environment keep it (the statements of `tags_create`, `tags_defined`, `tags_params`, `tags_typed`, `tags_aliased` with this property; the one of a name given a type asks the new type of the value of the name). NOT HERE: that a join or a meet keeps it (the two rows below) |
 | `tags_read_kept_by_meet_not_proved`: STATED, NOT PROVED. A DEFINITION, NOT A THEOREM | the definition of that name, in `FlambdaModelTagsReadSpec.v` | STATED, NOT PROVED: no theorem has it. It says: an equation added by the model's meet (`model_add_equation`) keeps `tags_read`, of a valuation that satisfies what the meet answers and has the property before, where the type added has the property of the value of the name. What is known: one closed instance of its premises with its conclusion is proved (`tags_read_meet_witness`, in the unit of the witnesses, in this range); a test outside this tree, WHICH IS NOT A PROOF, with the test function that is proved to decide the property (the unit after this one), found no failure on 28 meets that the model's functions compute, in 18098 cases that it enumerated; 12 of the 28 meets (4430 cases) were seen to need the join inside the meet. What a case is (some valuations are counted more than once), what the test checks of a case (some of the premises, not all) and how the need of the join was seen are said in the section of the witnesses, in this range. Why it is not proved: it is about what the model's meet does on values, and the model has not shown that its meet is right on values. A unit that needs the property after a meet carries `tags_read` of the new environment as a premise of its own. WHAT THAT PREMISE LEAVES OUT, as far as is known: the model's file of the meaning of types says (`types/grammar/FlambdaTypeMeaningSpec.v`, its head at `Get_tag`) that the compiler's unboxing records the relation of a parameter that may be an immediate, and passes the tag 0 on the paths where it is one; on such a path `tags_read` is false by its definition, as `tags_of_blocks` is, so a unit that carries it says nothing of those paths |
@@ -374,7 +375,10 @@ handler loses in `FlambdaModelParamsDroppedSpec.v` and
 `FlambdaModelTagsSpec.v`; the one of the model about the range of the
 valuation of the target of a join in
 `FlambdaModelJoinTargetRangeSpec.v` and
-`FlambdaModelJoinTargetRangeProofs.v`; a witness of the model, that
+`FlambdaModelJoinTargetRangeProofs.v`; the same at a use that knows
+the variables that the join brings in, in
+`FlambdaModelJoinTargetRangeUseSpec.v` and
+`FlambdaModelJoinTargetRangeUseProofs.v`; a witness of the model, that
 the property of
 the tags does not pass a join, in `FlambdaModelTagsJoinInstanceSpec.v`
 and `FlambdaModelTagsJoinInstanceProofs.v`; the property of the tags
@@ -6830,6 +6834,81 @@ those names, this target fails.
 
 THE COUNT. This unit adds 1 theorem to what the target prints. The
 target printed 402 before it and prints 403 with it.
+
+## The range of the valuation of the target of a join, at one use
+
+ONE THEOREM OF THE MODEL, AND NONE ABOUT SIMPLIFY:
+`target_valued_in_range_at_use` in
+`FlambdaModelJoinTargetRangeUseSpec.v` (to be reviewed: its
+statement; it has no definition of its own; the proof in
+`FlambdaModelJoinTargetRangeUseProofs.v`). The two files name the
+model only and are here until the model's folder takes them, with
+the pair of the section before this one.
+
+WHAT IT IS FOR. The second premise of `target_valued_in_range` (the
+section before this one) fails of a join that BRINGS A VARIABLE IN:
+a variable that the target knows, that the source does not know and
+that the analysis has no definition for. The join has put in the
+target, under its own name, a variable that uses know. This theorem
+has the conclusion of `target_valued_in_range` at a use that knows
+every such variable.
+
+WHAT IT SAYS. The statement of `target_valued_in_range`, for ONE use,
+with two premises changed and the others the same:
+- the second has one case more: every variable that the target knows
+  is known to the source, OR TO THIS USE, or has a definition in the
+  analysis (`definitions_in_joined_envs`);
+- the last asks that the second valuation gives the variables that
+  THE USE knows what the first gives them (`agrees_on_known` at the
+  use), where `target_valued_in_range` asks it of the variables that
+  the source knows. Under the first premise (the use knows every
+  variable that the source knows) this asks more. The conclusion of
+  `join_admits_use` has both.
+THEN the second valuation gives a value in range to every variable
+that the target knows. The two definitions that the statement names
+(`valued_in_range`, `constants_of_definitions_in_range`) are those of
+`FlambdaModelJoinTargetRangeSpec.v`. NEITHER OF THE TWO THEOREMS IS
+SHOWN FROM THE OTHER HERE: this one asks less in its second premise
+and more in its last.
+
+WHERE THE PREMISES COME FROM, AND WHICH ARE OWED.
+- THE SECOND IS OWED. It says of this use that it knows every
+  variable that the target knows, that the source does not know and
+  that the analysis has no definition for. IT FAILS AT A USE THAT
+  DOES NOT KNOW ONE OF THEM. On instances of the model's own join
+  (computed and not proved, in no file of this folder) one use of
+  two knows such a variable: there the premise fails at the other
+  use. ITS REACH IS NOT COUNTED: the count of the section before
+  this one is of the joins at which the compiler's n-way join
+  defines in its result a variable of the environments joined, and
+  not of the uses that know that variable.
+- The others are as in the section before this one. The third is a
+  part of the model's `join_guarantees`. The fourth is what the
+  model's test `kept_defined_at_uses_b` gives at a use that is not
+  bottom. The two clauses of the last are in the conclusion of
+  `join_admits_use`. The sixth is the property at the use. THE FIRST
+  IS OWED by who uses the theorem. THE FIFTH IS OWED: nothing in the
+  model says that a constant of a definition of the analysis is in
+  range.
+
+WHAT IT DOES NOT GIVE. Nothing at a use that does not know a
+variable that the join brings in. And what the theorem of the
+section before this one does not give: nothing of the static
+environment; nothing of the names under a relation of the tag;
+nothing of a variable that the target does not know; nothing of
+Simplify (that a call of Simplify's join has these premises is not
+proved here).
+
+WHAT RESTS ON WHAT. The Spec file imports
+`FlambdaModelJoinTargetRangeSpec.v` for the two definitions. The
+proof applies the two lemmas of Proofs files of the model that the
+proof of `target_valued_in_range` applies, and that no statement of
+a Spec file names: `is_bound_lookup` (`terms/FlambdaMapProofs.v`) and
+`simple_of_kind_var_known` (`types/join/FlambdaJoinEnvProofs.v`). If
+the model changes one of those names, this target fails.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 559 before it and prints 560 with it.
 
 ## A witness: the property of the tags does not pass a join of the model
 
