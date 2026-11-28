@@ -8303,6 +8303,37 @@ result; what the caller does with the result.
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 430 before it and prints 431 with it.
 
+## The forms of the statements on expressions
+
+`SimplifyExprFormsSpec.v` HAS NO THEOREM. It fixes the form of a
+statement about Simplify's functions on expressions, shared by the
+statement of `simplify_expr` and `rebuild_expr` (the top) and by the
+statement of each constructor, on each way (`down_step`, `up_step`). The
+way down (`down`) tells the term after it three things: the exits of the
+term at every property that is `good` seen from outer places (the
+model's `exits_shown_all`: the rules of the handler of a `Let_cont` ask
+the exits of its body in that form); that the environment of each new
+use keeps the environment given (`uses_know`: the model's
+`typing_env_kept`, and every simple that may occur in terms under the
+environment given may occur in terms under it); and that a relation
+`kept` holds between the accumulator given and the one handed on.
+`kept` is an argument: a statement of one constructor holds for every
+`kept` under premises on it (`kept_refl`, `kept_trans`, `kept_by` of
+each call on the accumulator), because the way down of a `Let_cont`
+reads that accumulator and not only its uses. The way up (`up`) has the
+form of the landed theorems of the way up. The file also defines the
+data of a term by its constructor (`term_data`, built from the data of
+the units in work, an argument), the variants of a term (the model's
+alpha-equivalence), and the reading of the uses is an argument (the
+landed `uses_read` reads only uses whose types are aliases of simples).
+ONE NEW CLAIM, ASSUMED: the eliminator of a simplified expression runs
+its function on the parts that `se_parts` reads (tested outside this
+tree, on 8 terms built by hand). NOT COVERED by the forms:
+`Let_set_of_closures` and `Let_static` (their data is False).
+
+THE COUNT. This commit adds no theorem to what the target prints. The
+target prints 517, as before.
+
 ## The model's statements about a primitive, said of its run
 
 THIRTY-SEVEN THEOREMS ABOUT THE MODEL ALONE, in eight pairs of files:
