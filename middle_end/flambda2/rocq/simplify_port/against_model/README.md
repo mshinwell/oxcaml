@@ -143,6 +143,10 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `binary_primitive_binds` (the same section) | `binary_primitive_binds_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, the function of `binary_primitive_right`, with the same form of conclusion BY THE PRIMITIVE (`binary_binds_answer`, a table): the arithmetic and the comparison of tagged immediates and physical equality have the conclusion of their theorem of this form; EVERY OTHER PRIMITIVE IS NOT COVERED, and nothing is said of it. Under the readings, seventeen groups of contracts, the premises of every case and those of the one case (`binary_binds_premises`). NOT COVERED: `recover_comparison_primitive` answering a primitive |
 | `simplify_prim_binary_binds` (the section "`simplify_primitive`, at a binary primitive") | `simplify_prim_binary_binds_statement` | `simplify_primitive` OF SIMPLIFY AT A BINARY PRIMITIVE, the function that calls the dispatcher of `binary_primitive_binds`: under the readings, twenty groups of claims (the seventeen of the dispatcher, `simples`, and two new ones), THE FOUR PREMISES OF THE THEOREM `arg_kind_mismatch_answer` (three contracts of the kit and the group `writes_no_reference`) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has the conclusion of the dispatcher's table (`binary_binds_answer`) for the model's term of the primitive ON THE ARGUMENTS THAT THE TERM HAS, not on their canonical elements. Where the type of an argument is not of the kind that the primitive takes and the checks of kinds are off, the result is Invalid and the primitive has no value; where they are on, the compiler stops with a fatal error and nothing is said. NOT COVERED: a primitive that the common subexpressions have; a variable of the result at another name mode than the normal one; a primitive that the table does not cover. It does not say that the function returns |
 | `simplify_named_binary_binds` (the section "`simplify_named`, at a binary primitive") | `simplify_named_binary_binds_statement` | `simplify_named` OF SIMPLIFY WHERE THE DEFINING EXPRESSION IS A BINARY PRIMITIVE and the pattern binds one variable at the normal name mode: under the readings, the groups and the premises of `simplify_prim_binary_binds`, the group `library`, two new groups of claims and ALL THE PREMISES OF THE STATEMENT, if it returns and the primitive reads, the answer is not Rewritten; it is Invalid, and the primitive has no value; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern given, with a term that reads as some term of the model that the primitive runs as, and of which `dacc`, if it returns, returns an accumulator that reads as SOME environment that follows the `Let` (`let_starts`: from a good start, where the primitive has run in range to a value of the kind, a run starts under it with the variable bound to the value). The model's term is the primitive ON THE ARGUMENTS THAT THE TERM HAS. NOT COVERED: a defining expression that is no binary primitive; a pattern at another name mode; reification; what `simplify_prim_binary_binds` does not cover. It does not say that the function returns, nor which operations it counts as removed |
+| `never_runs_no_value` (the section "What `simplify_named` gives a `Let`, in the forms that a `Let` takes") | `never_runs_no_value_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: a defining expression of the model that never runs under an environment (`never_runs`) has, from no start under it, a value of the kind in range (`named_no_value`), at every property of the valuation and every kind |
+| `runs_as_named_as` (the same section) | `runs_as_named_as_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: where a defining expression runs as another under an environment (`runs_as`), the other does as it does from a start, where it has run in range to a value of the kind (`named_as`, the premise of the model's rules for a `Let` that is rebuilt), at every property of the valuation and every kind |
+| `no_value_goes_wrong` (the same section) | `no_value_goes_wrong_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: a `Let` whose defining expression has `named_no_value` goes wrong from every start under the environment whose static code is closed and that is in range (`goes_wrong_from`; nothing is said of another start), whatever its variable and its body. It is the model's `let_wrong`, with its premise under the name |
+| `named_binds_as_itself` (the same section) | `named_binds_as_itself_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds` holds (the conclusion of `simplify_named_binary_binds`) has `named_binds_as` at the reading of a term of `SimplifyResultBindsSpec.v`: it is not Rewritten; it is Invalid, and the defining expression has, from no start, a value of the kind; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern with a term that reads as some term that does as the defining expression does. WHAT `named_binds` SAYS OF THE ACCUMULATOR OF A RESULT IS NOT IN `named_binds_as`. The converse is not said |
 | `try_to_reify_keeps` (the section "Reification, where it keeps the term") | `try_to_reify_keeps_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: under the premise `reify_keeps`, if it returns, it returns the term given, as a result that is Ok, and the accumulator given. No group of contracts, no reading, nothing of the model. The premise is a nest on the declared calls of the text: of what `T.reify` answers at its call it asks `Cannot_reify`, or a `Lift` where the name mode is not the normal one or lifting is not allowed, or a `Simple` of which `Simple.equal` answers true with the variable; an answer that is Invalid is shut out. NOT COVERED: a constant that is lifted, a term that becomes another `Simple`, Invalid. It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 2482 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise lets through; the premise is of every fuel and state and of every two functions that have its two predicates, which a run does not decide, and it was checked at no call) |
 | `found_type_holds` (the section "Reification, for the `Let`") | `found_type_holds_statement` | ABOUT THE MODEL ALONE: in a valuation that satisfies an environment strictly, the value of a variable has the type that the environment finds for it (`Typing_env.find`), at whatever kind it is asked |
 | `found_type_well_formed` (the same section) | `found_type_well_formed_statement` | ABOUT THE MODEL ALONE: the type that an environment whose types are well formed finds for a variable is an input that reification may be asked about (`well_formed_input`) |
@@ -440,7 +444,10 @@ theorem of `simplify_primitive` at a binary primitive in
 `SimplifyPrimitiveBinaryBindsProofs.v`; the theorem of
 `simplify_named` at a binary primitive in
 `SimplifyNamedBinaryBindsSpec.v` and
-`SimplifyNamedBinaryBindsProofs.v`; the one of the model about an
+`SimplifyNamedBinaryBindsProofs.v`; the forms that a statement of a
+`Let` takes of what `simplify_named` gives, with four theorems between
+forms, in `SimplifyNamedBindsAsSpec.v` and
+`SimplifyNamedBindsAsProofs.v`; the one of the model about an
 environment with aliases, in `FlambdaModelFitsWitnessSpec.v` and
 `FlambdaModelFitsWitnessProofs.v`; the theorem of the way up of an
 `Apply_cont` whose handler is inlined at its one use, and its witness,
@@ -4137,6 +4144,76 @@ cover is not covered here.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 348 before it and prints 349 with it.
+
+## What `simplify_named` gives a `Let`, in the forms that a `Let` takes
+
+TWO DEFINITIONS AND FOUR THEOREMS (`SimplifyNamedBindsAsSpec.v`). NO
+THEOREM OF THIS SECTION IS OF A RUN OF SIMPLIFY: each is between two
+forms of what an answer of `simplify_named` says of a defining
+expression of the model, or between a form and a rule of the model.
+NOTHING IS ASSUMED: the file has no group of claims.
+
+WHY. A statement of the way down or of the way up of a `Let` takes
+what `simplify_named` gives as a premise. The theorem of the section
+before this one concludes `named_binds`, which says, in every state
+that satisfies the environment: of an Invalid answer, that the
+defining expression never runs (`never_runs`,
+`FlambdaModelPrimitiveRunsSpec.v`); of a result, that the term kept
+reads as some term that the defining expression runs as (`runs_as`).
+THE MODEL'S RULES FOR A `Let` TAKE LESS (`FlambdaModelExitsSpec.v`):
+`let_wrong_statement` asks that the defining expression has, from no
+start, a value of the kind in range; `let_rebuilt_statement` and
+`let_rebuilt_unused_statement` ask `named_as` (the term kept does as
+the defining expression does from a start, where that one has run in
+range to a value of the kind). So a `Let` takes the weaker forms, and
+a theorem of which only the weaker forms are true may feed it.
+
+THE TWO DEFINITIONS.
+- `named_no_value good tenv kind d`: every value that a run of `d` in
+  range gives, from a start under `tenv`, is of another kind. It is
+  the premise of `let_wrong_statement`, under a name.
+- `named_binds_as rd good tenv kind d pattern original answer`: WHAT
+  `named_binds` SAYS OF WHAT IS KEPT, with the reading of the term
+  kept as an argument (`rd`) and in the two weaker forms. An answer
+  that is Rewritten is rejected. An Invalid answer asks
+  `named_no_value`. Of a result, `bindings_to_place`, if it returns,
+  returns one binding that keeps the pattern, with the defining
+  expression given as its original and a term that `rd` reads as some
+  `d'` with `named_as good tenv kind d d'`. WHAT `named_binds` SAYS
+  OF THE ACCUMULATOR OF A RESULT IS NOT IN IT. The text of a `Let`
+  changes that accumulator by two calls more before the body is run
+  under it: a statement of a `Let` asks what it needs of the
+  accumulator that goes to the body.
+
+THE FOUR THEOREMS.
+- `never_runs_no_value` and `runs_as_named_as`: each of the two
+  stronger forms gives the weaker one, at every property of the
+  valuation. A start under an environment satisfies it (the model's
+  `starts_satisfies`).
+- `no_value_goes_wrong`: a `Let` whose defining expression has
+  `named_no_value` goes wrong from every start under the environment
+  whose static code is closed and that is in range
+  (`goes_wrong_from`). Nothing is said of another start. It is the
+  model's `let_wrong`.
+- `named_binds_as_itself`: `named_binds` gives `named_binds_as` at
+  the reading `result_term_reads` of `SimplifyResultBindsSpec.v`. So
+  the theorem of the section before this one feeds a `Let` with what
+  is kept. THE CONVERSE IS NOT SAID, AND IS NOT TRUE OF EVERY ANSWER.
+
+THE PREMISES ARE NOT EMPTY. The model has theorems that conclude
+`never_runs` (`FlambdaModelKindMismatchRunsSpec.v`) and `runs_as`
+(`FlambdaModelPrimitiveRunsSpec.v`); `named_binds` is the conclusion
+of `simplify_named_binary_binds`.
+
+NOT SAID: that `simplify_named` gives any of the forms. That is said
+by the theorems about it, under their premises.
+
+REACH: reach not shown. No statement of this section is of a run of
+Simplify: each is between two forms of what an answer says, or
+between a form and a rule of the model.
+
+THE COUNT. This unit adds four theorems to what the target prints. The
+target printed 540 before them and prints 544 with them.
 
 ## Reification, where it keeps the term
 
