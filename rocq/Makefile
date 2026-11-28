@@ -637,6 +637,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinKindsProofs.v \
   types/join/FlambdaJoinKindsSpec.v \
   types/join/FlambdaJoinMeet.v \
+  types/join/FlambdaJoinMeetCarriedProofs.v \
+  types/join/FlambdaJoinMeetCarriedSpec.v \
   types/join/FlambdaJoinMeetChecked.v \
   types/join/FlambdaJoinMeetCheckedProofs.v \
   types/join/FlambdaJoinMeetCheckedSpec.v \
@@ -652,6 +654,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinMeetRenameProofs.v \
   types/join/FlambdaJoinMeetRenameSpec.v \
   types/join/FlambdaJoinMeetSpec.v \
+  types/join/FlambdaJoinMeetTagRangeProofs.v \
+  types/join/FlambdaJoinMeetTagRangeSpec.v \
   types/join/FlambdaJoinNamesProofs.v \
   types/join/FlambdaJoinNamesSpec.v \
   types/join/FlambdaJoinNothingProofs.v \
