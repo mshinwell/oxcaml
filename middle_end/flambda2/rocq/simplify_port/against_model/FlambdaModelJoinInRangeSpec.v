@@ -107,8 +107,11 @@
      HAS A DEFINITION: that was not counted; and nothing was counted
      of the binary join, the compiler's default, of which the model
      has no text. WHETHER A MEET OF THE LAST PHASE OF A JOIN CAN
-     DEFINE SUCH A VARIABLE TOO IS NOT KNOWN HERE. No join at which
-     it fails is built or proved in this folder);
+     DEFINE SUCH A VARIABLE TOO IS NOT KNOWN HERE. A CLOSED INSTANCE
+     AT WHICH IT FAILS is in FlambdaModelJoinInRangeUseWitnessSpec.v:
+     its target is CHOSEN, and the contract of a join is proved of
+     it; NO JOIN IS COMPUTED THERE. This file builds no join at which
+     it fails);
    - the analysis describes the uses; at each use, every variable
      with a definition that the source does not know has a simple
      there, and a constant of a definition there is in range.

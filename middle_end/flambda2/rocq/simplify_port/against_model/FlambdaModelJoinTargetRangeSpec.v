@@ -82,19 +82,24 @@
      every use knows the variable; on others one use of two does.
      Whether a meet of the last phase of a join can define such a
      variable too is not known here. HERE THE SECOND IS A PREMISE,
-     and no file of this folder shows it. (For a meet that defines
-     no variable, where the uses know the variables of the source
-     and no other, it is proved in a file that is not in this
-     folder; that file is to come with the move of this one to the
-     model.)
+     owed by who uses the theorem. Two closed instances.
+     [joined_in_range_witnessed_statement]
+     (FlambdaModelJoinInRangeWitnessSpec.v) has it with nothing to
+     show: its target knows no variable. At
+     [use_witness_not_in_range_statement]
+     (FlambdaModelJoinInRangeUseWitnessSpec.v) it FAILS: the target is
+     CHOSEN, and the contract of a join is proved of it; no join is
+     computed there.
    - The third is a part of [join_guarantees]. The fourth is what the
      test [kept_defined_at_uses_b] gives at a use that is not bottom.
      The two clauses of the last premise ([agrees_on_known] and
      [definitions_hold]) are in the conclusion of [join_admits_use].
    - The sixth is not given by [join_admits_use]: it is owed at the
      use, as the first is.
-   - The fifth is not shown anywhere: nothing in the model says that
-     a constant of a definition of the analysis is in range.
+   - The fifth is owed by who uses the theorem: that a constant of a
+     definition of the analysis is in range. The first of the two
+     closed instances above has it with nothing to show: its
+     analysis has no definition.
 
    What this does not give.
    - Nothing about the static environment. That it is in range

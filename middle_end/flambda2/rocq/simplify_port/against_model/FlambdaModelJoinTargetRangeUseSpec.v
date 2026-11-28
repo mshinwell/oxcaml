@@ -81,7 +81,11 @@
    (FlambdaJoinSpec.v) has both agreements.
 
    Where the premises come from.
-   - The second is shown by no file of this folder. It says of this
+   - The second is owed by who uses the theorem. A closed instance
+     has it at every use that is not bottom, of a target that is
+     CHOSEN and knows a variable brought in, no join being computed
+     ([in_range_use_witnessed_statement],
+     FlambdaModelJoinInRangeUseWitnessSpec.v). It says of this
      use that it knows every variable that the target knows, that
      the source does not know and that the analysis has no
      definition for. So it FAILS at a use that does not know one of
@@ -95,7 +99,9 @@
      test [kept_defined_at_uses_b] gives at a use that is not bottom;
      the two clauses of the last are in the conclusion of
      [join_admits_use]; the first and the sixth are owed at the use;
-     the fifth is not shown anywhere.
+     the fifth is owed by who uses the theorem (the closed instance
+     above has it with nothing to show: its analysis has no
+     definition).
 
    What this does not give: what FlambdaModelJoinTargetRangeSpec.v
    does not give (nothing about the static environment, nothing
