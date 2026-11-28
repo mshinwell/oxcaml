@@ -644,6 +644,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinMeetExamplesSpec.v \
   types/join/FlambdaJoinMeetFitsProofs.v \
   types/join/FlambdaJoinMeetFitsSpec.v \
+  types/join/FlambdaJoinMeetOwnProofs.v \
+  types/join/FlambdaJoinMeetOwnSpec.v \
   types/join/FlambdaJoinMeetProofs.v \
   types/join/FlambdaJoinMeetRenameExampleProofs.v \
   types/join/FlambdaJoinMeetRenameExampleSpec.v \
