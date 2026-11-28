@@ -82,18 +82,40 @@
      [model_join_with_in_machine_statement]).
 
    Where the second premise holds, and where it does not.
-   - Where every use that is not bottom knows each variable that the
-     join brings in, it holds at every use.
+   - Where every use that is not bottom knows every variable that the
+     join brings in, it holds at every use that is not bottom.
    - Where some uses know such a variable and others do not, it
-     holds at the uses that know it and FAILS at the others. Nothing
-     is stated here of those uses. An instance, by a computation of
-     the model's own join that is in no file of the tree: a
-     parameter is an immediate at one use and, at the other, a block
-     whose field is a variable of that use; the join brings that
-     variable in, and the first use does not know it.
+     holds at a use that knows every such variable, and FAILS at a
+     use that does not know one of them. Nothing is stated here of a
+     use at which it fails. An instance, by a computation of the
+     model's own join that is in no file of the tree (it is not a
+     theorem, and the join of the statements of this file is
+     another, with a meet that is given): a parameter is an
+     immediate at one use and, at the other, a block whose field is
+     a variable of that use; the join brings that variable in, and
+     the first use does not know it.
 
-   REACH (the tester's count, to be put here before this file is
-   handed over; not counted yet).
+   REACH (the tester's count of 28 November 2026, made in the
+   compiler and not in the model: the compiler's Simplify with the
+   n-way join, which is not its default, on the 1021 .fl test units
+   of the tree; each join of the uses of a continuation that Simplify
+   makes, at each environment given to it that is not bottom; "knows"
+   is membership whatever the name mode; the variables asked are
+   those that the join keeps in its result; a variable of another
+   compilation unit is not among those asked in the first premise).
+   - At the default level: 2516 joins, each with one use that is not
+     bottom. The first premise, the second and [kept_defined_at]
+     hold at each of the 2516 uses.
+   - At -O3: 3720 uses that are not bottom. The first premise holds
+     at each of them. The second holds at 3673 and FAILS at 47, which
+     are uses of 41 joins; each of the 41 brings a variable in.
+     [kept_defined_at] is decided for a whole join and not for one
+     use: it holds at 3714 uses and is not decided at 6. The three
+     hold together at 3670 uses, and at every use that is not bottom
+     in 3091 joins.
+   The other premises of the statements are not counted: the meet
+   that is given with its two contracts, and that the inputs are
+   well formed, kinded and fit.
 
    What this does not cover.
    - The model's own join ([model_join]): see above.
