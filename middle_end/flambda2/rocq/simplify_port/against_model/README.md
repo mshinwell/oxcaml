@@ -738,8 +738,11 @@ states of one run. A reading is fixed and does not take the state. The
 tables of the compiler can give one identifier different descriptions in
 different histories of calls. The entries below give failures of assumed
 claims about calls of the compiler, or claims that cannot hold together.
-They were found by reading the source of the compiler and of the
-runtime, without running either. The record of what was read for each
+The source arguments in these entries are from reading the compiler and
+runtime, not from running them. The entry on a variable after the
+current unit changes also records two runs of its equation and meet
+witnesses. Those observations do not validate the other entries. The
+record of what was read for each
 entry is kept outside this tree. Where an entry says "no condition on
 the reading", what it says holds under any reading. Where it says "under
 a coverage", it holds only for the readings that cover the witness of
@@ -869,20 +872,46 @@ in the normal mode. The reading must cover that simple and the empty
 environment, and preserve the outer kind of the compiler's type. A
 change of the number alone, within one kind, would not show this.
 
-AN EQUATION ON A VARIABLE AFTER THE CURRENT UNIT CHANGES (under a
-coverage; 70 statements). The field `equation_terms` of `environments`
-says that adding an equation keeps the membership of every simple in the
-normal mode, under its guards (the inputs are read and fit in the
-model). The witness starts with one variable already in the
-environment's own cache, in the normal mode, of unknown type of kind
-value; the current unit is then set to another unit than the variable's,
-and the equation "the variable is the tagged 0" is added. The call
-returns after it has changed the mode of the variable to the mode of
-types, so the variable is no longer a member in the normal mode. The
-reading must cover the input environment, which fits, and the name and
-the type given, and admit a faithful reading of the modes of the
-environment answered. One such reading of the answer is enough. This is
-not said of every equation on a variable of another unit.
+AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES (under a coverage;
+70 statements). The fields `equation_terms` and `meet_terms` of
+`environments` require preservation of normal-mode membership under
+their respective guards. The witness has a cached variable in the normal
+mode, of unknown type of kind value. The current unit is then set to
+another unit than the variable's. Adding the equation that the variable
+is the tagged 0 returns with the variable in the mode of types, so it is
+no longer a member in the normal mode. Meeting the alias of that
+variable with the type of the tagged 0, in either order, also returns
+`Ok` with that loss. The type of the tagged 0 is itself an alias of a
+constant.
+
+For the equation, the reading must cover the input environment, name and
+type, with the field's model-fit guards. For the meet, it must cover the
+input environment and both types with `meet_inputs_well_formed`, and the
+type returned. Both fields are contradicted by one admitted reading of
+the returned environment that faithfully gives the variable its changed
+mode. This is not said of every equation or meet on a foreign variable,
+or of readings outside this coverage. The same 70 statements take the
+whole group; the second field adds no statement to the count.
+
+The witness has a source argument. In two recorded runs of one built
+test program, the tester also observed the equation returning a
+non-bottom environment and both meet orders returning `Ok`. For this
+case, normal-mode membership was true before and false after, and the
+variable's mode changed from normal to in types. With the variable's
+alias first, the meet answered that alias type; with the tagged 0 first,
+it answered the type of the tagged 0. These are observed answers and
+memberships, not observations of which internal branch ran.
+
+In each run, each of the three calls lost the variable at five of the
+eight tested changed-unit cases in each of eight settings. In the
+unchanged-unit control it kept the variable at normal in all 64 cases
+for each call. These are repeated settings of the same cases, not a
+claim about arbitrary inputs or effective internal strategy changes. The
+tests used their replay, not the claims' `R`, and did not evaluate all
+the Rocq fit premises. They set the current unit explicitly, rather than
+obtaining the state from a real compilation. The runs used the same
+build, tree and cases. They do not prove the coverage, ordinary-driver
+reachability or a complete native instance.
 
 THE PROVER OF PHYSICAL EQUALITY (under a coverage; 11 statements, all of
 them also in the first entry). The field `prover_phys_equal` of

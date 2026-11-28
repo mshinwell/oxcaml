@@ -50,10 +50,14 @@
    contract. It has no text of the binary one. So no field here is
    proved of the function that runs.
 
-   WHAT IS KNOWN FALSE OF THE COMPILER'S MEET, and how each field stays
-   clear of it. A FIELD THAT IS KNOWN FALSE IN A CASE IS NOT ASSUMED:
-   the case is shut out by a premise that the statement of a theorem
-   shows.
+   WHAT IS KNOWN FALSE OF THE COMPILER'S MEET. THE FOLLOWING THREE
+   LIMITATIONS ARE HANDLED AS DESCRIBED BELOW. They do not exclude every
+   failure of the full record. In particular, [meet_terms] and
+   [equation_terms] fail under the variable-after-unit-change coverage
+   stated in the account of those claims (README.md, the section CLAIMS
+   THAT DO NOT HOLD OF THE COMPILER, the entry AN EQUATION OR A MEET
+   AFTER THE CURRENT UNIT CHANGES); their present guards do not exclude
+   it.
    1. THE STEP ON A [Get_tag] RELATION. Where a naked immediate is the
       tag of a name and is met with numbers, the compiler gives the
       name a type of blocks (types/meet_and_join.ml 1381 to 1394;
@@ -466,7 +470,13 @@ Record environments (R : readings)
      [meet_to_prove_keeps_terms_statement]) and the names known keep
      their name modes ([keeps_names], FlambdaMeetSpec.v), of the
      repaired meet. NOT READ: that no meet defines a symbol. That none
-     removes a name is [meet_names]. *)
+     removes a name is [meet_names]. A CASE IS KNOWN under the
+     variable-after-unit-change coverage stated in the account of these
+     claims (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER,
+     the entry AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES). The
+     current guards do not exclude that membership loss. The source witness
+     and two tester runs are recorded separately; the runs do not
+     establish the formal reading or all model-fit guards. *)
   meet_terms :
     ok_answers R
       (fun tenv _ _ tenv' _ =>
@@ -606,7 +616,13 @@ Record environments (R : readings)
              /\ tags_of_blocks valuation' tenv');
   (* [T.Typing_env.add_equation] changes nothing of what may occur in
      terms. *)
-  (* ASSUMED. Read and the model: as for [meet_terms]. *)
+  (* ASSUMED. Read and the model: as for [meet_terms]. A CASE IS KNOWN under
+     the variable-after-unit-change coverage stated in the account of these
+     claims (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER,
+     the entry AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES). The
+     current guards do not exclude that membership loss. The source witness
+     and two tester runs are recorded separately; the runs do not
+     establish the formal reading or all model-fit guards. *)
   equation_terms :
     equation_answers R name_of
       (fun tenv _ _ tenv' =>
