@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SEVENTY-TWO FILES NAME THE MODEL ONLY: those whose
+SEVENTY-FIVE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Seven of them are the
@@ -273,6 +273,9 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `replaced_equation_fits` (the same section) | `replaced_equation_fits_statement` | ABOUT THE MODEL ALONE: where a name is given a type by `Typing_env.replace_equation`, an environment that fits still fits, if the type fits, the name is of its kind, the type is neither obviously unknown nor obviously bottom, and it is not an alias unless the name is not canonical |
 | `added_alias_fits` (the same section) | `added_alias_fits_statement` | ABOUT THE MODEL ALONE: if the environment fits, two `Simple`s are canonical, bound and of one kind, AND `Typing_env.add_alias` OF THE TWO ANSWERS `Some (Ok result)`, the environment of the result fits. It does not say that `add_alias` answers so |
 | `model_add_equation_kept` (the same section) | `model_add_equation_kept_statement` | ABOUT THE MODEL ALONE, UNDER ALL ITS PREMISES: the first environment fits (`typing_env_fits`), the type fits it (`type_fits`), the name is of the kind of the type, AND the meet `Flambda2_types.add_equation`, made with the model's join and the choices `repaired_choices`, ANSWERS `Some` of an environment. Then that environment fits and keeps what fitted, was of a kind or was bound in the first (`typing_env_kept`). It does not say that the meet answers `Some` |
+| `declared_kept` (the section "The environment of a use with declared parameters") | `declared_kept_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: where parameters that are different variables and that the environment does not bind are defined (`Typing_env.add_definitions_of_params`), the environment with them defined keeps the one given (`typing_env_kept`), every `Simple` that may occur in terms still may, each parameter is of its kind, and no level before the current one has an equation on a parameter. The environment given fits (`typing_env_fits`) |
+| `equation_kept` (the same section) | `equation_kept_statement` | ABOUT THE MODEL ALONE: where a variable is given a type by `Typing_env.replace_equation`, the environment with the equation keeps the one given and every `Simple` that may occur in terms still may, IF the environment given fits, the type fits it, the variable is of the kind of the type, the type is not an alias unless the variable is not canonical, the type is not obviously bottom, AND the type is not obviously unknown OR no level before the current one has an equation on the variable. A closed term of the file of instances shows that the conclusion fails without the last of these |
+| `use_env_kept` (the same section) | `use_env_kept_statement` | ABOUT THE MODEL ALONE, UNDER ALL ITS PREMISES: the environment given fits; the parameters are different variables that it does not bind; each type is of the kind of its parameter, fits the environment given, is no alias and is not obviously bottom. Then the environment with the parameters defined and each given its type, the first first, keeps the environment given, and every `Simple` that may occur in terms still may. A type may be obviously unknown |
 | `kind_of_simple_of_kind` (the section "Tests of two conditions of `typing_env_fits`") | `kind_of_simple_of_kind_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the function `kind_of_simple` answers `Some` of a kind exactly where the `Simple` is of that kind in the environment (`simple_of_kind`) |
 | `levels_agree_by_up_to` (the same section) | `levels_agree_by_up_to_statement` | ABOUT THE MODEL ALONE: the test `levels_agree_by`, GIVEN A COMPARISON OF TWO TYPES, answers `true` exactly when each equation that counts in the levels is of a type that the comparison accepts with the type that the environment has for the name |
 | `levels_agree_by_sound` (the same section) | `levels_agree_by_sound_statement` | ABOUT THE MODEL ALONE: IF THE COMPARISON ACCEPTS TWO TYPES ONLY WHERE THEY ARE EQUAL, `true` of `levels_agree_by` gives `levels_agree`. No such comparison is given in Rocq |
@@ -493,7 +496,11 @@ said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
 with its group of contracts in `SimplifyReifyContractsSpec.v` and its
 witness in `SimplifyReifyWitnessSpec.v` and its Proofs file; the
 stronger way down of a Switch in SimplifySwitchWithinSpec.v and
-SimplifySwitchWithinProofs.v. This page is about the first
+SimplifySwitchWithinProofs.v; the three of the model about the
+environment of a use with declared parameters, in
+`FlambdaModelParamsKeptSpec.v` and `FlambdaModelParamsKeptProofs.v`,
+with closed instances in `FlambdaModelParamsKeptInstances.v`. This
+page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -9104,6 +9111,71 @@ fourth at the model's join and the repaired choices only.
 
 THE COUNT. This commit adds four theorems to what the target prints.
 The target printed 359 before them and prints 363 with them.
+
+## The environment of a use with declared parameters
+
+THREE THEOREMS ABOUT THE MODEL ALONE, in one pair of files by the owner
+of the model's typing environment (`types/env/FlambdaTypingEnv.v`),
+with a file of closed instances. They name the model, and no file of
+Simplify in Rocq. The environment that they speak of is made from one
+that is given: parameters are defined
+(`Typing_env.add_definitions_of_params`), and each is then given a
+type (`Typing_env.replace_equation`, the first parameter first:
+`with_equations` of the Spec file). IN THE COMMIT THAT ADDS THE PAIR NO
+OTHER FILE OF THIS FOLDER IMPORTS IT, so no theorem about Simplify
+uses the three there.
+
+THE THEOREMS. `declared_kept`: the parameters are defined.
+`equation_kept`: one variable is given a type. `use_env_kept`: the two
+together. Each concludes `typing_env_kept` (the model's
+`types/meet/FlambdaMeetKeepsSpec.v`: the second environment fits, and
+what fitted the first, was of a kind in it or was bound in it is so in
+the second) and `simples_in_terms_kept`: every `Simple` that may occur
+in terms under the first environment may occur in terms under the
+second, which `typing_env_kept` does not say. EACH HOLDS UNDER ALL THE
+PREMISES OF ITS STATEMENT. The first premise of each is that the
+environment given fits.
+
+THE UNKNOWN TYPE. `replaced_equation_fits` of
+`FlambdaModelFitsKeptSpec.v` excludes a type that is obviously
+unknown. `equation_kept` admits one where no level before the current
+one has an equation on the variable (`no_earlier_equation`).
+`declared_kept` concludes that of each parameter, and `equation_kept`
+concludes that an equation keeps it of every variable; so
+`use_env_kept` has no premise of it, and a parameter may be given the
+unknown type of its kind. THAT PREMISE IS NEEDED: the lemma
+`drop_needs_the_last_premise` of the file of instances has a closed
+environment, with an equation on a variable in an earlier level, of
+which every other premise of `equation_kept` holds for the unknown
+type and of which the environment with the equation does not fit.
+
+WHAT THE PREMISES EXCLUDE. A parameter that the environment binds
+already, and two parameters that are one variable. A type that is
+obviously bottom. AN ALIAS TYPE FOR A PARAMETER: `use_env_kept` asks
+that no type is an alias, and a parameter that has just been defined
+is canonical. A type that does not fit the environment given, and a
+type of another kind than its parameter.
+
+WHAT THEY DO NOT SAY. That an environment which the compiler makes
+for a use is this one. That the types which the compiler gives the
+parameters fit, are of the kinds of the parameters, are no aliases
+and are not obviously bottom. Anything about values: what a state
+satisfies after these steps is not said.
+
+THE INSTANCES (`FlambdaModelParamsKeptInstances.v`; lemmas, which the
+target does not print). The environment that knows nothing, two
+parameters of the kind of values, and the types `unknown Value` and
+`any_tagged_immediate`: every premise of the three theorems holds,
+one type is obviously unknown, and what the environment of the use
+has for the two parameters is computed.
+
+A NAME. The model's `types/join/FlambdaJoinUsesProofs.v` defines
+`with_equations` too, and it is another thing, a relation of two
+environments. The Proofs file and the file of instances require that
+file without importing it.
+
+THE COUNT. This commit adds three theorems to what the target prints.
+The target printed 537 before them and prints 540 with them.
 
 ## Tests of two conditions of `typing_env_fits`
 
