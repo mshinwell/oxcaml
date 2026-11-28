@@ -124,7 +124,14 @@
      returns. Each call is asked at every fuel and in every state: IT
      IS NOT ONE TRACE OF ONE RUN.
 
-   REACH: reach not shown (the parts of the premises that a run can
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_naked_constant] of [result_makers]; [make_bool_constant] of
+   [physical_equality]; [num_minus_one] of [numbers], which cannot all
+   hold of the compiler, with no condition on the reading (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown (the parts of the premises that a run can
    decide hold together on states built by hand, in calls of
    [simplify_named] and not in a run of Simplify on a term:
    t56_witness_named.txt, outside this tree).

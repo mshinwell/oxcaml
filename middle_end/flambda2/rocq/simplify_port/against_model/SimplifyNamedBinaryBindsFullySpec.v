@@ -74,7 +74,14 @@
    landed [simplify_named_binary_binds] where the stronger form of
    the term is needed ([never_runs], [runs_as]).
 
-   REACH: reach not shown. No count of the premises of these two
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: each of them assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_naked_constant] of [result_makers]; [make_bool_constant] of
+   [physical_equality]; [num_minus_one] of [numbers], which cannot all
+   hold of the compiler, with no condition on the reading (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. No count of the premises of these two
    statements on runs of Simplify is recorded (version 10 of the table
    of reach has no row of [simplify_primitive] nor of
    [simplify_named]); the heads of the two landed files say what was

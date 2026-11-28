@@ -38,21 +38,33 @@
    [simplify_named] calls on the result of a primitive that asks for
    reification (the flag [try_reify] of the result).
 
-   REACH: reach not shown. Counted on runs of the compiler's
-   Simplify, on 27 November 2026, outside this tree, by a compiler
-   that logs what [T.reify] answers at each call of [try_to_reify]:
-   at 5370 of 6295 calls at the default flags, and at 5671 of 6597
-   at -O3, the answer in that run was one of those that the premise
-   on the calls lets through. FOR THOSE THE STATEMENT GIVES A RESULT
-   UNDER ITS PREMISES AND ITS CONTRACTS ONLY. THE PREMISES WERE
-   CHECKED AT NO CALL: the one on the calls is of every fuel and
-   every state, and of every two functions that have its two
-   predicates; the conditions on the model's side are of an
-   environment and of every start under it. A run decides neither.
-   THE COUNT. The units: the 1021 of the tree's tests that are files
-   .fl (in the run counted in SimplifyReifyKeepsSpec.v, Simplify
-   returned on 975 of the 1021). No input was built by hand.
-   At the default flags, 6295
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [reify_simple_reads] with
+   [reify_simple_only_value] of [reification] (coverage and conditions:
+   the two types of the witness, with no variables, symbols or aliases,
+   for naked 0 and tagged 0, covered faithfully, and one model
+   environment for both that is well formed and strictly satisfiable);
+   [equation_terms] of [environments] (coverage and conditions: the
+   input environment, which fits, with its one variable in its own
+   cache, the name and the type of the equation, and a faithful reading
+   of the modes of the environment answered), which fail separately or
+   cannot hold together, as specified in their respective entries
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. Counted on runs of the compiler's Simplify,
+   on 27 November 2026, outside this tree, by a compiler that logs what
+   [T.reify] answers at each call of [try_to_reify]: at 5370 of 6295
+   calls at the default flags, and at 5671 of 6597 at -O3, the answer in
+   that run was one of those that the premise on the calls lets through.
+   THE PREMISES WERE CHECKED AT NO CALL: the one on the calls is of
+   every fuel and every state, and of every two functions that have its
+   two predicates; the conditions on the model's side are of an
+   environment and of every start under it. A run decides neither. THE
+   COUNT. The units: the 1021 of the tree's tests that are files .fl (in
+   the run counted in SimplifyReifyKeepsSpec.v, Simplify returned on 975
+   of the 1021). No input was built by hand. At the default flags, 6295
    calls. [T.reify] answered [Cannot_reify] at 2238, a Simple of
    which [Simple.equal] answered true with the simple of the variable
    at 244, and another Simple at 2888: those 5370 are the answers

@@ -43,20 +43,24 @@
    statements: one use that is inlinable, where the handler is
    simplified under the environment of that use; and a join.
 
-   REACH: reach not shown. A count outside this tree (version 8 of
-   the table of reach, 27 November 2026, row
-   compute_handler_env_no_join): at the default flags, 386 calls of
-   the function in this case, of which 377 are calls where no
-   premise that a run decides fails (a run decides what the flag
-   reads as at the call, which is off; the premise on the flag is of
-   every state). The premises about the calls made inside are not
-   decided there. (No run of Simplify on a term is recorded in which
-   the premises hold together. What was checked, on states that the
-   tester built: selected projections of some premises, as they were
-   observed there, one at a time; no premise that is over every fuel
-   and state is validated by it. The five fields of the groups that
-   had no test have one now, on inputs built by hand (a test outside
-   this tree, test 61, on 27 November 2026); for one of them,
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes the premise
+   [join_flag_off], which does not hold of the compiler, with no
+   condition on the reading (README.md, the section CLAIMS THAT DO NOT
+   HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. A count outside this tree (version 8 of the
+   table of reach, 27 November 2026, row compute_handler_env_no_join):
+   at the default flags, 386 calls of the function in this case, of
+   which 377 are calls where no premise that a run decides fails (a run
+   decides what the flag reads as at the call, which is off; the premise
+   on the flag is of every state). The premises about the calls made
+   inside are not decided there. (No run of Simplify on a term is
+   recorded in which the premises hold together. What was checked, on
+   states that the tester built: selected projections of some premises,
+   as they were observed there, one at a time; no premise that is over
+   every fuel and state is validated by it. The five fields of the
+   groups that had no test have one now, on inputs built by hand (a test
+   outside this tree, test 61, on 27 November 2026); for one of them,
    [text_de_with_join_analysis], the test has no control. OUTSIDE,
    by the premises: EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG
    SET: the premise on the flag ([join_flag_off]) holds of no such

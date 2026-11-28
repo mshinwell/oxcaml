@@ -154,7 +154,14 @@
    THAT THE ENVIRONMENT FITS ([typing_env_fits], in [binds_premises])
    IS SHOWN BY NO THEOREM HERE.
 
-   REACH: reach not shown (the parts of the premises that a run can
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_naked_constant] of [result_makers]; [make_bool_constant] of
+   [physical_equality]; [num_minus_one] of [numbers], which cannot all
+   hold of the compiler, with no condition on the reading (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown (the parts of the premises that a run can
    decide hold together on states built by hand, in calls of
    [simplify_primitive] and not in a run of Simplify on a term:
    t55_witness_primitive.txt, outside this tree).

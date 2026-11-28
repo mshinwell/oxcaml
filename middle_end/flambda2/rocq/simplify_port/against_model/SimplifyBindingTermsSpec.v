@@ -66,7 +66,17 @@
    see the head of SimplifyBindingSpec.v for each, and for what was
    observed of them on test calls.
 
-   REACH: reach not shown. By a count outside this tree (version 10 of
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
+   [environments] (coverage and conditions: the input environment, which
+   fits, with its one variable in its own cache, the name and the type
+   of the equation, and a faithful reading of the modes of the
+   environment answered), which fails as specified in its entry
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. By a count outside this tree (version 10 of
    the table of reach, row add_variable_starts), on runs of Simplify on
    the tree's test units the premises that it checks hold together on
    12021 of the 12473 calls of [DA.add_variable] that it checked (of

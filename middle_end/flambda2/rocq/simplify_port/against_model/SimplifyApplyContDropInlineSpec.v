@@ -103,6 +103,18 @@
    groups of contracts and [create_simple_is_simple] are decided by no
    run.
 
+   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
+   claim that it assumes has a witness in which the compiler returns, at
+   a store that is well typed and whose table entry for a handle of an
+   auxiliary simple holds a bare constant. The fixed reading reads that
+   handle as a variable, and gives the readings of structure, of names
+   and of substitution that the witness needs. No history of the
+   compiler's public calls is shown to make that particular store; a
+   reading that refuses flagged simples excludes it. This does not say
+   that no history of public calls can give a witness against the claim.
+   The formal statement has no explicit guard requiring an admitted
+   public-call history.
+
    The proofs are in SimplifyApplyContDropInlineProofs.v. The statement
    takes the form of those of SimplifyApplyContInlineSpec.v and
    SimplifyApplyContDropSpec.v. It was written from Simplify's Rocq

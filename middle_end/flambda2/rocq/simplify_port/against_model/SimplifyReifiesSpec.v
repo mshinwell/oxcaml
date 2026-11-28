@@ -57,6 +57,10 @@
    asks it where the flag is true, or of a result that does not ask
    for reification ([does_not_reify], SimplifyResultBindsSpec.v).
 
+   No REACH line: five definitions for the statements of other files,
+   and no statement and no claim; nothing is proved or assumed here
+   about a run of Simplify.
+
    This file follows no file of the compiler: it names declared
    functions of the Rocq text of Simplify, and writes out none. *)
 

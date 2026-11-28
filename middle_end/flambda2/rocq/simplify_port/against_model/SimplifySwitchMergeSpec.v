@@ -55,6 +55,30 @@
    comparison ignores it). IT IS NOT A THEOREM THAT [after_rebuild] IS
    CALLED.
 
+   OF [rebuild_switch_merged]: COUNTEREXAMPLE AT A STORE OR HISTORY NOT
+   ADMITTED BY THIS COUNT: A claim that it assumes has a witness in
+   which the compiler returns, at a store that is well typed and whose
+   table entry for a handle of an auxiliary simple holds a bare
+   constant. The fixed reading reads that handle as a variable, and
+   gives the readings of structure, of names and of substitution that
+   the witness needs. No history of the compiler's public calls is shown
+   to make that particular store; a reading that refuses flagged simples
+   excludes it. This does not say that no history of public calls can
+   give a witness against the claim. The formal statement has no
+   explicit guard requiring an admitted public-call history.
+
+   OF [rebuild_switch_stay]: COUNTEREXAMPLE AT A STORE OR HISTORY NOT
+   ADMITTED BY THIS COUNT: A claim that it assumes has a witness in
+   which the compiler returns, at a store that is well typed and whose
+   table entry for a handle of an auxiliary simple holds a bare
+   constant. The fixed reading reads that handle as a variable, and
+   gives the readings of structure, of names and of substitution that
+   the witness needs. No history of the compiler's public calls is shown
+   to make that particular store; a reading that refuses flagged simples
+   excludes it. This does not say that no history of public calls can
+   give a witness against the claim. The formal statement has no
+   explicit guard requiring an admitted public-call history.
+
    AN ARM WHOSE CONTINUATION HAS A REWRITE IS LEFT OUT (by
    [arm_up_ok], as in (U)), AND SIMPLIFY RECORDS A REWRITE FOR EVERY
    CONTINUATION WHOSE [Let_cont] HANDLER IT REBUILDS (the compiler's

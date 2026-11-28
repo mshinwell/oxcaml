@@ -29,10 +29,16 @@
 (* PHYSICAL EQUALITY IS RIGHT: one statement of the whole function
    [simplify_phys_equal] of Simplify (Simplify_binary_primitive.v).
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units
-   (a count outside this tree: the tester's table of reach, version 7,
-   at the default flags, 975 units simplified), the premises that a run
-   decides of the statement of the [Let] around it
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_bool_constant] of [physical_equality], which cannot all hold of
+   the compiler, with no condition on the reading (README.md, the
+   section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. On runs of Simplify on the tree's test
+   units (a count outside this tree: the tester's table of reach,
+   version 7, at the default flags, 975 units simplified), the premises
+   that a run decides of the statement of the [Let] around it
    (SimplifyPhysEqualBindsSpec.v), which the count is of, not of this
    one, hold together on 153 of the 170 calls of [simplify_phys_equal];
    [argument_typed], [well_formed_input], that the environment does not

@@ -30,13 +30,23 @@
    one statement of the whole function [simplify_block_set] of
    Simplify (Simplify_binary_primitive.v).
 
-   REACH: reach not shown. No run of Simplify on a term is recorded in
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
+   [environments] (coverage and conditions: the input environment, which
+   fits, with its one variable in its own cache, the name and the type
+   of the equation, and a faithful reading of the modes of the
+   environment answered), which fails as specified in its entry
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. No run of Simplify on a term is recorded in
    which the premises of the statement hold together. What there is:
-   a closed instance in which the premises that are about a run hold
-   together (SimplifyBlockAccessWitnessSpec.v), which shows that they
-   are consistent and is not reach; and one run of the function
-   through its dispatcher, on a state that a test built by hand, in
-   which its premises were not checked (THE WITNESS, below).
+   a closed model-side instance in which the premises of the Ok-result's
+   semantic obligation hold together (SimplifyBlockAccessWitnessSpec.v),
+   which shows that they are consistent and is not reach; and one run of
+   the function through its dispatcher, on a state that a test built by
+   hand, in which its premises were not checked (THE WITNESS, below).
 
    WHAT THE TEXT OF SIMPLIFY DOES. It looks at nothing: the result has
    the term given, and the variable gets the type of the tagged

@@ -52,10 +52,10 @@
    DA.decrease_continuation_lifting_budget said that it runs as its
    text, which subtracts the cost from the budget in Z; the compiler's
    subtraction wraps, so it was false at a budget of 0 and the cost
-   min_int (the compiler's budget 0, the text's 2^62; test 94). It now
-   says only that the answer has the uses of the accumulator given, at
-   every cost, and nothing of the budget's number; the group assumes
-   less.
+   min_int (the compiler's budget 0, the text's 2^62; a test outside
+   this tree, test 94). It now says only that the answer has the uses
+   of the accumulator given, at every cost, and nothing of the budget's
+   number; the group assumes less.
 
    The lines of the compiler that it names as read are named, and none
    is taken.

@@ -31,10 +31,23 @@
    (Simplify_switch_expr.v), made stronger in what it tells
    [down_to_up]; that statement is not changed.
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units
-   (a count outside this tree: the tester's table of reach, version 7,
-   at the default flags, 975 units simplified), the premises of (D)
-   that a run decides hold together on 1036 of the 1116 calls of
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
+   [simples] (coverage and conditions: the simple that reads as the
+   tagged 0 and the empty environment, with the outer kind of a type
+   preserved); [equation_terms] of [environments] (coverage and
+   conditions: the input environment, which fits, with its one variable
+   in its own cache, the name and the type of the equation, and a
+   faithful reading of the modes of the environment answered), which
+   fail separately or cannot hold together, as specified in their
+   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
+   THE COMPILER). A reading outside an entry's coverage and conditions
+   is not classified by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. On runs of Simplify on the tree's test
+   units (a count outside this tree: the tester's table of reach,
+   version 7, at the default flags, 975 units simplified), the premises
+   of (D) that a run decides hold together on 1036 of the 1116 calls of
    [simplify_switch]; [arms_run_ok] is decided by no run there, nor are
    [good_meet_valued] and [good_kept_by_meets] of the model's [good],
    nor the premises on [kept] (which [fun _ _ => True] has); on the 36

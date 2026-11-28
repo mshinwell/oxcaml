@@ -47,6 +47,18 @@
    (The count reads the extra arguments of a rewrite at every use that
    the rewrite records, as [rewrite_mask] asks.)
 
+   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
+   claim that it assumes has a witness in which the compiler returns, at
+   a store that is well typed and whose table entry for a handle of an
+   auxiliary simple holds a bare constant. The fixed reading reads that
+   handle as a variable, and gives the readings of structure, of names
+   and of substitution that the witness needs. No history of the
+   compiler's public calls is shown to make that particular store; a
+   reading that refuses flagged simples excludes it. This does not say
+   that no history of public calls can give a witness against the claim.
+   The formal statement has no explicit guard requiring an admitted
+   public-call history.
+
    (K) IT IS NOT A THEOREM THAT [after_rebuild] IS CALLED. UNDER ALL
    THE PREMISES: the readings, the groups of the way up of an
    [Apply_cont], of a [Switch] ([switches], [switches_up], [merges_up])

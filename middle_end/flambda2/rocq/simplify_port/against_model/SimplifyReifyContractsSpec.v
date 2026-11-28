@@ -35,6 +35,18 @@
    changed, so that this unit imports no large group of another
    (each says which).
 
+   TWO FIELDS OF THE GROUP ARE NOT BOTH TRUE OF THE COMPILER, under a
+   reading satisfying the coverage and conditions of the two ground
+   witness types and chosen environment in the reification entry of
+   README.md: [reify_simple_reads] and [reify_simple_only_value]. Each
+   is said at every state, and a reading is of a value alone. In
+   alternative calls from the same empty table of constants, the
+   compiler gives the naked immediate 0 and the tagged immediate 0 the
+   same identifier. README.md, the section CLAIMS THAT DO NOT HOLD OF
+   THE COMPILER, says in its entry on reification which types, and what
+   this does not say. The record of what was read of the compiler's
+   source for it is kept outside this tree.
+
    A CONTRACT IS ASSUMED, NOT PROVED, as in SimplifyContractsSpec.v:
    each field has one line of what it says and one line of evidence
    that begins ASSUMED. Evidence is no proof. A file without a folder
@@ -170,8 +182,15 @@ Record reification (R : readings) (X : expr_readings)
      the type returned reads as the type that the model's
      [Typing_env.find] answers for the name at the kind read. *)
   (* ASSUMED. The model: rocq/types/env/FlambdaTypingEnv.v 582 to 606
-     ([find]). NOT READ: the compiler's function. Compared: the head
-     of this file (the same type at 5592 calls, another at none). *)
+     ([find]). NOT READ WHEN THIS WAS WRITTEN: the compiler's function.
+     READ SINCE, on 28 November 2026 (types/env/typing_env.ml 408 to
+     478): it looks the name up in the environment's own map first;
+     for a name that the map lacks it reads the unit of the name, the
+     current unit and, through the resolver of the environment, what
+     is loaded of that unit. This bounded source inspection does not
+     establish the field's universally quantified validity for the
+     compiler. Compared: the head of this file (the same type at 5592
+     calls, another at none). *)
   find_reads :
     forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (k : K.t)
       (tenv : Typing_env.t) (n : name),
@@ -197,10 +216,14 @@ Record reification (R : readings) (X : expr_readings)
      under the environment, and is there of the kind of the type. *)
   (* ASSUMED. The model says nothing of it (the head of
      rocq/types/provers/FlambdaReifySpec.v: "that a term may use it is
-     not said here"). NOT READ: the compiler's function. Compared, for
-     the two halves: the head of this file (known at the normal name
-     mode at 2579 calls, not known at none; of the kind at 2579, of
-     another at none). *)
+     not said here"). NOT READ WHEN THIS WAS WRITTEN: the compiler's
+     function. READ SINCE, on 28 November 2026: its paths at two types
+     with no alias of one number (the record of what was read is kept
+     outside this tree). This bounded source inspection does not
+     establish the field's universally quantified validity for the
+     compiler. Compared, for the two halves: the head of this file
+     (known at the normal name mode at 2579 calls, not known at none; of
+     the kind at 2579, of another at none). *)
   reify_simple_in_terms :
     reify_answers R
       (fun tenv t answer =>
@@ -214,10 +237,14 @@ Record reification (R : readings) (X : expr_readings)
      satisfies the environment strictly. *)
   (* ASSUMED. The model: rocq/types/provers/FlambdaReifySpec.v,
      [reify_sound_statement] with [reification_holds], OF THE MODEL'S
-     TEXT of reification. NOT READ: the compiler's function
-     (types/reify.ml). Compared: the head of this file (the model's
-     text answers the same simple at 2579 calls, another answer at
-     none). *)
+     TEXT of reification. NOT READ WHEN THIS WAS WRITTEN: the
+     compiler's function (types/reify.ml). READ SINCE, on 28 November
+     2026: its paths at two types with no alias of one number (the
+     record of what was read is kept outside this tree). This bounded
+     source inspection does not establish the field's universally
+     quantified validity for the compiler. Compared: the head of this
+     file (the model's text answers the same simple at 2579 calls,
+     another answer at none). *)
   reify_simple_only_value :
     reify_answers R
       (fun tenv t answer =>
@@ -227,8 +254,11 @@ Record reification (R : readings) (X : expr_readings)
            only_value_of tenv t s_m);
   (* [T.reify]: where it answers Invalid, the type has no value, in
      every valuation that satisfies the environment strictly. *)
-  (* ASSUMED. The model: as for [reify_simple_only_value]. NOT READ:
-     the compiler's function. NOT OBSERVED ON A RUN OF SIMPLIFY:
+  (* ASSUMED. The model: as for [reify_simple_only_value]. NOT READ
+     WHEN THIS WAS WRITTEN: the compiler's function. READ SINCE, on 28
+     November 2026: its paths at two types with no alias of one
+     number, which do not answer Invalid; that reading shows nothing
+     of this field. NOT OBSERVED ON A RUN OF SIMPLIFY:
      Invalid was answered at no call of the runs compared. Tested, on
      27 November 2026, outside this tree, ON INPUTS BUILT BY HAND,
      with [T.reify] called by the test, with two functions that

@@ -78,7 +78,20 @@
    (D), at [good] only. [kept] holds from the premises on the two
    calls, joined by its transitivity.
 
-   REACH: reach not shown (no run of Simplify on a term in which all
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
+   [simples] (coverage and conditions: the simple that reads as the
+   tagged 0 and the empty environment, with the outer kind of a type
+   preserved); [equation_terms] of [environments] (coverage and
+   conditions: the input environment, which fits, with its one variable
+   in its own cache, the name and the type of the equation, and a
+   faithful reading of the modes of the environment answered), which
+   fail separately or cannot hold together, as specified in their
+   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
+   THE COMPILER). A reading outside an entry's coverage and conditions
+   is not classified by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown (no run of Simplify on a term in which all
    its premises hold together is recorded; the premises on [good] are
    met by [with_tags] of the property that the static environment is
    valid, as for (D)).

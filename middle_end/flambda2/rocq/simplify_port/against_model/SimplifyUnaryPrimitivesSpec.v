@@ -31,20 +31,47 @@
    ([Simplify_unary_primitive]): [simplify_tag_immediate],
    [simplify_box_number], [simplify_is_int], [simplify_get_tag].
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units (a
-   count outside this tree, version 7 of the tester's table, at the default
-   flags: 975 units simplified), the premises that a run decides of these
-   statements and of their twins of the [Let] (SimplifyUnaryBindsSpec.v),
-   counted together, hold on 1235 of the 1251 calls of
-   [simplify_tag_immediate] that were checked (of 1712), on all 168 of
-   [simplify_box_number], on 153 of the 159 of [simplify_is_int] (with or
-   without [variant_only]: the count does not split them) and on all 36 of
-   [simplify_get_tag]; on the 22 others the environment does not read as
-   one of the model's (a type that the model has not), and there
-   [typing_env_fits] and the other premises on the environment are not
-   decided; elsewhere [typing_env_fits] is decided of the environment read.
-   The claims of the groups of contracts are not counted, and
-   [binding_keeps] of the twins is decided only in part.
+   REACH OF [simplify_is_int_right] and [simplify_get_tag_right]: SAYS
+   NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED
+   COVERAGE AND CONDITIONS: each of them assumes
+   [add_variable_no_singleton_answer] of [unary_makers] (coverage and
+   conditions: the whole tagged type whose inner naked-immediate alias
+   holds tagged 0, and the public accumulator read as the empty
+   nonbottom model environment, with the chosen variable given no type);
+   [prove_is_int_proved] of [unary_provers] (coverage and conditions:
+   the alias of the null constant and the empty environment), which fail
+   separately or cannot hold together, as specified in their respective
+   entries (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER). A reading outside an entry's coverage and conditions is
+   not classified by that entry; another entry may still apply.
+
+   REACH OF [simplify_tag_immediate_right] and
+   [simplify_box_number_right]: SAYS NOTHING OF THE COMPILER UNDER ANY
+   READING SATISFYING THE STATED COVERAGE AND CONDITIONS: each of them
+   assumes [add_variable_no_singleton_answer] of [unary_makers]
+   (coverage and conditions: the whole tagged type whose inner
+   naked-immediate alias holds tagged 0, and the public accumulator read
+   as the empty nonbottom model environment, with the chosen variable
+   given no type), which fails as specified in its entry (README.md, the
+   section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A reading outside
+   an entry's coverage and conditions is not classified by that entry;
+   another entry may still apply.
+
+   ON RUNS: reach not shown. On runs of Simplify on the tree's test
+   units (a count outside this tree, version 7 of the tester's table, at
+   the default flags: 975 units simplified), the premises that a run
+   decides of these statements and of their twins of the [Let]
+   (SimplifyUnaryBindsSpec.v), counted together, hold on 1235 of the
+   1251 calls of [simplify_tag_immediate] that were checked (of 1712),
+   on all 168 of [simplify_box_number], on 153 of the 159 of
+   [simplify_is_int] (with or without [variant_only]: the count does not
+   split them) and on all 36 of [simplify_get_tag]; on the 22 others the
+   environment does not read as one of the model's (a type that the
+   model has not), and there [typing_env_fits] and the other premises on
+   the environment are not decided; elsewhere [typing_env_fits] is
+   decided of the environment read. The claims of the groups of
+   contracts are not counted, and [binding_keeps] of the twins is
+   decided only in part.
 
    Under the readings and the groups of contracts that each statement
    shows (SimplifyReadingsSpec.v, SimplifyContractsSpec.v,

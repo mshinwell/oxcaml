@@ -40,23 +40,66 @@
    false (all but [Tag_immediate] and [Box_number]: the text sets their
    flag true, and their statements say nothing of the flag).
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units (a
-   count outside this tree, version 7 of the tester's table, at the default
-   flags: 975 units simplified), the premises that a run decides hold
-   together: of [simplify_tag_immediate_binds], on 1235 of the 1251 calls
-   that were checked (of 1712); of [simplify_box_number_binds], on all 168;
-   of [simplify_is_int_binds], on 153 of the 159 calls of [Is_int], with or
-   without [variant_only] (the count does not split them); of
-   [simplify_get_tag_cases], on all 36; of the statements [..._binds] where
-   the prover answers [Need_meet], on 6 of the 22 calls of the unary
-   [Int_arith] (every kind together), 28 of the 45 of [String_length], 146
-   of the 366 that were checked (of 421) of [Num_conv] from an integer kind
-   (every pair together) and 1 of the 2 of the reinterpretation. Where they
-   fail, the prover does not answer [Need_meet], the two kinds of a
-   [Num_conv] are one, or the environment does not read as one of the
-   model's (on 16 calls of [Tag_immediate], 6 of [Is_int], 4 of [Num_conv]
-   and 1 of [String_length]); only on the calls whose environment does not
-   read are [typing_env_fits] and the other premises on the environment not
+   REACH OF [simplify_is_int_binds] and [simplify_is_int_cases]: SAYS
+   NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED
+   COVERAGE AND CONDITIONS: each of them assumes
+   [add_variable_no_singleton_answer] of [unary_makers] (coverage and
+   conditions: the whole tagged type whose inner naked-immediate alias
+   holds tagged 0, and the public accumulator read as the empty
+   nonbottom model environment, with the chosen variable given no type);
+   [prove_is_int_proved] of [unary_provers] (coverage and conditions:
+   the alias of the null constant and the empty environment);
+   [equation_terms] of [environments] (coverage and conditions: the
+   input environment, which fits, with its one variable in its own
+   cache, the name and the type of the equation, and a faithful reading
+   of the modes of the environment answered), which fail separately or
+   cannot hold together, as specified in their respective entries
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   REACH OF [simplify_get_tag_cases]: SAYS NOTHING OF THE COMPILER UNDER
+   ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes
+   [prove_is_int_proved] of [unary_provers] (coverage and conditions:
+   the alias of the null constant and the empty environment), which
+   fails as specified in its entry (README.md, the section CLAIMS THAT
+   DO NOT HOLD OF THE COMPILER). A reading outside an entry's coverage
+   and conditions is not classified by that entry; another entry may
+   still apply.
+
+   REACH OF THE OTHER STATEMENTS OF THIS FILE: SAYS NOTHING OF THE
+   COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND
+   CONDITIONS: each of them assumes [add_variable_no_singleton_answer]
+   of [unary_makers] (coverage and conditions: the whole tagged type
+   whose inner naked-immediate alias holds tagged 0, and the public
+   accumulator read as the empty nonbottom model environment, with the
+   chosen variable given no type); [equation_terms] of [environments]
+   (coverage and conditions: the input environment, which fits, with its
+   one variable in its own cache, the name and the type of the equation,
+   and a faithful reading of the modes of the environment answered),
+   which fail separately or cannot hold together, as specified in their
+   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
+   THE COMPILER). A reading outside an entry's coverage and conditions
+   is not classified by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. On runs of Simplify on the tree's test
+   units (a count outside this tree, version 7 of the tester's table, at
+   the default flags: 975 units simplified), the premises that a run
+   decides hold together: of [simplify_tag_immediate_binds], on 1235 of
+   the 1251 calls that were checked (of 1712); of
+   [simplify_box_number_binds], on all 168; of [simplify_is_int_binds],
+   on 153 of the 159 calls of [Is_int], with or without [variant_only]
+   (the count does not split them); of [simplify_get_tag_cases], on all
+   36; of the statements [..._binds] where the prover answers
+   [Need_meet], on 6 of the 22 calls of the unary [Int_arith] (every
+   kind together), 28 of the 45 of [String_length], 146 of the 366 that
+   were checked (of 421) of [Num_conv] from an integer kind (every pair
+   together) and 1 of the 2 of the reinterpretation. Where they fail,
+   the prover does not answer [Need_meet], the two kinds of a [Num_conv]
+   are one, or the environment does not read as one of the model's (on
+   16 calls of [Tag_immediate], 6 of [Is_int], 4 of [Num_conv] and 1 of
+   [String_length]); only on the calls whose environment does not read
+   are [typing_env_fits] and the other premises on the environment not
    decided, and elsewhere [typing_env_fits] is decided of the environment
    read. In every count: [binding_keeps] is decided only in part; the test
    of the argument is the one of [argument_type], the premise of the twin,

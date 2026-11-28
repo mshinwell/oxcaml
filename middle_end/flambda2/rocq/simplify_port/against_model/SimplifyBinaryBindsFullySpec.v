@@ -78,7 +78,33 @@
    expression never runs, or runs as the term kept ([never_runs],
    [runs_as], FlambdaModelPrimitiveRunsSpec.v).
 
-   REACH: reach not shown. By counts outside this tree (version 10 of
+   REACH OF [comp_tagged_binds_fully]: SAYS NOTHING OF THE COMPILER AS
+   STATED: it assumes [make_constant_of_number] and [make_zero] of
+   [makers]; [make_naked_constant] of [result_makers], which cannot all
+   hold of the compiler, with no condition on the reading (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   REACH OF [phys_equal_binds_fully]: SAYS NOTHING OF THE COMPILER AS
+   STATED: it assumes [make_constant_of_number] and [make_zero] of
+   [makers]; [make_bool_constant] of [physical_equality], which cannot
+   all hold of the compiler, with no condition on the reading
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   REACH OF [binary_primitive_binds_fully]: SAYS NOTHING OF THE COMPILER
+   AS STATED: it assumes [make_constant_of_number] and [make_zero] of
+   [makers]; [make_naked_constant] of [result_makers];
+   [make_bool_constant] of [physical_equality]; [num_minus_one] of
+   [numbers], which cannot all hold of the compiler, with no condition
+   on the reading (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER).
+
+   REACH OF [arith_tagged_binds_fully]: SAYS NOTHING OF THE COMPILER AS
+   STATED: it assumes [num_minus_one] of [numbers];
+   [make_constant_of_number] and [make_zero] of [makers], which cannot
+   all hold of the compiler, with no condition on the reading
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. By counts outside this tree (version 10 of
    the table of reach, rows simplify_arith_tagged_binds,
    simplify_comp_tagged_binds, simplify_phys_equal_binds and
    binary_primitive_binds), on runs of Simplify on the tree's test

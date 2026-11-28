@@ -121,7 +121,13 @@
    before it. The limits of every theorem over the contracts are in the
    head of SimplifyContractsSpec.v. No premise is on the machine width.
 
-   REACH: reach not shown. By a count outside this tree (version 7 of
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_bool_constant] of [physical_equality], which cannot all hold of
+   the compiler, with no condition on the reading (README.md, the
+   section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row simplify_phys_equal_binds), on runs of
    Simplify on the tree's test units the premises that it checks hold
    together on 153 of the 170 calls of the dispatcher on a physical

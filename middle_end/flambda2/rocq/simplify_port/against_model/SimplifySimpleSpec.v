@@ -30,10 +30,20 @@
    [simplify_simple] and of [simplify_simples] of Simplify
    (Simplify_simple.v).
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units (a
-   count outside this tree, version 7 of the tester's table, at the default
-   flags: 975 units simplified), [simplify_simple] is called 47592 times,
-   and no premise of either statement is decided on those calls.
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: each of them assumes
+   [type_simple_in_term] of [simples] (coverage and conditions: the
+   simple that reads as the tagged 0 and the empty environment, with the
+   outer kind of a type preserved), which fails as specified in its
+   entry (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER). A reading outside an entry's coverage and conditions is
+   not classified by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. On runs of Simplify on the tree's test
+   units (a count outside this tree, version 7 of the tester's table, at
+   the default flags: 975 units simplified), [simplify_simple] is called
+   47592 times, and no premise of either statement is decided on those
+   calls.
 
    Under the readings and the groups [accumulator]
    (SimplifyAccumulatorContractsSpec.v) and [simples]

@@ -287,16 +287,34 @@
    every start, is not shown by a count of calls: the count shows
    what was observed on them.
 
-   REACH: reach not shown. By that count, on runs of Simplify on the
-   tree's test units the premises that it checks hold together on
-   14737 of the 19732 [Let]s that it checked (of 22501); it does not
-   check [named_as], [named_no_value], [let_starts_all], [kept],
-   [terms_kept], two parts of [typing_env_fits], two parts of
-   [typing_env_kept], nor what the body asks of its own run. It
-   counts no claim of the groups. THE COUNT IS OF THE FIRST
-   STATEMENT, on every [Let]. Of what the second asks of the defining
-   expression ([binary_named_asks]) it checks that the pattern is one
-   variable, and nothing else.
+   REACH OF [let_binary_down_step]: SAYS NOTHING OF THE COMPILER AS
+   STATED: it assumes [make_constant_of_number] and [make_zero] of
+   [makers]; [make_naked_constant] of [result_makers];
+   [make_bool_constant] of [physical_equality]; [num_minus_one] of
+   [numbers], which cannot all hold of the compiler, with no condition
+   on the reading (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER).
+
+   REACH OF THE OTHER STATEMENTS, AND ON RUNS FOR ALL: reach not shown.
+   By the count above, on runs of Simplify on the tree's test units the
+   premises that it checks hold together on 14737 of the 19732 [Let]s
+   that it checked (of 22501); it does not check [named_as],
+   [named_no_value], [let_starts_all], [kept], [terms_kept], two parts
+   of [typing_env_fits], two parts of [typing_env_kept], nor what the
+   body asks of its own run. It counts no claim of the groups. THE COUNT
+   IS OF THE FIRST STATEMENT, on every [Let]. Of what the second asks of
+   the defining expression ([binary_named_asks]) it checks that the
+   pattern is one variable, and nothing else.
+
+   OF [let_down_step]: COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED
+   BY THIS COUNT: Under a faithful reading of the Let, of its variables
+   as different, and of the free names of the body answered, [let_descr]
+   and [let_opens] cannot hold together for the opening shown. A finite
+   history of public calls makes the counter and the stamp of that
+   opening, and it needs 2^63 - 1 temporary creations with resets
+   between them; such a history is not counted as one that a run can
+   perform. The formal statement has no explicit guard requiring an
+   admitted public-call history.
 
    NOT COVERED: an answer [Rewritten] of [simplify_named]
    ([named_binds_as] refuses it); a pattern that is not one variable;

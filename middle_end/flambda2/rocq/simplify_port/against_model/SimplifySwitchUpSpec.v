@@ -43,6 +43,18 @@
    nothing of a run. The runs of the test t46 are on states built by
    hand and check the merge only.
 
+   OF [rebuild_switch_up]: COUNTEREXAMPLE AT A STORE OR HISTORY NOT
+   ADMITTED BY THIS COUNT: A claim that it assumes has a witness in
+   which the compiler returns, at a store that is well typed and whose
+   table entry for a handle of an auxiliary simple holds a bare
+   constant. The fixed reading reads that handle as a variable, and
+   gives the readings of structure, of names and of substitution that
+   the witness needs. No history of the compiler's public calls is shown
+   to make that particular store; a reading that refuses flagged simples
+   excludes it. This does not say that no history of public calls can
+   give a witness against the claim. The formal statement has no
+   explicit guard requiring an admitted public-call history.
+
    (U) IT IS NOT A THEOREM THAT [after_rebuild] IS CALLED. UNDER ALL
    THE PREMISES: the readings (SimplifyReadingsSpec.v,
    SimplifyExprReadingsSpec.v, SimplifyExprUpReadingsSpec.v,

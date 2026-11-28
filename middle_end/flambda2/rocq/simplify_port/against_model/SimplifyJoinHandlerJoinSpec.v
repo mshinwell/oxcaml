@@ -59,20 +59,29 @@
    environments of the uses. WHICH OF THE TWO IS NOT SAID; and it is
    not said to be the answer of a join itself.
 
-   REACH: reach not shown. A count outside this tree (version 8 of
-   the table of reach, 27 November 2026, rows
-   compute_handler_env_join and compute_handler_env_no_join, which
-   split the calls of this case): where a join is made, 2516 calls
-   at the default flags, of which 2234 are calls where no premise
-   that a run decides fails (3133 and 2783 at -O3); where none is
-   made, 386 and 377 (that row is of the statement with the premise
-   on the flag). The premises about the calls made inside are not
-   decided there. (No run of Simplify on a term is recorded in which
-   the premises hold together. OUTSIDE, by the premises.
-   WHERE A JOIN IS MADE OR MAY BE (no use; one use; two uses or more
-   if the flag reads as set from some state): a use whose arguments
-   have types that are not aliases, AS THE USE THAT A CALL RECORDS
-   FOR ITS EXCEPTION CONTINUATION HAS, AND FOR ITS RETURN
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
+   [environments] (coverage and conditions: the input environment, which
+   fits, with its one variable in its own cache, the name and the type
+   of the equation, and a faithful reading of the modes of the
+   environment answered), which fails as specified in its entry
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. A count outside this tree (version 8 of the
+   table of reach, 27 November 2026, rows compute_handler_env_join and
+   compute_handler_env_no_join, which split the calls of this case):
+   where a join is made, 2516 calls at the default flags, of which 2234
+   are calls where no premise that a run decides fails (3133 and 2783 at
+   -O3); where none is made, 386 and 377 (that row is of the statement
+   with the premise on the flag). The premises about the calls made
+   inside are not decided there. (No run of Simplify on a term is
+   recorded in which the premises hold together. OUTSIDE, by the
+   premises. WHERE A JOIN IS MADE OR MAY BE (no use; one use; two uses
+   or more if the flag reads as set from some state): a use whose
+   arguments have types that are not aliases, AS THE USE THAT A CALL
+   RECORDS FOR ITS EXCEPTION CONTINUATION HAS, AND FOR ITS RETURN
    CONTINUATION WHERE THE RESULT TYPES OF THE CALLEE ARE NOT KNOWN
    (the types are the unknown types of the arity): so a continuation
    that has such a use IS OUTSIDE. Where the result types of the
@@ -140,7 +149,7 @@
      THE MODEL ([params_read]), IN EVERY CASE: it is a premise of the
      statement itself, not of one side of the flag.
    - A USE WHOSE ARGUMENTS HAVE TYPES THAT ARE NOT ALIASES ([use_reads]
-     of each use, in [join_side]). See REACH.
+     of each use, in [join_side]). See ON RUNS.
    - CONSTANTS LIFTED AFTER THE FORK, WHERE ADDING THEM LOSES A
      READING (in [handler_asks]): on each return of the call which
      adds them, the typing environment returned is to read as every
@@ -155,7 +164,7 @@
      returns). THE MODEL'S JOIN IS THE TEXT OF THE N-WAY JOIN, AND
      THE MODEL HAS NO TEXT OF THE BINARY JOIN, the compiler's
      default: so no theorem of the model about its own join is about
-     the binary join. THE RUNS OF THE COUNT OF REACH ABOVE MADE THE
+     the binary join. THE RUNS OF THE COUNT ABOVE (ON RUNS) MADE THE
      BINARY JOIN: they had no flag for the join
      (SimplifyJoinPointsJoinSpec.v says more).
    - WHAT THE STATEMENT OF THE PARAMETERS AT THE UNKNOWN TYPES DOES

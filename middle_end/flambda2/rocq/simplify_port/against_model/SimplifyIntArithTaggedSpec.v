@@ -77,7 +77,13 @@
    The limits of every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
-   REACH: reach not shown. By a count outside this tree (version 7 of
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [num_minus_one] of [numbers]; [make_constant_of_number] and
+   [make_zero] of [makers], which cannot all hold of the compiler, with
+   no condition on the reading (README.md, the section CLAIMS THAT DO
+   NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row simplify_arith_tagged_binds), on runs of
    Simplify on the tree's test units the premises that it checks hold
    together on 1860 of the 1930 calls of the dispatcher on an arithmetic

@@ -71,16 +71,25 @@
    [application_starts] states an agreement on the variables that
    may occur in terms only.
 
-   REACH: reach not shown. A count outside this tree (version 8 of
-   the table of reach, 27 November 2026, row
-   compute_handler_env_one_use, whose premises this statement
-   shares): at the default flags, 2454 calls of the function in this
-   case, of which 2357 are calls where no premise that a run decides
-   fails; at -O3, 2613 and 2514. The premises about the calls made
-   inside are not decided there, and the table has no count of the
-   conclusion. (No run of Simplify on a term is recorded in which
-   the premises hold together. What was checked, on states that the
-   tester built, for the statement of
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
+   [environments] (coverage and conditions: the input environment, which
+   fits, with its one variable in its own cache, the name and the type
+   of the equation, and a faithful reading of the modes of the
+   environment answered), which fails as specified in its entry
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. A count outside this tree (version 8 of the
+   table of reach, 27 November 2026, row compute_handler_env_one_use,
+   whose premises this statement shares): at the default flags, 2454
+   calls of the function in this case, of which 2357 are calls where no
+   premise that a run decides fails; at -O3, 2613 and 2514. The premises
+   about the calls made inside are not decided there, and the table has
+   no count of the conclusion. (No run of Simplify on a term is recorded
+   in which the premises hold together. What was checked, on states that
+   the tester built, for the statement of
    SimplifyJoinHandlerOneUseSpec.v, which has the same premises:
    selected projections of some premises, as they were observed
    there, one at a time; no premise that is over every fuel and

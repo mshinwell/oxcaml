@@ -37,19 +37,44 @@
    of the dispatcher [simplify_unary_primitive] (at the end of the
    file).
 
-   REACH: reach not shown. No premise of the statements [..._right] nor of
-   the dispatcher is counted on any run. Of the statements [..._unknown]:
-   on runs of Simplify on the tree's test units (a count outside this tree,
-   version 7 of the tester's table, at the default flags: 975 units
-   simplified), the premises that a run decides of the statements of the
-   [Let] around them ([..._binds], SimplifyUnaryBindsSpec.v), which the
-   counts are of, hold together on 6 of the 22 calls of the unary
-   [Int_arith] (every kind together, not each instance on its own), 28 of
-   the 45 of [String_length], 146 of the 366 that were checked (of 421) of
-   [Num_conv] from an integer kind (every pair together) and 1 of the 2 of
-   the reinterpretation. Where they fail, it is most often that the prover
-   does not answer [Need_meet]; else the two kinds of a [Num_conv] are one,
-   or the environment does not read as one of the model's (on 4 calls of
+   REACH OF [unary_primitive_right]: SAYS NOTHING OF THE COMPILER UNDER
+   ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes
+   [add_variable_no_singleton_answer] of [unary_makers] (coverage and
+   conditions: the whole tagged type whose inner naked-immediate alias
+   holds tagged 0, and the public accumulator read as the empty
+   nonbottom model environment, with the chosen variable given no type);
+   [prove_is_int_proved] of [unary_provers] (coverage and conditions:
+   the alias of the null constant and the empty environment), which fail
+   separately or cannot hold together, as specified in their respective
+   entries (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER). A reading outside an entry's coverage and conditions is
+   not classified by that entry; another entry may still apply.
+
+   REACH OF THE OTHER STATEMENTS OF THIS FILE: SAYS NOTHING OF THE
+   COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND
+   CONDITIONS: each of them assumes [add_variable_no_singleton_answer]
+   of [unary_makers] (coverage and conditions: the whole tagged type
+   whose inner naked-immediate alias holds tagged 0, and the public
+   accumulator read as the empty nonbottom model environment, with the
+   chosen variable given no type), which fails as specified in its entry
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
+   reading outside an entry's coverage and conditions is not classified
+   by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown. No premise of the statements [..._right]
+   nor of the dispatcher is counted on any run. Of the statements
+   [..._unknown]: on runs of Simplify on the tree's test units (a count
+   outside this tree, version 7 of the tester's table, at the default
+   flags: 975 units simplified), the premises that a run decides of the
+   statements of the [Let] around them ([..._binds],
+   SimplifyUnaryBindsSpec.v), which the counts are of, hold together on
+   6 of the 22 calls of the unary [Int_arith] (every kind together, not
+   each instance on its own), 28 of the 45 of [String_length], 146 of
+   the 366 that were checked (of 421) of [Num_conv] from an integer kind
+   (every pair together) and 1 of the 2 of the reinterpretation. Where
+   they fail, it is most often that the prover does not answer
+   [Need_meet]; else the two kinds of a [Num_conv] are one, or the
+   environment does not read as one of the model's (on 4 calls of
    [Num_conv] and 1 of [String_length]); only on the calls whose
    environment does not read is [typing_env_fits] not decided, and
    elsewhere it is decided of the environment read. [need_meet_answered],

@@ -494,7 +494,17 @@
      return from the run of [simplify] that returns, and assume no
      termination.
    - That the extracted OCaml does what the Rocq text of the port says
-     is not proved here (GUIDE.md of the port, section 8). *)
+     is not proved here (GUIDE.md of the port, section 8).
+
+   REACH OF [term_invalid_left_prover] and [term_invalid_right_prover]:
+   SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED
+   COVERAGE AND CONDITIONS: each of them assumes the premise
+   [invalid_has_none] (coverage and conditions: the alias of the tagged
+   1 and the empty environment, related at the statement's chosen
+   numbering index), which fails as specified in its entry (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A reading
+   outside an entry's coverage and conditions is not classified by that
+   entry; another entry may still apply. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.

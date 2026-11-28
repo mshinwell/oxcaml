@@ -87,7 +87,14 @@
    and does not say is in its file. The limits of every theorem over
    the contracts are in the head of SimplifyContractsSpec.v.
 
-   REACH: reach not shown. By a count outside this tree (version 7 of
+   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
+   [make_constant_of_number] and [make_zero] of [makers];
+   [make_naked_constant] of [result_makers]; [make_bool_constant] of
+   [physical_equality]; [num_minus_one] of [numbers], which cannot all
+   hold of the compiler, with no condition on the reading (README.md,
+   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+
+   ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row binary_primitive_binds), on runs of Simplify
    on the tree's test units the premises that it checks hold together on
    2533 of the 2647 calls of [simplify_binary_primitive] on a primitive

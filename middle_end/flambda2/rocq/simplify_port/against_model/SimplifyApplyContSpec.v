@@ -91,7 +91,20 @@
    theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
-   REACH: reach not shown (the test t47_witness_down, outside this
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
+   [simples] (coverage and conditions: the simple that reads as the
+   tagged 0 and the empty environment, with the outer kind of a type
+   preserved); [equation_terms] of [environments] (coverage and
+   conditions: the input environment, which fits, with its one variable
+   in its own cache, the name and the type of the equation, and a
+   faithful reading of the modes of the environment answered), which
+   fail separately or cannot hold together, as specified in their
+   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
+   THE COMPILER). A reading outside an entry's coverage and conditions
+   is not classified by that entry; another entry may still apply.
+
+   ON RUNS: reach not shown (the test t47_witness_down, outside this
    tree, checks on states built by hand some clauses of the premises
    that a run decides, four of them in part only; it is not an instance
    of a whole run in which every premise holds). On runs of Simplify on
