@@ -99,23 +99,43 @@
    compiler and not in the model: the compiler's Simplify with the
    n-way join, which is not its default, on the 1021 .fl test units
    of the tree; each join of the uses of a continuation that Simplify
-   makes, at each environment given to it that is not bottom; "knows"
-   is membership whatever the name mode; the variables asked are
-   those that the join keeps in its result; a variable of another
-   compilation unit is not among those asked in the first premise).
+   makes, at each environment given to it that is not bottom). THE
+   COUNT IS OF THREE TESTS OF THE TESTER'S CHECKER, P1, P2 AND P3,
+   which stand for the two premises of this file and for
+   [kept_defined_at]. THEY ARE NOT THOSE PREMISES.
+   - In the three, "knows" is membership with no minimal name mode,
+     and the variables of an environment that a test lists are those
+     that its levels define, after the initial scope.
+   - P1 lists the variables of the source so, and asks of each one
+     that the source knows whether the use knows it. A variable that
+     the listing leaves out is not asked (a name of another
+     compilation unit is such a one). The premise
+     [use_knows_the_source] is of every variable that the source
+     knows.
+   - P2 lists the variables of the join's result so, takes those
+     that the result knows, that the source does not know and that
+     some use that is not bottom knows, and asks whether the use
+     knows each of them.
+   - P3 is of the variables that the join makes and keeps. It says
+     "holds" at every use of a join if each such variable has a
+     [Simple] at every environment joined. Where one has not, the
+     count does not say at which environments, and P3 says "not
+     decided" at each use of the join: that is not a failure of
+     [kept_defined_at] at the use.
+   The figures.
    - At the default level: 2516 joins, each with one use that is not
-     bottom. The first premise, the second and [kept_defined_at]
-     hold at each of the 2516 uses.
-   - At -O3: 3720 uses that are not bottom. The first premise holds
-     at each of them. The second holds at 3673 and FAILS at 47, which
-     are uses of 41 joins; each of the 41 brings a variable in.
-     [kept_defined_at] is decided for a whole join and not for one
-     use: it holds at 3714 uses and is not decided at 6. The three
-     hold together at 3670 uses, and at every use that is not bottom
-     in 3091 joins.
-   The other premises of the statements are not counted: the meet
-   that is given with its two contracts, and that the inputs are
-   well formed, kinded and fit.
+     bottom. P1, P2 and P3 say "holds" at each of the 2516 uses.
+   - At -O3: 3720 uses that are not bottom. P1 says "holds" at each
+     of them. P2 says "holds" at 3673 and "fails" at 47, which are
+     uses of 41 joins; each of the 41 brings in at least one
+     variable. P3 says "holds" at 3714 and "not decided" at 6. The
+     three say "holds" together at 3670 uses, and at every use that
+     is not bottom in 3091 joins.
+   These are what the checker saw. They do not prove that the
+   premises of the statements hold in those runs of the compiler.
+   The other premises are not counted: the two contracts of the meet
+   that is given, what is asked of the inputs, and what is asked of
+   the valuation.
 
    What this does not cover.
    - The model's own join ([model_join]): see above.
