@@ -148,6 +148,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `runs_as_named_as` (the same section) | `runs_as_named_as_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: where a defining expression runs as another under an environment (`runs_as`), the other does as it does from a start, where it has run in range to a value of the kind (`named_as`, the premise of the model's rules for a `Let` that is rebuilt), at every property of the valuation and every kind |
 | `no_value_goes_wrong` (the same section) | `no_value_goes_wrong_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: a `Let` whose defining expression has `named_no_value` goes wrong from every start under the environment whose static code is closed and that is in range (`goes_wrong_from`; nothing is said of another start), whatever its variable and its body. It is the model's `let_wrong`, with its premise under the name |
 | `named_binds_as_itself` (the same section) | `named_binds_as_itself_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds` holds (the conclusion of `simplify_named_binary_binds`) has `named_binds_as` at the reading of a term of `SimplifyResultBindsSpec.v`: it is not Rewritten; it is Invalid, and the defining expression has, from no start, a value of the kind; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern with a term that reads as some term that does as the defining expression does. WHAT `named_binds` SAYS OF THE ACCUMULATOR OF A RESULT IS NOT IN `named_binds_as`. The converse is not said |
+| `named_binds_fully_gives_as` (the section "What a result gives a `Let`, with more") | `named_binds_fully_gives_as_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds_fully` holds (the form with more: the free names of the binding kept read as the free variables of the model's term; the accumulator of the result keeps the one given under a relation `kept`, and reads as ONE environment that keeps the environment before, with what may occur in terms, and follows the `Let` with every list of outer places kept) has `named_binds_as`, at every reading of the term kept and every relation `kept`. The converse is not said |
 | `try_to_reify_keeps` (the section "Reification, where it keeps the term") | `try_to_reify_keeps_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: under the premise `reify_keeps`, if it returns, it returns the term given, as a result that is Ok, and the accumulator given. No group of contracts, no reading, nothing of the model. The premise is a nest on the declared calls of the text: of what `T.reify` answers at its call it asks `Cannot_reify`, or a `Lift` where the name mode is not the normal one or lifting is not allowed, or a `Simple` of which `Simple.equal` answers true with the variable; an answer that is Invalid is shut out. NOT COVERED: a constant that is lifted, a term that becomes another `Simple`, Invalid. It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: reach not shown (counted on runs of the compiler's Simplify: at 2482 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise lets through; the premise is of every fuel and state and of every two functions that have its two predicates, which a run does not decide, and it was checked at no call) |
 | `found_type_holds` (the section "Reification, for the `Let`") | `found_type_holds_statement` | ABOUT THE MODEL ALONE: in a valuation that satisfies an environment strictly, the value of a variable has the type that the environment finds for it (`Typing_env.find`), at whatever kind it is asked |
 | `found_type_well_formed` (the same section) | `found_type_well_formed_statement` | ABOUT THE MODEL ALONE: the type that an environment whose types are well formed finds for a variable is an input that reification may be asked about (`well_formed_input`) |
@@ -451,7 +452,10 @@ theorem of `simplify_primitive` at a binary primitive in
 `SimplifyNamedBinaryBindsProofs.v`; the forms that a statement of a
 `Let` takes of what `simplify_named` gives, with four theorems between
 forms, in `SimplifyNamedBindsAsSpec.v` and
-`SimplifyNamedBindsAsProofs.v`; the one of the model about an
+`SimplifyNamedBindsAsProofs.v`; the forms with more of what a result
+gives a `Let`, with one claim on the free names of the term kept and
+one theorem between two forms, in `SimplifyBindsFullySpec.v` and
+`SimplifyBindsFullyProofs.v`; the one of the model about an
 environment with aliases, in `FlambdaModelFitsWitnessSpec.v` and
 `FlambdaModelFitsWitnessProofs.v`; the theorem of the way up of an
 `Apply_cont` whose handler is inlined at its one use, and its witness,
@@ -4279,6 +4283,110 @@ between a form and a rule of the model.
 
 THE COUNT. This unit adds four theorems to what the target prints. The
 target printed 540 before them and prints 544 with them.
+
+## What a result gives a `Let`, with more
+
+SEVEN DEFINITIONS, ONE GROUP OF ONE CLAIM AND ONE THEOREM
+(`SimplifyBindsFullySpec.v`): the forms of the stronger theorems about
+the functions that bind the variable of a result, in which a `Let` takes
+what a result gives WITH NO PREMISE OF ITS OWN ON WHAT FOLLOWS THE
+BINDING. THE THEOREM, `named_binds_fully_gives_as`, IS OF NO RUN OF
+SIMPLIFY: it is between two forms.
+
+WHY. The statements of a `Let` take what `simplify_named` gives in the
+form `named_binds_as` (`SimplifyNamedBindsAsSpec.v`), and ask more as
+premises of their own: of the free names of the binding that is kept, of
+the accumulator that the result has, and of the environment that follows
+the `Let`. The theorems of `SimplifyNamedBinaryBindsSpec.v` and of the
+files below it conclude `named_binds` and `result_binds`, which do not
+give these. The forms of this section say them, so that a theorem that
+concludes one of them gives a `Let` all that it asks of the binding.
+
+WHAT IS SAID MORE, of a result that is not Invalid.
+- THE FREE NAMES of the term that is kept read as the free variables of
+  the term of the model that it reads as (`names_read`,
+  `SimplifyExprUpReadingsSpec.v`).
+- THE ACCUMULATOR OF THE RESULT KEEPS THE ACCUMULATOR GIVEN, under a
+  relation `kept` that is an argument of the form. The form does not say
+  what is kept: a statement that concludes the form is of EVERY relation
+  that the calls of its function on the accumulator keep
+  (`kept_by_add_variable`, `kept_by_map_denv`,
+  `kept_by_merge_debuginfo`). These calls do not change the record of
+  the uses of continuations; so the uses are kept in this way.
+- THE ENVIRONMENT THAT FOLLOWS THE `Let` IS ONE, for the two properties
+  of the valuation with a list of outer places kept, for every list that
+  the environment before knows (`let_starts_all`,
+  `SimplifyEnvironmentAfterSpec.v`). It keeps the environment before as
+  a meet keeps an environment (`typing_env_kept`,
+  `FlambdaMeetKeepsSpec.v`: it fits; what fitted the environment before,
+  was of a kind in it or was known to it, is so in this one). And every
+  simple that may occur in terms under the environment before may occur
+  in terms under it (`terms_kept`, `SimplifyBindingTermsSpec.v`). These
+  two are what a statement of the way down tells of the environment of a
+  new use of a continuation; a `Let` owes them from its environment to
+  the one of its body.
+AND LESS IS ASKED of the term, as in `named_binds_as`: an Invalid result
+asks `named_no_value` where `result_binds` asks `never_runs`; a result
+asks `named_as` where it asks `runs_as`.
+
+THE DEFINITIONS.
+- `kept_by_add_variable kept`, `kept_by_map_denv X kept`: the relation
+  holds from an accumulator to what `DA.add_variable` returns of it, and
+  to what `DA.map_denv` returns of it WITH EVERY FUNCTION THAT KEEPS THE
+  TYPING ENVIRONMENT of the environment that it is given. NOT WITH EVERY
+  FUNCTION: a relation that says something of the typing environment
+  need not be kept by a function that changes it.
+- `kept_by_merge_debuginfo kept`: the same of what
+  `DA.merge_debuginfo_rewrite` returns.
+- `binding_after kept R good good' tenv x kind d dacc dacc'`: what is
+  said of the accumulator `dacc'` of a result, `dacc` being the
+  accumulator given.
+- `result_binds_fully`, of a result of `simplify_primitive` and of the
+  functions that it calls; `named_binds_fully`, of an answer of
+  `simplify_named`. They are `result_binds`
+  (`SimplifyResultBindsSpec.v`) and `named_binds_as` with what is said
+  more.
+
+THE CLAIM (the group `result_names`): the free names of the term that
+`SPR.create` keeps read as the free variables of every term of the model
+that the term kept reads as, UNDER A READING OF ITS OWN
+(`binary_result_reads`): a simple; a binary primitive of the three
+families on two simples; the arithmetic of tagged immediates and its
+complement. THAT IS WHAT THE THEOREMS ABOUT THE BINARY PRIMITIVES KEEP.
+IT IS NOT SAID OF EVERY TERM THAT `result_term_reads` READS, AND, WHERE
+THE NAMES ARE READ AS THE COMPILER KEEPS THEM, IS FALSE OF SOME: a
+primitive with an allocation mode (`Box_number`) has the variables of
+the regions of the mode among its free names, and they are not free
+variables of the model's term (a test outside this tree, test 72, found
+it on 4 inputs of 4). A theorem about such a primitive needs a claim of
+its own. It is ASSUMED, NOT PROVED, as the claims of
+`SimplifyContractsSpec.v`, whose head has the limits of every theorem
+over the contracts.
+
+THE STATEMENT (`named_binds_fully_gives_as_statement`): the form with
+more gives `named_binds_as`, whatever `kept` is. So a theorem that
+concludes `named_binds_fully` feeds the `Let`.
+
+WHICH FORM TO CONCLUDE. A theorem about `simplify_named` that is for a
+`Let` concludes `named_binds_fully`: from `named_binds` or
+`named_binds_as` alone, a statement of a `Let` keeps premises of its own
+on the accumulator of the result.
+
+REACH: reach not shown. No statement of this section is of a run of
+Simplify: the one statement is between two forms of what an answer says.
+
+NOT SAID: that a function of Simplify gives any of the forms. That is
+said by the theorems that conclude them, under their premises.
+
+WHAT WAS OBSERVED OF THE CLAIM ON TEST CALLS (tests 72 and 72b, outside
+this tree, on terms built by hand, the names read as every variable of
+the set at every name mode): 76 inputs of the reading, none against it
+(20 simples; 40 binary primitives of the three families; 16 complements
+of a tagged immediate); two controls differ on each. The tests do not
+decide whether a primitive reads.
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 545 before it and prints 546 with it.
 
 ## Reification, where it keeps the term
 
