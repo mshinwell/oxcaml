@@ -662,6 +662,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinNamesSpec.v \
   types/join/FlambdaJoinNothingProofs.v \
   types/join/FlambdaJoinNothingSpec.v \
+  types/join/FlambdaJoinOwnProofs.v \
+  types/join/FlambdaJoinOwnSpec.v \
   types/join/FlambdaJoinProofs.v \
   types/join/FlambdaJoinRepairProofs.v \
   types/join/FlambdaJoinRepairSpec.v \
