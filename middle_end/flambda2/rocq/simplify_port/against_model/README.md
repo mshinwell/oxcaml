@@ -166,6 +166,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `reify_conditions_hold` (the same section) | `reify_conditions_hold_statement` | ABOUT THE MODEL ALONE, A WITNESS: a closed instance (a `Let` of the sum of the tagged immediates 3 and 4, in the environment that knows nothing; after the binding, the variable with the type of the one tagged immediate 7 that is no alias) in which the six things that the theorem asks of the model, in its premises and inside its conclusion, hold together: the environment after follows the `Let`; the variable may occur in terms under it; it fits; the sum is no primitive of the heap; the property of the valuation is valid and kept by an equation. It is no theorem about Simplify |
 | `reify_answer_in_the_instance` (the same section) | `reify_answer_in_the_instance_statement` | ABOUT THE MODEL ALONE, A WITNESS: in the same instance, what the theorem gets from the claims about `TE.find` and `T.reify`, as facts of the model: the environment after finds that type for the variable; THE MODEL'S OWN TEXT OF REIFICATION ANSWERS THE `Simple` THAT IS THE CONSTANT 7; that constant may occur in terms, is of the kind of the type, is the only value of the type, and is not the variable |
 | `sum_runs_from_a_start` (the same section) | `sum_runs_from_a_start_statement` | ABOUT THE MODEL ALONE, A WITNESS: a start exists under the environment that knows nothing, with the property of the instance, and the sum runs in range to the tagged immediate 7, a value of the kind of the values, and leaves the heap and the record as they came |
+| `named_primitive_keeps_fully` (the section "`simplify_named`, at a primitive of any arity, with more") | `named_primitive_keeps_fully_statement` | THE FUNCTION `simplify_named` OF THE TEXT OF SIMPLIFY (`Simplify_named.v`) AT A PRIMITIVE OF ANY ARITY, where the pattern binds one variable at the normal name mode, WITH `simplify_primitive` TAKEN AS A DECLARED CALL: what its result is, is a premise (`primitive_calls`: `result_binds_fully` at a reading that is given, and that the result does not ask for reification or reifies by keeping, `reifies_by_keeping`). Under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the answer is not rewritten and is `named_binds_fully` at that reading: Invalid, and from a start no run in range of the defining expression gives a value of the kind; or a result of which, if the getter of the bindings returns, it returns one binding with a term that reads as a term that does as the defining expression does and whose free names read, and, if the getter of the accumulator returns, it returns one that keeps the accumulator given (under the relation `kept` that the statement is of) and reads as one environment that keeps the environment given, under which what may occur in terms still may, and that follows the `Let` with a list of outer places kept, for every list that the environment given knows. IT COVERS the flag `try_reify` of the result false, and the flag true where the text of `try_to_reify` returns the term and the accumulator given (the theorem of the section "Reification, where it keeps the term", under the claim that the declared function runs as its text). NOT COVERED: reification that answers another simple or Invalid; a constant that is lifted; a rewritten result; another name mode. REACH: reach not shown (no run was looked at for this statement; its premise is of what declared calls return at every fuel and in every state) |
 | `simplify_mutable_load_binds` (the section "The load and the store of a field of a block, for the `Let`") | `simplify_mutable_load_binds_statement` | A LOAD MARKED MUTABLE, the function `simplify_mutable_block_load`, WITH THE CONCLUSION THAT THE MODEL'S RULES FOR A `Let` TAKE, in the form `result_binds_as`: under the readings, six groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and the model's load has no value, or the result has a term that reads as SOME term of the model, the load runs as that term, and the accumulator of the result reads as SOME environment that follows the `Let` (`let_starts`: from a start, where the load has run in range to a value of the kind of the values, a run starts under it with the variable bound to the value). And the result does not ask for reification (`does_not_reify`). It does not say which term an Ok result has (a result with a term), when the result is Invalid, that the function returns, nor anything of the value that is loaded but its kind. NOT COVERED: a load of a block of floats or of a mixed block |
 | `result_binds_as_itself` (the same section) | `result_binds_as_itself_statement` | `result_binds` is `result_binds_as` at the reading of a term that it has (`result_term_reads`): the two differ in the reading of the term of an Ok result and in nothing else. No claim about the compiler |
 | `simplify_block_set_binds` (the same section) | `simplify_block_set_binds_statement` | A STORE TO A FIELD OF A BLOCK, the function `simplify_block_set`, with the same form of conclusion, at the kind of the values: under the readings, five groups of contracts and ALL THE PREMISES OF THE STATEMENT. It does not say which term an Ok result has, nor that the result is not Invalid, and it has no formula of the heap after the store: `runs_as` says that the store given and the term of the result leave the same heap after, and not which. NOT COVERED: a store into a block of floats or into a mixed block, and a store whose mark does not read |
@@ -533,6 +534,11 @@ said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
 `Let` in `SimplifyReifyBindsSpec.v` and `SimplifyReifyBindsProofs.v`,
 with its group of contracts in `SimplifyReifyContractsSpec.v` and its
 witness in `SimplifyReifyWitnessSpec.v` and its Proofs file; the
+theorem of `simplify_named` at a primitive of any arity in the form
+with more in `SimplifyNamedPrimitiveBindsFullySpec.v` and
+`SimplifyNamedPrimitiveBindsFullyProofs.v`, with the definitions of a
+result that reifies in `SimplifyReifiesSpec.v` and the two claims
+about `Or_invalid.map` in `SimplifyOrInvalidMapContractsSpec.v`; the
 stronger way down of a Switch in SimplifySwitchWithinSpec.v and
 SimplifySwitchWithinProofs.v; the three of the model about the
 environment of a use with declared parameters, in
@@ -5017,6 +5023,147 @@ The target printed 506 before them and prints 512 with them.
 
 THE COUNT. This unit adds four theorems to what the target prints. The
 target printed 512 before them and prints 516 with them.
+
+## `simplify_named`, at a primitive of any arity, with more
+
+ONE THEOREM ABOUT `simplify_named`
+(`SimplifyNamedPrimitiveBindsFullySpec.v`), where the defining
+expression is a primitive OF ANY ARITY and the pattern binds one
+variable at the normal name mode. The theorem of the section
+"`simplify_named`, at a binary primitive" is of a binary primitive
+that reads, and takes the claim that `simplify_primitive` runs as its
+text, with the theorem about that text. THIS ONE TAKES
+`simplify_primitive` AS A DECLARED CALL: nothing says that it runs as
+its text, and what its result is, is a premise. So it is about no
+primitive: a theorem about one primitive has to give the premise for
+it. IT COVERS the flag `try_reify` of the result false, and the flag
+true where reification keeps the term and the accumulator given.
+Where reification answers another simple or Invalid, the premise
+shuts the case out.
+
+WHAT THE CONCLUSION IS, under the premises and if `simplify_named`
+returns: `named_binds_fully` (`SimplifyBindsFullySpec.v`), at the
+reading `rd` given, which is a reading of the term of a result, with
+the accumulator that `simplify_named` was given. The answer is not
+rewritten. It is Invalid, and from a start under the environment of
+the `Let` no run of the defining expression that is in range gives a
+value of the kind (`named_no_value`). Or it is a result of which two
+declared getters are read: if `bindings_to_place` returns, it returns
+ONE binding, which keeps the pattern given, with the defining
+expression given as its original and with a term that reads by `rd`
+as some term of the model that does as the defining expression does
+(`named_as`), and whose free names read as the free variables of
+that term; if `dacc` returns, it returns an accumulator that keeps
+the one given under `kept` and reads as ONE environment that keeps
+the environment given (`typing_env_kept`), under which what may occur
+in terms under the environment given may (`terms_kept`), and that
+follows the `Let` with a list of outer places kept, for every list
+that the environment given knows (`let_starts_all`). Each getter is
+asked at every fuel and in every state: the two are not one trace,
+neither is said to return, and it is not said that `simplify_named`
+calls them. ALL OF THAT IS WHAT THE
+PREMISE SAYS OF THE RESULT OF `simplify_primitive`: the theorem
+carries it to the answer, and adds that `kept` holds from the
+accumulator that `simplify_named` was given.
+
+THE PREMISES. `kept` is transitive, and is kept by `DA.map_denv` with
+a function that keeps the typing environment (`kept_by_map_denv`).
+The accumulator reads as the environment, and the pattern binds the
+one variable at the normal name mode (`pattern_binds`).
+`primitive_calls`: a nest on the declared calls of the text up to
+`simplify_primitive`, in the order of the text. Of the accumulator
+that `DA.map_denv` returns where the cost of specialization is noted,
+IF IT READS AS THE ENVIRONMENT (the proof shows that it does, from
+two claims of text); of what `DE.add_inlined_debuginfo` returns; and
+of what the DECLARED `simplify_primitive` returns of the two:
+`result_binds_fully` at `rd`, with that accumulator, AND that the
+result does not ask for reification (`does_not_reify`) or reifies by
+keeping. Each call is asked at every fuel and in every state: IT IS
+NO RECORD OF ONE RUN.
+
+`SimplifyReifiesSpec.v` HAS FIVE DEFINITIONS AND NOTHING ELSE, in a
+file of its own so that this theorem and the theorems about the
+primitives whose result has the flag true take the same ones. Two
+closures of `kept` (`kept_by_with_denv`, `kept_by_every_map_denv`:
+it holds from an accumulator to what `DA.with_denv` returns of it,
+whatever the environment, and to what `DA.map_denv` returns of it,
+whatever the function), which this theorem does not ask.
+`reify_calls`: the nest on the declared calls that the text makes
+before `try_to_reify` (`P.only_generative_effects` of the primitive;
+where that answers true, `Name_mode.is_normal` of the name mode of
+the variable, which is then the permission to lift; and
+`P.result_kind'` of the primitive). `reifies_by_keeping`, THE FIRST
+WAY: the result has a term, and those calls answer so that the
+theorem of the section "Reification, where it keeps the term"
+applies; nothing is asked of the model, and the defining expression
+may be a primitive of the heap. `reifies_by_equation`, THE SECOND
+WAY, which this theorem does not take: what the theorem of the
+section "Reification, for the `Let`" takes, at one environment that
+the accumulator of the result reads as. NO LANDED THEOREM ABOUT A
+PRIMITIVE CONCLUDES EITHER WAY: the landed theorems that say
+something of the flag of a result conclude that it is false.
+
+THE CLAIMS. `texts`; `library` (a fatal error that is raised again is
+raised); `named_results` of the section of the binary primitive,
+whole; and three small groups, five claims, each ASSUMED.
+`cost_texts`, two claims of text REPEATED word for word from the
+groups `primitive_texts` and `named_texts` (`DA.map_denv` and
+`DE.map_specialization_cost` run as their texts), so that this theorem
+takes no group that says that `simplify_primitive` runs as its text.
+`reification_text`, one claim, NEW: the declared `try_to_reify` runs
+as its text (`lifting/Reification.v`, the whole function with the two
+that it calls where it lifts a constant). Compared outside the tree at
+real calls: in runs of the compiler's Simplify on the 1021 units of
+the tree's tests that are files `.fl`, at the first 12 calls of each
+unit, the compiler's function and the OCaml extracted from the text
+return the same bytes (what each returns; the state after the call is
+not compared): at the default flags at 4506 of the 4506 calls
+compared (of 6295 calls), at `-O3` at 4624 of 4624 (of 6597). A
+control that replaces a field of what the text returns shows at 2155
+of 2155 calls. LIMITS: an older tree of the extracted text (the text
+of the function is the same bytes); both sides were given no
+debugging information and a bound variable made again; the case of
+Invalid is not shown to be compared at any call (the runs that count
+the answers of `T.reify` have none). `or_invalid_map`
+(`SimplifyOrInvalidMapContractsSpec.v`), two claims, NEW, about the
+declared `Or_invalid.map`, which has no text: of `Ok` of contents and
+a function, FOR EVERY PROPERTY that everything that the function
+returns of the contents has, what it returns is `Ok` of something
+that has the property; of Invalid it returns Invalid. Tested outside
+the tree ON INPUTS BUILT BY HAND: of `Ok`, on 79 inputs it returns on
+67, each time `Ok` of the very value that a call of the function on
+the contents returned (on the 12 others the function raises, and so
+does it); of Invalid, Invalid on 29 of 29. THE TEST ASKS MORE THAN
+THE FIRST CLAIM SAYS: that what is under `Ok` is a value that a call
+of the function, which it records, returned. Of its controls, the
+one that answers Invalid of `Ok` fails on 79 of 79 and is against
+the claim on each; the one that answers `Ok` of the contents without
+a call fails on 79 of 79 BY WHAT THE TEST ASKS, which does not make
+79 inputs against the claim (where a function returns its argument,
+`Ok` of the contents has every property that the claim asks); the
+one that answers `Ok` of Invalid fails on 29 of 29 of the second
+claim. OF THE TWO, WHAT THIS THEOREM
+SAYS NEEDS THE FIRST ONLY: by the first way reification never returns
+Invalid; the group is taken whole. NONE OF THE FIVE SAYS THAT A CALL
+RETURNS.
+
+NOT COVERED. A result with the flag true of which reification answers
+another simple or Invalid, or lifts a constant. A result that is
+rewritten (the premise rejects it). A pattern at another name mode
+than the normal one (the text then does not call
+`simplify_primitive`), or that is not one variable. A defining
+expression that is no primitive. NOT SAID: that `simplify_named`
+returns; which operations it counts as removed; what the caller does
+with the answer; of which primitive the premise holds.
+
+REACH: reach not shown. No run was looked at for this theorem. Its
+premise on the calls is of every fuel and every state, and of the
+result of `simplify_primitive`, which a theorem about a primitive has
+to give. The counts at the calls of `try_to_reify` are in the two
+sections of reification.
+
+THE COUNT. The four files add one theorem to what the target prints.
+The target printed 558 before it and prints 559 with it.
 
 ## The load and the store of a field of a block, for the `Let`
 
