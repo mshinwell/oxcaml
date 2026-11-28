@@ -240,6 +240,12 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `rebuild_switch_merged` (the same section) | `rebuild_switch_merged_statement` | THE ARMS MERGED INTO ONE [Apply_cont]: under the premises of `rebuild_switch_up` but `arms_not_single` and `merge_fails`, and with `all_stay` (every arm stays), `one_continuation` (the data has an arm, and all go to one continuation) and `merge_invariant` (a premise about the data of this run, in the nested form of `merge_fails`: every argument of the merge is answered as an invariant simple that has, from every start of each arm's environment, the value of that arm's argument) and the new group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds one [Apply_cont] of the continuation with the invariant simples; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. |
 | `rebuild_switch_stay` (the same section) | `rebuild_switch_stay_statement` | EVERY ARM STAYS: under the premises of `rebuild_switch_up` with `all_stay` in the place of `arms_not_single`, and the group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds [Invalid] where no arm is rebuilt, a [Switch], or one [Apply_cont] where `EB.create_switch` finds one arm or one [Apply_cont] in all the arms; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. |
 | `rebuild_switch_kept` (the section "The way up of a Switch with a mask rewrite") | `rebuild_switch_kept_statement` | THE WAY UP OF A [Switch] WHOSE ARMS' CONTINUATIONS MAY HAVE A REWRITE THAT READS AS A MASK: each arm's continuation stays or is unreachable, with no rewrite or with one that reads as a mask of the length of the arm's arguments (`arm_up_kept_ok`), and the merge of the arguments that the rewrites keep fails (`merge_fails_kept`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], of a [Switch] and of the rewrites, the new group `kepts`, the data of the way down read as describing the model's [Switch], the accumulator read through the relation `uacc_relates` as `after` and its free names as `names`), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: the tester's table of reach, version 10, row rebuild_switch_kept, at the default flags, 975 units simplified), the premises that a run decides hold together on 324 of the 925 calls of `rebuild_switch` (5 of them with a mask that drops an argument); `uacc_relates` and the model's premises in `switch_data_described` (`arm_starts`, `arm_not_taken`) are decided by no run there, and `merge_fails_kept`, the readings of the environments of all but three arms and `uacc_names` only in part. Not covered: a rewrite with extra parameters or extra arguments, a shortcut, a specialised use, a handler to inline, a goto to a handler that is one [Apply_cont], a trap action, a merge that succeeds, an accumulator that does not rebuild terms. It does not say that `rebuild_switch` returns. |
+| `let_down_step` (the section "The way down of a `Let`") | `let_down_step_statement` | THE WAY DOWN OF A `Let`, `simplify_expr` at a term that is a `Let`, in the form of the statements on expressions (`down_step`), OF EVERY DEFINING EXPRESSION: under the readings, the group `texts`, two new groups of claims, the premises on the reading of a `Let` and of the uses, three premises on the relation `kept` (reflexive, transitive, kept by the calls of a `Let` on the accumulator) and where what the `Let` asks of its run holds (`let_asks`: what `simplify_named` returns keeps a term that does as the defining expression does, or is Invalid and the defining expression has, from no start, a value of the kind; after a result, the uses and `kept` are kept, and the accumulator that goes to the body reads as ONE environment that keeps the environment given, with what may occur in terms, and follows the `Let` with every list of outer places kept), if `simplify_expr` at every fuel below goes down rightly at the covered terms, then at this fuel it goes down rightly at the covered terms that are a `Let`. It does not say that `simplify_expr` returns, nor that `down_to_up` is called. NOT COVERED: an answer Rewritten; a pattern that is not one variable |
+| `let_binary_down_step` (the same section) | `let_binary_down_step_statement` | THE SAME AT THE `Let`s OF A BINARY PRIMITIVE of the model on two simples, at the kind of its results, WITH NO PREMISE ON WHAT `simplify_named` RETURNS: under the groups of `named_binary_binds_fully`, the three groups of this unit and three more premises on `kept`, where what `Let.defining_expr` returns is a primitive that reads on two simples that read and has the two nests `primitive_premises`, and where the body has what it asks under every environment that the accumulator that goes to it reads as and that keeps the environment given, with what may occur in terms, and follows the `Let` |
+| `opening_of_a_let` (the section "A witness for premises of the way down of a `Let`") | `opening_of_a_let_statement` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: a `Let` that stores the variable 1, whose body applies a continuation to it, and the `Let` of the variable 2 with the body on the variable 2, are variants, for every kind, defining expression and continuation |
+| `uses_read_reads_the_record` (the same section) | `uses_read_reads_the_record_statement` | A WITNESS: the reading `uses_read` of `SimplifyExprReadingsSpec.v` reads the record of the uses of the accumulator and nothing else of it |
+| `after_a_let` (the same section) | `after_a_let_statement` | A WITNESS, of the model alone: under the environment that knows nothing, with the property that every valuation has, the environment with one variable defined at the kind of values follows the `Let` of that variable with every list of outer places kept, keeps the environment that knows nothing (`typing_env_kept`), and what may occur in terms under that one may occur in terms under it |
+| `kept_can_hold` (the same section) | `kept_can_hold_statement` | A WITNESS: the relation that holds of every two accumulators has the six premises that the two statements of the way down ask of `kept` |
 | `add_equations_on_params` (the section "The equations on the parameters at a use") | `add_equations_on_params_statement` | THE LOOP `add_equations_on_params` of `Join_points.v`, which gives each parameter of a continuation, in the environment of a use, the type of its argument met with the unknown type of its subkind: under the readings, the two groups of contracts `environments` and `parameters` and ALL THE PREMISES OF THE STATEMENT, if it returns, the environment returned reads as an environment of the model that keeps the one given, lets the same simples occur in terms, and has `equations_added`: a valuation of which four things are supposed (a valid static environment; strict satisfaction of the environment given; no name under a `Get_tag` relation holds an immediate; each parameter holds the value of its argument, of its kind and of its subkind) gives one that agrees with it on what was known and satisfies the environment returned strictly. It does not say that the loop returns |
 | `define_parameters` (the section "The parameters of a continuation, defined") | `define_parameters_statement` | `DE.define_parameters` of Simplify, for either value of its flag `extra`: under the readings, the five groups of contracts `definitions`, `parameters`, `parameter_variables`, `denv_texts` and `folds`, and ALL THE PREMISES OF THE STATEMENT, if it returns, the typing environment of the environment returned reads as an environment of the model that has `params_defined`: it keeps the one given; the names that it knows are those of the one given and the parameters; the simples that may occur in terms are those that could and the parameters; and a valuation that satisfies the one given strictly, with the parameters bound to values of their kinds, satisfies it strictly. It does not say that the function returns |
 | `join_guarantees_on_all_runs`, `join_guarantees_on_where_read`, `join_guarantees_on_fewer_runs`, `join_guarantees_on_in_machine`, `model_join_with_guarantees_on` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinOnRunsSpec.v` | ABOUT THE MODEL ALONE: THE CONTRACT OF A JOIN OF TYPING ENVIRONMENTS, WITH THE RUNS AS A PARAMETER (`join_guarantees_on`: the model's contract, with its part about a use said only of the valuations that have a property `run`). With every run it is the model's strict contract; with the runs that have the values that the join reads it is the contract that the model states for the compiler's join; it holds of fewer runs; UNDER ALL THE PREMISES of `join_guarantees_on_in_machine` (among them `terms_in_scope_at_uses`: a variable that may occur in terms in the source may occur in terms at each use; and the machine binds the variables of the use in terms and agrees with the valuation on them), a machine that satisfies a use and the source through a valuation that has the property satisfies the target. And THE TRANSCRIBED JOIN WITH A MEET THAT IS GIVEN has it for the runs `run_with_values`, UNDER THE PREMISES of `model_join_with_guarantees_on` (among them: each use knows the variables of the source and no other, and the answer passes the test `kept_defined_at_uses_b`). It is not of the model's join with the model's meet, nor of the compiler's join |
@@ -516,8 +522,11 @@ in SimplifySwitchMergeContractsSpec.v and its proofs in
 SimplifySwitchMergeProofs.v; the way up of a Switch with a mask
 rewrite in SimplifySwitchKeptSpec.v, with its contract in
 SimplifySwitchKeptContractsSpec.v and its proof in
-SimplifySwitchKeptProofs.v; the theorem of reification where it keeps
-the term in `SimplifyReifyKeepsSpec.v` and
+SimplifySwitchKeptProofs.v; the way down of a `Let` in
+`SimplifyLetDownSpec.v` and `SimplifyLetDownProofs.v`, with a witness
+for premises of it in `SimplifyLetWitnessSpec.v` and
+`SimplifyLetWitnessProofs.v`; the theorem of reification where it
+keeps the term in `SimplifyReifyKeepsSpec.v` and
 `SimplifyReifyKeepsProofs.v`; the six of the model about reification,
 said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
 `FlambdaModelReifyRunsProofs.v`; the theorem of reification for the
@@ -7847,6 +7856,320 @@ premises that a run decides hold together on 324 of the 925 calls of
 arms and `uacc_names` only in part. (The count reads the extra
 arguments of a rewrite at every use that the rewrite records, as
 `rewrite_mask` asks.)
+
+## The way down of a `Let`
+
+TWO THEOREMS (`SimplifyLetDownSpec.v`), about `simplify_expr` of
+Simplify at a term that is a `Let`, in the form that the statements of
+the functions on expressions share (`down_step`,
+`SimplifyExprFormsSpec.v`): `let_down_step`, of every defining
+expression, and `let_binary_down_step`, of a binary primitive, which
+follows from the first. Each is the step of a `Let` in the induction on
+the fuel that gives the way down of every term.
+
+WHAT IT SAYS. If `simplify_expr` at every fuel below `f` goes down
+rightly at the terms that are covered, then at `f` it goes down rightly
+at the covered terms that are a `Let`. TO GO DOWN RIGHTLY IS A
+CONDITIONAL (`down`, `SimplifyExprFormsSpec.v`): whatever holds of what
+the `down_to_up` given returns, on EVERY accumulator and simplified
+expression of which the three things below hold FOR SOME VARIANT of the
+term, holds of what `simplify_expr` returns. (The variant is the form's
+`alpha_equivalent`: here, the `Let` with the variable that the opening
+shows, and a variant of its body.) IT IS NOT SAID THAT `simplify_expr`
+RETURNS, NOR THAT THE `down_to_up` IS CALLED.
+- The new uses of each continuation show the exits of the variant WITH
+  EVERY LIST OF OUTER PLACES KEPT (`exits_shown_all`,
+  `FlambdaModelExitsSpec.v`). HERE AND BELOW, A LIST OF OUTER PLACES IS
+  A LIST THAT THE ENVIRONMENT GIVEN KNOWS (`outers_known`, that file:
+  each environment of the list is well formed, and the environment given
+  knows its variables), NOT AN ARBITRARY LIST. And the environment of
+  each keeps the environment given (`uses_know`: the model's
+  `typing_env_kept`, and what may occur in terms under the environment
+  given may occur in terms under it).
+- THE ACCUMULATOR KEEPS THE ONE GIVEN, under the relation `kept` that
+  the form is given. The statement is of EVERY relation that is
+  reflexive and transitive and that the calls of a `Let` on the
+  accumulator keep (`kept_by_let_calls`, the section 6).
+- The simplified expression has the data of the variant
+  (`let_described`, below).
+THE STATEMENT IS OF EVERY DEFINING EXPRESSION: what `simplify_named`
+gives at the defining expression is a premise, in two parts.
+- OF WHAT IS KEPT (`named_binds_as rd`, `SimplifyNamedBindsAsSpec.v`):
+  of an Invalid answer, the defining expression has, from no start under
+  the environment given, a value of the kind on a run in range
+  (`named_no_value`: nothing is said of a run out of range); of a
+  result, the term kept does as the defining expression does from a
+  start (`named_as`). These are the two weaker forms that the model's
+  rules for a `Let` take.
+- OF THE ACCUMULATOR OF A RESULT (`after_named`, the section 6): it
+  keeps the uses of the one given, and keeps it under `kept`; and the
+  accumulator that goes to the body reads as ONE environment that keeps
+  the environment given (`typing_env_kept`), under which what may occur
+  in terms under the environment given may occur in terms
+  (`terms_kept`), and that follows the `Let` with every list of outer
+  places kept.
+A THEOREM THAT CONCLUDES `named_binds_fully`
+(`SimplifyBindsFullySpec.v`) GIVES THE TWO PARTS, except the uses and
+what the body asks: the second statement is proved so.
+
+THE `Let` OF A BINARY PRIMITIVE (`let_binary_down_step_statement`, the
+section 8). The same conclusion, at the `Let`s of a binary primitive of
+the model on two simples, at the kind of its results (`is_let_binary`),
+with the reading of the kept term of `SimplifyResultBindsSpec.v`. THE
+PREMISE ON WHAT `simplify_named` RETURNS IS GONE, IN ITS TWO PARTS: the
+declared `simplify_named` runs as its text (one more claim, the group
+`named_text`), and the theorem of `SimplifyNamedBinaryBindsFullySpec.v`
+says what the text returns: what is kept, and that the accumulator of a
+result keeps the one given and reads as one environment that keeps the
+environment given, with what may occur in terms, and follows the `Let`.
+IN ITS PLACE ARE THE PREMISES OF THAT THEOREM.
+- On what `Let.defining_expr` returns (`binary_named_asks`): it is a
+  primitive that reads, on two simples that read and that the
+  environment knows at the normal mode; the types of the environment are
+  well formed; `pattern_binds`; and the two nests `primitive_premises`,
+  of the accumulator that goes to `simplify_named`. THAT THE VARIABLE
+  SHOWN IS FRESH IS INSIDE THEM: the model's side of the premises of the
+  binding asks that the environment has not the variable.
+- On `kept`, three things more: `DA.add_variable`, `DA.map_denv` with
+  every function that keeps the typing environment, and
+  `DA.merge_debuginfo_rewrite` keep it (`kept_by_add_variable`,
+  `kept_by_map_denv`, `kept_by_merge_debuginfo`,
+  `SimplifyBindsFullySpec.v`).
+- THE GROUP `result_names` (`SimplifyBindsFullySpec.v`, one claim on the
+  free names of the term that a result keeps), at a reading `U` of the
+  sets of names. IT IS A PREMISE BECAUSE THAT THEOREM TAKES IT. What the
+  theorem says with it, of the free names of the binding, is not in the
+  conclusion of the way down: the data of a `Let` (`let_described`) do
+  not carry the free names.
+THAT `simplify_named` KEEPS THE USES IS NOT ASKED: the theorem is taken
+at the relation that says `kept` and that the record of the uses is the
+same, which the three calls keep by their texts (claims of the groups of
+that theorem). WHAT IS STILL ASKED AFTER A RESULT (`body_asks_after`):
+what the body asks of its own run, under EVERY environment that the
+accumulator that goes to it reads as, that keeps the environment given,
+with what may occur in terms, and that follows the `Let` with every list
+of outer places kept. The other groups of claims are those of that
+theorem, with the three of this section.
+
+WHAT THE TEXT DOES at a `Let` (`Simplify_expr.v`, `simplify_expr` and
+`simplify_let`; `Simplify_let_expr.v`, the lines 455 to 461 and 377 to
+453 of the original), and what the proof is to have of each step.
+1. `Expr.descr` answers a `Let` (a premise of the reading).
+2. The declared `Simplify_let_expr.simplify_let` is called with
+   `simplify_expr` at a fuel that is below (a claim of text).
+3. `Let.pattern_match` OPENS THE `Let`. IT SHOWS A FRESH VARIABLE AND
+   NOT THE ONE THAT THE TERM STORES, and the body with that variable. So
+   the run is of a variant of the term. What an opening shows is the
+   argument `shown`; the premises of the reading say what it reads as.
+4. The lifted constants of the accumulator are set aside
+   (`DA.get_and_clear_lifted_constants`: a claim of text; the typing
+   environment and the uses are kept).
+5. The declared `simplify_named` is called on the pattern and the
+   defining expression: THE PREMISE.
+6. An answer that is Invalid: the simplified expression is the
+   terminator Invalid, and the `down_to_up` given is called on THE
+   ACCUMULATOR GIVEN (`kept` is reflexive). No use is new; the model's
+   `let_wrong`, whose premise `named_no_value` is, and
+   `wrong_exits_shown` give the exits.
+7. An answer with a result: the lifted constants are put back and the
+   binding is recorded for the data flow
+   (`DA.add_to_lifted_constant_accumulator`: a claim of text here;
+   `DA.map_flow_acc`: a claim of text of the group `texts`,
+   `SimplifyExprContractsSpec.v`; the typing environment and the uses
+   are kept). Then `simplify_expr` goes down the body, at a fuel below,
+   under the environment that follows the `Let`; its `down_to_up` makes
+   the simplified `Let` (`SE.simplified_let`) and calls the one given,
+   on an accumulator that keeps the one that went to the body (`kept` is
+   transitive). The model's `let_exits_shown` gives the exits.
+
+THE PREMISES, each an argument or a hypothesis of the statement.
+- THE READING (`let_reading`, of the arguments `reads` and `shown`): NOT
+  CLAIMS OF THIS FILE. The statement of the top names the reading and
+  has to discharge them, by claims about the compiler's abstraction of
+  names. (1) Of an expression that reads as a `Let`, `Expr.descr`
+  answers a `Let`, and every opening that is shown of it reads: the
+  pattern is one bound variable, which reads at the normal mode; the
+  body reads; and the `Let` of that variable and that body is a variant
+  of the term. (2) `Let.pattern_match` runs its function on an opening
+  that is shown.
+- THE READING OF THE USES (`uses_of`) reads the record of the uses of
+  the accumulator and nothing else of it: two accumulators with the same
+  record have the same uses.
+- THE RELATION `kept`: reflexive (`kept_refl`), transitive
+  (`kept_trans`), and kept by the calls of a `Let` on the accumulator
+  around what `simplify_named` does (`kept_by_let_calls`: ONE premise on
+  the three calls, in the order of the text).
+- WHAT THE `Let` ASKS OF ITS RUN (`let_asks`), a nest on the declared
+  calls, each asked at every fuel and in every state: IT IS NOT ONE
+  TRACE OF ONE RUN. For every opening shown: the body shown is covered;
+  what `simplify_named` returns is `named_binds_as rd` (THAT THE
+  VARIABLE SHOWN IS FRESH IS NOT A PREMISE HERE: the proof does not need
+  it; a theorem about `simplify_named` asks it where it needs it, as the
+  theorem of the binding does of the typing environment); and, after a
+  result (`after_named`):
+  (a) THE USES OF CONTINUATIONS ARE KEPT by `simplify_named`
+      (`uses_kept`, under the reading of the uses that the form is
+      given);
+  (b) `simplify_named` keeps the accumulator under `kept`;
+  (c) THE ACCUMULATOR THAT GOES TO THE BODY READS AS ONE ENVIRONMENT of
+      which four things hold. It keeps the environment before as a meet
+      keeps an environment (`typing_env_kept`, `FlambdaMeetKeepsSpec.v`:
+      it fits, `typing_env_fits`; what fitted the environment before,
+      was of a kind in it or was known to it, is so in this one). What
+      may occur in terms under the environment before may occur in terms
+      under it (`terms_kept`, `SimplifyBindingTermsSpec.v`). THE FORM
+      ASKS THESE TWO OF THE ENVIRONMENT OF EVERY NEW USE; the uses of a
+      `Let` are those of its body, which the hypothesis on the fuels
+      gives from the environment of the body. It follows the `Let` with
+      every list of outer places kept (`let_starts_all`: the form says
+      the exits with every such list kept, and the model's rule for the
+      exits of a `Let` asks `let_starts` at the property that is kept).
+      And the body has what it asks of its own run, under the
+      accumulator that goes to it.
+  (b) AND THE FIRST THREE THINGS OF (c) ARE WHAT THE FORM
+  `binding_after` OF `SimplifyBindsFullySpec.v` SAYS of the accumulator
+  of a result, where the two calls that follow keep the reading. What a
+  test decides of `typing_env_fits` on a test call: that the environment
+  is well formed, that its types are well formed, and that no name has
+  an obviously bottom type; not that its levels agree, nor that it is
+  kinded.
+- `asks` gives `let_asks` at a `Let`, and `data` at a `Let` is
+  `let_described` of the data of the body: the top defines `asks` and
+  `data` so.
+
+THREE NEW GROUPS OF CLAIMS, 7 FIELDS, OF WHICH 6 ARE NEW CLAIMS. EACH IS
+ASSUMED, NOT PROVED. Each has a comment that begins ASSUMED.
+- `let_texts`, 3 fields: the declared `simplify_let` and two functions
+  of the accumulator run as their texts.
+- `let_results`, 3 fields, OF WHICH ONE IS REPEATED: what
+  `SE.simplified_invalid` returns and the parts of what
+  `SE.simplified_let` returns (new); and what `SE.notify_removed` keeps,
+  WHICH IS A FIELD OF THE GROUP `switches` OF
+  `SimplifySwitchContractsSpec.v`. A field that is repeated is the same
+  claim, and is counted once.
+- `named_text`, 1 field: the declared `simplify_named` runs as its text.
+  The second statement alone takes it.
+THE SIX NEW CLAIMS WERE TESTED OUTSIDE THIS TREE, ON STATES BUILT BY
+HAND (test 66): the comment of each field says the inputs tried and the
+control. The repeated field is not of that test: its comment has the
+count of the test of the landed field. NOT A RUN OF SIMPLIFY ON A TERM.
+A test that a function runs as its text compares the compiler's function
+with the OCaml extracted from the text, on the inputs tried; the
+extracted function calls the extracted texts of what it calls, so an
+agreement is of all of them together. THE COMPARISON. AN AGREEMENT IS
+ONE OF TWO THINGS: both return the same value, or BOTH RAISE THE SAME
+EXCEPTION. For `simplify_let` and `simplify_named` each of the two runs
+in a process of its own, for 30 seconds at most, and the same value is:
+the two values, written out with their closures, are the same bytes. For
+the two functions of the accumulator the two run in one process, and the
+same value is: the same word for word. The same exception is: the two
+print as the same string (every fatal error of the compiler prints as
+one). ONLY WHAT A CALL RETURNS OR RAISES IS COMPARED, not the state that
+it leaves. A call that does not end is no agreement; in a process of its
+own it is counted apart, as no answer, and there was none. So the test
+says nothing of a call that does not terminate. THE LIMITS OF THAT TEST:
+one accumulator, at the toplevel of a unit, and those that the
+compiler's functions answer from it; patterns of one variable; no set of
+closures, no static constants and no `Rec_info` as a defining
+expression; the function for the bodies of functions is never called.
+
+WHAT RUNS OF THE COMPILER SHOW, of the premises that a run decides. By a
+count outside this tree (version 10 of the table of reach, row
+simplify_let), on runs of the compiler's Simplify on the test units of
+its tree, default flags: 19732 `Let`s checked; no premise that a run
+decides fails on 14737. Where one failed, the pattern was not one
+variable (a static pattern, or a set of closures: NOT COVERED), or the
+count could not read the environment (a type that the model has not).
+The environment that goes to the body knows every name that the
+environment given knows on all 19707 that reach the body, and the uses
+of each continuation in the accumulator of the result are those of the
+accumulator given on the same 19707. `simplify_named` answered
+`Rewritten` on none of the answers seen. NOT CHECKED BY THAT COUNT: that
+the levels of the environment after agree and that its aliases are
+kinded (two parts of `typing_env_fits`); the two parts of
+`typing_env_kept` on types and kinds; `terms_kept`; `let_starts_all`;
+what the term kept does (`named_as`, `named_no_value`); anything of
+`kept`, which is an argument; what the body asks of its own run; the
+claims. A PREMISE THAT IS OF EVERY FUEL AND EVERY STATE, or of every
+start, is not shown by a count of calls: the count shows what was
+observed on them.
+
+REACH: reach not shown. By that count, on runs of Simplify on the tree's
+test units the premises that it checks hold together on 14737 of the
+19732 `Let`s that it checked (of 22501); it does not check `named_as`,
+`named_no_value`, `let_starts_all`, `kept`, `terms_kept`, two parts of
+`typing_env_fits`, two parts of `typing_env_kept`, nor what the body
+asks of its own run. It counts no claim of the groups. THE COUNT IS OF
+THE FIRST STATEMENT, on every `Let`. Of what the second asks of the
+defining expression (`binary_named_asks`) it checks that the pattern is
+one variable, and nothing else.
+
+NOT COVERED: an answer `Rewritten` of `simplify_named` (`named_binds_as`
+refuses it); a pattern that is not one variable; what the premise on
+`simplify_named` does not cover. By the second statement: every `Let`
+whose defining expression is not one of the binary primitives that read,
+or whose kind is not the kind of the results of the primitive; what the
+theorem of `SimplifyNamedBinaryBindsFullySpec.v` does not cover. NOT
+SAID: that `simplify_expr` returns; anything of the way up (the `Let`
+rebuilt or dropped), which is another statement.
+
+## A witness for premises of the way down of a `Let`
+
+FOUR THEOREMS (`SimplifyLetWitnessSpec.v`). A WITNESS, NOT A RESULT
+ABOUT SIMPLIFY: they show that premises of the way down of a `Let` can
+hold. Two are about the model alone; one is about the reading of the
+uses of a continuation of this folder; one is about a relation between
+accumulators that holds of every two. NO THEOREM OF THIS SECTION SAYS
+ANYTHING OF WHAT A CALL OF THE COMPILER RETURNS.
+
+WHAT IS WITNESSED.
+- THE OPENING OF A `Let` (`opening_of_a_let_statement`). The reading of
+  a `Let` asks that the `Let` of the variable that the opening shows,
+  with the body shown, is a variant of the term (the last part of
+  `opening_reads`). Here: a `Let` that stores the variable 1, whose body
+  applies a continuation to that variable, and the `Let` of the variable
+  2 with the body on the variable 2, are variants, for every kind,
+  defining expression and continuation. So the premise can hold where
+  the opening shows a variable that the term does not store.
+- THE HYPOTHESIS ON THE READING OF THE USES
+  (`uses_read_reads_the_record_statement`). The statement of the way
+  down takes any reading of the uses of a continuation that reads the
+  record of the uses of the accumulator and nothing else of it. The
+  reading `uses_read` of `SimplifyExprReadingsSpec.v` is one.
+- AN ENVIRONMENT THAT FOLLOWS A `Let` WITH EVERY LIST OF OUTER PLACES
+  KEPT AND KEEPS THE ONE BEFORE, WITH WHAT MAY OCCUR IN TERMS
+  (`after_a_let_statement`). Under the environment that knows nothing,
+  with the property that every valuation has (`good_always`): the
+  environment in which the one variable is defined, at the kind of
+  values, follows the `Let` of that variable at that kind, for every
+  defining expression, with every list of outer places kept that the
+  environment that knows nothing knows (`let_starts_all`, `outers_known`
+  of `FlambdaModelExitsSpec.v`: not an arbitrary list; with the list of
+  no place that is `let_starts`); it keeps the environment that knows
+  nothing (`typing_env_kept`: it fits, and what fitted that one or was
+  of a kind in it is so in this one); and what may occur in terms under
+  that one may occur in terms under it (`terms_kept`: constants only).
+- THE PREMISES ON `kept` (`kept_can_hold_statement`). The two statements
+  of the way down are of every relation `kept` between accumulators that
+  is reflexive and transitive and that the calls named keep. The
+  relation that holds of every two accumulators (`kept_always`) has the
+  six premises. WITH IT THE PART OF THE CONCLUSION ON `kept` ASKS
+  NOTHING MORE. The form of the way down still says, with any relation,
+  what it says of the uses of each continuation (`uses_know`,
+  `SimplifyExprFormsSpec.v`). A relation that says something is for the
+  statement of the top to give, with the proof that the calls keep it.
+
+WHAT THIS DOES NOT SHOW. That the premises on the calls hold (what
+`Expr.descr`, `Let.pattern_match`, `simplify_named` and the functions of
+the accumulator return): a test decides parts of them on the calls
+tried, and a premise that is of every fuel and every state is not proved
+by it. That an environment that Simplify builds after a `Let` fits: the
+third statement is of one environment, with no equation. NO JOINT
+INSTANCE OF ALL THE PREMISES OF THE WAY DOWN OF A `Let` HAS BEEN
+ESTABLISHED, here or by the tests.
+
+THE COUNT. This unit adds six theorems to what the target prints. The
+target printed 552 before them and prints 558 with them.
 
 ## The equations on the parameters at a use
 
