@@ -588,12 +588,12 @@ Proof.
     eapply if_returns_bind;
       [exact (filter_map_all Ls _ args Hsome) | intros margs Hfm].
     eapply if_returns_bind;
-      [apply (list_compare_length_eq X MU _ margs (Z.of_nat (length args)));
+      [apply (list_compare_length_eq R X U MU _ margs (Z.of_nat (length args)));
        rewrite (Forall2_length Hfm); reflexivity
       | intros cmp Hcmp].
     cbv beta in Hcmp. subst cmp. unfold and_then. rewrite Z.eqb_refl.
     eapply if_returns_bind;
-      [apply (list_for_all_false X MU) | intros bq Hbq].
+      [apply (list_for_all_false R X U MU) | intros bq Hbq].
     destruct bq.
     - m_ret. exists r, margs. split; [exact Hr | split; [reflexivity | ]].
       exact Hfm.
@@ -674,9 +674,9 @@ Proof.
                                       \/ In x (names_of U no)))).
   { induction ys0 as [ | y ys0 IH]; intros ar zs_m Hz.
     - unfold FF. cbn [map]. cbv fix beta.
-      m_with (list_rev X MU _ ar) as a1 Ha1. cbv beta in Ha1. subst a1.
+      m_with (list_rev R X U MU _ ar) as a1 Ha1. cbv beta in Ha1. subst a1.
       m_assoc. m_any ue. m_any is_cold.
-      m_with (ac_create X MU None c (rev ar)
+      m_with (ac_create R X U MU None c (rev ar)
                 SimplifyPort.decl.Debuginfo.none) as ac Hac.
       assert (Hacr : apply_cont_reads R X ac
                        (FlambdaModel.Apply_cont_expr (cont_of X c) zs_m
@@ -759,9 +759,9 @@ Qed.
 (* Part 7                                                                   *)
 (* ======================================================================== *)
 
-(* Where every rebuilt arm has one [Apply_cont] [action], each arm of the
-   model is not taken, or is rebuilt to the [Apply_cont] that [action]
-   reads as. *)
+(* Where the [Apply_cont] of every rebuilt arm has the parts of
+   [action] ([ac_parts]), each arm of the model is not taken, or is
+   rebuilt to the [Apply_cont] that [action] reads as. *)
 Lemma collapse_rebuilt (R : readings) (X : expr_readings) (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaSemanticsSpec.env -> Prop)
@@ -799,7 +799,8 @@ Lemma collapse_rebuilt (R : readings) (X : expr_readings) (S : switch_readings)
      exists b', In b' bm /\ fst b' = fst b
                 /\ ac_parts X (arm_action S (snd b'))
                    = ac_parts X (data_action (snd b))) ->
-  (forall b', In b' bm -> arm_action S (snd b') = action) ->
+  (forall b', In b' bm ->
+     ac_parts X (arm_action S (snd b')) = ac_parts X action) ->
   apply_cont_reads R X action ac'' ->
   forall (d : Z) (ac : FlambdaModel.apply_cont),
     FlambdaSemanticsSpec.find_arm d arms_m = Some ac ->
@@ -825,7 +826,7 @@ Proof.
     as (Hi & Htr & ac' & Hr & Hk & Hac' & Hcan).
   pose proof (Hall b Hb) as Hst.
   destruct (Hto b Hb Hst) as (b' & Hb' & _ & Hp).
-  rewrite <- (Hact b' Hb') in Hr''.
+  apply (apply_cont_reads_parts R X _ _ _ (eq_sym (Hact b' Hb'))) in Hr''.
   apply (apply_cont_reads_parts R X _ _ _ Hp) in Hr''.
   rewrite (apply_cont_reads_functional R X _ _ _ Htr Hr'' Hr), Hac'.
   apply rebuilt_stays; [exact Hcan | ].
@@ -1025,7 +1026,7 @@ Proof.
                     ltac:(rewrite Hgs; left; reflexivity))
           as (ac'' & _ & Hr'').
         repeat m_assoc.
-        m_with (ac_import_free_names X MU R U (arm_action S arm0) ac'' Hr'')
+        m_with (ac_import_free_names R X U MU (arm_action S arm0) ac'' Hr'')
           as no Hno.
         repeat m_assoc.
         m_with (add_free_names_adds R X U T TM uacc no)
@@ -1048,40 +1049,45 @@ Proof.
           intros d ac Hfind.
           exact (collapse_rebuilt R X S good tenv after s_m arms_m kept uacc l
                    _ _ ac'' Hfa Hall Hkept Hothers
-                   Htraps Hans Hto Hact Hr'' d ac Hfind).
+                   Htraps Hans Hto
+                   (fun b' Hb' => f_equal (ac_parts X) (Hact b' Hb')) Hr'' d ac
+                   Hfind).
       }
       eapply if_returns_bind with
         (R := fun s => forall b', In b' (ti_bindings S _ m) ->
-                         In (arm_action S (snd b')) (set_elems SU s)).
+                         set_has_parts X SU s (arm_action S (snd b'))).
       { apply (if_returns_as_run _ _ _
                  (fun n s => ti_fold R X S SW _ _ _ _ _ n s)).
         apply (fold_bindings_inv _
-                 (fun seen s => forall b', In b' seen ->
-                                  In (arm_action S (snd b')) (set_elems SU s))).
+                 (fun seen s =>
+                    forall b', In b' seen ->
+                      set_has_parts X SU s (arm_action S (snd b')))).
         - intros seen e rest s0 El Hinv.
           m_with (arm_get_action R X S SW (snd e)) as ac Hac.
           cbv beta in Hac. subst ac.
           m_weaken (ac_set_add R X S U SU SWU (arm_action S (snd e)) s0)
             as s1 Hs1.
-          intros b' Hb'. apply Hs1.
+          intros b' Hb'.
           destruct (in_seen_last _ _ _ Hb') as [Hb | ->];
-            [right; exact (Hinv b' Hb) | left; reflexivity].
+            [exact (set_has_parts_kept X SU s0 s1 _ (proj1 Hs1) (Hinv b' Hb))
+            | exact (proj2 (proj2 Hs1))].
         - intros b' []. }
       intros s Hs.
       m_with (ac_set_get_singleton R X S U SU SWU s) as o Ho.
       destruct o as [a0 | ]; cbv iota.
       { (* One [Apply_cont]: the steps of the goal, one by one. *)
         assert (Hact : forall b', In b' (ti_bindings S _ m) ->
-                         arm_action S (snd b') = a0)
-          by (intros b' Hb'; exact (Ho _ (Hs b' Hb'))).
+                         ac_parts X (arm_action S (snd b')) = ac_parts X a0)
+          by (intros b' Hb'; exact (set_singleton_parts X SU s a0 _ Ho
+                                      (Hs b' Hb'))).
         destruct (ti_bindings S _ m) as [ | [i' arm'] bm] eqn:Em;
           [cbn in E; discriminate E | ].
         destruct (arms_read_in R X S _ arms'_m Har i' arm' (or_introl eq_refl))
           as (ac'' & _ & Hr'').
         pose proof (Hact (i', arm') (or_introl eq_refl)) as Ha'.
-        cbn [snd] in Ha'. rewrite Ha' in Hr''.
+        cbn [snd] in Ha'. apply (apply_cont_reads_parts R X _ _ _ Ha') in Hr''.
         repeat m_assoc.
-        m_with (ac_import_free_names X MU R U a0 ac'' Hr'') as no Hno.
+        m_with (ac_import_free_names R X U MU a0 ac'' Hr'') as no Hno.
         repeat m_assoc.
         m_with (add_free_names_adds R X U T TM uacc no)
           as u1 (Hu1a & Hu1b & Hu1c).

@@ -54,6 +54,20 @@
    [List.for_all] that each element had the answer [true]. A test is
    not a proof; the line "Tested" of a field gives its count.
 
+   A FIELD MENDED. [ac_set_add], as it stood from the commit "Flambda 2
+   Rocq: Simplify: the way up of a Switch: one theorem", was FALSE of
+   the compiler where the set holds a member that compares equal to the
+   one added and differs from it only in a field of the debugging
+   information that the comparison ignores (dinfo_scopes,
+   dinfo_function_symbol): the set's [add] then keeps the member held,
+   and the one added is not in the set that it answers. The field now
+   says three things of that set: it keeps every member, adds none but
+   the one given, and holds one with the parts of the one given. The
+   theorems that took it, [rebuild_switch_up], [rebuild_switch_stay]
+   and [rebuild_switch_kept], keep this premise as it was: the same
+   group with this field mended; its other fields remain assumed. Their
+   proofs read the [Apply_cont]s of the arms by their parts.
+
    A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
    it says and one line of evidence that begins ASSUMED. The lines of
    the OCaml original are under middle_end/flambda2/ of the tree, those
@@ -249,22 +263,50 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
     forall k k' : SimplifyPort.decl.Continuation.t,
       if_returns (SimplifyPort.decl.Continuation.equal k k')
         (fun b => b = true <-> k = k');
-  (* The sets of [Apply_cont]s: [empty] holds none, [add] adds one;
-     where [get_singleton] answers [Some a], every member that the set
-     is read to hold is [a] (not that [a] is a member, nor that the set
-     is not empty, nor that it has no duplicate). *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (the sets of
-     Container_types.Make); algorithms/container_types.ml 228 to 233.
-     Tested outside this tree: [empty] 1 input, [add] 65,
-     [get_singleton] 70, none against them. *)
+  (* The sets of [Apply_cont]s: [empty] holds none. [add] keeps every
+     member, adds no member but the one given, and the set that it
+     answers holds one with the parts of the one given ([ac_parts]: the
+     continuation, the arguments, the trap action): the one given, or
+     one that the set held already and that the compiler's [compare]
+     answers 0 for, which may differ from it in the debugging
+     information that [compare] ignores. Where [get_singleton] answers
+     [Some a], every member that the set is read to hold is [a] (not
+     that [a] is a member, nor that the set is not empty, nor that it
+     has no duplicate). *)
+  (* ASSUMED. Read: terms/apply_cont_expr.ml 31 and 89 to 100 (the sets
+     of Container_types.Make; [compare]: the continuation, the
+     arguments, the trap action, then Debuginfo.compare, which does not
+     compare dinfo_scopes nor dinfo_function_symbol, lambda/debuginfo.ml
+     243 to 263); algorithms/container_types.ml 268 to 313 (Make_set:
+     the set of the stdlib's Set.Make; get_singleton 299 to 313);
+     stdlib/set.ml 136 to 146 (add answers the set given where it holds
+     a member that compares 0) and 186 to 189 and 433 (choose_opt).
+     AS FIRST LANDED, [ac_set_add] said that the set answered holds the
+     one given: false of the compiler where the set holds a member that
+     compares 0 to it and differs in a field of the debugging
+     information that [compare] ignores (add then keeps the member
+     held), and its line of evidence cited lines 228 to 233 of
+     container_types.ml, which are those of the maps.
+     Tested outside this tree, as first stated: [empty] 1 input, [add]
+     65, [get_singleton] 70, none against them; no input of [add] had a
+     member that compares 0 to the one given and differs from it.
+     Tested outside this tree, as mended (test 88, on the compiler
+     only: there is no Rocq text of the set to run): 48 adds of an
+     [Apply_cont] to a set that holds one that compares 0 to it and
+     differs from it only in dinfo_function_symbol (24) or dinfo_scopes
+     (24), and the 65 inputs above: the field holds on all 113; the
+     field as first stated fails on the 48. *)
   ac_set_empty : set_elems SU SimplifyPort.decl.Apply_cont_expr.Set_.empty = [];
   ac_set_add :
     forall (a : SimplifyPort.decl.Apply_cont_expr.t)
       (s : SimplifyPort.decl.Apply_cont_expr.Set_.t),
       if_returns (SimplifyPort.decl.Apply_cont_expr.Set_.add a s)
         (fun s' =>
-           forall b,
-             In b (set_elems SU s') <-> b = a \/ In b (set_elems SU s));
+           (forall b, In b (set_elems SU s) -> In b (set_elems SU s'))
+           /\ (forall b,
+                 In b (set_elems SU s') -> b = a \/ In b (set_elems SU s))
+           /\ exists a',
+                In a' (set_elems SU s') /\ ac_parts X a' = ac_parts X a);
   ac_set_get_singleton :
     forall s : SimplifyPort.decl.Apply_cont_expr.Set_.t,
       if_returns (SimplifyPort.decl.Apply_cont_expr.Set_.get_singleton s)

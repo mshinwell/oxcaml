@@ -754,6 +754,33 @@ Proof.
   rewrite Forall_forall in Hall. specialize (Hall y Hy). lia.
 Qed.
 
+(* A SET HOLDS ONE WITH THE PARTS OF [a]: a member whose [ac_parts] are
+   those of [a]. *)
+Definition set_has_parts (X : expr_readings) (SU : switch_up_readings)
+    (s : SimplifyPort.decl.Apply_cont_expr.Set_.t)
+    (a : SimplifyPort.decl.Apply_cont_expr.t) : Prop :=
+  exists a', In a' (set_elems SU s) /\ ac_parts X a' = ac_parts X a.
+
+Lemma set_has_parts_kept (X : expr_readings) (SU : switch_up_readings)
+    (s s' : SimplifyPort.decl.Apply_cont_expr.Set_.t)
+    (a : SimplifyPort.decl.Apply_cont_expr.t) :
+  (forall b, In b (set_elems SU s) -> In b (set_elems SU s')) ->
+  set_has_parts X SU s a -> set_has_parts X SU s' a.
+Proof.
+  intros Hk (a' & Ha' & Hp). exists a'. split; [exact (Hk a' Ha') | exact Hp].
+Qed.
+
+(* Where every member is [a0], one with the parts of [a] has those of
+   [a0]. *)
+Lemma set_singleton_parts (X : expr_readings) (SU : switch_up_readings)
+    (s : SimplifyPort.decl.Apply_cont_expr.Set_.t)
+    (a0 a : SimplifyPort.decl.Apply_cont_expr.t) :
+  (forall b, In b (set_elems SU s) -> b = a0) ->
+  set_has_parts X SU s a -> ac_parts X a = ac_parts X a0.
+Proof.
+  intros Ho (a' & Ha' & Hp). rewrite <- Hp, (Ho a' Ha'). reflexivity.
+Qed.
+
 Lemma apply_cont_reads_parts (R : readings) (X : expr_readings)
     (a b : SimplifyPort.decl.Apply_cont_expr.t)
     (ac_m : FlambdaModel.apply_cont) :
@@ -1248,26 +1275,30 @@ Proof.
         exact (Hne' eq_refl). }
       eapply if_returns_bind with
         (R := fun s => forall b', In b' (ti_bindings S _ m) ->
-                         In (arm_action S (snd b')) (set_elems SU s)).
+                         set_has_parts X SU s (arm_action S (snd b'))).
       { apply (if_returns_as_run _ _ _
                  (fun n s => ti_fold R X S SW _ _ _ _ _ n s)).
         apply (fold_bindings_inv _
-                 (fun seen s => forall b', In b' seen ->
-                                  In (arm_action S (snd b')) (set_elems SU s))).
+                 (fun seen s =>
+                    forall b', In b' seen ->
+                      set_has_parts X SU s (arm_action S (snd b')))).
         - intros seen e rest s0 El Hinv.
           m_with (arm_get_action R X S SW (snd e)) as ac Hac.
           cbv beta in Hac. subst ac.
           m_weaken (ac_set_add R X S U SU SWU (arm_action S (snd e)) s0)
             as s1 Hs1.
-          intros b' Hb'. apply Hs1.
+          intros b' Hb'.
           destruct (in_seen_last _ _ _ Hb') as [Hb | ->];
-            [right; exact (Hinv b' Hb) | left; reflexivity].
+            [exact (set_has_parts_kept X SU s0 s1 _ (proj1 Hs1) (Hinv b' Hb))
+            | exact (proj2 (proj2 Hs1))].
         - intros b' []. }
       intros s Hs.
       m_with (ac_set_get_singleton R X S U SU SWU s) as o Ho.
       destruct o as [a0 | ]; cbv iota.
       { exfalso. apply Hne'.
-        rewrite (Ho _ (Hs b1' Hb1')), (Ho _ (Hs b2' Hb2')). reflexivity. }
+        rewrite (set_singleton_parts X SU s a0 _ Ho (Hs b1' Hb1')),
+          (set_singleton_parts X SU s a0 _ Ho (Hs b2' Hb2')).
+        reflexivity. }
       m_with (switch_create R X S U SU SWU cdbg scr m) as sw Hsw.
       assert (Hswr : switch_reads R X S sw c_m arms'_m).
       { unfold switch_reads. rewrite Hsw. split; [exact Hscr | exact Har]. }

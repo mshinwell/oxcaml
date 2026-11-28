@@ -50,8 +50,10 @@
    build for it are no part of the statements: one [Apply_cont] for
    (M2); for (M4), [Invalid] where no arm is rebuilt (the data has no
    arm), a [Switch], or one [Apply_cont] where [EB.create_switch] finds
-   one arm or one [Apply_cont] in all the arms. IT IS NOT A THEOREM
-   THAT [after_rebuild] IS CALLED.
+   one arm or [Apply_cont]s that compare equal in all the arms (the
+   same parts; the debugging information may differ where the
+   comparison ignores it). IT IS NOT A THEOREM THAT [after_rebuild] IS
+   CALLED.
 
    AN ARM WHOSE CONTINUATION HAS A REWRITE IS LEFT OUT (by
    [arm_up_ok], as in (U)), AND SIMPLIFY RECORDS A REWRITE FOR EVERY
@@ -106,6 +108,17 @@
    state, nor all the premises together; the premise [merge_invariant]
    of (M2) is over all answers, and no run shows that it holds. The
    premise [all_stay] of (M4) is immediate: every arm of W1 stays.
+
+   A PREMISE MENDED. As first landed (from the commit "Flambda 2 Rocq:
+   Simplify: the merge of the arms of a Switch"), (M2) and (M4) TOOK the
+   group [merges_up X], whose field [ac_import_free_names] took every
+   reading [U] of names and held of nothing
+   (SimplifySwitchMergeContractsSpec.v): the statements were true for
+   want of an instance. They now take [merges_up R X U], at the
+   readings of the statements, and so assume less; their printed
+   premise changes. The group [switches_up] is the same with [ac_set_add]
+   mended (SimplifySwitchUpContractsSpec.v); the other fields of both
+   groups remain assumed.
 
    This file follows no file of the compiler. *)
 
@@ -229,7 +242,7 @@ Definition rebuild_switch_merged_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings)
     (U : up_readings) (SU : switch_up_readings),
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
-    switches R X S -> switches_up R X S U SU -> merges_up X ->
+    switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
                    Prop)
@@ -280,13 +293,13 @@ Definition rebuild_switch_merged_statement : Prop :=
    return.
    (The term that the proof rebuilds is [Invalid] where no arm is
    rebuilt, a [Switch], or one [Apply_cont] where [EB.create_switch]
-   finds one arm or one [Apply_cont] in all the arms; the statement
-   says only [Q].) *)
+   finds one arm or [Apply_cont]s that compare equal in all the arms;
+   the statement says only [Q].) *)
 Definition rebuild_switch_stay_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings)
     (U : up_readings) (SU : switch_up_readings),
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
-    switches R X S -> switches_up R X S U SU -> merges_up X ->
+    switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
                    Prop)

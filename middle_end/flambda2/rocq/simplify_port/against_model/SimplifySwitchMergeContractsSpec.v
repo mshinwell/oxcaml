@@ -36,8 +36,22 @@
 
    A TEST OUTSIDE THIS TREE ran 9 of the 10 fields on the compiler, on
    inputs built by hand, under one OCaml state (test 58): none was
-   false. [ac_import_free_names] was not run. A test
-   is not a proof; the line "Tested" of a field gives its count.
+   false. [ac_import_free_names] was not run then; as mended, it was
+   run (test 91, its line of evidence). A test is not a proof; the line
+   "Tested" of a field gives its count.
+
+   A GROUP MENDED. [merges_up], as it stood from the commit "Flambda 2
+   Rocq: Simplify: the merge of the arms of a Switch", took the
+   readings [R] and [U] INSIDE its field [ac_import_free_names]: it
+   asked the reading of the free names of an [Apply_cont] by EVERY
+   reading of names, which holds of nothing (where the model's free
+   variables are none, a reading that names one variable fails it).
+   The theorems that took the group, [rebuild_switch_merged],
+   [rebuild_switch_stay] and [rebuild_switch_kept], were true for want
+   of an instance. The group now takes [R], [X] and [U], and the field
+   is of those readings; the three statements take [merges_up R X U],
+   which assumes less. Its other fields are as before, and remain
+   assumed.
 
    A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
    it says and one line of evidence that begins ASSUMED. The lines of
@@ -144,7 +158,8 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
 
 (* THE GROUP OF THE MERGED [Switch]: what the rebuilding of one
    [Apply_cont] of the arguments merged calls. *)
-Record merges_up (X : expr_readings) : Prop := {
+Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
+    : Prop := {
   (* [Apply_cont.create] makes an [Apply_cont] of the parts given. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (create).
      Tested outside this tree: 100 inputs, none against it. *)
@@ -178,10 +193,20 @@ Record merges_up (X : expr_readings) : Prop := {
   (* ASSUMED. Read: terms/flambda.ml 1712 (the module Import gives
      Apply_cont = Apply_cont_expr); terms/apply_cont_expr.ml
      (free_names).
-     Not run outside this tree. *)
+     AS FIRST LANDED the field took every [R] and every [U], and was
+     false (the head).
+     Tested outside this tree, as mended (test 91), at the readings of
+     the other tests: 168 [Apply_cont]s built by hand (with and without
+     arguments, variables, symbols and constants among them, and none,
+     a push or a pop as trap action), against the model's
+     [free_variables_of_apply_cont] as Rocq extracted it: the field
+     holds on all; with one variable more in the model's list it fails
+     on all. The test numbers the continuations itself (the converter
+     has no reading of a continuation; the model's function reads
+     none). Not tried: an argument with a coercion, an [Apply_cont]
+     made by Simplify on a term. *)
   ac_import_free_names :
-    forall (R : readings) (U : up_readings)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
       apply_cont_reads R X ac ac_m ->
       if_returns (SimplifyPort.decl.Flambda.Import_.Apply_cont.free_names ac)

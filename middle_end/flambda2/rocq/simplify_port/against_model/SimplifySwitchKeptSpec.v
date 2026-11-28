@@ -79,6 +79,17 @@
    whose handler is one [Apply_cont]; an arm with a trap action; a
    merge that succeeds; an accumulator that does not rebuild terms.
 
+   A PREMISE MENDED. As first landed (from the commit "Flambda 2 Rocq:
+   Simplify: the way up of a Switch with a mask rewrite"), (K) TOOK the
+   group [merges_up X], whose field
+   [ac_import_free_names] took every reading [U] of names and held of
+   nothing (SimplifySwitchMergeContractsSpec.v): the statement was true
+   for want of an instance. It now takes [merges_up R X U], at the
+   readings of the statement, and so assumes less; its printed premise
+   changes. The group [switches_up] is the same with [ac_set_add]
+   mended (SimplifySwitchUpContractsSpec.v); the other fields of both
+   groups remain assumed.
+
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
@@ -232,7 +243,7 @@ Definition rebuild_switch_kept_statement : Prop :=
     (U : up_readings) (SU : switch_up_readings) (W : rewrite_readings)
     (I : inline_readings),
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
-    switches R X S -> switches_up R X S U SU -> merges_up X ->
+    switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     rewrites R X W -> kepts W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
