@@ -200,6 +200,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `type_tags_read_b_iff`, `tags_read_b_iff` (the section "A test that decides the property of the tags") | the statement of each name, in `FlambdaModelTagsReadTestSpec.v` | Of the model only. The property `tags_read` as functions that answer a boolean (`type_tags_read_b` of a type and a value, `tags_read_b` of an environment), written beside the model's test of the meaning of types (`type_satisfied_b`). The test of a type answers `true` exactly when the type has the property of the value; the same of an environment. So an answer `false` says that the property fails of that valuation, in the model's terms; it says nothing of whether the compiler makes that environment or that valuation |
 | `tags_read_join_witness`, `tags_read_at_lost_instance`, `tags_read_meet_witness` (the section "Witnesses: the property of the tags on two joins and a meet of the model") | the statement of each name, in `FlambdaModelTagsReadInstancesSpec.v` | WITNESSES, NOT RESULTS ABOUT SIMPLIFY: two joins and one meet that the model's functions compute (`model_join` and `model_add_equation`, the model's counterparts of the compiler's n-way join and of its meet, with the compiler's choices), and valuations that the Spec file writes (no term is stepped and no run is observed). On the join at which `tags_of_blocks` fails, the premises of the definition `tags_read_kept_by_join_not_proved` hold together, each as it is written there, and its conclusion with them: `tags_read` holds at the use, at the source and at the target, and `tags_of_blocks` fails at the target. On a join where a use has lost a relation of the source, a valuation in which the name of the relation holds an immediate has not `tags_read` at the source (so the premise at the source leaves it out), and one in which it holds a block has it at the use, the source and the target. On a meet that copies the type of a name, with its extension, into the extension of a case of the type of another name, the premises of `tags_read_kept_by_meet_not_proved` hold together, with its conclusion. THE TWO DEFINITIONS STAY STATED, NOT PROVED: an instance shows that their premises can hold together and that they are true there; it does not show them. Nothing is said of the compiler's join or meet |
 | `simplify_apply_cont_down` (the section "Apply_cont: the way down and the way up") | `simplify_apply_cont_down_statement` | THE WAY DOWN `simplify_apply_cont`: under the readings, the groups of contracts and ALL the premises that it shows, a `down_to_up` that gives `Q` on return for every accumulator whose uses of each continuation `k` read as new ones before the old, the new ones showing the exits of the model's `Apply_cont` by `k` (`exits_shown`), and for data that describe the `Apply_cont`, makes `simplify_apply_cont` give `Q` on return. The exits shown are those of runs that start with `good`, with closed static code, in range, and with values of the kinds and subkinds of the handler's parameters. It does not say that `down_to_up` is called, nor that `simplify_apply_cont` returns |
+| `simplify_apply_cont_within` (the section on the way down of an `Apply_cont`) | `simplify_apply_cont_within_statement` (`SimplifyApplyContWithinSpec.v`) | THE WAY DOWN, EVERY OUTER PLACE KEPT: as `simplify_apply_cont_down`, with its premises and those on `kept`, but the continuation is told that the new uses of each continuation show its exits at `within_all good outers` for every list `outers` that the environment knows (`exits_shown_all`), that the environment of each use keeps the environment of the call (the form's `uses_know`: the model's `typing_env_kept`, and the simples bound at the normal mode), and that a relation `kept` between accumulators (any, transitive and kept by the two calls on the accumulator) holds from the accumulator given to the one handed on. REACH: reach not shown |
 | `rebuild_apply_cont_up` (the same section) | `rebuild_apply_cont_up_statement` | THE WAY UP `rebuild_apply_cont`, under ALL the premises that it shows: the `Apply_cont` has no trap action, the use is not specialised, the continuation has no shortcut, no rewrite and no handler inlined in place, and stays or is unreachable. An `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under`, relative to the answers that the accumulator reads as and to starts in range, makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `rebuild_apply_cont_dropping` (the section "Apply_cont: arguments dropped and shortcuts") | `rebuild_apply_cont_dropping_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION'S REWRITE DROPS ARGUMENTS, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no handler inlined in place, a rewrite that reads as a mask): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns |
 | `rebuild_apply_cont_forwarded` (the same section) | `rebuild_apply_cont_forwarded_statement` | THE WAY UP `rebuild_apply_cont` WHERE A SHORTCUT IS RECORDED FOR THE CONTINUATION (a reading of the recorded data), WHICH HAS NO REWRITE: SO NOT THE CONTINUATION OF A `Let_cont` WHOSE HANDLER IS REBUILT, for which a rewrite is recorded before the shortcut; on that path, the only one that records a shortcut, these premises are not met together, and the tester's witness is on states that it built, under ALL the premises that it shows (no trap action, no specialised use, no rewrite, distinct parameters, the continuation of the target stays): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_forwarded k params target after` makes `rebuild_apply_cont` give `Q` on return. It does not say what the rebuilt term is, that `after_rebuild` is called, nor that the function returns |
@@ -6409,6 +6410,35 @@ the model and no name of this folder.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target then prints 195 theorems.
+
+EVERY OUTER PLACE KEPT. The model's rules that give the handler of a
+non-recursive `Let_cont` its start ask, of the exits of the body,
+`exits_shown` at `within good tenv vars` for every `vars`: the valuation
+of a use is `good`, still satisfies the environment of the `Let_cont`
+strictly, and gives its variables in scope the values of the variables
+where the body started. The landed way down tells the continuation
+`exits_shown` at `good` only, which does not give it.
+`simplify_apply_cont_within` (`SimplifyApplyContWithinSpec.v`) tells it
+the exits at `within_all good outers` for every list of outer places
+whose environments are well formed and whose variables the environment
+knows (the model's `exits_shown_all`; with no place it is the landed
+form, and with the place of a `Let_cont` put in front it is what its
+rules ask), and that the environment of each new use keeps the
+environment of the call (the form's `uses_know`). It tells it too that
+`kept dacc dacc'` holds, for any relation `kept` between accumulators
+that is transitive and that the two calls of the function on the
+accumulator keep (`DA.record_continuation_use`, `DA.map_flow_acc`):
+after the body of a `Let_cont` Simplify reads the accumulator that the
+body hands on, and `kept` says what the units between keep of it. The
+premises are those of `simplify_apply_cont_down` and those on `kept`:
+the meets with the subkinds are run at `good` as before, and the
+valuation they give extends that of the start, so it keeps what each
+outer place knew (the model's `within_all_extended`). It says more than
+the landed theorem, which is not changed. REACH: reach not shown.
+
+THE COUNT. This adds one theorem to what the target prints, about a
+run of Simplify, with REACH "reach not shown". The target printed 517
+before it and prints 518 with it.
 
 ## Apply_cont: arguments dropped and shortcuts
 
