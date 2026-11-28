@@ -59,7 +59,16 @@
    and 1117 of meet_disjunction and 3077 and 3228 of meet_row_like
    give no equation; 801 and 910 of meet_row_like give an equation,
    and part (b) holds. The units are tests of the tree, not programs
-   with the standard library. Of the joins of the uses of a
+   with the standard library. THE COUNT IS OF THOSE UNITS AND OF NO
+   OTHER TERM: the check does not hold of every term. In a term that
+   the tester wrote to look for it (e_block_two_same_fields, a test
+   outside this tree; the n-way join, at -O3) the meet at the load of
+   a field has a join that defines a variable. The block loaded is
+   one of two blocks; the field of the first is a pair of x and x,
+   the field of the second a pair of y and y; the join makes one
+   variable for the two fields of the pair. Part (a) of the check
+   fails there, and nothing is stated here of that meet. Of the
+   joins of the uses of a
    continuation, which no meet calls and of which nothing is stated
    here, each counted with the meets inside it: the check holds at
    every join of 2014 and 2397; part (a) fails at some join, and part
