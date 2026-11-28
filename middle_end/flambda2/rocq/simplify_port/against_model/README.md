@@ -216,6 +216,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `relates_dropped_forwarded` (the same section) | `relates_dropped_forwarded_statement` | A BRIDGE: under `uacc_relates` (whose clauses of a rewrite give that the dropped parameters are not free in the target's arguments), a rewrite that reads as a mask, a shortcut with the kept parameters and the NAMED PREMISE that the lengths match, the judgement of `rebuild_ac_dropped_forwarded` gives `rebuilt_under` under `after` |
 | `relates_dropped_inlined` (the same section) | `relates_dropped_inlined_statement` | A BRIDGE: the same for `rebuild_ac_dropped_inlined`, with `mask_fits` read from the relation and the NAMED PREMISES distinct parameters, `metadata_kept` and the lengths |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up |
+| `simplify_switch_down_within` (the section "The way down of a Switch") | `simplify_switch_down_within_statement` | THE WAY DOWN OF A [Switch], THE EXITS WITH EVERY LIST OF OUTER PLACES KEPT, AND WHAT IS KEPT OF THE ACCUMULATOR: the premises of `simplify_switch_down`, and premises on a relation `kept` between accumulators: reflexive, transitive, kept by every `DA.record_continuation_use` and `DA.map_flow_acc`, by `DA.with_denv` at the environment that the meet of an arm answers (`arm_env_kept`), and, only where `decide_continuation_specialization` answers `Specialized`, by the three calls of that branch (`specialized_kept`); `fun _ _ => True` has them all. `down_to_up` is told more of the new uses of each continuation: they show the exits of the [Switch] at `within_all good outers` for every list `outers` that `tenv` knows (the model's `exits_shown_all`; with no place it is the `exits_shown` of `simplify_switch_down`), the environment of each keeps `tenv` (`uses_know` of the forms file `SimplifyExprFormsSpec.v`: the model's `typing_env_kept`, and every simple that may occur in terms under `tenv` may occur in terms under it), and `kept dacc dacc'` holds. That is what the step of a [Let_cont] asks of its body. Under all its stated premises, Q holds if `simplify_switch` returns; it is not a theorem that `down_to_up` is called. With the relation of the step of a [Let_cont] it does not cover the branch that specializes (that branch sets the answer about lifting to `Lifting_out_of`). REACH: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: the tester's table of reach, version 7, at the default flags, 975 units simplified), the premises of `simplify_switch_down` that a run decides hold together on 1036 of the 1116 calls of `simplify_switch`; `arms_run_ok` is decided by no run there, nor are `good_meet_valued` and `good_kept_by_meets` of the model's `good`, nor the premises on `kept`; on the 36 calls whose environment does not read, the reading of the accumulator fails and `typing_env_fits`, `no_extensions`, the scrutinee and the arguments of the arms are not decided; and `arity_recorded_as` and `uses_read` are decided only in part. Everything that `simplify_switch_down` does not cover or say, this does not cover or say. |
 | `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`, STATED AGAIN: the premise `arms_not_merged` goes, `arms_not_single` and `merge_fails` come, and `arms_not_merged_covered` shows that the old premise gives the two new ones, so every run the first statement covered the second covers UNDER THE WIDER CONTRACTS (the group `lists` and five more fields of `switches_up`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. It does not cover an arm whose continuation has a rewrite, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. Nor does it cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], a merge that succeeds (`merge_fails`, a premise about the data of this run, of the answers of the calls on any run), arms rebuilt to one [Apply_cont] (`arms_not_single`), an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns |
 | `arms_not_merged_covered` (the same section) | `arms_not_merged_covered_statement` | THE OLD PREMISE GIVES THE TWO NEW ONES: for the data of a [Switch] and an accumulator, `arms_not_merged` (the premise of the statement as first committed: no arm stays, or two that stay go to two continuations) gives `arms_not_single` and `merge_fails`. So every run that the first statement of `rebuild_switch_up` covered, the second covers, under the wider contracts. A theorem about premises: it says nothing of a run. REACH: reach not shown. |
 | `distinct_vars_merge_fails` (the section "The merge of the arms of a Switch") | `distinct_vars_merge_fails_statement` | A SUFFICIENT CONDITION FOR `merge_fails`, the premise of `rebuild_switch_up`: under the readings, the group `switches` and the new group `merges`, where two arms of the data stay and their arguments at one place read as two distinct variables of the model, `recognize_mergeable_argument` answers `None` at that place wherever it returns. It says nothing of constants or symbols, nor of one variable in two arms. |
@@ -485,8 +486,9 @@ said of the runs of a `Let`, in `FlambdaModelReifyRunsSpec.v` and
 `FlambdaModelReifyRunsProofs.v`; the theorem of reification for the
 `Let` in `SimplifyReifyBindsSpec.v` and `SimplifyReifyBindsProofs.v`,
 with its group of contracts in `SimplifyReifyContractsSpec.v` and its
-witness in `SimplifyReifyWitnessSpec.v` and its Proofs file. This page
-is about the first
+witness in `SimplifyReifyWitnessSpec.v` and its Proofs file; the
+stronger way down of a Switch in SimplifySwitchWithinSpec.v and
+SimplifySwitchWithinProofs.v. This page is about the first
 three until the section "The seven kinds of integer".
 
 THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
@@ -6902,6 +6904,47 @@ is in the list.
 
 THE COUNT. This unit adds 3 theorems to what the target prints. The
 target then prints 198 theorems.
+
+THE STRONGER WAY DOWN, `simplify_switch_down_within`
+(`SimplifySwitchWithinSpec.v`), leaves `simplify_switch_down` as it is
+and tells `down_to_up` more: the exits of the [Switch] at
+`within_all good outers` for every list of outer places that `tenv`
+knows (`exits_shown_all` of the model), that the environment of each
+new use keeps `tenv` (`uses_know` of `SimplifyExprFormsSpec.v`, used
+by name), and `kept dacc dacc'` for any relation `kept` with the
+premises above. After the body of a
+[Let_cont], Simplify's text reads the accumulator that the body hands
+on; `kept` says what a [Switch] keeps of it. The three calls of the
+branch that specializes are asked of `kept` only where the text takes
+that branch; the relation of the step of a [Let_cont] is not kept
+there, so a unit that takes it carries, by cases, that the [Switch]
+does not specialize. On the tester's runs (a count outside this tree:
+the tester's table of reach, version 10, at the default flags), the
+accumulator given to `simplify_switch` answers `Analyzing` on 253 of
+the 1116 calls; on each of those 253 the tester ran the compiler's
+`simplify_switch` again, in a forked process, on the same arguments
+with a `down_to_up` of its own, and no such probe takes the branch that
+specializes (none sees `Lifting_out_of`).
+The other premises are those of `simplify_switch_down`, word for word.
+Its proof is that of
+`simplify_switch_down`, adapted (its lemmas copied and changed where
+they carry the list and `kept`), with the meet of each arm and the
+meets of the arm's use carrying the list (`within_all_extended` of the
+model), the uses of the one arm left given by the stronger way down of
+an [Apply_cont] (`simplify_apply_cont_within`), and `uses_know` from
+`typing_env_kept` and the equalities of `mem_simple` that the meet of
+each arm and the meets of each use give. WHAT THE TARGET
+PRINTS UNDER `Axioms:` for the theorem: 227 names, each a name that
+Simplify's Rocq text declares and does not define: 223 of `decl/`, two
+of the monad and two of the texts (`float_0` of
+`Simplify_switch_expr.v`, `Simple_not_in_scope` of
+`Simplify_simple.v`). No name of the model and no name of this folder
+is in the list.
+
+THE COUNT. This unit adds 1 theorem to what the target prints. The
+target printed 518 before it and prints 519 with it.
+
+REACH: reach not shown (the same line as the row).
 
 ## The way up of a Switch
 
