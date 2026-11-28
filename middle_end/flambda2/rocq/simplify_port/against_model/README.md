@@ -132,6 +132,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `binary_primitive_right` (the section "The dispatcher of the binary primitives") | `binary_primitive_right_statement` | THE DISPATCHER `simplify_binary_primitive`: under the readings, the ten groups of contracts of the three theorems that it uses (premises of every case) and ALL THE PREMISES OF THE STATEMENT, if it returns, its result has `binary_answer` of the primitive: for the arithmetic of two tagged immediates, for their comparison in both forms and for physical equality, the conclusion of the theorem of the function that it calls (the result reads as a decision that is right of the model's term of the primitive); FOR EVERY OTHER PRIMITIVE NOTHING, with the reason named. Of the premises that are not groups, each covered case has those of its own theorem only. It does not cover `recover_comparison_primitive` answering a primitive (a premise, for physical equality and for the comparison that yields a boolean). It does not say that the dispatcher returns |
 | `add_variable_starts` (the section "The binding of the variable of a result") | `add_variable_starts_statement` | `DA.add_variable`, WHERE SIMPLIFY GIVES THE VARIABLE OF A `Let` ITS TYPE: under the readings, two claims of text, the group `definitions`, the shared group `environments` and ALL THE PREMISES OF THE STATEMENT, if it returns, the accumulator returned reads as SOME environment that follows the `Let` (the model's `let_starts`): from a start under the environment given, where the defining expression has run in range to a value of the kind of the `Let`, a run starts under it with the variable bound to the value. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. The premises that no claim gives are shown: the environment and the type fit (shown, not discharged); what the equation answers keeps the environment (a nest of premises on what the calls return); the static environment is valid; the tags; every value of the defining expression has the type; the variable is fresh and at the normal mode. It does not say that `DA.add_variable` returns |
 | `add_variable_starts_fully` (the section "The binding of the variable of a result, with every list of outer places kept") | `add_variable_starts_fully_statement` | `DA.add_variable`, AS `add_variable_starts` AND MORE: under the readings, the claims and ALL THE PREMISES of that statement, and no other claim, if it returns, the record of the uses of continuations of the accumulator returned is that of the accumulator given, and the accumulator returned reads as ONE environment that keeps the environment given (`typing_env_kept`: it fits, and it knows every name that the one given knows), under which the variable may occur in terms (`in_scope_in_terms`), and that follows the `Let` at the two properties of the valuation with a list of outer places kept, FOR EVERY LIST THAT THE ENVIRONMENT GIVEN KNOWS (`let_starts_all`, `outers_known`). IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS, nor that `DA.add_variable` returns. The statement of `add_variable_starts` follows from it |
+| `add_variable_keeps_terms` (the section "The binding of the variable of a result, with what may occur in terms") | `add_variable_keeps_terms_statement` | `DA.add_variable`, AS `add_variable_starts_fully` AND ONE THING MORE: under the readings, the claims and ALL THE PREMISES of that statement, and no other claim, if it returns, the record of the uses of continuations of the accumulator returned is that of the accumulator given, and the accumulator returned reads as ONE environment that keeps the one given (`typing_env_kept`), UNDER WHICH EVERY SIMPLE THAT MAY OCCUR IN TERMS UNDER THE ENVIRONMENT GIVEN MAY OCCUR IN TERMS (`terms_kept`), under which the variable may occur in terms, and that follows the `Let` at the two properties of the valuation with a list of outer places kept, for every list that the environment given knows (`let_starts_all`). It does not say which environment of the model that is, nor that the function returns |
 | `binds_premises_split` (the section "A witness for the premises on the model's side") | `binds_premises_split_statement` | THE PREMISES ON THE BINDING ARE OF TWO SIDES: `binds_premises` is equivalent to `binds_calls_side` (what the calls return: the variable reads at the normal mode; the nest `binding_keeps`) together with `binds_model_side` (the model alone: the environment has not the variable, is well formed and fits; `good_valid`; `good_kept_by_binding`). No claim is used |
 | `property_side_holds` (the same section) | `property_side_holds_statement` | A STATEMENT ABOUT THE MODEL ALONE: with the property `valid_with_tags` before and after the `Let` (the static environment is valid, and no name under a `Get_tag` relation holds an immediate), the premises `good_valid` and `good_kept_by_binding` hold of EVERY environment, variable, kind and defining expression |
 | `constant_side` (the same section) | `constant_side_statement` | A STATEMENT ABOUT THE MODEL ALONE: under every environment whose types are well formed, every constant has the side of an argument (`argument_side`: the environment has it at the normal mode; `argument_typed`; `well_formed_input`; the kind) with the type of that one constant, at the kind of the constant |
@@ -399,7 +400,10 @@ target prints nothing; the stronger theorem of that binding in
 two definitions about the environment after a `Let` in
 `SimplifyEnvironmentAfterSpec.v`, a file of definitions with no
 theorem (the conclusion of that theorem names one of the two,
-`let_starts_all`); the definitions of what a result gives a `Let`,
+`let_starts_all`); the theorem of that binding with what may occur in
+terms in `SimplifyBindingTermsSpec.v` and
+`SimplifyBindingTermsProofs.v`; the definitions of what a result gives
+a `Let`,
 which the theorems of
 that form conclude, in `SimplifyResultBindsSpec.v`; the theorems of the binary primitives for a `Let` in
 `SimplifyIntCompTaggedBindsSpec.v`, `SimplifyIntArithTaggedBindsSpec.v`,
@@ -3606,6 +3610,67 @@ not check `runs_typed` nor the three premises on the two properties.
 
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 516 before it and prints 517 with it.
+
+## The binding of the variable of a result, with what may occur in terms
+
+ONE THEOREM, `add_variable_keeps_terms` (`SimplifyBindingTermsSpec.v`),
+about `DA.add_variable` of Simplify: the function of the two sections
+before this one. ITS STATEMENT IS THAT OF `add_variable_starts_fully`
+WITH ONE THING MORE IN ITS CONCLUSION, and that statement follows from
+it. It has the premises and the groups of claims of that statement, word
+for word, AND NO NEW CLAIM.
+
+WHAT IS MORE. Of the ONE environment that the accumulator returned reads
+as: every simple that may occur in terms under the environment given may
+occur in terms under it (`terms_kept`: the environment has it at the
+normal name mode). The statement of `add_variable_starts_fully` says
+that the environment keeps the one given (`typing_env_kept`, which
+speaks of names at any mode) and that the variable of the binding may
+occur in terms; it does not say this of the simples that the environment
+given has.
+
+WHY. A statement of the way down of a term tells, of the environment of
+each new use of a continuation, that it keeps the environment at the
+entry and that what may occur in terms under that one may occur in terms
+under it. A `Let` has it of the uses of its body from the environment
+that the body is run under; so it needs the same from the environment
+given to that one. IT IS SAID OF THE SAME ENVIRONMENT as the other parts
+of the conclusion: so the statement is said again whole, and not as a
+statement of this part alone.
+
+WHICH STATEMENT TO TAKE. This one, where what may occur in terms is
+needed after the binding. It concludes all that
+`add_variable_starts_fully_statement` concludes.
+
+WHAT IT DOES NOT SAY: which environment of the model the accumulator
+reads as; that `DA.add_variable` returns.
+
+THE PREMISES are those of `add_variable_starts_fully_statement`, which
+are those of `add_variable_starts_statement`, word for word: the section
+"The binding of the variable of a result" says each, and what was
+observed of them on test calls.
+
+REACH: reach not shown. By a count outside this tree (version 10 of the
+table of reach, row add_variable_starts), on runs of Simplify on the
+tree's test units the premises that it checks hold together on 12021 of
+the 12473 calls of `DA.add_variable` that it checked (of 15493;
+`type_fits` and `binding_keeps` in part). On the others the environment
+or the type does not read as one of the model's. It does not check
+`runs_typed` nor the three premises on the two properties.
+
+HOW IT IS SHOWN. The proof is the proof of `add_variable_starts_fully`,
+line for line, with one part more. The claims of the definition and of
+the equation say that the simples that may occur in terms under the
+environment returned are those of the model's environment with the
+variable defined at the normal name mode; and the definition of a
+variable takes no simple away (the lemma `defined_keeps_terms` of
+`SimplifyBindingTermsProofs.v`: a variable by the model's
+`add_variable_definition_in_scope`; a symbol, because the definition
+does not change the symbols that are defined; a constant may occur under
+every environment).
+
+THE COUNT. This unit adds one theorem to what the target prints. The
+target printed 544 before it and prints 545 with it.
 
 ## What a result gives the `Let`
 
