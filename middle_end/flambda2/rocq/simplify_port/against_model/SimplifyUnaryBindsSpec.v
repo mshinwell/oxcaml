@@ -84,20 +84,24 @@
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
    units (a count outside this tree, version 7 of the tester's table, at
-   the default flags: 975 units simplified), the premises that a run
-   decides hold together: of [simplify_tag_immediate_binds], on 1235 of
-   the 1251 calls that were checked (of 1712); of
-   [simplify_box_number_binds], on all 168; of [simplify_is_int_binds],
-   on 153 of the 159 calls of [Is_int], with or without [variant_only]
-   (the count does not split them); of [simplify_get_tag_cases], on all
-   36; of the statements [..._binds] where the prover answers
-   [Need_meet], on 6 of the 22 calls of the unary [Int_arith] (every
-   kind together), 28 of the 45 of [String_length], 146 of the 366 that
-   were checked (of 421) of [Num_conv] from an integer kind (every pair
-   together) and 1 of the 2 of the reinterpretation. Where they fail,
-   the prover does not answer [Need_meet], the two kinds of a [Num_conv]
-   are one, or the environment does not read as one of the model's (on
-   16 calls of [Tag_immediate], 6 of [Is_int], 4 of [Num_conv] and 1 of
+   the default flags: 975 units simplified), the following counts are of
+   checked calls on which the cited checker reports no failure among its
+   selected checks: of [simplify_tag_immediate_binds], 1256 of the 1272
+   calls that were checked (of 1712; 1256 and 1272 as version 21 of the
+   tester's table gives them, with the bound 33000 on the checker's work
+   in a unit); of [simplify_box_number_binds], all 168; of
+   [simplify_is_int_binds], 153 of the 159 calls of [Is_int], with or
+   without [variant_only] (the count does not split them); of
+   [simplify_get_tag_cases], all 36; of the statements [..._binds] where
+   the prover answers [Need_meet], 6 of the 22 calls of the unary
+   [Int_arith] (every kind together), 28 of the 45 of [String_length], 146
+   of the 369 that were checked (of 421; 369 as version 21 of the tester's
+   table gives it, with the bound 33000 on the checker's work in a unit)
+   of [Num_conv] from an integer kind (every pair together) and 1 of the 2
+   of the reinterpretation. Where they fail, the prover does not answer
+   [Need_meet], the two kinds of a [Num_conv] are one, or the environment
+   does not read as one of the model's (on 16 calls of [Tag_immediate], 6
+   of [Is_int], 4 of [Num_conv] and 1 of
    [String_length]); only on the calls whose environment does not read
    are [typing_env_fits] and the other premises on the environment not
    decided, and elsewhere [typing_env_fits] is decided of the environment

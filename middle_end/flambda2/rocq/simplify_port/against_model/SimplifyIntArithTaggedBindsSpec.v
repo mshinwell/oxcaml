@@ -138,13 +138,15 @@
 
    ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row simplify_arith_tagged_binds), on runs of
-   Simplify on the tree's test units the premises that it checks hold
-   together on 1860 of the 1930 calls of the dispatcher on an arithmetic
-   of tagged immediates that it checked (of 1995) ([binding_keeps] in
-   part, and for the type that the function gave only). On the others
-   the environment does not read as one of the model's. It does not
-   check what is asked of the term given, [good_valid] nor
-   [good_kept_by_binding].
+   Simplify on the tree's test units the cited checker reports no
+   failure among its selected checks on 1861 of the 1931 calls of the
+   dispatcher on an arithmetic of tagged immediates that it checked (of
+   1995; 1861 and 1931 as version 21 of the table of reach gives them,
+   with the bound 33000 on the checker's work in a unit)
+   ([binding_keeps] in part, and for the type that the function gave
+   only). On the others the environment does not read as one of the
+   model's. It does not check what is asked of the term given,
+   [good_valid] nor [good_kept_by_binding].
 
    The proof is in SimplifyIntArithTaggedBindsProofs.v. This file
    follows no file of the compiler. *)

@@ -85,10 +85,12 @@
 
    ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row simplify_arith_tagged_binds), on runs of
-   Simplify on the tree's test units the premises that it checks hold
-   together on 1860 of the 1930 calls of the dispatcher on an arithmetic
-   of tagged immediates that it checked (of 1995). THE ROW COUNTS THE
-   PREMISES OF THE LATER STATEMENT of the same function
+   Simplify on the tree's test units the cited checker reports no
+   failure among its selected checks on 1861 of the 1931 calls of the
+   dispatcher on an arithmetic of tagged immediates that it checked (of
+   1995; 1861 and 1931 as version 21 of the table of reach gives them,
+   with the bound 33000 on the checker's work in a unit). THE ROW COUNTS
+   THE PREMISES OF THE LATER STATEMENT of the same function
    (SimplifyIntArithTaggedBindsSpec.v). Of the premises of this one it
    checks the readings of the environment, of the two simples and of the
    two types, [width_is_64], [answer_fits], [argument_type] and

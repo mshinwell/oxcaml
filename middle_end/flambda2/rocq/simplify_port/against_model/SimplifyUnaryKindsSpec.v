@@ -65,17 +65,19 @@
    nor of the dispatcher is counted on any run. Of the statements
    [..._unknown]: on runs of Simplify on the tree's test units (a count
    outside this tree, version 7 of the tester's table, at the default
-   flags: 975 units simplified), the premises that a run decides of the
-   statements of the [Let] around them ([..._binds],
-   SimplifyUnaryBindsSpec.v), which the counts are of, hold together on
-   6 of the 22 calls of the unary [Int_arith] (every kind together, not
-   each instance on its own), 28 of the 45 of [String_length], 146 of
-   the 366 that were checked (of 421) of [Num_conv] from an integer kind
-   (every pair together) and 1 of the 2 of the reinterpretation. Where
-   they fail, it is most often that the prover does not answer
-   [Need_meet]; else the two kinds of a [Num_conv] are one, or the
-   environment does not read as one of the model's (on 4 calls of
-   [Num_conv] and 1 of [String_length]); only on the calls whose
+   flags: 975 units simplified), the following counts are of checked calls
+   on which the cited checker reports no failure among its selected checks
+   of the statements of the [Let] around them ([..._binds],
+   SimplifyUnaryBindsSpec.v), which the counts are of: 6 of the 22 calls
+   of the unary [Int_arith] (every kind together, not each instance on its
+   own), 28 of the 45 of [String_length], 146 of the 369 that were checked
+   (of 421; 369 as version 21 of the tester's table gives it, with the
+   bound 33000 on the checker's work in a unit) of [Num_conv] from an
+   integer kind (every pair together) and 1 of the 2 of the
+   reinterpretation. Where they fail, it is most often that the prover
+   does not answer [Need_meet]; else the two kinds of a [Num_conv] are
+   one, or the environment does not read as one of the model's (on 4 calls
+   of [Num_conv] and 1 of [String_length]); only on the calls whose
    environment does not read is [typing_env_fits] not decided, and
    elsewhere it is decided of the environment read. [need_meet_answered],
    which is asked from any state, is decided at the state of the run only,

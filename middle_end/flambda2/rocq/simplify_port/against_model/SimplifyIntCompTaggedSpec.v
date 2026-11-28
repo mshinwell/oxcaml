@@ -108,10 +108,23 @@
 
    ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row simplify_comp_tagged_binds), on runs of
-   Simplify on the tree's test units the premises that it checks hold
-   together on 538 of the 561 calls of the dispatcher on a comparison of
-   tagged immediates that it checked (of 765). THE ROW COUNTS THE
-   PREMISES OF THE LATER STATEMENT of the same function
+   Simplify on the tree's test units the cited checker reports no
+   failure among its selected checks on 541 of the 564 calls of the
+   dispatcher on a comparison of tagged immediates that it checked (of
+   765; 541 and 564 as version 21 of the table of reach gives them, with
+   the bound 33000 on the checker's work in a unit). Version 21 reports
+   541 of 564 checked calls with no failure among its selected checks.
+   In each of two reported default-flag runs of version 25, with the
+   same work bound, 537 calls have no failure among its selected checks.
+   The tester's comparison attributes the difference to four calls
+   failing the added row-admissibility check L1, with no failure among
+   the older checks. L1 requires recovery of a comparison to answer no
+   primitive; it is a limit of the checker row, not a formal premise of
+   the theorem of the comparison. At those four calls the checker's copy
+   of recovery returns a primitive. These counts do not assert every
+   premise of the theorem. The following description is of version 21,
+   not its version 25 extension. THE ROW COUNTS THE PREMISES OF THE
+   LATER STATEMENT of the same function
    (SimplifyIntCompTaggedBindsSpec.v). Of the premises of this one it
    checks the readings of the environment, of the two simples and of the
    two types, [width_is_64], [answer_fits], [argument_type] and

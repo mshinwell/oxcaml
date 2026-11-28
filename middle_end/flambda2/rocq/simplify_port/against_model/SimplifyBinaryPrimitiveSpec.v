@@ -96,12 +96,14 @@
 
    ON RUNS: reach not shown. By a count outside this tree (version 7 of
    the table of reach, row binary_primitive_binds), on runs of Simplify
-   on the tree's test units the premises that it checks hold together on
-   2533 of the 2647 calls of [simplify_binary_primitive] on a primitive
-   of the three cases that it checked (of 2930). THE ROW COUNTS THE
-   PREMISES OF THE LATER STATEMENT of the same function
-   (SimplifyBinaryPrimitiveBindsSpec.v). Of the premises of this one it
-   does not check that the environment is not bottom, nor
+   on the tree's test units the cited checker reports no failure among
+   its selected checks on 2536 of the 2650 calls of
+   [simplify_binary_primitive] on a primitive of the three cases that it
+   checked (of 2930; 2536 and 2650 as version 21 of the table of reach
+   gives them, with the bound 33000 on the checker's work in a unit).
+   THE ROW COUNTS THE PREMISES OF THE LATER STATEMENT of the same
+   function (SimplifyBinaryPrimitiveBindsSpec.v). Of the premises of
+   this one it does not check that the environment is not bottom, nor
    [type_of_variable], and TWO IT DECIDES IN PART ONLY. That the
    primitive given is [prim] on two simples that read as the arguments:
    it checks that the primitive given is a binary primitive and that its

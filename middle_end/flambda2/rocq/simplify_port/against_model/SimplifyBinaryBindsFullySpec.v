@@ -108,13 +108,27 @@
    the table of reach, rows simplify_arith_tagged_binds,
    simplify_comp_tagged_binds, simplify_phys_equal_binds and
    binary_primitive_binds), on runs of Simplify on the tree's test
-   units the premises of the landed statements that it checks hold
-   together on 1861 of the 1931 calls of the arithmetic that it
-   checked (of 1995), 539 of the 562 of the comparison (of 765), 153
-   of the 170 of physical equality (of 170) and 2534 of the 2648 of
-   the dispatcher (of 2930). It does not check [kept_by_add_variable],
-   [good_valid] nor [good_kept_by_binding], nor, in the rows of the
-   three primitives, what is asked of the term given. THREE PREMISES
+   units the cited checker reports no failure among its selected checks
+   of the premises of the landed statements on 1861 of the 1931 checked
+   calls of the arithmetic (of 1995), 541 of the 564 of the comparison
+   (of 765; 541 and 564 as version 21 of the table of reach gives them,
+   with the bound 33000 on the checker's work in a unit), 153 of the
+   170 of physical equality (of 170) and 2536 of the 2650 of the
+   dispatcher (of 2930; 2536 and 2650 as version 21 of the table of
+   reach gives them, with the bound 33000 on the checker's work in a
+   unit). Of the comparison, version 21 reports 541 of 564 checked
+   calls with no failure among its selected checks. In each of two
+   reported default-flag runs of version 25, with the same work bound,
+   537 calls have no failure among its selected checks. The tester's
+   comparison attributes the difference to four calls failing the added
+   row-admissibility check L1, with no failure among the older checks.
+   L1 requires recovery of a comparison to answer no primitive; it is a
+   limit of the checker row, not a formal premise of the theorem of the
+   comparison. At those four calls the checker's copy of recovery
+   returns a primitive. These counts do not assert every premise of the
+   theorem. It does not check [kept_by_add_variable], [good_valid] nor
+   [good_kept_by_binding], nor, in the rows of the three primitives,
+   what is asked of the term given. THREE PREMISES
    IT DECIDES IN PART ONLY. [binding_keeps]: in part, and for the
    type that the function gave only. In the row of the dispatcher,
    that the primitive given is [prim] on two simples that read as the

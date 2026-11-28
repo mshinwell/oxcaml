@@ -268,20 +268,23 @@
    WHAT RUNS OF THE COMPILER SHOW, of the premises that a run decides.
    By a count outside this tree (version 10 of the table of reach,
    row simplify_let), on runs of the compiler's Simplify on the test
-   units of its tree, default flags: 19732 [Let]s checked; no premise
-   that a run decides fails on 14737. Where one failed, the pattern
-   was not one variable (a static pattern, or a set of closures: NOT
-   COVERED), or the count could not read the environment (a type that
-   the model has not). The environment that goes to the body knows
-   every name that the environment given knows on all 19707 that
-   reach the body, and the uses of each continuation in the
-   accumulator of the result are those of the accumulator given on
-   the same 19707. [simplify_named] answered [Rewritten] on none of
-   the answers seen. NOT CHECKED BY THAT COUNT: that the levels of
-   the environment after agree and that its aliases are kinded (two
-   parts of [typing_env_fits]); the two parts of [typing_env_kept]
-   on types and kinds; [terms_kept]; [let_starts_all]; what the term
-   kept does ([named_as], [named_no_value]); anything of [kept],
+   units of its tree, default flags: 19795 [Let]s checked (this count,
+   and 14800 and 19770 below, as version 21 of the table of reach
+   gives them, with the bound 33000 on the checker's work in a unit);
+   the checker reports no failure among its selected checks on 14800.
+   Where one failed, the pattern was not one variable (a static
+   pattern, or a set of closures: NOT COVERED), or the count could not
+   read the environment (a type that the model has not). The
+   environment that goes to the body knows every name that the
+   environment given knows on all 19770 that reach the body, and the
+   uses of each continuation in the accumulator of the result are
+   those of the accumulator given on the same 19770. [simplify_named]
+   answered [Rewritten] on none of the answers seen. NOT CHECKED BY
+   THAT COUNT: that the levels of the environment after agree and that
+   its aliases are kinded (two parts of [typing_env_fits]); the two
+   parts of [typing_env_kept] on types and kinds; [terms_kept];
+   [let_starts_all]; what the term kept does ([named_as],
+   [named_no_value]); anything of [kept],
    which is an argument; what the body asks of its own run; the
    claims. A PREMISE THAT IS OF EVERY FUEL AND EVERY STATE, or of
    every start, is not shown by a count of calls: the count shows
@@ -297,8 +300,10 @@
 
    REACH OF THE OTHER STATEMENTS, AND ON RUNS FOR ALL: reach not shown.
    By the count above, on runs of Simplify on the tree's test units the
-   premises that it checks hold together on 14737 of the 19732 [Let]s
-   that it checked (of 22501); it does not check [named_as],
+   cited checker reports no failure among its selected checks on 14800
+   of the 19795 [Let]s that it checked (of 22501; 14800 and 19795 as
+   version 21 of the table of reach gives them, with the bound 33000 on
+   the checker's work in a unit); it does not check [named_as],
    [named_no_value], [let_starts_all], [kept], [terms_kept], two parts
    of [typing_env_fits], two parts of [typing_env_kept], nor what the
    body asks of its own run. It counts no claim of the groups. THE COUNT

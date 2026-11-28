@@ -75,7 +75,13 @@
    use that is not the inlinable use of a continuation that is not
    recursive.
 
-   WHICH RUNS. THE STATEMENT IS OF THE RUNS IN WHICH:
+   WHICH PREMISES. For the readings and arguments chosen in this
+   instance, the four conditions below are premises that the statement
+   shows and that no contract covers, not tests of one run. Their
+   return requirements range over every fuel and every state, subject
+   to the guards and choices in their definitions. The theorem cannot
+   be applied with those readings and arguments when one of these
+   premises fails; this does not rule out other instances. THE FOUR:
    - THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS
      NOTHING ([cse_join_nothing]). It answers nothing where no
      equation is propagated to the handler. A run in which one is
@@ -131,9 +137,11 @@
    apart), and it says nothing of the other fields.
 
    WHAT NO CONTRACT COVERS IS A PREMISE THAT THE STATEMENT SHOWS: the
-   four above. Each is about the calls of this run. IT IS NO RECORD OF
-   ONE RUN: each says what a call returns wherever it returns, with
-   every fuel and from every state, and does not say that it returns.
+   four above. Each concerns the calls specified by the readings and
+   arguments of this instance. IT IS NO RECORD OF ONE RUN: the return
+   requirements range over every fuel and every state, subject to the
+   guards and choices in their definitions. They do not assert that
+   [Join_points.join] itself returns.
 
    NOT SAID: that the function returns (an assertion of the function
    on the scope of the fork stops it where it fails). Nothing is said

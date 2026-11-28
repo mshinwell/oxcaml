@@ -39,9 +39,13 @@
    - WITH NO USE, OR WITH ONE USE, it makes the environment of the
      handler by a join of the environments of the uses;
    - WITH TWO USES OR MORE, IT READS THE FLAG OF THE JOIN AT JOIN
-     POINTS: where the flag is set it makes the join; where it is off
-     (its default: driver/oxcaml_flags.ml 207) it makes none, and
-     gives each parameter the unknown type of its kind and subkind.
+     POINTS: where the flag reads true it makes the join; where it is
+     off it makes none, and gives each parameter the unknown type of
+     its kind and subkind. WHERE THE FLAG ITSELF IS NOT SET, IT IS OFF
+     WITH NO LEVEL OF OPTIMISATION GIVEN AND AT -Oclassic, AND ON AT
+     -O2, -O3 AND -O4 (driver/oxcaml_flags.ml 183 to 189, 207, 253,
+     274 to 296 and 303; the head of SimplifyJoinHandlerNoJoinSpec.v
+     names the other lines read).
 
    BY CASES ON THE FLAG. THE STATEMENT HAS NO PREMISE THAT THE FLAG
    HAS ONE VALUE. The flag is mutable, and a premise "wherever the

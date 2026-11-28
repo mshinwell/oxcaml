@@ -92,38 +92,48 @@
      the group [texts] (SimplifyExprContractsSpec.v). It refers to
      the function of the text by its name.
 
-   WHAT WAS COMPARED, on 27 November 2026, outside this tree, FOR THE
-   FIVE FIELDS ABOUT [T.reify] AND [TE.find]: at the calls of
-   [try_to_reify] in runs of the compiler's Simplify on the 1021
-   units of the tree's tests that are files .fl (default flags: 6295
-   calls, of which 5795 were measured; the others fell outside the
-   time given to a unit). The typing environment and the type were
-   read into the model by the replay and the converter of the tests.
+   WHAT WAS COMPARED FOR THE CLAIMS ABOUT [T.reify] AND [TE.find],
+   outside this tree, at calls of [try_to_reify] in Simplify on the
+   1021 .fl test units. The following updated run counts are reported
+   on 28 November 2026 for the reification measures of checker
+   version 21: notes M1 to M5 and their call totals, not
+   premise-check rows of the table of reach. The same values are
+   reported by the corresponding recorded version 20 run in each
+   configuration. With a work limit of 33000 per unit, at default
+   flags 6295 calls were seen and 5821 were measured; at -O3, 6597
+   were seen and 6123 measured. In each configuration the unmeasured
+   calls were in seven units whose checker work reached that bound.
+   The measures are not capped at 60 calls per row. The typing
+   environment and the type were read into the model by the tests'
+   replay and converter.
    - [T.reify] against the model's extracted [Reify.reify], with the
      compiler's two functions carried over to the model's variables:
      where the compiler answers [Simple], the model answers the same
-     simple at 2579 calls, and the environment does not convert at
+     simple at 2605 calls, and the environment does not convert at
      53; where it answers [Cannot_reify] the model does at 2145 (93
      do not convert); where it answers [Lift] the model does at 868
-     (57 do not convert; what is lifted was not compared). NO CALL
-     DIFFERS. INVALID WAS ANSWERED AT NO CALL: [reify_invalid] has no
-     observation on a run, and a test on inputs built by hand (at the
-     field).
+     (57 do not convert; what is lifted was not compared). No
+     difference was reported in the comparisons performed. No Invalid
+     answer was reported among these measured calls, so these
+     observations provide no Invalid-case witness. The earlier test
+     on inputs built by hand was not run again as part of this count
+     update. It is said at the field [reify_invalid].
    - The simple answered is known at the normal name mode by the
-     environment read: yes at 2579, no at none (53 do not convert).
+     environment read: yes at 2605, no at none (53 do not convert).
    - The simple answered is of the kind of the type, as the model's
-     [simple_of_kind] reads, in the environment read: yes at 2579 (a
-     constant at 1122, a symbol at 406, a variable at 1051), no at
+     [simple_of_kind] reads, in the environment read: yes at 2605 (a
+     constant at 1148, a symbol at 406, a variable at 1051), no at
      none (53 do not convert).
    - The model's [find] of the bound variable, at the kind, gives the
-     type that [T.reify] was given, converted: the same type at 5592
+     type that [T.reify] was given, converted: the same type at 5618
      calls, another at none (203 do not convert).
-   At -O3 (6597 calls, 6096 measured): no call differs either.
-   LIMITS: those units only (no program in OCaml source, nothing of
-   the standard library); one state at each call; a call whose
-   environment does not convert says nothing; the model's two
-   functions were the compiler's answers carried over, not a model of
-   them. A comparison is no proof.
+   At -O3, no difference was reported in the comparisons performed.
+   LIMITS: those test units only (no program in OCaml source, nothing
+   of the standard library); one state at each call. Where a required
+   conversion fails, that comparison supplies no result. The model's
+   two functions were the compiler's answers carried over, not a
+   model of them. The lifted contents were not compared. A comparison
+   is no proof.
 
    This file follows no file of the compiler: the lines that it names
    as read are named, and none is taken. Its claim of text names a
@@ -189,7 +199,7 @@ Record reification (R : readings) (X : expr_readings)
      current unit and, through the resolver of the environment, what
      is loaded of that unit. This bounded source inspection does not
      establish the field's universally quantified validity for the
-     compiler. Compared: the head of this file (the same type at 5592
+     compiler. Compared: the head of this file (the same type at 5618
      calls, another at none). *)
   find_reads :
     forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (k : K.t)
@@ -205,7 +215,7 @@ Record reification (R : readings) (X : expr_readings)
   (* [T.reify]: an answer [Simple] reads. *)
   (* ASSUMED. NONE: that a value of the compiler reads is shown
      nowhere (the head of SimplifyReadingsSpec.v). Compared: the head
-     of this file (the simple converted at each of 2579 calls). *)
+     of this file (the simple converted at each of 2605 calls). *)
   reify_simple_reads :
     reify_answers R
       (fun _ _ answer =>
@@ -222,8 +232,8 @@ Record reification (R : readings) (X : expr_readings)
      outside this tree). This bounded source inspection does not
      establish the field's universally quantified validity for the
      compiler. Compared, for the two halves: the head of this file
-     (known at the normal name mode at 2579 calls, not known at none; of
-     the kind at 2579, of another at none). *)
+     (known at the normal name mode at 2605 calls, not known at none; of
+     the kind at 2605, of another at none). *)
   reify_simple_in_terms :
     reify_answers R
       (fun tenv t answer =>
@@ -243,7 +253,7 @@ Record reification (R : readings) (X : expr_readings)
      record of what was read is kept outside this tree). This bounded
      source inspection does not establish the field's universally
      quantified validity for the compiler. Compared: the head of this
-     file (the model's text answers the same simple at 2579 calls,
+     file (the model's text answers the same simple at 2605 calls,
      another answer at none). *)
   reify_simple_only_value :
     reify_answers R
@@ -337,11 +347,13 @@ Record reification (R : readings) (X : expr_readings)
   (* ASSUMED. It is [simple_equal] of
      SimplifyExprInlineContractsSpec.v, word for word; what was read
      and tested is said there (MAY FAIL IF two simples that differ read
-     as one simple of the model). Compared here too: at 2627 calls of
-     [try_to_reify] the answer of [Simple.equal] of the simple
-     answered and of the variable is the equality of the two after
-     conversion (244 true, 2383 false); none disagrees; 5 do not
-     convert. *)
+     as one simple of the model). Compared here too in note M4 of
+     checker version 21, at default flags with the work limit 33000 per
+     unit: at 2653 calls of [try_to_reify], [Simple.equal] of the
+     answered simple and the variable agrees with the equality of their
+     converted model simples (244 true, 2409 false). No disagreement is
+     reported in these comparisons; 5 further cases do not convert. The
+     same values are reported by the recorded version 20 run. *)
   simples_equal :
     forall (s t : SimplifyPort.decl.Simple.t) (a b : simple),
       simple_reads R s a ->

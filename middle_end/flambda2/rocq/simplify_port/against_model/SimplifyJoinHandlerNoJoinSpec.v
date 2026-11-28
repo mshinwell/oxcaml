@@ -32,8 +32,14 @@
    the uses of the continuation in the body.
 
    WHICH CASE. THE CONTINUATION HAS TWO USES OR MORE, AND THE FLAG OF
-   THE JOIN AT JOIN POINTS IS OFF (its default: driver/oxcaml_flags.ml
-   207). OFF IS A PREMISE, AND IT IS: OFF IN EVERY STATE
+   THE JOIN AT JOIN POINTS IS OFF. WHERE THE FLAG ITSELF IS NOT SET,
+   IT IS OFF WITH NO LEVEL OF OPTIMISATION GIVEN AND AT -Oclassic,
+   AND ON AT -O2, -O3 AND -O4 (driver/oxcaml_flags.ml 183 to 189,
+   207, 253, 274 to 296 and 303; it is read at ui/flambda_features.ml
+   21 to 26 and 40 to 41; -flambda2-join-points and
+   -no-flambda2-join-points set it, driver/oxcaml_args.ml 679 to 693,
+   2001 to 2002 and 2227 to 2228). OFF IS A PREMISE, AND IT IS: OFF
+   IN EVERY STATE
    ([join_flag_off], below; it holds of no compiler in which some
    state has the flag set). Then the compiler makes no join: it
    gives each parameter, in the environment of the fork, the

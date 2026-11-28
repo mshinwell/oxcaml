@@ -95,6 +95,39 @@ lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
 `define_variable0`, and no statement.
 
+COUNTS MADE AGAIN. The counts explicitly attributed here to checker
+version 21, in the tester's table of reach or its separate reification
+measures, are reported with matching values by recorded runs of checker
+versions 20 and 21. This concerns the selected counts matched to those
+records; it does not say that every count in these files was made again.
+
+The reported settings are 1021 .fl units under
+middle_end/flambda2/tests, of which 975 are simplified, with a separate
+process for each unit and each of four sets of flags: default, -O3,
+-nway, and -nway -O3. The reported setting for the ordinary
+premise-check cap is 60 checked calls per row in a unit. The separate M1
+to M5 reification measures are not subject to that per-row cap. The work
+limit is 33000 per unit, adding one plus the number of names for each
+typing environment read into the model. Counts of calls seen, checked
+and measured are distinct. No elapsed-time stop was reported in these
+eight runs; the checker still has an elapsed-time stopping condition.
+This is not a claim about every future execution.
+
+The original matching searched numbers written with two to six digits,
+with separately checked sums. The reification measures named below,
+including the M4 split, were matched separately. This is not an
+exhaustive search. NOT COVERED unless separately identified here:
+single-digit counts, unmatched or unversioned counts, tests on inputs
+built by hand, comparisons of the text at real calls, and unchecked
+numbers derived from other counts. Other observations retain their
+original attribution unless explicitly updated.
+
+A count with no reported failure means no selected check reported a
+failure; partial and undecided checks do not count as failures. It does
+not mean that every premise holds. Agreement of reported counts does not
+establish the globally quantified claims of a theorem or validate the
+words surrounding a count.
+
 ## What is here
 
 | theorem | statement | says |
@@ -261,7 +294,7 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `compute_handler_env_no_join` (the section "The environment of a handler, where no join is made") | `compute_handler_env_no_join_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION HAS TWO USES OR MORE AND THE FLAG OF THE JOIN AT JOIN POINTS IS OFF IN EVERY STATE (a premise that holds of no compiler in which some state has the flag set): under the readings, nine groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `handler_made`: it keeps the environment of the fork; the names that it knows are those of that environment and the parameters, and no other; and it is SHOWN AS A TARGET (`target_shown` of `FlambdaModelJoinExitsSpec.v`): where a valuation that has `use_good` at the environment of the fork (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows) satisfies that environment through the variables of the machine, those variables, with the parameters bound to values in range, of the kinds and subkinds, satisfy it through a valuation that has `use_good` at it. NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises); EVERY COMPILER IN WHICH SOME STATE HAS THE FLAG SET, whatever the flags of a run are. It does not say that the function returns. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes the premise `join_flag_off`, which does not hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
 | `compute_handler_env_one_use` (the section "The environment of a handler, for one inlinable use") | `compute_handler_env_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: under the readings, twelve groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `one_use_made`: it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and THE APPLICATION STARTS THE HANDLER UNDER IT (`application_starts` of `FlambdaModelExitsSpec.v`), where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, the variables of the use with the parameters bound to those values start a run under it, with a valuation that has `use_good` (the static environment valid; the tags; the WHOLE static environment in range, and what the environment knows). NOT COVERED: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (on some return of the call which adds them, the typing environment returned does not read as each environment of the model that the one before the call read as; one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fails as specified in its entry (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. |
 | `handler_env_made_of_one_use` (the section "The environment of a handler, for one inlinable use") | `handler_env_made_of_one_use_statement` | `compute_handler_env` of `Join_points.v`, WHERE THE CONTINUATION IS NOT RECURSIVE AND HAS ONE USE, WHICH IS INLINABLE: THE CASE, THE GROUPS AND EVERY PREMISE OF `compute_handler_env_one_use_statement`, AND A CONCLUSION THAT SAYS MORE: if it returns, the result says that it is the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of its environment for the handler reads as an environment of the model that has `use_made` (`SimplifyJoinUseEnvSpec.v`): it keeps the environment of the use; the names that it knows are those of that environment and the parameters, and no other; and IT IS SHOWN OF THE USE (`use_shown` of `FlambdaModelJoinExitsSpec.v`): where a run starts at the use with a valuation that is `good`, and the arguments have values in range, of the kinds and subkinds, there is a valuation that AGREES WITH THE VALUATION OF THE USE, with the parameters bound to those values, on what the environment of the use knows and on the parameters, satisfies the environment strictly and has `use_good`. NOT COVERED, as in the row of `compute_handler_env_one_use`: extra parameters from an earlier pass; constants lifted after the fork WHERE ADDING THEM LOSES A PREVIOUS READING (one way: an addition that keeps every earlier reading is not excluded by this, subject to all the other premises). It does not say that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fails as specified in its entry (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. |
-| `join_points_join` (the section "The join at a join point") | `join_points_join_statement` | `join` of `Join_points.v`, which `compute_handler_env` calls where a join of typing environments makes the environment of a handler. IN THE RUNS IN WHICH the join of the equations of common subexpressions answers nothing, there is no extra parameter, the extra arguments answer `Ok` for each use, and the join of typing environments answers no analysis: under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY PROPERTY `shown` of environments of the model (also one that no environment has), if the join of typing environments, wherever it returns on the typing environment of the fork and those of the uses, answers an environment that reads as one of the model with `shown`, then, if `join` returns, it returns no analysis, the extra parameters and arguments that it was given, and an environment whose typing environment reads as one of the model with `shown`. IT SAYS NOTHING OF WHAT A JOIN OF TYPING ENVIRONMENTS ANSWERS: it says that the typing environment of what `join` gives the handler reads as an environment with `shown`; it does not say that it is the answer itself, and it says nothing of the other fields. It does not say that the function returns |
+| `join_points_join` (the section "The join at a join point") | `join_points_join_statement` | `join` of `Join_points.v`, which `compute_handler_env` calls where a join of typing environments makes the environment of a handler. UNDER FOUR PREMISES FOR THE CHOSEN READINGS AND ARGUMENTS (`no_extra_params`, `extra_args_ok`, `cse_join_nothing`, `join_answers`; their return requirements range over every fuel and every state, subject to the guards and choices in their definitions; if one premise fails, the theorem cannot be applied at that instance, which does not rule out other instances): under the readings, eight groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY PROPERTY `shown` of environments of the model (also one that no environment has), if the join of typing environments, wherever it returns on the typing environment of the fork and those of the uses, answers an environment that reads as one of the model with `shown`, then, if `join` returns, it returns no analysis, the extra parameters and arguments that it was given, and an environment whose typing environment reads as one of the model with `shown`. IT SAYS NOTHING OF WHAT A JOIN OF TYPING ENVIRONMENTS ANSWERS: it says that the typing environment of what `join` gives the handler reads as an environment with `shown`; it does not say that it is the answer itself, and it says nothing of the other fields. It does not say that the function returns |
 | `compute_handler_env_at_fork` (the section "The environment of a handler, made from the environment of the fork") | `compute_handler_env_at_fork_statement` | `compute_handler_env` of `Join_points.v`, IN EVERY CASE BUT THE ONE INLINABLE USE OF A CONTINUATION THAT IS NOT RECURSIVE, BY CASES ON WHAT THE FLAG OF THE JOIN AT JOIN POINTS READS AS: the statement has no premise that the flag has one value. Under the readings, sixteen groups of contracts and ALL THE PREMISES OF THE STATEMENT, FOR EVERY RELATION `joined` between a source, the environments of the uses and an answer (also one that nothing has): if it returns, the result says that it is not the case of one inlinable use, has the extra parameters and arguments given, and the typing environment of the environment for the handler reads as a target of the model of which ONE OF TWO THINGS HOLDS: there are two uses or more and the target has `handler_made` (no join: the parameters at the unknown types of their subkinds); OR there are a source, which is the environment of the fork with the parameters defined (`params_defined`), and an environment for each use, made of its application (`use_made`), and `joined` holds of them and the target. WHICH OF THE TWO IS NOT SAID. IT SAYS NOTHING OF WHAT A JOIN ANSWERS. NOT COVERED, where a join is made or may be: a use whose arguments have types that are not aliases, AS THE USE THAT A CALL RECORDS FOR ITS EXCEPTION CONTINUATION HAS, AND FOR ITS RETURN CONTINUATION WHERE THE RESULT TYPES OF THE CALLEE ARE NOT KNOWN; what the theorem of `join` does not cover. In every case: a parameter whose kind with a subkind does not read as one of the model; lifted constants whose addition loses a reading of the environment; extra parameters. It does not say that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fails as specified in its entry (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. |
 | `target_good_run_parts`, `target_good_run_witnessed` (the section "The model's join for runs, and the exits of a body at a join") | the statement of each name, in `FlambdaModelJoinExitsWitnessSpec.v` | ABOUT THE MODEL ALONE: A WITNESS OF THE HYPOTHESES OF A PREMISE, AND NO RULE. The premise `target_good` of `joined_exits_admit` is, word for word, "of every use and valuations of which twelve things hold (`target_good_run`), the valuation of the target has the property" (`target_good_run_parts`). OF THE FIRST USE OF ONE JOIN THAT THE MODEL'S FUNCTIONS COMPUTE (the model's join is the text of the compiler's N-WAY join, not of the BINARY join that the compiler runs by default), AND OF VALUATIONS THAT ARE WRITTEN OUT, THE TWELVE HOLD TOGETHER (`target_good_run_witnessed`): three uses of a parameter, the valuation of the first use; the application is taken to be the use itself, with no argument and no parameter; the static environment is empty. NO TERM IS RUN, in the model or in the compiler. The static environment is valid and in range, the valuation of the target is in range where the target knows, and IT HAS NOT THE TAGS: so it is no witness of `target_good` itself, and a `target_good` that concluded the tags is false of these valuations. It does not witness the six other premises of `joined_exits_admit` with this one; `join_guarantees_on` is proved of no closed join that learns something |
 | `joined_in_range_exits_admit` (the section "The model's join for runs, and the exits of a body at a join") | `joined_in_range_exits_admit_statement`, in `FlambdaModelJoinInRangeSpec.v` | ABOUT THE MODEL ALONE: ONE RULE FOR THE EXITS OF A BODY AT A JOIN, FOR VALUATIONS IN RANGE, put together from `joined_exits_admit`, `good_runs_in_range` and `target_valued_in_range`. UNDER ALL THE PREMISES, OF THE EXITS THAT `exits_admit` SPEAKS OF AND NO OTHER (a run of the body from a start that has the property, in range, that leaves by the continuation with values of the kinds and subkinds of the handler, the parameters bound): a run starts under the target of the join with a valuation that has `valid_in_range_with extra`: the static environment is valid; the whole static environment is in range and every variable that the target knows has a value in range; and `extra` holds. THE PREMISES THAT ARE LEFT: the exits are shown of the applications; the source and the uses are shown of them, with a property of the valuation of a use that gives valid statics and the range; THE JOIN HAS THE CONTRACT on the runs with values (proved of no closed join that learns something); `answer_in_range` (each use knows what the source knows; every variable that the target knows is known to the source or has a definition: IT FAILS WHERE THE TARGET KNOWS A VARIABLE THAT THE SOURCE DOES NOT KNOW AND THAT HAS NO DEFINITION IN THE ANALYSIS: IT FAILS OF THE MODEL'S OWN JOIN ON INSTANCES, computed and not proved, in no file of this folder (the join brings into the target, under its own name, a variable that the uses know, every use on some instances and one use of two on others, and that the source does not know, and the analysis has no definition for it); under the flag of the n-way join, which is not the compiler's default, the compiler's join of the uses of a continuation defines in its result a variable of the environments joined at 502 of 2516 joins at the default flags and at 724 of 3133 at `-O3` (a count outside this tree of what that join defines, not of whether the analysis has a definition; the section says more); whether a meet of the last phase of a join can define such a variable too is not known here; a closed instance at which it fails is the row of `use_witness_not_in_range`: its target is CHOSEN, and the contract of a join is proved of it; no join is computed there; the analysis describes the uses; the definitions are kept and their constants in range); and `target_good` at `extra` (discharged by a theorem for the property that every valuation has; for the tags, shown by no file here). A CLOSED WITNESS THAT THE PREMISES HOLD TOGETHER, WITH A TARGET THAT LEARNS NOTHING, is the next row; none with a join that learns something is provided |
@@ -4797,13 +4830,26 @@ ON RUNS: reach not shown. By counts outside this tree (version 10 of the
 table of reach, rows simplify_arith_tagged_binds,
 simplify_comp_tagged_binds, simplify_phys_equal_binds and
 binary_primitive_binds), on runs of Simplify on the tree's test units
-the premises of the landed statements that it checks hold together on
-1861 of the 1931 calls of the arithmetic that it checked (of 1995), 539
-of the 562 of the comparison (of 765), 153 of the 170 of physical
-equality (of 170) and 2534 of the 2648 of the dispatcher (of 2930). It
-does not check `kept_by_add_variable`, `good_valid` nor
-`good_kept_by_binding`, nor, in the rows of the three primitives, what
-is asked of the term given. THREE PREMISES IT DECIDES IN PART ONLY.
+the cited checker reports no failure among its selected checks of the
+premises of the landed statements on 1861 of the 1931 checked calls of
+the arithmetic (of 1995), 541 of the 564 of the comparison (of 765; 541
+and 564 as version 21 of the table of reach gives them, with the bound
+33000 on the checker's work in a unit), 153 of the 170 of physical
+equality (of 170) and 2536 of the 2650 of the dispatcher (of 2930; 2536
+and 2650 as version 21 of the table of reach gives them, with the bound
+33000 on the checker's work in a unit). Of the comparison, version 21
+reports 541 of 564 checked calls with no failure among its selected
+checks. In each of two reported default-flag runs of version 25, with
+the same work bound, 537 calls have no failure among its selected
+checks. The tester's comparison attributes the difference to four calls
+failing the added row-admissibility check L1, with no failure among the
+older checks. L1 requires recovery of a comparison to answer no
+primitive; it is a limit of the checker row, not a formal premise of the
+theorem of the comparison. At those four calls the checker's copy of
+recovery returns a primitive. These counts do not assert every premise
+of the theorem. It does not check `kept_by_add_variable`, `good_valid`
+nor `good_kept_by_binding`, nor, in the rows of the three primitives,
+what is asked of the term given. THREE PREMISES IT DECIDES IN PART ONLY.
 `binding_keeps`: in part, and for the type that the function gave only.
 In the row of the dispatcher, that the primitive given is `prim` on two
 simples that read as the arguments: it checks that the primitive given
@@ -5240,36 +5286,45 @@ of that file), `simple_created` (`make_simple` of the group
 `SimplifySwitchContractsSpec.v`).
 
 WHAT WAS COMPARED FOR THE CLAIMS ABOUT `T.reify` AND `TE.find`,
-outside the tree, at the calls of `try_to_reify` in runs of the
-compiler's Simplify on the 1021 units of the tree's tests that are
-files `.fl` (at the default flags: 6295 calls, of which 5795 were
-measured; the others fell outside the time given to a unit). The
-typing environment and the type were read into the model by the
-replay and the converter of the tests. `T.reify` against the model's
+outside this tree, at calls of `try_to_reify` in Simplify on the 1021
+.fl test units. The following updated run counts are reported on 28
+November 2026 for the reification measures of checker version 21:
+notes M1 to M5 and their call totals, not premise-check rows of the
+table of reach. The same values are reported by the corresponding
+recorded version 20 run in each configuration. With a work limit of
+33000 per unit, at default flags 6295 calls were seen and 5821 were
+measured; at `-O3`, 6597 were seen and 6123 measured. In each
+configuration the unmeasured calls were in seven units whose checker
+work reached that bound. The measures are not capped at 60 calls per
+row. The typing environment and the type were read into the model by
+the tests' replay and converter. `T.reify` against the model's
 extracted `Reify.reify`, with the compiler's two functions carried
 over: where the compiler answers `Simple` the model answers the same
-simple at 2579 calls (the environment does not convert at 53); where
+simple at 2605 calls (the environment does not convert at 53); where
 it answers `Cannot_reify` the model does at 2145 (93 do not convert);
 where it answers `Lift` the model does at 868 (57 do not convert;
-what is lifted was not compared). NO CALL DIFFERS. INVALID WAS
-ANSWERED AT NO CALL: `reify_invalid` HAS NO OBSERVATION ON A RUN, and
-a test on inputs built by hand, with `T.reify` called by the test (it
-answers Invalid on 19 of 23 types made to have no value, as the
-model's text does; of 7 of the 19 the test tried the values that it
-has, in 280 valuations, and none has the type: a finite sample, not
-the claim). The simple
-answered is known at the normal name mode by the environment read at
-2579 calls and not known at none, and is of the kind of the type at
-2579 and of another at none (a constant at 1122, a symbol at 406, a
-variable at 1051). The model's `find` of the bound variable, at the
-kind, gives the type that `T.reify` was given at 5592 calls and
-another at none (203 do not convert). `Simple.equal` of the simple
-answered and of the variable is the equality of the two after
-conversion at 2627 calls, and differs at none. At `-O3` (6597 calls,
-6096 measured) no call differs either. LIMITS: those units only; one
-state at each call; a call whose environment does not convert says
-nothing; the model's two functions were the compiler's answers
-carried over, not a model of them. A comparison is no proof.
+what is lifted was not compared). No difference was reported in the
+comparisons performed. No Invalid answer was reported among these
+measured calls, so these observations provide no Invalid-case
+witness. The earlier test on inputs built by hand was not run again
+as part of this count update. In that earlier test, with `T.reify`
+called by the test, it answers Invalid on 19 of 23 types made to have
+no value, as the model's text does; of 7 of the 19 the test tried the
+values that it has, in 280 valuations, and none has the type: a
+finite sample, not the claim. The simple answered is known at the
+normal name mode by the environment read at 2605 calls and not known
+at none, and is of the kind of the type at 2605 and of another at
+none (a constant at 1148, a symbol at 406, a variable at 1051). The
+model's `find` of the bound variable, at the kind, gives the type
+that `T.reify` was given at 5618 calls and another at none (203 do
+not convert). `Simple.equal` of the simple answered and of the
+variable is the equality of the two after conversion at 2653 calls,
+and differs at none. At `-O3`, no difference was reported in the
+comparisons performed. LIMITS: those test units only; one state at
+each call. Where a required conversion fails, that comparison
+supplies no result. The model's two functions were the compiler's
+answers carried over, not a model of them. The lifted contents were
+not compared. A comparison is no proof.
 
 STRICT SATISFACTION, AND POISON. A start has a valuation that
 satisfies the environment strictly, and the two claims that carry the
@@ -8903,17 +8958,19 @@ expression; the function for the bodies of functions is never called.
 WHAT RUNS OF THE COMPILER SHOW, of the premises that a run decides. By a
 count outside this tree (version 10 of the table of reach, row
 simplify_let), on runs of the compiler's Simplify on the test units of
-its tree, default flags: 19732 `Let`s checked; no premise that a run
-decides fails on 14737. Where one failed, the pattern was not one
-variable (a static pattern, or a set of closures: NOT COVERED), or the
-count could not read the environment (a type that the model has not).
-The environment that goes to the body knows every name that the
-environment given knows on all 19707 that reach the body, and the uses
-of each continuation in the accumulator of the result are those of the
-accumulator given on the same 19707. `simplify_named` answered
-`Rewritten` on none of the answers seen. NOT CHECKED BY THAT COUNT: that
-the levels of the environment after agree and that its aliases are
-kinded (two parts of `typing_env_fits`); the two parts of
+its tree, default flags: 19795 `Let`s checked (this count, and 14800 and
+19770 below, as version 21 of the table of reach gives them, with the
+bound 33000 on the checker's work in a unit); the checker reports no
+failure among its selected checks on 14800. Where one failed, the
+pattern was not one variable (a static pattern, or a set of closures:
+NOT COVERED), or the count could not read the environment (a type that
+the model has not). The environment that goes to the body knows every
+name that the environment given knows on all 19770 that reach the body,
+and the uses of each continuation in the accumulator of the result are
+those of the accumulator given on the same 19770. `simplify_named`
+answered `Rewritten` on none of the answers seen. NOT CHECKED BY THAT
+COUNT: that the levels of the environment after agree and that its
+aliases are kinded (two parts of `typing_env_fits`); the two parts of
 `typing_env_kept` on types and kinds; `terms_kept`; `let_starts_all`;
 what the term kept does (`named_as`, `named_no_value`); anything of
 `kept`, which is an argument; what the body asks of its own run; the
@@ -8929,9 +8986,11 @@ of the compiler, with no condition on the reading (the section "Claims
 that do not hold of the compiler").
 
 REACH OF THE OTHER STATEMENTS, AND ON RUNS FOR ALL: reach not shown. By
-the count above, on runs of Simplify on the tree's test units the
-premises that it checks hold together on 14737 of the 19732 `Let`s that
-it checked (of 22501); it does not check `named_as`, `named_no_value`,
+the count above, on runs of Simplify on the tree's test units the cited
+checker reports no failure among its selected checks on 14800 of the
+19795 `Let`s that it checked (of 22501; 14800 and 19795 as version 21
+of the table of reach gives them, with the bound 33000 on the checker's
+work in a unit); it does not check `named_as`, `named_no_value`,
 `let_starts_all`, `kept`, `terms_kept`, two parts of `typing_env_fits`,
 two parts of `typing_env_kept`, nor what the body asks of its own run.
 It counts no claim of the groups. THE COUNT IS OF THE FIRST STATEMENT,
@@ -9758,7 +9817,10 @@ of a continuation is simplified, from the environment of the
 `Let_cont` (the fork) and the uses of the continuation in the body.
 
 WHICH CASE. THE CONTINUATION HAS TWO USES OR MORE, AND THE FLAG OF THE
-JOIN AT JOIN POINTS IS OFF, which is its default. The compiler then
+JOIN AT JOIN POINTS IS OFF. Where the flag itself is not set, it is
+off with no level of optimisation given and at `-Oclassic`, and ON at
+`-O2`, `-O3` and `-O4` (`driver/oxcaml_flags.ml` 183 to 189, 207, 253,
+274 to 296 and 303). The compiler then
 makes no join: it gives each parameter, in the environment of the fork,
 the unknown type of its kind and subkind (the theorem of the section
 before this one). The two other cases are for other statements: one
@@ -10081,8 +10143,13 @@ inside, and so the four premises of this statement, are not decided
 there. No run of Simplify on a term is recorded in which the four
 premises hold together.
 
-WHICH RUNS. THE STATEMENT IS OF THE RUNS IN WHICH FOUR THINGS HOLD,
-each a premise that the statement shows and that no contract covers.
+WHICH PREMISES. For the readings and arguments chosen in this
+instance, the four conditions below are premises that the statement
+shows and that no contract covers, not tests of one run. Their return
+requirements range over every fuel and every state, subject to the
+guards and choices in their definitions. The theorem cannot be applied
+with those readings and arguments when one of these premises fails;
+this does not rule out other instances. THE FOUR:
 (1) THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS NOTHING
 (`cse_join_nothing`): it does so where no equation is propagated to
 the handler; a run in which one is propagated is NOT covered. (2)
@@ -10107,11 +10174,11 @@ join, and the
 default is the binary join at `-O3` too (`driver/oxcaml_flags.ml`
 212; a test outside this tree, test 75, 27 November 2026, read the
 default at `-Oclassic`, `-O2`, `-O3` and with no such flag: the
-binary join at each). Each premise is about the calls of this run.
-IT IS NO
-RECORD OF ONE RUN: each says what a call returns wherever it returns,
-with every fuel and from every state, and does not say that it
-returns.
+binary join at each). Each premise concerns the calls specified by
+the readings and arguments of this instance. IT IS NO RECORD OF ONE
+RUN: the return requirements range over every fuel and every state,
+subject to the guards and choices in their definitions. They do not
+assert that `Join_points.join` itself returns.
 
 WHAT IT SAYS. Under all the premises of the statement, for every
 property `shown` of environments of the model: if, wherever the join
@@ -10199,9 +10266,12 @@ of a handler, for one inlinable use"). In this case the compiler
 starts from the environment of the fork. WITH NO USE, OR WITH ONE USE,
 it makes the environment of the handler by a join of the environments
 of the uses. WITH TWO USES OR MORE IT READS THE FLAG OF THE JOIN AT
-JOIN POINTS: where the flag is set it makes the join; where it is off
-(its default) it makes none, and gives each parameter the unknown type
-of its kind and subkind.
+JOIN POINTS: where the flag reads true it makes the join; where it is
+off it makes none, and gives each parameter the unknown type of its
+kind and subkind. Where the flag itself is not set, it is off with no
+level of optimisation given and at `-Oclassic`, and ON at `-O2`,
+`-O3` and `-O4` (`driver/oxcaml_flags.ml` 183 to 189, 207, 253, 274
+to 296 and 303).
 
 BY CASES ON THE FLAG. THE STATEMENT HAS NO PREMISE THAT THE FLAG HAS
 ONE VALUE. The flag is mutable, and a premise "wherever the function
