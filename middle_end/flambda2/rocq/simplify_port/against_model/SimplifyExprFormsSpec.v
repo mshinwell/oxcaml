@@ -78,12 +78,14 @@
    3. [up]: THE WAY UP, in the form of the landed theorems of the way
       up. A function [rebuild] (the shape of [rebuild_expr] at a fuel)
       satisfies [up] if: of a simplified expression that describes
-      [e_m] ([data]), under an upwards accumulator that is related to
-      the answers [after] ([answers_of]) and has the free names
-      [names], and an [after_rebuild] that gives
-      [Q] of every term rebuilt that is a right rebuilding of [e_m]
-      ([rebuilt_under]), the function gives [Q]; under what the
-      constructor asks of the way up ([asks_up]).
+      [e_m] ([data]), under an upwards accumulator that has the
+      property [acc_ok], is related to the answers [after]
+      ([answers_of]) and has the free names [names], and an
+      [after_rebuild] that gives [Q] of every term rebuilt that is a
+      right rebuilding of [e_m] ([rebuilt_under]) under every
+      accumulator that has [acc_ok] (and the three things below), the
+      function gives [Q]; under what the constructor asks of the way up
+      ([asks_up]).
    4. THE FORM OF A STATEMENT OF ONE CONSTRUCTOR ([down_step],
       [up_step]): given that [simplify_expr] (resp. [rebuild_expr]) at
       every fuel below [f] satisfies [down] (resp. [up]) at the terms
@@ -134,6 +136,30 @@
    each declared call on the accumulator that the function makes
    ([kept_by], one premise for each call, each from any state). A
    statement that needs none of it takes [kept] as [fun _ _ => True].
+
+   [acc_ok] IS AN ARGUMENT TOO, of [up]: a property of an upwards
+   accumulator, asked of the one that the function is given and told to
+   [after_rebuild] of each one that the function hands on. WHY: of the
+   accumulator that the rebuilding hands on, [up] says three things
+   only (the upwards environment and the creation accumulator of the
+   one given; the free names). A step that reads more of the
+   accumulator that the rebuilding of a term inside hands back (the
+   way up of a [Let] reads the name modes of the free names, the lifted
+   constants, the rewrites of the unboxing) has to ask what it reads of
+   EVERY accumulator with those three things. They do not give the
+   other properties that such a step may need, and such a premise may
+   be false of some accumulators that have them. With [acc_ok], a step
+   asks such premises only of accumulators that have [acc_ok]. A
+   statement of one constructor holds FOR EVERY [acc_ok] under
+   premises that the calls by which it makes the accumulator that it
+   hands on keep [acc_ok], as one of the way down is of every [kept];
+   the top chooses [acc_ok] and shows it of the first accumulator. A
+   PROPERTY, NOT A RELATION: no step is known to need how the
+   accumulator handed on relates to the one given. AT [acc_always],
+   WHICH HOLDS OF EVERY ACCUMULATOR, THE FORM IS THAT OF BEFORE
+   [acc_ok]: the hypothesis [acc_ok uacc] and the premise
+   [acc_ok uacc'] are [True]. A statement that needs none of it takes
+   [acc_always].
 
    [reads], [asks], [asks_up] and [covered] are ARGUMENTS: the reading
    of an expression of the compiler as a term of the model is not
@@ -405,6 +431,11 @@ Record simplified_eliminator (X : expr_readings) : Prop := {
           (let '(l, t, r, c) := se_parts X se in f l t r c) n s
 }.
 
+(* THE PROPERTY OF AN UPWARDS ACCUMULATOR THAT ALWAYS HOLDS: at it,
+   [up] is the form without [acc_ok]. *)
+Definition acc_always : SimplifyPort.decl.Upwards_acc.t -> Prop :=
+  fun _ => True.
+
 (* The shape of a function on the way up: [rebuild_expr] at a fuel. *)
 Definition up_function : Type :=
   SimplifyPort.decl.Simplified_expr.t -> SimplifyPort.decl.Upwards_acc.t ->
@@ -424,6 +455,7 @@ Definition up (X : expr_readings) (U : up_readings)
                FlambdaTypingEnv.Typing_env.t ->
                SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr ->
                Prop)
+    (acc_ok : SimplifyPort.decl.Upwards_acc.t -> Prop)
     (data : FlambdaModel.expr -> inner_data) (rebuild : up_function)
     : Prop :=
   forall (Q : SimplifyPort.decl.Rebuilt_expr.t
@@ -437,6 +469,7 @@ Definition up (X : expr_readings) (U : up_readings)
     covered e_m ->
     data e_m tenv se ->
     asks_up uacc tenv se e_m ->
+    acc_ok uacc ->
     answers_of uacc after ->
     answers_ok e_m after ->
     uacc_names X U uacc names ->
@@ -449,6 +482,7 @@ Definition up (X : expr_readings) (U : up_readings)
        = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
        uacc_names X U uacc'
          (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
+       acc_ok uacc' ->
        if_returns (after_rebuild re uacc') Q) ->
     if_returns (rebuild se uacc after_rebuild) Q.
 
@@ -501,11 +535,12 @@ Definition up_step (X : expr_readings) (U : up_readings)
                FlambdaTypingEnv.Typing_env.t ->
                SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr ->
                Prop)
+    (acc_ok : SimplifyPort.decl.Upwards_acc.t -> Prop)
     (data : FlambdaModel.expr -> inner_data) : Prop :=
   forall f : fuel,
     (forall f' : fuel,
        below f' f ->
-       up X U good answers_of answers_ok covered asks_up data
+       up X U good answers_of answers_ok covered asks_up acc_ok data
          (SimplifyPort.Simplify_expr.rebuild_expr f')) ->
     up X U good answers_of answers_ok (fun e_m => covered e_m /\ is_c e_m)
-      asks_up data (SimplifyPort.Simplify_expr.rebuild_expr f).
+      asks_up acc_ok data (SimplifyPort.Simplify_expr.rebuild_expr f).

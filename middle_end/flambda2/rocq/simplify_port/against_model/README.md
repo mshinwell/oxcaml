@@ -9688,8 +9688,21 @@ environment given may occur in terms under it); and that a relation
 `kept` is an argument: a statement of one constructor holds for every
 `kept` under premises on it (`kept_refl`, `kept_trans`, `kept_by` of
 each call on the accumulator), because the way down of a `Let_cont`
-reads that accumulator and not only its uses. The way up (`up`) has the
-form of the landed theorems of the way up. The file also defines the
+reads that accumulator and not only its uses. The way up (`up`) has
+the form of the landed theorems of the way up, with a property
+`acc_ok` of an upwards accumulator more: it is asked of the
+accumulator given, and what comes after the rebuilding is asked only
+of accumulators that have it. Of the accumulator that a rebuilding
+hands on, the form says three things only (the upwards environment and
+the creation accumulator of the one given, and the free names); a step
+that read more of it would have to ask that of every accumulator with
+those three things, which do not give the other properties that such a
+step may need, and such a premise may be false of some accumulators
+that have them. `acc_ok` is an argument: a statement of one
+constructor holds for every `acc_ok` that the calls by which it makes
+the accumulator handed on keep, and the top chooses it. At
+`acc_always`, which holds of every accumulator, the form is that of
+before. The file also defines the
 data of a term by its constructor (`term_data`, built from the data of
 the units in work, an argument), the variants of a term (the model's
 alpha-equivalence), and the reading of the uses is an argument (the
@@ -9700,7 +9713,7 @@ tree, on 8 terms built by hand). NOT COVERED by the forms:
 `Let_set_of_closures` and `Let_static` (their data is False).
 
 THE COUNT. This commit adds no theorem to what the target prints. The
-target prints 517, as before.
+target prints 559, as before.
 
 ## The model's statements about a primitive, said of its run
 
