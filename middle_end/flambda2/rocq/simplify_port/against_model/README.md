@@ -53,7 +53,7 @@ result").
 Four say of the binary primitives what the model's rules for a `Let`
 take, on runs of the defining expression (the section "The binary
 primitives, for the `Let`").
-SEVENTY-SEVEN FILES NAME THE MODEL ONLY: those whose
+SEVENTY-NINE FILES NAME THE MODEL ONLY: those whose
 names begin
 `FlambdaModel` are lemmas of the model that such a theorem needs. They
 are here until the model's own folder takes them. Seven of them are the
@@ -282,6 +282,9 @@ lemmas about the group `makers`, and tactics, and no statement;
 | `block_set_value` (the same section) | `block_set_value_statement` | ABOUT THE MODEL ALONE, by the same owner: every value that a run of a `Block_set` gives is the unit constant, in every state of the machine and on every heap, whatever the access kind, the field, the mark and the arguments. It does not say that a store runs, and it says nothing of the heap after |
 | `block_set_runs_typed` (the same section) | `block_set_runs_typed_statement` | ABOUT THE MODEL ALONE, by the same owner: every value that a run of a `Block_set` on two arguments gives has the type of the tagged immediate 0 (`runs_typed`) |
 | `block_set_witness` (the same section) | `block_set_witness_statement` | ABOUT THE MODEL ALONE, by the same owner: ONE CLOSED RUN. On a heap that binds a location to a mutable block with the one field 7, the store of 9 to field 0 of a variable bound to that location has the value unit, and the heap after has, in front, the location bound to the block with the field 9 |
+| `load_shape_no_names` (the section "The model's statements about a primitive, said of its run") | `load_shape_no_names_statement` | ABOUT THE MODEL ALONE, by the owner of the model's heap: THE SHAPE OF A LOAD (`load_shape`: the model's type of the blocks of values that have the field, of the tag of the access kind where it is known, of which a variable holds that field) names nothing in a relation, at any depth |
+| `load_known` (the same section) | `load_known_statement` | ABOUT THE MODEL ALONE, by the same owner: where the model's prover `Provers.meet_block_field_simple` answers a simple of the type of an argument so typed (`argument_typed`), a `Block_load` of that field of the argument, whatever its mark, runs as the simple (`runs_as`), the simple may occur in terms, and every value of the load has the alias type of the simple (`runs_typed`) |
+| `load_has_shape` (the same section) | `load_has_shape_statement` | ABOUT THE MODEL ALONE, by the same owner, AND OF ONE STATE, with no typing environment: a `Block_load` that has run from a state in which the argument holds a block of values that is no location (`holds_a_block_of_values`) leaves the heap and the record as they came, and the value of the argument has the type of the shape of the load under every valuation in which the variable holds the value loaded |
 | `aliases_of_simple_has` (the section "The aliases of a `Simple`, in the model") | `aliases_of_simple_has_statement` | ABOUT THE MODEL ALONE, by the owner of the model's typing environment: the set that the model's `aliases_of_simple` answers has the aliases of the `Simple` (`Aliases.get_aliases`) whose name mode in the environment is at least the one asked for, and no other `Simple` |
 | `aliases_of_simple_in_scope` (the same section) | `aliases_of_simple_in_scope_statement` | ABOUT THE MODEL ALONE: at the normal name mode, a variable of that set may occur in terms |
 | `aliases_of_simple_same_value` (the same section) | `aliases_of_simple_same_value_statement` | ABOUT THE MODEL ALONE: at the normal name mode, where the `Simple` asked about is a symbol, a constant, or a variable that may occur in terms, every `Simple` of that set has the value of the `Simple` asked about, in every state that satisfies the environment |
@@ -497,7 +500,10 @@ steps that keep `typing_env_fits`, in `FlambdaModelFitsKeptSpec.v` and
 `FlambdaModelFitsKeptProofs.v`; the eight of the model about the load
 and the store of a field of a block, said of their runs, in
 `FlambdaModelBlockLoadRunsSpec.v` and
-`FlambdaModelBlockSetRunsSpec.v`, each with its Proofs file; the
+`FlambdaModelBlockSetRunsSpec.v`, each with its Proofs file; the three
+of the model about the load of an immutable field of a block, in
+`FlambdaModelImmutableLoadRunsSpec.v` and
+`FlambdaModelImmutableLoadRunsProofs.v`; the
 theorems of the load marked `Mutable` and of the store to a field of a
 block for a `Let` in `SimplifyMutableBlockLoadSpec.v` and
 `SimplifyBlockSetSpec.v`, each with its Proofs file, with their
@@ -9796,9 +9802,9 @@ target prints 559, as before.
 
 ## The model's statements about a primitive, said of its run
 
-THIRTY-SEVEN THEOREMS ABOUT THE MODEL ALONE, in eight pairs of files:
+FORTY THEOREMS ABOUT THE MODEL ALONE, in nine pairs of files:
 twenty-nine in six pairs by the owner of the model's
-`simplify/FlambdaSimplifyPrimitivesSpec.v`, and eight in two pairs by
+`simplify/FlambdaSimplifyPrimitivesSpec.v`, and eleven in three pairs by
 the owner of the model's `heap/FlambdaHeapSpec.v`.
 They name the model and each other, and no file of Simplify in Rocq.
 THEOREMS OF THIS FOLDER ABOUT SIMPLIFY USE THEM, in the proofs that
@@ -10014,6 +10020,36 @@ the proof of `block_set_runs_typed`. The two witnesses,
 proof. The eight move to the model later, beside
 `heap/FlambdaHeapSpec.v`.
 
+THE LOAD OF AN IMMUTABLE FIELD OF A BLOCK OF VALUES
+(`FlambdaModelImmutableLoadRunsSpec.v`, three theorems, by the owner
+of the model's heap). `load_known`: where the model's prover
+`Provers.meet_block_field_simple` answers a simple of the type of
+the argument, the load runs as the simple, the simple may occur in
+terms, and every value of the load has the alias type of the simple.
+No premise on the block: where the prover answers, no value of the
+type is a location. `load_has_shape` IS OF ONE STATE, and no typing
+environment is in it: a load that has run from a state in which the
+argument holds a block of values that is no location
+(`holds_a_block_of_values`) leaves the heap and the record as they
+came, and the value of the argument has the type of the shape
+(`load_shape`) under every valuation in which the variable holds the
+value loaded. `load_shape_no_names`: the shape names nothing in a
+relation. WHY THE PREMISE ON THE BLOCK: the model's load tests the
+kind of the one field that it loads, and a load marked `Immutable`
+or `Immutable_unique` has a value on a location whose cell was made
+`Immutable_unique`; the type of the shape holds of neither. NOT
+SAID: of which environments every state holds such a block. The
+unknown type of the kind of the values holds of a location and of a
+block of any shape: THAT TYPE ALONE shuts neither out (an
+environment may say more of the argument than its type: an alias of
+it fixes its value). Not said either: that a load has a
+value; anything of a load from a location. OF THE THREE, NOTHING IS
+ASSUMED: `Print Assumptions` answers "Closed under the global
+context" of each. NO THEOREM ABOUT SIMPLIFY USES THEM YET. They are
+of what Simplify's function for a `Block_load` marked `Immutable` or
+`Immutable_unique` does with the prover and with the shape; no
+statement about that function is in this folder.
+
 WHAT IT RESTS ON. Nothing is assumed: of each of the twenty-nine,
 `Print Assumptions` answers "Closed under the global context". The
 decisions of the model that the statements beside them rest on: the
@@ -10036,7 +10072,7 @@ kinds: where the compiler's checks of kinds are on, it stops with a
 fatal error. Not that the kinds of the model are those of the
 compiler's test.
 
-THE COUNT. The files of this section add thirty-seven theorems to what
+THE COUNT. The files of this section add forty theorems to what
 the target prints. Of the twenty-nine by the owner of the model's
 statements, twenty-eight came together: seventeen of
 `FlambdaModelPrimitiveRunsProofs.v`, two of
@@ -10049,7 +10085,9 @@ them and prints 252 with them. One came after, of
 before it and prints 254 with it. Eight more are by the owner of the
 model's heap: five of `FlambdaModelBlockLoadRunsProofs.v` and three of
 `FlambdaModelBlockSetRunsProofs.v`. The target printed 363 before them
-and prints 371 with them.
+and prints 371 with them. Three more are by the same owner, of
+`FlambdaModelImmutableLoadRunsProofs.v`. The target printed 560 before
+them and prints 563 with them.
 
 ## Closed instances of the model's statements about a primitive
 
