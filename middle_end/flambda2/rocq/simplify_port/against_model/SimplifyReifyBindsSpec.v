@@ -51,7 +51,13 @@
    cannot hold together, as specified in their respective entries
    (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
    reading outside an entry's coverage and conditions is not classified
-   by that entry; another entry may still apply.
+   by that entry; another entry may still apply. It also assumes
+   [simples_equal] of [reification] for every pair of simples; that
+   field fails under the separate two-poison coverage and native-history
+   conditions of the entry THE EQUALITY OF SIMPLES THAT READ AS POISON
+   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+   This is an additional reason for its existing coverage category, not
+   another counted statement.
 
    ON RUNS: reach not shown. Counted on runs of the compiler's Simplify,
    on 27 November 2026, outside this tree, by a compiler that logs what

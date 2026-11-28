@@ -195,7 +195,7 @@ words surrounding a count.
 | `reified_invalid_no_value` (the same section) | `reified_invalid_no_value_statement` | ABOUT THE MODEL ALONE: where that type has no value (`no_value_of`): from a start under the environment of the `Let` (`starts good`), no run of the defining expression that is in range (`named_run_in_range`: of the variables, the static environment, the heap before, the value and the heap after) gives a value of the kind. It is the premise of the model's rule for a `Let` that goes wrong |
 | `equation_keeps_start` (the same section) | `equation_keeps_start_statement` | ABOUT THE MODEL ALONE: a start under an environment is a start under another in which the same simples may occur in terms, with a valuation that keeps what the first knew (`extended_from`), satisfies the other strictly and has the property |
 | `let_starts_after_alias` (the same section) | `let_starts_after_alias_statement` | ABOUT THE MODEL ALONE: the environment after an equation that makes the variable of a `Let` an alias of a `Simple` follows the `Let`, where the environment before it does, the type found for the variable has only the value of the `Simple`, the equation loses no valuation and keeps the simples that may occur in terms, and the property of the valuation is kept (`good_kept_by_equation`). It does not say that an equation is so: the claims about the compiler's `add_equation` do |
-| `try_to_reify_binds` (the section "Reification, for the `Let`") | `try_to_reify_binds_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), FOR EVERY ANSWER OF `T.reify` BUT A CONSTANT THAT IS LIFTED, with what the pair returned gives EVERY `Let` THAT THE ENVIRONMENT OF THE ACCUMULATOR GIVEN FOLLOWS (`let_starts`; that environment is the one after the binding): under the readings, four groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and, from a start under the environment of the `Let` (`starts good`), no run of its defining expression that is in range (`named_run_in_range`) gives a value of the kind; or the pair is the pair given; or the term is a simple that reads as a simple of the model and THERE IS ONE ENVIRONMENT that the accumulator returned reads as, which keeps the one given (`typing_env_kept`), with the record of the uses of continuations kept, and such that, of every such `Let`: IF THE DEFINING EXPRESSION IS NO PRIMITIVE OF THE HEAP, the simple does as it does (`named_as`), and, if the property of the valuation after the `Let` is valid and kept by an equation, that environment follows the `Let`. It does not say which of the last two holds of a term. THE PREMISES: a nest on what the declared calls return (`reify_binds_asks`: of an answer `Lift`, that nothing is lifted; of another simple, that the equation keeps the environment); the accumulator and the variable read; and, AS PREMISES THAT THIS THEOREM TAKES AND DOES NOT SHOW, that the variable may occur in terms under the environment of the accumulator, which fits. NOT COVERED: a constant that is lifted; a valuation that satisfies the environment only with the names that hold poison exempted (the statement is of strict satisfaction). It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `reify_simple_reads` with `reify_simple_only_value` of `reification` (coverage and conditions: the two types of the witness, with no variables, symbols or aliases, for naked 0 and tagged 0, covered faithfully, and one model environment for both that is well formed and strictly satisfiable); `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fail separately or cannot hold together, as specified in their respective entries (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. ON RUNS: reach not shown (counted on runs of the compiler's Simplify: at 5370 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise on the calls lets through; the premises were checked at no call) |
+| `try_to_reify_binds` (the section "Reification, for the `Let`") | `try_to_reify_binds_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), FOR EVERY ANSWER OF `T.reify` BUT A CONSTANT THAT IS LIFTED, with what the pair returned gives EVERY `Let` THAT THE ENVIRONMENT OF THE ACCUMULATOR GIVEN FOLLOWS (`let_starts`; that environment is the one after the binding): under the readings, four groups of contracts and ALL THE PREMISES OF THE STATEMENT, if it returns, either the result is Invalid and, from a start under the environment of the `Let` (`starts good`), no run of its defining expression that is in range (`named_run_in_range`) gives a value of the kind; or the pair is the pair given; or the term is a simple that reads as a simple of the model and THERE IS ONE ENVIRONMENT that the accumulator returned reads as, which keeps the one given (`typing_env_kept`), with the record of the uses of continuations kept, and such that, of every such `Let`: IF THE DEFINING EXPRESSION IS NO PRIMITIVE OF THE HEAP, the simple does as it does (`named_as`), and, if the property of the valuation after the `Let` is valid and kept by an equation, that environment follows the `Let`. It does not say which of the last two holds of a term. THE PREMISES: a nest on what the declared calls return (`reify_binds_asks`: of an answer `Lift`, that nothing is lifted; of another simple, that the equation keeps the environment); the accumulator and the variable read; and, AS PREMISES THAT THIS THEOREM TAKES AND DOES NOT SHOW, that the variable may occur in terms under the environment of the accumulator, which fits. NOT COVERED: a constant that is lifted; a valuation that satisfies the environment only with the names that hold poison exempted (the statement is of strict satisfaction). It does not say that the declared `try_to_reify`, which `simplify_named` calls, runs as this text. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `reify_simple_reads` with `reify_simple_only_value` of `reification` (coverage and conditions: the two types of the witness, with no variables, symbols or aliases, for naked 0 and tagged 0, covered faithfully, and one model environment for both that is well formed and strictly satisfiable); `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fail separately or cannot hold together, as specified in their respective entries (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. It also assumes `simples_equal` of `reification` for every pair of simples; that field fails under the separate two-poison coverage and native-history conditions of the entry "THE EQUALITY OF SIMPLES THAT READ AS POISON". This is an additional reason for its existing coverage category, not another counted statement. ON RUNS: reach not shown (counted on runs of the compiler's Simplify: at 5370 of 6295 calls of `try_to_reify` at the default flags the answer of `T.reify` in that run was one that the premise on the calls lets through; the premises were checked at no call) |
 | `reify_conditions_hold` (the same section) | `reify_conditions_hold_statement` | ABOUT THE MODEL ALONE, A WITNESS: a closed instance (a `Let` of the sum of the tagged immediates 3 and 4, in the environment that knows nothing; after the binding, the variable with the type of the one tagged immediate 7 that is no alias) in which the six things that the theorem asks of the model, in its premises and inside its conclusion, hold together: the environment after follows the `Let`; the variable may occur in terms under it; it fits; the sum is no primitive of the heap; the property of the valuation is valid and kept by an equation. It is no theorem about Simplify |
 | `reify_answer_in_the_instance` (the same section) | `reify_answer_in_the_instance_statement` | ABOUT THE MODEL ALONE, A WITNESS: in the same instance, what the theorem gets from the claims about `TE.find` and `T.reify`, as facts of the model: the environment after finds that type for the variable; THE MODEL'S OWN TEXT OF REIFICATION ANSWERS THE `Simple` THAT IS THE CONSTANT 7; that constant may occur in terms, is of the kind of the type, is the only value of the type, and is not the variable |
 | `sum_runs_from_a_start` (the same section) | `sum_runs_from_a_start_statement` | ABOUT THE MODEL ALONE, A WITNESS: a start exists under the environment that knows nothing, with the property of the instance, and the sum runs in range to the tagged immediate 7, a value of the kind of the values, and leaves the heap and the record as they came |
@@ -259,11 +259,11 @@ words surrounding a count.
 | `valid_with_tags_meet_valued` (the same section) | `valid_with_tags_meet_valued_statement` | THE FIRST PREMISE ON `good` of the way down holds of `with_tags` of a valid static environment |
 | `valid_with_tags_kept_by_meets` (the same section) | `valid_with_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` of the way down holds of the same property |
 | `always_tags_kept_by_meets` (the same section) | `always_tags_kept_by_meets_statement` | THE SECOND PREMISE ON `good` holds of `with_tags good_always` (the first does not: the claims of a meet ask a valid static environment) |
-| `rebuild_apply_cont_inlined` (the section "Apply_cont: a handler inlined at its one use") | `rebuild_apply_cont_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION IS `Linearly_used_and_inlinable` AND HAS NO REWRITE (SO NOT THE CONTINUATION OF A `Let_cont` WHOSE HANDLER IS REBUILT, for which a rewrite is recorded before the entry; on that path, the only one that records the entry, these premises are not met together). REACH: reaches no term that Simplify makes, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no rewrite, an accumulator that rebuilds terms, distinct parameters, no parameter with a `Let` free in an argument with one, the rebuilt handler a rebuilding of the model's handler from a start that the application gives): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps around the rebuilt handler and is accepted by `rebuilt_under` under `answers_through k params metadata handler after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
+| `rebuild_apply_cont_inlined` (the section "Apply_cont: a handler inlined at its one use") | `rebuild_apply_cont_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION IS `Linearly_used_and_inlinable` AND HAS NO REWRITE (SO NOT THE CONTINUATION OF A `Let_cont` WHOSE HANDLER IS REBUILT, for which a rewrite is recorded before the entry; on that path, the only one that records the entry, these premises are not met together). PATH LIMITATION: reaches no term that Simplify makes, under ALL the premises that it shows (no trap action, no specialised use, no shortcut, no rewrite, an accumulator that rebuilds terms, distinct parameters, no parameter with a `Let` free in an argument with one, the rebuilt handler a rebuilding of the model's handler from a start that the application gives): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps around the rebuilt handler and is accepted by `rebuilt_under` under `answers_through k params metadata handler after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `simple_equal` of `inline_terms` for every pair of simples. At 64 bits, two poisons of kind Value made with different strings in one ordinary returning public-call history have distinct identifiers. If the fixed reading covers both at the comparison state as `Const (Poison Value)`, the field fails. The history starts at a valid initialized constant table with fewer than 2^30 entries (an empty table suffices). A reading outside this coverage is not classified by this entry. The conditional theorem remains proved; this is not a demonstrated failing compilation. See the entry "THE EQUALITY OF SIMPLES THAT READ AS POISON" (the section "Claims that do not hold of the compiler"). COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. This earlier witness is not the one by which the statement is now counted. |
 | `inline_instance` (the same section) | `inline_instance_statement` | A WITNESS: the premises of `rebuild_apply_cont_inlined` said of the model's terms, environments and answers hold together of one instance with one parameter and a constant argument (any `good`, any `tenv`); not a run of Simplify |
 | `rebuild_apply_cont_trap` (the section "Apply_cont: a trap action") | `rebuild_apply_cont_trap_statement` | THE MODEL'S MACHINE DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF EXCEPTION HANDLERS, SO THIS THEOREM SHOWS NOTHING OF WHETHER THE TRAP ACTION THAT SIMPLIFY KEEPS OR CLEARS IS THE RIGHT ONE FOR THAT STACK. THE WAY UP `rebuild_apply_cont` OF AN APPLICATION THAT MAY HAVE A TRAP ACTION, kept or cleared by `clear_demoted_trap_action`, under ALL the premises that it shows (not a raise in the compiler's sense, no specialised use, no shortcut, no rewrite, no handler inlined in place): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `after` makes `rebuild_apply_cont` give `Q` on return. It does not say that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
 | `rebuild_ac_dropped_forwarded` (the section "Apply_cont: a rewrite, then a shortcut or an inlined handler") | `rebuild_ac_dropped_forwarded_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND A SHORTCUT IS RECORDED FOR IT, the case of the continuation of a `Let_cont` whose handler was rebuilt to one application, under ALL the premises that it shows (no trap action, no specialised use, distinct parameters, the continuation of the target stays): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_forwarded k params target after)` makes `rebuild_apply_cont` give `Q` on return. REACH: reach not shown. It does not say what the rebuilt term is, that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
-| `rebuild_ac_dropped_inlined` (the same section) | `rebuild_ac_dropped_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND IS `Linearly_used_and_inlinable` WITH THE PARAMETERS KEPT, the case of the continuation of a `Let_cont` whose handler is inlined at its one use, under ALL the premises that it shows (those of `rebuild_apply_cont_inlined` with the rewrite in the place of "no rewrite", the arguments read through the mask): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps of the kept arguments around the rebuilt handler and is accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_through k params metadata handler after)` makes `rebuild_apply_cont` give `Q` on return. REACH: reach not shown. It does not say that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
+| `rebuild_ac_dropped_inlined` (the same section) | `rebuild_ac_dropped_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND IS `Linearly_used_and_inlinable` WITH THE PARAMETERS KEPT, the case of the continuation of a `Let_cont` whose handler is inlined at its one use, under ALL the premises that it shows (those of `rebuild_apply_cont_inlined` with the rewrite in the place of "no rewrite", the arguments read through the mask): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps of the kept arguments around the rebuilt handler and is accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_through k params metadata handler after)` makes `rebuild_apply_cont` give `Q` on return. ON RUNS: reach not shown. It does not say that `after_rebuild` is called, nor that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `simple_equal` of `inline_terms` for every pair of simples. At 64 bits, two poisons of kind Value made with different strings in one ordinary returning public-call history have distinct identifiers. If the fixed reading covers both at the comparison state as `Const (Poison Value)`, the field fails. The history starts at a valid initialized constant table with fewer than 2^30 entries (an empty table suffices). A reading outside this coverage is not classified by this entry. The conditional theorem remains proved; this is not a demonstrated failing compilation. See the entry "THE EQUALITY OF SIMPLES THAT READ AS POISON" (the section "Claims that do not hold of the compiler"). COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. This earlier witness is not the one by which the statement is now counted. |
 | `relates_answers`, `relates_dropping`, `relates_forwarded`, `relates_through`, `rebuilt_weaker`, `relates_kept_at`, `relates_kept_at_dropping` (the section "The relation of the way up") | `relates_answers_statement` and the others of `SimplifyExprUpRelationSpec.v` | BRIDGES: where the upwards accumulator is related to `after` by `uacc_relates`, the answers under which each theorem of the way up of an `Apply_cont` with no rewrite or with a rewrite and no shortcut concludes are weaker than `after`, so its `rebuilt_under` gives `rebuilt_under` under `after` (the model's `rebuilt_answers_weaker`; for the units with no rewrite, with the landed laws of the maps of continuations); and where a continuation stays, `after` says at its exits what the model's `answers_kept_at` says |
 | `relates_dropped_forwarded` (the same section) | `relates_dropped_forwarded_statement` | A BRIDGE: under `uacc_relates` (whose clauses of a rewrite give that the dropped parameters are not free in the target's arguments), a rewrite that reads as a mask, a shortcut with the kept parameters and the NAMED PREMISE that the lengths match, the judgement of `rebuild_ac_dropped_forwarded` gives `rebuilt_under` under `after` |
 | `relates_dropped_inlined` (the same section) | `relates_dropped_inlined_statement` | A BRIDGE: the same for `rebuild_ac_dropped_inlined`, with `mask_fits` read from the relation and the NAMED PREMISES distinct parameters, `metadata_kept` and the lengths |
@@ -747,7 +747,7 @@ that entry and meet the conditions that the entry states; readings
 outside that coverage are not classified here, and no instance of the
 claims for the compiler is given. The theorems that take these claims
 remain proved implications. Nothing here shows a fault in a compilation.
-The witness states of these eleven entries are made by histories of the
+The witness states of these twelve entries are made by histories of the
 compiler's own public calls that a run can perform (a reset, an
 allocation, a setter); that is the rule by which the entries were
 counted, and it is not a guard in the statements. Where the width of the
@@ -762,9 +762,9 @@ THE COUNT, OF THE FILES ABOUT SIMPLIFY'S FUNCTIONS. 222 statements of
 these files were read for this section. A statement of these files that
 was added after that reading is not classified here. Of the 222, 18 take
 claims that cannot all hold of the compiler, with no condition on the
-reading (the entries below that say so); 101 take claims that fail,
+reading (the entries below that say so); 103 take claims that fail,
 separately or together, under the coverage and conditions of their
-entries; 12 are listed apart, at the end of this section; for 49 nothing
+entries; 10 are listed apart, at the end of this section; for 49 nothing
 is decided here; and 42 assume no claim of this kind (lemmas of the
 model, witnesses, equivalences, schemas), which is not to say that they
 are proved of the compiler. A statement is counted once, in the first of
@@ -896,6 +896,29 @@ reading must cover these two whole types and the empty environment; the
 guards of the field on them hold. This is not said of every two boxed
 types.
 
+THE EQUALITY OF SIMPLES THAT READ AS POISON (under a coverage; 3
+statements). The fields `simple_equal` of `inline_terms` and
+`simples_equal` of `reification` compare every pair of simples that
+read. At 64 bits, from a valid initialized constant table with fewer
+than 2^30 entries, the compiler's own calls can make two poisons of kind
+Value with different strings and then compare their simples. On the
+ordinary returning paths they have different identifiers, so
+`Simple.equal` returns false. Require one fixed reading to cover both at
+that same state as `Const (Poison Value)`, faithfully reading the
+descriptors but omitting the diagnostic strings, as the model does. Both
+fields then assert that false is true, since the two readings are equal.
+A reading that refuses either poison is outside this coverage. No
+variable-only, type or environment guard in these fields excludes the
+pair. The affected statements are `rebuild_ac_dropped_inlined`,
+`rebuild_apply_cont_inlined` and `try_to_reify_binds`. The last is
+already counted under other entries. The first two now count here, not
+among those listed apart. The proof's use of equality only against a
+variable does not weaken the whole field taken by its statement. On 28
+November 2026, reading the compiler's poison interning and identifier
+equality with the model's omission of the diagnostic string showed this
+failure under the stated two-poison coverage; neither the compiler nor
+the runtime was run for this finding.
+
 LISTED APART. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS
 COUNT. The statements below are counted apart: a counterexample to a
 claim that they assume is known at a store, or by a history, that the
@@ -916,8 +939,9 @@ statements to which this applies (13): `rebuild_ac_dropped_forwarded`,
 `rebuild_apply_cont_trap`, `rebuild_apply_cont_up`,
 `simplify_block_set_binds`, `simplify_mutable_load_binds`,
 `rebuild_switch_kept`, `rebuild_switch_merged`, `rebuild_switch_stay`
-and `rebuild_switch_up`; `simplify_block_set_binds` and
-`simplify_mutable_load_binds` are counted above, under a coverage.
+and `rebuild_switch_up`; `simplify_block_set_binds`,
+`simplify_mutable_load_binds`, `rebuild_ac_dropped_inlined` and
+`rebuild_apply_cont_inlined` are counted above, under a coverage.
 
 Under a faithful reading of the Let, of its variables as different, and
 of the free names of the body answered, `let_descr` and `let_opens`
@@ -5387,7 +5411,11 @@ reading of the modes of the environment answered), which fail separately
 or cannot hold together, as specified in their respective entries (the
 section "Claims that do not hold of the compiler"). A reading outside an
 entry's coverage and conditions is not classified by that entry; another
-entry may still apply.
+entry may still apply. It also assumes `simples_equal` of `reification`
+for every pair of simples; that field fails under the separate
+two-poison coverage and native-history conditions of the entry "THE
+EQUALITY OF SIMPLES THAT READ AS POISON". This is an additional reason
+for its existing coverage category, not another counted statement.
 
 ON RUNS: reach not shown. Counted on runs of the compiler's Simplify,
 outside the tree, by a compiler that logs what `T.reify` answers at
@@ -7897,10 +7925,24 @@ every parameter is used, before the entry (`Simplify_let_cont_expr.v`,
 `rebuild_single_non_recursive_handler`, lines 1045 to 1048, then 1065),
 and in the text the entry `Linearly_used_and_inlinable` is recorded only
 there. So on that path the premises of `rebuild_apply_cont_inlined` are
-not met together: REACH: reaches no term that Simplify makes. This is a
-reading of the named functions, not a proof about every run of Simplify.
-The case of an inlinable handler with a rewrite is
+not met together: PATH LIMITATION: reaches no term that Simplify makes.
+This is a reading of the named functions, not a proof about every run of
+Simplify. The case of an inlinable handler with a rewrite is
 `rebuild_ac_dropped_inlined`.
+
+REACH OF `rebuild_apply_cont_inlined`: SAYS NOTHING OF THE COMPILER
+UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it
+assumes `simple_equal` of `inline_terms` for every pair of simples. At
+64 bits, two poisons of kind Value made with different strings in one
+ordinary returning public-call history have distinct identifiers. If the
+fixed reading covers both at the comparison state as
+`Const (Poison Value)`, the field fails. The history starts at a valid
+initialized constant table with fewer than 2^30 entries (an empty table
+suffices). A reading outside this coverage is not classified by this
+entry. The conditional theorem remains proved; this is not a
+demonstrated failing compilation. See the entry "THE EQUALITY OF SIMPLES
+THAT READ AS POISON" (the section "Claims that do not hold of the
+compiler").
 
 COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim
 that it assumes has a witness in which the compiler returns, at a store
@@ -7911,7 +7953,8 @@ substitution that the witness needs. No history of the compiler's public
 calls is shown to make that particular store; a reading that refuses
 flagged simples excludes it. This does not say that no history of public
 calls can give a witness against the claim. The formal statement has no
-explicit guard requiring an admitted public-call history.
+explicit guard requiring an admitted public-call history. This earlier
+witness is not the one by which the statement is now counted.
 
 NOT COVERED: a continuation with a rewrite (that of a `Let_cont` whose
 handler is rebuilt: `rebuild_ac_dropped_inlined`); a use specialised to
@@ -8064,8 +8107,8 @@ terms; parameters that are not distinct or a capture, as in
 NOT SAID: that `rebuild_apply_cont` returns, or that its callback is
 called; anything of a run that fails or does not end.
 
-REACH: reach not shown, for both: no run of Simplify on a term in which
-all the premises hold together is recorded.
+ON RUNS: reach not shown, for both: no run of Simplify on a term in
+which all the premises hold together is recorded.
 
 OF `rebuild_ac_dropped_forwarded`: COUNTEREXAMPLE AT A STORE OR HISTORY
 NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in
@@ -8079,6 +8122,20 @@ This does not say that no history of public calls can give a witness
 against the claim. The formal statement has no explicit guard requiring
 an admitted public-call history.
 
+REACH OF `rebuild_ac_dropped_inlined`: SAYS NOTHING OF THE COMPILER
+UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it
+assumes `simple_equal` of `inline_terms` for every pair of simples. At
+64 bits, two poisons of kind Value made with different strings in one
+ordinary returning public-call history have distinct identifiers. If the
+fixed reading covers both at the comparison state as
+`Const (Poison Value)`, the field fails. The history starts at a valid
+initialized constant table with fewer than 2^30 entries (an empty table
+suffices). A reading outside this coverage is not classified by this
+entry. The conditional theorem remains proved; this is not a
+demonstrated failing compilation. See the entry "THE EQUALITY OF SIMPLES
+THAT READ AS POISON" (the section "Claims that do not hold of the
+compiler").
+
 OF `rebuild_ac_dropped_inlined`: COUNTEREXAMPLE AT A STORE OR HISTORY
 NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in
 which the compiler returns, at a store that is well typed and whose
@@ -8089,7 +8146,8 @@ needs. No history of the compiler's public calls is shown to make that
 particular store; a reading that refuses flagged simples excludes it.
 This does not say that no history of public calls can give a witness
 against the claim. The formal statement has no explicit guard requiring
-an admitted public-call history.
+an admitted public-call history. This earlier witness is not the one by
+which the statement is now counted.
 
 THE COUNT. This unit adds two theorems to what the target prints. The
 target printed 353 before them and prints 355 with them.

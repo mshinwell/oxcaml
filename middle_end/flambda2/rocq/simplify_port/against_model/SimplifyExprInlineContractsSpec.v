@@ -225,7 +225,16 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
      this tree: 81 pairs on the compiler's side, none against it; under the
      converter of the tests, 144 pairs, none against it (52 outside the
      premise: the converter refuses a simple with a coercion); a control, a
-     reading that forgets the coercion, fails in 4 of 196. *)
+     reading that forgets the coercion, fails in 4 of 196. A CASE IS KNOWN,
+     under a coverage (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+     COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS POISON): at 64
+     bits, from a valid initialized constant table with fewer than 2^30
+     entries, the compiler's own calls make two poisons of kind Value with
+     different strings; on the ordinary returning paths their simples have
+     different identifiers, and [Simple.equal] returns false. A fixed
+     reading that covers both at that same state as [Const (Poison Value)]
+     makes this field assert that false is true. The tests above did not
+     establish the field for every pair, and are not contradicted. *)
   simple_equal :
     forall (s t : SimplifyPort.decl.Simple.t) (a b : FlambdaModel.simple),
       simple_reads R s a -> simple_reads R t b ->

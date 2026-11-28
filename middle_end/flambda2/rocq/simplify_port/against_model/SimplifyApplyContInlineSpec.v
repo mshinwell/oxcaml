@@ -96,12 +96,26 @@
    every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 
-   REACH: reaches no term that Simplify makes: the entry
+   PATH LIMITATION: reaches no term that Simplify makes: the entry
    [Linearly_used_and_inlinable] is recorded only where the handler of
    a non-recursive [Let_cont] is rebuilt, after a rewrite is recorded
    for its continuation (Simplify_let_cont_expr.v, 1045 to 1048, then
    1065); this theorem asks no rewrite. (A reading of the named
    functions.)
+
+   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
+   STATED COVERAGE AND CONDITIONS: it assumes [simple_equal] of
+   [inline_terms] for every pair of simples. At 64 bits, two poisons of
+   kind Value made with different strings in one ordinary returning
+   public-call history have distinct identifiers. If the fixed reading
+   covers both at the comparison state as [Const (Poison Value)], the
+   field fails. The history starts at a valid initialized constant table
+   with fewer than 2^30 entries (an empty table suffices). A reading
+   outside this coverage is not classified by this entry. The
+   conditional theorem remains proved; this is not a demonstrated
+   failing compilation. See README.md, the section CLAIMS THAT DO NOT
+   HOLD OF THE COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS
+   POISON.
 
    COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
    claim that it assumes has a witness in which the compiler returns, at
@@ -113,7 +127,8 @@
    reading that refuses flagged simples excludes it. This does not say
    that no history of public calls can give a witness against the claim.
    The formal statement has no explicit guard requiring an admitted
-   public-call history.
+   public-call history. This earlier witness is not the one by which the
+   statement is now counted.
 
    The proofs are in SimplifyApplyContInlineProofs.v. This file follows
    no file of the compiler. *)

@@ -353,7 +353,17 @@ Record reification (R : readings) (X : expr_readings)
      answered simple and the variable agrees with the equality of their
      converted model simples (244 true, 2409 false). No disagreement is
      reported in these comparisons; 5 further cases do not convert. The
-     same values are reported by the recorded version 20 run. *)
+     same values are reported by the recorded version 20 run. A CASE IS
+     KNOWN, under a coverage (README.md, the section CLAIMS THAT DO NOT HOLD
+     OF THE COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS
+     POISON): at 64 bits, from a valid initialized constant table with fewer
+     than 2^30 entries, the compiler's own calls make two poisons of kind
+     Value with different strings; on the ordinary returning paths their
+     simples have different identifiers, and [Simple.equal] returns false. A
+     fixed reading that covers both at that same state as
+     [Const (Poison Value)] makes this field assert that false is true. The
+     tests named here and there did not establish the field for every pair,
+     and are not contradicted. *)
   simples_equal :
     forall (s t : SimplifyPort.decl.Simple.t) (a b : simple),
       simple_reads R s a ->
