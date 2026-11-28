@@ -98,7 +98,7 @@ Definition answer_of {A : Type} (m : M A) (a : A) : Prop :=
 Record inline_texts (X : expr_readings) : Prop := {
   (* [EB.make_new_let_bindings] runs as its text. *)
   (* ASSUMED. Text: Expr_builder.v 240 to 293; the original:
-     simplify/expr_builder.ml 164 to 202. FALSE IF the text no longer follows
+     simplify/expr_builder.ml 164 to 202. MAY FAIL IF the text no longer follows
      the original. Tested outside this tree, against the extracted text, word
      for word: 360 inputs, none against it; a control (the text on another
      body, where a binding is kept) differs in 210 of 210. *)
@@ -112,7 +112,7 @@ Record inline_texts (X : expr_readings) : Prop := {
         (SimplifyPort.Expr_builder.make_new_let_bindings uacc bs body);
   (* [UA.name_occurrences] is the projection of its field. *)
   (* ASSUMED. Text: env/Upwards_acc.v 46 to 56 (the projection); the
-     original: simplify/env/upwards_acc.ml (name_occurrences). FALSE IF the
+     original: simplify/env/upwards_acc.ml (name_occurrences). MAY FAIL IF the
      reading of the declared type as the text's record is not the compiler's
      value field for field. Tested outside this tree: 34 inputs, none against
      it. *)
@@ -131,7 +131,7 @@ Record inline_texts (X : expr_readings) : Prop := {
         (ret (SimplifyPort.env.Upwards_acc.cost_metrics (ua_text X uacc)));
   (* [UA.with_name_occurrences] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 239 to 242; the original:
-     simplify/env/upwards_acc.ml 119 to 122. FALSE IF as above, or if the
+     simplify/env/upwards_acc.ml 119 to 122. MAY FAIL IF as above, or if the
      text no longer follows the original. Tested outside this tree: 170
      inputs, none against it; a control differs in 34 of 34. *)
   text_ua_with_name_occurrences :
@@ -144,7 +144,7 @@ Record inline_texts (X : expr_readings) : Prop := {
            no);
   (* [UA.with_cost_metrics] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 294 to 296; the original:
-     simplify/env/upwards_acc.ml 143. FALSE IF as above. Tested outside this
+     simplify/env/upwards_acc.ml 143. MAY FAIL IF as above. Tested outside this
      tree: 102 inputs, none against it; a control differs in 34 of 34. *)
   text_ua_with_cost_metrics :
     forall (cm : SimplifyPort.decl.Cost_metrics.t)
@@ -154,7 +154,7 @@ Record inline_texts (X : expr_readings) : Prop := {
         (SimplifyPort.env.Upwards_acc.with_cost_metrics cm (ua_text X uacc));
   (* [UA.add_cost_metrics_and_with_name_occurrences] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 337 to 343; the original:
-     simplify/env/upwards_acc.ml 156 to 160. FALSE IF as above. Tested
+     simplify/env/upwards_acc.ml 156 to 160. MAY FAIL IF as above. Tested
      outside this tree: 510 inputs, none against it; a control differs in 34
      of 34. *)
   text_ua_add_cost_metrics_and_with_name_occurrences :
@@ -169,7 +169,7 @@ Record inline_texts (X : expr_readings) : Prop := {
            .add_cost_metrics_and_with_name_occurrences (ua_text X uacc) cm no);
   (* [UA.are_rebuilding_terms] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 152 to 154; the original:
-     simplify/env/upwards_acc.ml 95. FALSE IF as above. Tested outside this
+     simplify/env/upwards_acc.ml 95. MAY FAIL IF as above. Tested outside this
      tree: 34 inputs, none against it (the run of the field of [switches_up]
      serves both); every accumulator tried rebuilds terms. *)
   text_ua_are_rebuilding_terms :
@@ -208,7 +208,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
       if_returns (SimplifyPort.decl.Bound_parameter.var_and_uid p)
         (fun vu => fst vu = bp_var I p);
   (* [Simple.var] of a variable that reads is the model's [Var]. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml (Simple.var). FALSE IF the reading
+  (* ASSUMED. Read: identifiers/int_ids.ml (Simple.var). MAY FAIL IF the reading
      of simples and that of variables disagree. Tested outside this tree: 30
      inputs on the compiler's side, and 30 under the converter of the tests,
      none against it. *)
@@ -219,7 +219,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
         (fun s => simple_reads R s (FlambdaModel.Var x));
   (* [Simple.equal] of two simples that read is the equality of what
      they read as. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml (Simple.equal). FALSE IF two
+  (* ASSUMED. Read: identifiers/int_ids.ml (Simple.equal). MAY FAIL IF two
      simples that differ read as one simple of the model (a reading that
      forgets a coercion, or two variables that read as one). Tested outside
      this tree: 81 pairs on the compiler's side, none against it; under the
@@ -285,7 +285,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
   (* [Simplified_named.create] of a simple: the simple, and its free
      names. *)
   (* ASSUMED. Read: simplify/simplified_named.ml (create); text:
-     Simplified_named.v (create). FALSE IF the reading of the names of a
+     Simplified_named.v (create). MAY FAIL IF the reading of the names of a
      simple is not its variable. Tested outside this tree: 9 inputs on the
      compiler's side, and 12 under the converter of the tests, none against
      it. *)
@@ -312,7 +312,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
            (SimplifyPort.decl.Simplified_named.Simple s))
         (fun n => n = SimplifyPort.decl.Flambda.Simple s);
   (* [Name_occurrences.remove_var] removes the variable. *)
-  (* ASSUMED. Read: nominal/name_occurrences.ml (remove_var). FALSE IF
+  (* ASSUMED. Read: nominal/name_occurrences.ml (remove_var). MAY FAIL IF
      another variable reads as the same variable of the model. Tested outside
      this tree: 28 inputs on the compiler's side, and 40 under the converter
      of the tests, none against it. *)
@@ -337,8 +337,8 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
   (* [RE.create_let] of a [Singleton] bound to a simple, where terms are
      rebuilt, is the model's [Let] at the kind of the variable. *)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_let); terms/flambda.ml
-     (Let.create). FALSE IF the reading of a rebuilt [Let] does not take the
-     kind of its variable. FALSE IF the reading opens the binder with a fresh
+     (Let.create). MAY FAIL IF the reading of a rebuilt [Let] does not take the
+     kind of its variable. MAY FAIL IF the reading opens the binder with a fresh
      name. Tested outside this tree: 288 inputs, none against it, the binder
      read as stored ([Let.pattern_match_for_printing]); a reading that opens
      the [Let] by [Let.pattern_match] sees another, fresh variable in 288 of
@@ -366,7 +366,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
              (FlambdaModel.Let x (var_kind I (bv_var I bv))
                 (FlambdaModel.Simple a) b));
   (* [RE.mark_as_cold] keeps the term. *)
-  (* ASSUMED. Read: simplify/rebuilt_expr.ml (mark_as_cold). FALSE IF the
+  (* ASSUMED. Read: simplify/rebuilt_expr.ml (mark_as_cold). MAY FAIL IF the
      reading of a rebuilt term reads its temperature. Tested outside this
      tree: 31 inputs, none against it (the term is kept); [RE.is_cold] is
      true after in 31 and was true before in 15, so a reading that read the

@@ -74,7 +74,7 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
   (* [EB.rewrite_apply_cont] runs as its text. *)
   (* ASSUMED. Text: Expr_builder.v (rewrite_apply_cont0 and
      rewrite_apply_cont); the original: simplify/expr_builder.ml 584 to
-     607. FALSE IF the text no longer follows the original. Tested: a
+     607. MAY FAIL IF the text no longer follows the original. Tested: a
      test outside this tree ran the compiler's function and the
      extracted text on 80640 inputs (8 upwards accumulators of 4
      upwards environments, 120 rewrites, 3 ids, applications with and
@@ -96,7 +96,7 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
   (* [Apply_cont_rewrite.make_rewrite], for an [Apply_cont], runs as its
      text through the reading of the rewrite. *)
   (* ASSUMED. Text: Apply_cont_rewrite.v (make_rewrite); the original:
-     simplify/apply_cont_rewrite.ml 155 to 240. FALSE IF the reading of
+     simplify/apply_cont_rewrite.ml 155 to 240. MAY FAIL IF the reading of
      the declared rewrite as the text's record is not the compiler's
      value field for field, or if the text no longer follows the
      original. Tested: as the field before, with the reading of a
@@ -199,7 +199,7 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
   (* ASSUMED. Read: simplify/continuation_shortcut.ml 36 to 57 (apply:
      a map from the parameters to the arguments, applied to each
      argument of the target with its coercion); text:
-     Continuation_shortcut.v (apply). FALSE IF the reading admits a
+     Continuation_shortcut.v (apply). MAY FAIL IF the reading admits a
      simple with a coercion that is not the identity, or if the reading
      of the parameters is not that of the variables of the arguments.
      The field is safe only as long as the reading refuses such a

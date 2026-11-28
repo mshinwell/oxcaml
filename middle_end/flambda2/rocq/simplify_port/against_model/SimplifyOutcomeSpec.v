@@ -40,7 +40,10 @@
    that the model's type has not: the defining expression becomes
    another primitive. [decision_right] says what is right of it.
 
-   This file follows no file of the compiler. *)
+   No REACH line: definitions in the model's terms and one statement,
+   that [outcome_right] is the model's [outcome_sound]
+   ([outcome_right_is_the_models_statement]); it is about no run of
+   Simplify. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

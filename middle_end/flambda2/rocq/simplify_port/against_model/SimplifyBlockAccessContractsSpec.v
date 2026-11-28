@@ -391,7 +391,7 @@ Record block_access (R : readings) : Prop := {
   (* ASSUMED. Text: Simplify_primitive_result.v 91 to 95, with 46 to
      57 ([create]); the original: simplify/simplify_primitive_result.ml
      51 to 54, with 27 to 33.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: the compiler's function and the three calls of its
@@ -420,7 +420,7 @@ Record block_access (R : readings) : Prop := {
   (* [SPR.create_unit] runs as its text. *)
   (* ASSUMED. Text: Simplify_primitive_result.v 77 to 88, with 46 to
      57 ([create]); the original: simplify/simplify_primitive_result.ml
-     41 to 49, with 27 to 33. FALSE IF: as the field before.
+     41 to 49, with 27 to 33. MAY FAIL IF: as the field before.
      Tested: the compiler's function and the calls of its original
      made in turn on 176 inputs (4 accumulators, 4 variables, 11
      terms): the two agree on each (on 44 of them neither returns);

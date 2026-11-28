@@ -224,7 +224,7 @@ Record named_texts (X : expr_readings) : Prop := {
      functions of the file that it calls. *)
   (* ASSUMED. Text: Simplify_primitive.v 153 to 339, with 46 to 150;
      the original: simplify/simplify_primitive.ml 23 to 235.
-     FALSE IF the text no longer follows the original (the Git blob in
+     MAY FAIL IF the text no longer follows the original (the Git blob in
      its head).
      Tested: the compiler's function and the OCaml extracted from the
      text on 199 inputs (8 nullary primitives, 35 unary, 144 binary, 4
@@ -241,7 +241,7 @@ Record named_texts (X : expr_readings) : Prop := {
   (* [DE.map_specialization_cost] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 2291 to 2295; the original:
      simplify/env/downwards_env.ml 892 to 894.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: on 56 inputs (8 environments; 7 functions, of which one

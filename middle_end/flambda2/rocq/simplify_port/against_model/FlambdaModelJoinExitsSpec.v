@@ -90,15 +90,23 @@
    [arms_shared_field_statement]). THAT JOIN IS THE TRANSCRIBED JOIN
    WITH A MEET THAT IS GIVEN and has its two contracts: it is not
    the model's join with the model's meet, and nothing here is of
-   the compiler's join.
+   the compiler's join. (WHICH JOIN: the transcribed join is the
+   model's text of the compiler's N-WAY join. The compiler's default
+   is the BINARY join, of which the model has no text; it makes the
+   n-way join where the flag for the join algorithm says n-way, and
+   beside the binary join where it says checked. The head of
+   FlambdaModelJoinOnRunsSpec.v names the lines.)
    Of the valuation of the target the contract gives no property but
    that it satisfies the target, that it agrees with the valuation of
    the use on what the use and the source know, and that the
    definitions of the two maps of the analysis hold in it: any other
    is the premise [target_good]. SO THESE ARE NOT GIVEN: that the
    valuation of the target gives a value to every variable that the
-   target knows (a variable that a meet of the join defined is
-   neither of the source nor has it a definition); that those values
+   target knows (a variable that the join brings in from the uses
+   under its own name is not of the source and need have no
+   definition: the head of FlambdaModelJoinInRangeSpec.v; whether a
+   meet of the join can define a variable of the target too is not
+   known here); that those values
    are in range; that no name under a relation of the tag holds an
    immediate in it, which the next meet needs.
    What it would take: the join for uses that know more than the

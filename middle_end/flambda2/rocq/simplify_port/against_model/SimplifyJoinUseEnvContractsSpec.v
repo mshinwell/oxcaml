@@ -75,7 +75,7 @@ Record use_texts (X : expr_readings) : Prop := {
      text's record. *)
   (* ASSUMED. Text: env/One_continuation_use.v 81 (the projection);
      the original: simplify/env/one_continuation_use.ml 44.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field.
      Tested, outside the tree: on 495 uses (11 environments, 3 kinds
      of use, 5 lists of types) the compiler's function and the text
@@ -91,7 +91,7 @@ Record use_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/One_continuation_use.v 42 (the field of the
      record; 76 to 78 say that the text has no function for it); the
      original: simplify/env/one_continuation_use.ml 42.
-     FALSE IF: as above.
+     MAY FAIL IF: as above.
      Tested, outside the tree: on the same 495 uses the two answer the
      same; it is the list of types that the use was made with. *)
   use_arg_types :
@@ -110,7 +110,7 @@ Record use_denv_texts (X : expr_readings) : Prop := {
   (* [DE.with_replay_history] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 1941 to 1950; the original:
      simplify/env/downwards_env.ml 773 to 782.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested, outside the tree: on 99 inputs (4 histories, each with
@@ -130,7 +130,7 @@ Record use_denv_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 1172 to 1175, and 1167 to 1169
      for [with_typing_env], which it calls; the original:
      simplify/env/downwards_env.ml 544 and 542.
-     FALSE IF: as above.
+     MAY FAIL IF: as above.
      Tested, outside the tree: on 55 inputs (11 environments, 5
      functions) the two answer the same, and call the function the
      same number of times; in 12 of them neither returns. *)

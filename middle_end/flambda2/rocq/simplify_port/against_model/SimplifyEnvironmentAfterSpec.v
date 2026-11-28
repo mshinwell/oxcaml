@@ -50,8 +50,10 @@
      BODY IS RUN UNDER. With the list of no place it is [let_starts]
      at the two properties.
 
-   This file follows no file of the compiler, and names nothing of
-   the Rocq text of Simplify. *)
+   No REACH line: two definitions about typing environments, and no
+   statement; nothing here is about a run of Simplify. This file
+   follows no file of the compiler, and names nothing of the Rocq
+   text of Simplify. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

@@ -248,7 +248,10 @@
    BOTH RAISE THE SAME EXCEPTION. For [simplify_let] and
    [simplify_named] each of the two runs in a process of its own, for
    30 seconds at most, and the same value is: the two values, written
-   out with their closures, are the same bytes. For the two functions
+   out with their closures, are the same bytes, or are not the same
+   bytes and, read back, are the same word for word. THE SECOND CASE
+   DID NOT OCCUR: every pair of values that the two returned in those
+   processes was the same bytes. For the two functions
    of the accumulator the two run in one process, and the same value
    is: the same word for word. The same exception is: the two print
    as the same string (every fatal error of the compiler prints as
@@ -343,7 +346,7 @@ Record let_texts (X : expr_readings) : Prop := {
      function for the expressions and for the bodies of functions. *)
   (* ASSUMED. Text: Simplify_let_expr.v 595 to 605, with 488 to 593;
      the original: simplify/simplify_let_expr.ml 455 to 461, with 377
-     to 453. FALSE IF the text no longer follows the original (the Git
+     to 453. MAY FAIL IF the text no longer follows the original (the Git
      blob in its head).
      Tested outside this tree (test 66): 156 inputs (26 [Let]s, 3
      functions for the expressions, 2 [down_to_up]s), none against
@@ -368,7 +371,7 @@ Record let_texts (X : expr_readings) : Prop := {
   (* [DA.get_and_clear_lifted_constants] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 416 to 420; the original:
      simplify/env/downwards_acc.ml (get_and_clear_lifted_constants).
-     FALSE IF the reading of the declared type as the text's record is
+     MAY FAIL IF the reading of the declared type as the text's record is
      not the compiler's value field for field.
      Tested outside this tree (test 66): 27 accumulators, 2 of them
      with lifted constants, none against it; the control is seen on
@@ -381,7 +384,7 @@ Record let_texts (X : expr_readings) : Prop := {
         (SimplifyPort.env.Downwards_acc.get_and_clear_lifted_constants
            (da_text X dacc));
   (* [DA.add_to_lifted_constant_accumulator] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 365 to 377. FALSE IF: as the
+  (* ASSUMED. Text: env/Downwards_acc.v 365 to 377. MAY FAIL IF: as the
      field before this one.
      Tested outside this tree (test 66): 42 inputs (7 accumulators, 3
      states of constants, the first argument absent and given), none
@@ -785,7 +788,7 @@ Record named_text : Prop := {
      expression and with every function for the bodies of functions. *)
   (* ASSUMED. Text: Simplify_named.v 399 to 425, with 104 to 397; the
      original: simplify/simplify_named.ml 317 to 333, with 69 to 250.
-     FALSE IF the text no longer follows the original (the Git blob in
+     MAY FAIL IF the text no longer follows the original (the Git blob in
      its head).
      Tested outside this tree (test 66): 24 defining expressions, none
      against it (both return the same bytes on each); a control (the

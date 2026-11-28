@@ -306,7 +306,7 @@ Record reification (R : readings) (X : expr_readings)
      of what they read as. *)
   (* ASSUMED. It is [simple_equal] of
      SimplifyExprInlineContractsSpec.v, word for word; what was read
-     and tested is said there (FALSE IF two simples that differ read
+     and tested is said there (MAY FAIL IF two simples that differ read
      as one simple of the model). Compared here too: at 2627 calls of
      [try_to_reify] the answer of [Simple.equal] of the simple
      answered and of the variable is the equality of the two after

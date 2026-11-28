@@ -80,7 +80,7 @@ Record unknown_types_texts (X : expr_readings) : Prop := {
      487 ([define_variable0]), which it calls; the original:
      simplify/env/downwards_env.ml 506 to 524, with 488 to 504, 422 to
      426 and 196 to 232.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: by a test outside this tree, test 61, on 27 November

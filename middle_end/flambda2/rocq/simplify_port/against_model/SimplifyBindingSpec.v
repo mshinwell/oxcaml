@@ -183,7 +183,7 @@ Record binding_texts (X : expr_readings) : Prop := {
   (* [DA.add_variable] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 328 to 331; the original:
      simplify/env/downwards_acc.ml 163.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: the compiler's function and the OCaml extracted from the
@@ -202,7 +202,7 @@ Record binding_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 917 to 931, with 439 to 487;
      the original: simplify/env/downwards_env.ml 422 to 429, with 196
      to 232.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: on 473 inputs, in 11 downwards environments that are each

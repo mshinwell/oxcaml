@@ -242,7 +242,7 @@ Record primitive_texts (X : expr_readings) : Prop := {
   (* [Simplify_simple.simplify_simple] runs as its text. *)
   (* ASSUMED. Text: Simplify_simple.v 74 to 83; the original:
      simplify/simplify_simple.ml 38 to 45.
-     FALSE IF the text no longer follows the original (the Git blob in
+     MAY FAIL IF the text no longer follows the original (the Git blob in
      its head).
      Tested: the compiler's function and the OCaml extracted from the
      text on 468 inputs (13 accumulators, 12 simples, 3 name modes):
@@ -261,7 +261,7 @@ Record primitive_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: Simplify_binary_primitive.v 2272 to 2304, with the
      functions of that file that it calls; the original:
      simplify/simplify_binary_primitive.ml 1241 to 1270.
-     FALSE IF the text no longer follows the original (the Git blob in
+     MAY FAIL IF the text no longer follows the original (the Git blob in
      its head).
      Tested: on 35383 inputs (3 accumulators; 210 primitives, of every
      constructor of a binary primitive; every pair of arguments of a
@@ -285,7 +285,7 @@ Record primitive_texts (X : expr_readings) : Prop := {
   (* [DA.map_denv] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 234 to 237; the original:
      simplify/env/downwards_acc.ml 122.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: on 78 inputs (13 accumulators; 6 functions, of which one
@@ -301,7 +301,7 @@ Record primitive_texts (X : expr_readings) : Prop := {
   (* [DA.merge_debuginfo_rewrite] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 729 to 740; the original:
      simplify/env/downwards_acc.ml 275 to 284.
-     FALSE IF: as the field before this one.
+     MAY FAIL IF: as the field before this one.
      Tested: on 288 inputs (16 accumulators, 6 simples, 3 debugging
      informations; 9 inputs have an earlier rewrite for the simple):
      the two agree on each; the control differs on 93 of 96. *)
@@ -317,7 +317,7 @@ Record primitive_texts (X : expr_readings) : Prop := {
   (* [DE.add_cse] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 1349 to 1370; the original:
      simplify/env/downwards_env.ml 610 to 626.
-     FALSE IF: as the field before this one.
+     MAY FAIL IF: as the field before this one.
      Tested: on 1320 inputs (11 environments, each another value; 8
      primitives that are eligible; 5 simples; 3 name modes): the two
      agree on each; the control differs on 88 of 88. *)

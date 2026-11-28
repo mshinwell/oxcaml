@@ -97,6 +97,17 @@
      RETURN OF THE N-WAY JOIN IS SHUT OUT BY THIS PREMISE. (The
      statement is about the declared function and says nothing of the
      flags; of a call that does not return it holds emptily.)
+     WITH THE FLAG FOR THE JOIN ALGORITHM AT CHECKED the compiler
+     makes both joins and answers an analysis (types/join_levels.ml
+     70 to 127): that return is shut out too.
+     THE MODEL'S JOIN IS THE TEXT OF THE N-WAY JOIN, AND THE MODEL
+     HAS NO TEXT OF THE BINARY JOIN: so no theorem of the model about
+     its own join is about the binary join. THE RUNS OF THE COUNT OF
+     REACH ABOVE MADE THE BINARY JOIN: they had no flag for the join,
+     and the default is the binary join at -O3 too
+     (driver/oxcaml_flags.ml 212; a test outside this tree, test 75,
+     27 November 2026, read the default at -Oclassic, -O2, -O3 and
+     with no such flag: the binary join at each).
 
    THE STATEMENT. Under the readings, the eight groups of contracts
    that it shows and ALL THE PREMISES OF THE STATEMENT, for every

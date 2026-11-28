@@ -49,6 +49,19 @@
    a meet that is given, for inputs of one shape and for some runs
    (FlambdaJoinInTermsSpec.v).
 
+   WHICH JOIN. The transcribed join is the model's text of the
+   compiler's N-WAY join of typing environments
+   (types/join/FlambdaJoinEnv.v, which follows the compiler's
+   types/env/join_env.ml). THE COMPILER'S DEFAULT IS THE BINARY
+   JOIN, of which the model has no text. For the join of the uses of
+   a continuation the compiler reads a flag for the join algorithm
+   (the compiler's types/join_levels.ml 60 to 127), with three
+   values: binary, the default (driver/oxcaml_flags.ml 212), where
+   it makes the binary join; n-way, where it makes the n-way join;
+   and checked, where it makes both and answers from what the n-way
+   join answers. So no statement of this file about the transcribed
+   join is about the join that the compiler makes by default.
+
    Here the contract takes the runs as a parameter, so that it may be
    true of that join, of the join as changed and of the binary join,
    each for its own runs; and the two statements that take the strict

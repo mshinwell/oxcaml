@@ -75,8 +75,23 @@ Record up_readings : Type := {
     SimplifyPort.decl.Continuation.t ->
     SimplifyPort.decl.Apply_cont_rewrite_id.t ->
     option SimplifyPort.decl.Continuation.t;
-  (* The variables that a set of name occurrences holds. If it holds
-     none, the claims of the free names of a term are false. *)
+  (* The variables that a set of name occurrences holds. THE READING
+     THAT IS MEANT: the variables of the compiler that the set has
+     with an occurrence at some name mode (those of which
+     [Name_occurrences.greatest_name_mode_var] does not answer
+     absent), each read as a variable of the model by ONE reading of
+     variables, the same for every set. A set can have a variable
+     with a count of zero at every name mode (the downgrade of
+     occurrences to a name mode leaves one): that variable is NOT
+     meant. THIS FIELD IS AN ARGUMENT, AND THIS COMMENT DOES NOT
+     RESTRICT IT: each claim about the names of a set asks one thing
+     of it, and no claim says that it is the reading that is meant.
+     That it fits the readings of a variable and of a simple, and
+     that no two variables read as one, are other conditions; this
+     file asks neither. A set may hold no variable (the empty set,
+     the names of a constant). A reading that holds none of ANY set
+     makes the claims of the free names false of a term that reads
+     and has a free variable, where its free names are returned. *)
   names_of :
     SimplifyPort.decl.Name_occurrences.t -> list FlambdaModel.variable
 }.

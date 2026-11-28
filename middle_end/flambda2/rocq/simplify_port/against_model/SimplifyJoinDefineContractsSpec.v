@@ -74,7 +74,7 @@ Record denv_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 1019 to 1029, and 439 to 487
      for [define_variable0], which it calls; the original:
      simplify/env/downwards_env.ml 479 to 486 and 196 to 232.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested, outside the tree: the compiler's function and the OCaml

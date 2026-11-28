@@ -105,7 +105,11 @@
      variable of the tag has no definition at the first use).
    - A handler with a parameter that is bound, or an application
      that knows less than its use.
-   - Anything of the compiler's join: the join is the model's.
+   - Anything of the compiler's join: the join is the model's, which
+     is the text of the compiler's N-WAY join. The compiler's default
+     is the BINARY join, of which the model has no text; it makes the
+     n-way join where the flag for the join algorithm says n-way, and
+     beside the binary join where it says checked.
 
    Nothing is assumed. *)
 

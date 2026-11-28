@@ -35,8 +35,11 @@
    HOLD JOINTLY of one native instance: no instance of a whole run, in
    which every premise of the way down holds, is given.
 
-   The proofs are in SimplifyApplyContGoodProofs.v. This file follows no
-   file of the compiler. *)
+   No REACH line: statements about properties of the model's judgements
+   and the premises on [good] of the way down; no statement here is
+   about a run of Simplify. The proofs are in
+   SimplifyApplyContGoodProofs.v. This file follows no file of the
+   compiler. *)
 
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.

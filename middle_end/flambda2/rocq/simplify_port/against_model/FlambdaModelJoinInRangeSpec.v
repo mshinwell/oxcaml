@@ -71,16 +71,44 @@
      ([join_guarantees_on] at [run_with_values], with the invariant
      of an environment as what is well formed). IT IS A PREMISE. It
      is proved of no closed join that learns something: what is
-     proved of the model's join supposes a test on its answer.
+     proved of the model's join supposes a test on its answer. (WHICH
+     JOIN: the model's join is the text of the compiler's N-WAY
+     join. The compiler's default is the BINARY join, of which the
+     model has no text; it makes the n-way join where the flag for
+     the join algorithm says n-way, and beside the binary join where
+     it says checked.)
    AND THOSE OF THE RANGE OF THE TARGET ([answer_in_range]), which no
    file of this folder shows of a join that learns something:
    - each use knows every variable that the source knows;
    - every variable that the target knows is known to the source or
      has a definition in the analysis (IT FAILS WHERE THE TARGET
      KNOWS A VARIABLE THAT THE SOURCE DOES NOT KNOW AND THAT HAS NO
-     DEFINITION IN THE ANALYSIS; a meet of the last phase of a join
-     can define such a variable; no join at which it fails is built
-     or proved in this folder);
+     DEFINITION IN THE ANALYSIS. IT FAILS OF THE MODEL'S OWN JOIN ON
+     INSTANCES, computed and not proved, in no file of this folder:
+     THE JOIN BRINGS INTO THE TARGET, UNDER ITS OWN NAME, A VARIABLE
+     THAT THE USES KNOW and that the source does not know, and the
+     analysis has no definition for it (types/join/FlambdaJoinEnv.v,
+     the imported variables). Tested outside this tree (28 November
+     2026), on inputs built by hand: where both of two uses know the
+     variable, the target knows it and the analysis has no definition
+     for it on 6 of 6 inputs; where one of the two uses knows it, on
+     4 of 12 inputs, and on the other 8 the target does not know it.
+     THE COMPILER'S N-WAY JOIN BRINGS VARIABLES IN ON UNITS OF THE
+     TREE'S TESTS. A count outside this tree (version 16 of the table
+     of reach, 27 November 2026: runs of the compiler's Simplify on
+     those units UNDER THE FLAG OF THE N-WAY JOIN, which is not the
+     compiler's default; no input built by hand): the compiler's join
+     of the uses of a continuation defines in its result a variable
+     of the environments joined at 502 of 2516 joins at the default
+     flags and at 724 of 3133 at -O3; at 41 of the 3133, and at none
+     of the 2516, it brings in a variable, with an equation, that
+     some and not all of the environments joined know. IT IS A COUNT
+     OF WHAT THE COMPILER'S JOIN DEFINES, NOT OF WHETHER THE ANALYSIS
+     HAS A DEFINITION: that was not counted; and nothing was counted
+     of the binary join, the compiler's default, of which the model
+     has no text. WHETHER A MEET OF THE LAST PHASE OF A JOIN CAN
+     DEFINE SUCH A VARIABLE TOO IS NOT KNOWN HERE. No join at which
+     it fails is built or proved in this folder);
    - the analysis describes the uses; at each use, every variable
      with a definition that the source does not know has a simple
      there, and a constant of a definition there is in range.

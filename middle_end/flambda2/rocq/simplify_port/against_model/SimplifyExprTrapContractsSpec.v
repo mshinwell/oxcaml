@@ -69,7 +69,7 @@ Record traps (X : expr_readings) : Prop := {
   (* [clear_demoted_trap_action_and_patch_unused_exn_bucket] runs as its
      text. *)
   (* ASSUMED. Text: Simplify_common.v 491 to 550; the original:
-     simplify/simplify_common.ml 376 to 417. FALSE IF the text no
+     simplify/simplify_common.ml 376 to 417. MAY FAIL IF the text no
      longer follows the original. Tested outside this tree, against
      the extracted text: 24048 inputs, none against it; in 144 of them
      the function does not return (a raise with no argument), and the

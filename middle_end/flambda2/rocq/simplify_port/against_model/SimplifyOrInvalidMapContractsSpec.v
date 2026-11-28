@@ -84,9 +84,9 @@ Record or_invalid_map : Prop := {
      returns of [a] has. *)
   (* ASSUMED. Read: term_basics/or_invalid.ml 28 to 29 (of [Ok] of
      contents: [Ok] of what the function returns of the contents).
-     FALSE IF the function is applied to another thing than the
-     contents, or what is returned is not [Ok] of what that call
-     returned.
+     FALSE IF, for some contents and some function, it returns and
+     what is returned is not [Ok] of a value that the function
+     returns of those contents, from some state and at some fuel.
      Tested, outside this tree, on inputs built by hand: on 79
      inputs (a value and a function, of several types), it returns
      on 67, and on each of the 67 what is returned is [Ok] of

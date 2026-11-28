@@ -74,12 +74,19 @@
    Where the premises come from.
    - The second is not true of every join. It fails where the target
      knows a variable that the source does not know and that has no
-     definition in the analysis; a meet of the last phase of a join
-     may define such a variable. HERE IT IS A PREMISE, and no file
-     of this folder shows it. (For a meet that defines no variable,
-     where the uses know the variables of the source and no other, it
-     is proved in a file that is not in this folder; that file is to
-     come with the move of this one to the model.)
+     definition in the analysis. IT FAILS OF THE MODEL'S OWN JOIN ON
+     INSTANCES, computed and not proved, in no file of this folder:
+     the join brings into the target, under its own name, a variable
+     that the uses know and that the source does not know, and the
+     analysis has no definition for it. On some of the instances
+     every use knows the variable; on others one use of two does.
+     Whether a meet of the last phase of a join can define such a
+     variable too is not known here. HERE THE SECOND IS A PREMISE,
+     and no file of this folder shows it. (For a meet that defines
+     no variable, where the uses know the variables of the source
+     and no other, it is proved in a file that is not in this
+     folder; that file is to come with the move of this one to the
+     model.)
    - The third is a part of [join_guarantees]. The fourth is what the
      test [kept_defined_at_uses_b] gives at a use that is not bottom.
      The two clauses of the last premise ([agrees_on_known] and

@@ -86,7 +86,10 @@
      ([kinds_primitive_reads]).
    No other term of a result reads.
 
-   This file follows no file of the compiler. *)
+   No REACH line: definitions and one group of two claims about the
+   compiler ([result_flags]), each assumed; no statement is here, and
+   so nothing is proved here about a run of Simplify. This file
+   follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

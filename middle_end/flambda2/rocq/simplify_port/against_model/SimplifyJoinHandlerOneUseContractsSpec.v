@@ -82,7 +82,7 @@ Record typing_env_texts (X : expr_readings) : Prop := {
      (SimplifyExprContractsSpec.v). *)
   (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
      the original: simplify/env/downwards_env.ml 284.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested for the field of [texts]: the head of that file says what
@@ -96,7 +96,7 @@ Record typing_env_texts (X : expr_readings) : Prop := {
      (SimplifyExprContractsSpec.v). *)
   (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
      simplify/env/downwards_env.ml 542.
-     FALSE IF: as above. Tested for the field of [texts]: as above. *)
+     MAY FAIL IF: as above. Tested for the field of [texts]: as above. *)
   text_de_with_typing_env :
     forall (denv : SimplifyPort.decl.Downwards_env.t)
       (te : SimplifyPort.decl.Flambda2_types.Typing_env.t),
@@ -114,7 +114,7 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 659 to 661, with the update of
      the record, 624 to 656; the original:
      simplify/env/downwards_env.ml 316.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: by a test outside this tree, test 61, on 27 November
@@ -136,7 +136,7 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 706 to 709, with the update of
      the record, 669 to 703; the original:
      simplify/env/downwards_env.ml 323 to 324.
-     FALSE IF: as above. Tested: by a test outside this tree, test
+     MAY FAIL IF: as above. Tested: by a test outside this tree, test
      61, on 27 November 2026, on inputs built by hand: the same
      outcome on 24 inputs (what is returned, compared as data, or the
      exception caught on each side, compared as strings; the state
@@ -157,7 +157,7 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 1646 to 1648, with the update
      of the record, 1610 to 1643; the original:
      simplify/env/downwards_env.ml 670 to 671.
-     FALSE IF: as above. Tested: by a test outside this tree, test
+     MAY FAIL IF: as above. Tested: by a test outside this tree, test
      61, on 27 November 2026, on inputs built by hand: the same
      outcome on 36 inputs (what is returned, compared as data, or the
      exception caught on each side, compared as strings; the state
@@ -174,7 +174,7 @@ Record setter_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 610 to 612, with the update of
      the record, 575 to 607; the original:
      simplify/env/downwards_env.ml 307.
-     FALSE IF: as above. Tested: by a test outside this tree, test
+     MAY FAIL IF: as above. Tested: by a test outside this tree, test
      61, on 27 November 2026, on inputs built by hand: the same
      outcome on 8 inputs (what is returned, compared as data, or the
      exception caught on each side, compared as strings; the state

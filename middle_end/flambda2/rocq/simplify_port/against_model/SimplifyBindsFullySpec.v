@@ -342,13 +342,25 @@ Record result_names (R : readings) (U : up_readings) : Prop := {
      and simplify/simplified_named.ml 38 to 61 (the free names kept
      are those of the term given); terms/flambda_primitive.ml (the
      free names of a primitive are those of its arguments and, where
-     it has one, of its allocation mode). FALSE IF the reading of a
+     it has one, of its allocation mode). MAY FAIL IF the reading of a
      set of names has a variable that the term has not, or has not
      one that it has; or if a term reads as one with other free
      variables.
      Tested outside this tree (tests 72 and 72b), on terms built by
      hand, the names read as every variable of the set at every name
-     mode: 76 inputs of this reading, none against it (20 simples:
+     mode, by the fold over the set, each variable read by the
+     tests' converter of variables. READ IN THE SOURCES, NOT OBSERVED
+     BY THE TESTS: the sets are those that [Simplified_named.create]
+     makes, the free names of the term given, with no variable of a
+     count of zero; on such a set the fold visits the variables that
+     the reading meant by [names_of] is of (those with an occurrence
+     at some name mode). WHAT THE INPUTS SUPPORT: on them, the names
+     of the set and the free variables of the model's term agree,
+     under the tests' two converters. THEY DO NOT SHOW that the
+     readings of the names, of a variable, of a simple and of a
+     primitive fit together: the tests do not take them from the
+     statement. OBSERVED:
+     76 inputs of this reading, none against it (20 simples:
      variables, a symbol, constants; 40 binary primitives of the
      three families, on variables, constants, a symbol, the same
      variable twice; 16 complements of a tagged immediate, of a

@@ -98,7 +98,7 @@ Record join_calls : Prop := {
      of the uses, in one [List.map], and nowhere else).
      IT IS A PARTICULAR CLAIM ABOUT THIS FUNCTION OF THE COMPILER, an
      extensionality in its getters on the uses given: assumed, not
-     proved here. FALSE IF the function told two getters apart
+     proved here. MAY FAIL IF the function told two getters apart
      otherwise than by what they do on the uses given.
      WHAT THE FIELD SAYS AND DOES NOT SAY: its premise about the
      getters is [runs_as] (each pair ends the same, with the same

@@ -39,8 +39,8 @@
       of its landed theorem ([switch_described], SimplifySwitchSpec.v);
       of [Invalid], that the expression is the terminator Invalid. Of a
       [Let], a [Let_cont] (non-recursive or recursive) and an [Apply] it
-      is what the units of those constructors define ([in_work]): each
-      is given the data of the terms inside (the body, the handlers).
+      is an argument, one field of [in_work] for each: each is given the
+      data of the terms inside (the body, the handlers).
       Of a [Let_set_of_closures] and of a [Let_static] it is False:
       NOT COVERED.
    2. [down]: THE WAY DOWN. A function [simplify] (the shape
@@ -95,9 +95,11 @@
    accumulator and the answers of the model at the continuations that
    it has an entry for (one case for each kind of entry: it stays, it is
    unreachable, its rewrite drops arguments, a shortcut is recorded,
-   its handler is inlinable). The landed [uacc_answers] is that
-   relation at its first two cases. It is to be agreed; the statement
-   of the top instantiates it.
+   its handler is inlinable). The landed [uacc_relates]
+   (SimplifyExprUpRelationSpec.v) is that relation, with a case for
+   each kind of entry; the landed [uacc_answers] is it at its first two
+   cases. A statement that takes these forms names the relation that it
+   takes.
    [answers_ok] IS AN ARGUMENT TOO: what the rules of the model ask of
    the answers around a term, which the relation does not give (that
    they permit every ending where the run fails, avoid the
@@ -116,8 +118,8 @@
    an accumulator has recorded for a continuation. The landed
    [uses_read] reads only uses whose argument types are aliases of
    simples; the uses of a call carry unknown types, or aliases of
-   variables bound in types only. Until a wider reading is agreed, the
-   reading is a parameter; the landed theorems take [uses_read].
+   variables bound in types only. So the reading is a parameter; the
+   landed theorems take [uses_read].
 
    [kept] IS AN ARGUMENT TOO, of [down]: a relation between the
    accumulator that the function is given and the one that it hands to
@@ -202,8 +204,9 @@ Definition inner_data : Type :=
   FlambdaTypingEnv.Typing_env.t -> SimplifyPort.decl.Simplified_expr.t ->
   Prop.
 
-(* THE DATA THAT THE UNITS IN WORK DEFINE, one field for each
-   constructor, each given the data of the terms inside it. *)
+(* THE DATA OF A TERM OF EACH OF THOSE CONSTRUCTORS, AN ARGUMENT: one
+   field for each constructor, each given the data of the terms inside
+   it. *)
 Record in_work : Type := {
   (* [Let x kind named body], given the data of [body]. *)
   let_data :
@@ -380,7 +383,7 @@ Record simplified_eliminator (X : expr_readings) : Prop := {
   (* [SE.match_t se f] runs as [f] on the four parts of [se]. *)
   (* ASSUMED. Read: decl/Simplified_expr.v 82 to 83 (the extraction is
      the record pattern of the four fields) and simplify/
-     simplified_expr.ml (the type). FALSE IF [se_parts] reads the parts
+     simplified_expr.ml (the type). MAY FAIL IF [se_parts] reads the parts
      wrongly. Tested: by a test outside this tree, on 27 November 2026:
      the text that the extraction puts for [match_t], applied to what
      the compiler's [simplify_expr] answers on 8 terms built by hand

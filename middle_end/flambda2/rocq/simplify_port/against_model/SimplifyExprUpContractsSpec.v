@@ -97,7 +97,7 @@ Definition or_null_of {A : Type} (o : option A)
 Record up_texts (X : expr_readings) : Prop := {
   (* [UA.uenv] is the projection of its field. *)
   (* ASSUMED. Text: env/Upwards_acc.v 113 to 117 (the projection); the
-     original: simplify/env/upwards_acc.ml 81. FALSE IF the reading of
+     original: simplify/env/upwards_acc.ml 81. MAY FAIL IF the reading of
      the declared type as the text's record is not the compiler's value
      field for field, or if the text no longer follows the original. *)
   text_ua_uenv :
@@ -106,7 +106,7 @@ Record up_texts (X : expr_readings) : Prop := {
         (ret (SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)));
   (* [UA.specialization_map] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 420 to 422; the original:
-     simplify/env/upwards_acc.ml (specialization_map). FALSE IF as
+     simplify/env/upwards_acc.ml (specialization_map). MAY FAIL IF as
      above. *)
   text_ua_specialization_map :
     forall uacc : SimplifyPort.decl.Upwards_acc.t,
@@ -116,7 +116,7 @@ Record up_texts (X : expr_readings) : Prop := {
   (* [DA.specialization_map] is the projection of its field. *)
   (* ASSUMED. Text: env/Downwards_acc.v 162 to 165 (the projections);
      the original: simplify/env/downwards_acc.ml (specialization_map).
-     FALSE IF as above. *)
+     MAY FAIL IF as above. *)
   text_da_specialization_map :
     forall dacc : SimplifyPort.decl.Downwards_acc.t,
       runs_as_text (SimplifyPort.decl.Downwards_acc.specialization_map dacc)
@@ -125,7 +125,7 @@ Record up_texts (X : expr_readings) : Prop := {
                 (da_text X dacc)));
   (* [UE.find_apply_cont_rewrite] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 416 to 419; the original:
-     simplify/env/upwards_env.ml 210 to 211. FALSE IF as above. *)
+     simplify/env/upwards_env.ml 210 to 211. MAY FAIL IF as above. *)
   text_ue_find_apply_cont_rewrite :
     forall (uenv : SimplifyPort.decl.Upwards_env.t)
       (k : SimplifyPort.decl.Continuation.t),
@@ -136,7 +136,7 @@ Record up_texts (X : expr_readings) : Prop := {
            k);
   (* [UE.find_continuation] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 87 to 96; the original:
-     simplify/env/upwards_env.ml 59 to 64. FALSE IF as above. *)
+     simplify/env/upwards_env.ml 59 to 64. MAY FAIL IF as above. *)
   text_ue_find_continuation :
     forall (uenv : SimplifyPort.decl.Upwards_env.t)
       (k : SimplifyPort.decl.Continuation.t),
@@ -145,7 +145,7 @@ Record up_texts (X : expr_readings) : Prop := {
         (SimplifyPort.env.Upwards_env.find_continuation (ue_text X uenv) k);
   (* [UE.find_continuation_shortcut] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 123 to 133; the original:
-     simplify/env/upwards_env.ml 81 to 87. FALSE IF as above. *)
+     simplify/env/upwards_env.ml 81 to 87. MAY FAIL IF as above. *)
   text_ue_find_continuation_shortcut :
     forall (uenv : SimplifyPort.decl.Upwards_env.t)
       (k : SimplifyPort.decl.Continuation.t),
@@ -156,7 +156,7 @@ Record up_texts (X : expr_readings) : Prop := {
            (ue_text X uenv) k);
   (* [EB.no_rewrite_apply_cont] runs as its text. *)
   (* ASSUMED. Text: Expr_builder.v 817 to 820; the original:
-     simplify/expr_builder.ml 580 to 582. FALSE IF the text no longer
+     simplify/expr_builder.ml 580 to 582. MAY FAIL IF the text no longer
      follows the original. *)
   text_eb_no_rewrite_apply_cont :
     forall (uenv : SimplifyPort.decl.Upwards_env.t)
@@ -167,7 +167,7 @@ Record up_texts (X : expr_readings) : Prop := {
         (SimplifyPort.Expr_builder.no_rewrite_apply_cont uenv ac);
   (* [UA.add_free_names] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 248 to 253; the original:
-     simplify/env/upwards_acc.ml 127 to 129. FALSE IF as above. *)
+     simplify/env/upwards_acc.ml 127 to 129. MAY FAIL IF as above. *)
   text_ua_add_free_names :
     forall (uacc : SimplifyPort.decl.Upwards_acc.t)
       (no : SimplifyPort.decl.Name_occurrences.t),
@@ -176,7 +176,7 @@ Record up_texts (X : expr_readings) : Prop := {
         (SimplifyPort.env.Upwards_acc.add_free_names (ua_text X uacc) no);
   (* [UA.add_cost_metrics] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 310 to 315; the original:
-     simplify/env/upwards_acc.ml 153 to 154. FALSE IF as above. *)
+     simplify/env/upwards_acc.ml 153 to 154. MAY FAIL IF as above. *)
   text_ua_add_cost_metrics :
     forall (cm : SimplifyPort.decl.Cost_metrics.t)
       (uacc : SimplifyPort.decl.Upwards_acc.t),
@@ -192,7 +192,17 @@ Record up_texts (X : expr_readings) : Prop := {
 Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
     : Prop := {
   (* [find] of a map of continuations answers what the map holds. *)
-  (* ASSUMED. Read: stdlib/map.ml (find). *)
+  (* ASSUMED. The maps of continuations are those of
+     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
+     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
+     algorithms/patricia_tree.ml 1272 to 1277 (find), with 1260 to
+     1270 (find_tree).
+     Tested outside this tree (test 92): of 104 pairs of a map and a
+     continuation built by hand, the 39 where the map holds something:
+     [find] answers it in 39, none against it (in the other 65 it
+     raises [Not_found]); the control (that value plus one) fails on
+     39 of 39. NOT TRIED: two continuations that compare equal and
+     differ; maps of more than six bindings. *)
   cmap_find_found :
     forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
       (m : SimplifyPort.decl.Continuation.Map.t A) (a : A),
@@ -200,7 +210,13 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
       runs_as_text (SimplifyPort.decl.Continuation.Map.find k m) (fun b => b)
         (ret a);
   (* [find_or_null] answers what the map holds. *)
-  (* ASSUMED. Read: algorithms/container_types.ml (find_or_null). *)
+  (* ASSUMED. As the field before this one: algorithms/patricia_tree.ml
+     1737 to 1740 (find_or_null), with 1260 to 1270 (find_tree).
+     Tested outside this tree (test 92): on the 104 pairs,
+     [find_or_null] answers what the map holds, as [This] or [Null], in
+     104, none against it; the control (asked [Null] where the map holds
+     something) fails on 39 of 39. NOT TRIED: as the field before this
+     one. *)
   cmap_find_or_null :
     forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
       (m : SimplifyPort.decl.Continuation.Map.t A),
@@ -208,8 +224,14 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
         (fun o => o) (ret (or_null_of (cmap_find X A m k)));
   (* [Continuation_callsite_map.find] returns nothing where the map holds
      nothing. *)
-  (* ASSUMED. Read: simplify/continuation_callsite_map.ml (find: it
-     raises [Not_found]). *)
+  (* ASSUMED. Read: identifiers/continuation_callsite_map.ml 16 and 22
+     to 24 (a map of continuations of maps of rewrite ids; [find] finds
+     in both): the first is algorithms/patricia_tree.ml (find, 1272 to
+     1277, raises [Not_found]); the second is the map of
+     Container_types.Make (identifiers/apply_cont_rewrite_id.ml 17,
+     numbers/numeric_types.ml 17 and 29 to 37,
+     algorithms/container_types.ml 316 to 320 and 33 to 34: the standard
+     library's Map.Make, whose [find] raises [Not_found]). *)
   callsite_find_none :
     forall (m : SimplifyPort.decl.Continuation_callsite_map.t
                   SimplifyPort.decl.Continuation.t)

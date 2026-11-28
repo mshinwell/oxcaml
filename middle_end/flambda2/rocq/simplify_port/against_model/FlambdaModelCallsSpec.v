@@ -88,13 +88,25 @@
    made direct at a code id that a meet of code ids answers
    ([call_as_direct_statement], which is for the code of the closure
    that the callee is, and for no other code id). And by a count of
-   the tester, told to the writer of the rules in a message: at most
-   direct calls that are kept the use of the exception continuation
-   has a type that says more than the handler states (the handler's
-   parameter may be null, the type of the use is of a value that is
-   not null), and so have some uses of the return continuation
-   ([exits_shown_accepted_statement], under a premise about the runs
-   of the call).
+   the tester (its table of reach, version 15, a count outside this
+   tree, on runs of Simplify on the tree's test units; the writer of
+   the rules did not make it, and read these numbers in its lines
+   D10 and meets_give of the direct call kept): at 933 of the 954
+   direct calls that are kept and not inlined at the default flags,
+   and at 840 of the 859 at -O3, by the table's test of the
+   subkinds, what Simplify has recorded for a parameter of the
+   handler of the exception continuation does not imply what the use
+   states of the value, and the compiler's meet of the type of the
+   use with the unknown type of what is recorded does not read as
+   that unknown type (told to the writer of the rules in a message:
+   the handler's parameter may be null, the type of the use is of a
+   value that is not null). For the return continuation, of the 954
+   calls: that meet does not read as that unknown type at 59, reads
+   as it at 865 and is not decided at 30; of the 859 calls at -O3:
+   at 49, at 778 and at 32. For a use whose types say what the
+   handler does not state there is
+   [exits_shown_accepted_statement], under a premise about the runs
+   of the call.
 
    THE VALUES OF AN EXIT OF A CALL ARE NOT ARGUMENTS THAT THE TERM
    NAMES, BUT FOR THE EXTRA ARGUMENTS OF THE EXCEPTION CONTINUATION.

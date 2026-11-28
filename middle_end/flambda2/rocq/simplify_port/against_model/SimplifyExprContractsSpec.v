@@ -127,7 +127,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [DA.denv] is the projection of its field. *)
   (* ASSUMED. Text: env/Downwards_acc.v 162 to 165 (the projection);
      the original: simplify/env/downwards_acc.ml 114.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_da_denv :
@@ -137,7 +137,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [DA.record_continuation_use] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 281 to 291; the original:
      simplify/env/downwards_acc.ml 135 to 140.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_da_record_continuation_use :
@@ -155,7 +155,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [DA.map_flow_acc] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 204 to 208; the original:
      simplify/env/downwards_acc.ml 120.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_da_map_flow_acc :
@@ -167,7 +167,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [DE.typing_env] is the projection of its field. *)
   (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
      the original: simplify/env/downwards_env.ml 284.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_de_typing_env :
@@ -177,7 +177,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [DE.with_typing_env] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
      simplify/env/downwards_env.ml 542.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_de_with_typing_env :
@@ -189,7 +189,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [CUE.record_continuation_use] runs as its text. *)
   (* ASSUMED. Text: env/Continuation_uses_env.v 184 to 191; the
      original: simplify/env/continuation_uses_env.ml 106 to 109.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_cue_record_continuation_use :
@@ -207,7 +207,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [Continuation_uses.create] runs as its text. *)
   (* ASSUMED. Text: env/Continuation_uses.v 48 to 51; the original:
      simplify/env/continuation_uses.ml 27.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_cu_create :
@@ -218,7 +218,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [Continuation_uses.add_use] runs as its text. *)
   (* ASSUMED. Text: env/Continuation_uses.v 77 to 112; the original:
      simplify/env/continuation_uses.ml 39 to 59.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_cu_add_use :
@@ -230,7 +230,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [One_continuation_use.create] runs as its text. *)
   (* ASSUMED. Text: env/One_continuation_use.v 46 to 50; the original:
      simplify/env/one_continuation_use.ml 27.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_ocu_create :
@@ -245,7 +245,7 @@ Record texts (X : expr_readings) : Prop := {
   (* [Simplify_simple.simplify_simples] runs as its text. *)
   (* ASSUMED. Text: Simplify_simple.v 100 to 108; the original:
      simplify/simplify_simple.ml 57 to 65.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head). *)
   text_simplify_simples :
@@ -270,8 +270,19 @@ Record cmaps (X : expr_readings) : Prop := {
     forall k k' : SimplifyPort.decl.Continuation.t,
       cont_of X k = cont_of X k' -> k = k';
   (* [find_opt] answers what the map holds. *)
-  (* ASSUMED. Read: algorithms/container_types.ml (the maps of the
-     compiler are those of the standard library, stdlib/map.ml). *)
+  (* ASSUMED. The maps of continuations are those of
+     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
+     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
+     algorithms/patricia_tree.ml 1742 to 1745 (find_opt), with 1260 to
+     1270 (find_tree).
+     Tested outside this tree (test 92): 104 pairs of a map and a
+     continuation built by hand (13 maps of 0 to 6 bindings, among them
+     the empty map and the union of a map with itself; 8
+     continuations), the answer read against the bindings of the map:
+     104 hold, none against it; the control (the value at another
+     continuation) fails on 404 of 404. NOT TRIED: two continuations
+     that compare equal and differ; maps of more than six bindings;
+     continuations of another compilation unit. *)
   cmap_find_opt :
     forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
       (m : SimplifyPort.decl.Continuation.Map.t A),
@@ -279,7 +290,19 @@ Record cmaps (X : expr_readings) : Prop := {
         (fun o => o) (ret (cmap_find X A m k));
   (* [update] at [k]: the map returned holds at [k] what the function
      returned on what the map held there. *)
-  (* ASSUMED. Read: stdlib/map.ml (update). *)
+  (* ASSUMED. The maps of continuations are those of
+     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
+     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
+     algorithms/patricia_tree.ml 769 to 776 (update), with 737 to 767
+     (update_tree).
+     Tested outside this tree (test 92): 520 cases (the 104 pairs of the
+     field [cmap_find_opt], 5 functions that record their calls): at
+     the continuation, the map returned holds what the function answered
+     on what the map held, in 520, none against it, the function called
+     exactly once, on what the map held, in 520; the control (against
+     what the map held) fails on 351 of 351. NOT TRIED: two
+     continuations that compare equal and differ; maps of more than six
+     bindings; a function that raises. *)
   cmap_update_here :
     forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
       (f : option A -> M (option A))
@@ -288,7 +311,13 @@ Record cmaps (X : expr_readings) : Prop := {
       if_returns (SimplifyPort.decl.Continuation.Map.update k f m)
         (fun m' => P (cmap_find X A m' k));
   (* [update] at [k] keeps what the map holds elsewhere. *)
-  (* ASSUMED. Read: stdlib/map.ml (update). *)
+  (* ASSUMED. As the field before this one: algorithms/patricia_tree.ml
+     769 to 776 (update), with 737 to 767 (update_tree).
+     Tested outside this tree (test 92): on the same 520 cases, at each
+     of the 7 other continuations the map returned holds what the map
+     given held, in 520, none against it; the control (asked at the
+     continuation itself too) fails on 351 of 351. NOT TRIED: as the
+     field before this one. *)
   cmap_update_elsewhere :
     forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
       (f : option A -> M (option A))

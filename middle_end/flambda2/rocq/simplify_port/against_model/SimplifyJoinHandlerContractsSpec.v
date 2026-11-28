@@ -75,7 +75,7 @@ Record handler_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 1935 to 1938, with the update
      of the record, 1899 to 1932; the original:
      simplify/env/downwards_env.ml 769.
-     FALSE IF the reading of the declared type as the text's record
+     MAY FAIL IF the reading of the declared type as the text's record
      is not the compiler's value field for field, or if the text no
      longer follows the original (the Git blob in its head).
      Tested: by a test outside this tree, test 61, on 27 November
@@ -104,7 +104,7 @@ Record handler_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Text: env/Downwards_env.v 2234 to 2238, with the update
      of the record, 2199 to 2231; the original:
      simplify/env/downwards_env.ml 880.
-     FALSE IF: as above. Tested, outside the tree, for the field of
+     MAY FAIL IF: as above. Tested, outside the tree, for the field of
      [switches]: 11 inputs, none against it. *)
   text_de_mark_as_cold :
     forall denv : SimplifyPort.decl.Downwards_env.t,

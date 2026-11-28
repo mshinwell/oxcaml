@@ -152,7 +152,12 @@
      subexpression that is propagated; extra parameters; a use that
      the extra arguments say is invalid; a join of typing
      environments that returns an analysis (the n-way join, where it
-     returns).
+     returns). THE MODEL'S JOIN IS THE TEXT OF THE N-WAY JOIN, AND
+     THE MODEL HAS NO TEXT OF THE BINARY JOIN, the compiler's
+     default: so no theorem of the model about its own join is about
+     the binary join. THE RUNS OF THE COUNT OF REACH ABOVE MADE THE
+     BINARY JOIN: they had no flag for the join
+     (SimplifyJoinPointsJoinSpec.v says more).
    - WHAT THE STATEMENT OF THE PARAMETERS AT THE UNKNOWN TYPES DOES
      NOT COVER (SimplifyJoinUnknownTypesSpec.v), where no join is
      made.
