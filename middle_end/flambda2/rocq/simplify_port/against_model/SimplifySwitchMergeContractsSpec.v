@@ -53,6 +53,24 @@
    which assumes less. Its other fields are as before, and remain
    assumed.
 
+   TWO FIELDS MENDED. [alias_set_singleton] and [alias_set_find_best]
+   of [merges], as they stood from the commit "Flambda 2 Rocq:
+   Simplify: the merge of the arms of a Switch", were of every simple
+   and every set, at every state. On a simple with a coercion that is
+   not the identity the compiler reads the table of simples
+   ([singleton]) or makes a simple in it ([find_best]), and what it
+   answers then hangs on what the table of the state holds: of a
+   reading of identifiers alone, they are claims that the state may
+   falsify. They are now of a simple that the reading reads as a
+   variable, and of a set each of whose simples it so reads; that is
+   all that [distinct_vars_merge_fails] takes of them. The guard is of
+   the reading, not a law that the simple has no coercion. That no
+   table is read holds for the reading intended: it reads as a
+   variable no simple with a coercion other than the identity, and it
+   reads the simples of a set faithfully and completely; there the
+   compiler decides by the flag bits of the identifier alone. The
+   group assumes less.
+
    A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
    it says and one line of evidence that begins ASSUMED. The lines of
    the OCaml original are under middle_end/flambda2/ of the tree.
@@ -96,8 +114,13 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      the model calls the function given for a variable: what it returns
      is what that function returns, for some variable and coercion. *)
   (* ASSUMED. Read: term_basics/simple.ml 73 to 75 (a name that is a
-     variable goes to [var]). The reading of a simple that is meant
-     reads only a variable as [Var].
+     variable goes to [var]); identifiers/int_ids.ml 745 to 761 (the
+     flag bits of the identifier decide, and only for a simple with a
+     coercion is the table of simples read). The reading of a simple
+     that is meant reads only a variable as [Var], and no simple with
+     a coercion that is not the identity. MAY FAIL IF the reading reads
+     such a simple as [Var]: the answer then hangs on what the table of
+     the state holds.
      Tested outside this tree: 9 simples, 3 read as a variable, 3 hold,
      none against it (the converter of the tests reads no variable
      with a coercion that is not the identity). *)
@@ -114,12 +137,21 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
       (forall v c, if_returns (var v c) P) ->
       if_returns (SimplifyPort.decl.Simple.pattern_match' s var symbol const)
         P;
-  (* [Alias_set.singleton] of a simple holds only that simple. *)
-  (* ASSUMED. Read: types/env/aliases.ml 228 to 232.
+  (* [Alias_set.singleton] of a simple that reads as a variable holds
+     only that simple. *)
+  (* ASSUMED. Read: types/env/aliases.ml 228 to 232, with
+     identifiers/int_ids.ml 745 to 752 (of a simple with no coercion,
+     the flag bits alone). MAY FAIL IF the reading reads as [Var] a
+     simple with a coercion (as for [simple_pattern_match'_var]). As
+     first landed the field was of every simple: on one with a
+     coercion the set is made from what the table of simples gives it
+     (int_ids.ml 753 to 761), at every state.
      Tested outside this tree: 6 simples (with and without a
      coercion), none against it, by Simple.equal and by (=). *)
   alias_set_singleton :
-    forall s : SimplifyPort.decl.Simple.t,
+    forall (s : SimplifyPort.decl.Simple.t)
+      (x : FlambdaModel.variable),
+      simple_reads R s (FlambdaModel.Var x) ->
       if_returns
         (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.singleton s)
         (fun a => forall y, In y (alias_elems AR a) -> y = s);
@@ -143,11 +175,22 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
       if_returns
         (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.filter a f)
         (fun c => forall y, In y (alias_elems AR c) -> In y (alias_elems AR a));
-  (* [Alias_set.find_best] answers only a simple that the set holds. *)
-  (* ASSUMED. Read: types/env/aliases.ml 287 to 300.
+  (* [Alias_set.find_best] of a set each of whose simples reads as a
+     variable answers only a simple that the set holds. *)
+  (* ASSUMED. Read: types/env/aliases.ml 287 to 300, with
+     identifiers/int_ids.ml 814 to 816 (with the identity coercion,
+     [Simple.with_coercion] answers the simple given). MAY FAIL IF the
+     reading reads as [Var] a simple with a coercion. As first landed
+     the field was of every set: where a name has a coercion that is
+     not the identity, [Simple.with_coercion] makes a simple in the
+     table of simples (int_ids.ml 817 to 820), whose identifier hangs
+     on what the table of the state holds, at every state.
      Tested outside this tree: 19 sets, none against it. *)
   alias_set_find_best :
     forall a : SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.t,
+      (forall y, In y (alias_elems AR a) ->
+         exists x : FlambdaModel.variable,
+           simple_reads R y (FlambdaModel.Var x)) ->
       if_returns
         (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.find_best a)
         (fun o => match o with

@@ -135,7 +135,7 @@ Proof.
   intros Hs. unfold SSE.find_all_aliases.
   apply (simple_pattern_match'_var R AR HM _ s x); [exact Hs | ].
   intros v c.
-  eapply if_returns_bind; [exact (alias_set_singleton R AR HM s) | ].
+  eapply if_returns_bind; [exact (alias_set_singleton R AR HM s x Hs) | ].
   intros a Ha. apply if_returns_ret. exists a. split; [reflexivity | exact Ha].
 Qed.
 
@@ -228,12 +228,14 @@ Lemma recognize_invariant_none (R : readings) (X : expr_readings)
     (r : SimplifyPort.decl.Name.Set_.t)
     (m : SimplifyPort.decl.Target_ocaml_int.Map.t SSE.alias_set)
     (i1 i2 : SimplifyPort.decl.Target_ocaml_int.t)
-    (v1 v2 : SSE.alias_set) (s1 s2 : SimplifyPort.decl.Simple.t) :
+    (v1 v2 : SSE.alias_set) (s1 s2 : SimplifyPort.decl.Simple.t)
+    (x1 : FlambdaModel.variable) :
   In (i1, v1) (ti_bindings S _ m) -> In (i2, v2) (ti_bindings S _ m) ->
   aliases_of_only AR s1 v1 -> aliases_of_only AR s2 v2 -> s1 <> s2 ->
+  simple_reads R s1 (FlambdaModel.Var x1) ->
   if_returns (SSE.recognize_invariant_argument r m) (fun o => o = None).
 Proof.
-  intros Hin1 Hin2 (a1 & -> & Ha1) (a2 & -> & Ha2) Hne.
+  intros Hin1 Hin2 (a1 & -> & Ha1) (a2 & -> & Ha2) Hne Hs1.
   unfold SSE.recognize_invariant_argument.
   eapply if_returns_bind.
   { eapply if_returns_as_run; [intros n st; apply (ti_fold R X S HS) | ].
@@ -249,7 +251,10 @@ Proof.
     eapply if_returns_bind;
       [exact (alias_set_filter R AR HM sh _) | ].
     intros sh' Hsh'.
-    eapply if_returns_weaken; [exact (alias_set_find_best R AR HM sh') | ].
+    eapply if_returns_weaken;
+      [ apply (alias_set_find_best R AR HM sh');
+        intros y Hy; exists x1;
+        rewrite (Ha1 y (Ho i1 a1 Hin1 y (Hsh' y Hy))); exact Hs1 | ].
     intros [y | ] Hy; [ | reflexivity].
     exfalso. apply Hne.
     pose proof (Ho i1 a1 Hin1 y (Hsh' y Hy)) as Hy1.
@@ -290,7 +295,8 @@ Proof.
   intros [affine_arg args]. cbn [fst snd].
   apply if_returns_ret_bind.
   eapply if_returns_bind;
-    [exact (alias_set_find_best R AR HM a1) | ].
+    [ apply (alias_set_find_best R AR HM a1);
+      intros y Hy; exists x1; rewrite (Ha1 y Hy); exact Hs1 | ].
   intros [y | ] Hy.
   - rewrite (Ha1 y Hy).
     apply if_returns_never_bind.
@@ -374,8 +380,8 @@ Proof.
   exists m. split; [exact (nth_error_In args j Hm) | ].
   apply (recognize_mergeable_none R X S AR HS HM _ _ _ _ m (fst b1) v1 s1 x1
            Hin1 Hv1 Hs1).
-  exact (recognize_invariant_none R X S AR HS HM r m _ _ v1 v2 s1 s2
-           Hin1 Hin2 Hv1 Hv2 Hne).
+  exact (recognize_invariant_none R X S AR HS HM r m _ _ v1 v2 s1 s2 x1
+           Hin1 Hin2 Hv1 Hv2 Hne Hs1).
 Qed.
 
 (* ======================================================================== *)

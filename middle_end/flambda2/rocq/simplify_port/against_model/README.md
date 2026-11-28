@@ -8044,6 +8044,34 @@ on a term.
 THE COUNT. This unit adds 0 theorems to what the target prints. The
 target prints 559, as before.
 
+TWO FIELDS MENDED. The fields `alias_set_singleton` and
+`alias_set_find_best` of the group `merges`
+(`SimplifySwitchMergeContractsSpec.v`), as they stood from the commit
+"Flambda 2 Rocq: Simplify: the merge of the arms of a Switch", said
+what `Alias_set.singleton` of every simple and `Alias_set.find_best`
+of every set answer, at every state. On a simple with a coercion that
+is not the identity the compiler reads the table of simples
+(`singleton`, through `Simple.pattern_match`) or makes a simple in it
+(`find_best`, through `Simple.with_coercion`), and what it answers then
+hangs on what the table of the state holds, which a reading of
+identifiers alone does not follow. They are now of a simple that the
+reading reads as a variable of the model, and of a set each of whose
+simples it so reads. The guard is of the reading, not a law that the
+simple has no coercion. That no table is read holds for the reading
+intended: it reads as a variable no simple with a coercion other than
+the identity, and it reads the simples of a set faithfully and
+completely; there the flag bits of the identifier decide
+(`identifiers/int_ids.ml` 745 to 752 and 814 to 816). That is all
+that `distinct_vars_merge_fails` takes of them, and no other theorem
+takes the group. The group assumes less; the theorem prints as
+before.
+`simple_pattern_match'_var` keeps its statement; its line of evidence
+now says that it MAY FAIL IF the reading reads as a variable a simple
+with a coercion (the converter reads none).
+
+THE COUNT. This unit adds 0 theorems to what the target prints. The
+target prints 559, as before.
+
 ## The way up of a Switch with a mask rewrite
 
 Simplify records a rewrite for every continuation whose [Let_cont]
