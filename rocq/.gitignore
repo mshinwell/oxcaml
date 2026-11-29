@@ -8,10 +8,12 @@
 .coq-native/
 .rocqdeps.d
 .rocqdeps.d.tmp
+.rocqdeps.d.sources
 .nia.cache
 # The review document (make review).
 _review/
 review.pdf
+review.arguments
 # The map of the proofs (rocq/proof-map.py).
 proof-map.pdf
 proof-map.tex

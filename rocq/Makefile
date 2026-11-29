@@ -39,6 +39,16 @@
 # The extracted files are run through ocamlformat so that they satisfy the
 # repository's `make fmt` check like any other source under backend/ssa/.
 
+# The recipes of the dependencies and of review give their lists to the
+# programs in files that make itself writes, with its function $(file ...).
+# GNU make has that function from its version 4.0. A make without it would
+# write nothing, and the recipes would then read whatever file an earlier
+# run had left: so a make that does not say that it is GNU make 4.0 or
+# later is refused here, before any recipe runs.
+ifeq ($(filter-out 0.% 1.% 2.% 3.%,$(firstword $(MAKE_VERSION))),)
+$(error rocq/Makefile needs GNU make 4.0 or later, for its function "file"; this make says that its version is "$(MAKE_VERSION)")
+endif
+
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 ROCQ ?= rocq
 OCAMLFORMAT ?= ocamlformat
@@ -1069,10 +1079,15 @@ layout:
 # Proofs files are left out), the extraction directives and the axioms the
 # statements rest on, typeset by rocq doc and LuaLaTeX (HACKING.md, "The
 # review document").
+# The flags and the files are written to a file and read from it by the
+# shell, each as an argument of its own: given in the text of the command
+# they would make one argument of /bin/sh longer than the system allows
+# in a tree whose path is long (see the dependencies, below).
 review: $(SOURCES:.v=.vo)
-	perl $(STDLIB_DIR)/review-pdf.pl $(STDLIB_DIR)/_review \
-	  $(STDLIB_DIR)/review.pdf $(FLAGS) $(STDLIB) $(BACKEND) $(SSA) $(LOOP) \
-	  $(EXTRACT) $(FLAMBDA2) $(FLAMBDA2_TYPES) $(FLAMBDA2_EXTRACT)
+	$(file >$(STDLIB_DIR)/review.arguments,$(FLAGS) $(STDLIB) $(BACKEND) $(SSA) $(LOOP) $(EXTRACT) $(FLAMBDA2) $(FLAMBDA2_TYPES) $(FLAMBDA2_EXTRACT))
+	set -e -f; arguments=$$(cat $(STDLIB_DIR)/review.arguments); \
+	  perl $(STDLIB_DIR)/review-pdf.pl $(STDLIB_DIR)/_review \
+	  $(STDLIB_DIR)/review.pdf $$arguments
 
 # Every statement a Spec file binds as a proposition ([Definition X_statement
 # : Prop]) must be proved as the theorem [X] of the matching Proofs module
@@ -1285,14 +1300,28 @@ $(FLAMBDA2_EXTRACT:.v=.vo): $(FLAMBDA2_EXTRACT)
 # file added to one of the lists above may be older than the dependencies
 # computed before it was listed, and would then be compiled without its
 # own.
+#
+# The sources are given to rocq dep in a file (-f), which make itself
+# writes, and not in the text of the command: make gives a command to
+# /bin/sh as one argument, the system allows one argument a fixed number
+# of bytes (131072 on Linux with pages of 4096 bytes), and the names of
+# all the sources with their whole paths come near that and, in a tree
+# whose path is long, pass it ("Argument list too long").
 $(DEPS): $(SOURCES) $(firstword $(MAKEFILE_LIST))
-	$(ROCQ) dep $(FLAGS) $(SOURCES) > $@.tmp || { rm -f $@.tmp; exit 1; }
+	$(file >$@.sources,$(SOURCES))
+	$(ROCQ) dep $(FLAGS) -f $@.sources > $@.tmp || { rm -f $@.tmp; exit 1; }
 	mv $@.tmp $@
 
--include $(DEPS)
+# include and not -include: when the dependencies cannot be computed, make
+# stops with an error and does not go on without them. The goal clean
+# alone needs no dependencies and does not ask for them.
+ifneq ($(MAKECMDGOALS),clean)
+include $(DEPS)
+endif
 
 clean:
-	rm -f $(DEPS) $(DEPS).tmp $(EXTRACTED) $(STDLIB_DIR)/review.pdf
+	rm -f $(DEPS) $(DEPS).tmp $(DEPS).sources $(EXTRACTED) \
+	  $(STDLIB_DIR)/review.pdf $(STDLIB_DIR)/review.arguments
 	rm -rf $(STDLIB_DIR)/_review
 	for d in $(STDLIB_DIR) $(BACKEND_DIR) $(SSA_DIR) $(LOOP_DIR) \
 	    $$(find $(FLAMBDA2_DIR) -name .coq-native -prune -o -type d -print); \
