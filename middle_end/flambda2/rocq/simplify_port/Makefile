@@ -67,10 +67,12 @@
 #
 # NOT A PART OF make, and not a part of make check:
 #   make list-of-record
-#                   tools/listgen writes five files for against_model/
-#                   (two parts of the list of record, their two checks and
-#                   the codes of the types) from the real build, under
-#                   $(B)/listgen (or LISTGEN=DIR); run it after make
+#                   tools/listgen makes again the five generated files of
+#                   against_model/ (two parts of the list of record, their
+#                   two checks and the codes of the types) from the real
+#                   build, under $(B)/listgen (or LISTGEN=DIR); run it
+#                   after make; tools/gate.sh compares them with the
+#                   committed files (its answer 15)
 #   make against-model MODEL=ROOT
 #                   Rocq compiles the files of against_model/, which say
 #                   of ported functions what a Spec file of the model
@@ -442,18 +444,21 @@ against-model: real
 
 # ---- the list of record ----------------------------------------------
 
-# make list-of-record: FIVE FILES FOR against_model/ (SimplifyCodesDecl.v,
+# THE FIVE GENERATED FILES OF against_model/ (SimplifyCodesDecl.v,
 # SimplifyDeclCallsSpec.v, SimplifyDeclCallsCheck.v,
-# SimplifyTextValuesSpec.v, SimplifyTextValuesCheck.v), written by the
+# SimplifyTextValuesSpec.v, SimplifyTextValuesCheck.v), made again by the
 # scripts of tools/listgen into $(LISTGEN), from the real build's copies of
 # decl/, of monad/real/Port_monad.v and of the ported files, and from the
 # tracked inputs of tools/listgen (the heads; the entries left out, which
-# Rocq does not elaborate). The recipe calls no Rocq; make may call rocq
-# dep for its lists of dependencies (list-of-record is not one of the
-# seven targets that ask for no list). NOT A PART OF make, nor of make
-# check (not a prerequisite of all): run it after make (the real build
-# must be there). How the two lists of the entries left out are made
-# again with Rocq: the head of tools/listgen/codes_list.py.
+# Rocq does not elaborate: the check files ask Rocq of each entry when
+# make against-model compiles them). The recipe calls no Rocq; make may
+# call rocq dep for its lists of dependencies (list-of-record is not one
+# of the seven targets that ask for no list). NOT A PART OF make, nor of
+# make check (not a prerequisite of all): run it after make (the real
+# build must be there); tools/gate.sh runs it after the make and compares
+# the five files by bytes with the committed ones (its answer 15). How
+# the two lists of the entries left out are made again with Rocq: the
+# head of tools/listgen/codes_list.py.
 LISTGEN ?= $(B)/listgen
 LG := tools/listgen
 list-of-record:

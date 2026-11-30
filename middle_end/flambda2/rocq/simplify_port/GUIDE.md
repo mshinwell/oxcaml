@@ -739,6 +739,9 @@ answer is yes:
 - `make` from nothing exits 0, and `git status --porcelain` is empty
   after it: the extracted files and `PROGRESS.md` are made again as they
   are committed;
+- `make list-of-record` exits 0, and the five generated files of
+  `against_model/` that it makes again (`tools/listgen`) have the bytes of
+  the committed ones;
 - the make leaves nothing in the folder but `_build/`.
 
 The make is the long part (about 25 minutes, one process); it is not run

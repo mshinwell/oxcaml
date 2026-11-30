@@ -97,13 +97,25 @@
 #      the names of the tracked files (below), and (2) to (7) and (12) read
 #      that list by lines: they would cut in two a name with a line break.
 #      (8) and (9) take each name whole all the same.
+# (15) after the make, make list-of-record (tools/listgen; its recipe calls
+#      no Rocq) exits 0, and the five files that it makes again under
+#      LOG_DIR/listgen have the bytes of the committed against_model/
+#      SimplifyCodesDecl.v, SimplifyDeclCallsSpec.v, SimplifyDeclCallsCheck.v,
+#      SimplifyTextValuesSpec.v and SimplifyTextValuesCheck.v. IT IS ASKED
+#      AFTER (10) AND BEFORE (11): (11) to (13) ask the folder after the make
+#      and this rule. Which entries of the two lists Rocq accepts is not
+#      asked here: it is read from the tracked lists
+#      tools/listgen/left_out_*.txt, and the two check files ask Rocq of each
+#      entry ("Check" of each one kept, "Fail Check" of each one left out)
+#      when make against-model compiles them.
 # The make is the long part (about 25 minutes). It is NOT RUN if an answer
-# before it is NO, and the gate has then failed: (10) to (13) say "not
-# asked".
+# before it is NO, and the gate has then failed: (10) to (13) and (15) say
+# "not asked".
 #
 # MAKE IS CALLED WITHOUT WHAT THE ENVIRONMENT SAYS TO EVERY MAKE: the
 # variables MAKEFLAGS, MFLAGS, GNUMAKEFLAGS and MAKEFILES are taken out of
-# the environment of the two calls, make list in (4) and the make of (10).
+# the environment of the three calls, make list in (4), the make of (10)
+# and make list-of-record in (15).
 # With MAKEFLAGS=-i make goes on after a command that fails and exits 0;
 # with -n it runs nothing and exits 0; a file of MAKEFILES is read before
 # the Makefile. "make exits 0" would then not say that the commands of the
@@ -150,8 +162,9 @@
 # prints names it. It keeps decl.log, the decl/ that was made (decl/), the
 # generator as it was compiled (declgen/), tracked.z (the tracked paths
 # of the folder, each ended by a null byte), lists/ (the lists of names
-# that the gate compares), list.log (what make list said), shells.log and
-# make.log. What an
+# that the gate compares), list.log (what make list said), shells.log,
+# make.log, listgen.log (what make list-of-record said) and listgen/ (the
+# five files that it made, with its other outputs, for (15)). What an
 # earlier run of the gate left there under these names is removed first, so
 # the gate can be called again with the same LOG_DIR; to keep the logs of
 # several commits, give each call its own. In the folder of the port the
@@ -163,9 +176,9 @@
 # Four directories are kept from it: the work tree of the repository, the
 # directory of Git of that work tree, the directory of Git of the
 # repository, and the build root. The place of the logs may not be one of
-# them, nor be in one, nor hold one (what is removed first, LOG_DIR/decl
-# or LOG_DIR/lists, could be it). Each path is compared as it is without its
-# symbolic links,
+# them, nor be in one, nor hold one (what is removed first, LOG_DIR/decl,
+# LOG_DIR/lists or LOG_DIR/listgen, could be it). Each path is compared as
+# it is without its symbolic links,
 # so a link to such a place is refused too. A temporary directory that is
 # one of the four, or in one, is refused in the same way.
 set -eu
@@ -209,8 +222,8 @@ if [ -n "$why" ]; then
   exit 2
 fi
 if [ $given = yes ]; then mkdir -p "$logs"; else logs=$(mktemp -d "$logs/tmp.XXXXXXXXXX"); fi
-rm -rf "$logs/decl" "$logs/declgen" "$logs/lists"
-rm -f "$logs/decl.log" "$logs/decl.made" "$logs/decl.tracked" "$logs/tracked.z" "$logs/list.log" "$logs/shells.log" "$logs/make.log"
+rm -rf "$logs/decl" "$logs/declgen" "$logs/lists" "$logs/listgen"
+rm -f "$logs/decl.log" "$logs/decl.made" "$logs/decl.tracked" "$logs/tracked.z" "$logs/list.log" "$logs/shells.log" "$logs/make.log" "$logs/listgen.log"
 mkdir "$logs/lists"
 lists=$logs/lists
 no=0
@@ -466,16 +479,34 @@ answer 9 "every tracked file of the folder that is a shell script has the line s
 
 # (10) to (13)
 if [ $no != 0 ]; then
-  for n in 10 11 12 13; do echo "gate: ($n) not asked: the make is not run, an answer above is NO"; done
+  for n in 10 15 11 12 13; do echo "gate: ($n) not asked: the make is not run, an answer above is NO"; done
 elif [ -e _build ]; then
   answer 10 "make, from nothing, exits 0" NO "a _build is there: the make is not run"
-  for n in 11 12 13; do echo "gate: ($n) not asked: the make is not run"; done
+  for n in 15 11 12 13; do echo "gate: ($n) not asked: the make is not run"; done
 else
   start=$(date +%s); rc=0
   run_make -j1 CMI_ROOT="$build" > "$logs/make.log" 2>&1 || rc=$?
   took=$(( $(date +%s) - start ))
   if [ $rc = 0 ]; then a=yes; found="$took seconds"; else a=NO; found="exit status $rc after $took seconds: $(tail -1 "$logs/make.log" | cut -c1-200)"; fi
   answer 10 "make, from nothing, exits 0" $a "$found"
+  # (15), asked here, before (11): (11) to (13) then ask what the make and
+  # this rule left in the folder.
+  rc=0
+  run_make list-of-record LISTGEN="$logs/listgen" > "$logs/listgen.log" 2>&1 || rc=$?
+  differ=""
+  if [ $rc = 0 ]; then
+    for f in SimplifyCodesDecl.v SimplifyDeclCallsSpec.v SimplifyDeclCallsCheck.v \
+        SimplifyTextValuesSpec.v SimplifyTextValuesCheck.v; do
+      c=0; cmp -s "$logs/listgen/$f" "against_model/$f" || c=$?
+      if [ $c = 1 ]; then differ="$differ $f"
+      elif [ $c != 0 ]; then differ="$differ $f (cmp exits $c)"; fi
+    done
+  fi
+  if [ $rc != 0 ]; then
+    a=NO; found="make list-of-record exits $rc: $(tail -1 "$logs/listgen.log" | cut -c1-200)"
+  elif [ -n "$differ" ]; then a=NO; found="not the committed bytes:$differ"
+  else a=yes; found=""; fi
+  answer 15 "after the make, make list-of-record exits 0 and makes again the five generated files of against_model/ with their committed bytes" $a "$found"
   ask_status
   if [ $status_rc = 0 ] && [ -z "$status_out" ]; then a=yes; else a=NO; fi
   answer 11 "after the make, git status --porcelain of the folder is empty" $a "$(status_shown)"

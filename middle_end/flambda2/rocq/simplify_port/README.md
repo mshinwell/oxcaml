@@ -139,8 +139,10 @@ the folder's `dune` file is the one stanza that the section above names,
 and the only file of dune in the folder; that the names of the tracked
 files have only letters, digits and the characters `_ . / + -`; that
 ocamlformat leaves every `.ml` and `.mli` file as it is; that every shell
-script begins with `set -eu`; then runs `make` from nothing and asks
-that `git status --porcelain` is empty after it and that the make left
+script begins with `set -eu`; then runs `make` from nothing, and then
+`make list-of-record`, and asks that the five generated files of
+`against_model/` that the latter makes again are the committed ones, and
+that `git status --porcelain` is empty after them and that they left
 nothing in the folder but `_build/`. It prints each thing
 that it asks with the answer, one line each, and exits 0 only if every
 answer is yes. The make is the long part (about 25 minutes, one process).

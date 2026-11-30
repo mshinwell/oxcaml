@@ -349,6 +349,11 @@ words surrounding a count.
 | `example_env_passes` (the same section) | `example_env_passes_statement` | ABOUT THE MODEL ALONE: the model's `example_env`, which has aliases between names and is an example of the model and not an environment of the compiler, is built and passes the four tests, with `type_eqb` for the comparison |
 | `wrong_kind_env_fails` (the same section) | `wrong_kind_env_fails_statement` | ABOUT THE MODEL ALONE: `wrong_kind_env`, a term of the model's functions in which a variable of the kind of naked immediates is made equal to a variable of the kind of values, is built; it has the invariant, `types_fit_b` answers `true` of it and it is not bottom; `aliases_kinded_b` answers `false`; `aliases_kinded` fails, and `typing_env_fits` fails |
 | `stale_level_env_fails` (the same section) | `stale_level_env_fails_statement` | ABOUT THE MODEL ALONE: of `stale_level_env`, a term of the model's functions in which a variable is given a type in one level and the unknown type in the next, `typing_env_well_formed` and `types_fit_b` answer `true`, its aliases are kinded and it is not bottom; `levels_agree_by type_eqb` answers `false`; `levels_agree` fails, and `typing_env_fits` fails |
+| `reached_call_keeps`, `held_of_returns_same` and fifty-eight more (the section "The states that a list of calls reaches") | `reached_call_keeps_statement`, `held_of_returns_same_statement`, .. | the set of states that calls of one fixed list reach from named starting states, the list, and what a state of the set holds: that held follows the build of a type; that where a call of the list, from a state of the set and an input held there, returns or raises, the state after is of the set, holds its answer or its exception and what was held before, and comes after the state before (`reached_call_keeps`; no theorem says that a call returns or raises); that what a call of the list returns at the state where it starts is held there (`held_of_returns_same`), and the like for constructors, constants and the fuel; the forms in which a claim is asked from such states, with their lemmas; that each form over the port's monad is the form over a machine at the port's machine; that one group of laws gives a smaller one; and that three entries of the list are calls that the Rocq text makes. ABOUT THE SET AND THE LIST ALONE; NO CLAIM ABOUT THE COMPILER IS TAKEN AND NONE IS PROVED; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
+| `contents_held`, `pair_contents_held` and `name_new_unread` (the section "The states that a list of calls reaches") | `contents_held_statement`, `pair_contents_held_statement`, `name_new_unread_statement` | FROM LAWS OF THE READINGS THAT ARE PREMISES AND ARE NOT PROVED OF THE COMPILER (`state_laws` for the first two; `view_follows` and `names_one` for the third): the numbers of a set of numbers held are held, by what one of those laws says `Set_.elements` answers; the same of a set of pairs; and an identifier new at a state reads, at a later state, as a variable that no identifier read before reads as. NO CLAIM IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
+| `try_to_reify_binds_states` (the section "`try_to_reify`, from the states that listed calls reach") | `try_to_reify_binds_states_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), WITH EACH CLAIM ABOUT WHAT A DECLARED FUNCTION RETURNS TAKEN ONLY FROM A STATE THAT LISTED CALLS REACH AND THAT HOLDS THE ARGUMENTS OF THE CALL: if the text returns, and the premises hold, the pair that it returns has `reified_binds`, the definition that `try_to_reify_binds` (the section "Reification, for the `Let`") concludes with, at the readings of the state in which the call ends. It does not say that the text returns, nor which of the two holds of a term. It says nothing of a call where `T.reify` answers `Lift`, lifting is allowed and the name mode is normal: a premise fails there. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: thirty-one named ones (nine claims about what a declared function returns, each asked from a reached state that holds the arguments; four claims that a declared function runs as its Rocq text, with every fuel and from every state; eighteen laws about the states and the readings) and the conditions of the call (`reify_binds_start`), which the caller of the theorem has to give. THE STARTING STATES ARE A PARAMETER: no theorem shows that a call of `try_to_reify` in a run of the compiler is from a state that is reached and holds its arguments. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" (it says: "A statement of these files that was added after that reading is not classified here."). The reviewer's words on the premises, of the version that it read: "31 NAMED GROUP FIELDS =18 laws +9 call claims +4 text claims; 3 qualified source-TRUE, 28 NOT DECIDED, PLUS the caller's conditions." |
+| `try_to_reify_keeps_states` (the same section) | `try_to_reify_keeps_states_statement` | THE SAME FUNCTION OF THE TEXT, WITH NO CLAIM ABOUT THE COMPILER AND NO READING: from a reached state that holds the accumulator, the term, the bound variable and the kind, where the text does not lift and returns, the state after is reached, holds what the state of the call held and the pair returned, and comes after the state of the call; each call that the text makes on that way is a call of the list. It says no more than that, and it does not say that the text returns. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; it takes no claim about the compiler |
+| `reify_machine_statement_iff`, `reification_gives_text_claims` and twenty-one more (the same section) | `reify_machine_statement_iff_statement`, `reification_gives_text_claims_statement`, .. | THE OTHER THEOREMS OF THE FIVE FILES OF PROOFS OF THE SECTION. TWELVE SAY THAT A FORM OVER THE PORT'S MONAD IS THE FORM OVER A MACHINE AT THE PORT'S MACHINE: of each group of premises of the two theorems above (`port_reification_ok_iff`, `port_reify_binds_start_iff`, `port_reify_binds_calls_iff` and eight more whose names begin `port_` and end `_iff`), and of the statement of the first itself (`reify_machine_statement_iff`). THREE SAY THAT A GROUP OF AN EARLIER SECTION GIVES A GROUP TAKEN HERE: the group `reification` gives the two claims that `DE.add_equation_on_variable` and `DA.with_denv` run as their texts (`reification_gives_text_claims`), the group `texts` gives the two that `DA.denv` and `DE.typing_env` do (`texts_give_value_text_claims`), and `text_held_laws` gives `reify_text_held` (`text_held_laws_give`). EIGHT ARE SMALLER: which constructor of an answer of `T.reify` each case of the nest stands for (`answer_case_ties`); what the typing environment of an accumulator is, as the texts have it (`accumulator_typing_env_is`), and, UNDER THE TWO CLAIMS OF TEXT, that an accumulator reads as an environment of the model where that typing environment does (`text_env_gives_accumulator`), and, WHERE THERE IS A STATE OF THE PORT, the converse (`accumulator_gives_text_env`); what a name reads as through a view, for any machine (`gnames_view_reads`); that the nest of the second theorem holds where the flag of lifting is false, and that the nest of the first gives it (`no_flag_does_not_lift`, `reify_calls_do_not_lift`); and, UNDER THE LAWS OF THE STATES AND THE CLAIM ABOUT `Simple.equal` OF A SIMPLE AND ITSELF, that where `Simple.equal` of two simples held answers false, what the first reads as is not the variable that the second reads as (`equal_false_not_the_variable`). WHERE A CLAIM ABOUT THE COMPILER STANDS IN ONE OF THEM IT IS A PREMISE; NONE IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -11397,6 +11402,443 @@ reading. A READING THAT FORGETS: two values of the compiler may read as
 one value of the model. A name reads as a number and no more: not its
 text, not its compilation unit.
 
+## Statements that take a claim only from states that listed calls reach
+
+WHAT THE TWO SECTIONS AFTER THIS ONE HOLD, AND WHAT THEY DO NOT. They
+hold definitions, and theorems about one function of Simplify,
+`try_to_reify`. The theorems about the function are about its Rocq
+text, under premises about the compiler that are not proved. Neither
+section shows that a premise holds of the compiler. Neither shows that
+a run of the compiler calls the function where the premises hold.
+
+WHY ANOTHER FORM OF STATEMENT. The section "Claims that do not hold of
+the compiler" is about claims that statements of the sections above
+take about declared functions of the compiler (functions that
+`../decl/` gives as parameters, with no body in Rocq). It says of
+those claims that they "are asked at every fuel and every state of the
+compiler, under the guards that each of them states, and not only at
+the states of one run", and that "A reading is fixed and does not take
+the state." The state is `ocaml_state` (`../monad/real/Port_monad.v`):
+everything mutable in the compiler that the port does not define,
+among it the tables from which identifiers are made. One of the
+entries of that section, in the compiler's terms: a constant in a term
+is known by an identifier (a `Simple.t`) that a global table of
+constants gives out, and which identifier a constant gets depends on
+what the table holds already. The makers of the tagged 0 and of the
+naked 0, in alternative calls from the same empty table, answer the
+same identifier. A reading that does not take the state has to read
+that one identifier as a tagged constant and as a naked constant. So
+`make_zero` (`SimplifyContractsSpec.v`) and `make_naked_constant`
+(`SimplifyIntCompContractsSpec.v`) cannot hold together under one
+reading of simples. A theorem that takes both remains a proved
+implication; its premises together are not true of the compiler,
+whatever that reading is. That section says of the statements that it
+names: "Stating it again under a new name needs a domain of states,
+readings and laws of its own, which these words do not supply." The
+two sections after this one define states and readings of that kind,
+name the laws as premises, and state one theorem again there.
+
+THE FORM. In the two sections after this one, a claim about what a
+declared function returns is taken
+
+- only from a state that calls of ONE FIXED LIST reach from starting
+  states. The list is a definition in Rocq (`list_of_record`): the
+  declared functions whose types as written take no function, the
+  constants, constructors and fields of the declared types, and the
+  constructors and fields of the types of the Rocq text, each of the
+  forms that the generators read (the entries left out are named), and
+  selected calls that the text makes of a declared function with
+  functions of its own;
+- only of arguments that such a state HOLDS: they were carried by the
+  arguments of a start, or a call of the list returned them on the way
+  (a pair, a list or an option is held where its parts are);
+- with readings of the compiler's values that take the state: what
+  an identifier reads as may differ at two states. A claim about the
+  maker of the tagged 0 would then read the identifier returned at the
+  state after the call.
+
+WHAT THE FORM DOES NOT GIVE.
+
+- It does not show that a claim taken so holds of the compiler. Each
+  claim is still a premise of the theorem that takes it.
+- THE STARTING STATES ARE NAMED AND NOT DEFINED. They are a parameter
+  of each statement. Rocq is not given the states and the arguments
+  with which the driver calls `Simplify.run`
+  (`middle_end/flambda2/flambda2.ml`, line 212), and no theorem shows
+  that a call in a run of the compiler is from a state that is reached
+  and holds its arguments. The states of these theorems are not the
+  states of one run of the compiler.
+- The laws that say when a value that is held reads the same at a
+  later state are premises too. Nothing here proves them of the
+  compiler's tables.
+- A claim that a declared function runs as its Rocq text is not of
+  this form: it is still asked at every fuel and from every state. The
+  section on `try_to_reify` takes four. The reading of an accumulator
+  (`accumulator_reads`) is still the one of the sections above, by two
+  declared calls at every fuel and from every state; it stands in one
+  of the laws and in the conclusion of the theorem about
+  `try_to_reify`.
+- No statement of the sections above is changed or withdrawn, and the
+  section "Claims that do not hold of the compiler" stands as it is.
+  One theorem of the sections above, `try_to_reify_binds`, has here a
+  second theorem. It concludes the same definition, `reified_binds`,
+  with the readings of the state in which the call ends, from premises
+  of this form.
+
+HOW THE TWO SECTIONS WERE CHECKED. Rocq compiles the files, and `make
+against-model` prints each theorem of a file of proofs with its whole
+statement and what it rests on (the section "How it is checked"). A
+second reader, the reviewer, read files of both sections; each section
+says what it read and gives its words. NOT CHECKED BY ANYONE: that a
+premise holds of the compiler; that the starting states are states
+from which the driver starts; that the function returns.
+
+THE TWO SECTIONS. "The states that a list of calls reaches" has the
+definitions that the statements of this form use, with theorems about
+them; none of those theorems is about one function of Simplify.
+"`try_to_reify`, from the states that listed calls reach" has the
+theorems about `try_to_reify`.
+
+## The states that a list of calls reaches
+
+THE THING ITSELF. These 32 files define the states, the list of calls
+and the word "held" that the statements of the next section use, and
+prove laws about them. None of their theorems is about one function of
+Simplify.
+
+- THE STATES (`SimplifyReachedSpec.v`): the states that calls of one
+  fixed list reach from named starting states, each call made on an
+  input whose parts were already reached. The set is defined
+  inductively; no axiom is added. NO THEOREM SHOWS THAT A RUN OF THE
+  COMPILER STAYS IN THAT SET, AND THE SET MAY HOLD STATES THAT NO RUN
+  IS IN.
+- THE LIST (`list_of_record`, `SimplifyTextCallsSpec.v`): the entries
+  that a generator writes from `../decl/`, of the forms that it reads:
+  the calls of the declared functions whose argument and answer types
+  as written take no function, and the declared constants,
+  constructors and records, made and taken apart (6674 entries kept of
+  the 6699 written: 5139 calls and 1535 values;
+  `SimplifyDeclCallsSpec.v`; the 25 left out are named); the entries
+  that a generator writes from the Rocq text, the constructors and
+  records of the types that it defines, of the forms that it reads,
+  made and taken apart (850 kept of the 856 written,
+  `SimplifyTextValuesSpec.v`; the 6 left out are named); and, written
+  by hand, selected calls that the Rocq text makes of a declared
+  function that takes a function, with the function that the text
+  passes, and entries of other forms, among them the values of the
+  fuel (`SimplifyCallSites.v`, whose head counts them by form, and two
+  such calls in `SimplifyTextCallsSpec.v`).
+- HELD (`SimplifyStatesSpec.v`): at a state of the set, a value is held
+  when each part of it of a declared type, or of a type of the Rocq
+  text, is a reached value there. To say "each part", each type that a
+  statement names has a code: a description of how it is built from
+  pairs, lists, options and such types (`SimplifyCodesSpec.v`; the
+  codes of 451 declared types and of 182 types of the Rocq text are in
+  `SimplifyCodesDecl.v`). A function has no code: a statement takes it
+  as a parameter, with premises on what it does.
+- PROVED (the files `*Proofs.v`, 63 theorems): that held follows the
+  build of the type, and that where a call of the list, from a state
+  of the set and a held input, returns or raises, the state after is
+  of the set, holds its answer or its exception and everything that
+  was held before, and comes after the state before. No theorem says
+  that a call returns or raises. The forms in which a
+  claim is asked from such states, each with its lemmas, are in
+  `SimplifyStatesSpec.v` and `SimplifyStatesProofs.v`.
+- STATED AND NOT PROVED: how the compiler's tables are read
+  (`state_laws`, `SimplifyStateLawsSpec.v`; and the readings of
+  expressions, `SimplifyExprStateLawsSpec.v`). They are premises of
+  the statements that take them, never axioms.
+- THE SAME FORMS OVER ANY MACHINE, a type of states with computations
+  and a run (`SimplifyMachineSpec.v`, the files
+  `SimplifyStateLawsMachine*.v`); the port's monad is one machine.
+  ONE EXAMPLE MACHINE
+  (`SimplifyStatesJointExample.v`), whose calls write a table: it
+  proves that the forms over a machine, with the laws stated over it,
+  are met together at that one machine. That is not about the
+  compiler.
+
+THE FIVE GENERATED FILES. `SimplifyCodesDecl.v`,
+`SimplifyDeclCallsSpec.v`, `SimplifyDeclCallsCheck.v`,
+`SimplifyTextValuesSpec.v` and `SimplifyTextValuesCheck.v` are made by
+the programs of `../tools/listgen` (`make list-of-record`) from
+`../decl/`, `../monad/real/Port_monad.v` and the files of the Rocq
+text. The entries that Rocq does not accept (their argument or answer
+has no code) are listed in `../tools/listgen/left_out_*.txt`; the two
+check files have `Check` of each entry kept and `Fail Check` of each
+entry left out, so Rocq is asked of each one when `make against-model`
+compiles them.
+
+HOW IT WAS CHECKED. By Rocq: `make against-model` compiles the 32
+files and prints the 63 theorems of the files of proofs with their
+statements and what they rest on; the 18 theorems of the example are
+checked when it compiles. By the port's gate: it makes the five
+generated files again and compares their bytes. By a second reader, the
+reviewer:
+
+- an earlier version of 23 of the 27 hand-written files, before the
+  codes were added, was read whole; its words: "The conditional source
+  mathematics is coherent within this review. No new FALSE AT A STATE
+  OF RECORD verdict is established. This does not establish an
+  intended native instance, or authorize landing." Of the two
+  generated lists of that version it checked every entry against the
+  inputs, "structural/source-byte accounting, NOT a reproduction of the
+  producer's pretty-printing algorithm".
+- the version that lands was read as the changes from the version
+  before it, in ten files (`SimplifyStatesSpec.v`,
+  `SimplifyStatesProofs.v`, `SimplifyCodesSpec.v`,
+  `SimplifyCallSites.v`, `SimplifyStateLawsSpec.v`,
+  `SimplifyStateLawsMachineSpec.v`, `SimplifyStateLawsMachineProofs.v`,
+  `SimplifyExprStateLawsSpec.v`, `SimplifyExprStateLawsProofs.v` and
+  the example); its words: "This closes the ruled fifteen-plus-nine
+  joint-premise gap for base5. It does NOT instantiate all twenty
+  expression-following laws, prove a native unit premise, or give the
+  toy its own Simplify text." The files that did not change were
+  compared by bytes with that version; of the generated files: "Unchanged
+  generated files were byte-compared, not newly certified by a whole
+  inventory campaign." The example was read whole in a version before
+  that one.
+- NOT READ WHOLE BY THE REVIEWER: the changes that added the codes
+  (`SimplifyCodesSpec.v`, `SimplifyRunsAsTextSpec.v`,
+  `SimplifyRunsAsTextProofs.v`, and the codes in the other files) were
+  read only in selected parts, where the statements that use them were
+  read. `SimplifyCodesDecl.v` and the two check files were not read;
+  the two lists, in the form that lands (over codes), were compared by
+  bytes only.
+
+NOT CHECKED BY ANYONE: that the compiler's runs start in and stay in
+these states, and that the stated laws hold of the compiler.
+
+## `try_to_reify`, from the states that listed calls reach
+
+THE FUNCTION. `try_to_reify`
+(`middle_end/flambda2/simplify/lifting/reification.ml`, lines 156 to
+200; its type is in `reification.mli`, line 19) is called by
+`simplify_named` (`middle_end/flambda2/simplify/simplify_named.ml`,
+line 172) when the primitive of a `Let` has been simplified. It is
+given the downwards accumulator, the simplified term, the bound
+variable and its kind. It finds the type of the bound variable in the
+typing environment of the accumulator (`TE.find`) and asks `T.reify`
+what that type says of the value. Then, by the answer:
+
+- `Simple s`, where `s` is not the bound variable: it adds to the
+  environment the equation that the bound variable is an alias of `s`
+  (`DE.add_equation_on_variable`), and returns the term `s` in the
+  place of the term given;
+- `Simple` of the bound variable itself, and `Cannot_reify`: it
+  returns the term and the accumulator given;
+- `Invalid`: it returns `Invalid`;
+- `Lift`: where the name mode of the bound variable is normal and the
+  caller allows lifting, it makes a static constant and lifts it;
+  otherwise it returns the term and the accumulator given.
+
+THAT PARAGRAPH IS A READING OF THOSE LINES by the writer of this
+section. Rocq does not check it. What Rocq is given is the Rocq text of
+the function (`../lifting/Reification.v`, lines 240 to 306), which the
+port has from the compiler's file (`../README.md`).
+
+THE THEOREM, `try_to_reify_binds_states`
+(`SimplifyReifyBindsStatesSpec.v`; its proof is in
+`SimplifyReifyBindsStatesProofs.v`). IF the Rocq text of `try_to_reify`
+returns, and the premises below hold, THEN the pair that it returns has
+`reified_binds`, with the readings of the state in which the call
+ends. `reified_binds` is the definition that the theorem
+`try_to_reify_binds` of the section "Reification, for the `Let`"
+concludes with; that section says in full what it gives the `Let`. In
+short: where the result is `Invalid`, the defining expression of the
+`Let` has no value in the model; where it is a term, either the pair
+returned is the pair given, or the term is a simple that does as the
+defining expression does (where that is no primitive of the heap) and
+the accumulator returned reads as an environment of the model that
+follows the `Let`.
+
+WHAT THE SECTION IS NOT, AND WHAT THE THEOREM DOES NOT SAY. It is not
+a proof that the compiler's `try_to_reify` is right. The theorem is
+about the Rocq text of the function, and it is under premises about
+the compiler that are not proved. It does not say that the text
+returns, nor which of the two holds of a term. It says nothing of a
+call where `T.reify` answers `Lift`, lifting is allowed and the name
+mode is normal: a premise fails there (the nest, below), and the model
+does not yet say what a lifted constant is. No theorem here shows that
+Simplify calls the function with the premises true.
+
+WHY THE SAME DEFINITION IS CONCLUDED BY A SECOND THEOREM.
+`try_to_reify_binds` takes each of its claims about a function of the
+compiler at every state, with one reading for all states. The section
+"Claims that do not hold of the compiler" has an entry for two of its
+claims about `T.reify`: under a reading that meets the conditions of
+that entry, the two do not hold together. This theorem takes each
+claim about what a function returns only from a state that listed
+calls reach and that holds the arguments of the call. The section
+"Statements that take a claim only from states that listed calls
+reach" says what that form gives and what it does not.
+
+THREE WORDS OF THE STATEMENT.
+
+- A STATE is a value of `ocaml_state` (`../monad/real/Port_monad.v`):
+  everything mutable in the compiler that the port does not define,
+  among it the tables from which identifiers are made. The port does
+  not describe it: the declared functions read and change it.
+- THE STATES THAT LISTED CALLS REACH (`record_states starts`,
+  `SimplifyTextCallsSpec.v`). ONE LIST OF CALLS is fixed
+  (`list_of_record`): the declared functions whose types as written
+  take no function, the constants, constructors and fields of the
+  declared types, and the constructors and fields of the types of the
+  Rocq text, each of the forms that the generators read (the entries
+  left out are named), and selected calls that the text makes of a
+  declared function with functions of its own. A state
+  is reached where calls of that list lead to it from a starting state
+  (`starts`). A state HOLDS a value where the value was among the
+  arguments of a start, or a call of the list returned it on the way;
+  a pair is held where its two parts are (`SimplifyCodesSpec.v`).
+- A READING is a relation between a value of the compiler (a simple, a
+  type, a typing environment, a variable) and a value of the model.
+  The user of the theorem supplies it. Here a reading is of a state
+  (`Rs s`, `Vs s`): what an identifier reads as may differ at two
+  states, and laws that are premises of the theorem say when a value
+  that is held reads the same at a later state.
+
+THE STARTING STATES ARE NAMED AND NOT DEFINED. `starts` is a parameter
+of the statement. Nothing shows that a call of `try_to_reify` in a run
+of the compiler is from a state that is reached and holds its
+arguments: the states of the theorem are not the states of one run of
+the compiler. The reviewer of these files says of the
+definitions that the statement uses (it calls them "the kit"):
+"restricts claims to values available in the kit's states reached from
+chosen starts and a seed by its specified list of calls, not to the
+states of one actual compiler run ... The actual compiler starts, table
+reading and validity of that claim remain to be supplied."
+
+WHAT THE THEOREM ASSUMES OF THE COMPILER. THIRTY-ONE NAMED PREMISES,
+NONE OF THEM PROVED OF THE COMPILER. Each is a field of a record in a
+Spec file, with a line that says what was read for it.
+
+- NINE CLAIMS ABOUT WHAT A DECLARED FUNCTION RETURNS, each asked from a
+  reached state that holds the arguments. Six in
+  `SimplifyReifyBindsStatesSpec.v` (`reification_ok`): of `T.reify` at
+  the two functions that the text gives it (`reify_ok`), `Simple.var`,
+  `Simple.equal` of a simple and itself, `T.alias_type_of`,
+  `Named.create_simple`, `Simplified_named.create`. Two in
+  `SimplifyNameKindStatesSpec.v`: of `Name.var` and of `T.kind`. One
+  in `SimplifyEquationClaimsPortSpec.v`: of
+  `T.Typing_env.add_equation`.
+- FOUR CLAIMS THAT A DECLARED FUNCTION RUNS AS ITS ROCQ TEXT, with
+  every fuel and from every state: `DA.denv` and `DE.typing_env`
+  (`SimplifyValueTextsStatesSpec.v`), `DE.add_equation_on_variable`
+  and `DA.with_denv` (`SimplifyReifyBindsStatesSpec.v`).
+- EIGHTEEN LAWS about the states and the readings: the fifteen fields
+  of `state_laws` (`SimplifyStateLawsSpec.v`), for example that what
+  a value held reads as at a state it reads as at a later state; two
+  that say that the typing environment of an accumulator held is held
+  (`reify_text_held`); and that a variable held reads the same later.
+
+AND THE CONDITIONS OF THE CALL, which the caller of the theorem has to
+give (`reify_binds_start`): the typing environment of the accumulator
+reads, at the state of the call, as an environment of the model; the
+bound variable reads as a variable of the model at the later states;
+and THE NEST (`reify_binds_calls`): one condition for each declared
+call that the text makes, in the order of the text, each asked from the
+states that come after the call before it. Two of its levels ask more
+than that a call returns: that the type found for the bound variable
+reads as the type that the model's `find` gives it, and that the
+equation added keeps the environment. And two conditions on the model's
+values, `in_scope_in_terms` and `typing_env_fits`, as in
+`try_to_reify_binds`.
+
+HOW IT WAS CHECKED.
+
+- BY ROCQ: `make against-model` compiles the files and prints, for each
+  theorem, its whole statement and what it rests on (the section "How
+  it is checked"). The premises above stand in the printed statement.
+- BY A SECOND READER. The reviewer read the statement and the proof
+  whole in an earlier version of these files, and after it the changes
+  of each later version. The two sentences below are its words on an
+  earlier version, at its date; they are not its word on the files as
+  they are here. THE CHANGES AFTER THAT VERSION, in the fifteen files
+  of the section, by kind (a script made the list from the files):
+  lines of the head comment of three files, and of another comment of
+  one of them; the opening lines of the head comment of nine files,
+  and the notice before those nine; a comment under the notice of two
+  files (the file of the statement and the example); another name for
+  the second theorem and for its statement; and other names for five
+  names of the example (`SimplifyReifyBindsJointExample.v`: the names
+  that now begin `jrow`, 32 places on 26 lines). Each was made by a
+  script and compared by a script. "Conditional theorem: YES, under the
+  revised premises. This is still return-conditional, not a
+  native-caller proof or termination theorem." And on the premises:
+  "31 NAMED GROUP FIELDS =18 laws +9 call claims +4 text claims; 3
+  qualified source-TRUE, 28 NOT DECIDED, PLUS the caller's
+  conditions."
+- THE THREE "source-TRUE": for `Simple.equal` of a simple and itself,
+  `Named.create_simple` and `Simplified_named.create`, the
+  implementation was read and the claim holds of it where the call
+  returns, under a correspondence that the Spec file states at each.
+  That is a reading, not a proof in Rocq. THE OTHER TWENTY-EIGHT ARE
+  NOT SETTLED for the compiler, and neither are the conditions of the
+  call.
+
+WHAT WAS NOT CHECKED. That Simplify calls `try_to_reify` from a state
+that is reached and holds its arguments: no theorem about a caller is
+in this folder. That the premises hold at a call of a real run: the
+head of `SimplifyReifyBindsStatesSpec.v` reports counts by a test
+program that is outside this tree (on the 1021 `.fl` units of the
+tests and on the 79 units of the standard library); they are
+observations of runs under that program's own conversion of the
+compiler's values, and they prove no premise. That the function
+returns.
+
+AN EXAMPLE THAT THE PREMISES CAN HOLD TOGETHER
+(`SimplifyReifyBindsJointExample.v`, with `ReifyToyModel.v`). The
+premises are also written for ANY machine that has states, computations
+and a run (`SimplifyReifyBindsMachineSpec.v`; `SimplifyMachineSpec.v`
+says what a machine is), and the statement over the port's monad is
+proved to be that form at the port's machine
+(`reify_machine_statement_iff`). The example builds a small machine of
+its own: its state is one table of constants and one variable, and it
+has 25 made-up calls, among them a reification that adds a constant to
+the table. It proves that the whole premise holds at one state of that
+machine. So the form of the premise over a machine is met at one
+machine. THE EXAMPLE IS NOT ABOUT THE COMPILER, and the theorem is
+not applied to the example: the small machine does not run the text
+of Simplify.
+
+A SECOND THEOREM, WITH NO CLAIM, `try_to_reify_keeps_states`. From a
+reached state that holds the accumulator, the term, the bound variable
+and the kind, where the text does not lift and returns: the state after
+is reached, holds what the state of the call held and the pair
+returned, and comes after the state of the call. It uses no claim about
+the compiler and no reading: each call that the text makes on that way
+is a call of the list.
+
+THE FILES OF THE SECTION, fifteen.
+
+- STATEMENTS (`*Spec.v`: definitions, and the statement of each
+  theorem as a definition): `SimplifyReifyBindsStatesSpec.v`;
+  `SimplifyReifyBindsMachineSpec.v`; `SimplifyEquationClaimsSpec.v`
+  and `SimplifyEquationClaimsPortSpec.v` (the claim about
+  `add_equation`, for any machine and for the port);
+  `SimplifyNameKindMachineSpec.v` and `SimplifyNameKindStatesSpec.v`
+  (the claims about `Name.var` and `T.kind`);
+  `SimplifyValueTextsMachineSpec.v` and
+  `SimplifyValueTextsStatesSpec.v` (the claims that `DA.denv` and
+  `DE.typing_env` run as their texts).
+- PROOFS (`*Proofs.v`), with 25 theorems that `make against-model`
+  prints: `SimplifyReifyBindsStatesProofs.v` (17),
+  `SimplifyEquationClaimsProofs.v` (1),
+  `SimplifyEquationClaimsPortProofs.v` (2),
+  `SimplifyNameKindStatesProofs.v` (1),
+  `SimplifyValueTextsStatesProofs.v` (4). Beside the two theorems
+  above they say that each premise over the port's monad is its form
+  over a machine at the port's machine, and that groups of claims of
+  earlier sections give the groups taken here.
+- THE EXAMPLE: `SimplifyReifyBindsJointExample.v` and
+  `ReifyToyModel.v`. Rocq checks their theorems when it compiles the
+  files. They are in no file `*Proofs.v`, so `make against-model`
+  does not print their statements; the file of the example prints,
+  while it is compiled, what each of its 21 theorems rests on.
+
+The files of the name and the kind and of the two texts of a value are
+written for the theorems of other functions too.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
@@ -11481,6 +11923,16 @@ of the later commit, or compare word for word as in (2).
 THE TARGET IS NOT A PART OF `make`, of `make check` or of
 `../tools/gate.sh`. The port's gate does not need the model. A commit
 that changes this folder is checked by this target against a built model.
+
+HOW LONG IT TAKES. Before the files of the section "The states that a
+list of calls reaches" the target took about 15 minutes, with the port's
+real build already made; with them and the files of the section after
+it, it takes about 44 minutes. That was measured in parts, before the
+commit that brought the files: the 47 files compile in about 12 minutes,
+and the check of the theorems takes about 23 minutes where it took about
+6. For each file of theorems the target loads every Spec file of this
+folder, and those two sections bring 24 Spec files, two of them long
+lists of calls.
 
 WHAT `Print Assumptions` SHOWS of the two theorems today: eight names,
 all parameters. Seven are declared entries of `decl/`: the type `Num.t`
