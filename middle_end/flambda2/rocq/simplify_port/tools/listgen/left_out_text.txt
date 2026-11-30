@@ -1,0 +1,45 @@
+# THE ENTRIES LEFT OUT of the text list: those whose input or answer has no
+# code. Each entry as tools/listgen/codes_list.py split writes it, and a line
+# %% after it. Made by codes_list.py leftout, from the answers of a probe
+# (codes_list.py probe, compiled by Rocq).
+(exists (A B : dcode),
+     c = mk_call _ _
+       (fun p =>
+          ret (@T26.Ok (dEl A) (dEl B)
+            p)))
+%%
+(exists (A B : dcode),
+     c = mk_call _ _
+       (fun r : T26.simplify_apply_shared_result (dEl A) (dEl B) =>
+          ret (match r with
+               | T26.Ok x1 => Some x1
+               | _ => None
+               end)))
+%%
+(exists (A B : dcode),
+     c = mk_call _ _
+       (fun p =>
+          ret (@T26.Invalid (dEl A) (dEl B)
+            p)))
+%%
+(exists (A B : dcode),
+     c = mk_call _ _
+       (fun r : T26.simplify_apply_shared_result (dEl A) (dEl B) =>
+          ret (match r with
+               | T26.Invalid x1 => Some x1
+               | _ => None
+               end)))
+%%
+c = mk_call _ _
+      (fun p =>
+         ret (T71.Build_t
+           (F (F (F (F (F (F p))))))
+           (S (F (F (F (F (F p))))))
+           (S (F (F (F (F p)))))
+           (S (F (F (F p))))
+           (S (F (F p)))
+           (S (F p))
+           (S p)))
+%%
+c = mk_call _ _ (fun r : T71.t => ret (T71.simplify_function_body r))
+%%

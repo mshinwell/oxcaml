@@ -66,6 +66,11 @@
 #   make clean
 #
 # NOT A PART OF make, and not a part of make check:
+#   make list-of-record
+#                   tools/listgen writes five files for against_model/
+#                   (two parts of the list of record, their two checks and
+#                   the codes of the types) from the real build, under
+#                   $(B)/listgen (or LISTGEN=DIR); run it after make
 #   make against-model MODEL=ROOT
 #                   Rocq compiles the files of against_model/, which say
 #                   of ported functions what a Spec file of the model
@@ -144,7 +149,7 @@ ID_V := $(B)/id/Port_monad.v $(addprefix $(B)/id/,$(SRC))
 EXTRACTED := $(foreach p,$(PORTED),$(call extracted,$(p)))
 CHECKED := $(foreach p,$(PORTED),$(call checked,$(p)))
 
-.PHONY: all real id extract check given lines follows shells exceptions papp names named table comments list clean against-model
+.PHONY: all real id extract check given lines follows shells exceptions papp names named table comments list clean against-model list-of-record
 all: shells real id extract check table comments
 
 real: $(REAL_V:.v=.vo)
@@ -434,3 +439,40 @@ endif
 endif
 against-model: real
 	ROCQ='$(ROCQ)' tools/against_model.sh '$(MODEL)' $(B)
+
+# ---- the list of record ----------------------------------------------
+
+# make list-of-record: FIVE FILES FOR against_model/ (SimplifyCodesDecl.v,
+# SimplifyDeclCallsSpec.v, SimplifyDeclCallsCheck.v,
+# SimplifyTextValuesSpec.v, SimplifyTextValuesCheck.v), written by the
+# scripts of tools/listgen into $(LISTGEN), from the real build's copies of
+# decl/, of monad/real/Port_monad.v and of the ported files, and from the
+# tracked inputs of tools/listgen (the heads; the entries left out, which
+# Rocq does not elaborate). The recipe calls no Rocq; make may call rocq
+# dep for its lists of dependencies (list-of-record is not one of the
+# seven targets that ask for no list). NOT A PART OF make, nor of make
+# check (not a prerequisite of all): run it after make (the real build
+# must be there). How the two lists of the entries left out are made
+# again with Rocq: the head of tools/listgen/codes_list.py.
+LISTGEN ?= $(B)/listgen
+LG := tools/listgen
+list-of-record:
+	@test -d $(B)/real/decl || { echo "make list-of-record: run make first ($(B)/real/decl is not there)"; exit 2; }
+	mkdir -p $(LISTGEN)
+	$(PYTHON) -B $(LG)/listed_types.py $(B)/real/decl $(LISTGEN)/LISTED.txt
+	$(PYTHON) -B $(LG)/gen_text_values.py $(B)/real $(LISTGEN)/raw-text.v $(LG)/head_values.txt
+	$(PYTHON) -B $(LG)/gen_codes_decl.py $(B)/real/decl $(LISTGEN)/LISTED.txt \
+	  $(LISTGEN)/SimplifyCodesDecl.v $(LISTGEN)/raw-text.v
+	$(PYTHON) -B $(LG)/gen_calls.py $(B)/real/decl $(LISTGEN)/raw-decl.v $(LG)/head_calls.txt
+	$(PYTHON) -B $(LG)/codes_list.py split $(LISTGEN)/raw-decl.v $(LISTGEN)/decl.json
+	$(PYTHON) -B $(LG)/codes_list.py decisions $(LISTGEN)/decl.json \
+	  $(LG)/left_out_decl.txt $(LISTGEN)/decisions-decl.txt
+	$(PYTHON) -B $(LG)/codes_list.py write $(LISTGEN)/decl.json \
+	  $(LISTGEN)/decisions-decl.txt $(LISTGEN)/SimplifyDeclCallsSpec.v \
+	  $(LISTGEN)/SimplifyDeclCallsCheck.v $(LG)/decl-checkhead.v
+	$(PYTHON) -B $(LG)/codes_list.py split $(LISTGEN)/raw-text.v $(LISTGEN)/text.json
+	$(PYTHON) -B $(LG)/codes_list.py decisions $(LISTGEN)/text.json \
+	  $(LG)/left_out_text.txt $(LISTGEN)/decisions-text.txt
+	$(PYTHON) -B $(LG)/codes_list.py write $(LISTGEN)/text.json \
+	  $(LISTGEN)/decisions-text.txt $(LISTGEN)/SimplifyTextValuesSpec.v \
+	  $(LISTGEN)/SimplifyTextValuesCheck.v $(LG)/text-checkhead.v

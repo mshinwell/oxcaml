@@ -1,0 +1,115 @@
+# THE ENTRIES LEFT OUT of the declared list: those whose input or answer has no
+# code. Each entry as tools/listgen/codes_list.py split writes it, and a line
+# %% after it. Made by codes_list.py leftout, from the answers of a probe
+# (codes_list.py probe, compiled by Rocq).
+c = mk_call _ _
+      (fun p =>
+         D20.make_decision
+           (F (F (F (F (F p)))))
+           (S (F (F (F (F p)))))
+           (S (F (F (F p))))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D56.create
+           (F (F (F (F (F (F (F p)))))))
+           (S (F (F (F (F (F (F p)))))))
+           (S (F (F (F (F (F p))))))
+           (S (F (F (F (F p)))))
+           (S (F (F (F p))))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D68.pop))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D68.error))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D68.each_file))
+%%
+c = mk_call _ _ (fun p => D114.Sexp.d (F (F p)) (S (F p)) (S p))
+%%
+c = mk_call _ _ (fun p => D114.Sexp.b (F (F p)) (S (F p)) (S p))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D147.Empty))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D169.simplify_apply_cont))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D170.rebuild_apply))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D174.simplify_expr))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D174.simplify_toplevel))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D179.rebuild_let))
+%%
+c = mk_call _ _
+      (fun p =>
+         D180.simplify_named
+           (F (F (F p)))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D187.simplify_non_lifted_set_of_closures
+           (F (F (F (F p))))
+           (S (F (F (F p))))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D187.simplify_lifted_sets_of_closures
+           (F (F (F p)))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D187.simplify_static_stub_function
+           (F (F (F p)))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D188.create
+           (F (F (F (F p))))
+           (S (F (F (F p))))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D188.create_for_static_stub
+           (F (F p))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _
+      (fun p =>
+         D190.simplify_static_consts
+           (F (F (F p)))
+           (S (F (F p)))
+           (S (F p))
+           (S p))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D191.simplify_switch))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D191.rebuild_switch))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D198.Invalid_argument))
+%%
+c = mk_call _ _ (fun _ : unit => ret (D212.Invalid_apply_cont))
+%%
+c = mk_call _ _ (fun p => D222.print_fatal_message (F p) (S p))
+%%
