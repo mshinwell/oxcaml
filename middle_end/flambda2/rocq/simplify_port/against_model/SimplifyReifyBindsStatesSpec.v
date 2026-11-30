@@ -34,8 +34,9 @@
    2.1/linking-exception notice. Are additional donor credits needed for
    this definition? *)
 
-(* THE UNIT ON THE STATES OVER CODES. The walk of its one caller is not
-   in this folder.
+(* THE UNIT ON THE STATES OVER CODES. The walk of its one caller is in
+   SimplifyNamedReachSpec.v, and what follows at that call is in
+   SimplifyNamedReifyBindsSpec.v.
 
    REIFICATION FOR A [Let], IN THE FORM OF THE STATES, ON THE STATES
    OVER CODES: the statement of [try_to_reify_binds]
@@ -419,9 +420,13 @@
    STARTS THAT ARE EMPTY SAYS NOTHING, and so does one whose premise
    no state has. Against the second there is the Example (the whole
    premise holds at one state of a toy machine); against the first
-   there would be the walk of a caller from its own start. Neither
-   defines the starts. THE WALK OF ONE CALLER (the arm of a primitive
-   of [simplify_named]) IS NOT IN THIS FOLDER.
+   there is no theorem in this folder. THE WALK OF ONE CALLER (the
+   arm of a primitive of [simplify_named]) IS IN
+   SimplifyNamedReachSpec.v: it gives the two premises of the states
+   at the call that the arm makes FROM THE SAME TWO PREMISES AT THE
+   START OF THE ARM, which are not proved; the callers above the arm
+   are not walked. Neither the Example nor that walk defines the
+   starts.
 
    WHERE THE PREMISE ON THE CALLS FAILS. At a call of the text where
    [T.reify] returns [Lift], the flag is true and an eligible call
