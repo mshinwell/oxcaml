@@ -89,11 +89,31 @@ about the runs of the load and of the store of a field of a block.
 `FooSpec.v` has the statements, and the definitions that they need;
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
-of its name. Every `.v` file of the folder is of one of the two kinds,
-but two: `SimplifyTactics.v` has lemmas of the monad's rules, two
-lemmas about the group `makers`, and tactics, and no statement;
+of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
+KINDS: nineteen have a name that ends neither `Spec.v` nor `Proofs.v`.
+`SimplifyTactics.v` has lemmas of the monad's rules, two lemmas about
+the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement.
+`define_variable0`, and no statement. The other seventeen, by the ends
+of their names: six `Instances.v` or `Instance.v`
+(`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
+`FlambdaModelParamsDroppedInstances.v`,
+`FlambdaModelParamsKeptInstances.v`,
+`FlambdaModelPrimitivesInstances.v`,
+`FlambdaModelUnsignedCompareInstance.v`); three `Lemmas.v`
+(`SimplifyIntArithTaggedBindsFullyLemmas.v`,
+`SimplifyIntCompTaggedBindsFullyLemmas.v`,
+`SimplifyPhysEqualBindsFullyLemmas.v`); two `Example.v`
+(`SimplifyReifyBindsJointExample.v`, `SimplifyStatesJointExample.v`);
+two `Check.v` (`SimplifyDeclCallsCheck.v`,
+`SimplifyTextValuesCheck.v`); and `ReifyToyModel.v`,
+`SimplifyCallSites.v`, `SimplifyCodesDecl.v` and
+`SimplifyListTactics.v`. Each of the nineteen begins, after its
+notice, with a comment on what it holds. Fourteen of them have
+theorems or lemmas; the target `make against-model` prints the
+theorems of the files `FooProofs.v` and none of theirs. One file named
+`Spec.v` has proofs as well as statements: `SimplifyCodesSpec.v`
+(seven theorems and three lemmas).
 
 COUNTS MADE AGAIN. The counts explicitly attributed here to checker
 version 21, in the tester's table of reach or its separate reification
