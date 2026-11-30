@@ -406,6 +406,11 @@
    text. The nest is of returns only: a call of
    [Name_mode.is_normal] that does not return defeats no level.
 
+   REACH: NOT CLASSIFIED in the count of the section "Claims that do
+   not hold of the compiler" of README.md. That section says: "A
+   statement of these files that was added after that reading is not
+   classified here."
+
    REACH IS NOT SHOWN. The theorem is of a call from a state of
    record that holds the accumulator, the bound variable and the
    kind. That Simplify calls the function from such a state is not

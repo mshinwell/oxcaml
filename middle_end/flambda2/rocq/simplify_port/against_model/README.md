@@ -11571,7 +11571,15 @@ compiles them.
 HOW IT WAS CHECKED. By Rocq: `make against-model` compiles the 32
 files and prints the 63 theorems of the files of proofs with their
 statements and what they rest on; the 18 theorems of the example are
-checked when it compiles. By the port's gate: it makes the five
+checked when it compiles. SEVEN MORE THEOREMS ARE PROVED INSIDE
+`SimplifyCodesSpec.v`, the file of statements itself (`cheld_laws`,
+`creached_call_keeps`, `creached_invariant`, `cafter_same_or_reached`,
+`cafter_trans`, `creached_stays_laws` and `held_laws_by_class`), and
+three lemmas (`all_in`, `every_app` and `held_c_parts`): the target
+prints none of the ten among its theorems; the file asks Rocq what
+each of the seven rests on as it compiles, and Rocq answers `Closed
+under the global context` seven times; it does not ask that of the
+three lemmas. By the port's gate: it makes the five
 generated files again and compares their bytes. By a second reader, the
 reviewer:
 
@@ -11612,7 +11620,7 @@ these states, and that the stated laws hold of the compiler.
 
 THE FUNCTION. `try_to_reify`
 (`middle_end/flambda2/simplify/lifting/reification.ml`, lines 156 to
-200; its type is in `reification.mli`, line 19) is called by
+199; its type is in `reification.mli`, line 19) is called by
 `simplify_named` (`middle_end/flambda2/simplify/simplify_named.ml`,
 line 172) when the primitive of a `Let` has been simplified. It is
 given the downwards accumulator, the simplified term, the bound
@@ -11792,7 +11800,10 @@ premises are also written for ANY machine that has states, computations
 and a run (`SimplifyReifyBindsMachineSpec.v`; `SimplifyMachineSpec.v`
 says what a machine is), and the statement over the port's monad is
 proved to be that form at the port's machine
-(`reify_machine_statement_iff`). The example builds a small machine of
+(`reify_machine_statement_iff`). The statement in that form,
+`try_to_reify_binds_machine_statement`, has no theorem of its own
+name: it follows from `try_to_reify_binds_states` by that
+equivalence. The example builds a small machine of
 its own: its state is one table of constants and one variable, and it
 has 25 made-up calls, among them a reification that adds a constant to
 the table. It proves that the whole premise holds at one state of that
@@ -11850,9 +11861,9 @@ name from the port's folder: the tool makes one absolute name of it
 first, reads the model by that name only, and prints it. The target makes
 first what is missing or old of the port's real build (`make real`), then
 compiles the files of this folder under `_build/against_model/`. For
-each theorem Rocq checks that it proves the statement of the Spec file
-that its line names. The target
-prints of each theorem its statement's name, its WHOLE STATEMENT with the
+each theorem of a file `FooProofs.v` Rocq checks that it proves the
+statement of the Spec file that its line names. The target prints of
+each of them its statement's name, its WHOLE STATEMENT with the
 definitions of the Spec files unfolded (the contracts stand in it as
 premises), and what it rests on (`Print Assumptions`). Where it asks
 Rocq, the target writes each name whole, from the library
