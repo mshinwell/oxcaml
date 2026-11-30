@@ -11885,8 +11885,9 @@ written with its library, its file and its modules:
 `Corelib.Init.Datatypes.list` is Rocq's type of lists.
 
 WHY. Without the flag Rocq writes a name with the fewest words that tell
-it from the other names that are loaded, and the target loads every Spec
-file of this folder before it prints a theorem. So the text of a theorem
+it from the other names that are loaded, and the target then loaded
+every Spec file of this folder before it printed a theorem (what it
+loads now: HOW LONG IT TAKES, below). So the text of a theorem
 changed when a new file of the folder loaded a file that the older ones
 did not. It happened once: when
 `FlambdaPortIntArithOtherSideResultSpec.v` came, which loads the ported
@@ -11924,15 +11925,35 @@ THE TARGET IS NOT A PART OF `make`, of `make check` or of
 `../tools/gate.sh`. The port's gate does not need the model. A commit
 that changes this folder is checked by this target against a built model.
 
-HOW LONG IT TAKES. Before the files of the section "The states that a
-list of calls reaches" the target took about 15 minutes, with the port's
-real build already made; with them and the files of the section after
-it, it takes about 44 minutes. That was measured in parts, before the
-commit that brought the files: the 47 files compile in about 12 minutes,
-and the check of the theorems takes about 23 minutes where it took about
-6. For each file of theorems the target loads every Spec file of this
-folder, and those two sections bring 24 Spec files, two of them long
-lists of calls.
+HOW LONG IT TAKES, AND WHAT THE TARGET LOADS. For each file FooProofs.v
+the target has Rocq compile a file of sentences. UNTIL THE COMMIT THAT
+BROUGHT THIS PARAGRAPH that file required every Spec file of the folder
+(176 of them at that commit, two of them long lists of calls). NOW it
+requires the local Spec files named by `rocq dep -sort` for that Proofs
+file, and the Proofs file itself. The selected proposition definitions
+are those of the listed Spec files. In the reported run the 126 check
+files selected from 1 to 62 Specs each, and the 657 theorems printed the
+same bytes as before. This is not a general proof about Rocq's printer.
+An omitted Spec that Rocq still loads CAN otherwise go unnoticed and
+leave a used definition folded. AFTER successful compilation of the
+check file, the script reads recognized Spec names from Print Libraries
+and rejects an unlisted name with status 2; it also rejects absence of
+the own Spec name (`../tools/against_model.sh`, step 5). Earlier errors
+can stop the run first. The parser expects the current library-name
+format and ignores other lines: the own-name check does not validate
+every line or format. No test shows that every listed Spec was needed.
+
+THE TIMES, with the port's real build already made, each as it was
+measured. BEFORE THAT COMMIT: 42 minutes 17 seconds, when the commit
+before it was checked before it landed: a run of the whole target in a
+new work tree of that commit, after the real build was made there. WITH
+IT: 26 minutes 30 seconds, ONE RUN IN SCRATCH BEFORE THE COMMIT: the
+whole target in a work tree of the commit before, with the script of
+the commit that brought this paragraph, but for lines of comments,
+after the real build was made there, on the same machine at another
+hour and under another load. In that run the files compiled in about
+21 minutes (the commit does not change that step), and the check of
+the theorems took about 6 minutes.
 
 WHAT `Print Assumptions` SHOWS of the two theorems today: eight names,
 all parameters. Seven are declared entries of `decl/`: the type `Num.t`

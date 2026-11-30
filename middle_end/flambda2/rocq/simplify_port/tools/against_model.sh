@@ -29,9 +29,9 @@
 
 # against_model.sh MODEL BUILD : what `make against-model MODEL=ROOT` runs. It
 # compiles the files of against_model/ (against_model/README.md), which say of
-# ported functions what a Spec file of the model says must hold, and prints of
-# each theorem its statement and what it rests on. It follows no file of the
-# compiler.
+# ported functions what a Spec file of the model says must hold. It prints
+# the theorems selected from FooProofs.v by step 5, with their statements
+# and what they rest on. It follows no file of the compiler.
 #
 # MODEL is the root of a tree of this repository in which `make -C rocq all`
 # has run: the model's compiled files are read there, beside its .v files.
@@ -86,11 +86,26 @@
 #     and its modules, a name of this folder, of the port, of the model
 #     and of Rocq's own library alike. Without the flag Rocq writes a
 #     name with the fewest words that tell it from the other names that
-#     are loaded, and every Spec file of the folder is loaded here: so
-#     the text of a theorem changed when a new file of the folder loaded
-#     a file that the older ones did not. With the flag the text of a
-#     theorem is not to depend on which other files are loaded
-#     (against_model/README.md says what was tried). A name is written
+#     are loaded, and every Spec file of the folder was loaded here
+#     then: so the text of a theorem changed when a new file of the
+#     folder loaded a file that the older ones did not. With the flag
+#     the text of a theorem is not to depend on which other files are
+#     loaded (against_model/README.md says what was tried). WHAT IS
+#     LOADED NOW: for each Proofs file, FooTheorems.v requires the
+#     local Spec files named by [rocq dep -sort], and that Proofs file.
+#     The proposition definitions selected for unfolding are those of
+#     the listed Spec files. FooTheorems.v has Rocq write its loaded
+#     libraries to libraries.out (Print Libraries, by Redirect).
+#     AFTER THE CHECK FILE COMPILES, the script reads recognized Spec
+#     names from that list. It ends with status 2 if the own FooSpec
+#     name is absent, or a recognized Spec name was not required.
+#     Earlier command failures can stop it before this comparison.
+#     The parser expects the current one-name-per-line format in the
+#     SimplifyPortAgainstModel namespace; other lines are ignored.
+#     The own-name check is not validation of every line or format.
+#     The comparison does not test whether every required Spec was
+#     needed, or prove text stability for arbitrary extra imports.
+#     A name is written
 #     as the file that it comes from has it: where that file reaches an
 #     entry through a short name that it gives to a module
 #     (`Module X := Y.`), the name is written through that short name,
@@ -128,8 +143,10 @@
 # THE STATUSES THAT DECIDE. The script ends with 0 at its last line only.
 # It ends with 1 when it refuses the files of against_model/; with 2 when
 # it could not do its work (an argument, a tree, a grep that failed, a
-# statement that Rocq's printer cut); with the status of a command of its
-# own that failed, Rocq among them.
+# statement that Rocq's printer cut, a recognized name of a Spec file that
+# Rocq loaded and that was not required, or the own Spec name absent from
+# what Rocq loaded); with the status of a command of its own that failed,
+# Rocq among them.
 #  - grep, in four places: the lines that take something without a proof
 #    (step 3), the lines that begin `Theorem` (step 5), the definition of a
 #    statement in the Spec file (step 5), the lines of what Rocq printed
@@ -151,7 +168,7 @@
 #  - Every other command of which a failure would change an answer is a
 #    command that stands alone, or one that gives a variable its text
 #    ($(..)), and `set -e` ends the script when it fails: cd, git, ls, cp,
-#    Rocq, awk, tr. Two of them fail ON PURPOSE in step 5: awk ends with 3
+#    Rocq, awk, sed. Two of them fail ON PURPOSE in step 5: awk ends with 3
 #    at a module of a Spec file; Rocq ends with an error at the file of
 #    the theorems when a theorem does not prove the statement of the Spec
 #    file.
@@ -292,10 +309,6 @@ awk '
       if (head ~ /: Prop :=/) print "SimplifyPortAgainstModel." file "." name
     }
   }' $specs > propositions.tmp
-definitions=$(tr '\n' ' ' < propositions.tmp)
-rm -f propositions.tmp
-spec_modules=
-for spec in $specs; do spec_modules="$spec_modules ${spec%.v}"; done
 : > THEOREMS.txt
 for proofs in *Proofs.v; do
   name=${proofs%Proofs.v}
@@ -303,18 +316,45 @@ for proofs in *Proofs.v; do
     echo "against-model: $proofs has no ${name}Spec.v" >&2
     exit 1
   fi
+  # Select the local Spec files named by [rocq dep -sort] for this
+  # Proofs file, as in step 4. Below, after the check file compiles,
+  # compare the recognized loaded Spec names with this selection.
+  # This does not test whether every selected file was needed.
+  needed=$("$ROCQ" dep -sort "${libraries[@]}" "$proofs")
+  spec_modules=
+  for v in $needed; do
+    v=${v#./}
+    case "$v" in
+    */*) continue ;;
+    *Spec.v) ;;
+    *) continue ;;
+    esac
+    [ -f "$v" ] || continue
+    spec_modules="$spec_modules ${v%.v}"
+  done
+  # Their definitions of propositions, of the list made above.
+  definitions=$(awk -v modules="$spec_modules" '
+    BEGIN {
+      n = split(modules, module, " ")
+      for (i = 1; i <= n; i++) needed["SimplifyPortAgainstModel." module[i]] = 1
+    }
+    { file = $0; sub(/\.[^.]*$/, "", file); if (file in needed) printf "%s ", $0 }
+    ' propositions.tmp)
   check=${name}Theorems.v
   {
-    # Every Spec file of the folder is required, for the definitions that
-    # are unfolded, and this Proofs file. NOTHING OF THE FOLDER IS
-    # IMPORTED: each name below is whole, and no name of a file of the
-    # folder is in the way of it.
+    # The Spec files selected above are required, for the definitions
+    # that are unfolded, and this Proofs file. NOTHING OF THE
+    # FOLDER IS IMPORTED: each name below is whole, and no name of a file
+    # of the folder is in the way of it.
     echo "From SimplifyPortAgainstModel Require$spec_modules ${name}Proofs."
     echo "Set Printing Width 78."
     # Every name of what is printed, in full: the head says why.
     echo "Set Printing Fully Qualified."
     # Nothing of what is printed is cut: the head says why.
     echo "Set Printing Depth 100000."
+    # What Rocq has loaded goes to the file libraries.out, and not to the
+    # text: it is read below.
+    echo 'Redirect "libraries" Print Libraries.'
   } > "$check"
   # The lines that begin Theorem. grep's status is read: 0, the list is
   # whole; 1, the file has no theorem; any other, grep failed, and what it
@@ -366,8 +406,26 @@ for proofs in *Proofs.v; do
   rm -f theorems.tmp
   {
     echo "==== the theorems of $proofs: each with its statement's name, then its whole statement, then what it rests on ===="
-    "$ROCQ" compile -q "${libraries[@]}" "$check"
+    "$ROCQ" compile -q -output-directory . "${libraries[@]}" "$check"
   } > theorems.out
+  # Check that every recognized loaded Spec name was required above,
+  # and that the own Spec name is present. This parser expects Rocq's
+  # current one-name-per-line format; it ignores nonmatching lines.
+  # The own-name check does not validate all other lines or formats.
+  loaded=$(sed -n -E 's/^ *SimplifyPortAgainstModel\.([A-Za-z0-9_]+Spec)$/\1/p' libraries.out)
+  rm -f libraries.out
+  own=no; others=
+  for module in $loaded; do
+    [ "$module" != "${name}Spec" ] || own=yes
+    case " $spec_modules " in
+    *" $module "*) ;;
+    *) others="$others $module" ;;
+    esac
+  done
+  if [ "$own" != yes ] || [ -n "$others" ]; then
+    echo "against-model: $proofs: of what Rocq loaded: ${name}Spec is named: $own; Spec files of the folder that were not required:${others:- none}. The definitions that were unfolded are not known to be all" >&2
+    exit 2
+  fi
   # Nothing is cut. grep counts the lines of what Rocq printed that have
   # three dots (-c): it writes the count, and ends with 0 if a line has
   # them, with 1 if none has, with another status if it failed. The count
@@ -398,4 +456,5 @@ for proofs in *Proofs.v; do
   cat theorems.out >> THEOREMS.txt
   rm -f theorems.out
 done
+rm -f propositions.tmp
 echo "against-model: the files of against_model/ are compiled, and the text above is in $out/THEOREMS.txt"
