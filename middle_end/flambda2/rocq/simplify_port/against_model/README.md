@@ -13255,6 +13255,24 @@ with the model's arithmetic of integers of every kind:
 - `SimplifyWalkStepsLemmas.v`: shared (steps of the walk through a text
   of the monad); lemmas that the files of proofs take; no theorem.
 
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `rebuild_expr` (`simplify_expr.ml`,
+31), `rebuild_apply_cont` (`simplify_apply_cont_expr.ml`, 72),
+`rebuild_switch` (`simplify_switch_expr.ml`, 759).
+
+TWO CASES MORE OF THE INDUCTION OVER A TERM (the way up of a `Switch`
+and of an `Apply_cont`), at the states that listed calls reach:
+
+- `SimplifyApplyContUpCorrectProofs.v`: `rebuild_expr` and
+  `rebuild_apply_cont`; theorem `simplify_apply_cont_up_correct`.
+- `SimplifyApplyContUpCorrectSpec.v`: `rebuild_expr` and
+  `rebuild_apply_cont`; the statements of the theorems of
+  `SimplifyApplyContUpCorrectProofs.v`.
+- `SimplifySwitchUpCorrectProofs.v`: `rebuild_expr` and
+  `rebuild_switch`; theorem `simplify_switch_up_correct`.
+- `SimplifySwitchUpCorrectSpec.v`: `rebuild_expr` and `rebuild_switch`;
+  the statements of the theorems of `SimplifySwitchUpCorrectProofs.v`.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
