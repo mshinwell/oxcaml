@@ -1,5 +1,8 @@
 # The port of Simplify against the model
 
+The .v files are the authority. The words here are a guide and are not
+reviewed line by line.
+
 This folder holds statements, proved by Rocq, that say of a PORTED function
 of Simplify what a Spec file of THE MODEL says must hold. The model is the
 rest of `middle_end/flambda2/rocq/`: its own types and semantics, and, in
@@ -90,12 +93,12 @@ about the runs of the load and of the store of a field of a block.
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
-KINDS: twenty have a name that ends neither `Spec.v` nor `Proofs.v`.
-`SimplifyTactics.v` has lemmas of the monad's rules, two lemmas about
-the group `makers`, and tactics, and no statement;
+KINDS: twenty-five have a name that ends neither `Spec.v` nor
+`Proofs.v`. `SimplifyTactics.v` has lemmas of the monad's rules, two
+lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement. The other eighteen, by the ends
-of their names: six `Instances.v` or `Instance.v`
+`define_variable0`, and no statement. The other twenty-three, by the
+ends of their names: six `Instances.v` or `Instance.v`
 (`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
 `FlambdaModelParamsDroppedInstances.v`,
 `FlambdaModelParamsKeptInstances.v`,
@@ -103,15 +106,18 @@ of their names: six `Instances.v` or `Instance.v`
 `FlambdaModelUnsignedCompareInstance.v`); three `Lemmas.v`
 (`SimplifyIntArithTaggedBindsFullyLemmas.v`,
 `SimplifyIntCompTaggedBindsFullyLemmas.v`,
-`SimplifyPhysEqualBindsFullyLemmas.v`); three `Example.v`
-(`SimplifyNamedReifyBindsJointExample.v`,
-`SimplifyReifyBindsJointExample.v`, `SimplifyStatesJointExample.v`);
-two `Check.v` (`SimplifyDeclCallsCheck.v`,
-`SimplifyTextValuesCheck.v`); and `ReifyToyModel.v`,
+`SimplifyPhysEqualBindsFullyLemmas.v`); six `Example.v`
+(`SimplifyBindingFullyJointExample.v`,
+`SimplifyBindingJointExample.v`,
+`SimplifyNamedReifyBindsJointExample.v`,
+`SimplifyPhysEqualJointExample.v`, `SimplifyReifyBindsJointExample.v`,
+`SimplifyStatesJointExample.v`); two `Check.v`
+(`SimplifyDeclCallsCheck.v`, `SimplifyTextValuesCheck.v`); and
+`BindingToyModel.v`, `BindingToyModelX2.v`, `ReifyToyModel.v`,
 `SimplifyCallSites.v`, `SimplifyCodesDecl.v` and
-`SimplifyListTactics.v`. Each of the twenty begins, after its notice,
-with a comment on what it holds. Fifteen of them have theorems or
-lemmas; the target `make against-model` prints the theorems of the
+`SimplifyListTactics.v`. Each of the twenty-five begins, after its
+notice, with a comment on what it holds. Twenty of them have theorems
+or lemmas; the target `make against-model` prints the theorems of the
 files `FooProofs.v` and none of theirs. One file named `Spec.v` has
 proofs as well as statements: `SimplifyCodesSpec.v` (seven theorems
 and three lemmas).
@@ -12252,6 +12258,152 @@ of the text) and `SimplifyReifyBindsStatesProofs.v` (that each call of
 the walk keeps the states; the tactic of a step). LINES OF THE THREE
 FILES ARE LINES OF THOSE FILES: `../PROVENANCE.md` and the head of each
 file say which.
+
+## Files that have one line each
+
+From this section on, a new file has one line here: the file, the
+function of Simplify that it is about, and the names of its theorems.
+What a theorem says is its statement, in the `Spec` file of the name of
+its file; the premises are in the statements.
+
+THE FUNCTIONS OF THE FILES BELOW, each with the file of the compiler
+that defines it (under `middle_end/flambda2/simplify/`) and the line of
+its definition at the commit that added the files: `DA.add_variable`
+(`env/downwards_acc.ml`, 163), `DE.add_variable`
+(`env/downwards_env.ml`, 428), `simplify_block_set`
+(`simplify_binary_primitive.ml`, 1109), `simplify_mutable_block_load`
+(`simplify_unary_primitive.ml`, 1009), `simplify_phys_equal`
+(`simplify_binary_primitive.ml`, 984).
+
+THE BINDING OF THE VARIABLE OF A `Let`, PHYSICAL EQUALITY, A STORE TO A
+FIELD AND A LOAD MARKED MUTABLE, at the states that listed calls reach:
+
+- `BindingToyModel.v`: `DA.add_variable` and `DE.add_variable`; a
+  made-up machine for the examples; no theorem.
+- `BindingToyModelX2.v`: `DA.add_variable` and `DE.add_variable`; a
+  made-up machine for the examples; no theorem.
+- `SimplifyBindingFullyJointExample.v`: `DA.add_variable` and
+  `DE.add_variable`; an example on a made-up machine; theorems
+  `jf_text_follows`, `jf_nest_holds`, `jf_whole_premise_made`,
+  `jf_whole_premise`, `jf_binding_run`, `jf_premise_false_elsewhere`
+  (the target does not print them).
+- `SimplifyBindingFullyMachineSpec.v`: `DA.add_variable` and
+  `DE.add_variable`; definitions that the statements take; no statement
+  of a theorem.
+- `SimplifyBindingFullyStatesProofs.v`: `DA.add_variable` and
+  `DE.add_variable`; theorems `port_binding_keeps_after_iff`,
+  `bind_fully_machine_iff`, `keeps_terms_carried`,
+  `starts_fully_states`.
+- `SimplifyBindingFullyStatesSpec.v`: `DA.add_variable` and
+  `DE.add_variable`; the statements of the theorems of
+  `SimplifyBindingFullyStatesProofs.v`.
+- `SimplifyBindingJointExample.v`: `DA.add_variable` and
+  `DE.add_variable`; an example on a made-up machine; theorems
+  `jb_state_laws`, `jb_type_env_follow`, `jb_text_held`,
+  `jb_stays_laws`, `jb_calls_keep`, `jb_value_text_claims`,
+  `jb_binding_text_claims`, `jb_name_kind_claims`,
+  `jb_definitions_claims`, `jb_definition_joined`, `jb_equation_claims`,
+  `jb_whole_premise`, `jb_accumulator_ties`, `jb_binding_run`,
+  `jb_whole_premise_made`, `jb_variable_maker_run`,
+  `jb_binding_of_the_made`, `jb_reading_of_the_new`, `jb_other_history`,
+  `jb_unscoped_nest_false` (the target does not print them).
+- `SimplifyBindingMachineSpec.v`: `DA.add_variable` and
+  `DE.add_variable`; definitions that the statements take; no statement
+  of a theorem.
+- `SimplifyBindingStatesProofs.v`: `DA.add_variable` and
+  `DE.add_variable`; theorems `texts_give_binding_claims`,
+  `port_binding_text_claims_iff`, `text_held_laws_give_two`,
+  `port_definition_joined_iff`, `definitions_give_joined`,
+  `text_env_carried`, `add_variable_starts_carried`,
+  `add_variable_starts_states`, `binding_machine_statement_iff`,
+  `state_laws_give_type_env`, `add_variable_starts_fifteen`.
+- `SimplifyBindingStatesSpec.v`: `DA.add_variable` and
+  `DE.add_variable`; the statements of the theorems of
+  `SimplifyBindingStatesProofs.v`.
+- `SimplifyBlockSetBoundMachineSpec.v`: `simplify_block_set` and
+  `DA.add_variable`; definitions that the statements take; no statement
+  of a theorem.
+- `SimplifyBlockSetBoundStatesProofs.v`: `simplify_block_set` and
+  `DA.add_variable`; theorems `as_text_gives_landed`,
+  `port_block_set_claims_iff`, `block_access_gives_claims`,
+  `block_set_inputs_read_of_text`, `block_set_machine_iff`,
+  `block_set_bound`, `block_set_binds_scoped`,
+  `block_set_bound_machine`.
+- `SimplifyBlockSetBoundStatesSpec.v`: `simplify_block_set` and
+  `DA.add_variable`; the statements of the theorems of
+  `SimplifyBlockSetBoundStatesProofs.v`.
+- `SimplifyDefinitionsMachineProofs.v`: shared (claims: defining a
+  variable, result flags); theorems `gfive_give_joined`.
+- `SimplifyDefinitionsMachineSpec.v`: shared (claims: defining a
+  variable, result flags); the statements of the theorems of
+  `SimplifyDefinitionsMachineProofs.v`.
+- `SimplifyDefinitionsStatesProofs.v`: shared (claims: defining a
+  variable, result flags); theorems `var_reads_after_iff`,
+  `definition_five_give_joined`, `port_definitions_claims_iff`,
+  `port_result_flags_claims_iff`.
+- `SimplifyDefinitionsStatesSpec.v`: shared (claims: defining a
+  variable, result flags); the statements of the theorems of
+  `SimplifyDefinitionsStatesProofs.v`.
+- `SimplifyFullyPremisesMachineSpec.v`: shared (three premises of the
+  Let form); definitions that the statements take; no statement of a
+  theorem.
+- `SimplifyFullyPremisesStatesProofs.v`: shared (three premises of the
+  Let form); theorems `result_names_ok_iff`,
+  `kept_by_add_variable_gives`, `uses_kept_by_binding_after`,
+  `port_fully_premises_iff`, `fully_gives_landed`.
+- `SimplifyFullyPremisesStatesSpec.v`: shared (three premises of the Let
+  form); the statements of the theorems of
+  `SimplifyFullyPremisesStatesProofs.v`.
+- `SimplifyMutableLoadBoundMachineSpec.v`: `simplify_mutable_block_load`
+  and `DA.add_variable`; definitions that the statements take; no
+  statement of a theorem.
+- `SimplifyMutableLoadBoundStatesProofs.v`:
+  `simplify_mutable_block_load` and `DA.add_variable`; theorems
+  `mutable_load_claims_iff`, `landed_give_load_claims`,
+  `load_inputs_read_of_text`, `load_machine_iff`, `mutable_load_bound`,
+  `mutable_load_binds_scoped`, `mutable_load_bound_machine`.
+- `SimplifyMutableLoadBoundStatesSpec.v`: `simplify_mutable_block_load`
+  and `DA.add_variable`; the statements of the theorems of
+  `SimplifyMutableLoadBoundStatesProofs.v`.
+- `SimplifyPhysBoundMachineSpec.v`: `simplify_phys_equal` and
+  `DA.add_variable`; definitions that the statements take; no statement
+  of a theorem.
+- `SimplifyPhysBoundStatesProofs.v`: `simplify_phys_equal` and
+  `DA.add_variable`; theorems `binds_text_gives_landed`,
+  `type_this_bool_gives`, `port_phys_bound_claims_iff`,
+  `groups_give_phys_bound_claims`, `phys_inputs_read_of_text`,
+  `phys_bound_machine_iff`, `phys_equal_bound`,
+  `phys_equal_binds_scoped`, `phys_bound_machine`.
+- `SimplifyPhysBoundStatesSpec.v`: `simplify_phys_equal` and
+  `DA.add_variable`; the statements of the theorems of
+  `SimplifyPhysBoundStatesProofs.v`.
+- `SimplifyPhysEqualJointExample.v`: `simplify_phys_equal`; an example
+  on a made-up machine; theorems `pe_state_laws`, `pe_claims`,
+  `pe_premise_holds`, `pe_maker`, `pe_answers_of_the_new`,
+  `pe_new_not_held_before`, `pe_old_reads_the_same`,
+  `pe_native_reading_of_the_new` (the target does not print them).
+- `SimplifyPhysEqualMachineProofs.v`: `simplify_phys_equal`; theorems
+  `port_phys_equal_claims_iff`, `port_phys_equal_start_iff`,
+  `port_phys_equal_premise_iff`, `machine_statement_iff`,
+  `phys_equal_right_machine`.
+- `SimplifyPhysEqualMachineSpec.v`: `simplify_phys_equal`; the
+  statements of the theorems of `SimplifyPhysEqualMachineProofs.v`.
+- `SimplifyPhysEqualStatesProofs.v`: `simplify_phys_equal`; theorems
+  `phys_equal_right_states`.
+- `SimplifyPhysEqualStatesSpec.v`: `simplify_phys_equal`; the statements
+  of the theorems of `SimplifyPhysEqualStatesProofs.v`.
+- `SimplifyPhysFullyMachineSpec.v`: `simplify_phys_equal`; definitions
+  that the statements take; no statement of a theorem.
+- `SimplifyPhysFullyStatesProofs.v`: `simplify_phys_equal`; theorems
+  `phys_fully_machine_iff`, `phys_equal_bound_fully`,
+  `phys_equal_binds_fully_states`, `phys_fully_machine`.
+- `SimplifyPhysFullyStatesSpec.v`: `simplify_phys_equal`; the statements
+  of the theorems of `SimplifyPhysFullyStatesProofs.v`.
+- `SimplifyReturnsAsTextProofs.v`: shared (form: a call returns as its
+  text); theorems `bs_returns_as_text_iff`.
+- `SimplifyReturnsAsTextSpec.v`: shared (form: a call returns as its
+  text); the statements of the theorems of
+  `SimplifyReturnsAsTextProofs.v`.
 
 ## How it is checked
 
