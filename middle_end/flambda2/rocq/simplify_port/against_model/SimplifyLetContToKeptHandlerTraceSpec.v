@@ -29,8 +29,11 @@
    bodies of [prepare_dacc_for_handlers] and [simplify_handler] of
    Simplify_let_cont_expr.v (which begin at its lines 1921 and 2049)
    in the order of that text, each applied to fields of the record of
-   the second trace or to a value that the definition names. That
-   file follows
+   the second trace or to a value that the definition names. ONE
+   ARGUMENT IS WRITTEN OUT AS THAT TEXT BUILDS IT: the
+   [Non_recursive] argument of [make_decisions], the argument types
+   of the uses with those of the lifted parameters appended (its
+   lines 2016 to 2017 and 2024 to 2025). That file follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
    1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
    compiler's licence (LGPL-2.1 with the special exception on linking,

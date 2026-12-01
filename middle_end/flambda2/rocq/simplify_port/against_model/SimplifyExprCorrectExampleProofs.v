@@ -35,17 +35,17 @@
      middle_end/flambda2/simplify/simplify_let_expr.ml (Git blob
      2db153a2d06ba050b13c9c703bbd7e5227664917; from line 377).
    - The statements of [ix_reb_let_cont] (lines 378 to 392),
-     [ix_reb_let_cont_rec] (394 to 408) and
-     [ix_reb_let_cont_inlined] (410 to 425) write out the toy
-     computations of the way up of a Let_cont, the handler before the
-     body; and continuations in the proof of [ix_mono_reb] (lines
-     1687 to 1718) repeat them. Their route is
-     [rebuild_let_cont], [prepare_to_rebuild_handlers] and
-     [rebuild_continuation_handlers_loop] of Simplify_let_cont_expr.v,
-     which follows
-     middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-     1e6776fc47b1065bac6f7441cda8d138509731a2; lines 961, 922 and 836
-     to 920).
+     [ix_reb_let_cont_rec] (394 to 408) and [ix_reb_let_cont_inlined] (410 to
+     425) write out the toy computations of the way up of a Let_cont, the
+     handler before the body; and continuations in proofs repeat them,
+     including the proof of [ix_mono_reb] (lines 1687 to 1718). The same
+     source-derived continuations are also repeated in the proof of
+     [ix_up_let_cont_alone] (lines 796 to 801 and 830 to 836 at e15bef56).
+     Their route is [rebuild_let_cont], [prepare_to_rebuild_handlers] and
+     [rebuild_continuation_handlers_loop] of Simplify_let_cont_expr.v, which
+     follows middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+     1e6776fc47b1065bac6f7441cda8d138509731a2; lines 961, 922 and 836 to
+     920).
    - The statement of [ix_reb_let_static] (lines 427 to 438) names
      the helper of the static rebuilding, [ix_rebuild_let_static], in
      a continuation after the rebuilding of the body. The body of the

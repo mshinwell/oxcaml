@@ -68,8 +68,19 @@
    had, since a premise of the statement that gives it fails (that
    adding the constants lifted after the fork keeps every earlier
    reading), and such a term is outside that form. For the kept form,
-   the conditions asked of the handler's environment are not tested on
-   such a run.
+   at the calls that make a join, the handler's environment may also
+   know the symbol of a constant lifted after the fork, which the
+   environment at the fork does not know, and at some of them no
+   environment of a use knows it (by a count on the same runs). The
+   condition that this form asks of the handler's environment
+   ([exits_admit], FlambdaModelExitsSpec.v, asked by
+   SimplifyLetContKeptClausesSpec.v) is that at every exit of the
+   body by the continuation a valuation satisfies it at the static
+   environment of that exit. Nothing here shows that the static
+   environment of such an exit binds the symbol as the handler's
+   environment says; where it does not, the condition is not had,
+   and the term is outside the kept form. The condition is not
+   tested on such a run.
 
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:

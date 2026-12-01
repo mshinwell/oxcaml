@@ -25,11 +25,15 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: ONE STEP OF THE PROOF BELOW (a [replace]) WRITES OUT
-   ONE ARGUMENT OF A CALL OF Simplify_let_cont_expr.v (the option of
-   its line 2348, in [simplify_handlers]: the continuation, if the
+(* CR mshinwell: THE PROOF BELOW WRITES OUT TWO ARGUMENTS OF CALLS OF
+   Simplify_let_cont_expr.v. One, in a [replace]: the option of its
+   line 2348, in [simplify_handlers] (the continuation, if the
    handler is an exception handler), to say that it is [None] where
-   the handler is not one. That file follows
+   the handler is not one. The other, in two assertions and at the
+   step of [make_decisions]: the [Non_recursive] argument of that
+   call, the argument types of the uses with those of the lifted
+   parameters appended (its lines 2016 to 2017 and 2024 to 2025).
+   That file follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
    1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
    compiler's licence (LGPL-2.1 with the special exception on linking,
@@ -70,7 +74,7 @@
 
    This file follows no file of the compiler: it steps through the
    Rocq text of Simplify by the names of that text, and writes out no
-   function of it; the CR above is for the one argument that it
+   function of it; the CR above is for the two arguments that it
    writes out. *)
 
 From Stdlib Require Import ZArith List Bool.

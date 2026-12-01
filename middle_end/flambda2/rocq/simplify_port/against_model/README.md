@@ -93,13 +93,18 @@ about the runs of the load and of the store of a field of a block.
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
-KINDS: fifty-seven have a name that ends neither `Spec.v` nor
+KINDS: sixty-two have a name that ends neither `Spec.v` nor
 `Proofs.v`. `SimplifyTactics.v` has lemmas of the monad's rules, two
 lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement. The other fifty-five, by the
-ends of their names: six `Instances.v` or `Instance.v`
+`define_variable0`, and no statement. The other sixty, by the ends of
+their names: eleven `Instances.v` or `Instance.v`
 (`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
+`FlambdaModelLetContExtraAgainInstance.v`,
+`FlambdaModelLetContExtraAliasInstances.v`,
+`FlambdaModelLetContExtraInstance.v`,
+`FlambdaModelLetContExtraMaskedInstance.v`,
+`FlambdaModelLetContRecDroppingInstance.v`,
 `FlambdaModelParamsDroppedInstances.v`,
 `FlambdaModelParamsKeptInstances.v`,
 `FlambdaModelPrimitivesInstances.v`,
@@ -144,8 +149,8 @@ fourteen `Example.v` (`SimplifyBindingFullyJointExample.v`,
 `SimplifyBindingToyVarMaker.v`, `SimplifyCallSites.v`,
 `SimplifyCodesDecl.v`, `SimplifyLetContToEndTextCopy.v`,
 `SimplifyLetContToHandlerTextCopy.v` and `SimplifyListTactics.v`. Each
-of the fifty-seven begins, after its notice, with a comment on what it
-holds. Fifty of them have theorems or lemmas; the target `make
+of the sixty-two begins, after its notice, with a comment on what it
+holds. Fifty-five of them have theorems or lemmas; the target `make
 against-model` prints the theorems of the files `FooProofs.v` and none
 of theirs. One file named `Spec.v` has proofs as well as statements:
 `SimplifyCodesSpec.v` (seven theorems and three lemmas).
@@ -13471,9 +13476,10 @@ clause is that of the inlined form or that of the kept form), ITS WAY UP
 and the case for a choice whose data of such a `Let_cont` are the
 inlined form or the kept form), and what `the_answers_ok` of the choice
 gives at such a `Let_cont`, at the states that listed calls reach. THE
-WAY DOWN OF THE KEPT FORM TAKES ONE MORE ASSUMED KEEPING
-(`lifting_types_keep`): an assumed keeping, of every list of lifted
-parameters and every list of uses, at the function
+ONE CHOICE is the instance of the parameters of the induction that
+`SimplifyExprCorrectSpec.v` fixes. THE WAY DOWN OF THE KEPT FORM TAKES
+ONE MORE ASSUMED KEEPING (`lifting_types_keep`): an assumed keeping, of
+every list of lifted parameters and every list of uses, at the function
 `arg_types_by_use_id_for_lifting` of the text, which is taken whole and
 not walked. WHAT THE CLAUSES OF THE KEPT FORM ASK AND NOTHING SHOWS is
 in the heads of `SimplifyLetContKeptClausesSpec.v` and
@@ -13535,6 +13541,292 @@ extra parameter:
 - `SimplifyLetContToKeptHandlerTraceSpec.v`: `prepare_dacc_for_handlers`
   and `simplify_handler`; the statements of the theorems of
   `SimplifyLetContToKeptHandlerTraceProofs.v`.
+
+RULES OF THE MODEL FOR A `Let_cont` WHOSE HANDLER LOSES PARAMETERS AND
+GAINS EXTRA ONES, AND FOR A `Let` ADDED AROUND A REBUILT TERM. What each
+statement assumes and what it does not reach is said in the head of its
+Spec file.
+
+- `FlambdaModelLetAddedProofs.v`: the model only (a `Let` around a
+  rebuilt term where the term has none, which binds again a variable
+  that every start binds to a Simple that has its value); theorems
+  `var_bound_of_kind_typed`, `let_added_rebuilt`, `let_added_not_free`.
+- `FlambdaModelLetAddedSpec.v`: the model only (a `Let` around a rebuilt
+  term where the term has none, which binds again a variable that every
+  start binds to a Simple that has its value); the statements of the
+  theorems of `FlambdaModelLetAddedProofs.v`.
+- `FlambdaModelLetContExtraAgainInstance.v`: the model only (a second
+  instance of let_cont_masked_rebuilt, the extra parameter under a
+  variable in scope); a term of which the premises of the rule are
+  proved together, by lemmas; no theorem.
+- `FlambdaModelLetContExtraAgainProofs.v`: the model only (an extra
+  parameter under a variable that is bound already); theorems
+  `starts_same_values`, `starts_bound_again`,
+  `handler_reads_same_again`.
+- `FlambdaModelLetContExtraAgainSpec.v`: the model only (an extra
+  parameter under a variable that is bound already); the statements of
+  the theorems of `FlambdaModelLetContExtraAgainProofs.v`.
+- `FlambdaModelLetContExtraAliasInstances.v`: the model only (two
+  instances of let_cont_masked_rebuilt with an alias in the environment
+  of the handler); two terms, of each of which the premises of the rule
+  are proved together, by lemmas; no theorem.
+- `FlambdaModelLetContExtraAliasProofs.v`: the model only (a judgement
+  of the way up under an environment that says more (a variable defined,
+  two names made aliases)); theorems `simple_as_turned`,
+  `simple_as_both`, `starts_before_definition`, `starts_before_alias`,
+  `rebuilt_under_from_starts`, `rebuilt_under_defined`,
+  `rebuilt_under_alias`.
+- `FlambdaModelLetContExtraAliasSpec.v`: the model only (a judgement of
+  the way up under an environment that says more (a variable defined,
+  two names made aliases)); the statements of the theorems of
+  `FlambdaModelLetContExtraAliasProofs.v`.
+- `FlambdaModelLetContExtraDownProofs.v`: the model only (the way down
+  of a `Let_cont` whose handler gains extra parameters); theorems
+  `let_cont_masked_exits_shown`, `exits_admit_masked_plain`,
+  `exits_admit_masked_of_extra`, `let_cont_rec_masked_shown`,
+  `entries_admit_masked_of_extra`.
+- `FlambdaModelLetContExtraDownSpec.v`: the model only (the way down of
+  a `Let_cont` whose handler gains extra parameters); the statements of
+  the theorems of `FlambdaModelLetContExtraDownProofs.v`.
+- `FlambdaModelLetContExtraInstance.v`: the model only (an instance of
+  let_cont_extra_rebuilt); a term of which the premises of the rule are
+  proved together, by lemmas; no theorem.
+- `FlambdaModelLetContExtraMaskedInstance.v`: the model only (an
+  instance of let_cont_masked_rebuilt); a term of which the premises of
+  the rule are proved together, by lemmas; no theorem.
+- `FlambdaModelLetContExtraMaskedProofs.v`: the model only (a `Let_cont`
+  whose handler loses parameters and gains extra ones, a second form
+  with a mask of the extra parameters); theorems
+  `handler_reads_same_new`, `passes_stable_reads`, `masked_at_parts`,
+  `masked_at_avoid`, `masked_at_stable`, `masked_at_fail_any`,
+  `apply_cont_masked_at`, `let_cont_masked_rebuilt`,
+  `masked_among_parts`, `masked_among_avoid`, `masked_among_stable`,
+  `masked_among_fail_any`, `apply_cont_masked_among`,
+  `let_cont_rec_masked_rebuilt`.
+- `FlambdaModelLetContExtraMaskedSpec.v`: the model only (a `Let_cont`
+  whose handler loses parameters and gains extra ones, a second form
+  with a mask of the extra parameters); the statements of the theorems
+  of `FlambdaModelLetContExtraMaskedProofs.v`.
+- `FlambdaModelLetContExtraProofs.v`: the model only (a `Let_cont` whose
+  handler loses parameters and gains extra ones, with their arguments
+  where its continuation is applied); theorems `let_new_rebuilt`,
+  `extra_at_parts`, `extra_at_avoid`, `extra_at_stable`,
+  `extra_at_fail_any`, `apply_cont_extra_at`, `let_cont_extra_rebuilt`,
+  `extra_among_parts`, `extra_among_avoid`, `extra_among_stable`,
+  `extra_among_fail_any`, `apply_cont_extra_among`,
+  `let_cont_rec_extra_rebuilt`.
+- `FlambdaModelLetContExtraSpec.v`: the model only (a `Let_cont` whose
+  handler loses parameters and gains extra ones, with their arguments
+  where its continuation is applied); the statements of the theorems of
+  `FlambdaModelLetContExtraProofs.v`.
+- `FlambdaModelLetContRecDroppingInstance.v`: the model only (an
+  instance of let_cont_rec_dropping_rebuilt); a term of which the
+  premises of the rule are proved together, by lemmas; no theorem.
+- `FlambdaModelLetContRecDroppingProofs.v`: the model only (a recursive
+  `Let_cont` whose handlers lose parameters, with their arguments where
+  the continuations of the group are applied); theorems
+  `dropping_among_parts`, `dropping_among_none`, `dropping_among_avoid`,
+  `dropping_among_stable`, `dropping_among_fail_any`,
+  `apply_cont_dropping_among`, `handlers_dropping_none`,
+  `handlers_dropping_in_order`, `let_cont_rec_dropping_rebuilt`.
+- `FlambdaModelLetContRecDroppingSpec.v`: the model only (a recursive
+  `Let_cont` whose handlers lose parameters, with their arguments where
+  the continuations of the group are applied); the statements of the
+  theorems of `FlambdaModelLetContRecDroppingProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `Join_points.compute_handler_env`
+(`join_points.ml`, 317), `prepare_dacc_for_handlers`
+(`simplify_let_cont_expr.ml`, 1341),
+`rebuild_single_non_recursive_handler` (`simplify_let_cont_expr.ml`,
+633), `Unbox_continuation_params.make_decisions`
+(`unboxing/unbox_continuation_params.ml`, 157),
+`Unbox_continuation_params.compute_extra_params_and_args`
+(`unboxing/unbox_continuation_params.ml`, 182),
+`create_handler_to_rebuild` (`simplify_let_cont_expr.ml`, 975).
+
+`Join_points.compute_handler_env` AS SIMPLIFY'S WAY DOWN OF A `Let_cont`
+CALLS IT, AND CALLS AFTER IT WHERE THE HANDLER IS KEPT. What each
+statement assumes and what it does not reach is said in the head of its
+Spec file.
+
+- `FlambdaModelJoinContractProofs.v`: the model only (the contract of a
+  join of typing environments, for any algorithm); theorem
+  `join_guarantees_on_is_contract_and_addendum`.
+- `FlambdaModelJoinContractSpec.v`: the model only (the contract of a
+  join of typing environments, for any algorithm); the statements of the
+  theorems of `FlambdaModelJoinContractProofs.v`.
+- `SimplifyJoinHandlerOneUseMadeWithProofs.v`:
+  `Join_points.compute_handler_env` (one inlinable use: the environment
+  made of the use and of the constants lifted after the fork); theorem
+  `handler_env_made_of_one_use_with_symbols`.
+- `SimplifyJoinHandlerOneUseMadeWithSpec.v`:
+  `Join_points.compute_handler_env` (one inlinable use: the environment
+  made of the use and of the constants lifted after the fork); the
+  statements of the theorems of
+  `SimplifyJoinHandlerOneUseMadeWithProofs.v`.
+- `SimplifyJoinHandlerOneUseMadeWithStatesProofs.v`:
+  `Join_points.compute_handler_env` (one inlinable use, the use made
+  with the constants lifted after the fork, at the states of record);
+  theorem `handler_one_use_made_with_symbols`.
+- `SimplifyJoinHandlerOneUseMadeWithStatesSpec.v`:
+  `Join_points.compute_handler_env` (one inlinable use, the use made
+  with the constants lifted after the fork, at the states of record);
+  the statements of the theorems of
+  `SimplifyJoinHandlerOneUseMadeWithStatesProofs.v`.
+- `SimplifyJoinHandlerTextProofs.v`: `Join_points.compute_handler_env`
+  and `prepare_dacc_for_handlers`; theorem
+  `compute_handler_env_declared_correct`.
+- `SimplifyJoinHandlerTextSpec.v`: `Join_points.compute_handler_env` and
+  `prepare_dacc_for_handlers`; the statements of the theorems of
+  `SimplifyJoinHandlerTextProofs.v`.
+- `SimplifyLetContUenvProofs.v`: `rebuild_single_non_recursive_handler`;
+  theorems `add_apply_cont_rewrite_correct`,
+  `add_non_inlinable_continuation_correct`,
+  `kept_handler_entry_correct`.
+- `SimplifyLetContUenvSpec.v`: `rebuild_single_non_recursive_handler`;
+  the statements of the theorems of `SimplifyLetContUenvProofs.v`.
+- `SimplifyUnboxNothingProofs.v`:
+  `Unbox_continuation_params.make_decisions`,
+  `Unbox_continuation_params.compute_extra_params_and_args`,
+  `prepare_dacc_for_handlers` and `create_handler_to_rebuild`; theorems
+  `make_decisions_nothing_unboxed_correct`,
+  `compute_extra_params_nothing_unboxed_correct`.
+- `SimplifyUnboxNothingSpec.v`:
+  `Unbox_continuation_params.make_decisions`,
+  `Unbox_continuation_params.compute_extra_params_and_args`,
+  `prepare_dacc_for_handlers` and `create_handler_to_rebuild`; the
+  statements of the theorems of `SimplifyUnboxNothingProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
+173), `simplify_let_cont` (`simplify_let_cont_expr.ml`, 1989),
+`rebuild_expr` (`simplify_expr.ml`, 31), `rebuild_let_cont`
+(`simplify_let_cont_expr.ml`, 961).
+
+THE WAY DOWN OF A `Let_cont` THAT IS NOT RECURSIVE
+(`simplify_let_cont`), WITH THE ENVIRONMENT OF ITS HANDLER AS THE
+STATEMENTS OF `Join_points.compute_handler_env` CONCLUDE IT, AND A KEPT
+HANDLER WITH EXTRA PARAMETERS. What each statement assumes and what it
+does not reach is said in the head of its Spec file.
+
+- `FlambdaModelEntriesTargetProofs.v`: the model only (the entries of
+  the handlers of a recursive `Let_cont` for an environment that holds
+  through another valuation (target_shown)); theorems
+  `use_good_start_always`, `target_good_always`,
+  `exits_admit_outside_target`, `entries_admit_target`.
+- `FlambdaModelEntriesTargetSpec.v`: the model only (the entries of the
+  handlers of a recursive `Let_cont` for an environment that holds
+  through another valuation (target_shown)); the statements of the
+  theorems of `FlambdaModelEntriesTargetProofs.v`.
+- `FlambdaModelJoinContractExitsProofs.v`: the model only (a join that
+  has the contract of a join and no analysis, at the exits of any body);
+  theorems `join_result_admits_at_source`,
+  `target_good_of_contract_gives`, `contract_exits_admit`,
+  `target_good_of_contract_always`, `within_target_good_of_contract`.
+- `FlambdaModelJoinContractExitsSpec.v`: the model only (a join that has
+  the contract of a join and no analysis, at the exits of any body); the
+  statements of the theorems of `FlambdaModelJoinContractExitsProofs.v`.
+- `SimplifyLetContHandlerOneUseProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `one_use_at_trace`,
+  `let_cont_one_use_asks_gives`, `let_cont_one_use_asks_monotone`.
+- `SimplifyLetContHandlerOneUseSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContHandlerOneUseProofs.v`.
+- `SimplifyLetContKeptExtraClausesProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `let_cont_kept_asks_gives_extra`,
+  `let_cont_kept_extra_asks_monotone`.
+- `SimplifyLetContKeptExtraClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptExtraClausesProofs.v`.
+- `SimplifyLetContKeptExtraDownProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `let_cont_kept_extra_down_run`,
+  `let_cont_extra_both_down`.
+- `SimplifyLetContKeptExtraDownSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptExtraDownProofs.v`.
+- `SimplifyLetContKeptExtraUpClausesProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorems `let_cont_kept_data_gives_extra`,
+  `let_cont_kept_extra_asks_up_monotone`.
+- `SimplifyLetContKeptExtraUpClausesSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptExtraUpClausesProofs.v`.
+- `SimplifyLetContKeptExtraUpProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorems `let_cont_kept_extra_up_run`,
+  `let_cont_extra_both_up`.
+- `SimplifyLetContKeptExtraUpSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptExtraUpProofs.v`.
+- `SimplifyLetContKeptJoinClausesProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `let_cont_kept_join_asks_gives`,
+  `let_cont_kept_join_asks_monotone`.
+- `SimplifyLetContKeptJoinClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptJoinClausesProofs.v`.
+- `SimplifyLetContKeptJoinContractClausesProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems
+  `let_cont_kept_join_contract_asks_gives`,
+  `let_cont_kept_join_contract_asks_monotone`.
+- `SimplifyLetContKeptJoinContractClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptJoinContractClausesProofs.v`.
+- `SimplifyLetContKeptJoinContractProofs.v`: shared (the exits of a body
+  give the handler the target of a join that has the contract of a join
+  and no analysis (no function of Simplify)); theorems
+  `join_contract_of_uses_admits`,
+  `join_contract_of_uses_reversed_admits`.
+- `SimplifyLetContKeptJoinContractSpec.v`: shared (the exits of a body
+  give the handler the target of a join that has the contract of a join
+  and no analysis (no function of Simplify)); the statements of the
+  theorems of `SimplifyLetContKeptJoinContractProofs.v`.
+- `SimplifyLetContKeptJoinProofs.v`: shared (the exits of a body admit
+  the environment of a kept handler, from what compute_handler_env is
+  stated to make (no function of Simplify)); theorems
+  `params_defined_source_shown`, `join_of_uses_admits`,
+  `join_of_uses_reversed_admits`, `handler_made_admits`.
+- `SimplifyLetContKeptJoinSpec.v`: shared (the exits of a body admit the
+  environment of a kept handler, from what compute_handler_env is stated
+  to make (no function of Simplify)); the statements of the theorems of
+  `SimplifyLetContKeptJoinProofs.v`.
+- `SimplifyLetContKeptNoJoinProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `kept_no_join_at_trace`,
+  `let_cont_kept_no_join_asks_gives`,
+  `let_cont_kept_no_join_asks_gives_kept`,
+  `let_cont_kept_no_join_asks_monotone`.
+- `SimplifyLetContKeptNoJoinSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptNoJoinProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `rebuild_apply_cont`
+(`simplify_apply_cont_expr.ml`, 72), `Apply_cont_rewrite.make_rewrite`
+(`apply_cont_rewrite.ml`, 155), `EB.rewrite_apply_cont0`
+(`expr_builder.ml`, 584).
+
+THE WAY UP OF AN `Apply_cont` WHOSE REWRITE ADDS ARGUMENTS
+(`rebuild_apply_cont`, with `make_rewrite` of the rewrite). What each
+statement assumes and what it does not reach is said in the head of its
+Spec file.
+
+- `FlambdaModelMaskedKeptProofs.v`: the model only (with no extra
+  parameter, under three conditions, answers_masked_at says what
+  answers_kept_at says); theorem `masked_at_no_extra_kept_at`.
+- `FlambdaModelMaskedKeptSpec.v`: the model only (with no extra
+  parameter, under three conditions, answers_masked_at says what
+  answers_kept_at says); the statements of the theorems of
+  `FlambdaModelMaskedKeptProofs.v`.
+- `SimplifyApplyContExtraLetProofs.v`: `rebuild_apply_cont`,
+  `Apply_cont_rewrite.make_rewrite` and `EB.rewrite_apply_cont0`;
+  theorem `rebuild_apply_cont_extra_lets`.
+- `SimplifyApplyContExtraLetSpec.v`: `rebuild_apply_cont`,
+  `Apply_cont_rewrite.make_rewrite` and `EB.rewrite_apply_cont0`; the
+  statements of the theorems of `SimplifyApplyContExtraLetProofs.v`.
+- `SimplifyApplyContExtraProofs.v`: `rebuild_apply_cont` and
+  `Apply_cont_rewrite.make_rewrite`; theorems
+  `rebuild_apply_cont_extra`, `rebuild_apply_cont_extra_unreachable`.
+- `SimplifyApplyContExtraSpec.v`: `rebuild_apply_cont` and
+  `Apply_cont_rewrite.make_rewrite`; the statements of the theorems of
+  `SimplifyApplyContExtraProofs.v`.
 
 ## How it is checked
 

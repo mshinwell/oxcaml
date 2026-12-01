@@ -30,7 +30,7 @@
    ONE USE. A definition and one statement; the proof is in
    SimplifyLetContAnswersAtUseProofs.v.
 
-   WHY. The relation of the choice ([answers_related_unchanged] of
+   WHY. The relation before this one ([answers_related_unchanged] of
    SimplifyLetContAnswersUnchangedSpec.v, after [answers_related] of
    SimplifyLetContUpClausesSpec.v) says, of a continuation that the
    upwards environment has a handler to inline for, that SOME
