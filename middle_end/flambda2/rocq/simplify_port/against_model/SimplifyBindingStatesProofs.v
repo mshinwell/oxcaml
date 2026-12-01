@@ -25,6 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the statements of [scope_block_quiet] and
+   [toplevel_block_quiet] write out, adapted, two executable blocks of
+   [define_variable0] of [env/Downwards_env.v], which follows
+   [middle_end/flambda2/simplify/env/downwards_env.ml], lines 202 to 217
+   and 222 to 225. The first specializes [extra] to false; local names
+   and let-bindings differ. This file has the MIT header of an
+   original file: are more credits owed? See PROVENANCE.md. *)
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyBindingStatesSpec.v.
    [add_variable_starts_carried], THE THEOREM: the walk of the text of
@@ -107,7 +114,10 @@
    reads the same, by the two claims of text of a value at the two
    states, as above.
 
-   This file follows no file of the compiler. *)
+   The statements of [scope_block_quiet] and [toplevel_block_quiet]
+   write out adapted blocks of the ported [define_variable0], as the
+   comment under the notice and PROVENANCE.md explain. The proofs
+   also walk the ported text and use the earlier binding proofs. *)
 
 From Stdlib Require Import ZArith Bool List String.
 From SimplifyPort Require Import Port_monad Kit_laws.
