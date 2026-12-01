@@ -151,6 +151,21 @@ Record expr_readings : Type := {
 (* 2. What is defined: an [Apply_cont]                                      *)
 (* ======================================================================== *)
 
+(* A raise kind of the compiler as the model's: [Regular], [Reraise] and
+   [No_trace] (terms/trap_action.ml, Raise_kind) as the model's
+   constructors of the same names. *)
+Definition raise_kind_of (k : SimplifyPort.decl.Trap_action.Raise_kind.t)
+    : FlambdaModel.raise_kind :=
+  match k with
+  | SimplifyPort.decl.Trap_action.Raise_kind.Regular => FlambdaModel.Regular
+  | SimplifyPort.decl.Trap_action.Raise_kind.Reraise => FlambdaModel.Reraise
+  | SimplifyPort.decl.Trap_action.Raise_kind.No_trace =>
+    FlambdaModel.No_trace
+  end.
+
+(* A trap action as the model's: a [Push] of its handler; a [Pop] of its
+   handler and WITH ITS RAISE KIND (none as none), so that one trap
+   action reads as one of the model. *)
 Definition trap_reads (X : expr_readings)
     (t : option SimplifyPort.decl.Trap_action.t)
     (t_m : option FlambdaModel.trap_action) : Prop :=
@@ -159,15 +174,15 @@ Definition trap_reads (X : expr_readings)
   | Some (SimplifyPort.decl.Trap_action.Push h),
     Some (FlambdaModel.Push h_m) =>
     cont_of X h = h_m
-  | Some (SimplifyPort.decl.Trap_action.Pop h _),
-    Some (FlambdaModel.Pop h_m _) =>
-    cont_of X h = h_m
+  | Some (SimplifyPort.decl.Trap_action.Pop h rk),
+    Some (FlambdaModel.Pop h_m rk_m) =>
+    cont_of X h = h_m /\ option_map raise_kind_of rk = rk_m
   | _, _ => False
   end.
 
 (* An [Apply_cont] reads as the model's: its continuation, its arguments
-   and its trap action. Its debugging information is not read; a raise
-   kind is not read. *)
+   and its trap action, a raise kind with it. Its debugging information
+   is not read. *)
 Definition apply_cont_reads (R : readings) (X : expr_readings)
     (ac : SimplifyPort.decl.Apply_cont_expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=

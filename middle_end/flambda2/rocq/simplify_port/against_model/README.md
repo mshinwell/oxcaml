@@ -8135,6 +8135,43 @@ premise of the theorem are stated in the compiler's sense.
 THE COUNT. This unit adds one theorem to what the target prints. The
 target printed 355 before it and prints 356 with it.
 
+THE READING OF A `Pop`, MENDED. The reading of an `Apply_cont` as the
+model's (`apply_cont_reads` of `SimplifyExprReadingsSpec.v`) reads its
+trap action by `trap_reads`. That definition read a `Pop` by its handler
+only, so that one `Apply_cont` with a `Pop` read as several terms of the
+model, one for each raise kind. It now reads a `Pop` as the model's
+`Pop` of the handler read AND OF THE SAME RAISE KIND (the new
+`raise_kind_of`: `Regular`, `Reraise` and `No_trace` as the model's
+constructors of those names; no kind as no kind), so that one
+`Apply_cont` reads as one term. One definition is changed and one is
+new, in that file; no other `.v` file is changed, and each proof
+compiles as it was. THE PRINTED STATEMENT CHANGES, by that conjunct
+wherever the reading of a trap action is unfolded, FOR TWENTY-TWO
+THEOREMS: `simplify_apply_cont_down_correct`
+(`SimplifyApplyContCorrectProofs.v`); `rebuild_ac_dropped_forwarded`
+(`SimplifyApplyContDropForwardProofs.v`); `rebuild_ac_dropped_inlined`
+(`SimplifyApplyContDropInlineProofs.v`); `rebuild_apply_cont_dropping`
+(`SimplifyApplyContDropProofs.v`); `rebuild_apply_cont_forwarded`
+(`SimplifyApplyContForwardProofs.v`); `rebuild_apply_cont_inlined`
+(`SimplifyApplyContInlineProofs.v`); `simplify_apply_cont_down`
+(`SimplifyApplyContProofs.v`); `rebuild_apply_cont_trap`
+(`SimplifyApplyContTrapProofs.v`); `rebuild_apply_cont_up`
+(`SimplifyApplyContUpProofs.v`); `simplify_apply_cont_within`
+(`SimplifyApplyContWithinProofs.v`); `simplify_expr_correct`,
+`reads_step_monotone`, `asks_step_monotone`
+(`SimplifyExprCorrectProofs.v`); `simplify_invalid_up_correct`,
+`simplify_invalid_down_correct` (`SimplifyInvalidCorrectProofs.v`);
+`simplify_switch_down_correct` (`SimplifySwitchCorrectProofs.v`);
+`rebuild_switch_kept` (`SimplifySwitchKeptProofs.v`);
+`rebuild_switch_merged`, `rebuild_switch_stay`
+(`SimplifySwitchMergeProofs.v`); `simplify_switch_down`
+(`SimplifySwitchProofs.v`); `rebuild_switch_up`
+(`SimplifySwitchUpProofs.v`); `simplify_switch_down_within`
+(`SimplifySwitchWithinProofs.v`). What each of them rests on is printed
+as before, and the count of theorems is not changed. The machine still
+does not execute trap actions: this says nothing of whether a raise kind
+is the one that the run needs.
+
 ## Apply_cont: a rewrite, then a shortcut or an inlined handler
 
 TWO THEOREMS about `rebuild_apply_cont` of Simplify for the continuation
