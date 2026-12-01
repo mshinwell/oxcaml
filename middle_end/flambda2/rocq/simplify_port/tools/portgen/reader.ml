@@ -25,6 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: the bookkeeping of the names that an
+   include brings, after uses.ml. *)
+
 (* From a typed tree to the tree of donor.ml. This is the only file of the tool
    that names the types of the compiler's library, and it reads the typed tree
    that the OCaml of the machine writes when it compiles the first stage of the

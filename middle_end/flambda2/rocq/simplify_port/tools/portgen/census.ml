@@ -25,6 +25,11 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: build_root, source_root, fix_dir,
+   env_cache, env_of, starts_with and has_double_underscore, word for word from
+   common.ml, with the body of its init_load_path; and about ten lines of its
+   iterator, after uses.ml. *)
+
 (* census BUILD_ROOT SOURCE_ROOT OUT_DIR
 
    The census of the constructs of OCaml that the files of middle_end/flambda2/

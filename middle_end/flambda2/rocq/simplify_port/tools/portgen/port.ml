@@ -25,6 +25,10 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: reserved and module_rocq word for
+   word, is_prefix, and the names of the signs in operator_name, from sigs.ml;
+   split_last from print.ml; components, adapted, from walk.ml. *)
+
 (* From the tree of the donor (donor.ml) to the port tree (rocq.ml), by the
    rules of GUIDE.md. A construct that has no rule here raises [Unported] (its
    definition is then left as the guide's marked gap) or [Refused] (the file
@@ -2643,8 +2647,11 @@ let rec heads_of_rows (rows : pattern list list) :
         | Head (k, args, all) -> [k, List.length args, all]))
     rows
 
-(* Is there a value that the patterns [q] take and that no row takes? (The test
-   of OCaml's own check of matches, on the patterns that the tool reads.) *)
+(* Is there a value that the patterns [q] take and that no row takes? (The usual
+   test of whether a pattern is useful: the algorithm of Maranget's "Warnings for
+   pattern matching", which typing/parmatch.ml also follows; a comparison found
+   no matching implementation text in typing/parmatch.ml.) *)
+(* CR mshinwell: the writer of this test does not remember whether typing/parmatch.ml or the paper was open when it was written. A comparison of lines of 22 or more characters and of function names found nothing shared with parmatch.ml; that does not show where the code came from. Is the notice above right for it? *)
 let rec useful (rows : pattern list list) (q : pattern list) : bool =
   match q with
   | [] -> rows = []

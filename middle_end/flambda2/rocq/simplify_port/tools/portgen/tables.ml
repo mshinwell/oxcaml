@@ -25,6 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: ocaml_name, adapted from
+   print.ml. *)
+
 (* The tables of decl/ that the tool reads: INDEX.tsv (the name in Rocq of each
    declared thing) and ARITIES.tsv (how many parameters the definition of each
    declared function has). decl/README.md says what their columns are. This file

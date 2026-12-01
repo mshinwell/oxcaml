@@ -148,3 +148,28 @@ that it asks with the answer, one line each, and exits 0 only if every
 answer is yes. The make is the long part (about 25 minutes, one process).
 The head of `tools/gate.sh` has the whole list, and what the gate does
 not ask; `GUIDE.md`, section 6, says when it is run.
+
+## The tool that writes a ported file from the typed tree
+
+`tools/portgen/` holds a tool that, from the typed tree of one file of the
+compiler, writes the Rocq file that follows it, by the rules of `GUIDE.md`.
+`make` and the gate do not use it, and no file of this folder is made by
+it: the 78 files of the Rocq text here are the hand port's, not the
+tool's output.
+
+Its state: of the 78 files it writes 74 and refuses 4, which need the
+module language (a functor defined in the file, or a module type with more
+than values and abstract types). Eleven reviews have read it, and none has
+answered "no fault found": from the fourth on, each ran what the tool
+writes on small files of its own and found functions that ran otherwise
+than their source. None of those forms is in the 78 files. The last two
+commits of the tool mend what the eleventh review found and have no
+reviewer's verdict.
+
+`tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
+of this folder (remove `_build/` before the gate). It needs `ocamlfind`
+with the compiler's library (`compiler-libs`) and `str` of the OCaml on
+the path, which must be the OCaml that made the build whose typed trees
+are read: OCaml 5.4.1, which compiles the first stage of the build. It
+builds at this commit, and from the same typed trees it writes for the 78
+files the same bytes as it wrote before it came into this tree.

@@ -25,6 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: index_key, adapted from ocaml_name
+   of print.ml; clean, the expression of comment of crs.ml. *)
+
 (* calls BUILD_ROOT SOURCE_ROOT OUT.tsv FILE.cmt ..
 
    The calls of the files that are named, from their typed trees: one row for

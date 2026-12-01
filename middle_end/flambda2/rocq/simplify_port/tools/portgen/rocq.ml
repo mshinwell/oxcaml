@@ -25,6 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* It takes from tools/declgen, among them: quote, word for word from
+   print.ml. *)
+
 (* The port tree: a ported file in the forms of GUIDE.md, as data, and its text.
    Nothing here knows OCaml's typed tree; port.ml makes this tree and this file
    prints it. This file follows no file of the compiler. *)

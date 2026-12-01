@@ -26,6 +26,9 @@
 #* DEALINGS IN THE SOFTWARE.                                                  *
 #******************************************************************************
 
+# Its scaffold is that of tools/declgen/build.sh; it copies
+# tools/declgen/common.ml, blob.ml and src.ml at build time.
+
 # build.sh : compiles the programs of tools/portgen (one process) into
 # simplify_port/_build/portgen/. They read typed trees with the compiler's
 # own library (compiler-libs) of the OCaml that made the build whose typed
@@ -41,11 +44,11 @@ for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
 done
 # what the generator of decl/ shares: how a name of a typed tree is resolved,
 # and the header of a file
-cp $H/../declgen/common.ml $H/../declgen/src.ml $D/
+cp $H/../declgen/common.ml $H/../declgen/blob.ml $H/../declgen/src.ml $D/
 cd $D && rm -f *.cm* *.o
 ocamlfind ocamlopt -package compiler-libs.common -linkpkg census.ml -o census
 ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
-  common.ml src.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
+  common.ml blob.ml src.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
   -o portgen
 ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
-  common.ml src.ml donor.ml reader.ml calls.ml -o calls
+  common.ml blob.ml src.ml donor.ml reader.ml calls.ml -o calls
