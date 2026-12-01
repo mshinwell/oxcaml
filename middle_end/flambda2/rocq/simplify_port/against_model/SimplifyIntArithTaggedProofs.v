@@ -253,10 +253,10 @@ Proof.
 Qed.
 
 (* A result of Simplify reads as a decision that is right. *)
-Definition answer_right (R : readings) (term : Named.t) (x : Bound_var.t)
+Definition answer_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
     (r : SPR.t) : Prop :=
-  exists a : decision, result_reads R term x r a /\ decision_right tenv d a.
+  exists a : decision, result_reads R term x r a /\ decision_correct tenv d a.
 
 Section Under_the_contracts.
 
@@ -346,7 +346,7 @@ Section Under_the_contracts.
   (* On two numbers that fit and read in range: a number that is
      answered reads as the model's result, and where none is answered
      the model has no result. *)
-  Lemma op_right (machine_width : Target_system.Machine_width.t)
+  Lemma op_correct (machine_width : Target_system.Machine_width.t)
       (op : P.binary_int_arith_op) (c1 c2 : Num.t) :
     fits R c1 ->
     fits R c2 ->
@@ -617,7 +617,7 @@ Section Under_the_contracts.
 
     Local Abbreviation d := (arith op arg1_m arg2_m).
     Local Abbreviation op_m := (int_arith_op_of_port op).
-    Local Abbreviation is_right := (answer_right R term x tenv d).
+    Local Abbreviation is_correct := (answer_correct R term x tenv d).
     Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
     Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
@@ -643,12 +643,12 @@ Section Under_the_contracts.
 
     Lemma of_the_model (o : FlambdaSimplifyPassSpec.outcome) :
       FlambdaSimplifyPassProofs.outcome_sound tenv d o ->
-      outcome_right tenv d o.
-    Proof. exact (proj2 (outcome_right_is_the_models tenv d o)). Qed.
+      outcome_correct tenv d o.
+    Proof. exact (proj2 (outcome_correct_is_the_models tenv d o)). Qed.
 
     (* The type of any tagged immediate. *)
-    Lemma any_right :
-      outcome_right tenv d
+    Lemma any_correct :
+      outcome_correct tenv d
         (FlambdaSimplifyPassSpec.Stays_with_type
            FlambdaTypeGrammar.any_tagged_immediate).
     Proof.
@@ -659,13 +659,13 @@ Section Under_the_contracts.
     Qed.
 
     (* No result: Invalid. *)
-    Lemma invalid_right :
+    Lemma invalid_correct :
       (forall i1 i2 r : Z,
          possible1 i1 ->
          possible2 i2 ->
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          False) ->
-      outcome_right tenv d FlambdaSimplifyPassSpec.Becomes_invalid.
+      outcome_correct tenv d FlambdaSimplifyPassSpec.Becomes_invalid.
     Proof.
       intros H. apply of_the_model.
       exact
@@ -676,13 +676,13 @@ Section Under_the_contracts.
     Qed.
 
     (* One result: its constant. *)
-    Lemma constant_right (c : Z) :
+    Lemma constant_correct (c : Z) :
       (forall i1 i2 r : Z,
          possible1 i1 ->
          possible2 i2 ->
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          r = c) ->
-      outcome_right tenv d
+      outcome_correct tenv d
         (FlambdaSimplifyPassSpec.Becomes_simple
            (FlambdaModel.Const (FlambdaModel.Tagged_immediate c))).
     Proof.
@@ -701,13 +701,13 @@ Section Under_the_contracts.
     (* Every result is in a list: the type of its integers. By the
        model's lemma for any such list, and not by the model's check,
        which answers a constant on a list of one integer twice. *)
-    Lemma these_right (l : list Z) :
+    Lemma these_correct (l : list Z) :
       (forall i1 i2 r : Z,
          possible1 i1 ->
          possible2 i2 ->
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          In r l) ->
-      outcome_right tenv d
+      outcome_correct tenv d
         (FlambdaSimplifyPassSpec.Stays_with_type
            (FlambdaTypeGrammar.these_tagged_immediates l)).
     Proof.
@@ -732,13 +732,13 @@ Section Under_the_contracts.
       Qed.
 
       (* Every result is the other argument. *)
-      Lemma other_right :
+      Lemma other_correct :
         (forall i1 i2 r : Z,
            possible1 i1 ->
            possible2 i2 ->
            eval_int_arith tagged_width op_m i1 i2 = Some r ->
            r = (if first then i1 else i2)) ->
-        outcome_right tenv d
+        outcome_correct tenv d
           (FlambdaSimplifyPassSpec.Becomes_simple other_m).
       Proof.
         intros H. apply of_the_model.
@@ -752,7 +752,7 @@ Section Under_the_contracts.
       Qed.
 
       (* Every result is the negation of the other argument. *)
-      Lemma negation_right :
+      Lemma negation_correct :
         (forall i1 i2 r : Z,
            possible1 i1 ->
            possible2 i2 ->
@@ -780,7 +780,7 @@ Section Under_the_contracts.
       Qed.
 
       (* Every result is the complement of the other argument. *)
-      Lemma complement_right :
+      Lemma complement_correct :
         (forall i1 i2 r : Z,
            possible1 i1 ->
            possible2 i2 ->
@@ -818,10 +818,10 @@ Section Under_the_contracts.
     Lemma created_simple (dacc' : DA.t) (s0 : Simple.t)
         (s_m : FlambdaModel.simple) :
       simple_reads R s0 s_m ->
-      outcome_right tenv d (FlambdaSimplifyPassSpec.Becomes_simple s_m) ->
+      outcome_correct tenv d (FlambdaSimplifyPassSpec.Becomes_simple s_m) ->
       if_returns
         (SPR.create (SimplifyPort.decl.Flambda.Simple s0) false dacc')
-        is_right.
+        is_correct.
     Proof.
       intros Hreads Hright.
       m_weaken
@@ -849,10 +849,10 @@ Section Under_the_contracts.
        /\ a = Decides (FlambdaSimplifyPassSpec.Stays_with_type ty_m))
       \/ (exists d' : FlambdaModel.named,
             primitive_reads R prim d' /\ a = Becomes_primitive d' ty_m) ->
-      decision_right tenv d a ->
+      decision_correct tenv d a ->
       if_returns
         (SPR.create (SimplifyPort.decl.Flambda.Prim prim dbg0) false dacc')
-        is_right.
+        is_correct.
     Proof.
       intros Hvar Hty' Hcase Hright.
       m_weaken
@@ -871,12 +871,12 @@ Section Under_the_contracts.
     Qed.
 
     (* The term stays, with a type that is right. *)
-    Lemma stays_right (dacc' : DA.t) (ty' : T.t)
+    Lemma stays_correct (dacc' : DA.t) (ty' : T.t)
         (ty_m : FlambdaTypeGrammar.flambda_type) :
       type_of_variable R dacc' x = Some ty' ->
       type_reads R ty' ty_m ->
-      outcome_right tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty_m) ->
-      if_returns (SPR.create term false dacc') is_right.
+      outcome_correct tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty_m) ->
+      if_returns (SPR.create term false dacc') is_correct.
     Proof.
       intros Hvar Hty' Hright.
       destruct term_is_a_primitive as (prim & dbg0 & Hterm).
@@ -888,10 +888,10 @@ Section Under_the_contracts.
 
     (* The answer that nothing is known: the term stays, with the type
        of any tagged immediate. *)
-    Lemma unknown_right (denv : DE.t) :
+    Lemma unknown_correct (denv : DE.t) :
       if_returns
         (Tagged_arith.simplify_result_unknown op dacc term x denv tt)
-        is_right.
+        is_correct.
     Proof.
       unfold Tagged_arith.simplify_result_unknown.
       m_any machine_width. m_assoc.
@@ -902,8 +902,8 @@ Section Under_the_contracts.
            Hfresh (type_any_tagged R HM) eq_refl any_has_an_answer)
         as dacc' (ty' & ty_m' & Hvar & Hty' & Hweaker).
       exact
-        (stays_right dacc' ty' _ Hvar Hty'
-           (stays_with_a_weaker_type _ _ _ _ any_right Hweaker)).
+        (stays_correct dacc' ty' _ Hvar Hty'
+           (stays_with_a_weaker_type _ _ _ _ any_correct Hweaker)).
     Qed.
 
     (* The answer Invalid, where the operation has no result. *)
@@ -914,13 +914,13 @@ Section Under_the_contracts.
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          False) ->
       if_returns (Tagged_arith.simplify_result_invalid dacc x kind tt)
-        is_right.
+        is_correct.
     Proof.
       intros H.
       m_weaken (result_invalid_is_invalid kind dacc x (make_invalid R HM))
         as r Hr.
       exists (Decides FlambdaSimplifyPassSpec.Becomes_invalid).
-      split; [ | exact (invalid_right H)].
+      split; [ | exact (invalid_correct H)].
       destruct r as [simplified | f]; [ | contradiction].
       unfold result_reads. cbn [is_invalid_result] in Hr. rewrite Hr.
       reflexivity.
@@ -958,7 +958,7 @@ Section Under_the_contracts.
       rewrite (kind_is_tagged R HM); m_pure; m_ret;
       unfold type_for; cbn [fst snd]; left; exact (type_any_tagged R HM).
 
-    Lemma check_right (first : bool) (denv : DE.t) (kind : K.t) :
+    Lemma check_correct (first : bool) (denv : DE.t) (kind : K.t) :
       forall s : Possible_result.Set_.t,
         (forall pr : Possible_result.t,
            In pr s ->
@@ -977,7 +977,7 @@ Section Under_the_contracts.
              (fun u : unit =>
                 Tagged_arith.simplify_result_invalid dacc x kind u)
              s)
-          is_right.
+          is_correct.
     Proof.
       intros s Hok Hcover.
       pose proof (other_reads first) as Hother.
@@ -1091,12 +1091,12 @@ Section Under_the_contracts.
           pose proof (Hok _ (or_introl eq_refl)) as Hs1.
           cbn [element_ok] in Hs1. subst simple.
           apply (created_simple dacc' _ _ Hother).
-          apply (other_right first). intros i1 i2 r Hi1 Hi2 Heval.
+          apply (other_correct first). intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & [<- | []] & Hc).
           destruct Hc as [_ Hr]. exact Hr.
         + (* Every element reads as the integer of one number. *)
           apply (created_simple dacc' simple _ Hc).
-          apply constant_right. intros i1 i2 r Hi1 Hi2 Heval.
+          apply constant_correct. intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & Hpr & Hcov).
           destruct (Hall pr Hpr) as (e & -> & He). cbn [covers] in Hcov.
           rewrite <- Hcov. exact He.
@@ -1108,7 +1108,7 @@ Section Under_the_contracts.
             pose proof (Hok _ (or_introl eq_refl)) as Hs1.
             cbn [element_ok] in Hs1. subst s1.
             apply (created_simple dacc' _ _ Hother).
-            apply (other_right first). intros i1 i2 r Hi1 Hi2 Heval.
+            apply (other_correct first). intros i1 i2 r Hi1 Hi2 Heval.
             destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & [<- | []] & Hc).
             destruct Hc as [_ Hr]. exact Hr.
           * (* The one primitive: the negation or the complement of the
@@ -1122,7 +1122,7 @@ Section Under_the_contracts.
                     Hbottom Hfresh Hany eq_refl any_has_an_answer)
                  as dacc' (ty' & ty_m' & Hvar & Hty' & Hweaker).
                pose proof
-                 (stays_with_a_weaker_type _ _ _ _ any_right Hweaker)
+                 (stays_with_a_weaker_type _ _ _ _ any_correct Hweaker)
                  as Hstays.
                destruct Hp as [Hp | Hp].
                ++ apply
@@ -1133,7 +1133,7 @@ Section Under_the_contracts.
                        Hvar Hty').
                   ** right. eexists. split; [exact Hp | reflexivity].
                   ** split; [ | exact Hstays].
-                     apply (negation_right first).
+                     apply (negation_correct first).
                      intros i1 i2 r Hi1 Hi2 Heval.
                      destruct (Hcover i1 i2 r Hi1 Hi2 Heval)
                        as (pr & [<- | []] & Hc).
@@ -1147,7 +1147,7 @@ Section Under_the_contracts.
                        Hvar Hty').
                   ** right. eexists. split; [exact Hp | reflexivity].
                   ** split; [ | exact Hstays].
-                     apply (complement_right first).
+                     apply (complement_correct first).
                      intros i1 i2 r Hi1 Hi2 Heval.
                      destruct (Hcover i1 i2 r Hi1 Hi2 Heval)
                        as (pr & [<- | []] & Hc).
@@ -1159,7 +1159,7 @@ Section Under_the_contracts.
           * (* The one number: its constant. *)
             destruct Hnamed as (s0 & -> & Hs0). m_any dacc'.
             apply (created_simple dacc' s0 _ Hs0).
-            apply constant_right. intros i1 i2 r Hi1 Hi2 Heval.
+            apply constant_correct. intros i1 i2 r Hi1 Hi2 Heval.
             destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & [<- | []] & Hc).
             cbn [covers] in Hc. symmetry. exact Hc.
         + (* Two elements or more: the term stays. *)
@@ -1171,15 +1171,15 @@ Section Under_the_contracts.
                  Hbottom Hfresh Hany eq_refl any_has_an_answer)
               as dacc' (ty' & ty_m' & Hvar & Hty' & Hweaker).
             exact
-              (stays_right dacc' ty' _ Hvar Hty'
-                 (stays_with_a_weaker_type _ _ _ _ any_right Hweaker)).
+              (stays_correct dacc' ty' _ Hvar Hty'
+                 (stays_with_a_weaker_type _ _ _ _ any_correct Hweaker)).
           * m_with
               (variable_gets_a_type R HM dacc x ty tenv _ accumulator
                  Hbottom Hfresh Hl Halias (these_have_an_answer l))
               as dacc' (ty' & ty_m' & Hvar & Hty' & Hweaker).
-            apply (stays_right dacc' ty' _ Hvar Hty').
+            apply (stays_correct dacc' ty' _ Hvar Hty').
             refine (stays_with_a_weaker_type _ _ _ _ _ Hweaker).
-            apply these_right.
+            apply these_correct.
             intros i1 i2 r Hi1 Hi2 Heval.
             destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & Hpr & Hcov).
             destruct (Hall pr Hpr) as (e & -> & He). cbn [covers] in Hcov.
@@ -1194,12 +1194,12 @@ Section Under_the_contracts.
        model's operation on the number [c] of that side and a number
        [j] of the other; [unknown] and [check] are what Simplify does
        where the fold gives no set, and with the set that it gives. *)
-    Lemma one_side_right (first : bool) (denv : DE.t)
+    Lemma one_side_correct (first : bool) (denv : DE.t)
         (unknown : unit -> M SPR.t)
         (check : Possible_result.Set_.t -> M SPR.t)
         (table : Num.t -> M (answer Num.t))
         (result : Num.t -> Z -> option Z) (nums : Num.Set_.t) :
-      if_returns (unknown tt) is_right ->
+      if_returns (unknown tt) is_correct ->
       (forall s : Possible_result.Set_.t,
          (forall pr : Possible_result.t,
             In pr s ->
@@ -1212,7 +1212,7 @@ Section Under_the_contracts.
             covered R (if first then arg1 else arg2)
               (if first then arg1_m else arg2_m) s
               (if first then i1 else i2) r) ->
-         if_returns (check s) is_right) ->
+         if_returns (check s) is_correct) ->
       (forall c : Num.t,
          fits R c ->
          if_returns (table c)
@@ -1233,7 +1233,7 @@ Section Under_the_contracts.
            nums
            (@Num.Set_.fold (option Possible_result.Set_.t))
            (if first then arg1 else arg2))
-        is_right.
+        is_correct.
     Proof.
       intros Hunknown Hcheck Htable Hfits Hlink.
       pose proof (other_reads first) as Hother.
@@ -1361,10 +1361,10 @@ Section Under_the_contracts.
     (* The whole function                                           *)
     (* ------------------------------------------------------------ *)
 
-    Lemma simplify_right :
+    Lemma simplify_correct :
       if_returns
         (Tagged_arith.simplify op dacc term dbg arg1 arg1_ty arg2 arg2_ty x)
-        is_right.
+        is_correct.
     Proof.
       pose proof Hin as (Hacc & Ha1 & Ht1 & Ha2 & Ht2 & Hterm).
       unfold Tagged_arith.simplify.
@@ -1422,7 +1422,7 @@ Section Under_the_contracts.
         destruct Hp1 as [Hfit1 Hknown1], Hp2 as [Hfit2 Hknown2].
         unfold Tagged.ok_to_evaluate. m_pure.
         m_any u1. m_any u2. m_any cardinal1. m_any more.
-        destruct more; [exact (unknown_right denv) | ].
+        destruct more; [exact (unknown_correct denv) | ].
         m_with (set_cross_product R HS nums1 nums2) as all_pairs Hpairs.
         pose
           (inv :=
@@ -1457,7 +1457,7 @@ Section Under_the_contracts.
                   /\ in_range tagged_width (value_of R c2) = true)
                  _ _
                  (fun H =>
-                    op_right machine_width op c1 c2 (proj1 H)
+                    op_correct machine_width op c1 c2 (proj1 H)
                       (proj1 (proj2 H)) (proj1 (proj2 (proj2 H)))
                       (proj2 (proj2 (proj2 H)))))
               as answer Hanswer.
@@ -1491,7 +1491,7 @@ Section Under_the_contracts.
               discriminate Hr.
           - split; [intros pr [] | intros c1 c2 []]. }
         intros acc [Hall Hcov]. cbn [app] in Hcov.
-        apply (check_right true denv _ acc).
+        apply (check_correct true denv _ acc).
         + intros pr Hpr. destruct (Hall pr Hpr) as (e & ->). exact I.
         + intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hknown1 i1 Hi1) as (c1 & Hc1 & Hv1).
@@ -1506,12 +1506,12 @@ Section Under_the_contracts.
         unfold Tagged.ok_to_evaluate. m_pure. m_any u1.
         m_with Hmw as machine_width ->.
         apply
-          (one_side_right false denv _ _ _
+          (one_side_correct false denv _ _ _
              (fun c j =>
                 eval_int_arith tagged_width op_m (value_of R c) j)
              nums1).
-        + exact (unknown_right denv).
-        + intros s Hok Hcov. exact (check_right false denv _ s Hok Hcov).
+        + exact (unknown_correct denv).
+        + intros s Hok Hcov. exact (check_correct false denv _ s Hok Hcov).
         + intros c Hc. exact (rhs_table op c Hc).
         + exact Hfit1.
         + intros i1 i2 r Hi1 Hi2 Heval.
@@ -1525,12 +1525,12 @@ Section Under_the_contracts.
         unfold Tagged.ok_to_evaluate. m_pure. m_any u1.
         m_with Hmw as machine_width ->.
         apply
-          (one_side_right true denv _ _ _
+          (one_side_correct true denv _ _ _
              (fun c j =>
                 eval_int_arith tagged_width op_m j (value_of R c))
              nums2).
-        + exact (unknown_right denv).
-        + intros s Hok Hcov. exact (check_right true denv _ s Hok Hcov).
+        + exact (unknown_correct denv).
+        + intros s Hok Hcov. exact (check_correct true denv _ s Hok Hcov).
         + intros c Hc. exact (lhs_table op c Hc).
         + exact Hfit2.
         + intros i1 i2 r Hi1 Hi2 Heval.
@@ -1538,7 +1538,7 @@ Section Under_the_contracts.
           split; [exact Hc | split; [exact (proj1 Hi1) | ]].
           rewrite Hv. exact Heval.
       - (* Neither argument known. *)
-        exact (unknown_right denv).
+        exact (unknown_correct denv).
       - apply invalid_result. intros i1 i2 r _ Hi2 _. exact (Hp2 i2 Hi2).
       - (* The first prover answers Invalid. *)
         apply invalid_result. intros i1 i2 r Hi1 _ _. exact (Hp1 i1 Hi1).
@@ -1552,13 +1552,13 @@ End Under_the_contracts.
 
 (* THE THEOREM. The readings, the five groups and the premises on the
    inputs are its premises. *)
-Theorem simplify_arith_tagged_right : simplify_arith_tagged_right_statement.
+Theorem simplify_arith_tagged_correct : simplify_arith_tagged_correct_statement.
 Proof.
   intros R HN HS HL HM HP op dacc term dbg arg1 arg1_ty arg2 arg2_ty x tenv
     arg1_m ty1_m arg2_m ty2_m Hin Hwidth Hfits1 Hfits2 Hbottom Hfresh
     Hty1 Hty2 Hwf1 Hwf2.
   exact
-    (simplify_right R HN HS HL HM HP op dacc term dbg arg1 arg1_ty arg2
+    (simplify_correct R HN HS HL HM HP op dacc term dbg arg1 arg1_ty arg2
        arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m Hin Hwidth Hfits1 Hfits2
        Hbottom Hfresh Hty1 Hty2 Hwf1 Hwf2).
 Qed.

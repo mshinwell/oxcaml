@@ -79,15 +79,15 @@ Section Under_the_contracts.
   (* [SPR.create] of the term, with an accumulator that has for [x] a
      type that reads as [ty_m]: a result that is right where every
      value of [d] has [ty_m]. *)
-  Lemma create_stays_right (term : Named.t) (d : FlambdaModel.named) (b : bool)
+  Lemma create_stays_correct (term : Named.t) (d : FlambdaModel.named) (b : bool)
       (dacc' : DA.t) (x : Bound_var.t) (tenv : Typing_env.t) (ty' : T.t)
       (ty_m : flambda_type) :
     unary_term_reads R term d ->
     type_of_variable R dacc' x = Some ty' ->
     type_reads R ty' ty_m ->
-    outcome_right tenv d (Stays_with_type ty_m) ->
+    outcome_correct tenv d (Stays_with_type ty_m) ->
     if_returns (SPR.create term b dacc')
-      (fun r => result_right R term x tenv d r).
+      (fun r => result_correct R term x tenv d r).
   Proof.
     intros Hterm Hx Hty Hok.
     destruct (unary_term_is_prim term d Hterm) as (prim & dbg & ->).
@@ -124,17 +124,17 @@ Section Under_the_contracts.
 
   (* A type of the model that a primitive's value has, from the fact of
      its pure value. *)
-  Lemma stays_right_of_eval (tenv : Typing_env.t) (u : unary_primitive)
+  Lemma stays_correct_of_eval (tenv : Typing_env.t) (u : unary_primitive)
       (arg_m : FlambdaModel.simple) (ty_m : flambda_type) :
     named_reads_heap (Prim (Unary u) [arg_m]) = false ->
     (forall (statics : static_env) (vars : env) (v : value),
        env_satisfies tenv statics vars ->
        eval_named statics vars (Prim (Unary u) [arg_m]) = Some v ->
        type_satisfied statics vars v ty_m) ->
-    outcome_right tenv (Prim (Unary u) [arg_m]) (Stays_with_type ty_m).
+    outcome_correct tenv (Prim (Unary u) [arg_m]) (Stays_with_type ty_m).
   Proof.
     intros Hpure Htyped.
-    apply (proj2 (outcome_right_is_the_models _ _ _)).
+    apply (proj2 (outcome_correct_is_the_models _ _ _)).
     apply stays_with_type_pure; [exact Hpure | ].
     intros statics vars v Hsat Hev.
     exact (Htyped statics vars v
@@ -148,7 +148,7 @@ End Under_the_contracts.
 (* [Tag_immediate]                                                          *)
 (* ======================================================================== *)
 
-Theorem simplify_tag_immediate_right : simplify_tag_immediate_right_statement.
+Theorem simplify_tag_immediate_correct : simplify_tag_immediate_correct_statement.
 Proof.
   intros R HM HU dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hnot_bottom Hfresh.
@@ -171,9 +171,9 @@ Proof.
       (make_variable_of_one_constant R HM dacc x ty tenv _ c Hacc
          Hnot_bottom Hfresh Hty' eq_refl Hsingle)
       as dacc' (ty' & Hx & Hty'').
-    apply (create_stays_right R HM term d true dacc' x tenv ty' _ Hterm Hx
+    apply (create_stays_correct R HM term d true dacc' x tenv ty' _ Hterm Hx
              Hty'').
-    apply stays_right_of_eval; [reflexivity | ].
+    apply stays_correct_of_eval; [reflexivity | ].
     intros statics vars v Hsat Hev. apply this_const_satisfied.
     exact (must_be_singleton_satisfied statics vars v _ c Hsingle
              (Htyped statics vars v Hsat Hev)).
@@ -182,9 +182,9 @@ Proof.
       (make_variable R HM dacc x ty tenv _ Hacc Hnot_bottom Hfresh Hty'
          eq_refl Hsingle)
       as dacc' (ty' & Hx & Hty'').
-    apply (create_stays_right R HM term d true dacc' x tenv ty' _ Hterm Hx
+    apply (create_stays_correct R HM term d true dacc' x tenv ty' _ Hterm Hx
              Hty'').
-    apply stays_right_of_eval; [reflexivity | ].
+    apply stays_correct_of_eval; [reflexivity | ].
     exact Htyped.
   - (* [must_be_singleton] has no answer: [DA.add_variable] does not
        return. *)
@@ -199,7 +199,7 @@ Qed.
 (* [Box_number]                                                             *)
 (* ======================================================================== *)
 
-Theorem simplify_box_number_right : simplify_box_number_right_statement.
+Theorem simplify_box_number_correct : simplify_box_number_correct_statement.
 Proof.
   intros R HM HU kind alloc_mode dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hnot_bottom Hfresh.
@@ -222,9 +222,9 @@ Proof.
     m_with (make_variable R HM dacc x ty tenv _ Hacc Hnot_bottom Hfresh Hty'
                 eq_refl eq_refl) as dacc'
       (ty' & Hx & Hty'');
-    apply (create_stays_right R HM term d true dacc' x tenv ty' _ Hterm Hx
+    apply (create_stays_correct R HM term d true dacc' x tenv ty' _ Hterm Hx
              Hty'');
-    apply stays_right_of_eval; [reflexivity | ];
+    apply stays_correct_of_eval; [reflexivity | ];
     intros statics vars v Hsat Hev;
     pose proof (box_number_typed tenv statics vars _ arg_m ty_m v Hsat Hargty
                   Hev) as Hheap;
@@ -238,19 +238,19 @@ Qed.
 
 (* Where the prover does not know: every value of [Is_int] without
    [variant_only] has the unknown type of the naked immediates. *)
-Lemma is_int_unknown_right (tenv : Typing_env.t)
+Lemma is_int_unknown_correct (tenv : Typing_env.t)
     (arg_m : FlambdaModel.simple) :
-  outcome_right tenv (Prim (Unary (Is_int false)) [arg_m])
+  outcome_correct tenv (Prim (Unary (Is_int false)) [arg_m])
     (Stays_with_type (unknown (Naked_number Kind_naked_immediate))).
 Proof.
-  apply (proj2 (outcome_right_is_the_models _ _ _)).
+  apply (proj2 (outcome_correct_is_the_models _ _ _)).
   intros statics hp hp' rd rd' vars v Hsat Hexec.
   apply unknown_satisfied.
   exact (prim_kind_sound tenv (Unary (Is_int false)) [arg_m] statics hp hp'
            rd rd' vars v Hsat Hexec).
 Qed.
 
-Theorem simplify_is_int_right : simplify_is_int_right_statement.
+Theorem simplify_is_int_correct : simplify_is_int_correct_statement.
 Proof.
   intros R HA HM HU HP variant_only dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hwf Hnot_bottom Hfresh.
@@ -262,7 +262,7 @@ Proof.
     m_any dacc'.
     m_weaken (create_kept R HM term d true dacc' Hterm) as r Hr.
     right. split; [reflexivity | exact Hr].
-  - apply (if_returns_weaken _ (fun r => result_right R term x tenv d r));
+  - apply (if_returns_weaken _ (fun r => result_correct R term x tenv d r));
       [ | intros r Hr; left; exact Hr].
     m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
     m_with
@@ -283,7 +283,7 @@ Proof.
            Hty')
         as dacc'
         (ty' & Hx & Hty'').
-      apply (create_stays_right R HM term d false dacc' x tenv ty' _ Hterm Hx
+      apply (create_stays_correct R HM term d false dacc' x tenv ty' _ Hterm Hx
                Hty'').
       exact (is_int_proved_typed tenv arg_m ty_m b Hargty Hprover).
     + (* Unknown: the variable gets the unknown type of its kind. *)
@@ -299,7 +299,7 @@ Proof.
       exists
         (Decides
            (Stays_with_type (unknown (Naked_number Kind_naked_immediate)))).
-      split; [ | exact (is_int_unknown_right tenv arg_m)].
+      split; [ | exact (is_int_unknown_correct tenv arg_m)].
       unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed.
       exists ty, (unknown (Naked_number Kind_naked_immediate)).
       split; [exact Hx | split; [exact Hty' | left; split; reflexivity]].
@@ -309,7 +309,7 @@ Qed.
 (* [Get_tag]                                                                *)
 (* ======================================================================== *)
 
-Theorem simplify_get_tag_right : simplify_get_tag_right_statement.
+Theorem simplify_get_tag_correct : simplify_get_tag_correct_statement.
 Proof.
   intros R HA HM HU HP dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hwf _ _.

@@ -31,7 +31,7 @@
    ([Simplify_unary_primitive]): [simplify_tag_immediate],
    [simplify_box_number], [simplify_is_int], [simplify_get_tag].
 
-   REACH OF [simplify_is_int_right] and [simplify_get_tag_right]: SAYS
+   REACH OF [simplify_is_int_correct] and [simplify_get_tag_correct]: SAYS
    NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED
    COVERAGE AND CONDITIONS: each of them assumes
    [add_variable_no_singleton_answer] of [unary_makers] (coverage and
@@ -45,8 +45,8 @@
    COMPILER). A reading outside an entry's coverage and conditions is
    not classified by that entry; another entry may still apply.
 
-   REACH OF [simplify_tag_immediate_right] and
-   [simplify_box_number_right]: SAYS NOTHING OF THE COMPILER UNDER ANY
+   REACH OF [simplify_tag_immediate_correct] and
+   [simplify_box_number_correct]: SAYS NOTHING OF THE COMPILER UNDER ANY
    READING SATISFYING THE STATED COVERAGE AND CONDITIONS: each of them
    assumes [add_variable_no_singleton_answer] of [unary_makers]
    (coverage and conditions: the whole tagged type whose inner
@@ -139,10 +139,10 @@ From SimplifyPortAgainstModel Require Export SimplifyAccumulatorContractsSpec
 Import ListNotations.
 
 (* A result of Simplify reads as a decision that is right of [d]. *)
-Definition result_right (R : readings) (term : Named.t) (x : Bound_var.t)
+Definition result_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
     (r : SPR.t) : Prop :=
-  exists a : decision, result_reads R term x r a /\ decision_right tenv d a.
+  exists a : decision, result_reads R term x r a /\ decision_correct tenv d a.
 
 (* NOT COVERED: the relation goes through the meet. The result is not
    Invalid and holds the primitive that Simplify was given, with its
@@ -168,7 +168,7 @@ Definition kept_type_not_read (term : Named.t) (r : SPR.t) : Prop :=
 (* [term] is the term that Simplify is given, [arg] its argument, [x]
    the variable of the result. The model's term is [Tag_immediate] on
    what the argument reads as. *)
-Definition simplify_tag_immediate_right_statement : Prop :=
+Definition simplify_tag_immediate_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -187,13 +187,13 @@ Definition simplify_tag_immediate_right_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive.simplify_tag_immediate dacc
            term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 (* The same of [Box_number] of the kind [kind], with any allocation
    mode. The model's [Box_number] has no allocation mode, and the value
    that it makes has no identity; the type that Simplify gives may have
    any mode, which the model's meaning of the type does not read. *)
-Definition simplify_box_number_right_statement : Prop :=
+Definition simplify_box_number_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R ->
     forall (kind : K.Boxable_number.t)
@@ -215,11 +215,11 @@ Definition simplify_box_number_right_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive.simplify_box_number kind
            alloc_mode dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 (* [Is_int]. WITHOUT [variant_only] THE RESULT IS RIGHT, whatever the
    prover answers. With it, the case is relational: NOT COVERED. *)
-Definition simplify_is_int_right_statement : Prop :=
+Definition simplify_is_int_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> makers R -> unary_makers R -> unary_provers R ->
     forall (variant_only : bool) (dacc : DA.t) (term : Named.t)
@@ -242,14 +242,14 @@ Definition simplify_is_int_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive.simplify_is_int variant_only
            dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ (variant_only = true /\ kept_type_not_read term r)).
 
 (* [Get_tag]. Where the prover proves the argument an immediate the
    result is Invalid, and that is right; a result that is Invalid is
    never [kept_type_not_read]. Otherwise the case is relational: NOT
    COVERED. *)
-Definition simplify_get_tag_right_statement : Prop :=
+Definition simplify_get_tag_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> makers R -> unary_makers R -> unary_provers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -270,4 +270,4 @@ Definition simplify_get_tag_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive.simplify_get_tag dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r \/ kept_type_not_read term r).
+           result_correct R term x tenv d r \/ kept_type_not_read term r).

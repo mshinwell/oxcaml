@@ -39,8 +39,8 @@
      -> [string_length_binds_states_statement];
    - 120 [string_length_cases] (SimplifyUnaryBindsSpec.v 1222)
      -> [string_length_cases_states_statement];
-   - 140 [string_length_right] (SimplifyUnaryKindsSpec.v 465)
-     -> [string_length_right_states_statement];
+   - 140 [string_length_correct] (SimplifyUnaryKindsSpec.v 465)
+     -> [string_length_correct_states_statement];
    - 157 [string_length_unknown] (SimplifyUnaryKindsSpec.v 935)
      -> [string_length_unknown_states_statement].
    Each conclusion has every part of the landed one, read at the state
@@ -114,10 +114,10 @@ Definition string_length_unknown_states_statement : Prop :=
         (dacc, term, arg_ty, x)
         (U.simplify_string_length dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* Row 140: [string_length_right]. *)
-Definition string_length_right_states_statement : Prop :=
+(* Row 140: [string_length_correct]. *)
+Definition string_length_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_arith_laws (record_states starts) Rs ->
@@ -133,7 +133,7 @@ Definition string_length_right_states_statement : Prop :=
         (split_start (record_states starts) Rs Xs dacc x tenv)
         (dacc, term, arg_ty, x)
         (U.simplify_string_length dacc term arg arg_ty x)
-        (fun _ (r : SPR.t) s' => right_answer (Rs s') term x tenv d r).
+        (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
 (* Row 100: [string_length_binds]. *)
 Definition string_length_binds_states_statement : Prop :=

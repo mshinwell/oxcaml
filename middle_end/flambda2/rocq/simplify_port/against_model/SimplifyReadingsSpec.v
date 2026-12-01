@@ -246,7 +246,7 @@ Definition inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
      [term], with its debugging information: [Stays_with_type ty_m]. If
      the primitive reads as [d']: [Becomes_primitive d' ty_m]. (A
      primitive that is the one of [term] and reads has both readings;
-     of the second, [decision_right] asks what it asks of the first,
+     of the second, [decision_correct] asks what it asks of the first,
      and that a term refines itself.)
    NO RESULT READS AS [Not_known] OR AS [Stays_with_kind], and a result
    that is rewritten, a set of closures or [Rec_info] has no reading.

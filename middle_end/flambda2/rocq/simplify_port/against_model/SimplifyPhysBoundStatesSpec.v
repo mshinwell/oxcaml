@@ -68,7 +68,7 @@
    STATEMENT AT THE STATES OF RECORD.
 
    HOW IT IS MADE OF THE TWO THEOREMS BEFORE IT. Physical equality
-   ([phys_equal_right_states], SimplifyPhysEqualStatesSpec.v) is a
+   ([phys_equal_correct_states], SimplifyPhysEqualStatesSpec.v) is a
    walk of the function with a claim on [DA.add_variable] at its two
    ends. The binding ([add_variable_starts_carried],
    SimplifyBindingStatesSpec.v) is a theorem about [DA.add_variable].

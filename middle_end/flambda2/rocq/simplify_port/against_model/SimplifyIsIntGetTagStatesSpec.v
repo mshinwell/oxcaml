@@ -38,7 +38,7 @@
    [simplify_get_tag] of Simplify's Rocq text, Simplify_unary_
    primitive.v 352 and 379; [simplify_relational_primitive], 334):
    THE THREE STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE
-   LANDED [simplify_is_int_right], [simplify_get_tag_right]
+   LANDED [simplify_is_int_correct], [simplify_get_tag_correct]
    (SimplifyUnaryPrimitivesProofs.v 253 and 312) AND
    [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v 1229): rows
    169, 170 and 130 of the frozen list of the 222. They are proved in
@@ -89,11 +89,11 @@
    [argument_typed]), [ty_m] is a well-formed input of the model's
    prover (the landed premise) and has the narrowing premise:
    - ROW 169, from a state with [typed_split_start] (that of rows 167
-     and 168): IF THE FUNCTION RETURNS, the landed [result_right] at the
+     and 168): IF THE FUNCTION RETURNS, the landed [result_correct] at the
      readings of the state after, OR [variant_only] is true and the
      term is kept ([kept_type_not_read]: NOT COVERED, as landed).
    - ROW 170, from a state with [prover_start]: the landed
-     [result_right], OR the term is kept.
+     [result_correct], OR the term is kept.
    - ROW 130, from a state with [prover_start]: [result_binds_states]
      and the landed [does_not_reify], OR the term is kept. As the
      landed row it has no premise of the binding: in the text, where
@@ -114,7 +114,7 @@
      ([result_made_of]). The text of [make_result_ok].
    - [invalid_maker]: [SPR.create_invalid], IF IT RETURNS, returns an
      Invalid result.
-   [is_int_right_claims], six:
+   [is_int_correct_claims], six:
    - [ir_typing_env], [ir_make_result]: as above.
    - [ir_prove]: the narrowed claim on the prover, AT THE TWO
      BOOLEANS.
@@ -137,7 +137,7 @@
      [K.naked_immediate] ([naked_immediate_reads_ok]).
 
    THE LAWS, EACH ASSUMED. Row 169: the three of rows 148, 165, 167
-   and 168 ([reinterp_right_laws]). Rows 170 and 130: ONE
+   and 168 ([reinterp_correct_laws]). Rows 170 and 130: ONE
    ([type_reading_follows]: the reading of a type held follows the
    states; the third of the three), which carries the reading of the
    type of the argument across [DA.typing_env].
@@ -175,7 +175,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBoxTagRightStatesSpec.
+From SimplifyPortAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
 From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec SimplifyResultBindsSpec
   FlambdaModelPrimitiveRunsSpec.
@@ -274,7 +274,7 @@ Record get_tag_claims (St : states) (Rs : ocaml_state -> readings)
 }.
 
 (* THE CLAIMS OF ROW 169 ([Is_int], the right decision). *)
-Record is_int_right_claims (St : states) (Rs : ocaml_state -> readings)
+Record is_int_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   ir_typing_env : typing_env_reads_text St Rs Xs;
   ir_prove : forall b : bool, prove_is_int_narrow St Rs b;
@@ -308,7 +308,7 @@ Record is_int_right_claims (St : states) (Rs : ocaml_state -> readings)
 }.
 
 (* THE ONE LAW OF ROWS 170 AND 130: the reading of a type held follows
-   the states. The text of the third law of [reinterp_right_laws]. *)
+   the states. The text of the third law of [reinterp_correct_laws]. *)
 Definition type_reading_follows (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   forall (s s' : ocaml_state) (t : T.t),
@@ -331,13 +331,13 @@ Definition prover_start (Rs : ocaml_state -> readings)
 (* 4. The three statements                                                  *)
 (* ======================================================================== *)
 
-(* Row 169: [simplify_is_int_right], WHERE THE TYPE OF THE ARGUMENT IS NOT
+(* Row 169: [simplify_is_int_correct], WHERE THE TYPE OF THE ARGUMENT IS NOT
    THE ALIAS OF A CONSTANT OTHER THAN A TAGGED IMMEDIATE. *)
-Definition simplify_is_int_right_states_statement : Prop :=
+Definition simplify_is_int_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    reinterp_right_laws (record_states starts) Rs ->
-    is_int_right_claims (record_states starts) Rs Xs ->
+    reinterp_correct_laws (record_states starts) Rs ->
+    is_int_correct_claims (record_states starts) Rs Xs ->
     forall (variant_only : bool) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (arg_m : simple) (ty_m : flambda_type),
@@ -357,12 +357,12 @@ Definition simplify_is_int_right_states_statement : Prop :=
         (dacc, term, arg, arg_ty, x)
         (is_int_simplify variant_only dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r
            \/ (variant_only = true
                /\ SimplifyUnaryPrimitivesSpec.kept_type_not_read term r)).
 
-(* Row 170: [simplify_get_tag_right], under the same narrowing. *)
-Definition simplify_get_tag_right_states_statement : Prop :=
+(* Row 170: [simplify_get_tag_correct], under the same narrowing. *)
+Definition simplify_get_tag_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     type_reading_follows (record_states starts) Rs ->
@@ -385,7 +385,7 @@ Definition simplify_get_tag_right_states_statement : Prop :=
         (dacc, term, arg, arg_ty, x)
         (get_tag_simplify dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r
            \/ SimplifyUnaryPrimitivesSpec.kept_type_not_read term r).
 
 (* Row 130: [simplify_get_tag_cases], under the same narrowing. *)
@@ -463,7 +463,7 @@ Definition constant_alias_examples_statement : Prop :=
    so do the two laws of the binding. *)
 Definition laws_give_type_reading_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
-    (reinterp_right_laws St Rs -> type_reading_follows St Rs)
+    (reinterp_correct_laws St Rs -> type_reading_follows St Rs)
     /\ (type_env_follow St Rs -> type_reading_follows St Rs).
 
 (* The sealed groups, and the claim on [DA.typing_env], give the
@@ -478,10 +478,10 @@ Definition groups_give_get_tag_claims_statement : Prop :=
    of text of a value (which tie the landed reading of an accumulator
    to the reading of its text) give the claims of row 169. One
    way. *)
-Definition groups_give_is_int_right_claims_statement : Prop :=
+Definition groups_give_is_int_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     (forall s : ocaml_state, value_text_claims (Xs s)) ->
     unary_provers_ok St Rs -> unary_makers_ok St Rs ->
     makers_claims St Rs Xs -> typing_env_reads_text St Rs Xs ->
-    is_int_right_claims St Rs Xs.
+    is_int_correct_claims St Rs Xs.

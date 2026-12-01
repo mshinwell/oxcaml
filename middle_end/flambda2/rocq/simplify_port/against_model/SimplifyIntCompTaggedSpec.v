@@ -154,7 +154,7 @@ From SimplifyPortAgainstModel Require Export SimplifyIntCompContractsSpec.
    reading of the inputs does not give them: the type of each argument
    is the one that the environment answers for it, and it and the types
    of the environment are well formed. *)
-Definition simplify_comp_tagged_right_statement : Prop :=
+Definition simplify_comp_tagged_correct_statement : Prop :=
   forall (R : readings) (Q : result_readings),
     sets R -> lists -> makers R -> provers R ->
     comparisons R -> results Q -> result_makers R Q ->
@@ -184,4 +184,4 @@ Definition simplify_comp_tagged_right_statement : Prop :=
         (fun r : SPR.t =>
            exists a : decision,
              result_reads R term x r a
-             /\ decision_right tenv (comparison behaviour arg1_m arg2_m) a).
+             /\ decision_correct tenv (comparison behaviour arg1_m arg2_m) a).

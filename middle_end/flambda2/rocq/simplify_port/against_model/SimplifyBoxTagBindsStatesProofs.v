@@ -120,7 +120,7 @@
       one field. One way.
    4. [groups_give_box_binds_claims]: the ten claims of row 110, by
       the same two groups, each by one field. One way.
-   5. [right_claims_give_binds_claims]: the claims of rows 167 and
+   5. [correct_claims_give_binds_claims]: the claims of rows 167 and
       168 give those of rows 109 and 110, each by one field: the
       claims on the makers and on [SPR.create] are the same texts.
       One way: rows 167 and 168 take claims on [DA.add_variable]
@@ -172,7 +172,7 @@ Proof.
   - exact (make_result_ok _ _ _ HM).
 Qed.
 
-Theorem right_claims_give_binds_claims : right_claims_give_binds_claims_statement.
+Theorem correct_claims_give_binds_claims : correct_claims_give_binds_claims_statement.
 Proof.
   intros St Rs Xs. split; intro HC; constructor.
   - exact (tg_tag_immediate _ _ _ HC).
@@ -212,7 +212,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
-  SimplifyBindingStatesProofs SimplifyBoxTagRightStatesProofs
+  SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyBoxTagBindsStatesSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelArgumentFitsProofs.
@@ -262,7 +262,7 @@ Proof.
       (SimplifyUnaryBindsProofs.runs_typed_canonical tenv
          FlambdaPrimitiveModel.Tag_immediate arg_m ty_m _ Hargty
          (fun a Hta =>
-            SimplifyUnaryPrimitivesProofs.stays_right_of_eval tenv
+            SimplifyUnaryPrimitivesProofs.stays_correct_of_eval tenv
               FlambdaPrimitiveModel.Tag_immediate a _ eq_refl
               (fun statics vars v Hsat Hev =>
                  tag_immediate_typed tenv statics vars a ty_m v Hsat Hta
@@ -305,7 +305,7 @@ Proof.
       (SimplifyUnaryBindsProofs.runs_typed_canonical tenv
          (FlambdaPrimitiveModel.Box_number k) arg_m ty_m _ Hargty
          (fun a Hta =>
-            SimplifyUnaryPrimitivesProofs.stays_right_of_eval tenv
+            SimplifyUnaryPrimitivesProofs.stays_correct_of_eval tenv
               (FlambdaPrimitiveModel.Box_number k) a _ eq_refl
               (fun statics vars v Hsat Hev =>
                  proj2 (box_number_satisfied statics vars v k ty_m mode_m)

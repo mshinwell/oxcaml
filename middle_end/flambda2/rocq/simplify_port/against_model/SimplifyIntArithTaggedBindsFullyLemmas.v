@@ -1033,7 +1033,7 @@ Section Under_the_contracts.
                 /\ in_range tagged_width (value_of R c2) = true)
                _ _
                (fun H =>
-                  op_right R HN machine_width op c1 c2 (proj1 H)
+                  op_correct R HN machine_width op c1 c2 (proj1 H)
                     (proj1 (proj2 H)) (proj1 (proj2 (proj2 H)))
                     (proj2 (proj2 (proj2 H)))))
             as answer Hanswer.

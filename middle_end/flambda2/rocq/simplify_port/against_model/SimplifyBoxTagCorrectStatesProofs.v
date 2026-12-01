@@ -27,9 +27,9 @@
 
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. THE PROOFS OF THE TWO STATEMENTS OF
-   SimplifyBoxTagRightStatesSpec.v:
-   - [simplify_box_number_right_states] (row 168);
-   - [simplify_tag_immediate_right_states] (row 167).
+   SimplifyBoxTagCorrectStatesSpec.v:
+   - [simplify_box_number_correct_states] (row 168);
+   - [simplify_tag_immediate_correct_states] (row 167).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v, as the
@@ -37,7 +37,7 @@
    IS NO PREMISE: each is an entry of the kit's list of record
    (section 1; [keeps_da_add_variable] is the first writer's, of
    SimplifyBindingStatesProofs.v, used as it is).
-   THE TWO LAST CALLS ARE ONE LEMMA ([add_then_create_right]), from a
+   THE TWO LAST CALLS ARE ONE LEMMA ([add_then_create_correct]), from a
    state [s] after the state [s0] of the call of the text that holds
    a type [ty] that reads there as [ty_m], under a claim
    [add_variable_reads] from [ty_m] to [ty_res] and where every
@@ -56,8 +56,8 @@
      [SPR.create] the accumulator has the same type for the variable
      ([rl_variable_follows]) and the type reads as it read
      ([rl_type_follows]);
-   - so the landed [result_right] at the readings of that state
-     ([made_right]): the decision is that the term stays with the
+   - so the landed [result_correct] at the readings of that state
+     ([made_correct]): the decision is that the term stays with the
      type [ty_res]. The term is a primitive by a premise, so the
      claim on [SPR.create] gives that the term of the result is that
      primitive with its debugging information.
@@ -69,7 +69,7 @@
    made reads, at the state after, as the model's box of the kind
    with the contents [ty_m], at some mode. Then the lemma, with
    [bx_add_boxed] at that type. Every value of the model's
-   [Box_number] has that type at every mode ([box_number_right]: the
+   [Box_number] has that type at every mode ([box_number_correct]: the
    model's [box_number_typed] and [box_number_satisfied], as in the
    landed proof).
    ROW 167. [T.tag_immediate] of the type of the argument, by its
@@ -105,15 +105,15 @@
 
 (* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
    OWN IN THE UNIT:
-   SimplifyBoxTagRightStatesPremiseProofs.v
+   SimplifyBoxTagCorrectStatesPremiseProofs.v
    (its head comment, the files that it requires, and its text). *)
 
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. FIVE BRIDGES OF THE STATEMENTS OF
-   SimplifyBoxTagRightStatesSpec.v (the right decision of
+   SimplifyBoxTagCorrectStatesSpec.v (the right decision of
    [Box_number] and of [Tag_immediate]; rows 168 and 167). THE TWO
    STATEMENTS ARE NOT PROVED IN THIS FILE (they are proved in
-   SimplifyBoxTagRightStatesProofs.v, which uses none of the five),
+   SimplifyBoxTagCorrectStatesProofs.v, which uses none of the five),
    and none of the five says what a function returns.
    1. [box_tag_terms]: the two model's terms are the landed ones, by
       computation.
@@ -124,12 +124,12 @@
       CLAIM ON [DA.add_variable], written out as a premise, gives the
       form [add_variable_reads] at every model's type that is no
       alias and shows no one constant. One way.
-   4. [groups_give_box_right_claims]: the eleven claims of row 168
+   4. [groups_give_box_correct_claims]: the eleven claims of row 168
       are given by two sealed groups in the form of the states: the
       nine makers each by one field; [bx_add_boxed] by 3, the two
       conditions on the model's type by computation; [bx_make_result]
       by one field. One way.
-   5. [groups_give_tag_right_claims]: the four claims of row 167, by
+   5. [groups_give_tag_correct_claims]: the four claims of row 167, by
       the same two groups: [tg_tag_immediate] by one field;
       [tg_add_no_constant] by 3 (the type is no alias by
       computation; that it shows no constant is the premise of the
@@ -150,7 +150,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyBoxTagRightStatesSpec.
+From SimplifyPortAgainstModel Require Import SimplifyBoxTagCorrectStatesSpec.
 Import ListNotations.
 
 Theorem box_tag_terms : box_tag_terms_statement.
@@ -169,7 +169,7 @@ Proof.
   exact (H Henv Hnb Hfresh Hty Halias Hsingle).
 Qed.
 
-Theorem groups_give_box_right_claims : groups_give_box_right_claims_statement.
+Theorem groups_give_box_correct_claims : groups_give_box_correct_claims_statement.
 Proof.
   intros St Rs Xs HU HM. constructor.
   - exact (box_float32_ok _ _ HU).
@@ -188,7 +188,7 @@ Proof.
   - exact (make_result_ok _ _ _ HM).
 Qed.
 
-Theorem groups_give_tag_right_claims : groups_give_tag_right_claims_statement.
+Theorem groups_give_tag_correct_claims : groups_give_tag_correct_claims_statement.
 Proof.
   intros St Rs Xs HU HM. constructor.
   - exact (tag_immediate_ok _ _ HU).
@@ -229,7 +229,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
-  SimplifyBindingStatesProofs SimplifyBoxTagRightStatesSpec.
+  SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesSpec.
 From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesProofs
   SimplifyOutcomeSpec SimplifyReadingsSpec.
 Import ListNotations.
@@ -338,15 +338,15 @@ End The_calls.
 (* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
    reads as a type that every value of [d] has: the landed right
    decision. *)
-Lemma made_right (R : readings) (term : Named.t) (x : Bound_var.t)
+Lemma made_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (d : named) (ty_res : flambda_type) (r : SPR.t)
     (dacc' : DA.t) (ty : T.t) :
   term_is_prim term ->
   result_made_of r term dacc' ->
   type_of_variable R dacc' x = Some ty ->
   type_reads R ty ty_res ->
-  outcome_right tenv d (Stays_with_type ty_res) ->
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv d r.
+  outcome_correct tenv d (Stays_with_type ty_res) ->
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r.
 Proof.
   intros (prim & dbg & ->) Hr Hv Hty Hright.
   destruct r as [simplified | f]; [ | contradiction].
@@ -366,14 +366,14 @@ Qed.
 (* 3. The two last calls                                                    *)
 (* ======================================================================== *)
 
-Section The_right.
+Section The_correct.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings).
 
   #[local] Abbreviation St := (record_states starts).
 
-  Context (HL : reinterp_right_laws St Rs)
+  Context (HL : reinterp_correct_laws St Rs)
     (HR :
        forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
          if_returns_ok St (term, try_reify, dacc)
@@ -383,7 +383,7 @@ Section The_right.
   (* [DA.add_variable] of a type that reads as [ty_m], then [SPR.create]
      with the flag true, from a state [s] after the state [s0] of the
      call of the text. *)
-  Lemma add_then_create_right (dacc : DA.t) (term : Named.t)
+  Lemma add_then_create_correct (dacc : DA.t) (term : Named.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (d : named) (ty : T.t)
       (ty_m ty_res : flambda_type) (s0 : ocaml_state) (n : nat)
       (s : ocaml_state) :
@@ -394,12 +394,12 @@ Section The_right.
     held St s x -> held St s ty ->
     type_reads (Rs s) ty ty_m ->
     add_variable_reads St Rs Xs ty_m ty_res ->
-    outcome_right tenv d (Stays_with_type ty_res) ->
+    outcome_correct tenv d (Stays_with_type ty_res) ->
     wp
       (let* dacc0 := DA.add_variable dacc x ty in
        SPR.create term true dacc0)
       (fun r s' =>
-         SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r)
+         SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r)
       any_exn n s.
   Proof.
     intros Hprim (Henv & Hbot & Hnone) Hd0 Hx0 Hok Hst Hd Ht Hx Hty Hreads
@@ -419,7 +419,7 @@ Section The_right.
         [assumption | held_solve L | exact Hv]. }
     walk_end L (k_create starts term true dacc')
       with (HR term true dacc') as r s2 Hr.
-    apply (made_right (Rs s2) term x tenv d ty_res r dacc' ty' Hprim Hr).
+    apply (made_correct (Rs s2) term x tenv d ty_res r dacc' ty' Hprim Hr).
     - rewrite (rl_variable_follows _ _ HL s1 s2 dacc' x
                  ltac:(stays_chain L) ltac:(held_solve L)).
       exact Hv.
@@ -429,7 +429,7 @@ Section The_right.
     - exact Hright.
   Qed.
 
-End The_right.
+End The_correct.
 
 (* ======================================================================== *)
 (* 4. [Box_number] (row 168)                                                *)
@@ -438,17 +438,17 @@ End The_right.
 (* Every value of the model's [Box_number] on an argument of the type
    [ty_m] has the type of the boxed numbers of that kind with those
    contents, at any mode. *)
-Lemma box_number_right (tenv : Typing_env.t)
+Lemma box_number_correct (tenv : Typing_env.t)
     (k : FlambdaKindModel.boxable_number) (arg_m : simple)
     (ty_m : flambda_type) (mode_m : FlambdaTypeGrammar.Alloc_mode.t) :
   argument_type tenv arg_m ty_m ->
-  outcome_right tenv
+  outcome_correct tenv
     (Prim (FlambdaPrimitiveModel.Unary (FlambdaPrimitiveModel.Box_number k))
        [arg_m])
     (Stays_with_type (FlambdaTypeGrammar.box_number k ty_m mode_m)).
 Proof.
   intros Hargty.
-  apply SimplifyUnaryPrimitivesProofs.stays_right_of_eval; [reflexivity | ].
+  apply SimplifyUnaryPrimitivesProofs.stays_correct_of_eval; [reflexivity | ].
   intros statics vars v Hsat Hev.
   pose proof (box_number_typed tenv statics vars _ arg_m ty_m v Hsat Hargty
                 Hev) as Hheap.
@@ -456,7 +456,7 @@ Proof.
   exact Hheap.
 Qed.
 
-Theorem simplify_box_number_right_states : simplify_box_number_right_states_statement.
+Theorem simplify_box_number_correct_states : simplify_box_number_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC kind alloc_mode dacc term arg arg_ty x tenv arg_m
     ty_m d Hprim Hargty n s0 Hok0 (Hstart & Hty0) Hheld.
@@ -491,14 +491,14 @@ Proof.
     destruct (Hbox Hty1) as (mode_m & Hty2);
     match type of Hty2 with
     | type_reads _ _ ?boxed =>
-        apply (add_then_create_right starts Rs Xs HL
+        apply (add_then_create_correct starts Rs Xs HL
                  (bx_make_result _ _ _ HC) dacc term x tenv d ty boxed boxed
                  s0 n s2 Hprim Hstart)
     end;
     first
       [ exact Hty2
       | exact (bx_add_boxed _ _ _ HC _ ty_m mode_m)
-      | exact (box_number_right tenv _ arg_m ty_m mode_m Hargty)
+      | exact (box_number_correct tenv _ arg_m ty_m mode_m Hargty)
       | assumption | stays_chain L | held_solve L ].
 Qed.
 
@@ -506,7 +506,7 @@ Qed.
 (* 5. [Tag_immediate] (row 167)                                             *)
 (* ======================================================================== *)
 
-Theorem simplify_tag_immediate_right_states : simplify_tag_immediate_right_states_statement.
+Theorem simplify_tag_immediate_correct_states : simplify_tag_immediate_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC dacc term arg arg_ty x tenv arg_m ty_m d Hprim
     Hargty Hanswer n s0 Hok0 (Hstart & Hty0) Hheld.
@@ -533,27 +533,27 @@ Proof.
        (FlambdaTypeGrammar.tag_immediate ty_m))
     as [[c | ] | ] eqn:Hsingle.
   - (* The type shows one constant: the variable is its alias. *)
-    apply (add_then_create_right starts Rs Xs HL (tg_make_result _ _ _ HC)
+    apply (add_then_create_correct starts Rs Xs HL (tg_make_result _ _ _ HC)
              dacc term x tenv d ty (FlambdaTypeGrammar.tag_immediate ty_m)
              (FlambdaTypeGrammar.this_const c) s0 n s1 Hprim Hstart);
       first
         [ exact Htag
         | exact (tg_add_one_constant _ _ _ HC ty_m c Hsingle)
         | assumption | stays_chain L | held_solve L | idtac ].
-    apply SimplifyUnaryPrimitivesProofs.stays_right_of_eval;
+    apply SimplifyUnaryPrimitivesProofs.stays_correct_of_eval;
       [reflexivity | ].
     intros statics vars v Hsat Hev. apply this_const_satisfied.
     exact (must_be_singleton_satisfied statics vars v _ c Hsingle
              (Htyped statics vars v Hsat Hev)).
   - (* It shows none. *)
-    apply (add_then_create_right starts Rs Xs HL (tg_make_result _ _ _ HC)
+    apply (add_then_create_correct starts Rs Xs HL (tg_make_result _ _ _ HC)
              dacc term x tenv d ty (FlambdaTypeGrammar.tag_immediate ty_m)
              (FlambdaTypeGrammar.tag_immediate ty_m) s0 n s1 Hprim Hstart);
       first
         [ exact Htag
         | exact (tg_add_no_constant _ _ _ HC ty_m Hsingle)
         | assumption | stays_chain L | held_solve L | idtac ].
-    apply SimplifyUnaryPrimitivesProofs.stays_right_of_eval;
+    apply SimplifyUnaryPrimitivesProofs.stays_correct_of_eval;
       [reflexivity | exact Htyped].
   - (* [must_be_singleton] has no answer: shut out by the premise. *)
     exact (False_ind _ (Hanswer eq_refl)).

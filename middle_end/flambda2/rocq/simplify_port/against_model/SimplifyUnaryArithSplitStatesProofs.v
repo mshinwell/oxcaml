@@ -30,8 +30,8 @@
    THE FUNCTION. Row 149 ([unary_arith_unknown_fixed]): binds-3's
    [unary_arith_unknown_states] (the walk of the branch of [Need_meet],
    the readback of the variable's type by [uac_unknown]), then the
-   reading of the result ([readback_right], below) at the landed fixed
-   kind. Rows 132 and 112 ([unary_arith_right_fixed],
+   reading of the result ([readback_correct], below) at the landed fixed
+   kind. Rows 132 and 112 ([unary_arith_correct_fixed],
    [unary_arith_cases_fixed]): ONE WALK of the text, [DA.typing_env] and
    the prover by [call_keeps] only (no nest), THEN THE ANSWER TAKEN
    APART: [Known_result] ([is_empty], the assertion, the map by the
@@ -88,7 +88,7 @@ Import ListNotations.
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
    as the unknown type of the kind: the landed right decision at the
    fixed kind. *)
-Lemma readback_right (R : readings) (term : Named.t) (x : Bound_var.t)
+Lemma readback_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (kind : K.Standard_int_or_float.t)
     (kind_m : standard_int) (op : P.unary_int_arith_op) (arg_m : simple)
     (r : SPR.t) (dacc' : DA.t) (ty : T.t) :
@@ -97,7 +97,7 @@ Lemma readback_right (R : readings) (term : Named.t) (x : Bound_var.t)
   port_result_is r term dacc' ->
   type_of_variable R dacc' x = Some ty ->
   type_reads R ty (FlambdaTypeGrammar.unknown (kind_of_int_or_float kind)) ->
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv
     (SimplifyUnaryKindsSpec.unary_term (arith_u kind_m op) arg_m) r.
 Proof.
   intros Hk (prim & dbg & ->) Hr Hv Hty.
@@ -117,7 +117,7 @@ Proof.
     exists ty, (FlambdaTypeGrammar.unknown (kind_of_standard_int kind_m)).
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - pose proof
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary (arith_u kind_m op)) [arg_m]) as H.
     change (prim_result_kind (FlambdaPrimitiveModel.Unary (arith_u kind_m op)))
       with (SimplifyUnaryBindsSpec.unary_kind (arith_u kind_m op)) in H.
@@ -155,12 +155,12 @@ Proof.
        Hstart Hheld) as W.
   eapply wp_weaken; [exact W | | intros; exact I].
   intros r s' (dacc' & ty & Hr & Hv & Hty).
-  exact (readback_right (Rs s') term x tenv kind kind_m op arg_m r dacc' ty
+  exact (readback_correct (Rs s') term x tenv kind kind_m op arg_m r dacc' ty
            Hk Hprim Hr Hv Hty).
 Qed.
 
 (* Row 132. *)
-Theorem unary_arith_right_fixed : unary_arith_right_fixed_statement.
+Theorem unary_arith_correct_fixed : unary_arith_correct_fixed_statement.
 Proof.
   intros starts Rs Xs HL HC HI HR cn cs is_empty map swap not_ kind prover
     these kind_m op dacc term arg arg_ty x tenv arg_m Hk d HPK HKK Hprim n s0
@@ -211,7 +211,7 @@ Proof.
     intros r s4 Hc _ _ _ _. cbv beta in Hc.
     destruct (Hc Hacc3 Hbot Hnone3) as (dacc' & ty & Hr & Hv & Hty).
     rewrite Hrk in Hty.
-    left. exact (readback_right (Rs s4) term x tenv kind kind_m op arg_m r
+    left. exact (readback_correct (Rs s4) term x tenv kind kind_m op arg_m r
                    dacc' ty Hk Hprim Hr Hv Hty).
   - (* Invalid. *)
     walk_end L (keeps_create_invalid starts dacc)
@@ -382,13 +382,13 @@ Lemma right_instance_of (cn cs : dcode) (is_empty : dEl cs -> M bool)
      ok (record_states starts) s -> held (record_states starts) s kind) ->
   (forall starts : run_start -> Prop,
      known_keeps (record_states starts) cn cs is_empty map swap not_ these) ->
-  right_fixed_states cs kind_m prover
+  correct_fixed_states cs kind_m prover
     (U.Unary_int_arith.simplify is_empty map swap not_ kind prover these).
 Proof.
   intros Hk Hl Hkh HKK starts Rs Xs HL HC HI HR op dacc term arg arg_ty x
     tenv arg_m d Hprim n s Hok Hstart Hheld.
   exact
-    (unary_arith_right_fixed starts Rs Xs HL HC HI HR cn cs is_empty map swap
+    (unary_arith_correct_fixed starts Rs Xs HL HC HI HR cn cs is_empty map swap
        not_ kind prover these kind_m op dacc term arg arg_ty x tenv arg_m Hk
        (prover_keeps_of_list starts cs prover Hl) (HKK starts) Hprim n s Hok
        Hstart (conj Hheld (Hkh starts s Hok))).
@@ -537,7 +537,7 @@ Proof.
        known_keeps_nativeint).
 Qed.
 
-Theorem int_arith_tagged_right_fixed : int_arith_tagged_right_fixed_statement.
+Theorem int_arith_tagged_correct_fixed : int_arith_tagged_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -555,7 +555,7 @@ Proof.
        known_keeps_tagged).
 Qed.
 
-Theorem int_arith_naked_imm_right_fixed : int_arith_naked_imm_right_fixed_statement.
+Theorem int_arith_naked_imm_correct_fixed : int_arith_naked_imm_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -573,7 +573,7 @@ Proof.
        known_keeps_naked_imm).
 Qed.
 
-Theorem int_arith_int8_right_fixed : int_arith_int8_right_fixed_statement.
+Theorem int_arith_int8_correct_fixed : int_arith_int8_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -588,7 +588,7 @@ Proof.
        known_keeps_int8).
 Qed.
 
-Theorem int_arith_int16_right_fixed : int_arith_int16_right_fixed_statement.
+Theorem int_arith_int16_correct_fixed : int_arith_int16_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -603,7 +603,7 @@ Proof.
        known_keeps_int16).
 Qed.
 
-Theorem int_arith_int32_right_fixed : int_arith_int32_right_fixed_statement.
+Theorem int_arith_int32_correct_fixed : int_arith_int32_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -618,7 +618,7 @@ Proof.
        known_keeps_int32).
 Qed.
 
-Theorem int_arith_int64_right_fixed : int_arith_int64_right_fixed_statement.
+Theorem int_arith_int64_correct_fixed : int_arith_int64_correct_fixed_statement.
 Proof.
   intro Hk.
   exact
@@ -633,7 +633,7 @@ Proof.
        known_keeps_int64).
 Qed.
 
-Theorem int_arith_nativeint_right_fixed : int_arith_nativeint_right_fixed_statement.
+Theorem int_arith_nativeint_correct_fixed : int_arith_nativeint_correct_fixed_statement.
 Proof.
   intro Hk.
   exact

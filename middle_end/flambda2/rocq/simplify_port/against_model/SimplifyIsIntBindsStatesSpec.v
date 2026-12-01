@@ -170,7 +170,7 @@ Import ListNotations.
 
 (* THE EIGHT CLAIMS OF ROWS 111 AND 129 THAT ARE NOT OF THE BINDING. The
    first four are four of the six claims of row 169
-   ([is_int_right_claims]); the fifth is the claim on the flag of
+   ([is_int_correct_claims]); the fifth is the claim on the flag of
    [SPR.create]; the last three are of [SPR.create_unknown] AT
    [K.naked_immediate]. *)
 Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
@@ -334,9 +334,9 @@ Definition groups_give_is_int_binds_claims_statement : Prop :=
    [DA.typing_env], on the prover, on [Target_ocaml_int.bool_] with
    [T.this_naked_immediate], and on [SPR.create] (the result made).
    The other four are given as premises. One way. *)
-Definition right_claims_give_is_int_binds_claims_statement : Prop :=
+Definition correct_claims_give_is_int_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    is_int_right_claims St Rs Xs ->
+    is_int_correct_claims St Rs Xs ->
     need_meet_binds_claims St Rs -> unary_makers_ok St Rs ->
     result_flags_claims St -> is_int_binds_claims St Rs Xs.

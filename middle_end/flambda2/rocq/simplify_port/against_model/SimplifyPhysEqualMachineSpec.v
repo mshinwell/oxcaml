@@ -46,7 +46,7 @@
    SimplifyPhysEqualStatesSpec.v ([port_phys_equal_claims_iff],
    [port_phys_equal_start_iff], [port_phys_equal_premise_iff], proved in
    SimplifyPhysEqualMachineProofs.v). The theorem with the group over a
-   machine at the text ([phys_equal_right_machine]) is the theorem of
+   machine at the text ([phys_equal_correct_machine]) is the theorem of
    SimplifyPhysEqualStatesSpec.v ([machine_statement_iff]).
    THE PIECES OF STRUCTURE: the answer Proved of a prover ([proved]),
    the term of a simple ([named_simple]), what a result of a
@@ -380,7 +380,7 @@ Definition port_phys_equal_premise_iff_statement : Prop :=
    state of record where the whole premise over a machine holds at its
    instance, if [simplify_phys_equal] returns, its result reads at the
    state after as a decision right of the model's term. *)
-Definition phys_equal_right_machine_statement : Prop :=
+Definition phys_equal_correct_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
     (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
@@ -400,9 +400,9 @@ Definition phys_equal_right_machine_statement : Prop :=
       (fun r s' =>
          exists a : decision,
            result_reads (Rs s') term x r a
-           /\ decision_right tenv (phys_equal op arg1_m arg2_m) a)
+           /\ decision_correct tenv (phys_equal op arg1_m arg2_m) a)
       any_exn n s0.
 
 (* ITS STATEMENT IS THAT OF SimplifyPhysEqualStatesSpec.v. *)
 Definition machine_statement_iff_statement : Prop :=
-  phys_equal_right_machine_statement <-> phys_equal_right_states_statement.
+  phys_equal_correct_machine_statement <-> phys_equal_correct_states_statement.

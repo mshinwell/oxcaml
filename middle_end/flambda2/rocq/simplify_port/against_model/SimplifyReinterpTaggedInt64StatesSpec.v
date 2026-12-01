@@ -39,7 +39,7 @@
    THE STATES OF RECORD THAT STATE AGAIN THE LANDED
    [reinterp_tagged_int64_binds], [reinterp_tagged_int64_cases]
    (SimplifyUnaryBindsProofs.v 708 and 1172),
-   [reinterp_tagged_int64_right] and [reinterp_tagged_int64_unknown]
+   [reinterp_tagged_int64_correct] and [reinterp_tagged_int64_unknown]
    (SimplifyUnaryKindsProofs.v 473 and 705): rows 108, 128, 148 and
    165 of the frozen list of the 222. THE FOUR ARE PROVED IN
    SimplifyReinterpTaggedInt64StatesProofs.v, and the five bridges
@@ -65,7 +65,7 @@
 
    THE FORMS are the unary writer's (thirteen Spec files of its unit
    rows-a-1, carried by bytes): [result_binds_states], [term_reads_as],
-   [cases_answer], [right_answer], [split_start], [term_is_prim],
+   [cases_answer], [correct_answer], [split_start], [term_is_prim],
    [invalid_maker], [result_made_of]; [result_flag_is] and
    [binds_premises_states] are the first writer's.
 
@@ -87,15 +87,15 @@
      ([reinterp_cases_start]): [cases_answer] at the readings of the
      state after: the three landed arms, the first with
      [result_binds_states].
-   - ROW 148 ([reinterp_tagged_int64_right_states_statement]): under
-     the three laws [reinterp_right_laws], the two claims
-     [reinterp_right_claims] and [invalid_maker], where the term is
-     a primitive, from a state with [split_start]: [right_answer] at
+   - ROW 148 ([reinterp_tagged_int64_correct_states_statement]): under
+     the three laws [reinterp_correct_laws], the two claims
+     [reinterp_correct_claims] and [invalid_maker], where the term is
+     a primitive, from a state with [split_start]: [correct_answer] at
      the readings of the state after: the three landed arms.
    - ROW 165 ([reinterp_tagged_int64_unknown_states_statement]): as
      148 without [invalid_maker], from a state with [split_start]
      AND THE NEST ([reinterp_unknown_start]): the landed
-     [result_right] at the readings of the state after.
+     [result_correct] at the readings of the state after.
 
    WHAT IS ASSUMED OF THE COMPILER'S VALUES AND CALLS. EACH IS ASSUMED.
    NOTHING OF THEM IS PROVED OF THE COMPILER. What was read and tested
@@ -118,7 +118,7 @@
      [computed_type_not_read] only.
    - [rb_flag]: where what [SPR.create] returns is Simplified, its
      flag is the flag given. The text of [flag_of_create_ok].
-   [reinterp_right_claims], two:
+   [reinterp_correct_claims], two:
    - [rr_add_any_naked_int64] ([add_any_naked_int64_reads]):
      [DA.add_variable] of the variable WITH [T.any_naked_int64], AT
      THAT ONE TYPE: on an accumulator whose typing environment of the
@@ -138,7 +138,7 @@
    RETURNS, returns an Invalid result. For the arm
    [invalid_not_shown] only.
 
-   THE THREE LAWS OF THE READINGS ([reinterp_right_laws]), EACH
+   THE THREE LAWS OF THE READINGS ([reinterp_correct_laws]), EACH
    ASSUMED, each the text of a field of the kit's [readings_follow]:
    the type that an accumulator has for a variable follows the
    states; such a type is held; the reading of a type follows the
@@ -248,7 +248,7 @@ Record reinterp_binds_claims (St : states) (Rs : ocaml_state -> readings)
 }.
 
 (* THE THREE LAWS OF THE READINGS OF THE ROWS OF THE RIGHT DECISION. *)
-Record reinterp_right_laws (St : states) (Rs : ocaml_state -> readings)
+Record reinterp_correct_laws (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   rl_variable_follows :
     forall (s s' : ocaml_state) (dacc : DA.t) (x : Bound_var.t),
@@ -285,7 +285,7 @@ Definition add_any_naked_int64_reads (St : states)
            /\ type_reads (Rs s') ty' naked_int64_unknown).
 
 (* THE TWO CLAIMS ON THE CALLS OF THE ROWS OF THE RIGHT DECISION. *)
-Record reinterp_right_claims (St : states) (Rs : ocaml_state -> readings)
+Record reinterp_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   rr_add_any_naked_int64 : add_any_naked_int64_reads St Rs Xs;
   rr_make_result :
@@ -407,12 +407,12 @@ Definition reinterp_tagged_int64_cases_states_statement : Prop :=
            cases_answer good good' (Rs s') (Xs s') x_m
              (SimplifyUnaryBindsSpec.unary_kind reinterp_u) tenv term d r).
 
-(* Row 148: [reinterp_tagged_int64_right]. *)
-Definition reinterp_tagged_int64_right_states_statement : Prop :=
+(* Row 148: [reinterp_tagged_int64_correct]. *)
+Definition reinterp_tagged_int64_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    reinterp_right_laws (record_states starts) Rs ->
-    reinterp_right_claims (record_states starts) Rs Xs ->
+    reinterp_correct_laws (record_states starts) Rs ->
+    reinterp_correct_claims (record_states starts) Rs Xs ->
     invalid_maker (record_states starts) ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple),
@@ -422,14 +422,14 @@ Definition reinterp_tagged_int64_right_states_statement : Prop :=
         (split_start (record_states starts) Rs Xs dacc x tenv)
         (dacc, term, arg_ty, x)
         (reinterp_simplify dacc term arg arg_ty x)
-        (fun _ (r : SPR.t) s' => right_answer (Rs s') term x tenv d r).
+        (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
 (* Row 165: [reinterp_tagged_int64_unknown]. *)
 Definition reinterp_tagged_int64_unknown_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    reinterp_right_laws (record_states starts) Rs ->
-    reinterp_right_claims (record_states starts) Rs Xs ->
+    reinterp_correct_laws (record_states starts) Rs ->
+    reinterp_correct_claims (record_states starts) Rs Xs ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple),
       let d := SimplifyUnaryKindsSpec.unary_term reinterp_u arg_m in
@@ -440,7 +440,7 @@ Definition reinterp_tagged_int64_unknown_states_statement : Prop :=
         (dacc, term, arg_ty, x)
         (reinterp_simplify dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
 (* ======================================================================== *)
 (* 4. Bridges (statements)                                                  *)
@@ -487,13 +487,13 @@ Definition make_variable_gives_add_any_naked_int64_statement : Prop :=
     add_any_naked_int64_reads St Rs Xs.
 
 (* The sealed groups give the claims of the right decision. *)
-Definition groups_give_reinterp_right_claims_statement : Prop :=
+Definition groups_give_reinterp_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     kind_contracts_ok St Rs -> makers_claims St Rs Xs ->
-    reinterp_right_claims St Rs Xs.
+    reinterp_correct_claims St Rs Xs.
 
 (* The kit's laws of the readings give the three. *)
-Definition readings_follow_give_reinterp_right_laws_statement : Prop :=
+Definition readings_follow_give_reinterp_correct_laws_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
-    readings_follow St Rs -> reinterp_right_laws St Rs.
+    readings_follow St Rs -> reinterp_correct_laws St Rs.

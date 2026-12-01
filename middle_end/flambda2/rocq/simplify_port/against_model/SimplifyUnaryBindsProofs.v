@@ -257,7 +257,7 @@ Section Under_the_contracts.
     apply (add_typed_starts good good' dacc x ty tenv x_m (Prim p args)
              (prim_result_kind p) types (unknown (prim_result_kind p)) Hacc
              Hty Htypes (kind_unknown _) (unknown_fits tenv _));
-      [ | exact (unknown_kind_right tenv p args)
+      [ | exact (unknown_kind_correct tenv p args)
       | destruct (prim_result_kind p) as [ | [] | | ]; reflexivity
       | exact Hbinds ].
     intros y Hin. rewrite free_variables_unknown in Hin. destruct Hin.
@@ -754,7 +754,7 @@ Proof.
             (tag_immediate_free_variables ty_m y Hy))
        (runs_typed_canonical tenv u arg_m ty_m _ Hargty
           (fun a Hta =>
-             stays_right_of_eval tenv u a _ eq_refl
+             stays_correct_of_eval tenv u a _ eq_refl
                (fun statics vars v Hsat Hev =>
                   tag_immediate_typed tenv statics vars a ty_m v Hsat Hta
                     Hev)))
@@ -809,7 +809,7 @@ Proof.
               (box_number_free_variables _ ty_m mode_m y Hy))
          (runs_typed_canonical tenv u arg_m ty_m _ Hargty
             (fun a Hta =>
-               stays_right_of_eval tenv u a _ eq_refl
+               stays_correct_of_eval tenv u a _ eq_refl
                  (fun statics vars v Hsat Hev =>
                     proj2 (box_number_satisfied statics vars v _ ty_m mode_m)
                       (proj1 (box_number_satisfied statics vars v _ ty_m

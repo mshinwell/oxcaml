@@ -83,7 +83,7 @@ Ltac case_premises H :=
 (* A case that is not covered: nothing to show. *)
 Ltac nothing_to_show := apply if_returns_any; intros _; exact I.
 
-Theorem binary_primitive_right : binary_primitive_right_statement.
+Theorem binary_primitive_correct : binary_primitive_correct_statement.
 Proof.
   intros R Q Hn Hs Hl Hm Hp Hc Hr Hrm Ha Hpe dacc original_prim prim a1 a2
     arg1 arg1_ty arg2 arg2_ty dbg x tenv arg1_m ty1_m arg2_m ty2_m ->
@@ -102,13 +102,13 @@ Proof.
   unfold B.simplify_binary_primitive0.
   m_with (make_prim R Hm (P.Binary prim a1 a2) dbg) as term Hterm.
   cbv beta in Hterm. subst term.
-  unfold binary_answer, binary_right.
+  unfold binary_answer, binary_correct.
   destruct prim as [ | | | | op | kind op | | kind behaviour | | | | | | ];
     cbv beta iota zeta; try nothing_to_show.
   - (* Physical equality. *)
     case_premises Hprem. destruct Hprem as [Hpoison _].
     refine
-      (simplify_phys_equal_right R Hm Ha Hpe op dacc _ dbg arg1 arg1_ty
+      (simplify_phys_equal_correct R Hm Ha Hpe op dacc _ dbg arg1 arg1_ty
          arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m _ Hat1 Hat2 Hwf1
          Hwf2 Hpoison Hnb Hfresh).
     refine (conj Hacc (conj Harg1 (conj Hty1 (conj Harg2 (conj Hty2 _))))).
@@ -117,7 +117,7 @@ Proof.
     destruct kind; cbv beta iota zeta; try nothing_to_show.
     case_premises Hprem. destruct Hprem as (Hw & Hf1 & Hf2).
     refine
-      (simplify_arith_tagged_right R Hn Hs Hl Hm Hp op dacc _ dbg arg1
+      (simplify_arith_tagged_correct R Hn Hs Hl Hm Hp op dacc _ dbg arg1
          arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m _ Hw Hf1 Hf2
          Hnb Hfresh Hat1 Hat2 Hwf1 Hwf2).
     refine (conj Hacc (conj Harg1 (conj Hty1 (conj Harg2 (conj Hty2 _))))).
@@ -129,7 +129,7 @@ Proof.
     { destruct behaviour; case_premises Hprem; tauto. }
     destruct Hfit as (Hw & Hf1 & Hf2).
     refine
-      (simplify_comp_tagged_right R Q Hs Hl Hm Hp Hc Hr Hrm behaviour dacc _
+      (simplify_comp_tagged_correct R Q Hs Hl Hm Hp Hc Hr Hrm behaviour dacc _
          dbg arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m _ Hw
          Hf1 Hf2 Hnb Hfresh Hat1 Hat2 Hwf1 Hwf2).
     refine (conj Hacc (conj Harg1 (conj Hty1 (conj Harg2 (conj Hty2 _))))).

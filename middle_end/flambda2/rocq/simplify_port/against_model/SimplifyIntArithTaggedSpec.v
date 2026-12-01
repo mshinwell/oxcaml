@@ -117,7 +117,7 @@ From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
    premises after it: the numbers that the prover answers for each
    argument fit, the environment is not bottom, and the variable of the
    result is fresh. *)
-Definition simplify_arith_tagged_right_statement : Prop :=
+Definition simplify_arith_tagged_correct_statement : Prop :=
   forall R : readings,
     numbers R -> sets R -> lists -> makers R -> provers R ->
     forall (op : P.binary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -144,4 +144,4 @@ Definition simplify_arith_tagged_right_statement : Prop :=
         (fun r : SPR.t =>
            exists a : decision,
              result_reads R term x r a
-             /\ decision_right tenv (arith op arg1_m arg2_m) a).
+             /\ decision_correct tenv (arith op arg1_m arg2_m) a).

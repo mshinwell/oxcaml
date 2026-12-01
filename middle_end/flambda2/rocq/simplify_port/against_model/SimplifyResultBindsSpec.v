@@ -34,7 +34,7 @@
    the binding in one form, [binds_premises], which is here too.
 
    The model's rules for a [Let] (FlambdaModelExitsSpec.v) speak of
-   RUNS of the defining expression [d]. [decision_right] of
+   RUNS of the defining expression [d]. [decision_correct] of
    SimplifyOutcomeSpec.v speaks of [Let]s, and the model has no rule
    from the second to the first. So a result is read here once more,
    as what the rules take:

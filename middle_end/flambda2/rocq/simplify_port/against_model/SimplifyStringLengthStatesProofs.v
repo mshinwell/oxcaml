@@ -90,7 +90,7 @@ Proof. intros Hk. unfold naked_immediate_kind in Hk. rewrite Hk.
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
    as the unknown type of [K.naked_immediate]: the landed right
    decision. *)
-Lemma readback_right_string (R : readings) (term : Named.t)
+Lemma readback_correct_string (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)
     (dacc' : DA.t) (ty : T.t) :
   naked_immediate_kind ->
@@ -99,7 +99,7 @@ Lemma readback_right_string (R : readings) (term : Named.t)
   type_of_variable R dacc' x = Some ty ->
   type_reads R ty
     (FlambdaTypeGrammar.unknown (kind_of_compiler K.naked_immediate)) ->
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv
     (SimplifyUnaryKindsSpec.unary_term string_u arg_m) r.
 Proof.
   intros Hk (prim & dbg & ->) Hr Hv Hty.
@@ -120,7 +120,7 @@ Proof.
       (FlambdaTypeGrammar.unknown (SimplifyUnaryBindsSpec.unary_kind string_u)).
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - exact
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary string_u) [arg_m]).
 Qed.
 
@@ -156,12 +156,12 @@ Proof.
       walk_side L | ].
   intros r s3 Hc _ _ _ _. cbv beta in Hc.
   destruct (Hc Hacc2 Hbot Hnone2) as (dacc' & ty & Hr & Hv & Hty).
-  exact (readback_right_string (Rs s3) term x tenv arg_m r dacc' ty Hk
+  exact (readback_correct_string (Rs s3) term x tenv arg_m r dacc' ty Hk
            Hprim Hr Hv Hty).
 Qed.
 
 (* Row 140. *)
-Theorem string_length_right_states : string_length_right_states_statement.
+Theorem string_length_correct_states : string_length_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC HI HR Hk dacc term arg arg_ty x tenv arg_m d
     Hprim n s0 Hok0 Hstart Hheld.
@@ -207,7 +207,7 @@ Proof.
         walk_side L | ].
     intros r s3 Hc _ _ _ _. cbv beta in Hc.
     destruct (Hc Hacc2 Hbot Hnone2) as (dacc' & ty & Hr & Hv & Hty).
-    left. exact (readback_right_string (Rs s3) term x tenv arg_m r dacc' ty
+    left. exact (readback_correct_string (Rs s3) term x tenv arg_m r dacc' ty
                    Hk Hprim Hr Hv Hty).
   - walk_end L (keeps_create_invalid starts dacc)
       with (im_make_invalid _ HI dacc) as r s3 Hr.

@@ -32,7 +32,7 @@
    immediates ([Binary_int_arith_tagged_immediate.simplify]). It is the
    function of SimplifyIntArithTaggedSpec.v. THE CONCLUSION IS ANOTHER:
    not that the result reads as a decision that is right of a [Let]
-   ([decision_right]), but what the model's rules for a [Let] take
+   ([decision_correct]), but what the model's rules for a [Let] take
    ([result_binds], SimplifyResultBindsSpec.v), said of the RUNS of the
    operation:
    - the result is Invalid, and the operation has no value;

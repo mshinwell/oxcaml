@@ -43,7 +43,7 @@
    - Physical equality: that of the theorem of SimplifyPhysEqualSpec.v.
    - EVERY OTHER PRIMITIVE: [binary_not_covered] with the reason, which
      is [True]. THE DISPATCHER SAYS NOTHING OF IT.
-   In the three cases the conclusion is one ([binary_right]): the
+   In the three cases the conclusion is one ([binary_correct]): the
    result reads as a decision that is right of the model's term of the
    primitive on what the two arguments read as (SimplifyOutcomeSpec.v).
 
@@ -178,11 +178,11 @@ Definition binary_premises (R : readings) (dacc : DA.t)
 
 (* The result [r] reads as a decision that is right of the model's
    term [d]: the conclusion of each of the three theorems. *)
-Definition binary_right (R : readings) (term : Named.t) (x : Bound_var.t)
+Definition binary_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
     (r : SPR.t) : Prop :=
   exists a : decision,
-    result_reads R term x r a /\ decision_right tenv d a.
+    result_reads R term x r a /\ decision_correct tenv d a.
 
 (* WHAT THE DISPATCHER'S RESULT SAYS, BY THE PRIMITIVE: the conclusion
    of the theorem of the function that it calls, on the model's term of
@@ -192,7 +192,7 @@ Definition binary_answer (R : readings) (prim : P.binary_primitive)
     (arg1_m arg2_m : FlambdaModel.simple) (term : Named.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t) (r : SPR.t)
     : Prop :=
-  let right (d : FlambdaModel.named) := binary_right R term x tenv d r in
+  let right (d : FlambdaModel.named) := binary_correct R term x tenv d r in
   match prim with
   (* SimplifyIntArithTaggedSpec.v *)
   | P.Int_arith_ K.Standard_int.Tagged_immediate op =>
@@ -218,7 +218,7 @@ Definition binary_answer (R : readings) (prim : P.binary_primitive)
    of which the result speaks is that primitive with the debugging
    information [dbg]. The types of the two arguments read as [ty1_m]
    and [ty2_m]. *)
-Definition binary_primitive_right_statement : Prop :=
+Definition binary_primitive_correct_statement : Prop :=
   forall (R : readings) (Q : result_readings),
     numbers R -> sets R -> lists -> makers R -> provers R ->
     comparisons R -> results Q -> result_makers R Q ->

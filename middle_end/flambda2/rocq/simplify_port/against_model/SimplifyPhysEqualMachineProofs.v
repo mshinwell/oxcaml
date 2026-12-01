@@ -128,8 +128,8 @@ Qed.
 
 Theorem machine_statement_iff : machine_statement_iff_statement.
 Proof.
-  unfold machine_statement_iff_statement, phys_equal_right_machine_statement,
-    phys_equal_right_states_statement.
+  unfold machine_statement_iff_statement, phys_equal_correct_machine_statement,
+    phys_equal_correct_states_statement.
   split.
   - intros H starts Rs tc cr N tn nr Laws G op dacc term dbg arg1 arg1_ty arg2
       arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m Hty1 Hty2 Hwf1 Hwf2 Hp Hnb n s0
@@ -151,5 +151,5 @@ Proof.
              Hok Hs Hh).
 Qed.
 
-Theorem phys_equal_right_machine : phys_equal_right_machine_statement.
-Proof. exact (proj2 machine_statement_iff phys_equal_right_states). Qed.
+Theorem phys_equal_correct_machine : phys_equal_correct_machine_statement.
+Proof. exact (proj2 machine_statement_iff phys_equal_correct_states). Qed.

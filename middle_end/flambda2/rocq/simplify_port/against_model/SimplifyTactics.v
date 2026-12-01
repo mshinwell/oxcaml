@@ -132,11 +132,11 @@ Tactic Notation "m_weaken" constr(H) "as" simple_intropattern(x)
    of a type that is right satisfies is right too. *)
 Lemma stays_with_a_weaker_type (tenv : FlambdaTypingEnv.Typing_env.t)
     (d : FlambdaModel.named) (ty ty' : FlambdaTypeGrammar.flambda_type) :
-  outcome_right tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty) ->
+  outcome_correct tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty) ->
   (forall statics vars v,
      FlambdaTypeMeaningSpec.type_satisfied statics vars v ty ->
      FlambdaTypeMeaningSpec.type_satisfied statics vars v ty') ->
-  outcome_right tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty').
+  outcome_correct tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty').
 Proof.
   intros H Hweaker statics hp hp' rd rd' vars v Hsat Hexec.
   exact (Hweaker statics vars v (H statics hp hp' rd rd' vars v Hsat Hexec)).

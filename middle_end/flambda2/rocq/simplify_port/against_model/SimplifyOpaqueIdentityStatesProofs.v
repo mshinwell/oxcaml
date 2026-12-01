@@ -31,12 +31,12 @@
    STATES (SimplifyOpaqueIdentityStatesSpec.v), of the corollary with
    the landed [result_binds], and of the two statements over a
    machine. FIVE THEOREMS, each of the statement of its name:
-   - [opaque_identity_right_states] (row 131 of the frozen list);
+   - [opaque_identity_correct_states] (row 131 of the frozen list);
    - [opaque_identity_binds_states] (row 91);
    - [opaque_identity_binds_landed] (the corollary);
-   - [opaque_identity_binds_machine], [opaque_identity_right_machine].
+   - [opaque_identity_binds_machine], [opaque_identity_correct_machine].
 
-   THE RIGHT DECISION ([opaque_identity_right_states]). The text is
+   THE RIGHT DECISION ([opaque_identity_correct_states]). The text is
    the one call of the declared [SPR.create_unknown]. Its claim
    ([or_unknown]) is taken AT THE STATE OF THE CALL, which holds the
    accumulator, the variable and the term; the three parts of the
@@ -47,7 +47,7 @@
    THE TERM OR OF THE ARGUMENT IS USED. The landed [result_reads] of the
    result, written out, is the decision [Stays_with_type] of that
    type; it is right of the model's opaque identity by the landed
-   [unknown_kind_right] (SimplifyUnaryKindsProofs.v 103: the value of
+   [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 103: the value of
    a primitive, in a state that satisfies the environment strictly,
    has the unknown type of its result kind). NO PREMISE THAT IS A LAW
    IS TAKEN, AND NO KEEPING OF A CALL IS USED: the inputs that the
@@ -95,7 +95,7 @@
    THE TWO OVER A MACHINE: each by its statement in the form of the
    states and the equivalence of the two
    ([opaque_identity_binds_machine_iff],
-   [opaque_identity_right_machine_iff]). They are of the machine of
+   [opaque_identity_correct_machine_iff]). They are of the machine of
    the text, not of every machine.
 
    THREE LEMMAS ARE COPIES (section 1): [wp_under],
@@ -124,15 +124,15 @@
    this file says what the function returns.
 
    THE SEVENTEEN THEOREMS, each of the statement of its name:
-   - [port_opaque_binds_claims_iff], [port_opaque_right_claims_iff]:
+   - [port_opaque_binds_claims_iff], [port_opaque_correct_claims_iff]:
      field by field, by the kit's [port_if_returns_ok_iff];
    - [need_meet_binds_claims_give_opaque_binds_claims],
      [unary_groups_give_opaque_binds_claims],
-     [unary_arith_claims_give_opaque_right_claims]: by the projection
-     of each field; [unary_makers_give_opaque_right_claims]: by the
+     [unary_arith_claims_give_opaque_correct_claims]: by the projection
+     of each field; [unary_makers_give_opaque_correct_claims]: by the
      field [unknown_ok], with the accumulator read through its text
      ([text_env_gives_accumulator], SimplifyValueTextsStatesProofs.v);
-   - [landed_give_opaque_right_claims]: by the landed field
+   - [landed_give_opaque_correct_claims]: by the landed field
      [make_unknown], whose three premises of the inputs are here
      premises inside what is said of the result; the landed
      [is_the_term] and the equality of the accumulator are
@@ -141,19 +141,19 @@
    - [opaque_model_premises_give_nine]: the four more by the landed
      lemmas [unknown_fits], [free_variables_unknown] and
      [unknown_tags_hold] (SimplifyUnaryBindsProofs.v) and
-     [unknown_kind_right] (SimplifyUnaryKindsProofs.v), and the
+     [unknown_kind_correct] (SimplifyUnaryKindsProofs.v), and the
      model's [kind_unknown]; [nine_give_opaque_model_premises]: by
      [kind_unknown];
    - [kinds_term_reads_gives_term_reads_as],
      [kinds_term_reads_gives_named_is_prim] (the landed
      [kinds_term_is_prim]),
      [kinds_inputs_read_give_binds_start_readings],
-     [kinds_premises_give_right_start]: by cases on the term, and
+     [kinds_premises_give_correct_start]: by cases on the term, and
      [accumulator_gives_text_env] (SimplifyValueTextsStatesProofs.v);
    - [result_binds_states_gives_landed]: by cases on the result, and
      [text_env_gives_accumulator];
    - [opaque_identity_binds_machine_iff],
-     [opaque_identity_right_machine_iff]: premise by premise, by the
+     [opaque_identity_correct_machine_iff]: premise by premise, by the
      equivalence of each group with its instance; the readings of
      the accumulator and of the term in the starts are the same in
      the two forms by the definitions.
@@ -241,9 +241,9 @@ Proof.
            (H3 dacc x k term)).
 Qed.
 
-Theorem port_opaque_right_claims_iff : port_opaque_right_claims_iff_statement.
+Theorem port_opaque_correct_claims_iff : port_opaque_correct_claims_iff_statement.
 Proof.
-  intros St Rs Xs. unfold port_opaque_right_claims.
+  intros St Rs Xs. unfold port_opaque_correct_claims.
   pose (c3 := dcode_of (DA.t * Bound_var.t * Named.t)).
   split; intros [H1]; constructor; intros dacc tenv x k term.
   - exact
@@ -274,12 +274,12 @@ Proof.
   - exact (flag_of_create_unknown_ok _ HF).
 Qed.
 
-Theorem unary_arith_claims_give_opaque_right_claims : unary_arith_claims_give_opaque_right_claims_statement.
+Theorem unary_arith_claims_give_opaque_correct_claims : unary_arith_claims_give_opaque_correct_claims_statement.
 Proof.
   intros St Rs Xs H. constructor. exact (uac_unknown _ _ _ H).
 Qed.
 
-Theorem unary_makers_give_opaque_right_claims : unary_makers_give_opaque_right_claims_statement.
+Theorem unary_makers_give_opaque_correct_claims : unary_makers_give_opaque_correct_claims_statement.
 Proof.
   intros St Rs Xs VT HMk. constructor.
   intros dacc tenv x k term n s Hok Hh.
@@ -298,7 +298,7 @@ Qed.
    IT DOES NOT SAY THAT THE TWO REQUIREMENTS ARE ONE: the landed one is
    asked from every state and with every fuel; no converse is
    proved. *)
-Theorem landed_give_opaque_right_claims : landed_give_opaque_right_claims_statement.
+Theorem landed_give_opaque_correct_claims : landed_give_opaque_correct_claims_statement.
 Proof.
   intros R X HU VT St. constructor.
   intros dacc tenv x k term n s _ _. unfold wp.
@@ -338,7 +338,7 @@ Proof.
     destruct Hin. }
   split.
   { exact
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary
             (FlambdaPrimitiveModel.Opaque_identity k))
          [arg_m]). }
@@ -382,7 +382,7 @@ Proof.
   - exact (kinds_term_reads_gives_term_reads_as R term d Hterm).
 Qed.
 
-Theorem kinds_premises_give_right_start : kinds_premises_give_right_start_statement.
+Theorem kinds_premises_give_correct_start : kinds_premises_give_correct_start_statement.
 Proof.
   intros R X dacc term arg x tenv d arg_m s VT
     ((Hacc & _ & Hterm) & Hnb & Hfresh).
@@ -467,26 +467,26 @@ Proof.
          Hheld).
 Qed.
 
-Theorem opaque_identity_right_machine_iff : opaque_identity_right_machine_iff_statement.
+Theorem opaque_identity_correct_machine_iff : opaque_identity_correct_machine_iff_statement.
 Proof.
   split.
   - intros H starts Rs Xs HOR dacc kind term arg arg_ty x tenv arg_m d Hprim
       n s Hok (Henv & Hnb & Hfresh) Hheld.
     apply (H starts Rs Xs dacc kind term arg arg_ty x tenv arg_m n s).
-    unfold port_opaque_identity_right_premise,
-      gopaque_identity_right_premise.
-    split; [exact (proj2 (port_opaque_right_claims_iff _ Rs Xs) HOR) | ].
+    unfold port_opaque_identity_correct_premise,
+      gopaque_identity_correct_premise.
+    split; [exact (proj2 (port_opaque_correct_claims_iff _ Rs Xs) HOR) | ].
     split; [exact Hprim | ].
     split; [exact Hok | ].
     split; [exact Hheld | ].
     split; [exact Henv | ].
     split; [exact Hnb | exact Hfresh].
   - intros H starts Rs Xs dacc kind term arg arg_ty x tenv arg_m n s d Hprem.
-    unfold port_opaque_identity_right_premise,
-      gopaque_identity_right_premise in Hprem.
+    unfold port_opaque_identity_correct_premise,
+      gopaque_identity_correct_premise in Hprem.
     destruct Hprem as (HOR & Hprim & Hok & Hheld & Henv & Hnb & Hfresh).
     exact
-      (H starts Rs Xs (proj1 (port_opaque_right_claims_iff _ Rs Xs) HOR) dacc
+      (H starts Rs Xs (proj1 (port_opaque_correct_claims_iff _ Rs Xs) HOR) dacc
          kind term arg arg_ty x tenv arg_m Hprim n s Hok
          (conj Henv (conj Hnb Hfresh)) Hheld).
 Qed.
@@ -563,7 +563,7 @@ Qed.
 (* 2. The right decision (row 131)                                          *)
 (* ======================================================================== *)
 
-Theorem opaque_identity_right_states : opaque_identity_right_states_statement.
+Theorem opaque_identity_correct_states : opaque_identity_correct_states_statement.
 Proof.
   intros starts Rs Xs HOR dacc kind term arg arg_ty x tenv arg_m d Hprim n s
     Hok (Henv & Hnb & Hfresh) Hheld.
@@ -596,7 +596,7 @@ Proof.
     exists ty, (FlambdaTypeGrammar.unknown (kind_of_compiler kind)).
     split; [exact Hx | split; [exact Hty | left; split; reflexivity]].
   - exact
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary
             (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)))
          [arg_m]).
@@ -719,7 +719,7 @@ Proof.
   exact (proj2 opaque_identity_binds_machine_iff opaque_identity_binds_states).
 Qed.
 
-Theorem opaque_identity_right_machine : opaque_identity_right_machine_statement.
+Theorem opaque_identity_correct_machine : opaque_identity_correct_machine_statement.
 Proof.
-  exact (proj2 opaque_identity_right_machine_iff opaque_identity_right_states).
+  exact (proj2 opaque_identity_correct_machine_iff opaque_identity_correct_states).
 Qed.

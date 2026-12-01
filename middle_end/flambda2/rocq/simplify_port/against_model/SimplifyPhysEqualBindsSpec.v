@@ -31,7 +31,7 @@
    (Simplify_binary_primitive.v). It is the function of
    SimplifyPhysEqualSpec.v. THE CONCLUSION IS ANOTHER: not that the
    result reads as a decision that is right of a [Let]
-   ([decision_right]), but what the model's rules for a [Let] take
+   ([decision_correct]), but what the model's rules for a [Let] take
    ([result_binds], SimplifyResultBindsSpec.v), said of the RUNS of the
    model's term of physical equality:
    - the result is Invalid, and physical equality has no value;

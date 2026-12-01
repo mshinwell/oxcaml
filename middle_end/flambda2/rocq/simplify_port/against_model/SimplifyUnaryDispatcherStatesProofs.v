@@ -32,11 +32,11 @@
    APART, at the state [s2] after those two calls:
    - not covered by [unary_answer]: its conclusion is [True];
    - Int_arith, at each kind: the theorem of rows-a-1 of that module
-     ([int_arith_*_right_fixed], rows 133 to 139), with its field of the
+     ([int_arith_*_correct_fixed], rows 133 to 139), with its field of the
      module's kind from [module_kinds];
-   - String_length: [string_length_right_states] of rows-b-1 (row 140);
+   - String_length: [string_length_correct_states] of rows-b-1 (row 140);
    - Num_conv from an integer kind to an integer kind: the theorem of
-     rows-b-1 of its source ([int_conv_*_right_states], rows 141 to 147),
+     rows-b-1 of its source ([int_conv_*_correct_states], rows 141 to 147),
      the destination held at [s2] as a part of the held primitive
      ([held_unary_parts], [held_num_conv_parts]); a float kind at either
      end is not covered;
@@ -66,7 +66,7 @@ Import ListNotations.
 Ltac not_covered_case :=
   eapply wp_weaken; [apply wp_true | intros ? ? _; exact I | intros; exact I].
 
-Theorem unary_primitive_right_states : unary_primitive_right_states_statement.
+Theorem unary_primitive_correct_states : unary_primitive_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC HI HR HS HP Hnk Hks start Hoth dacc
     original_prim prim arg arg_ty dbg x tenv arg_m -> n s0 Hok0
@@ -131,7 +131,7 @@ Proof.
   all: try (lazymatch goal with
             | |- context [P.String_length _] =>
                 eapply wp_weaken;
-                [ exact (string_length_right_states starts Rs Xs HL HC HI HR
+                [ exact (string_length_correct_states starts Rs Xs HL HC HI HR
                            Hnk dacc _ arg arg_ty x tenv arg_m Hprim n s2 Hok2
                            Hstart2 ltac:(held_solve L))
                 | intros ? ? Ha; exact Ha | intros; exact I ]
@@ -142,25 +142,25 @@ Proof.
                 destruct k; cbv iota;
                 (eapply wp_weaken;
                 [ first
-                    [ exact (int_arith_tagged_right_fixed Kt starts Rs Xs HL
+                    [ exact (int_arith_tagged_correct_fixed Kt starts Rs Xs HL
                                HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_naked_imm_right_fixed Kn starts Rs Xs
+                    | exact (int_arith_naked_imm_correct_fixed Kn starts Rs Xs
                                HL HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_int8_right_fixed K8 starts Rs Xs HL
+                    | exact (int_arith_int8_correct_fixed K8 starts Rs Xs HL
                                HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_int16_right_fixed K16 starts Rs Xs HL
+                    | exact (int_arith_int16_correct_fixed K16 starts Rs Xs HL
                                HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_int32_right_fixed K32 starts Rs Xs HL
+                    | exact (int_arith_int32_correct_fixed K32 starts Rs Xs HL
                                HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_int64_right_fixed K64 starts Rs Xs HL
+                    | exact (int_arith_int64_correct_fixed K64 starts Rs Xs HL
                                HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L))
-                    | exact (int_arith_nativeint_right_fixed Kni starts Rs Xs
+                    | exact (int_arith_nativeint_correct_fixed Kni starts Rs Xs
                                HL HC HI HR op dacc _ arg arg_ty x tenv arg_m
                                Hprim n s2 Hok2 Hstart2 ltac:(held_solve L)) ]
                 | intros ? ? Ha; exact Ha | intros; exact I ])
@@ -183,31 +183,31 @@ Proof.
                 try not_covered_case;
                 (eapply wp_weaken;
                 [ first
-                    [ exact (int_conv_tagged_right_states starts Rs Xs HL HC
+                    [ exact (int_conv_tagged_correct_states starts Rs Xs HL HC
                                HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_naked_imm_right_states starts Rs Xs HL
+                    | exact (int_conv_naked_imm_correct_states starts Rs Xs HL
                                HC HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_int8_right_states starts Rs Xs HL HC HI
+                    | exact (int_conv_int8_correct_states starts Rs Xs HL HC HI
                                HR HS dst dst_m dacc _ arg arg_ty x tenv arg_m
                                Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_int16_right_states starts Rs Xs HL HC
+                    | exact (int_conv_int16_correct_states starts Rs Xs HL HC
                                HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_int32_right_states starts Rs Xs HL HC
+                    | exact (int_conv_int32_correct_states starts Rs Xs HL HC
                                HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_int64_right_states starts Rs Xs HL HC
+                    | exact (int_conv_int64_correct_states starts Rs Xs HL HC
                                HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L))
-                    | exact (int_conv_nativeint_right_states starts Rs Xs HL
+                    | exact (int_conv_nativeint_correct_states starts Rs Xs HL
                                HC HI HR HS dst dst_m dacc _ arg arg_ty x tenv
                                arg_m Hdst Hprim n s2 Hok2 Hstart2
                                ltac:(held_solve L)) ]

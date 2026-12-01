@@ -68,7 +68,7 @@
      first writer's theorem at the unknown type of the naked
      immediates (it fits, it has no free variable, every value of the
      primitive has it, no tag: the landed [unknown_fits],
-     [free_variables_unknown], [unknown_kind_right] and
+     [free_variables_unknown], [unknown_kind_correct] and
      [unknown_tags_hold]).
      [ib_create_unknown_adds] carries that to the accumulator of the
      result; [ib_unknown_flag] gives [does_not_reify]. The proof of
@@ -124,7 +124,7 @@
       field [naked_immediate_reads_ok] (the lemma
       [type_unknown_at_naked_immediate]); the others each by one
       field. One way.
-   4. [right_claims_give_is_int_binds_claims]: THE CLAIMS OF ROW 169
+   4. [correct_claims_give_is_int_binds_claims]: THE CLAIMS OF ROW 169
       GIVE FOUR OF THE EIGHT (those on [DA.typing_env], on the prover,
       on [Target_ocaml_int.bool_] with [T.this_naked_immediate], and
       on [SPR.create]: the result made), each by the field of the
@@ -203,7 +203,7 @@ Proof.
     exact (nb_flag _ _ HN dacc x K.naked_immediate term).
 Qed.
 
-Theorem right_claims_give_is_int_binds_claims : right_claims_give_is_int_binds_claims_statement.
+Theorem correct_claims_give_is_int_binds_claims : correct_claims_give_is_int_binds_claims_statement.
 Proof.
   intros St Rs Xs HR HN HU HF. constructor.
   - exact (ir_typing_env _ _ _ HR).
@@ -245,7 +245,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyHeldLawsRecordSpec SimplifyHeldLawsRecordProofs
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
-  SimplifyBindingStatesProofs SimplifyBoxTagRightStatesProofs
+  SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyIsIntGetTagStatesProofs SimplifyIsIntBindsStatesSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelIsIntProvedSpec FlambdaModelIsIntProvedProofs
@@ -519,7 +519,7 @@ Section The_binds.
           rewrite SimplifyUnaryBindsProofs.free_variables_unknown in Hin.
           destruct Hin.
         - exact
-            (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+            (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
                (FlambdaPrimitiveModel.Unary u) [arg_m]).
         - exact Hgv.
         - exact (SimplifyUnaryBindsProofs.unknown_tags_hold good tenv x_m d _).

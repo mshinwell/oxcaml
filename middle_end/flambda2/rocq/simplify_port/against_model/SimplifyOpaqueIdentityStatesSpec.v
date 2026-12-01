@@ -41,9 +41,9 @@
    - row 91, [opaque_identity_binds_statement]
      (SimplifyUnaryBindsSpec.v 223; proved at SimplifyUnaryBindsProofs.v
      442 to 451) -> [opaque_identity_binds_states_statement];
-   - row 131, [opaque_identity_right_statement]
+   - row 131, [opaque_identity_correct_statement]
      (SimplifyUnaryKindsSpec.v 238; proved at SimplifyUnaryKindsProofs.v
-     209 to 217) -> [opaque_identity_right_states_statement].
+     209 to 217) -> [opaque_identity_correct_states_statement].
    Each conclusion has every part of the landed one, at the landed
    kind and with the landed defining expression
    ([unary_term (Opaque_identity (kind_of_compiler kind)) arg_m]),
@@ -116,7 +116,7 @@
      ([opaque_model_premises_give_nine]) from the landed lemmas
      [unknown_fits], [free_variables_unknown] and [unknown_tags_hold]
      (SimplifyUnaryBindsProofs.v 82, 77 and 99) and
-     [unknown_kind_right] (SimplifyUnaryKindsProofs.v 103), as the
+     [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 103), as the
      landed statement has them;
    - THE START ([opaque_binds_start]), of the state of the call: at
      every later state with [ok] that holds the accumulator, the
@@ -135,7 +135,7 @@
    at the later states.
 
    THE STATEMENT OF THE RIGHT DECISION (row 131) TAKES:
-   - ONE CLAIM ([opaque_right_claims], here; ASSUMED): from a state
+   - ONE CLAIM ([opaque_correct_claims], here; ASSUMED): from a state
      where the typing environment of the text of the accumulator
      reads as an environment that is not bottom and the accumulator
      has no type for the variable, [SPR.create_unknown], IF IT
@@ -144,22 +144,22 @@
      the unknown type of the kind. It is the text of the second field
      of the unary writer's
      [unary_arith_claims] (SimplifyUnaryArithPremisesStatesSpec.v),
-     which gives it ([unary_arith_claims_give_opaque_right_claims]);
+     which gives it ([unary_arith_claims_give_opaque_correct_claims]);
      so does the larger group, under the two claims of text of a
-     value ([unary_makers_give_opaque_right_claims]). The landed field
+     value ([unary_makers_give_opaque_correct_claims]). The landed field
      that it stands for is [make_unknown] of [unary_makers]
      (SimplifyUnaryContractsSpec.v 319), AND THAT FIELD GIVES IT, at
      one reading taken at every state, under the two claims of text
-     of a value ([landed_give_opaque_right_claims]);
+     of a value ([landed_give_opaque_correct_claims]);
    - that the term is a primitive ([named_is_prim], no state). The
      landed has it from [kinds_term_reads]
      ([kinds_term_reads_gives_named_is_prim]);
-   - THE START ([opaque_right_start]), AT THE STATE OF THE CALL ONLY:
+   - THE START ([opaque_correct_start]), AT THE STATE OF THE CALL ONLY:
      the typing environment of the text of the accumulator reads as
      [tenv]; [tenv] is not bottom; the accumulator has no type for the
      variable. The landed [kinds_premises] gives the start and the
      premise on the term, at one reading, under the two claims of
-     text of a value ([kinds_premises_give_right_start]).
+     text of a value ([kinds_premises_give_correct_start]).
    NO LAW OF THE STATES IS TAKEN: the text is the one call. WHAT THE
    LANDED ROW 131 ASKS THAT IS NOT ASKED: that the argument reads, and
    that the term reads as [d] (only that it is a primitive: the
@@ -184,14 +184,14 @@
      SECTION 3 ([opaque_identity_binds_landed_statement]) concludes the
      landed [result_binds] itself at the readings of the state after
      (by [result_binds_states_gives_landed], proved in this unit).
-   - Row 131: the landed [result_right] at the readings of the state
+   - Row 131: the landed [result_correct] at the readings of the state
      after: the result reads as a decision that is right of [d].
 
    THE STATEMENTS OVER A MACHINE (section 5) have each ONE PREMISE,
    the instance at the machine of the text of the one conjunction of
    SimplifyOpaqueIdentityMachineSpec.v; EACH IS ITS STATEMENT IN THE
    FORM OF THE STATES ([opaque_identity_binds_machine_iff],
-   [opaque_identity_right_machine_iff], proved in this unit).
+   [opaque_identity_correct_machine_iff], proved in this unit).
 
    NOT HERE: a joint Example; a companion (that the state after is
    of the record and holds the result); the dispatcher of the unary
@@ -268,7 +268,7 @@ Record opaque_binds_claims (St : states) (Rs : ocaml_state -> readings)
    accumulator read through its text. The kind holds no identifier:
    the state is asked to hold the accumulator, the variable and the
    term. *)
-Record opaque_right_claims (St : states) (Rs : ocaml_state -> readings)
+Record opaque_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   or_unknown :
     forall (dacc : DA.t) (tenv : Typing_env.t) (x : Bound_var.t) (k : K.t)
@@ -314,7 +314,7 @@ Definition opaque_binds_start (St : states) (Rs : ocaml_state -> readings)
    THE CALL ONLY: the landed [kinds_premises] without the readings of
    the argument and of the term, with the accumulator read through
    its text. *)
-Definition opaque_right_start (Rs : ocaml_state -> readings)
+Definition opaque_correct_start (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (dacc : DA.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (s : ocaml_state) : Prop :=
   env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv
@@ -414,12 +414,12 @@ Definition opaque_identity_binds_landed_statement : Prop :=
 (* ======================================================================== *)
 
 (* The state from which the function runs holds the accumulator, the
-   term and the variable. Proved: [opaque_identity_right_states],
+   term and the variable. Proved: [opaque_identity_correct_states],
    SimplifyOpaqueIdentityStatesProofs.v. *)
-Definition opaque_identity_right_states_statement : Prop :=
+Definition opaque_identity_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    opaque_right_claims (record_states starts) Rs Xs ->
+    opaque_correct_claims (record_states starts) Rs Xs ->
     forall (dacc : DA.t) (kind : K.t) (term : Named.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (arg_m : simple),
@@ -430,11 +430,11 @@ Definition opaque_identity_right_states_statement : Prop :=
       in
       named_is_prim term ->
       if_returns_okp (record_states starts)
-        (opaque_right_start Rs Xs dacc x tenv)
+        (opaque_correct_start Rs Xs dacc x tenv)
         (dacc, term, x)
         (U.simplify_opaque_identity dacc kind term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
 (* ======================================================================== *)
 (* 5. The statements over a machine                                         *)
@@ -451,10 +451,10 @@ Definition port_opaque_binds_claims (St : states)
     port_unknown_then_add SPR.create_unknown.
 
 (* THE ONE CLAIM over a machine, at the machine of the text. *)
-Definition port_opaque_right_claims (St : states)
+Definition port_opaque_correct_claims (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     : Prop :=
-  gopaque_right_claims opaque0 El_o0 opaque1 El_o1 port_machine St
+  gopaque_correct_claims opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
     (dcode_of SimplifyPort.decl.Downwards_env.t)
@@ -510,12 +510,12 @@ Definition port_opaque_identity_binds_premise (St : states)
 
 (* THE WHOLE PREMISE OF THE STATEMENT OF THE RIGHT DECISION AT THE
    MACHINE OF THE TEXT: the instance of
-   [gopaque_identity_right_premise]. *)
-Definition port_opaque_identity_right_premise (St : states)
+   [gopaque_identity_correct_premise]. *)
+Definition port_opaque_identity_correct_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (dacc : DA.t) (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (s : ocaml_state) : Prop :=
-  gopaque_identity_right_premise opaque0 El_o0 opaque1 El_o1 port_machine St
+  gopaque_identity_correct_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
     (dcode_of SimplifyPort.decl.Downwards_env.t)
@@ -551,8 +551,8 @@ Definition opaque_identity_binds_machine_statement : Prop :=
       any_exn n s.
 
 (* THE STATEMENT OF THE RIGHT DECISION WITH ITS CONJUNCTION AS ITS ONE
-   PREMISE. Proved: [opaque_identity_right_machine]. *)
-Definition opaque_identity_right_machine_statement : Prop :=
+   PREMISE. Proved: [opaque_identity_correct_machine]. *)
+Definition opaque_identity_correct_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (dacc : DA.t) (kind : K.t)
     (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
@@ -561,11 +561,11 @@ Definition opaque_identity_right_machine_statement : Prop :=
       SimplifyUnaryKindsSpec.unary_term
         (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)) arg_m
     in
-    port_opaque_identity_right_premise (record_states starts) Rs Xs dacc term
+    port_opaque_identity_correct_premise (record_states starts) Rs Xs dacc term
       x tenv s ->
     wp (U.simplify_opaque_identity dacc kind term arg arg_ty x)
       (fun r s' =>
-         SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r)
+         SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r)
       any_exn n s.
 
 (* ======================================================================== *)
@@ -578,10 +578,10 @@ Definition port_opaque_binds_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     port_opaque_binds_claims St Rs <-> opaque_binds_claims St Rs.
 
-Definition port_opaque_right_claims_iff_statement : Prop :=
+Definition port_opaque_correct_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    port_opaque_right_claims St Rs Xs <-> opaque_right_claims St Rs Xs.
+    port_opaque_correct_claims St Rs Xs <-> opaque_correct_claims St Rs Xs.
 
 (* THE UNARY WRITER'S GROUPS GIVE THE CLAIMS (one way). *)
 Definition need_meet_binds_claims_give_opaque_binds_claims_statement
@@ -594,26 +594,26 @@ Definition unary_groups_give_opaque_binds_claims_statement : Prop :=
     unary_binders_ok St Rs -> result_flags_claims St ->
     opaque_binds_claims St Rs.
 
-Definition unary_arith_claims_give_opaque_right_claims_statement : Prop :=
+Definition unary_arith_claims_give_opaque_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    unary_arith_claims St Rs Xs -> opaque_right_claims St Rs Xs.
+    unary_arith_claims St Rs Xs -> opaque_correct_claims St Rs Xs.
 
-Definition unary_makers_give_opaque_right_claims_statement : Prop :=
+Definition unary_makers_give_opaque_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     (forall s : ocaml_state, value_text_claims (Xs s)) ->
-    unary_makers_ok St Rs -> opaque_right_claims St Rs Xs.
+    unary_makers_ok St Rs -> opaque_correct_claims St Rs Xs.
 
 (* THE LANDED FIELD [make_unknown] GIVES THE ONE CLAIM OF THE RIGHT
    DECISION, at one reading taken at every state and at every record
    of states, under the two claims of text of a value. The landed
    group is taken here to name its field; the proof uses no other
    field of it. *)
-Definition landed_give_opaque_right_claims_statement : Prop :=
+Definition landed_give_opaque_correct_claims_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     SimplifyUnaryContractsSpec.unary_makers R -> value_text_claims X ->
-    forall St : states, opaque_right_claims St (fun _ => R) (fun _ => X).
+    forall St : states, opaque_correct_claims St (fun _ => R) (fun _ => X).
 
 (* THE KIND OF THE MODEL'S OPAQUE IDENTITY IS ITS KIND. *)
 Definition opaque_identity_kind_statement : Prop :=
@@ -674,13 +674,13 @@ Definition kinds_inputs_read_give_binds_start_readings_statement : Prop :=
 (* THE LANDED PREMISES OF ROW 131 GIVE ITS START AND ITS PREMISE ON THE
    TERM, at one reading taken at every state, under the two claims of
    text of a value. *)
-Definition kinds_premises_give_right_start_statement : Prop :=
+Definition kinds_premises_give_correct_start_statement : Prop :=
   forall (R : readings) (X : expr_readings) (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (arg_m : simple) (s : ocaml_state),
     value_text_claims X ->
     SimplifyUnaryKindsSpec.kinds_premises R dacc term arg x tenv d arg_m ->
-    opaque_right_start (fun _ => R) (fun _ => X) dacc x tenv s
+    opaque_correct_start (fun _ => R) (fun _ => X) dacc x tenv s
     /\ named_is_prim term.
 
 (* [result_binds_states] GIVES THE LANDED [result_binds], at one reading,
@@ -699,6 +699,6 @@ Definition opaque_identity_binds_machine_iff_statement : Prop :=
   opaque_identity_binds_machine_statement
   <-> opaque_identity_binds_states_statement.
 
-Definition opaque_identity_right_machine_iff_statement : Prop :=
-  opaque_identity_right_machine_statement
-  <-> opaque_identity_right_states_statement.
+Definition opaque_identity_correct_machine_iff_statement : Prop :=
+  opaque_identity_correct_machine_statement
+  <-> opaque_identity_correct_states_statement.

@@ -104,7 +104,7 @@ From SimplifyPortAgainstModel Require Export SimplifySimpleContractsSpec.
 (* [simplify_simple] at any name mode [mode]; and, at the normal mode,
    for a simple bound at it, the two premises of the model's
    statements. *)
-Definition simplify_simple_right_statement : Prop :=
+Definition simplify_simple_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> simples R ->
     forall (dacc : DA.t) (simple : Simple.t)
@@ -134,7 +134,7 @@ Definition simplify_simple_right_statement : Prop :=
    bound at the normal mode: the types and the simples of the result
    read as lists of which the types are the types of the arguments and
    the simples their canonical elements. *)
-Definition simplify_simples_right_statement : Prop :=
+Definition simplify_simples_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> simples R ->
     forall (dacc : DA.t) (args : list Simple.t)

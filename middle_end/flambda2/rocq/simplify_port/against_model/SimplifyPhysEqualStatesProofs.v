@@ -150,7 +150,7 @@ Section Keeps.
   Qed.
 End Keeps.
 
-Theorem phys_equal_right_states : phys_equal_right_states_statement.
+Theorem phys_equal_correct_states : phys_equal_correct_states_statement.
 Proof.
   intros starts Rs tc cr N tn nr Laws G op dacc term dbg arg1 arg1_ty arg2
     arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m Hty1 Hty2 Hwf1 Hwf2 Hpoison Hnb
@@ -194,7 +194,7 @@ Proof.
     eexists. split.
     + unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed.
       eexists. split; [carry F L Hc | reflexivity].
-    + exact (phys_equal_simple_right tenv op arg1_m arg2_m ty1_m ty2_m b
+    + exact (phys_equal_simple_correct tenv op arg1_m arg2_m ty1_m ty2_m b
                Hty1 Hty2 Hwf1 Hwf2 (Hans b eq_refl)).
   - (* Unknown: the term stays, with the type of the two booleans. *)
     walk L (k_all_bools starts mw)
@@ -223,7 +223,7 @@ Proof.
       (Decides
          (FlambdaSimplifyPassSpec.Stays_with_type
             FlambdaTypeGrammar.any_naked_bool)).
-    split; [ | exact (phys_equal_stays_right tenv op arg1_m arg2_m)].
+    split; [ | exact (phys_equal_stays_correct tenv op arg1_m arg2_m)].
     unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed, Hdacc.
     exists ty', FlambdaTypeGrammar.any_naked_bool.
     split; [carry F L Hvar | split; [carry F L Hty' | left]].

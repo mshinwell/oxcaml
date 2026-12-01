@@ -33,5 +33,5 @@
 From OxCamlFlambda2Types Require FlambdaSimplifyPassProofs.
 From SimplifyPortAgainstModel Require Import SimplifyOutcomeSpec.
 
-Theorem outcome_right_is_the_models : outcome_right_is_the_models_statement.
+Theorem outcome_correct_is_the_models : outcome_correct_is_the_models_statement.
 Proof. intros tenv d o. destruct o; reflexivity. Qed.

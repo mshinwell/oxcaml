@@ -100,12 +100,12 @@ Section Under_the_contracts.
 
   (* The value of a primitive in a state that satisfies the
      environment strictly has the unknown type of its result kind. *)
-  Lemma unknown_kind_right (tenv : Typing_env.t) (p : prim)
+  Lemma unknown_kind_correct (tenv : Typing_env.t) (p : prim)
       (args : list FlambdaModel.simple) :
-    outcome_right tenv (Prim p args)
+    outcome_correct tenv (Prim p args)
       (Stays_with_type (unknown (prim_result_kind p))).
   Proof.
-    apply (proj2 (outcome_right_is_the_models _ _ _)).
+    apply (proj2 (outcome_correct_is_the_models _ _ _)).
     intros statics hp hp' rd rd' vars v Hsat Hexec.
     apply unknown_satisfied.
     exact (prim_kind_sound tenv p args statics hp hp' rd rd' vars v Hsat
@@ -114,7 +114,7 @@ Section Under_the_contracts.
 
   (* [SPR.create_unknown] of the term at a kind that reads as the result
      kind of its primitive: a result that is right. *)
-  Lemma create_unknown_right (term : Named.t) (p : prim)
+  Lemma create_unknown_correct (term : Named.t) (p : prim)
       (args : list FlambdaModel.simple) (dacc : DA.t) (tenv : Typing_env.t)
       (x : Bound_var.t) (kind : K.t) (d : FlambdaModel.named) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
@@ -125,7 +125,7 @@ Section Under_the_contracts.
     Typing_env.is_bottom tenv = false ->
     type_of_variable R dacc x = None ->
     if_returns (SPR.create_unknown dacc x kind term)
-      (fun r => result_right R term x tenv d r).
+      (fun r => result_correct R term x tenv d r).
   Proof.
     intros (prim & dbg & ->) -> Hkind Hacc Hnot_bottom Hfresh.
     m_weaken
@@ -142,13 +142,13 @@ Section Under_the_contracts.
     - unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed.
       exists ty, (unknown (kind_of_compiler kind)).
       split; [exact Hx | split; [exact Hty | left; split; reflexivity]].
-    - rewrite Hkind. exact (unknown_kind_right tenv p args).
+    - rewrite Hkind. exact (unknown_kind_correct tenv p args).
   Qed.
 
   (* [SPR.create] of the term with an accumulator that has for [x] a
      type that reads as the unknown type of the result kind of its
      primitive: a result that is right. *)
-  Lemma create_unknown_typed_right (term : Named.t) (p : prim)
+  Lemma create_unknown_typed_correct (term : Named.t) (p : prim)
       (args : list FlambdaModel.simple) (b : bool) (dacc' : DA.t)
       (tenv : Typing_env.t) (x : Bound_var.t) (ty : T.t)
       (d : FlambdaModel.named) :
@@ -158,7 +158,7 @@ Section Under_the_contracts.
     type_of_variable R dacc' x = Some ty ->
     type_reads R ty (unknown (prim_result_kind p)) ->
     if_returns (SPR.create term b dacc')
-      (fun r => result_right R term x tenv d r).
+      (fun r => result_correct R term x tenv d r).
   Proof.
     intros (prim & dbg & ->) -> Hx Hty.
     m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b
@@ -173,7 +173,7 @@ Section Under_the_contracts.
     - unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed, Hdacc.
       exists ty, (unknown (prim_result_kind p)).
       split; [exact Hx | split; [exact Hty | left; split; reflexivity]].
-    - exact (unknown_kind_right tenv p args).
+    - exact (unknown_kind_correct tenv p args).
   Qed.
 
   (* [SPR.create] of the term: NOT COVERED, the term is kept. *)
@@ -206,12 +206,12 @@ End Under_the_contracts.
 (* [Opaque_identity]                                                        *)
 (* ======================================================================== *)
 
-Theorem opaque_identity_right : opaque_identity_right_statement.
+Theorem opaque_identity_correct : opaque_identity_correct_statement.
 Proof.
   intros R HM HU dacc kind term arg arg_ty x tenv arg_m d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh).
   unfold SimplifyPort.Simplify_unary_primitive.simplify_opaque_identity.
-  exact (create_unknown_right R HU term _ [arg_m] dacc tenv x kind d
+  exact (create_unknown_correct R HU term _ [arg_m] dacc tenv x kind d
            (kinds_term_is_prim R term d Hterm) eq_refl eq_refl Hacc
            Hnot_bottom Hfresh).
 Qed.
@@ -220,7 +220,7 @@ Qed.
 (* [Int_arith]                                                              *)
 (* ======================================================================== *)
 
-Theorem unary_int_arith_right : unary_int_arith_right_statement.
+Theorem unary_int_arith_correct : unary_int_arith_correct_statement.
 Proof.
   intros R HM HU HK Num_t Num_Set_t is_empty map swap_byte_endianness not_
     kind prover these kind_m op dacc term arg arg_ty x tenv arg_m Hkind d
@@ -237,7 +237,7 @@ Proof.
   - (* Need_meet: only the kind. *)
     m_with (to_kind_int_or_float R HK kind) as result_kind Hresult_kind.
     m_weaken
-      (create_unknown_right R HU term _ [arg_m] dacc tenv x result_kind d
+      (create_unknown_correct R HU term _ [arg_m] dacc tenv x result_kind d
          Hprim eq_refl
          (eq_trans Hresult_kind (kind_of_int_or_float_int kind kind_m Hkind))
          Hacc Hnot_bottom Hfresh)
@@ -248,59 +248,59 @@ Proof.
     right; right; exact Hr.
 Qed.
 
-Theorem int_arith_tagged_right : int_arith_tagged_right_statement.
+Theorem int_arith_tagged_correct : int_arith_tagged_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_tagged_immediate.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_is_tagged R HM). reflexivity.
 Qed.
 
-Theorem int_arith_naked_imm_right : int_arith_naked_imm_right_statement.
+Theorem int_arith_naked_imm_correct : int_arith_naked_imm_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_immediate.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_naked_immediates R HK). reflexivity.
 Qed.
 
-Theorem int_arith_int8_right : int_arith_int8_right_statement.
+Theorem int_arith_int8_correct : int_arith_int8_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_int8.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_int8s R HK). reflexivity.
 Qed.
 
-Theorem int_arith_int16_right : int_arith_int16_right_statement.
+Theorem int_arith_int16_correct : int_arith_int16_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_int16.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_int16s R HK). reflexivity.
 Qed.
 
-Theorem int_arith_int32_right : int_arith_int32_right_statement.
+Theorem int_arith_int32_correct : int_arith_int32_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_int32.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_int32s R HK). reflexivity.
 Qed.
 
-Theorem int_arith_int64_right : int_arith_int64_right_statement.
+Theorem int_arith_int64_correct : int_arith_int64_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_int64.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_int64s R HK). reflexivity.
 Qed.
 
-Theorem int_arith_nativeint_right : int_arith_nativeint_right_statement.
+Theorem int_arith_nativeint_correct : int_arith_nativeint_correct_statement.
 Proof.
   intros R HM HU HK op dacc term arg arg_ty x tenv arg_m d Hpremises.
   unfold U.Unary_int_arith_naked_nativeint.simplify.
-  apply (unary_int_arith_right R HM HU HK); [ | exact Hpremises].
+  apply (unary_int_arith_correct R HM HU HK); [ | exact Hpremises].
   rewrite (kind_nativeints R HK). reflexivity.
 Qed.
 
@@ -308,7 +308,7 @@ Qed.
 (* [String_length]                                                          *)
 (* ======================================================================== *)
 
-Theorem string_length_right : string_length_right_statement.
+Theorem string_length_correct : string_length_correct_statement.
 Proof.
   intros R HM HU dacc term arg arg_ty x tenv arg_m d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh).
@@ -327,7 +327,7 @@ Proof.
       right; left; exact Hr.
   - (* Need_meet: only the kind. *)
     m_weaken
-      (create_unknown_right R HU term _ [arg_m] dacc tenv x K.naked_immediate
+      (create_unknown_correct R HU term _ [arg_m] dacc tenv x K.naked_immediate
          d Hprim eq_refl
          (f_equal kind_of_compiler (kind_naked_immediate R HU)) Hacc
          Hnot_bottom Hfresh)
@@ -389,7 +389,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
       intros result_kind Hresult_kind;
       eapply if_returns_weaken;
       [ exact
-          (create_unknown_right R HU term _ [arg_m] dacc tenv x result_kind
+          (create_unknown_correct R HU term _ [arg_m] dacc tenv x result_kind
              d Hprim eq_refl
              (eq_trans Hresult_kind
                 (kind_of_int_or_float_int dst dst_m Hdst))
@@ -403,7 +403,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
       intros r Hr;
       right; right; right; exact Hr ] ].
 
-Theorem int_conv_tagged_right : int_conv_tagged_right_statement.
+Theorem int_conv_tagged_correct : int_conv_tagged_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -412,7 +412,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_naked_imm_right : int_conv_naked_imm_right_statement.
+Theorem int_conv_naked_imm_correct : int_conv_naked_imm_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -421,7 +421,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_int8_right : int_conv_int8_right_statement.
+Theorem int_conv_int8_correct : int_conv_int8_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -430,7 +430,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_int16_right : int_conv_int16_right_statement.
+Theorem int_conv_int16_correct : int_conv_int16_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -439,7 +439,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_int32_right : int_conv_int32_right_statement.
+Theorem int_conv_int32_correct : int_conv_int32_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -448,7 +448,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_int64_right : int_conv_int64_right_statement.
+Theorem int_conv_int64_correct : int_conv_int64_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -457,7 +457,7 @@ Proof.
     Hdst d Hpremises.
 Qed.
 
-Theorem int_conv_nativeint_right : int_conv_nativeint_right_statement.
+Theorem int_conv_nativeint_correct : int_conv_nativeint_correct_statement.
 Proof.
   intros R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m Hdst d
     Hpremises.
@@ -470,7 +470,7 @@ Qed.
 (* A tagged integer reinterpreted as a naked [int64]                        *)
 (* ======================================================================== *)
 
-Theorem reinterp_tagged_int64_right : reinterp_tagged_int64_right_statement.
+Theorem reinterp_tagged_int64_correct : reinterp_tagged_int64_correct_statement.
 Proof.
   intros R HM HU HK dacc term arg arg_ty x tenv arg_m d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh).
@@ -490,7 +490,7 @@ Proof.
          Hfresh (type_any_naked_int64 R HK) eq_refl eq_refl)
       as dacc' (ty & Hx & Hty).
     m_weaken
-      (create_unknown_typed_right R HM term _ [arg_m] false dacc' tenv x ty d
+      (create_unknown_typed_correct R HM term _ [arg_m] false dacc' tenv x ty d
          Hprim eq_refl Hx Hty)
       as r Hr.
     left; exact Hr.
@@ -515,7 +515,7 @@ Proof.
     [exact (if_returns_bind _ _ _ _ Hprover (fun _ H => H)) | ].
   intros answer Hanswer. cbv beta in Hanswer. subst answer. cbv beta iota.
   m_with (to_kind_int_or_float R HK kind) as result_kind Hresult_kind.
-  exact (create_unknown_right R HU term _ [arg_m] dacc tenv x result_kind d
+  exact (create_unknown_correct R HU term _ [arg_m] dacc tenv x result_kind d
            Hprim eq_refl
            (eq_trans Hresult_kind (kind_of_int_or_float_int kind kind_m Hkind))
            Hacc Hnot_bottom Hfresh).
@@ -608,7 +608,7 @@ Proof.
   eapply if_returns_bind;
     [exact (if_returns_bind _ _ _ _ Hprover (fun _ H => H)) | ].
   intros answer Hanswer. cbv beta in Hanswer. subst answer. cbv beta iota.
-  exact (create_unknown_right R HU term _ [arg_m] dacc tenv x K.naked_immediate
+  exact (create_unknown_correct R HU term _ [arg_m] dacc tenv x K.naked_immediate
            d Hprim eq_refl
            (f_equal kind_of_compiler (kind_naked_immediate R HU)) Hacc
            Hnot_bottom Hfresh).
@@ -634,7 +634,7 @@ Ltac int_conv_unknown_steps R HU HK dst dst_m dacc term arg x tenv arg_m
   intros answer Hanswer; cbv beta in Hanswer; subst answer; cbv beta iota;
   eapply if_returns_bind; [exact (to_kind_int_or_float R HK dst) | ];
   intros result_kind Hresult_kind;
-  exact (create_unknown_right R HU term _ [arg_m] dacc tenv x result_kind d
+  exact (create_unknown_correct R HU term _ [arg_m] dacc tenv x result_kind d
            Hprim eq_refl
            (eq_trans Hresult_kind (kind_of_int_or_float_int dst dst_m Hdst))
            Hacc Hnot_bottom Hfresh).
@@ -717,7 +717,7 @@ Proof.
     (make_variable R HM dacc x T.any_naked_int64 tenv _ Hacc Hnot_bottom
        Hfresh (type_any_naked_int64 R HK) eq_refl eq_refl)
     as dacc' (ty & Hx & Hty).
-  exact (create_unknown_typed_right R HM term _ [arg_m] false dacc' tenv x ty
+  exact (create_unknown_typed_correct R HM term _ [arg_m] false dacc' tenv x ty
            d Hprim eq_refl Hx Hty).
 Qed.
 
@@ -753,7 +753,7 @@ Qed.
 (* A case that is not covered: nothing is said. *)
 Ltac not_covered_case := apply if_returns_any; intros _; exact I.
 
-Theorem unary_primitive_right : unary_primitive_right_statement.
+Theorem unary_primitive_correct : unary_primitive_correct_statement.
 Proof.
   intros R HA HM HU HP HK dacc original_prim prim arg arg_ty dbg x tenv
     arg_m ty_m -> Hacc Harg Hty Hargty Hwf Hnot_bottom Hfresh.
@@ -770,45 +770,45 @@ Proof.
         | |- context [P.Block_load _ ?m _] => destruct m; not_covered_case
         end
       | (* Is_int *)
-        refine (simplify_is_int_right R HA HM HU HP _ dacc _ arg arg_ty x
+        refine (simplify_is_int_correct R HA HM HU HP _ dacc _ arg arg_ty x
                   tenv arg_m ty_m (conj Hacc (conj Harg (conj Hty _)))
                   Hargty Hwf Hnot_bottom Hfresh);
         (apply unary_reads_prim; [reflexivity | exact Harg])
       | (* Get_tag *)
-        refine (simplify_get_tag_right R HA HM HU HP dacc _ arg arg_ty x
+        refine (simplify_get_tag_correct R HA HM HU HP dacc _ arg arg_ty x
                   tenv arg_m ty_m (conj Hacc (conj Harg (conj Hty _)))
                   Hargty Hwf Hnot_bottom Hfresh);
         (apply unary_reads_prim; [reflexivity | exact Harg])
       | (* Box_number *)
-        refine (simplify_box_number_right R HM HU _ _ dacc _ arg arg_ty x
+        refine (simplify_box_number_correct R HM HU _ _ dacc _ arg arg_ty x
                   tenv arg_m ty_m (conj Hacc (conj Harg (conj Hty _)))
                   Hargty Hnot_bottom Hfresh);
         (apply unary_reads_prim; [reflexivity | exact Harg])
       | (* Tag_immediate *)
-        refine (simplify_tag_immediate_right R HM HU dacc _ arg arg_ty x
+        refine (simplify_tag_immediate_correct R HM HU dacc _ arg arg_ty x
                   tenv arg_m ty_m (conj Hacc (conj Harg (conj Hty _)))
                   Hargty Hnot_bottom Hfresh);
         (apply unary_reads_prim; [reflexivity | exact Harg])
       | (* String_length *)
-        refine (string_length_right R HM HU dacc _ arg arg_ty x
+        refine (string_length_correct R HM HU dacc _ arg arg_ty x
                   tenv arg_m (conj (conj Hacc (conj Harg _)) Hrest));
         (apply kinds_reads_prim; [reflexivity | exact Harg])
       | (* Opaque_identity *)
-        refine (opaque_identity_right R HM HU dacc _ _ arg arg_ty x
+        refine (opaque_identity_correct R HM HU dacc _ _ arg arg_ty x
                   tenv arg_m (conj (conj Hacc (conj Harg _)) Hrest));
         (apply kinds_reads_prim; [reflexivity | exact Harg])
       | (* Int_arith *)
         lazymatch goal with
         | |- context [P.Int_arith ?k _] =>
           destruct k;
-          [ apply (int_arith_tagged_right R HM HU HK)
-          | apply (int_arith_naked_imm_right R HM HU HK)
-          | apply (int_arith_int8_right R HM HU HK)
-          | apply (int_arith_int16_right R HM HU HK)
-          | apply (int_arith_int32_right R HM HU HK)
-          | apply (int_arith_int64_right R HM HU HK)
+          [ apply (int_arith_tagged_correct R HM HU HK)
+          | apply (int_arith_naked_imm_correct R HM HU HK)
+          | apply (int_arith_int8_correct R HM HU HK)
+          | apply (int_arith_int16_correct R HM HU HK)
+          | apply (int_arith_int32_correct R HM HU HK)
+          | apply (int_arith_int64_correct R HM HU HK)
           | apply
-              (int_arith_nativeint_right R HM HU HK) ];
+              (int_arith_nativeint_correct R HM HU HK) ];
           refine (conj (conj Hacc (conj Harg _)) Hrest);
           (apply kinds_reads_prim; [reflexivity | exact Harg])
         end
@@ -820,25 +820,25 @@ Proof.
           destruct (standard_int_of_int_or_float dst) as [dst_m | ] eqn:Hdst;
           try not_covered_case;
           [ refine
-              (int_conv_tagged_right R HM HU HK dst dst_m
+              (int_conv_tagged_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_naked_imm_right R HM HU HK dst dst_m
+              (int_conv_naked_imm_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_int8_right R HM HU HK dst dst_m
+              (int_conv_int8_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_int16_right R HM HU HK dst dst_m
+              (int_conv_int16_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_int32_right R HM HU HK dst dst_m
+              (int_conv_int32_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_int64_right R HM HU HK dst dst_m
+              (int_conv_int64_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _)
           | refine
-              (int_conv_nativeint_right R HM HU HK dst dst_m
+              (int_conv_nativeint_correct R HM HU HK dst dst_m
                  dacc _ arg arg_ty x tenv arg_m Hdst _) ];
           refine (conj (conj Hacc (conj Harg _)) Hrest);
           (apply kinds_reads_prim;
@@ -851,7 +851,7 @@ Proof.
         | |- context [P.Reinterpret_64_bit_word ?w] =>
           destruct w; unfold U.simplify_reinterpret_64_bit_word;
           try not_covered_case;
-          refine (reinterp_tagged_int64_right R
+          refine (reinterp_tagged_int64_correct R
                     HM HU HK dacc _ arg arg_ty x tenv arg_m
                     (conj (conj Hacc (conj Harg _)) Hrest));
           (apply kinds_reads_prim; [reflexivity | exact Harg])

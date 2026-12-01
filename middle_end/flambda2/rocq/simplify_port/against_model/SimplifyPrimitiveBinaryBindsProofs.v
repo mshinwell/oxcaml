@@ -262,7 +262,7 @@ Proof.
   apply
     (via_text _ _ _ _ _
        (text_simplify_simple X HP dacc o SimplifyPort.decl.Name_mode.normal)
-       (simplify_simple_right R HA HS dacc o
+       (simplify_simple_correct R HA HS dacc o
           SimplifyPort.decl.Name_mode.normal tenv o_m Hacc Ho
           (mem_simple_normal_none tenv o_m Hmem))).
   intros answer (ty_m & c_m & Hty & Hc & _ & Hnormal).

@@ -32,7 +32,7 @@
    ([Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify],
    Simplify_unary_primitive.v 1038 to 1049), rows 108, 128, 148 and
    165 of the frozen list of the 222.
-   - [reinterp_tagged_int64_right_states] (row 148);
+   - [reinterp_tagged_int64_correct_states] (row 148);
    - [reinterp_tagged_int64_unknown_states] (row 165);
    - [reinterp_tagged_int64_binds_states] (row 108);
    - [reinterp_tagged_int64_cases_states] (row 128).
@@ -73,7 +73,7 @@
    THE BRANCH OF [Invalid] (128, 148): [SPR.create_invalid], by
    [im_make_invalid]: the arm [invalid_not_shown].
    THE BRANCH OF [Need_meet], OF THE RIGHT DECISION (148, 165;
-   [need_meet_right]), from the state [s] after the prover:
+   [need_meet_correct]), from the state [s] after the prover:
    - [T.any_naked_int64] is held at [s] ([any_naked_int64_held]: a
      declared constant of the list). THIS IS NOT THE LAW OF ITS
      READING, which rows 148 and 165 do not take;
@@ -92,11 +92,11 @@
      ACCUMULATOR. AT THE STATE AFTER [SPR.create] the accumulator has
      the same type for the variable ([rl_variable_follows]) and the
      type reads as it read ([rl_type_follows]);
-   - so the landed [result_right] at the readings of that state
-     ([reinterp_readback_right]): the decision is that the term
+   - so the landed [result_correct] at the readings of that state
+     ([reinterp_readback_correct]): the decision is that the term
      stays with the unknown type of the naked [int64]s, which is
      right for the model's primitive (the landed
-     [unknown_kind_right]).
+     [unknown_kind_correct]).
    THE BRANCH OF [Need_meet], OF THE [Let] (108, 128;
    [need_meet_binds]), from the state [s] after the prover:
    - [T.any_naked_int64] is held at [s], and reads there as the
@@ -112,7 +112,7 @@
      [binds_premises_states], and four that are facts of the model at
      the unknown type of the kind of the primitive (the landed
      [unknown_fits], [free_variables_unknown], [unknown_tags_hold],
-     [unknown_kind_right]). It gives an environment [tenv'] that the
+     [unknown_kind_correct]). It gives an environment [tenv'] that the
      typing environment of the text of the accumulator answered
      reads as AT EVERY STATE AFTER THE STATE AFTER THE ADD, and in
      which the [Let] starts;
@@ -186,9 +186,9 @@
       of the unknown type by computation. One way: a caller that
       holds the general claim AND THE READING OF [T.any_naked_int64]
       loses nothing.
-   4. [groups_give_reinterp_right_claims]: the two claims of the
+   4. [groups_give_reinterp_correct_claims]: the two claims of the
       right decision, from two sealed groups, by 3. One way.
-   5. [readings_follow_give_reinterp_right_laws]: the three laws are
+   5. [readings_follow_give_reinterp_correct_laws]: the three laws are
       fields of the kit's [readings_follow]. One way.
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
@@ -230,7 +230,7 @@ Proof.
   exact (H Henv Hnb Hfresh (HC1 s Hok) eq_refl eq_refl).
 Qed.
 
-Theorem groups_give_reinterp_right_claims : groups_give_reinterp_right_claims_statement.
+Theorem groups_give_reinterp_correct_claims : groups_give_reinterp_correct_claims_statement.
 Proof.
   intros St Rs Xs HK HM. constructor.
   - exact
@@ -239,7 +239,7 @@ Proof.
   - exact (make_result_ok _ _ _ HM).
 Qed.
 
-Theorem readings_follow_give_reinterp_right_laws : readings_follow_give_reinterp_right_laws_statement.
+Theorem readings_follow_give_reinterp_correct_laws : readings_follow_give_reinterp_correct_laws_statement.
 Proof.
   intros St Rs H. constructor.
   - exact (variable_follows _ _ H).
@@ -410,14 +410,14 @@ Qed.
 (* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
    reads as the unknown type of the naked [int64]s: the landed right
    decision. *)
-Lemma reinterp_readback_right (R : readings) (term : Named.t)
+Lemma reinterp_readback_correct (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)
     (dacc' : DA.t) (ty : T.t) :
   term_is_prim term ->
   result_made_of r term dacc' ->
   type_of_variable R dacc' x = Some ty ->
   type_reads R ty naked_int64_unknown ->
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv
     (SimplifyUnaryKindsSpec.unary_term reinterp_u arg_m) r.
 Proof.
   intros (prim & dbg & ->) Hr Hv Hty.
@@ -433,7 +433,7 @@ Proof.
     exists ty, naked_int64_unknown.
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - exact
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary reinterp_u) [arg_m]).
 Qed.
 
@@ -441,20 +441,20 @@ Qed.
 (* 3. The right decision (rows 148 and 165)                                 *)
 (* ======================================================================== *)
 
-Section The_right.
+Section The_correct.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings).
 
   #[local] Abbreviation St := (record_states starts).
 
-  Context (HL : reinterp_right_laws St Rs)
-    (HC : reinterp_right_claims St Rs Xs).
+  Context (HL : reinterp_correct_laws St Rs)
+    (HC : reinterp_correct_claims St Rs Xs).
 
   (* THE BRANCH OF [Need_meet], from a state [s] after the state [s0] of
      the call of the text: [DA.add_variable] at the one type, then
      [SPR.create]. *)
-  Lemma need_meet_right (dacc : DA.t) (term : Named.t) (x : Bound_var.t)
+  Lemma need_meet_correct (dacc : DA.t) (term : Named.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg_m : simple) (s0 : ocaml_state) (n : nat)
       (s : ocaml_state) :
     term_is_prim term ->
@@ -466,7 +466,7 @@ Section The_right.
       (let* dacc0 := DA.add_variable dacc x T.any_naked_int64 in
        SPR.create term false dacc0)
       (fun r s' =>
-         SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv
+         SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv
            (SimplifyUnaryKindsSpec.unary_term reinterp_u arg_m) r)
       any_exn n s.
   Proof.
@@ -487,7 +487,7 @@ Section The_right.
         [assumption | held_solve L | exact Hv]. }
     walk_end L (k_create starts term false dacc')
       with (rr_make_result _ _ _ HC term false dacc') as r s2 Hr.
-    apply (reinterp_readback_right (Rs s2) term x tenv arg_m r dacc' ty Hprim
+    apply (reinterp_readback_correct (Rs s2) term x tenv arg_m r dacc' ty Hprim
              Hr).
     - rewrite (rl_variable_follows _ _ HL s1 s2 dacc' x
                  ltac:(stays_chain L) ltac:(held_solve L)).
@@ -497,10 +497,10 @@ Section The_right.
       exact Hty.
   Qed.
 
-End The_right.
+End The_correct.
 
 (* Row 148. *)
-Theorem reinterp_tagged_int64_right_states : reinterp_tagged_int64_right_states_statement.
+Theorem reinterp_tagged_int64_correct_states : reinterp_tagged_int64_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC HI dacc term arg arg_ty x tenv arg_m d Hprim n s0
     Hok0 Hstart Hheld.
@@ -527,7 +527,7 @@ Proof.
     right; left. exact (made_computed term r dacc' Hprim Hr).
   - (* Need_meet: the variable gets the unknown type. *)
     eapply wp_weaken;
-      [ apply (need_meet_right starts Rs Xs HL HC dacc term x tenv arg_m s0 n
+      [ apply (need_meet_correct starts Rs Xs HL HC dacc term x tenv arg_m s0 n
                  s4 Hprim Hstart);
         first [ assumption | stays_chain L | held_solve L ]
       | intros r s' Hres; left; exact Hres
@@ -551,7 +551,7 @@ Proof.
   walk L (k_machine_width starts denv) as mw s3.
   walk L (k_prover starts te arg_ty) with Hte as answer s4 Ha.
   subst answer. cbv beta iota.
-  apply (need_meet_right starts Rs Xs HL HC dacc term x tenv arg_m s0 n s4
+  apply (need_meet_correct starts Rs Xs HL HC dacc term x tenv arg_m s0 n s4
            Hprim Hstart);
     first [ assumption | stays_chain L | held_solve L ].
 Qed.
@@ -636,7 +636,7 @@ Section The_binds.
         rewrite SimplifyUnaryBindsProofs.free_variables_unknown in Hin.
         destruct Hin.
       - exact
-          (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+          (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
              (FlambdaPrimitiveModel.Unary reinterp_u) [arg_m]).
       - exact Hgv.
       - exact (SimplifyUnaryBindsProofs.unknown_tags_hold good tenv x_m d _).

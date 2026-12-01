@@ -39,9 +39,9 @@
      [int_arith_{tagged,naked_imm,int8,int16,int32,int64,nativeint}_cases]
      -> [unary_arith_cases_fixed_statement] and the seven
      [int_arith_*_cases_fixed_statement];
-   - 132 to 139, SimplifyUnaryKindsSpec.v [unary_int_arith_right] and the
-     seven [int_arith_*_right] -> [unary_arith_right_fixed_statement] and
-     the seven [int_arith_*_right_fixed_statement];
+   - 132 to 139, SimplifyUnaryKindsSpec.v [unary_int_arith_correct] and the
+     seven [int_arith_*_correct] -> [unary_arith_correct_fixed_statement] and
+     the seven [int_arith_*_correct_fixed_statement];
    - 149 to 156, SimplifyUnaryKindsSpec.v [unary_int_arith_unknown] and
      the seven [int_arith_*_unknown] -> [unary_arith_unknown_fixed_statement]
      and the seven [int_arith_*_unknown_fixed_statement].
@@ -192,9 +192,9 @@ Definition cases_start (St : states) (Rs : ocaml_state -> readings)
   /\ bound_variable_reads_after St Vs s x x_m.
 
 (* The landed conclusions, at the readings of the state after. *)
-Definition right_answer (R : readings) (term : Named.t) (x : Bound_var.t)
+Definition correct_answer (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (d : named) (r : SPR.t) : Prop :=
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv d r
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
   \/ SimplifyUnaryKindsSpec.invalid_not_shown r.
 
@@ -237,10 +237,10 @@ Definition unary_arith_unknown_fixed_statement : Prop :=
         (U.Unary_int_arith.simplify is_empty map swap_byte_endianness not_
            kind prover these op dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* Row 132: [unary_int_arith_right]. *)
-Definition unary_arith_right_fixed_statement : Prop :=
+(* Row 132: [unary_int_arith_correct]. *)
+Definition unary_arith_correct_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_arith_laws (record_states starts) Rs ->
@@ -267,7 +267,7 @@ Definition unary_arith_right_fixed_statement : Prop :=
         (dacc, term, arg_ty, x, kind)
         (U.Unary_int_arith.simplify is_empty map swap_byte_endianness not_
            kind prover these op dacc term arg arg_ty x)
-        (fun _ (r : SPR.t) s' => right_answer (Rs s') term x tenv d r).
+        (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
 (* Row 112: [unary_int_arith_cases]. *)
 Definition unary_arith_cases_fixed_statement : Prop :=
@@ -344,9 +344,9 @@ Definition unknown_fixed_states (cs : dcode) (kind_m : standard_int)
         (dacc, term, arg_ty, x)
         (simplify op dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-Definition right_fixed_states (cs : dcode) (kind_m : standard_int)
+Definition correct_fixed_states (cs : dcode) (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     (simplify :
        P.unary_int_arith_op -> DA.t -> Named.t -> Simple.t -> T.t ->
@@ -366,7 +366,7 @@ Definition right_fixed_states (cs : dcode) (kind_m : standard_int)
         (split_start (record_states starts) Rs Xs dacc x tenv)
         (dacc, term, arg_ty, x)
         (simplify op dacc term arg arg_ty x)
-        (fun _ (r : SPR.t) s' => right_answer (Rs s') term x tenv d r).
+        (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
 Definition cases_fixed_states (cs : dcode) (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -468,59 +468,59 @@ Definition int_arith_nativeint_cases_fixed_statement : Prop :=
     Standard_naked_nativeint NAI.For_nativeints.unboxed_prover
     U.Unary_int_arith_naked_nativeint.simplify.
 
-(* Row 133: [int_arith_tagged_right]. *)
-Definition int_arith_tagged_right_fixed_statement : Prop :=
+(* Row 133: [int_arith_tagged_correct]. *)
+Definition int_arith_tagged_correct_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate ->
-  right_fixed_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     Standard_tagged_immediate NAI.For_tagged_immediates.unboxed_prover
     U.Unary_int_arith_tagged_immediate.simplify.
 
-(* Row 134: [int_arith_naked_imm_right]. *)
-Definition int_arith_naked_imm_right_fixed_statement : Prop :=
+(* Row 134: [int_arith_naked_imm_correct]. *)
+Definition int_arith_naked_imm_correct_fixed_statement : Prop :=
   NAI.For_naked_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_immediate ->
-  right_fixed_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     Standard_naked_immediate NAI.For_naked_immediates.unboxed_prover
     U.Unary_int_arith_naked_immediate.simplify.
 
-(* Row 135: [int_arith_int8_right]. *)
-Definition int_arith_int8_right_fixed_statement : Prop :=
+(* Row 135: [int_arith_int8_correct]. *)
+Definition int_arith_int8_correct_fixed_statement : Prop :=
   NAI.For_int8s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int8 ->
-  right_fixed_states (dcode_of NAI.For_int8s.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_int8s.Num.Set_.t)
     Standard_naked_int8 NAI.For_int8s.unboxed_prover
     U.Unary_int_arith_naked_int8.simplify.
 
-(* Row 136: [int_arith_int16_right]. *)
-Definition int_arith_int16_right_fixed_statement : Prop :=
+(* Row 136: [int_arith_int16_correct]. *)
+Definition int_arith_int16_correct_fixed_statement : Prop :=
   NAI.For_int16s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int16 ->
-  right_fixed_states (dcode_of NAI.For_int16s.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_int16s.Num.Set_.t)
     Standard_naked_int16 NAI.For_int16s.unboxed_prover
     U.Unary_int_arith_naked_int16.simplify.
 
-(* Row 137: [int_arith_int32_right]. *)
-Definition int_arith_int32_right_fixed_statement : Prop :=
+(* Row 137: [int_arith_int32_correct]. *)
+Definition int_arith_int32_correct_fixed_statement : Prop :=
   NAI.For_int32s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int32 ->
-  right_fixed_states (dcode_of NAI.For_int32s.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_int32s.Num.Set_.t)
     Standard_naked_int32 NAI.For_int32s.unboxed_prover
     U.Unary_int_arith_naked_int32.simplify.
 
-(* Row 138: [int_arith_int64_right]. *)
-Definition int_arith_int64_right_fixed_statement : Prop :=
+(* Row 138: [int_arith_int64_correct]. *)
+Definition int_arith_int64_correct_fixed_statement : Prop :=
   NAI.For_int64s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int64 ->
-  right_fixed_states (dcode_of NAI.For_int64s.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_int64s.Num.Set_.t)
     Standard_naked_int64 NAI.For_int64s.unboxed_prover
     U.Unary_int_arith_naked_int64.simplify.
 
-(* Row 139: [int_arith_nativeint_right]. *)
-Definition int_arith_nativeint_right_fixed_statement : Prop :=
+(* Row 139: [int_arith_nativeint_correct]. *)
+Definition int_arith_nativeint_correct_fixed_statement : Prop :=
   NAI.For_nativeints.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_nativeint ->
-  right_fixed_states (dcode_of NAI.For_nativeints.Num.Set_.t)
+  correct_fixed_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     Standard_naked_nativeint NAI.For_nativeints.unboxed_prover
     U.Unary_int_arith_naked_nativeint.simplify.
 

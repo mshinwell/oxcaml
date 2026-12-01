@@ -36,7 +36,7 @@
    [simplify_is_int] without [variant_only]. Each has the premises of
    its twin there, with the changes below, and concludes
    [result_binds] (SimplifyResultBindsSpec.v) in the place of
-   [result_right], and [does_not_reify] where the flag of the result is
+   [result_correct], and [does_not_reify] where the flag of the result is
    false (all but [Tag_immediate] and [Box_number]: the text sets their
    flag true, and their statements say nothing of the flag).
 
@@ -965,7 +965,7 @@ Definition simplify_is_int_binds_statement : Prop :=
 
 (* THE STATEMENTS WITH A DISJUNCTION: of each function of
    SimplifyUnaryKindsSpec.v that has one, with no premise on the
-   prover, the twin of its statement [..._right]: the first part is
+   prover, the twin of its statement [..._correct]: the first part is
    [result_binds] and [does_not_reify]; the NOT COVERED parts are
    those of the twin, unchanged ([computed_type_not_read],
    [invalid_not_shown], [argument_not_shown]): of them NOTHING IS SAID

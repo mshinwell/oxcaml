@@ -103,7 +103,7 @@ From SimplifyPortAgainstModel Require Export
 (* [term] is the term that Simplify is given, [x] the variable of the
    result. The model's term is the physical equality [op] of what the
    two arguments of [term] read as. *)
-Definition simplify_phys_equal_right_statement : Prop :=
+Definition simplify_phys_equal_correct_statement : Prop :=
   forall R : readings,
     makers R -> accumulator R -> physical_equality R ->
     forall (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
@@ -129,4 +129,4 @@ Definition simplify_phys_equal_right_statement : Prop :=
         (fun r : SPR.t =>
            exists a : decision,
              result_reads R term x r a
-             /\ decision_right tenv (phys_equal op arg1_m arg2_m) a).
+             /\ decision_correct tenv (phys_equal op arg1_m arg2_m) a).

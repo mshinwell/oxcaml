@@ -37,7 +37,7 @@
    of the dispatcher [simplify_unary_primitive] (at the end of the
    file).
 
-   REACH OF [unary_primitive_right]: SAYS NOTHING OF THE COMPILER UNDER
+   REACH OF [unary_primitive_correct]: SAYS NOTHING OF THE COMPILER UNDER
    ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes
    [add_variable_no_singleton_answer] of [unary_makers] (coverage and
    conditions: the whole tagged type whose inner naked-immediate alias
@@ -61,7 +61,7 @@
    reading outside an entry's coverage and conditions is not classified
    by that entry; another entry may still apply.
 
-   ON RUNS: reach not shown. No premise of the statements [..._right]
+   ON RUNS: reach not shown. No premise of the statements [..._correct]
    nor of the dispatcher is counted on any run. Of the statements
    [..._unknown]: on runs of Simplify on the tree's test units (a count
    outside this tree, version 7 of the tester's table, at the default
@@ -235,7 +235,7 @@ Definition unary_term (u : FlambdaPrimitiveModel.unary_primitive)
 (* [Opaque_identity]                                                        *)
 (* ======================================================================== *)
 
-Definition opaque_identity_right_statement : Prop :=
+Definition opaque_identity_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (kind : K.t) (term : Named.t) (arg : Simple.t)
@@ -251,7 +251,7 @@ Definition opaque_identity_right_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive.simplify_opaque_identity dacc
            kind term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 (* ======================================================================== *)
 (* [Int_arith]                                                              *)
@@ -260,7 +260,7 @@ Definition opaque_identity_right_statement : Prop :=
 (* The shared function, with ANY operations of a module of integers,
    whose kind is the integer kind [kind_m]: the prover's answer is not
    read but for its form. *)
-Definition unary_int_arith_right_statement : Prop :=
+Definition unary_int_arith_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (Num_t Num_Set_t : Type) (is_empty : Num_Set_t -> M bool)
@@ -286,12 +286,12 @@ Definition unary_int_arith_right_statement : Prop :=
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the tagged immediates. *)
-Definition int_arith_tagged_right_statement : Prop :=
+Definition int_arith_tagged_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -310,12 +310,12 @@ Definition int_arith_tagged_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked immediates. *)
-Definition int_arith_naked_imm_right_statement : Prop :=
+Definition int_arith_naked_imm_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -334,12 +334,12 @@ Definition int_arith_naked_imm_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked int8s. *)
-Definition int_arith_int8_right_statement : Prop :=
+Definition int_arith_int8_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -358,12 +358,12 @@ Definition int_arith_int8_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked int16s. *)
-Definition int_arith_int16_right_statement : Prop :=
+Definition int_arith_int16_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -382,12 +382,12 @@ Definition int_arith_int16_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked int32s. *)
-Definition int_arith_int32_right_statement : Prop :=
+Definition int_arith_int32_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -406,12 +406,12 @@ Definition int_arith_int32_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked int64s. *)
-Definition int_arith_int64_right_statement : Prop :=
+Definition int_arith_int64_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -430,12 +430,12 @@ Definition int_arith_int64_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* The instance of the naked nativeints. *)
-Definition int_arith_nativeint_right_statement : Prop :=
+Definition int_arith_nativeint_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
@@ -454,7 +454,7 @@ Definition int_arith_nativeint_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
@@ -462,7 +462,7 @@ Definition int_arith_nativeint_right_statement : Prop :=
 (* [String_length]                                                          *)
 (* ======================================================================== *)
 
-Definition string_length_right_statement : Prop :=
+Definition string_length_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -474,7 +474,7 @@ Definition string_length_right_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
@@ -483,7 +483,7 @@ Definition string_length_right_statement : Prop :=
 (* ======================================================================== *)
 
 (* From the tagged immediates, to any integer kind [dst]. *)
-Definition int_conv_tagged_right_statement : Prop :=
+Definition int_conv_tagged_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -504,13 +504,13 @@ Definition int_conv_tagged_right_statement : Prop :=
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked immediates, to any integer kind [dst]. *)
-Definition int_conv_naked_imm_right_statement : Prop :=
+Definition int_conv_naked_imm_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -531,13 +531,13 @@ Definition int_conv_naked_imm_right_statement : Prop :=
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked int8s, to any integer kind [dst]. *)
-Definition int_conv_int8_right_statement : Prop :=
+Definition int_conv_int8_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -558,13 +558,13 @@ Definition int_conv_int8_right_statement : Prop :=
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked int16s, to any integer kind [dst]. *)
-Definition int_conv_int16_right_statement : Prop :=
+Definition int_conv_int16_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -585,13 +585,13 @@ Definition int_conv_int16_right_statement : Prop :=
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked int32s, to any integer kind [dst]. *)
-Definition int_conv_int32_right_statement : Prop :=
+Definition int_conv_int32_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -612,13 +612,13 @@ Definition int_conv_int32_right_statement : Prop :=
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked int64s, to any integer kind [dst]. *)
-Definition int_conv_int64_right_statement : Prop :=
+Definition int_conv_int64_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -639,13 +639,13 @@ Definition int_conv_int64_right_statement : Prop :=
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
 (* From the naked nativeints, to any integer kind [dst]. *)
-Definition int_conv_nativeint_right_statement : Prop :=
+Definition int_conv_nativeint_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
@@ -666,7 +666,7 @@ Definition int_conv_nativeint_right_statement : Prop :=
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ argument_not_shown arg r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
@@ -675,7 +675,7 @@ Definition int_conv_nativeint_right_statement : Prop :=
 (* A tagged integer reinterpreted as a naked [int64]                        *)
 (* ======================================================================== *)
 
-Definition reinterp_tagged_int64_right_statement : Prop :=
+Definition reinterp_tagged_int64_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -693,7 +693,7 @@ Definition reinterp_tagged_int64_right_statement : Prop :=
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
-           result_right R term x tenv d r
+           result_correct R term x tenv d r
            \/ computed_type_not_read term r
            \/ invalid_not_shown r).
 
@@ -755,7 +755,7 @@ Definition unary_int_arith_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_tagged_unknown_statement : Prop :=
   forall R : readings,
@@ -780,7 +780,7 @@ Definition int_arith_tagged_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_naked_imm_unknown_statement : Prop :=
   forall R : readings,
@@ -805,7 +805,7 @@ Definition int_arith_naked_imm_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_int8_unknown_statement : Prop :=
   forall R : readings,
@@ -830,7 +830,7 @@ Definition int_arith_int8_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_int16_unknown_statement : Prop :=
   forall R : readings,
@@ -855,7 +855,7 @@ Definition int_arith_int16_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_int32_unknown_statement : Prop :=
   forall R : readings,
@@ -880,7 +880,7 @@ Definition int_arith_int32_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_int64_unknown_statement : Prop :=
   forall R : readings,
@@ -905,7 +905,7 @@ Definition int_arith_int64_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_arith_nativeint_unknown_statement : Prop :=
   forall R : readings,
@@ -930,7 +930,7 @@ Definition int_arith_nativeint_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition string_length_unknown_statement : Prop :=
   forall R : readings,
@@ -945,7 +945,7 @@ Definition string_length_unknown_statement : Prop :=
       if_returns
         (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_tagged_unknown_statement : Prop :=
   forall R : readings,
@@ -976,7 +976,7 @@ Definition int_conv_tagged_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_naked_imm_unknown_statement : Prop :=
   forall R : readings,
@@ -1007,7 +1007,7 @@ Definition int_conv_naked_imm_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_int8_unknown_statement : Prop :=
   forall R : readings,
@@ -1038,7 +1038,7 @@ Definition int_conv_int8_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_int16_unknown_statement : Prop :=
   forall R : readings,
@@ -1069,7 +1069,7 @@ Definition int_conv_int16_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_int32_unknown_statement : Prop :=
   forall R : readings,
@@ -1100,7 +1100,7 @@ Definition int_conv_int32_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_int64_unknown_statement : Prop :=
   forall R : readings,
@@ -1131,7 +1131,7 @@ Definition int_conv_int64_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition int_conv_nativeint_unknown_statement : Prop :=
   forall R : readings,
@@ -1162,7 +1162,7 @@ Definition int_conv_nativeint_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 Definition reinterp_tagged_int64_unknown_statement : Prop :=
   forall R : readings,
@@ -1187,7 +1187,7 @@ Definition reinterp_tagged_int64_unknown_statement : Prop :=
         (SimplifyPort.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
-        (fun r : SPR.t => result_right R term x tenv d r).
+        (fun r : SPR.t => result_correct R term x tenv d r).
 
 (* ======================================================================== *)
 (* The dispatcher [simplify_unary_primitive]                                *)
@@ -1223,7 +1223,7 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t) (r : SPR.t)
     : Prop :=
   let right (u : FlambdaPrimitiveModel.unary_primitive) :=
-    result_right R term x tenv (unary_term u arg_m) r
+    result_correct R term x tenv (unary_term u arg_m) r
   in
   match prim with
   (* SimplifyUnaryPrimitivesSpec.v *)
@@ -1298,7 +1298,7 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
    take, and the premises of all of them, if it returns, its result has
    [unary_answer] of the primitive. [original_prim] is the primitive
    [prim] on [arg]; the type of the argument reads as [ty_m]. *)
-Definition unary_primitive_right_statement : Prop :=
+Definition unary_primitive_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> makers R -> unary_makers R -> unary_provers R ->
     kind_contracts R ->

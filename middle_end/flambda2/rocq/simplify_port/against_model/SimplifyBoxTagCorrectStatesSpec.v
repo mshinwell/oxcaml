@@ -30,11 +30,11 @@
    [Tag_immediate] ([simplify_box_number] and [simplify_tag_immediate]
    of Simplify's Rocq text, Simplify_unary_primitive.v 295 and 321):
    THE TWO STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
-   [simplify_box_number_right] AND [simplify_tag_immediate_right]
+   [simplify_box_number_correct] AND [simplify_tag_immediate_correct]
    (SimplifyUnaryPrimitivesProofs.v 202 and 151): rows 168 and 167 of
    the frozen list of the 222. They are proved in
-   SimplifyBoxTagRightStatesProofs.v, and the five bridges of section
-   4 in SimplifyBoxTagRightStatesPremiseProofs.v.
+   SimplifyBoxTagCorrectStatesProofs.v, and the five bridges of section
+   4 in SimplifyBoxTagCorrectStatesPremiseProofs.v.
 
    THE TWO FUNCTIONS.
    - [box_number_simplify]: [Alloc_mode.For_allocations.as_type] of
@@ -50,7 +50,7 @@
    rows-a-1, carried by bytes: [split_start], [term_is_prim],
    [result_made_of], [box_reads_ok]) and those of my unit of the
    rows of [Reinterpret] (its Spec file, carried by bytes: THE THREE
-   LAWS [reinterp_right_laws]).
+   LAWS [reinterp_correct_laws]).
 
    THE TWO STATEMENTS. Each is of a return of the function from a
    state of record with [ok] that holds its inputs (row 168: the
@@ -60,7 +60,7 @@
    of the row, where the term is a primitive and the model's
    argument has the type [ty_m] in [tenv] (the landed
    [argument_type]), FROM A STATE WITH [typed_split_start]: IF THE
-   FUNCTION RETURNS a result at a state, the landed [result_right]
+   FUNCTION RETURNS a result at a state, the landed [result_correct]
    at the readings of that state.
    ROW 167 HAS ONE PREMISE MORE, A NARROWING AGAINST THE LANDED ROW:
    that the model's [must_be_singleton] HAS AN ANSWER of the type
@@ -78,7 +78,7 @@
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
    is said at the field of the sealed unit whose text it is, and in
    the RECORD.
-   [box_right_claims], eleven:
+   [box_correct_claims], eleven:
    - [bx_box_float32] ... [bx_box_mask]: each maker, IF IT RETURNS,
      returns a type that reads, at the state after, as the model's
      type of the boxed numbers of that kind whose contents are what
@@ -94,13 +94,13 @@
      has for the variable, at the state after, a type that reads as
      that same type. NARROWER THAN THE SEALED [make_variable_ok], which
      is of every type that is no alias and shows no one constant;
-     the sealed text gives it ([groups_give_box_right_claims]).
+     the sealed text gives it ([groups_give_box_correct_claims]).
    - [bx_make_result]: [SPR.create], IF IT RETURNS, returns a result
      made of the term and of the accumulator given
      ([result_made_of]). The text of [make_result_ok]. IT IS TAKEN FOR
      THE ARM THAT IS RIGHT, as in rows 148 and 165: a wider use than
      in rows 112 to 139.
-   [tag_right_claims], four:
+   [tag_correct_claims], four:
    - [tg_tag_immediate]: [T.tag_immediate], IF IT RETURNS, returns a
      type that reads, at the state after, as the model's
      [tag_immediate] of what the type given read as. The text of
@@ -205,7 +205,7 @@ Definition add_variable_reads (St : states) (Rs : ocaml_state -> readings)
            /\ type_reads (Rs s') ty' ty_res).
 
 (* THE CLAIMS OF ROW 168 ([Box_number]). *)
-Record box_right_claims (St : states) (Rs : ocaml_state -> readings)
+Record box_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   bx_box_float32 :
     box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
@@ -240,7 +240,7 @@ Record box_right_claims (St : states) (Rs : ocaml_state -> readings)
 }.
 
 (* THE CLAIMS OF ROW 167 ([Tag_immediate]). *)
-Record tag_right_claims (St : states) (Rs : ocaml_state -> readings)
+Record tag_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   tg_tag_immediate :
     forall (ty : T.t) (ty_m : flambda_type),
@@ -284,12 +284,12 @@ Definition typed_split_start (St : states) (Rs : ocaml_state -> readings)
 (* 3. The two statements                                                    *)
 (* ======================================================================== *)
 
-(* Row 168: [simplify_box_number_right]. *)
-Definition simplify_box_number_right_states_statement : Prop :=
+(* Row 168: [simplify_box_number_correct]. *)
+Definition simplify_box_number_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    reinterp_right_laws (record_states starts) Rs ->
-    box_right_claims (record_states starts) Rs Xs ->
+    reinterp_correct_laws (record_states starts) Rs ->
+    box_correct_claims (record_states starts) Rs Xs ->
     forall (kind : K.Boxable_number.t)
       (alloc_mode : SimplifyPort.decl.Alloc_mode.For_allocations.t)
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -304,15 +304,15 @@ Definition simplify_box_number_right_states_statement : Prop :=
         (alloc_mode, dacc, term, arg_ty, x)
         (box_number_simplify kind alloc_mode dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* Row 167: [simplify_tag_immediate_right], WHERE THE MODEL'S
+(* Row 167: [simplify_tag_immediate_correct], WHERE THE MODEL'S
    [must_be_singleton] HAS AN ANSWER OF THE TYPE MADE. *)
-Definition simplify_tag_immediate_right_states_statement : Prop :=
+Definition simplify_tag_immediate_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    reinterp_right_laws (record_states starts) Rs ->
-    tag_right_claims (record_states starts) Rs Xs ->
+    reinterp_correct_laws (record_states starts) Rs ->
+    tag_correct_claims (record_states starts) Rs Xs ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple)
       (ty_m : flambda_type),
@@ -327,7 +327,7 @@ Definition simplify_tag_immediate_right_states_statement : Prop :=
         (dacc, term, arg_ty, x)
         (tag_immediate_simplify dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
 (* ======================================================================== *)
 (* 4. Bridges (statements)                                                  *)
@@ -396,15 +396,15 @@ Definition make_variable_gives_add_reads_statement : Prop :=
       add_variable_reads St Rs Xs ty_m ty_m.
 
 (* The sealed groups give the claims of row 168. *)
-Definition groups_give_box_right_claims_statement : Prop :=
+Definition groups_give_box_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_makers_ok St Rs -> makers_claims St Rs Xs ->
-    box_right_claims St Rs Xs.
+    box_correct_claims St Rs Xs.
 
 (* The sealed groups give the claims of row 167. *)
-Definition groups_give_tag_right_claims_statement : Prop :=
+Definition groups_give_tag_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_makers_ok St Rs -> makers_claims St Rs Xs ->
-    tag_right_claims St Rs Xs.
+    tag_correct_claims St Rs Xs.

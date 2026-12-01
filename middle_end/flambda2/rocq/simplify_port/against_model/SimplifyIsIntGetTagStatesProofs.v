@@ -28,9 +28,9 @@
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. THE PROOFS OF THE THREE STATEMENTS OF
    SimplifyIsIntGetTagStatesSpec.v:
-   - [simplify_get_tag_right_states] (row 170);
+   - [simplify_get_tag_correct_states] (row 170);
    - [simplify_get_tag_cases_states] (row 130);
-   - [simplify_is_int_right_states] (row 169).
+   - [simplify_is_int_correct_states] (row 169).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v, with no
@@ -73,7 +73,7 @@
      [DE.machine_width], their keeping only. [Target_ocaml_int.bool_]
      by its claim, which gives the claim on [T.this_naked_immediate]
      from the states after: the type made reads as [bool_type b].
-     THE TWO LAST CALLS ([add_then_create_right_flag]: the lemma of
+     THE TWO LAST CALLS ([add_then_create_correct_flag]: the lemma of
      rows 167 and 168 with the flag as a parameter; here it is
      false): [DA.add_variable] by [ir_add_alias], [SPR.create] by its
      claim, the type of the variable carried by the three laws. The
@@ -85,7 +85,7 @@
      start; the accumulator has no type for the variable there (the
      first law). The decision is right because the unknown type of
      the naked immediates is right of [Is_int] (the landed
-     [is_int_unknown_right]).
+     [is_int_unknown_correct]).
 
    WHAT THE PROOFS USE OF THE PREMISES. Rows 170 and 130: the one
    law; the three claims and [invalid_maker]; that the term is a
@@ -136,7 +136,7 @@
       the states and the claim on [DA.typing_env] give the three
       claims of rows 170 and 130: the claim on the prover by 1. One
       way.
-   6. [groups_give_is_int_right_claims]: three sealed groups, the
+   6. [groups_give_is_int_correct_claims]: three sealed groups, the
       claim on [DA.typing_env] and the two claims of text of a value
       at the reading of expressions of every state give the six
       claims of row 169: the claim on the prover by 1; [ir_add_alias]
@@ -212,7 +212,7 @@ Proof.
   - exact (make_result_ok _ _ _ HM).
 Qed.
 
-Theorem groups_give_is_int_right_claims : groups_give_is_int_right_claims_statement.
+Theorem groups_give_is_int_correct_claims : groups_give_is_int_correct_claims_statement.
 Proof.
   intros St Rs Xs HV HP HU HM HTA. constructor.
   - exact HTA.
@@ -267,7 +267,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyHeldLawsRecordSpec SimplifyHeldLawsRecordProofs
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
-  SimplifyBindingStatesProofs SimplifyBoxTagRightStatesProofs
+  SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyIsIntGetTagStatesSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelIsIntProvedSpec FlambdaModelIsIntProvedProofs
@@ -587,7 +587,7 @@ Section The_get_tag.
 End The_get_tag.
 
 (* Row 170. *)
-Theorem simplify_get_tag_right_states : simplify_get_tag_right_states_statement.
+Theorem simplify_get_tag_correct_states : simplify_get_tag_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC HI dacc term arg arg_ty x tenv arg_m ty_m d Hprim
     Hargty Hwf Hnarrow n s0 Hok0 Hstart Hheld.
@@ -595,7 +595,7 @@ Proof.
     [ apply (get_tag_walk starts Rs Xs HL HC HI
                (fun r =>
                   forall R : readings,
-                    SimplifyUnaryPrimitivesSpec.result_right R term x tenv d
+                    SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d
                       r)
                dacc term arg arg_ty x tenv ty_m n s0 Hprim Hwf
                (conj (ex_intro _ arg_m (argument_type_typed _ _ _ Hargty))
@@ -653,7 +653,7 @@ Section The_is_int.
 
   #[local] Abbreviation St := (record_states starts).
 
-  Context (HL : reinterp_right_laws St Rs)
+  Context (HL : reinterp_correct_laws St Rs)
     (HR :
        forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
          if_returns_ok St (term, try_reify, dacc)
@@ -662,9 +662,9 @@ Section The_is_int.
 
   (* [DA.add_variable] of a type that reads as [ty_m], then [SPR.create]
      WITH ANY FLAG, from a state [s] after the state [s0] of the call
-     of the text: the lemma [add_then_create_right] of rows 167 and
+     of the text: the lemma [add_then_create_correct] of rows 167 and
      168, which is of the flag true, with the flag as a parameter. *)
-  Lemma add_then_create_right_flag (flag : bool) (dacc : DA.t)
+  Lemma add_then_create_correct_flag (flag : bool) (dacc : DA.t)
       (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
       (ty : T.t) (ty_m ty_res : flambda_type) (s0 : ocaml_state) (n : nat)
       (s : ocaml_state) :
@@ -675,12 +675,12 @@ Section The_is_int.
     held St s x -> held St s ty ->
     type_reads (Rs s) ty ty_m ->
     add_variable_reads St Rs Xs ty_m ty_res ->
-    outcome_right tenv d (Stays_with_type ty_res) ->
+    outcome_correct tenv d (Stays_with_type ty_res) ->
     wp
       (let* dacc0 := DA.add_variable dacc x ty in
        SPR.create term flag dacc0)
       (fun r s' =>
-         SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r)
+         SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r)
       any_exn n s.
   Proof.
     intros Hprim (Henv & Hbot & Hnone) Hd0 Hx0 Hok Hst Hd Ht Hx Hty Hreads
@@ -700,7 +700,7 @@ Section The_is_int.
         [assumption | held_solve L | exact Hv]. }
     walk_end L (k_create starts term flag dacc')
       with (HR term flag dacc') as r s2 Hr.
-    apply (made_right (Rs s2) term x tenv d ty_res r dacc' ty' Hprim Hr).
+    apply (made_correct (Rs s2) term x tenv d ty_res r dacc' ty' Hprim Hr).
     - rewrite (rl_variable_follows _ _ HL s1 s2 dacc' x
                  ltac:(stays_chain L) ltac:(held_solve L)).
       exact Hv.
@@ -712,7 +712,7 @@ Section The_is_int.
 
 End The_is_int.
 
-Theorem simplify_is_int_right_states : simplify_is_int_right_states_statement.
+Theorem simplify_is_int_correct_states : simplify_is_int_correct_states_statement.
 Proof.
   intros starts Rs Xs HL HC variant_only dacc term arg arg_ty x tenv arg_m
     ty_m d Hprim Hargty Hwf Hnarrow n s0 Hok0 (Hstart & Hty0) Hheld.
@@ -731,7 +731,7 @@ Proof.
        answers. *)
     apply (wp_weaken _
              (fun r s' =>
-                SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv
+                SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv
                   d r)
              _ any_exn any_exn n s0);
       [ | intros r s' Hr; left; exact Hr | intros e s' He; exact He ].
@@ -773,7 +773,7 @@ Proof.
       walk L (k_bool starts mw b)
         with (ir_this_bool _ _ _ HC mw b) as i s5 Hbool.
       walk L (k_this_naked_immediate starts i) with Hbool as ty s6 Hty.
-      apply (add_then_create_right_flag starts Rs Xs HL
+      apply (add_then_create_correct_flag starts Rs Xs HL
                (ir_make_result _ _ _ HC) false dacc term x tenv d ty
                (bool_type b) (bool_type b) s0 n s6 Hprim Hstart);
         first
@@ -793,8 +793,8 @@ Proof.
       walk_end L (k_create_unknown starts dacc x K.naked_immediate term)
         with (ir_unknown _ _ _ HC dacc tenv x term) as r s3 Hr.
       destruct (Hr Hacc2 Hbot Hnone2) as (dacc' & ty & Hres & Hv & Hty).
-      exact (made_right (Rs s3) term x tenv d naked_immediate_unknown r dacc'
+      exact (made_correct (Rs s3) term x tenv d naked_immediate_unknown r dacc'
                ty Hprim Hres Hv Hty
-               (SimplifyUnaryPrimitivesProofs.is_int_unknown_right tenv
+               (SimplifyUnaryPrimitivesProofs.is_int_unknown_correct tenv
                   arg_m)).
 Qed.

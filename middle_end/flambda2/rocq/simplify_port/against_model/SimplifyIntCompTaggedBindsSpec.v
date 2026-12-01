@@ -32,7 +32,7 @@
    ([Binary_int_comp_tagged_immediate.simplify]). It is the function of
    SimplifyIntCompTaggedSpec.v, and both forms of a comparison. THE
    CONCLUSION IS ANOTHER: not that the result reads as a decision that
-   is right of a [Let] ([decision_right]), but what the model's rules
+   is right of a [Let] ([decision_correct]), but what the model's rules
    for a [Let] take ([result_binds], SimplifyResultBindsSpec.v), said
    of the RUNS of the comparison:
    - the result is Invalid, and the comparison has no value;

@@ -41,8 +41,8 @@
      -> [int_conv_*_binds_states_statement];
    - 121 to 127 [int_conv_*_cases] (SimplifyUnaryBindsSpec.v 1247 to
      1445) -> [int_conv_*_cases_states_statement];
-   - 141 to 147 [int_conv_*_right] (SimplifyUnaryKindsSpec.v 486 to 648)
-     -> [int_conv_*_right_states_statement];
+   - 141 to 147 [int_conv_*_correct] (SimplifyUnaryKindsSpec.v 486 to 648)
+     -> [int_conv_*_correct_states_statement];
    - 158 to 164 [int_conv_*_unknown] (SimplifyUnaryKindsSpec.v 950 to
      1136) -> [int_conv_*_unknown_states_statement].
    As landed: the kind of the source is that of the module, fixed in the
@@ -116,10 +116,10 @@ Definition conv_u (src_m dst_m : standard_int)
     : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.Num_conv src_m dst_m.
 
-Definition conv_right_answer (R : readings) (term : Named.t)
+Definition conv_correct_answer (R : readings) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (r : SPR.t) : Prop :=
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv d r
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r
   \/ SimplifyUnaryKindsSpec.argument_not_shown arg r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
   \/ SimplifyUnaryKindsSpec.invalid_not_shown r.
@@ -165,9 +165,9 @@ Definition conv_unknown_states (cs : dcode)
         (dacc, term, arg_ty, x, dst)
         (simplify dst dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           SimplifyUnaryPrimitivesSpec.result_right (Rs s') term x tenv d r).
+           SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-Definition conv_right_states (cs : dcode)
+Definition conv_correct_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     (simplify :
@@ -191,7 +191,7 @@ Definition conv_right_states (cs : dcode)
         (dacc, term, arg, arg_ty, x, dst)
         (simplify dst dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' =>
-           conv_right_answer (Rs s') term arg x tenv d r).
+           conv_correct_answer (Rs s') term arg x tenv d r).
 
 Definition conv_binds_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
@@ -375,48 +375,48 @@ Definition int_conv_nativeint_cases_states_statement : Prop :=
     NAI.For_nativeints.unboxed_prover
       U.Simplify_int_conv_naked_nativeint.simplify.
 
-(* Row 141: [int_conv_tagged_right]. *)
-Definition int_conv_tagged_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
+(* Row 141: [int_conv_tagged_correct]. *)
+Definition int_conv_tagged_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     NAI.For_tagged_immediates.standard_int_or_float_kind
       Standard_tagged_immediate
     NAI.For_tagged_immediates.unboxed_prover
       U.Simplify_int_conv_tagged_immediate.simplify.
 
-(* Row 142: [int_conv_naked_imm_right]. *)
-Definition int_conv_naked_imm_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
+(* Row 142: [int_conv_naked_imm_correct]. *)
+Definition int_conv_naked_imm_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     NAI.For_naked_immediates.standard_int_or_float_kind Standard_naked_immediate
     NAI.For_naked_immediates.unboxed_prover
       U.Simplify_int_conv_naked_immediate.simplify.
 
-(* Row 143: [int_conv_int8_right]. *)
-Definition int_conv_int8_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_int8s.Num.Set_.t)
+(* Row 143: [int_conv_int8_correct]. *)
+Definition int_conv_int8_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_int8s.Num.Set_.t)
     NAI.For_int8s.standard_int_or_float_kind Standard_naked_int8
     NAI.For_int8s.unboxed_prover U.Simplify_int_conv_naked_int8.simplify.
 
-(* Row 144: [int_conv_int16_right]. *)
-Definition int_conv_int16_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_int16s.Num.Set_.t)
+(* Row 144: [int_conv_int16_correct]. *)
+Definition int_conv_int16_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_int16s.Num.Set_.t)
     NAI.For_int16s.standard_int_or_float_kind Standard_naked_int16
     NAI.For_int16s.unboxed_prover U.Simplify_int_conv_naked_int16.simplify.
 
-(* Row 145: [int_conv_int32_right]. *)
-Definition int_conv_int32_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_int32s.Num.Set_.t)
+(* Row 145: [int_conv_int32_correct]. *)
+Definition int_conv_int32_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_int32s.Num.Set_.t)
     NAI.For_int32s.standard_int_or_float_kind Standard_naked_int32
     NAI.For_int32s.unboxed_prover U.Simplify_int_conv_naked_int32.simplify.
 
-(* Row 146: [int_conv_int64_right]. *)
-Definition int_conv_int64_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_int64s.Num.Set_.t)
+(* Row 146: [int_conv_int64_correct]. *)
+Definition int_conv_int64_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_int64s.Num.Set_.t)
     NAI.For_int64s.standard_int_or_float_kind Standard_naked_int64
     NAI.For_int64s.unboxed_prover U.Simplify_int_conv_naked_int64.simplify.
 
-(* Row 147: [int_conv_nativeint_right]. *)
-Definition int_conv_nativeint_right_states_statement : Prop :=
-  conv_right_states (dcode_of NAI.For_nativeints.Num.Set_.t)
+(* Row 147: [int_conv_nativeint_correct]. *)
+Definition int_conv_nativeint_correct_states_statement : Prop :=
+  conv_correct_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     NAI.For_nativeints.standard_int_or_float_kind Standard_naked_nativeint
     NAI.For_nativeints.unboxed_prover
       U.Simplify_int_conv_naked_nativeint.simplify.

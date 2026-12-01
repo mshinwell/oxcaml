@@ -1072,7 +1072,7 @@ Proof.
              (rat_if_returns _ _ _ _
                 (text_simplify_simple R X S W dacc scr
                    SimplifyPort.decl.Name_mode.normal)
-                (simplify_simple_right R AC SM dacc scr
+                (simplify_simple_correct R AC SM dacc scr
                    SimplifyPort.decl.Name_mode.normal tenv s_m Hacc Hscr
                    (mem_normal_mem_none tenv s_m Hmem)))
              Hrun). }

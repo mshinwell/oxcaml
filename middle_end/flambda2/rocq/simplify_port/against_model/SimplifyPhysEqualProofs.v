@@ -66,13 +66,13 @@ Proof. reflexivity. Qed.
 
 (* Every value of physical equality is 0 or 1, so it has the type of the
    two booleans. *)
-Lemma phys_equal_stays_right (tenv : FlambdaTypingEnv.Typing_env.t)
+Lemma phys_equal_stays_correct (tenv : FlambdaTypingEnv.Typing_env.t)
     (op : P.equality_comparison) (arg1_m arg2_m : FlambdaModel.simple) :
-  outcome_right tenv (phys_equal op arg1_m arg2_m)
+  outcome_correct tenv (phys_equal op arg1_m arg2_m)
     (FlambdaSimplifyPassSpec.Stays_with_type
        FlambdaTypeGrammar.any_naked_bool).
 Proof.
-  apply (proj2 (outcome_right_is_the_models tenv _ _)).
+  apply (proj2 (outcome_correct_is_the_models tenv _ _)).
   apply FlambdaSimplifyPassProofs.yields_bool_sound.
   intros statics hp hp' rd rd' vars v Hexec.
   destruct
@@ -87,7 +87,7 @@ Qed.
 
 (* Where the model's prover proves [b], the term may become the constant
    of the answer for [op]. *)
-Lemma phys_equal_simple_right (tenv : FlambdaTypingEnv.Typing_env.t)
+Lemma phys_equal_simple_correct (tenv : FlambdaTypingEnv.Typing_env.t)
     (op : P.equality_comparison) (arg1_m arg2_m : FlambdaModel.simple)
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) (b : bool) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
@@ -96,7 +96,7 @@ Lemma phys_equal_simple_right (tenv : FlambdaTypingEnv.Typing_env.t)
   FlambdaProversSpec.well_formed_input tenv ty2_m ->
   FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
   = Some (FlambdaProvers.Proof_of_property.Proved b) ->
-  outcome_right tenv (phys_equal op arg1_m arg2_m)
+  outcome_correct tenv (phys_equal op arg1_m arg2_m)
     (FlambdaSimplifyPassSpec.Becomes_simple
        (FlambdaSimplifyPassSpec.naked_bool_const
           match op with P.Eq_ => b | P.Neq_ => negb b end)).
@@ -109,7 +109,7 @@ Proof.
   destruct op; exact H.
 Qed.
 
-Theorem simplify_phys_equal_right : simplify_phys_equal_right_statement.
+Theorem simplify_phys_equal_correct : simplify_phys_equal_correct_statement.
 Proof.
   intros R HM HA HE op dacc term dbg arg1 arg1_ty arg2 arg2_ty x tenv arg1_m
     ty1_m arg2_m ty2_m Hin Hty1 Hty2 Hwf1 Hwf2 Hpoison
@@ -140,7 +140,7 @@ Proof.
     eexists. split.
     + unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed.
       eexists. split; [exact Hs | reflexivity].
-    + exact (phys_equal_simple_right tenv op arg1_m arg2_m ty1_m ty2_m b
+    + exact (phys_equal_simple_correct tenv op arg1_m arg2_m ty1_m ty2_m b
                Hty1 Hty2 Hwf1 Hwf2 (Hanswer b eq_refl)).
   - (* Unknown: the term stays, with the type of the two booleans. *)
     m_assoc.
@@ -161,7 +161,7 @@ Proof.
       (Decides
          (FlambdaSimplifyPassSpec.Stays_with_type
             FlambdaTypeGrammar.any_naked_bool)).
-    split; [ | exact (phys_equal_stays_right tenv op arg1_m arg2_m)].
+    split; [ | exact (phys_equal_stays_correct tenv op arg1_m arg2_m)].
     unfold result_reads. rewrite Hsn. cbv beta iota. rewrite Hnamed, Hdacc.
     exists ty', FlambdaTypeGrammar.any_naked_bool.
     split; [exact Hvar | split; [exact Hty' | left]].

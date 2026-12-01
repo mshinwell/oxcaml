@@ -27,7 +27,7 @@
 
 (* THE DISPATCHER OF THE UNARY PRIMITIVES ([simplify_unary_primitive],
    Simplify_unary_primitive.v 1632 to 1727; the compiler's 1036 to 1106),
-   IN THE FORM OF THE STATES: row 166, [unary_primitive_right]
+   IN THE FORM OF THE STATES: row 166, [unary_primitive_correct]
    (SimplifyUnaryKindsProofs.v 756; its statement
    SimplifyUnaryKindsSpec.v 1301 to 1323, its table [unary_answer] 1221
    to 1295, at a9a794973a). A FIRST STOP: the statement only, no proof.
@@ -41,9 +41,9 @@
    ITS CASES, BY WHO STATES THE CALLEE AT THE STATES:
    - MINE (to be APPLIED in the proof): [Int_arith] at the seven kinds
      (rows 133 to 139 of rows-a-1, read and counted: the seven
-     [int_arith_*_right_fixed]); [String_length] (row 140,
-     [string_length_right_states]) and [Num_conv] from the seven integer
-     kinds to an integer kind (rows 141 to 147, [int_conv_*_right_states]),
+     [int_arith_*_correct_fixed]); [String_length] (row 140,
+     [string_length_correct_states]) and [Num_conv] from the seven integer
+     kinds to an integer kind (rows 141 to 147, [int_conv_*_correct_states]),
      of rows-b-1, NOT YET READ.
    - NOT MINE (the join writer's): [Opaque_identity] (row 131, counted, in
      its own form), [Reinterpret_64_bit_word] of a tagged int63 (row 148),
@@ -179,8 +179,8 @@ Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* Row 166: [unary_primitive_right]. *)
-Definition unary_primitive_right_states_statement : Prop :=
+(* Row 166: [unary_primitive_correct]. *)
+Definition unary_primitive_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_arith_laws (record_states starts) Rs ->

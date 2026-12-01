@@ -30,7 +30,7 @@
    model's own terms. This file names the model only: nothing of
    Simplify is here.
 
-   [outcome_right] is the model's [outcome_sound], stated again branch
+   [outcome_correct] is the model's [outcome_sound], stated again branch
    for branch. The model has it in a file of proofs
    (simplify/FlambdaSimplifyPassProofs.v), which nobody reviews as a
    statement. Here it is a definition to be reviewed, and
@@ -38,11 +38,11 @@
 
    [decision] adds to the model's [outcome] the one answer of Simplify
    that the model's type has not: the defining expression becomes
-   another primitive. [decision_right] says what is right of it.
+   another primitive. [decision_correct] says what is right of it.
 
    No REACH line: definitions in the model's terms and one statement,
-   that [outcome_right] is the model's [outcome_sound]
-   ([outcome_right_is_the_models_statement]); it is about no run of
+   that [outcome_correct] is the model's [outcome_sound]
+   ([outcome_correct_is_the_models_statement]); it is about no run of
    Simplify. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -57,7 +57,7 @@ Import ListNotations.
 
 (* What an outcome of the model says of a defining expression [d], under
    a typing environment [tenv]. *)
-Definition outcome_right (tenv : Typing_env.t) (d : named) (o : outcome)
+Definition outcome_correct (tenv : Typing_env.t) (d : named) (o : outcome)
     : Prop :=
   match o with
   (* The [Let] of [d], with any variable, kind and body, is equivalent
@@ -94,9 +94,9 @@ Definition outcome_right (tenv : Typing_env.t) (d : named) (o : outcome)
   end.
 
 (* The two say the same. *)
-Definition outcome_right_is_the_models_statement : Prop :=
+Definition outcome_correct_is_the_models_statement : Prop :=
   forall (tenv : Typing_env.t) (d : named) (o : outcome),
-    outcome_right tenv d o
+    outcome_correct tenv d o
     <-> FlambdaSimplifyPassProofs.outcome_sound tenv d o.
 
 (* What Simplify decides of a defining expression. *)
@@ -110,13 +110,13 @@ Inductive decision : Type :=
 (* What a decision says of a defining expression [d]. Of another
    primitive: the [Let] of [d] refines the [Let] of [d'], and every
    value of [d] satisfies the type (the third branch above). *)
-Definition decision_right (tenv : Typing_env.t) (d : named) (a : decision)
+Definition decision_correct (tenv : Typing_env.t) (d : named) (a : decision)
     : Prop :=
   match a with
-  | Decides o => outcome_right tenv d o
+  | Decides o => outcome_correct tenv d o
   | Becomes_primitive d' ty =>
     (forall (x : variable) (declared : flambda_kind) (body : expr),
        expr_refines_under tenv (Let x declared d body)
          (Let x declared d' body))
-    /\ outcome_right tenv d (Stays_with_type ty)
+    /\ outcome_correct tenv d (Stays_with_type ty)
   end.

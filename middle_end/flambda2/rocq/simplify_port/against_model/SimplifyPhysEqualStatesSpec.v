@@ -33,8 +33,8 @@
    credits owed? *)
 
 (* PHYSICAL EQUALITY AT THE STATES OF RECORD, ON THE CODES OF THE
-   DECLARED TYPES ([phys_equal_right_states]): the landed
-   [simplify_phys_equal_right] (SimplifyPhysEqualSpec.v) stated again
+   DECLARED TYPES ([phys_equal_correct_states]): the landed
+   [simplify_phys_equal_correct] (SimplifyPhysEqualSpec.v) stated again
    under a new name; the landed theorem stays as it is.
 
    THE STATEMENT. From every state of record ([record_states starts]:
@@ -185,12 +185,12 @@ Definition phys_equal_start (Rs : ocaml_state -> readings) (dacc : DA.t)
     arg1_m ty1_m arg2_m ty2_m
   /\ type_of_variable (Rs s) dacc x = None.
 
-(* [simplify_phys_equal_right] OVER THE STATES REACHED FROM THE STARTS
+(* [simplify_phys_equal_correct] OVER THE STATES REACHED FROM THE STARTS
    OF SIMPLIFY: from every reached state at which the inputs read as
    the model's (the readings of that state) and that holds them, if
    [simplify_phys_equal] returns, its result reads, at the state after,
    as a decision that is right of the model's term. *)
-Definition phys_equal_right_states_statement : Prop :=
+Definition phys_equal_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
     (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
@@ -226,4 +226,4 @@ Definition phys_equal_right_states_statement : Prop :=
         (fun _ r s' =>
            exists a : decision,
              result_reads (Rs s') term x r a
-             /\ decision_right tenv (phys_equal op arg1_m arg2_m) a).
+             /\ decision_correct tenv (phys_equal op arg1_m arg2_m) a).

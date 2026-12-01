@@ -142,7 +142,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyBoxTagRightStatesSpec.
+From SimplifyPortAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
 From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
@@ -339,8 +339,8 @@ Definition groups_give_box_binds_claims_statement : Prop :=
    rows 167 and 168 on the makers and on [SPR.create] are those of
    rows 109 and 110. One way; rows 167 and 168 take claims on
    [DA.add_variable] more, which rows 109 and 110 do not take. *)
-Definition right_claims_give_binds_claims_statement : Prop :=
+Definition correct_claims_give_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
-    (tag_right_claims St Rs Xs -> tag_binds_claims St Rs)
-    /\ (box_right_claims St Rs Xs -> box_binds_claims St Rs).
+    (tag_correct_claims St Rs Xs -> tag_binds_claims St Rs)
+    /\ (box_correct_claims St Rs Xs -> box_binds_claims St Rs).

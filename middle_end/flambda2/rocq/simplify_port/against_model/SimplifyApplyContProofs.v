@@ -976,7 +976,7 @@ Proof.
                       args_m')
             (text_simplify_simples X T dacc args) _).
   eapply if_returns_weaken;
-    [exact (simplify_simples_right R A S dacc args tenv args_m Hacc Hargs
+    [exact (simplify_simples_correct R A S dacc args tenv args_m Hacc Hargs
               Hmem) | ].
   intros r (tys_m & cs_m & Htys & Hcs & Harg & Hcan).
   destruct (kinds_of_args R tenv args_m _ tys_m cs_m ks_m Htys Harg Hcan Hks)

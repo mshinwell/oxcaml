@@ -96,7 +96,7 @@ Proof. destruct src_m, dst_m; reflexivity. Qed.
 
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
    as the unknown type of the kind of [u]: the landed right decision. *)
-Lemma readback_right_u (R : readings) (term : Named.t) (x : Bound_var.t)
+Lemma readback_correct_u (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (u : FlambdaPrimitiveModel.unary_primitive)
     (arg_m : simple) (r : SPR.t) (dacc' : DA.t) (ty : T.t)
     (k : flambda_kind) :
@@ -105,7 +105,7 @@ Lemma readback_right_u (R : readings) (term : Named.t) (x : Bound_var.t)
   port_result_is r term dacc' ->
   type_of_variable R dacc' x = Some ty ->
   type_reads R ty (FlambdaTypeGrammar.unknown k) ->
-  SimplifyUnaryPrimitivesSpec.result_right R term x tenv
+  SimplifyUnaryPrimitivesSpec.result_correct R term x tenv
     (SimplifyUnaryKindsSpec.unary_term u arg_m) r.
 Proof.
   intros -> (prim & dbg & ->) Hr Hv Hty.
@@ -124,7 +124,7 @@ Proof.
       (FlambdaTypeGrammar.unknown (SimplifyUnaryBindsSpec.unary_kind u)).
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - exact
-      (SimplifyUnaryKindsProofs.unknown_kind_right tenv
+      (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
          (FlambdaPrimitiveModel.Unary u) [arg_m]).
 Qed.
 
@@ -252,13 +252,13 @@ Section Conv.
       | eapply (uac_unknown _ _ _ HC dacc tenv x rk term); walk_side L | ].
     intros r s5 Hc _ _ _ _. cbv beta in Hc.
     destruct (Hc Hacc4 Hbot Hnone4) as (dacc' & ty & Hr & Hv & Hty).
-    exact (readback_right_u (Rs s5) term x tenv (conv_u src_m dst_m) arg_m
+    exact (readback_correct_u (Rs s5) term x tenv (conv_u src_m dst_m) arg_m
              r dacc' ty (kind_of_compiler rk)
              (conv_kind rk dst src_m dst_m Hrk Hdst) Hprim Hr Hv Hty).
 
   Qed.
 
-  Lemma conv_right_gen (src_m : standard_int) :
+  Lemma conv_correct_gen (src_m : standard_int) :
     list_of_record
       (mk_call _ _ (fun p : T.Typing_env.t * T.t => prover (F p) (S p))) ->
     (forall (starts : run_start -> Prop) (s : ocaml_state),
@@ -266,7 +266,7 @@ Section Conv.
     (forall starts : run_start -> Prop,
        conv_keeps (record_states starts) cn cs card f_imm f_i8 f_i16 f_i32
          f_i64 f_ni t_imm t_i8 t_i16 t_i32 t_i64 t_ni) ->
-    conv_right_states cs skind src_m prover simplify.
+    conv_correct_states cs skind src_m prover simplify.
   Proof.
     intros Hl Hkh HCK starts Rs Xs HL HC HI HR HS dst dst_m dacc term arg
       arg_ty x tenv arg_m Hdst d Hprim n s0 Hok0 Hstart Hheld.
@@ -371,7 +371,7 @@ Section Conv.
           | eapply (uac_unknown _ _ _ HC dacc tenv x rk term); walk_side L | ].
         intros r s5 Hc _ _ _ _. cbv beta in Hc.
         destruct (Hc Hacc4 Hbot Hnone4) as (dacc' & ty & Hr & Hv & Hty).
-        left. exact (readback_right_u (Rs s5) term x tenv (conv_u src_m dst_m)
+        left. exact (readback_correct_u (Rs s5) term x tenv (conv_u src_m dst_m)
           arg_m
                  r dacc' ty (kind_of_compiler rk)
                  (conv_kind rk dst src_m dst_m Hrk Hdst) Hprim Hr Hv Hty).
@@ -1042,10 +1042,10 @@ Proof.
        conv_keeps_nativeint).
 Qed.
 
-Theorem int_conv_tagged_right_states : int_conv_tagged_right_states_statement.
+Theorem int_conv_tagged_correct_states : int_conv_tagged_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_tagged_immediates.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_tagged_immediates.Num.t) (dcode_of
       NAI.For_tagged_immediates.Num.Set_.t)
        NAI.For_tagged_immediates.Num.Set_.cardinal
        NAI.For_tagged_immediates.Num.Set_.fold
@@ -1070,10 +1070,10 @@ Proof.
        conv_keeps_tagged).
 Qed.
 
-Theorem int_conv_naked_imm_right_states : int_conv_naked_imm_right_states_statement.
+Theorem int_conv_naked_imm_correct_states : int_conv_naked_imm_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_naked_immediates.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_naked_immediates.Num.t) (dcode_of
       NAI.For_naked_immediates.Num.Set_.t)
        NAI.For_naked_immediates.Num.Set_.cardinal
        NAI.For_naked_immediates.Num.Set_.fold
@@ -1098,10 +1098,10 @@ Proof.
        conv_keeps_naked_imm).
 Qed.
 
-Theorem int_conv_int8_right_states : int_conv_int8_right_states_statement.
+Theorem int_conv_int8_correct_states : int_conv_int8_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_int8s.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_int8s.Num.t) (dcode_of
       NAI.For_int8s.Num.Set_.t)
        NAI.For_int8s.Num.Set_.cardinal
        NAI.For_int8s.Num.Set_.fold
@@ -1125,10 +1125,10 @@ Proof.
        conv_keeps_int8).
 Qed.
 
-Theorem int_conv_int16_right_states : int_conv_int16_right_states_statement.
+Theorem int_conv_int16_correct_states : int_conv_int16_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_int16s.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_int16s.Num.t) (dcode_of
       NAI.For_int16s.Num.Set_.t)
        NAI.For_int16s.Num.Set_.cardinal
        NAI.For_int16s.Num.Set_.fold
@@ -1152,10 +1152,10 @@ Proof.
        conv_keeps_int16).
 Qed.
 
-Theorem int_conv_int32_right_states : int_conv_int32_right_states_statement.
+Theorem int_conv_int32_correct_states : int_conv_int32_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_int32s.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_int32s.Num.t) (dcode_of
       NAI.For_int32s.Num.Set_.t)
        NAI.For_int32s.Num.Set_.cardinal
        NAI.For_int32s.Num.Set_.fold
@@ -1179,10 +1179,10 @@ Proof.
        conv_keeps_int32).
 Qed.
 
-Theorem int_conv_int64_right_states : int_conv_int64_right_states_statement.
+Theorem int_conv_int64_correct_states : int_conv_int64_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_int64s.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_int64s.Num.t) (dcode_of
       NAI.For_int64s.Num.Set_.t)
        NAI.For_int64s.Num.Set_.cardinal
        NAI.For_int64s.Num.Set_.fold
@@ -1206,10 +1206,10 @@ Proof.
        conv_keeps_int64).
 Qed.
 
-Theorem int_conv_nativeint_right_states : int_conv_nativeint_right_states_statement.
+Theorem int_conv_nativeint_correct_states : int_conv_nativeint_correct_states_statement.
 Proof.
   exact
-    (conv_right_gen (dcode_of NAI.For_nativeints.Num.t) (dcode_of
+    (conv_correct_gen (dcode_of NAI.For_nativeints.Num.t) (dcode_of
       NAI.For_nativeints.Num.Set_.t)
        NAI.For_nativeints.Num.Set_.cardinal
        NAI.For_nativeints.Num.Set_.fold

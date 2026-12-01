@@ -30,7 +30,7 @@
    1193 to 1196): THE WHOLE PREMISE OF EACH OF ITS TWO STATEMENTS, OVER
    A MACHINE AND OVER CODES, AS ONE CONJUNCTION
    ([gopaque_identity_binds_premise], of the statement of the [Let];
-   [gopaque_identity_right_premise], of the statement of the right
+   [gopaque_identity_correct_premise], of the statement of the right
    decision). NOTHING IS PROVED HERE, AND NO STATEMENT IS IN THIS
    FILE: the statements are of Simplify's Rocq text
    (SimplifyOpaqueIdentityStatesSpec.v); they are proved in
@@ -96,8 +96,8 @@
       normal mode ([gbound_variable_reads]).
 
    THE CONJUNCTION OF THE RIGHT DECISION
-   ([gopaque_identity_right_premise]) HAS
-    - ONE CLAIM ([gopaque_right_claims], here), ASSUMED, the text of
+   ([gopaque_identity_correct_premise]) HAS
+    - ONE CLAIM ([gopaque_correct_claims], here), ASSUMED, the text of
       the second field of [gunary_arith_claims]
       (SimplifyUnaryArithPremisesMachineSpec.v) with the accumulator
       read through its text: from a state where the typing
@@ -165,7 +165,7 @@ Import ListNotations.
    [type_tags_hold]. At the unknown type of the kind of the result of
    a primitive they are facts of the model (the landed lemmas
    [unknown_fits], [free_variables_unknown], [unknown_tags_hold] of
-   SimplifyUnaryBindsProofs.v and [unknown_kind_right] of
+   SimplifyUnaryBindsProofs.v and [unknown_kind_correct] of
    SimplifyUnaryKindsProofs.v):
    [opaque_model_premises_give_nine_statement] of
    SimplifyOpaqueIdentityStatesSpec.v. *)
@@ -312,7 +312,7 @@ Section Opaque_identity_premises.
      ([gaccumulator_te]); the first field of that group ([guc_to_kind])
      is not taken. The kind holds no identifier: the state is asked to
      hold the accumulator, the variable and the term. *)
-  Record gopaque_right_claims : Prop := {
+  Record gopaque_correct_claims : Prop := {
     gor_unknown :
       forall (dacc : El dacc_c) (tenv : Typing_env.t) (x : El bvar_c)
         (k : El kd_c) (term : El named_c),
@@ -377,11 +377,11 @@ Section Opaque_identity_premises.
   (* THE WHOLE PREMISE OF THE STATEMENT OF THE RIGHT DECISION, of the
      inputs of a call of the text and of the state [s] of that
      call. *)
-  Definition gopaque_identity_right_premise (dacc : El dacc_c)
+  Definition gopaque_identity_correct_premise (dacc : El dacc_c)
       (term : El named_c) (x : El bvar_c) (tenv : Typing_env.t)
       (s : m_state MC) : Prop :=
     (* the call of the function *)
-    gopaque_right_claims
+    gopaque_correct_claims
     (* the term *)
     /\ is_prim term
     (* the state of the call *)

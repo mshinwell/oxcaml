@@ -100,7 +100,7 @@ Qed.
 (* The two theorems                                                         *)
 (* ======================================================================== *)
 
-Theorem simplify_simple_right : simplify_simple_right_statement.
+Theorem simplify_simple_correct : simplify_simple_correct_statement.
 Proof.
   intros R HA HS dacc simple mode tenv arg_m Hacc Hs Hknown.
   unfold SimplifyPort.Simplify_simple.simplify_simple.
@@ -157,7 +157,7 @@ Proof.
   end.
 Qed.
 
-Theorem simplify_simples_right : simplify_simples_right_statement.
+Theorem simplify_simples_correct : simplify_simples_correct_statement.
 Proof.
   intros R HA HS dacc args tenv args_m Hacc Hargs Hmem.
   unfold SimplifyPort.Simplify_simple.simplify_simples.
@@ -172,7 +172,7 @@ Proof.
     m_with (IH args_m' Hrest Hmem_rest) as result
       (tys_m & canonicals_m & Htys & Hsimples & Htypes & Hcanonicals).
     destruct result as [simples0 tys0]. cbv beta iota.
-    m_with (simplify_simple_right R HA HS dacc arg
+    m_with (simplify_simple_correct R HA HS dacc arg
               SimplifyPort.decl.Name_mode.normal tenv arg_m Hacc Harg
               (mem_normal_mem_none tenv arg_m Hmem_arg))
       as [ty s] (ty_m & c_m & Hty & Hs & _ & Hnormal).
