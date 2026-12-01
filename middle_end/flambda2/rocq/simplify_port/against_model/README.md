@@ -93,12 +93,12 @@ about the runs of the load and of the store of a field of a block.
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
-KINDS: forty-one have a name that ends neither `Spec.v` nor
+KINDS: forty-three have a name that ends neither `Spec.v` nor
 `Proofs.v`. `SimplifyTactics.v` has lemmas of the monad's rules, two
 lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement. The other thirty-nine, by the
-ends of their names: six `Instances.v` or `Instance.v`
+`define_variable0`, and no statement. The other forty-one, by the ends
+of their names: six `Instances.v` or `Instance.v`
 (`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
 `FlambdaModelParamsDroppedInstances.v`,
 `FlambdaModelParamsKeptInstances.v`,
@@ -129,9 +129,10 @@ ends of their names: six `Instances.v` or `Instance.v`
 (`SimplifyDeclCallsCheck.v`, `SimplifyTextValuesCheck.v`); and
 `BindingToyModel.v`, `BindingToyModelX2.v`, `ReifyToyModel.v`,
 `SimplifyBindingToyVarMaker.v`, `SimplifyCallSites.v`,
-`SimplifyCodesDecl.v` and `SimplifyListTactics.v`. Each of the
-forty-one begins, after its notice, with a comment on what it holds.
-Thirty-six of them have theorems or lemmas; the target `make
+`SimplifyCodesDecl.v`, `SimplifyLetContToEndTextCopy.v`,
+`SimplifyLetContToHandlerTextCopy.v` and `SimplifyListTactics.v`. Each
+of the forty-three begins, after its notice, with a comment on what it
+holds. Thirty-six of them have theorems or lemmas; the target `make
 against-model` prints the theorems of the files `FooProofs.v` and none
 of theirs. One file named `Spec.v` has proofs as well as statements:
 `SimplifyCodesSpec.v` (seven theorems and three lemmas).
@@ -12802,6 +12803,138 @@ listed calls reach:
 - `SimplifyUnaryMachineSpec.v`: shared (claims: unary makers, provers;
   prover answer); definitions that the statements take; no statement of
   a theorem of a file of proofs.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
+173), `simplify_apply` (`simplify_apply_expr.ml`, 1508),
+`simplify_apply_cont` (`simplify_apply_cont_expr.ml`, 176),
+`rebuild_expr` (`simplify_expr.ml`, 31), `simplify_let`
+(`simplify_let_expr.ml`, 455), `simplify_let0` (`simplify_let_expr.ml`,
+377), `simplify_toplevel_common` (`simplify_expr.ml`, 63),
+`simplify_let_cont` (`simplify_let_cont_expr.ml`, 1989),
+`rebuild_let_cont` (`simplify_let_cont_expr.ml`, 961),
+`prepare_to_rebuild_handlers` (`simplify_let_cont_expr.ml`, 922),
+`rebuild_single_non_recursive_handler` (`simplify_let_cont_expr.ml`,
+633), `prepare_to_rebuild_body` (`simplify_let_cont_expr.ml`, 524),
+`rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+Rocq text) (`simplify_let_cont_expr.ml`, 383),
+`split_non_recursive_let_cont` (`simplify_let_cont_expr.ml`, 136),
+`simplify_let_cont0` (`simplify_let_cont_expr.ml`, 1840),
+`after_downwards_traversal_of_body_and_handlers`
+(`simplify_let_cont_expr.ml`, 1249), `simplify_handler`
+(`simplify_let_cont_expr.ml`, 1439), `simplify_handlers`
+(`simplify_let_cont_expr.ml`, 1590), `specialize_continuation_if_needed`
+(`simplify_let_cont_expr.ml`, 1189), `extra_params_and_args_for_lifting`
+(`simplify_let_cont_expr.ml`, 170), `after_downwards_traversal_of_body`
+(`simplify_let_cont_expr.ml`, 1779), `prepare_dacc_for_handlers`
+(`simplify_let_cont_expr.ml`, 1341), `simplify_switch`
+(`simplify_switch_expr.ml`, 1040).
+
+THE INDUCTION OVER A TERM, AND THE CASES PROVED ON IT (`simplify_expr`;
+its `Invalid`; its `Apply_cont` and its `Switch` on the way down;
+clauses of a `Let` and of a `Let_cont`), at the states that listed calls
+reach:
+
+- `SimplifyApplyClausesSpec.v`: `simplify_expr` and `simplify_apply`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyApplyContCorrectProofs.v`: `simplify_expr` and
+  `simplify_apply_cont`; theorem `simplify_apply_cont_down_correct`.
+- `SimplifyApplyContCorrectSpec.v`: `simplify_expr` and
+  `simplify_apply_cont`; the statements of the theorems of
+  `SimplifyApplyContCorrectProofs.v`.
+- `SimplifyExprCorrectBaseSpec.v`: shared (types of the clauses of the
+  choice); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyExprCorrectExampleProofs.v`: `simplify_expr`, `rebuild_expr`,
+  `simplify_let`, `simplify_let0` and `simplify_toplevel_common` (the
+  toy functions of the shape of each); theorems
+  `example_down_cases_cover`, `example_up_cases_cover`,
+  `example_rebuild_expr_correct`, `example_let_up_correct`,
+  `example_let_cont_up_correct`, `example_apply_cont_up_correct`,
+  `example_switch_up_correct`, `example_invalid_up_correct`,
+  `example_invalid_down_correct`, `example_apply_cont_down_correct`,
+  `example_switch_down_correct`, `example_let_cont_down_correct`,
+  `example_let_down_correct`, `example_simplify_expr_correct`,
+  `example_toplevel_correct`, `example_let_run_claims_hold`,
+  `example_simplify_named_out_of_fuel`,
+  `example_map_flow_acc_needs_rewrite_id`,
+  `example_switch_preserves_states`, `example_run_let_returns`,
+  `example_run_let_function_returns`, `example_run_let_cont_returns`,
+  `example_run_apply_cont_returns`, `example_run_switch_returns`,
+  `example_run_invalid_returns`, `example_runs_do_not_return` (an
+  example on a made-up machine).
+- `SimplifyExprCorrectExampleSpec.v`: `simplify_expr`, `rebuild_expr`,
+  `simplify_let`, `simplify_let0` and `simplify_toplevel_common` (the
+  toy functions of the shape of each); the statements of the theorems of
+  `SimplifyExprCorrectExampleProofs.v` (an example on a made-up
+  machine).
+- `SimplifyExprCorrectProofs.v`: `simplify_expr` and `rebuild_expr`;
+  theorems `gfp_unfold`, `gfp_fold`, `the_covered_in_seven`,
+  `simplify_expr_correct`, `reads_step_monotone`, `asks_step_monotone`,
+  `asks_up_step_monotone`.
+- `SimplifyExprCorrectSpec.v`: `simplify_expr` and `rebuild_expr`; the
+  statements of the theorems of `SimplifyExprCorrectProofs.v`.
+- `SimplifyExprInductionProofs.v`: `simplify_expr` and `rebuild_expr`;
+  theorems `gexpr_induction`, `simplify_expr_induction`,
+  `down_at_gcalled`, `up_at_gcalled`.
+- `SimplifyExprInductionSpec.v`: `simplify_expr` and `rebuild_expr`; the
+  statements of the theorems of `SimplifyExprInductionProofs.v`.
+- `SimplifyInvalidCorrectProofs.v`: `simplify_expr` and `rebuild_expr`;
+  theorems `simplify_invalid_up_correct`,
+  `simplify_invalid_down_correct`.
+- `SimplifyInvalidCorrectSpec.v`: `simplify_expr` and `rebuild_expr`;
+  the statements of the theorems of `SimplifyInvalidCorrectProofs.v`.
+- `SimplifyLetClausesSpec.v`: `simplify_expr` and `simplify_let`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyLetContClausesProofs.v`: `simplify_let_cont`; theorem
+  `let_cont_asks_monotone`.
+- `SimplifyLetContClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContClausesProofs.v`.
+- `SimplifyLetContRebuildCallsProofs.v`: `rebuild_let_cont`; theorem
+  `rebuild_let_cont_calls`.
+- `SimplifyLetContRebuildCallsSpec.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_single_non_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); the statements of the theorems of
+  `SimplifyLetContRebuildCallsProofs.v`.
+- `SimplifyLetContToBodyTraceProofs.v`: `simplify_let_cont`; theorem
+  `to_body_same_run`.
+- `SimplifyLetContToBodyTraceSpec.v`: `simplify_let_cont`,
+  `split_non_recursive_let_cont` and `simplify_let_cont0`; the
+  statements of the theorems of `SimplifyLetContToBodyTraceProofs.v`.
+- `SimplifyLetContToEndTextCopy.v`:
+  `after_downwards_traversal_of_body_and_handlers`; lines of the Rocq
+  text of Simplify, copied, for the definitions of the traces; no
+  theorem.
+- `SimplifyLetContToEndTraceProofs.v`: `simplify_let_cont`; theorem
+  `to_end_same_run`.
+- `SimplifyLetContToEndTraceSpec.v`: `simplify_handler`,
+  `simplify_handlers`, `after_downwards_traversal_of_body_and_handlers`
+  and `specialize_continuation_if_needed`; the statements of the
+  theorems of `SimplifyLetContToEndTraceProofs.v`.
+- `SimplifyLetContToHandlerTextCopy.v`: `simplify_handlers`,
+  `extra_params_and_args_for_lifting` and `simplify_handler`; lines of
+  the Rocq text of Simplify, copied, for the definitions of the traces;
+  no theorem.
+- `SimplifyLetContToHandlerTraceProofs.v`: `simplify_let_cont`; theorem
+  `to_handler_same_run`.
+- `SimplifyLetContToHandlerTraceSpec.v`:
+  `after_downwards_traversal_of_body`, `simplify_handlers`,
+  `prepare_dacc_for_handlers` and `simplify_handler`; the statements of
+  the theorems of `SimplifyLetContToHandlerTraceProofs.v`.
+- `SimplifyLetContUpClausesProofs.v`: `rebuild_let_cont`; theorem
+  `let_cont_asks_up_monotone`.
+- `SimplifyLetContUpClausesSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContUpClausesProofs.v`.
+- `SimplifySwitchCorrectProofs.v`: `simplify_expr` and
+  `simplify_switch`; theorem `simplify_switch_down_correct`.
+- `SimplifySwitchCorrectSpec.v`: `simplify_expr` and `simplify_switch`;
+  the statements of the theorems of `SimplifySwitchCorrectProofs.v`.
 
 ## How it is checked
 

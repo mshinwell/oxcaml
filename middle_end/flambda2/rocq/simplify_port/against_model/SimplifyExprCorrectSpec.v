@@ -1,0 +1,590 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+
+(* SIMPLIFY_EXPR IS CORRECT, AT THE ONE CHOICE OF THE INDUCTION OVER A
+   TERM. The statement of the induction (SimplifyExprInductionSpec.v)
+   is for every [covered], [reads], [asks], [uses_of], [kept],
+   [answers_of], [answers_ok], [asks_up],
+   [acc_ok] and data of a [Let], a [Let_cont] and an [Apply]
+   ([in_work]); its 14 premises meet only where they are proved at
+   ONE choice of them. THIS FILE NAMES THAT CHOICE, the same for the
+   14, and states the induction at it
+   ([simplify_expr_correct_statement]). Every case is proved at this
+   choice. The readings ([Rs], [Xs], [Ss], [Us], [Ws], [Is]) and the
+   property [good] of the exits stay arguments: a case takes the
+   groups of claims on them that its landed theorem takes.
+
+   WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
+   not cover yet:
+   - [the_covered]: every term of the model but [Let_set_of_closures]
+     and [Let_static] (the landed [term_data] is False there), AT THE
+     ROOT. HEREDITARILY THROUGH THE ASKS: [asks_clause] is False at
+     those two constructors, so a case that asks [A] of a term inside
+     (the body of a [Let], say) shuts out such a term inside;
+   - [the_reads]: an expression reads as an [Apply_cont], a [Switch]
+     or [Invalid] of the model where [Expr.descr] answers that
+     constructor and its parts read by the landed readings; as an
+     [Apply] by the clause of its writer ([reads_apply],
+     SimplifyApplyClausesSpec.v: no direct call, no call of known
+     arity with code ids, no method call, no C call, no effect yet);
+     as a [Let] by the clause of its writer ([let_reads_arm],
+     SimplifyLetClausesSpec.v: one bound variable, read at the normal
+     mode, and the body, through the opening); as a [Let_cont] that is
+     not recursive by the clause of its writer
+     ([let_cont_reads_clause], SimplifyLetContClausesSpec.v:
+     [Expr.descr] answers a non-recursive [Let_cont]; its parts are
+     read in its asks); as a recursive [Let_cont] where [Expr.descr]
+     answers that constructor, AND NOTHING MORE YET;
+   - [the_asks] of a [Let_cont] that is not recursive
+     ([let_cont_asks_clause], the same file): a nest over the calls of
+     the text from the state of the call to the body, the handler and
+     the end, with the body and the handler asking [A]; it shuts out a
+     use recorded at the call, a Replayed or lifted [Let_cont], no use,
+     two uses or more, or one use not inlinable, a sort other than
+     Normal_or_exn, an exception handler, continuations lifted after
+     the handler, specialisation (the head of that file); THE
+     ENVIRONMENT OF THE HANDLER IS A CONDITION TO BE DISCHARGED (the
+     landed [use_made] of the one use, to be derived from a theorem of
+     [compute_handler_env]);
+   - [the_asks] of a [Let] ([let_asks_arm], the same file): what
+     [simplify_named] answers binds as the model's binding, and after
+     a result the accumulator that goes to the body reads as one
+     environment that follows the [Let], and the body asks [A];
+   - [the_asks] of an [Apply] ([asks_apply], the same file): only an
+     indirect call that Simplify keeps as it is where the callee's
+     type gives nothing, whose handlers state nothing beyond the
+     kinds;
+   - TO BE SHUT OUT BY THE CLAUSE OF THE WAY UP OF A [Let], to come:
+     lifted constants placed at the toplevel of the unit; an unboxing
+     rewrite of a [Let] (its let_rewrites); phantom lets; a defining
+     expression that is dropped and changes the heap (a block with
+     identity allocated, say).
+   - [the_asks] of a [Switch] ([asks_switch]): what the landed
+     [simplify_switch_down_within] takes of its start (the scrutinee
+     and the arguments of the arms in the environment, the scrutinee a
+     naked immediate, the arity of each arm recorded as its handler's,
+     the arms of the run, no extension in the environment);
+   RESTRICTIONS OF THE PROVED CASES: the ways down of an [Apply_cont]
+   and of a [Switch] are proved at READINGS OF NO STATE ([Rs], [Xs],
+   [Ss] the same at every state; SimplifyApplyContCorrectSpec.v,
+   SimplifySwitchCorrectSpec.v), so the theorem as proved is of such
+   readings (COUNT.txt lists the restrictions).
+   PROVISIONAL CLAUSES, each to be replaced by the writer of its case
+   in this file (and each proved case proved again where it changes):
+   - [the_asks]: the [Apply_cont] asks what the landed
+     [simplify_apply_cont_within] takes of its start; [Invalid] asks
+     nothing; the recursive [Let_cont] asks nothing yet;
+   - [the_asks_up]: nothing yet, of every constructor but the
+     [Let_cont] that is not recursive (the clause of its writer,
+     [let_cont_asks_up_clause], SimplifyLetContUpClausesSpec.v: one
+     handler with the mark "a single inlinable use", a count of zero
+     of the continuation in the rebuilt body; the reading of the
+     accumulator in which the text has entered the rebuilt handler is
+     A CONDITION TO BE DISCHARGED);
+   - [the_work] of a recursive [Let_cont]: True. TRUE IN A POST IS NOT
+     HARMLESS AS TRUE IN AN ASKS: it makes the conclusion say less
+     (COUNT.txt lists these);
+   - [the_kept]: every two accumulators, True in the post (the landed
+     theorems take any [kept] that their calls keep);
+   - [the_answers_ok]: the answers permit every ending where the run
+     fails and are stable at every list of variables that the term
+     binds; avoiding, to come with the [Let_cont];
+   - [the_answers_of]: [answers_related] of the writer of the
+     [Let_cont]s (SimplifyLetContUpClausesSpec.v): the landed
+     [uacc_relates], and of each inlinable entry, for SOME environment
+     of a use and arguments, the application starts the handler and
+     the handler in the entry is rebuilt under it. THE LINK OF THAT USE
+     TO THE [Apply_cont] REBUILT AT ITS OWN WAY UP is to come with the
+     way up of the [Apply_cont];
+   NOT PROVISIONAL: [the_uses_of], the landed [uses_read] widened by
+   the use of a call ([uses_read_wide] of the writer of the [Apply]),
+   at the readings of the state; [the_acc_ok]: the text of the
+   accumulator has no lifted constant and the unboxing rewrites no
+   [Let] ([acc_text_ok] of the writer of the [Let]); [the_work] of a
+   [Let_cont] that is not recursive ([let_cont_data_of] of its
+   writer).
+
+   THE RECURSION. The clauses of the [Let] use the predicate for the
+   terms inside (its body); the others do not yet. What a term asks and
+   how it reads speak of the terms inside it (the body of a [Let] asks
+   what it asks at the state where it is simplified), and a term inside
+   is read through an opening:
+   not a sub-term of the term, so not a [Fixpoint]. [the_reads],
+   [the_asks] and [the_asks_up] are each the GREATEST predicate that
+   satisfies its clauses ([gfp]: the union of the predicates that
+   their clauses keep); a clause takes the predicate for the terms
+   inside as its argument. Where the clauses are monotone (proved for
+   each, SimplifyExprCorrectProofs.v), the predicate is a fixed point of
+   them ([gfp_unfold_statement], [gfp_fold_statement]).
+
+   This file follows no file of the compiler. *)
+
+From Stdlib Require Import ZArith List.
+From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaBindingTime
+  FlambdaTypingEnvKindedSpec.
+From SimplifyPort Require Import Port_monad Kit_laws.
+From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+  Simplified_expr Upwards_acc.
+From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+  SimplifyApplyClausesSpec SimplifyLetClausesSpec
+  SimplifyLetContClausesSpec SimplifyLetContUpClausesSpec SimplifySwitchSpec
+  SimplifyTypingEnvContractsSpec.
+From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
+Import ListNotations.
+
+(* ======================================================================== *)
+(* 1. The greatest predicate that satisfies its clauses                     *)
+(* ======================================================================== *)
+
+(* The union of the predicates that [F] keeps. *)
+Definition gfp {T : Type} (F : (T -> Prop) -> T -> Prop) (t : T) : Prop :=
+  exists P : T -> Prop, (forall u : T, P u -> F P u) /\ P t.
+
+(* [F] gives more of a larger predicate. *)
+Definition clauses_monotone {T : Type} (F : (T -> Prop) -> T -> Prop) : Prop :=
+  forall P P' : T -> Prop,
+    (forall u : T, P u -> P' u) -> forall u : T, F P u -> F P' u.
+
+(* Where [F] is monotone, [gfp F] satisfies its clauses... *)
+Definition gfp_unfold_statement : Prop :=
+  forall (T : Type) (F : (T -> Prop) -> T -> Prop),
+    clauses_monotone F -> forall t : T, gfp F t -> F (gfp F) t.
+
+(* ... and holds where its clauses hold of it. *)
+Definition gfp_fold_statement : Prop :=
+  forall (T : Type) (F : (T -> Prop) -> T -> Prop),
+    clauses_monotone F -> forall t : T, F (gfp F) t -> gfp F t.
+
+(* ======================================================================== *)
+(* 2. The terms covered                                                     *)
+(* ======================================================================== *)
+
+Definition the_covered (e_m : FlambdaModel.expr) : Prop :=
+  match e_m with
+  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaModel.Let_static _ _ => False
+  | _ => True
+  end.
+
+(* They are of the seven constructors. *)
+Definition the_covered_in_seven_statement : Prop := in_seven the_covered.
+
+(* ======================================================================== *)
+(* 3. The reading of an expression                                          *)
+(* ======================================================================== *)
+
+(* THE CLAUSES, by the constructor of the term; [A] reads the terms
+   inside. *)
+Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (A : reads_type)
+    (s : ocaml_state) (expr : SimplifyPort.decl.Flambda.Expr.t)
+    (e_m : FlambdaModel.expr) : Prop :=
+  match e_m with
+  | FlambdaModel.Apply_cont ac_m =>
+    descr_then St s expr (fun d s1 =>
+      exists ac : SimplifyPort.decl.Apply_cont_expr.t,
+        d = SimplifyPort.decl.Flambda.Apply_cont ac
+        /\ apply_cont_reads (Rs s1) (Xs s1) ac ac_m)
+  | FlambdaModel.Switch s_m arms_m =>
+    descr_then St s expr (fun d s1 =>
+      exists sw : SimplifyPort.decl.Flambda.Switch.t,
+        d = SimplifyPort.decl.Flambda.Switch sw
+        /\ switch_reads (Rs s1) (Xs s1) (Ss s1) sw s_m arms_m)
+  | FlambdaModel.Invalid =>
+    descr_then St s expr (fun d _ =>
+      exists message : string, d = SimplifyPort.decl.Flambda.Invalid message)
+  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  | FlambdaModel.Let x kind d b =>
+    SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContClausesSpec.v). *)
+  | FlambdaModel.Let_cont_non_recursive _ _ _ =>
+    SimplifyLetContClausesSpec.let_cont_reads_clause St s expr
+  (* PROVISIONAL: the clause of the writer of the [Let_cont]s. *)
+  | FlambdaModel.Let_cont_recursive _ _ =>
+    descr_then St s expr (fun d _ =>
+      exists lc : SimplifyPort.decl.Flambda.let_cont_expr,
+        d = SimplifyPort.decl.Flambda.Let_cont lc)
+  (* The clause of the writer of the [Apply]
+     (SimplifyApplyClausesSpec.v). *)
+  | FlambdaModel.Apply ap_m =>
+    SimplifyApplyClausesSpec.reads_apply St Rs Xs s expr ap_m
+  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaModel.Let_static _ _ => False
+  end.
+
+Definition reads_step (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr ->
+         Prop)
+    (a : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr)
+    : Prop :=
+  let '(s, expr, e_m) := a in
+  reads_clause St Rs Xs Ss (fun s' expr' e_m' => P (s', expr', e_m')) s expr
+    e_m.
+
+Definition the_reads (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (s : ocaml_state)
+    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+    : Prop :=
+  gfp (reads_step St Rs Xs Ss) (s, expr, e_m).
+
+(* ======================================================================== *)
+(* 4. What a term asks of its run, on the way down                          *)
+(* ======================================================================== *)
+
+(* The data of a [Let], a [Let_cont] and an [Apply], the clause of the
+   writer of each case: of the [Let], [let_data_at]
+   (SimplifyLetClausesSpec.v); of the [Apply], [apply_kept_data]
+   (SimplifyApplyClausesSpec.v); of a [Let_cont] that is not
+   recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v);
+   PROVISIONAL, of a recursive [Let_cont] (True: THE POST OF THE WAY
+   DOWN SAYS NOTHING OF THE SIMPLIFIED EXPRESSION OF A RECURSIVE
+   [Let_cont] YET). *)
+Definition the_work (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings) (good : good_type)
+    (s : ocaml_state) : in_work :=
+  {| let_data := SimplifyLetClausesSpec.let_data_at St s (Rs s) (Xs s) good;
+     let_cont_data := SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s);
+     let_cont_recursive_data := fun _ _ _ _ _ _ => True;
+     apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s
+  |}.
+
+Definition asks_args : Type :=
+  ocaml_state * DA.t * FlambdaTypingEnv.Typing_env.t
+  * (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+  * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr.
+
+(* THE CLAUSE OF AN [Apply_cont]: what the landed
+   [simplify_apply_cont_within] takes of its start, read at the state
+   after [Expr.descr], of the [Apply_cont] that it answers. *)
+Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (metadata_of :
+       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : SimplifyPort.decl.Flambda.Expr.t)
+    (ac_m : FlambdaModel.apply_cont) : Prop :=
+  descr_then St s expr (fun d s1 =>
+    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
+      d = SimplifyPort.decl.Flambda.Apply_cont ac ->
+      use_width_is_64 (Xs s1) dacc
+      /\ Forall
+           (fun arg_m =>
+              FlambdaTypingEnv.Typing_env.mem_simple
+                (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
+              = true)
+           (FlambdaModel.ac_args ac_m)
+      /\ arity_recorded_as (Xs s1) dacc (fst (fst (ac_parts (Xs s1) ac)))
+           (metadata_of (fst (fst (ac_parts (Xs s1) ac))))
+      /\ args_of_kinds tenv (FlambdaModel.ac_args ac_m)
+           (FlambdaModel.hm_params_kinds
+              (metadata_of (fst (fst (ac_parts (Xs s1) ac)))))
+      /\ fold_meets_keep (Rs s1) (Xs s1) dacc ac).
+
+(* THE CLAUSE OF A [Switch]: what the landed
+   [simplify_switch_down_within] (SimplifySwitchWithinSpec.v) takes of
+   its start beyond what the start of every term gives and the premises
+   on its relation [kept] (which [fun _ _ => True] has), read at the
+   state after [Expr.descr], of the [Switch] that it answers. *)
+Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (s : ocaml_state) (dacc : DA.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (metadata_of :
+       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : SimplifyPort.decl.Flambda.Expr.t) (s_m : FlambdaModel.simple)
+    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+  descr_then St s expr (fun d s1 =>
+    forall sw : SimplifyPort.decl.Flambda.Switch.t,
+      d = SimplifyPort.decl.Flambda.Switch sw ->
+      SimplifyTypingEnvContractsSpec.no_extensions tenv
+      /\ FlambdaTypingEnv.Typing_env.mem_simple
+           (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
+         = true
+      /\ FlambdaTypingEnvKindedSpec.simple_of_kind tenv s_m
+           (FlambdaKindModel.Naked_number
+              FlambdaKindModel.Kind_naked_immediate)
+      /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
+            In (d, ac_m) arms_m ->
+            Forall
+              (fun arg_m =>
+                 FlambdaTypingEnv.Typing_env.mem_simple
+                   (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
+                 = true)
+              (FlambdaModel.ac_args ac_m))
+      /\ (forall arm,
+            In arm (ti_bindings (Ss s1) _ (snd (switch_parts (Ss s1) sw))) ->
+            arity_recorded_as (Xs s1) dacc
+              (SimplifySwitchSpec.arm_continuation (Xs s1) (Ss s1) (snd arm))
+              (metadata_of
+                 (SimplifySwitchSpec.arm_continuation (Xs s1) (Ss s1)
+                    (snd arm))))
+      /\ SimplifySwitchSpec.arms_run_ok (Rs s1) (Xs s1) (Ss s1) dacc sw
+           metadata_of).
+
+(* THE CLAUSES; [A] is what the terms inside ask. *)
+Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (A : asks_type) (s : ocaml_state)
+    (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
+    (metadata_of :
+       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+    : Prop :=
+  match e_m with
+  | FlambdaModel.Apply_cont ac_m =>
+    asks_apply_cont St Rs Xs s dacc tenv metadata_of expr ac_m
+  | FlambdaModel.Invalid => True
+  | FlambdaModel.Switch s_m arms_m =>
+    asks_switch St Rs Xs Ss s dacc tenv metadata_of expr s_m arms_m
+  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  | FlambdaModel.Let x kind d b =>
+    SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv
+      metadata_of expr x kind d b
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContClausesSpec.v). *)
+  | FlambdaModel.Let_cont_non_recursive k h b =>
+    SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
+      (the_work St Rs Xs good) good the_covered (the_uses_of Rs Xs) the_kept
+      (the_reads St Rs Xs Ss) A s dacc tenv metadata_of expr k h b
+  (* PROVISIONAL: the clause of the writer of the [Let_cont]s. *)
+  | FlambdaModel.Let_cont_recursive _ _ => True
+  (* The clause of the writer of the [Apply]
+     (SimplifyApplyClausesSpec.v). *)
+  | FlambdaModel.Apply ap_m =>
+    SimplifyApplyClausesSpec.asks_apply St Xs s dacc tenv metadata_of expr
+      ap_m
+  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaModel.Let_static _ _ => False
+  end.
+
+Definition asks_step (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (P : asks_args -> Prop)
+    (a : asks_args) : Prop :=
+  let '(s, dacc, tenv, metadata_of, expr, e_m) := a in
+  asks_clause St Rs Xs Ss good
+    (fun s' dacc' tenv' metadata_of' expr' e_m' =>
+       P (s', dacc', tenv', metadata_of', expr', e_m'))
+    s dacc tenv metadata_of expr e_m.
+
+Definition the_asks (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (s : ocaml_state) (dacc : DA.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (metadata_of :
+       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+    : Prop :=
+  gfp (asks_step St Rs Xs Ss good) (s, dacc, tenv, metadata_of, expr, e_m).
+
+(* ======================================================================== *)
+(* 5. What a term asks of its run, on the way up                            *)
+(* ======================================================================== *)
+
+Definition asks_up_args : Type :=
+  ocaml_state * SimplifyPort.decl.Upwards_acc.t
+  * FlambdaTypingEnv.Typing_env.t * SimplifyPort.decl.Simplified_expr.t
+  * FlambdaModel.expr.
+
+(* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS:
+   [answers_related] of the writer of the [Let_cont]s
+   (SimplifyLetContUpClausesSpec.v). PROVISIONAL in the link of the use
+   of each inlinable entry to the [Apply_cont] rebuilt (the head). *)
+Definition the_answers_of (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (after : FlambdaModelExitsSpec.answers) : Prop :=
+  SimplifyLetContUpClausesSpec.answers_related Rs Xs Us Ws Is good s uacc
+    tenv after.
+
+(* THE CLAUSES; [A] is what the terms inside ask. PROVISIONAL, each but
+   that of the [Let_cont] that is not recursive: the clause of the
+   writer of its case. *)
+Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (A : asks_up_type) (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    : Prop :=
+  match e_m with
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContUpClausesSpec.v). *)
+  | FlambdaModel.Let_cont_non_recursive k h b =>
+    SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
+      (the_work St Rs Xs good) Us good the_covered
+      (the_answers_of Rs Xs Us Ws Is good) the_answers_ok (the_acc_ok Xs) A
+      s uacc tenv se k h b
+  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaModel.Let_static _ _ => False
+  | _ => True
+  end.
+
+Definition asks_up_step (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (P : asks_up_args -> Prop) (a : asks_up_args) : Prop :=
+  let '(s, uacc, tenv, se, e_m) := a in
+  asks_up_clause St Rs Xs Ss Us Ws Is good
+    (fun s' uacc' tenv' se' e_m' => P (s', uacc', tenv', se', e_m'))
+    s uacc tenv se e_m.
+
+Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    : Prop :=
+  gfp (asks_up_step St Rs Xs Ss Us Ws Is good) (s, uacc, tenv, se, e_m).
+
+(* ======================================================================== *)
+(* 6. The rest of the choice                                                *)
+(* ======================================================================== *)
+
+
+
+(* ======================================================================== *)
+(* 7. The induction at the one choice                                       *)
+(* ======================================================================== *)
+
+(* The premise of the way down at one constructor, at the choice. *)
+Definition correct_down_case (starts : run_start -> Prop)
+    (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (is_c : FlambdaModel.expr -> Prop) : Prop :=
+  down_case (record_states starts) Rs Xs Ss
+    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    the_covered (the_uses_of Rs Xs) the_kept
+    (the_reads (record_states starts) Rs Xs Ss)
+    (the_asks (record_states starts) Rs Xs Ss good)
+    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_acc_ok Xs) is_c.
+
+(* The premise of the way up at one constructor, at the choice. *)
+Definition correct_up_case (starts : run_start -> Prop)
+    (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (is_c : FlambdaModel.expr -> Prop) : Prop :=
+  up_case (record_states starts) Rs Xs Ss
+    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    the_covered (the_uses_of Rs Xs) the_kept
+    (the_reads (record_states starts) Rs Xs Ss)
+    (the_asks (record_states starts) Rs Xs Ss good)
+    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_acc_ok Xs) is_c.
+
+(* The two ways at one fuel, at the choice. *)
+Definition correct_both_at (starts : run_start -> Prop)
+    (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type) (f : fuel)
+    : Prop :=
+  both_at (record_states starts) Rs Xs Ss
+    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    the_covered (the_uses_of Rs Xs) the_kept
+    (the_reads (record_states starts) Rs Xs Ss)
+    (the_asks (record_states starts) Rs Xs Ss good)
+    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_acc_ok Xs) f.
+
+(* THE INDUCTION AT THE ONE CHOICE: from the 14 premises at it, the two
+   ways at every fuel. *)
+Definition simplify_expr_correct_statement : Prop :=
+  forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type),
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_let ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_apply ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_apply_cont ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_switch ->
+    correct_down_case starts Rs Xs Ss Us Ws Is good is_invalid ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_let ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_apply ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_apply_cont ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_switch ->
+    correct_up_case starts Rs Xs Ss Us Ws Is good is_invalid ->
+    forall f : fuel, correct_both_at starts Rs Xs Ss Us Ws Is good f.
+
+(* ======================================================================== *)
+(* 8. The clauses are monotone                                              *)
+(* ======================================================================== *)
+
+Definition reads_step_monotone_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings),
+    clauses_monotone (reads_step St Rs Xs Ss).
+
+Definition asks_step_monotone_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (good : good_type),
+    clauses_monotone (asks_step St Rs Xs Ss good).
+
+Definition asks_up_step_monotone_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type),
+    clauses_monotone (asks_up_step St Rs Xs Ss Us Ws Is good).

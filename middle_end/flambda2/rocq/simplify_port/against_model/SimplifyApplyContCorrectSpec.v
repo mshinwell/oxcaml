@@ -1,0 +1,77 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+
+(* THE WAY DOWN OF AN [Apply_cont] OF THE INDUCTION OVER A TERM, AT THE
+   ONE CHOICE (SimplifyExprCorrectSpec.v): the premise
+   [correct_down_case] at [is_apply_cont], AT READINGS OF NO STATE (the
+   readings [R], [X], [S] at every state). Statement only; the proof is
+   in SimplifyApplyContCorrectProofs.v.
+
+   At a term read as an [Apply_cont], the text of [simplify_expr] asks
+   [Expr.descr], which answers [Apply_cont ac], then the declared
+   [Simplify_apply_cont_expr.simplify_apply_cont], which runs as its
+   text (the landed claim [text_simplify_apply_cont] of [switches]).
+   That text calls [down_to_up] at its end, on the accumulator after
+   the use is recorded and the simplified [Apply_cont]: what the landed
+   [simplify_apply_cont_within] says it is given, with the old uses of
+   the choice ([uses_read_wide] of the writer of the [Apply]: the proof
+   copies the landed lemmas of the walk with that reading of the old
+   uses, SimplifyApplyContCorrectProofs.v). The calls of the text are
+   of the list of record, so the state at which [down_to_up] is called
+   is of the record, after the state of the call, and holds what it is
+   given.
+   THE PREMISES: the landed groups that [simplify_apply_cont_within]
+   takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
+   [simples], [library], [environments], and the two laws of [good]),
+   and the landed group [switches] for [text_simplify_apply_cont]; what
+   the start asks is the choice's [asks_apply_cont].
+   THE RESTRICTION: READINGS OF NO STATE. The landed groups and lemmas
+   are of one reading; the case is stated at the constant readings.
+
+   This file follows no file of the compiler. *)
+
+From SimplifyPort Require Import Port_monad Kit_laws.
+From SimplifyPort.decl Require Name.
+From OxCamlFlambda2Types Require FlambdaTypeGrammar.
+From SimplifyPortAgainstModel Require SimplifyApplyContSpec
+  SimplifySwitchContractsSpec.
+From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+
+Definition simplify_apply_cont_down_correct_statement : Prop :=
+  forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (name_of :
+       SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+    texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
+    simples R -> library -> environments R name_of (subkind_of X) ->
+    SimplifySwitchContractsSpec.switches R X S ->
+    good_meet_valued good -> good_kept_by_meets good ->
+    correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Us Ws Is
+      good is_apply_cont.
