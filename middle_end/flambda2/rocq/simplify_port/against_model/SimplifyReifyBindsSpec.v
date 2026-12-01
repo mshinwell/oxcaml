@@ -101,7 +101,7 @@
    LIMITS: those units only; no program in OCaml source, and nothing
    of the standard library.
 
-   WHAT THE TEXT DOES (lifting/Reification.v 240 to 306). It takes the
+   WHAT THE TEXT DOES (lifting/Reification.v 241 to 306). It takes the
    name mode and the variable of the bound variable given, and the
    type that the typing environment of the accumulator has for that
    variable, and asks the declared [T.reify] about that type. By the

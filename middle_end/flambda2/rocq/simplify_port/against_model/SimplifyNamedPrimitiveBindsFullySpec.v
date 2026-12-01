@@ -226,7 +226,7 @@ Record reification_text : Prop := {
   (* [Reification.try_to_reify] runs as its text. THE TEXT IS THE
      WHOLE FUNCTION, with the two functions of the file that it calls
      where it lifts a constant. *)
-  (* ASSUMED. Text: lifting/Reification.v 240 to 306, with 39 to 238;
+  (* ASSUMED. Text: lifting/Reification.v 241 to 306, with 39 to 238;
      the original: simplify/lifting/reification.ml 19 to 199.
      MAY FAIL IF the text no longer follows the original (the Git blob
      in its head).

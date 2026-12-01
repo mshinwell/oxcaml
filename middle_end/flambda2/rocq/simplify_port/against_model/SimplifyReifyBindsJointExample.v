@@ -190,9 +190,9 @@
      has [ok], it holds the inputs, and the start condition (the
      typing environment of the text of the accumulator reads, the
      bound variable reads after it, the nest).
-     THE COMPANION takes no claim: its premise is that the start has
-     [ok], holds its inputs and has its nest, which
-     [joint_start_instance] has.
+     THE COMPANION takes no group of claims: its premise is that the
+     start has [ok], holds its inputs and has its nest (a premise on
+     what the calls answer), which [joint_start_instance] has.
    - [joint_text_reads_the_state]: the text of one accumulator, read
      at three states, is three texts; its environment is one at every
      state read, and the call that answers the environment answers

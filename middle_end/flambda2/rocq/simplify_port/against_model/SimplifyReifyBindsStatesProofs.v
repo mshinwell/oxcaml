@@ -129,11 +129,11 @@
 
    HOW THE COMPANION IS PROVED. The same walk with the lemmas
    [keeps_...] only ([keeps_add_equation] is for the theorem: the
-   companion does not use it). No reading, no table, no claim of a
-   call and no law of the states is used: what is held of a pair is
+   companion does not use it). No reading, no table, no group of
+   claims and no law of the states is used: what is held of a pair is
    so by computation.
-   - THE NEST ([reify_does_not_lift_calls], a condition of the state
-     of the call of the text) IS USED AT ONE PLACE: where [T.reify]
+   - THE NEST ([reify_does_not_lift_calls], a premise on what the
+     calls answer) IS USED AT ONE PLACE: where [T.reify]
      answers [Lift], its last level says that [Name_mode.is_normal]
      of the name mode and the flag are not both true, so the text
      takes the branch that does not lift. To come to that level, each

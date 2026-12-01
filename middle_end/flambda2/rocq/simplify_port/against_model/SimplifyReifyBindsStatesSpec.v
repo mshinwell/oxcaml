@@ -42,7 +42,7 @@
    OVER CODES: the statement of [try_to_reify_binds]
    (SimplifyReifyBindsSpec.v) STATED AGAIN UNDER A NEW NAME,
    [try_to_reify_binds_states], of the function [try_to_reify] of the
-   Rocq text of Simplify (lifting/Reification.v 240 to 306), at the
+   Rocq text of Simplify (lifting/Reification.v 241 to 306), at the
    states of record. The first theorem keeps its name and its place.
    This one is proved (SimplifyReifyBindsStatesProofs.v).
 
@@ -385,10 +385,10 @@
    the term, the bound variable and the kind, AFTER WHICH THE TEXT
    DOES NOT LIFT, if the text returns, the state after is of the
    record, holds what the state of the call held, comes after it and
-   holds the pair returned. IT TAKES NO CLAIM AND NO READING: each
-   call of its walk is in the list of record. ITS START CONDITION
-   ([reify_does_not_lift_calls], a nest in the form of a call after
-   another): the text does not lift. The arm that lifts calls two
+   holds the pair returned. IT TAKES NO GROUP OF CLAIMS AND NO READING:
+   each call of its walk is in the list of record. ITS PREMISE ON THE
+   CALLS ([reify_does_not_lift_calls], a nest in the form of a call
+   after another): the text does not lift. The arm that lifts calls two
    functions of the text, [create_static_const] and [lift], that the
    walk of this file does not pass. The nest of the theorem gives it
    from the same state ([reify_calls_do_not_lift]), and so does a
@@ -1432,10 +1432,10 @@ Definition reify_calls_do_not_lift_statement : Prop :=
 
 (* THE COMPANION: [try_to_reify] KEEPS THE STATES. From a state of
    record that holds the accumulator, the term, the bound variable and
-   the kind, AFTER WHICH THE TEXT DOES NOT LIFT (the nest, a condition
-   of that state), if the text returns: the state after is of the
-   record, holds what the state of the call held, comes after it, and
-   holds the pair returned. No claim and no reading is in it. *)
+   the kind, AFTER WHICH THE TEXT DOES NOT LIFT (the nest, a premise on
+   what the calls answer), if the text returns: the state after is of
+   the record, holds what the state of the call held, comes after it,
+   and holds the pair returned. No group of claims, no reading. *)
 Definition try_to_reify_keeps_states_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t)
     (dbg : SimplifyPort.decl.Debuginfo.t)

@@ -373,7 +373,7 @@ words surrounding a count.
 | `reached_call_keeps`, `held_of_returns_same` and fifty-eight more (the section "The states that a list of calls reaches") | `reached_call_keeps_statement`, `held_of_returns_same_statement`, .. | the set of states that calls of one fixed list reach from named starting states, the list, and what a state of the set holds: that held follows the build of a type; that where a call of the list, from a state of the set and an input held there, returns or raises, the state after is of the set, holds its answer or its exception and what was held before, and comes after the state before (`reached_call_keeps`; no theorem says that a call returns or raises); that what a call of the list returns at the state where it starts is held there (`held_of_returns_same`), and the like for constructors, constants and the fuel; the forms in which a claim is asked from such states, with their lemmas; that each form over the port's monad is the form over a machine at the port's machine; that one group of laws gives a smaller one; and that three entries of the list are calls that the Rocq text makes. ABOUT THE SET AND THE LIST ALONE; NO CLAIM ABOUT THE COMPILER IS TAKEN AND NONE IS PROVED; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `contents_held`, `pair_contents_held` and `name_new_unread` (the section "The states that a list of calls reaches") | `contents_held_statement`, `pair_contents_held_statement`, `name_new_unread_statement` | FROM LAWS OF THE READINGS THAT ARE PREMISES AND ARE NOT PROVED OF THE COMPILER (`state_laws` for the first two; `view_follows` and `names_one` for the third): the numbers of a set of numbers held are held, by what one of those laws says `Set_.elements` answers; the same of a set of pairs; and an identifier new at a state reads, at a later state, as a variable that no identifier read before reads as. NO CLAIM IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `try_to_reify_binds_states` (the section "`try_to_reify`, from the states that listed calls reach") | `try_to_reify_binds_states_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), WITH EACH CLAIM ABOUT WHAT A DECLARED FUNCTION RETURNS TAKEN ONLY FROM A STATE THAT LISTED CALLS REACH AND THAT HOLDS THE ARGUMENTS OF THE CALL: if the text returns, and the premises hold, the pair that it returns has `reified_binds`, the definition that `try_to_reify_binds` (the section "Reification, for the `Let`") concludes with, at the readings of the state in which the call ends. It does not say that the text returns, nor which of the two holds of a term. It says nothing of a call where `T.reify` answers `Lift`, lifting is allowed and the name mode is normal: a premise fails there. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: thirty-one named ones (nine claims about what a declared function returns, each asked from a reached state that holds the arguments; four claims that a declared function runs as its Rocq text, with every fuel and from every state; eighteen laws about the states and the readings) and the conditions of the call (`reify_binds_start`), which the caller of the theorem has to give. THE STARTING STATES ARE A PARAMETER: no theorem shows that a call of `try_to_reify` in a run of the compiler is from a state that is reached and holds its arguments. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" (it says: "A statement of these files that was added after that reading is not classified here."). The reviewer's words on the premises, of the version that it read: "31 NAMED GROUP FIELDS =18 laws +9 call claims +4 text claims; 3 qualified source-TRUE, 28 NOT DECIDED, PLUS the caller's conditions." |
-| `try_to_reify_keeps_states` (the same section) | `try_to_reify_keeps_states_statement` | THE SAME FUNCTION OF THE TEXT, WITH NO CLAIM ABOUT THE COMPILER AND NO READING: from a reached state that holds the accumulator, the term, the bound variable and the kind, where the text does not lift and returns, the state after is reached, holds what the state of the call held and the pair returned, and comes after the state of the call; each call that the text makes on that way is a call of the list. It says no more than that, and it does not say that the text returns. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; it takes no claim about the compiler |
+| `try_to_reify_keeps_states` (the same section) | `try_to_reify_keeps_states_statement` | THE SAME FUNCTION OF THE TEXT, WITH NO GROUP OF NAMED CLAIMS AND NO READING. ITS PREMISE ON THE CALLS IS A NEST, `reify_does_not_lift_calls`: a premise on what the declared calls answer after the state of the call, which says that, where `T.reify` answers `Lift`, the declared test of the name mode, where it returns, and the flag are not both true. Where the flag is false the nest holds whatever the calls answer (`no_flag_does_not_lift`); where the flag is true it is not proved of the compiler. From a reached state that holds the accumulator, the term, the bound variable and the kind, where the nest holds (so the text does not lift) and the text returns, the state after is reached, holds what the state of the call held and the pair returned, and comes after the state of the call; each call that the text makes on that way is a call of the list. It says no more than that, and it does not say that the text returns. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; it takes no group of named claims, and the nest is its premise on the calls |
 | `reify_machine_statement_iff`, `reification_gives_text_claims` and twenty-one more (the same section) | `reify_machine_statement_iff_statement`, `reification_gives_text_claims_statement`, .. | THE OTHER THEOREMS OF THE FIVE FILES OF PROOFS OF THE SECTION. TWELVE SAY THAT A FORM OVER THE PORT'S MONAD IS THE FORM OVER A MACHINE AT THE PORT'S MACHINE: of each group of premises of the two theorems above (`port_reification_ok_iff`, `port_reify_binds_start_iff`, `port_reify_binds_calls_iff` and eight more whose names begin `port_` and end `_iff`), and of the statement of the first itself (`reify_machine_statement_iff`). THREE SAY THAT A GROUP OF AN EARLIER SECTION GIVES A GROUP TAKEN HERE: the group `reification` gives the two claims that `DE.add_equation_on_variable` and `DA.with_denv` run as their texts (`reification_gives_text_claims`), the group `texts` gives the two that `DA.denv` and `DE.typing_env` do (`texts_give_value_text_claims`), and `text_held_laws` gives `reify_text_held` (`text_held_laws_give`). EIGHT ARE SMALLER: which constructor of an answer of `T.reify` each case of the nest stands for (`answer_case_ties`); what the typing environment of an accumulator is, as the texts have it (`accumulator_typing_env_is`), and, UNDER THE TWO CLAIMS OF TEXT, that an accumulator reads as an environment of the model where that typing environment does (`text_env_gives_accumulator`), and, WHERE THERE IS A STATE OF THE PORT, the converse (`accumulator_gives_text_env`); what a name reads as through a view, for any machine (`gnames_view_reads`); that the nest of the second theorem holds where the flag of lifting is false, and that the nest of the first gives it (`no_flag_does_not_lift`, `reify_calls_do_not_lift`); and, UNDER THE LAWS OF THE STATES AND THE CLAIM ABOUT `Simple.equal` OF A SIMPLE AND ITSELF, that where `Simple.equal` of two simples held answers false, what the first reads as is not the variable that the second reads as (`equal_false_not_the_variable`). WHERE A CLAIM ABOUT THE COMPILER STANDS IN ONE OF THEM IT IS A PREMISE; NONE IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `primitive_arm_reaches_reify`, `named_primitive_reaches_reify`, `reify_called_holds_three` (the section "The arm of a primitive of `simplify_named` calls `try_to_reify`") | `primitive_arm_reaches_reify_statement`, `named_primitive_reaches_reify_statement`, `reify_called_holds_three_statement` | THE ARM OF `simplify_named0` AND OF `simplify_named` WHERE THE DEFINING EXPRESSION IS A PRIMITIVE, WITH NO CLAIM ABOUT THE COMPILER, NO LAW AND NO READING: from a reached state that holds the accumulator, the pattern, the primitive and the debugging information, if the arm returns, either a run of the declared test of the name mode returned false, or the declared `simplify_primitive` returned from a reached state that holds its four arguments and, where its result asks for reification, the declared `try_to_reify` returned from a reached state after that one that holds its six arguments (so the accumulator, the bound variable and the kind: the third theorem); of `simplify_named`, the same, or a fatal error of `simplify_named0` was caught. They say where two calls are made and nothing of what is returned; they do not say that the arm returns. THE STARTING STATES ARE A PARAMETER: no theorem shows that the start of the arm is reached in a run of the compiler. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; they take no claim about the compiler |
 | `reify_called_binds`, `primitive_arm_reify_binds` (the same section) | `reify_called_binds_statement`, `primitive_arm_reify_binds_statement` | THE WALK JOINED TO `try_to_reify_binds_states`, at the call of the declared `try_to_reify` that the arm of `simplify_named0` makes (the first theorem is of the call, the second of the arm from its start): if the premises hold, the pair that the call returned has `reified_binds` at the readings of the state in which that call ends, for every environment and variable of the model for which the caller's condition holds. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: the thirty-one named ones of `try_to_reify_binds_states`; one more claim of text, that the declared `try_to_reify` runs as its Rocq text with every fuel and from every state (`text_try_to_reify`); AND THE CALLER'S CONDITION `primitive_answer_gives_start`, on the accumulator that the declared `simplify_primitive` answered, WHICH IS NOT PROVED OF ANY ACTUAL CALLER IN SIMPLIFY'S TEXT. They do not say that the arm returns, nor that a result asks for reification, and nothing of `simplify_named`. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
@@ -11665,7 +11665,7 @@ what that type says of the value. Then, by the answer:
 
 THAT PARAGRAPH IS A READING OF THOSE LINES by the writer of this
 section. Rocq does not check it. What Rocq is given is the Rocq text of
-the function (`../lifting/Reification.v`, lines 240 to 306), which the
+the function (`../lifting/Reification.v`, lines 241 to 306), which the
 port has from the compiler's file (`../README.md`).
 
 THE THEOREM, `try_to_reify_binds_states`
@@ -11787,7 +11787,7 @@ HOW IT WAS CHECKED.
   earlier version, at its date; they are not its word on the files as
   they are here. THE CHANGES AFTER THAT VERSION, in the fifteen files
   of the section, by kind (a script made the list from the files):
-  lines of the head comment of three files, and of another comment of
+  lines of the head comment of five files, and of another comment of
   one of them; the opening lines of the head comment of nine files,
   and the notice before those nine; a comment under the notice of two
   files (the file of the statement and the example); another name for
@@ -11840,13 +11840,20 @@ machine. THE EXAMPLE IS NOT ABOUT THE COMPILER, and the theorem is
 not applied to the example: the small machine does not run the text
 of Simplify.
 
-A SECOND THEOREM, WITH NO CLAIM, `try_to_reify_keeps_states`. From a
-reached state that holds the accumulator, the term, the bound variable
-and the kind, where the text does not lift and returns: the state after
-is reached, holds what the state of the call held and the pair
-returned, and comes after the state of the call. It uses no claim about
-the compiler and no reading: each call that the text makes on that way
-is a call of the list.
+A SECOND THEOREM, WITH NO GROUP OF NAMED CLAIMS,
+`try_to_reify_keeps_states`. From a reached state that holds the
+accumulator, the term, the bound variable and the kind, where the text
+does not lift and returns: the state after is reached, holds what the
+state of the call held and the pair returned, and comes after the
+state of the call. THAT THE TEXT DOES NOT LIFT IS A PREMISE ON WHAT
+THE DECLARED CALLS ANSWER after the state of the call (the nest
+`reify_does_not_lift_calls`): where `T.reify` answers `Lift`, the
+declared test of the name mode, where it returns, and the flag of the
+caller are not both true. Where that flag is false the nest holds
+whatever the calls answer (`no_flag_does_not_lift`); where it is true
+the nest is not proved of the compiler. The theorem uses no group of
+named claims and no reading: each call that the text makes on that
+way is a call of the list.
 
 THE FILES OF THE SECTION, fifteen.
 
@@ -11892,6 +11899,16 @@ and, where the result of that call asks for reification (it is
 asks the kind of the result of the primitive (`P.result_kind'`) and
 calls `try_to_reify` with the accumulator of that result.
 `simplify_named` calls `simplify_named0` and catches a fatal error.
+In the compiler the handler prints the context and raises the error
+again (`simplify/simplify_named.ml`, lines 325 to 333), so a run of
+the compiler's function that returns did not take the handler. In the
+Rocq text the handler ends with a call of the declared
+`Printexc.raise_with_backtrace` (`../Simplify_named.v`, line 417;
+`../decl/Printexc.v`, line 37): a name that Rocq is given with its
+type and no body. `../contracts/Printexc.v` states a contract of it
+(`raise_with_backtrace_raises`), under which it never returns. The
+theorem of `simplify_named` here does not take that contract as a
+premise and retains the case of a fatal error that was caught.
 
 THAT PARAGRAPH IS A READING OF THE TEXT by the writer of this
 section. Rocq does not check it. What Rocq is given is the Rocq text
