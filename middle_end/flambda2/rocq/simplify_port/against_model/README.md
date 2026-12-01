@@ -93,27 +93,40 @@ about the runs of the load and of the store of a field of a block.
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
-KINDS: forty-three have a name that ends neither `Spec.v` nor
+KINDS: fifty-seven have a name that ends neither `Spec.v` nor
 `Proofs.v`. `SimplifyTactics.v` has lemmas of the monad's rules, two
 lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement. The other forty-one, by the ends
-of their names: six `Instances.v` or `Instance.v`
+`define_variable0`, and no statement. The other fifty-five, by the
+ends of their names: six `Instances.v` or `Instance.v`
 (`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
 `FlambdaModelParamsDroppedInstances.v`,
 `FlambdaModelParamsKeptInstances.v`,
 `FlambdaModelPrimitivesInstances.v`,
-`FlambdaModelUnsignedCompareInstance.v`); ten `Lemmas.v`
-(`SimplifyIntArithTaggedBindsFullyLemmas.v`,
+`FlambdaModelUnsignedCompareInstance.v`); twenty-four `Lemmas.v`
+(`SimplifyBinaryIntArithInt16KeepsLemmas.v`,
+`SimplifyBinaryIntArithInt16Lemmas.v`,
+`SimplifyBinaryIntArithInt32KeepsLemmas.v`,
+`SimplifyBinaryIntArithInt32Lemmas.v`,
+`SimplifyBinaryIntArithInt64KeepsLemmas.v`,
+`SimplifyBinaryIntArithInt64Lemmas.v`,
+`SimplifyBinaryIntArithInt8KeepsLemmas.v`,
+`SimplifyBinaryIntArithInt8Lemmas.v`,
+`SimplifyBinaryIntArithNakedImmediateKeepsLemmas.v`,
+`SimplifyBinaryIntArithNakedImmediateLemmas.v`,
+`SimplifyBinaryIntArithNativeintKeepsLemmas.v`,
+`SimplifyBinaryIntArithNativeintLemmas.v`,
+`SimplifyIntArithTaggedBindsFullyLemmas.v`,
 `SimplifyIntCompTaggedBindsFullyLemmas.v`,
 `SimplifyJoinHandlerOneUsePremiseLemmas.v`,
 `SimplifyJoinUseEnvDefinePremiseLemmas.v`,
-`SimplifyJoinUseEnvPremiseLemmas.v`, `SimplifyNumConvListedLemmas.v`,
+`SimplifyJoinUseEnvPremiseLemmas.v`, `SimplifyListEntriesLemmas.v`,
+`SimplifyNumConvListedLemmas.v`,
 `SimplifyPhysEqualBindsFullyLemmas.v`,
 `SimplifyStringLengthListedLemmas.v`,
 `SimplifyUnaryArithSplitListedLemmas.v`,
-`SimplifyUnaryDispatcherListedLemmas.v`); fourteen `Example.v`
-(`SimplifyBindingFullyJointExample.v`,
+`SimplifyUnaryDispatcherListedLemmas.v`, `SimplifyWalkStepsLemmas.v`);
+fourteen `Example.v` (`SimplifyBindingFullyJointExample.v`,
 `SimplifyBindingJointExample.v`,
 `SimplifyJoinEquationsJointExample.v`,
 `SimplifyJoinHandlerOneUseJointExample.v`,
@@ -131,8 +144,8 @@ of their names: six `Instances.v` or `Instance.v`
 `SimplifyBindingToyVarMaker.v`, `SimplifyCallSites.v`,
 `SimplifyCodesDecl.v`, `SimplifyLetContToEndTextCopy.v`,
 `SimplifyLetContToHandlerTextCopy.v` and `SimplifyListTactics.v`. Each
-of the forty-three begins, after its notice, with a comment on what it
-holds. Thirty-six of them have theorems or lemmas; the target `make
+of the fifty-seven begins, after its notice, with a comment on what it
+holds. Fifty of them have theorems or lemmas; the target `make
 against-model` prints the theorems of the files `FooProofs.v` and none
 of theirs. One file named `Spec.v` has proofs as well as statements:
 `SimplifyCodesSpec.v` (seven theorems and three lemmas).
@@ -13172,6 +13185,75 @@ A RULE OF THE MODEL: THE ENTRIES OF THE HANDLERS OF A RECURSIVE
 - `FlambdaModelEntriesSpec.v`: the model only (the entries of the
   handlers of a recursive `Let_cont`); the statements of the theorems of
   `FlambdaModelEntriesProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `Binary_arith_like.simplify`
+(`simplify_binary_primitive.ml`, 135).
+
+THE ARITHMETIC OF TWO NAKED INTEGERS (`Binary_arith_like.simplify` at
+the module of each of six kinds), at the states that listed calls reach,
+with the model's arithmetic of integers of every kind:
+
+- `FlambdaModelIntArithKindsProofs.v`: the model only (the proofs of
+  `FlambdaModelIntArithKindsSpec.v`); theorems `int_arith_kinds_runs`,
+  `int_arith_kinds_prim_runs`, `int_arith_kinds_these_runs`,
+  `int_arith_kinds_any_runs`, `kinds_result_types_fit`.
+- `FlambdaModelIntArithKindsSpec.v`: the model only (the arithmetic of
+  integers of every kind on runs); the statements of the theorems of
+  `FlambdaModelIntArithKindsProofs.v`.
+- `SimplifyBinaryIntArithInt16KeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_int16, line 456);
+  lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithInt16Lemmas.v`: `Binary_arith_like.simplify`
+  (at Binary_int_arith_int16, line 456); lemmas that the files of proofs
+  take; no theorem.
+- `SimplifyBinaryIntArithInt32KeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_int32, line 458);
+  lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithInt32Lemmas.v`: `Binary_arith_like.simplify`
+  (at Binary_int_arith_int32, line 458); lemmas that the files of proofs
+  take; no theorem.
+- `SimplifyBinaryIntArithInt64KeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_int64, line 460);
+  lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithInt64Lemmas.v`: `Binary_arith_like.simplify`
+  (at Binary_int_arith_int64, line 460); lemmas that the files of proofs
+  take; no theorem.
+- `SimplifyBinaryIntArithInt8KeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_int8, line 455);
+  lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithInt8Lemmas.v`: `Binary_arith_like.simplify` (at
+  Binary_int_arith_int8, line 455); lemmas that the files of proofs
+  take; no theorem.
+- `SimplifyBinaryIntArithKindsCorrectProofs.v`:
+  `Binary_arith_like.simplify` (at the six modules
+  Binary_int_arith_<kind> of the naked integers, lines 453 to 462);
+  theorems `binary_int_arith_naked_immediate_correct`,
+  `binary_int_arith_int8_correct`, `binary_int_arith_int16_correct`,
+  `binary_int_arith_int32_correct`, `binary_int_arith_int64_correct`,
+  `binary_int_arith_nativeint_correct`.
+- `SimplifyBinaryIntArithKindsCorrectSpec.v`:
+  `Binary_arith_like.simplify` (at the six modules
+  Binary_int_arith_<kind> of the naked integers, lines 453 to 462); the
+  statements of the theorems of
+  `SimplifyBinaryIntArithKindsCorrectProofs.v`.
+- `SimplifyBinaryIntArithNakedImmediateKeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_naked_immediate,
+  line 453); lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithNakedImmediateLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_naked_immediate,
+  line 453); lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithNativeintKeepsLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_nativeint, line
+  462); lemmas that the files of proofs take; no theorem.
+- `SimplifyBinaryIntArithNativeintLemmas.v`:
+  `Binary_arith_like.simplify` (at Binary_int_arith_nativeint, line
+  462); lemmas that the files of proofs take; no theorem.
+- `SimplifyListEntriesLemmas.v`: shared (the entries of the list of
+  record of the modules that the arithmetic of the naked integers
+  calls); lemmas that the files of proofs take; no theorem.
+- `SimplifyWalkStepsLemmas.v`: shared (steps of the walk through a text
+  of the monad); lemmas that the files of proofs take; no theorem.
 
 ## How it is checked
 
