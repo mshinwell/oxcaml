@@ -54,7 +54,8 @@
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:
    - [the_covered]: every term of the model but [Let_set_of_closures]
-     and [Let_static] (the landed [term_data] is False there), AT THE
+     and [Let_static] (the landed [term_data] is False at the first,
+     and [let_static_data] of [the_work] at the second), AT THE
      ROOT. HEREDITARILY THROUGH THE ASKS: [asks_clause] is False at
      those two constructors, so a case that asks [A] of a term inside
      (the body of a [Let], say) shuts out such a term inside;
@@ -314,7 +315,8 @@ Definition the_work (St : states) (Rs : ocaml_state -> readings)
      let_cont_data := SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s);
      let_cont_recursive_data :=
        SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_data_of (Xs s);
-     apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s
+     apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s;
+     let_static_data := fun _ _ _ _ => False
   |}.
 
 Definition asks_args : Type :=

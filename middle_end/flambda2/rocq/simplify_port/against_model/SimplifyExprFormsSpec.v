@@ -40,9 +40,9 @@
       of [Invalid], that the expression is the terminator Invalid. Of a
       [Let], a [Let_cont] (non-recursive or recursive) and an [Apply] it
       is an argument, one field of [in_work] for each: each is given the
-      data of the terms inside (the body, the handlers).
-      Of a [Let_set_of_closures] and of a [Let_static] it is False:
-      NOT COVERED.
+      data of the terms inside (the body, the handlers); so is it of a
+      [Let_static] (its body).
+      Of a [Let_set_of_closures] it is False: NOT COVERED.
    2. [down]: THE WAY DOWN. A function [simplify] (the shape
       of [simplify_expr] at a fuel) satisfies [down] at the terms that
       [covered] admits if: for every term [e_m] that the expression reads
@@ -255,6 +255,11 @@ Record in_work : Type := {
   (* [Apply ap]. *)
   apply_data :
     FlambdaTypingEnv.Typing_env.t -> FlambdaModel.apply_expr ->
+    SimplifyPort.decl.Simplified_expr.t -> Prop;
+  (* [Let_static bindings body], given the data of [body]. *)
+  let_static_data :
+    inner_data -> FlambdaTypingEnv.Typing_env.t ->
+    list FlambdaModel.static_binding ->
     SimplifyPort.decl.Simplified_expr.t -> Prop
 }.
 
@@ -299,7 +304,8 @@ Fixpoint term_data (R : readings) (X : expr_readings)
       switch_described R X S good tenv s_m arms_m se
     | FlambdaModel.Invalid => is_simplified_invalid X se
     | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-    | FlambdaModel.Let_static _ _ => False
+    | FlambdaModel.Let_static bindings body =>
+      let_static_data W (term_data R X S W good body) tenv bindings se
     end.
 
 (* ======================================================================== *)

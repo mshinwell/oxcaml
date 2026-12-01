@@ -10664,7 +10664,8 @@ landed `uses_read` reads only uses whose types are aliases of simples).
 ONE NEW CLAIM, ASSUMED: the eliminator of a simplified expression runs
 its function on the parts that `se_parts` reads (tested outside this
 tree, on 8 terms built by hand). NOT COVERED by the forms:
-`Let_set_of_closures` and `Let_static` (their data is False).
+`Let_set_of_closures` (its data is False). The data of a `Let_static` is
+an argument, given the data of its body.
 
 THE COUNT. This commit adds no theorem to what the target prints. The
 target prints 559, as before.
