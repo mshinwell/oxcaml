@@ -93,34 +93,48 @@ about the runs of the load and of the store of a field of a block.
 `FooProofs.v` has the proofs. A `Spec` file is to be reviewed. Of a
 `Proofs` file only this is to be read: that each theorem has the statement
 of its name. NOT EVERY `.v` FILE OF THE FOLDER IS OF ONE OF THE TWO
-KINDS: twenty-five have a name that ends neither `Spec.v` nor
+KINDS: forty-one have a name that ends neither `Spec.v` nor
 `Proofs.v`. `SimplifyTactics.v` has lemmas of the monad's rules, two
 lemmas about the group `makers`, and tactics, and no statement;
 `SimplifyDefineVariableLemmas.v` has one lemma about the text of
-`define_variable0`, and no statement. The other twenty-three, by the
+`define_variable0`, and no statement. The other thirty-nine, by the
 ends of their names: six `Instances.v` or `Instance.v`
 (`FlambdaModelCallsInstances.v`, `FlambdaModelExitsInstances.v`,
 `FlambdaModelParamsDroppedInstances.v`,
 `FlambdaModelParamsKeptInstances.v`,
 `FlambdaModelPrimitivesInstances.v`,
-`FlambdaModelUnsignedCompareInstance.v`); three `Lemmas.v`
+`FlambdaModelUnsignedCompareInstance.v`); ten `Lemmas.v`
 (`SimplifyIntArithTaggedBindsFullyLemmas.v`,
 `SimplifyIntCompTaggedBindsFullyLemmas.v`,
-`SimplifyPhysEqualBindsFullyLemmas.v`); six `Example.v`
+`SimplifyJoinHandlerOneUsePremiseLemmas.v`,
+`SimplifyJoinUseEnvDefinePremiseLemmas.v`,
+`SimplifyJoinUseEnvPremiseLemmas.v`, `SimplifyNumConvListedLemmas.v`,
+`SimplifyPhysEqualBindsFullyLemmas.v`,
+`SimplifyStringLengthListedLemmas.v`,
+`SimplifyUnaryArithSplitListedLemmas.v`,
+`SimplifyUnaryDispatcherListedLemmas.v`); fourteen `Example.v`
 (`SimplifyBindingFullyJointExample.v`,
 `SimplifyBindingJointExample.v`,
+`SimplifyJoinEquationsJointExample.v`,
+`SimplifyJoinHandlerOneUseJointExample.v`,
+`SimplifyJoinUseEnvDefineJointExample.v`,
+`SimplifyJoinUseEnvJointExample.v`,
 `SimplifyNamedReifyBindsJointExample.v`,
 `SimplifyPhysEqualJointExample.v`, `SimplifyReifyBindsJointExample.v`,
-`SimplifyStatesJointExample.v`); two `Check.v`
+`SimplifyStatesJointExample.v`,
+`SimplifyUnaryArithBindsFullJointExample.v`,
+`SimplifyUnaryArithBindsJointExample.v`,
+`SimplifyUnaryArithInvalidJointExample.v`,
+`SimplifyUnaryArithKnownJointExample.v`); two `Check.v`
 (`SimplifyDeclCallsCheck.v`, `SimplifyTextValuesCheck.v`); and
 `BindingToyModel.v`, `BindingToyModelX2.v`, `ReifyToyModel.v`,
-`SimplifyCallSites.v`, `SimplifyCodesDecl.v` and
-`SimplifyListTactics.v`. Each of the twenty-five begins, after its
-notice, with a comment on what it holds. Twenty of them have theorems
-or lemmas; the target `make against-model` prints the theorems of the
-files `FooProofs.v` and none of theirs. One file named `Spec.v` has
-proofs as well as statements: `SimplifyCodesSpec.v` (seven theorems
-and three lemmas).
+`SimplifyBindingToyVarMaker.v`, `SimplifyCallSites.v`,
+`SimplifyCodesDecl.v` and `SimplifyListTactics.v`. Each of the
+forty-one begins, after its notice, with a comment on what it holds.
+Thirty-six of them have theorems or lemmas; the target `make
+against-model` prints the theorems of the files `FooProofs.v` and none
+of theirs. One file named `Spec.v` has proofs as well as statements:
+`SimplifyCodesSpec.v` (seven theorems and three lemmas).
 
 COUNTS MADE AGAIN. The counts explicitly attributed here to checker
 version 21, in the tester's table of reach or its separate reification
@@ -12404,6 +12418,390 @@ FIELD AND A LOAD MARKED MUTABLE, at the states that listed calls reach:
 - `SimplifyReturnsAsTextSpec.v`: shared (form: a call returns as its
   text); the statements of the theorems of
   `SimplifyReturnsAsTextProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `DA.add_variable`
+(`env/downwards_acc.ml`, 163), `DE.add_variable`
+(`env/downwards_env.ml`, 428), `simplify_box_number`
+(`simplify_unary_primitive.ml`, 188), `simplify_tag_immediate`
+(`simplify_unary_primitive.ml`, 208), `simplify_is_int`
+(`simplify_unary_primitive.ml`, 237), `simplify_get_tag`
+(`simplify_unary_primitive.ml`, 253), `simplify_relational_primitive`
+(`simplify_unary_primitive.ml`, 218), `DE.define_parameters`
+(`env/downwards_env.ml`, 479), `add_equations_on_params`
+(`join_points.ml`, 256), `compute_handler_env` (`join_points.ml`, 317),
+`compute_use_env_with_ids` (`join_points.ml`, 305),
+`DE.add_parameters_with_unknown_types` (`env/downwards_env.ml`, 506),
+`Make_simplify_int_conv` (its simplify) (`simplify_unary_primitive.ml`,
+355), `simplify_opaque_identity` (`simplify_unary_primitive.ml`, 729),
+`Simplify_reinterpret_tagged_int63_as_unboxed_int64`
+(`simplify_unary_primitive.ml`, 606), `simplify_reinterpret_64_bit_word`
+(`simplify_unary_primitive.ml`, 623), `simplify_string_length`
+(`simplify_unary_primitive.ml`, 300), `Unary_int_arith` (its simplify)
+(`simplify_unary_primitive.ml`, 323), `simplify_unary_primitive`
+(`simplify_unary_primitive.ml`, 1036).
+
+THE UNARY PRIMITIVES, AND THE JOIN AT A CONTINUATION, at the states that
+listed calls reach:
+
+- `SimplifyBindingToyVarMaker.v`: `DA.add_variable` and
+  `DE.add_variable`; an example on a made-up machine, with seventeen
+  theorems that the target does not print.
+- `SimplifyBoxTagBindsStatesProofs.v`: `simplify_box_number` and
+  `simplify_tag_immediate`; theorems `box_tag_binds_terms`,
+  `box_tag_binds_kinds`, `groups_give_tag_binds_claims`,
+  `groups_give_box_binds_claims`, `right_claims_give_binds_claims`,
+  `simplify_tag_immediate_binds_states`,
+  `simplify_box_number_binds_states`.
+- `SimplifyBoxTagBindsStatesSpec.v`: `simplify_box_number` and
+  `simplify_tag_immediate`; the statements of the theorems of
+  `SimplifyBoxTagBindsStatesProofs.v`.
+- `SimplifyBoxTagRightStatesProofs.v`: `simplify_box_number` and
+  `simplify_tag_immediate`; theorems `box_tag_terms`,
+  `tag_immediate_singleton`, `make_variable_gives_add_reads`,
+  `groups_give_box_right_claims`, `groups_give_tag_right_claims`,
+  `simplify_box_number_right_states`,
+  `simplify_tag_immediate_right_states`.
+- `SimplifyBoxTagRightStatesSpec.v`: `simplify_box_number` and
+  `simplify_tag_immediate`; the statements of the theorems of
+  `SimplifyBoxTagRightStatesProofs.v`.
+- `SimplifyEnvironmentsMachineProofs.v`: shared (claims: meet, unknown
+  type of subkind); theorems `gmeet_every_gives_one`,
+  `gmeet_every_gives_kept`, `gsubkind_every_gives_one`.
+- `SimplifyEnvironmentsMachineSpec.v`: shared (claims: meet, unknown
+  type of subkind); the statements of the theorems of
+  `SimplifyEnvironmentsMachineProofs.v`.
+- `SimplifyEnvironmentsPortProofs.v`: shared (claims: meet, unknown type
+  of subkind); theorems `port_meet_claims_iff`,
+  `port_meet_kept_claims_iff`, `port_subkind_claims_iff`.
+- `SimplifyEnvironmentsPortSpec.v`: shared (claims: meet, unknown type
+  of subkind); the statements of the theorems of
+  `SimplifyEnvironmentsPortProofs.v`.
+- `SimplifyIsIntBindsStatesProofs.v`: `simplify_is_int`; theorems
+  `is_int_binds_kinds`, `is_int_binds_types`,
+  `groups_give_is_int_binds_claims`,
+  `right_claims_give_is_int_binds_claims`,
+  `simplify_is_int_binds_states`, `simplify_is_int_cases_states`.
+- `SimplifyIsIntBindsStatesSpec.v`: `simplify_is_int`; the statements of
+  the theorems of `SimplifyIsIntBindsStatesProofs.v`.
+- `SimplifyIsIntGetTagStatesProofs.v`: `simplify_is_int`,
+  `simplify_get_tag` and `simplify_relational_primitive`; theorems
+  `prove_is_int_ok_gives_narrow`, `row_premises_give_guard`,
+  `constant_alias_examples`, `laws_give_type_reading`,
+  `groups_give_get_tag_claims`, `groups_give_is_int_right_claims`,
+  `simplify_get_tag_right_states`, `simplify_get_tag_cases_states`,
+  `simplify_is_int_right_states`.
+- `SimplifyIsIntGetTagStatesSpec.v`: `simplify_is_int`,
+  `simplify_get_tag` and `simplify_relational_primitive`; the statements
+  of the theorems of `SimplifyIsIntGetTagStatesProofs.v`.
+- `SimplifyJoinDefineMachineSpec.v`: `DE.define_parameters`; definitions
+  that the statements take; no statement of a theorem of a file of
+  proofs.
+- `SimplifyJoinDefineStatesProofs.v`: `DE.define_parameters`; theorems
+  `define_text_is_fold`, `port_define_text_claims_iff`,
+  `port_define_groups_parts`, `define_params_machine`,
+  `define_params_gives`, `define_text_gives`.
+- `SimplifyJoinDefineStatesSpec.v`: `DE.define_parameters`; the
+  statements of the theorems of `SimplifyJoinDefineStatesProofs.v`.
+- `SimplifyJoinEquationsJointExample.v`: `add_equations_on_params`; an
+  example on a made-up machine, with nineteen theorems that the target
+  does not print.
+- `SimplifyJoinEquationsMachineSpec.v`: `add_equations_on_params`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyJoinEquationsPremiseSpec.v`: `add_equations_on_params`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyJoinEquationsStatementsProofs.v`: `add_equations_on_params`;
+  theorems `laws_give_type_env_follow`, `equations_on_params_states`,
+  `equations_names_states`, `port_equations_groups_iff`,
+  `equations_machine_statement_iff`,
+  `equations_names_machine_statement_iff`,
+  `equations_on_params_machine`, `equations_names_machine`.
+- `SimplifyJoinEquationsStatementsSpec.v`: `add_equations_on_params`;
+  the statements of the theorems of
+  `SimplifyJoinEquationsStatementsProofs.v`.
+- `SimplifyJoinEquationsStatesProofs.v`: `add_equations_on_params`;
+  theorems `port_loop_asks_calls_iff`,
+  `port_loop_adds_no_name_calls_iff`, `port_equations_start_iff`,
+  `port_equations_names_start_iff`.
+- `SimplifyJoinEquationsStatesSpec.v`: `add_equations_on_params`; the
+  statements of the theorems of `SimplifyJoinEquationsStatesProofs.v`.
+- `SimplifyJoinHandlerNoJoinMachineSpec.v`: `compute_handler_env`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyJoinHandlerNoJoinStatesProofs.v`: `compute_handler_env`;
+  theorems `no_join_text_begins`, `port_no_join_claims_iff`,
+  `port_no_join_conditions_iff`, `port_handler_no_join_premise_parts`,
+  `handler_no_join_machine`.
+- `SimplifyJoinHandlerNoJoinStatesSpec.v`: `compute_handler_env`; the
+  statements of the theorems of
+  `SimplifyJoinHandlerNoJoinStatesProofs.v`.
+- `SimplifyJoinHandlerOneUseJointExample.v`: `compute_handler_env`,
+  `compute_use_env_with_ids`, `DE.define_parameters` and
+  `add_equations_on_params`; an example on a made-up machine, with
+  fifty-five theorems that the target does not print.
+- `SimplifyJoinHandlerOneUseMachineSpec.v`: `compute_handler_env`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyJoinHandlerOneUseMadeStatesProofs.v`: `compute_handler_env`;
+  theorem `handler_one_use_made`.
+- `SimplifyJoinHandlerOneUseMadeStatesSpec.v`: `compute_handler_env`;
+  the statements of the theorems of
+  `SimplifyJoinHandlerOneUseMadeStatesProofs.v`.
+- `SimplifyJoinHandlerOneUsePremiseLemmas.v`: `compute_handler_env`;
+  lemmas, and no theorem.
+- `SimplifyJoinHandlerOneUseStatesProofs.v`: `compute_handler_env`;
+  theorems `port_one_use_claims_iff`, `port_one_use_conditions_iff`,
+  `port_handler_one_use_premise_parts`, `handler_one_use`.
+- `SimplifyJoinHandlerOneUseStatesSpec.v`: `compute_handler_env`; the
+  statements of the theorems of
+  `SimplifyJoinHandlerOneUseStatesProofs.v`.
+- `SimplifyJoinParametersMachineSpec.v`: shared (claims on parameters of
+  a continuation); definitions that the statements take; no statement of
+  a theorem of a file of proofs.
+- `SimplifyJoinParametersPortProofs.v`: shared (claims on parameters of
+  a continuation); theorem `port_parameter_claims_iff`.
+- `SimplifyJoinParametersPortSpec.v`: shared (claims on parameters of a
+  continuation); the statements of the theorems of
+  `SimplifyJoinParametersPortProofs.v`.
+- `SimplifyJoinUnknownTypesMachineSpec.v`:
+  `DE.add_parameters_with_unknown_types`; definitions that the
+  statements take; no statement of a theorem of a file of proofs.
+- `SimplifyJoinUnknownTypesStatesProofs.v`:
+  `DE.add_parameters_with_unknown_types`; theorems
+  `unknown_types_text_is_parts`, `add_parameters_text_is_fold`,
+  `port_unknown_types_text_claims_iff`,
+  `port_unknown_types_asks_calls_iff`,
+  `port_unknown_types_premise_parts`, `unknown_types_machine`.
+- `SimplifyJoinUnknownTypesStatesSpec.v`:
+  `DE.add_parameters_with_unknown_types`; the statements of the theorems
+  of `SimplifyJoinUnknownTypesStatesProofs.v`.
+- `SimplifyJoinUseEnvDefineJointExample.v`: `compute_use_env_with_ids`
+  and `DE.define_parameters`; an example on a made-up machine, with
+  forty-seven theorems that the target does not print.
+- `SimplifyJoinUseEnvDefinePortProofs.v`: `compute_use_env_with_ids` and
+  `DE.define_parameters`; theorems `use_definition_gives_premise`,
+  `use_env_with_definition`, `use_env_text_with_definition`.
+- `SimplifyJoinUseEnvDefinePortSpec.v`: `compute_use_env_with_ids` and
+  `DE.define_parameters`; the statements of the theorems of
+  `SimplifyJoinUseEnvDefinePortProofs.v`.
+- `SimplifyJoinUseEnvDefinePremiseLemmas.v`: `compute_use_env_with_ids`
+  and `DE.define_parameters`; lemmas, and no theorem.
+- `SimplifyJoinUseEnvDefinePremiseSpec.v`: `compute_use_env_with_ids`
+  and `DE.define_parameters`; definitions that the statements take; no
+  statement of a theorem of a file of proofs.
+- `SimplifyJoinUseEnvJointExample.v`: `compute_use_env_with_ids` and
+  `add_equations_on_params`; an example on a made-up machine, with
+  twenty-eight theorems that the target does not print.
+- `SimplifyJoinUseEnvPortProofs.v`: `compute_use_env_with_ids`; theorems
+  `record_use_calls_keep`, `use_env_machine`, `use_env_text`,
+  `use_env_keeps`.
+- `SimplifyJoinUseEnvPortSpec.v`: `compute_use_env_with_ids`; the
+  statements of the theorems of `SimplifyJoinUseEnvPortProofs.v`.
+- `SimplifyJoinUseEnvPremiseLemmas.v`: `compute_use_env_with_ids` and
+  `add_equations_on_params`; lemmas, and no theorem.
+- `SimplifyJoinUseEnvPremiseSpec.v`: `compute_use_env_with_ids` and
+  `add_equations_on_params`; definitions that the statements take; no
+  statement of a theorem of a file of proofs.
+- `SimplifyJoinUseEnvTextsProofs.v`: `compute_use_env_with_ids`;
+  theorems `with_replay_text_gives`, `use_map_text_gives`.
+- `SimplifyJoinUseEnvTextsSpec.v`: `compute_use_env_with_ids`; the
+  statements of the theorems of `SimplifyJoinUseEnvTextsProofs.v`.
+- `SimplifyMakersMachineSpec.v`: shared (claims: makers, result makers,
+  provers); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyMakersStatesProofs.v`: shared (claims: makers, result makers,
+  provers); theorems `port_makers_claims_iff`,
+  `port_result_makers_claims_iff`, `port_provers_claims_iff`.
+- `SimplifyMakersStatesSpec.v`: shared (claims: makers, result makers,
+  provers); the statements of the theorems of
+  `SimplifyMakersStatesProofs.v`.
+- `SimplifyNumConvListedLemmas.v`: `Make_simplify_int_conv` (its
+  simplify); lemmas, and no theorem.
+- `SimplifyNumConvStatesProofs.v`: `Make_simplify_int_conv` (its
+  simplify); theorems `int_conv_tagged_binds_states`,
+  `int_conv_naked_imm_binds_states`, `int_conv_int8_binds_states`,
+  `int_conv_int16_binds_states`, `int_conv_int32_binds_states`,
+  `int_conv_int64_binds_states`, `int_conv_nativeint_binds_states`,
+  `int_conv_tagged_cases_states`, `int_conv_naked_imm_cases_states`,
+  `int_conv_int8_cases_states`, `int_conv_int16_cases_states`,
+  `int_conv_int32_cases_states`, `int_conv_int64_cases_states`,
+  `int_conv_nativeint_cases_states`, `int_conv_tagged_right_states`,
+  `int_conv_naked_imm_right_states`, `int_conv_int8_right_states`,
+  `int_conv_int16_right_states`, `int_conv_int32_right_states`,
+  `int_conv_int64_right_states`, `int_conv_nativeint_right_states`,
+  `int_conv_tagged_unknown_states`, `int_conv_naked_imm_unknown_states`,
+  `int_conv_int8_unknown_states`, `int_conv_int16_unknown_states`,
+  `int_conv_int32_unknown_states`, `int_conv_int64_unknown_states`,
+  `int_conv_nativeint_unknown_states`.
+- `SimplifyNumConvStatesSpec.v`: `Make_simplify_int_conv` (its
+  simplify); the statements of the theorems of
+  `SimplifyNumConvStatesProofs.v`.
+- `SimplifyOpaqueIdentityMachineSpec.v`: `simplify_opaque_identity`;
+  definitions that the statements take; no statement of a theorem of a
+  file of proofs.
+- `SimplifyOpaqueIdentityStatesProofs.v`: `simplify_opaque_identity`;
+  theorems `port_opaque_binds_claims_iff`,
+  `port_opaque_right_claims_iff`,
+  `need_meet_binds_claims_give_opaque_binds_claims`,
+  `unary_groups_give_opaque_binds_claims`,
+  `unary_arith_claims_give_opaque_right_claims`,
+  `unary_makers_give_opaque_right_claims`,
+  `landed_give_opaque_right_claims`, `opaque_identity_kind`,
+  `opaque_model_premises_give_nine`, `nine_give_opaque_model_premises`,
+  `kinds_term_reads_gives_term_reads_as`,
+  `kinds_term_reads_gives_named_is_prim`,
+  `kinds_inputs_read_give_binds_start_readings`,
+  `kinds_premises_give_right_start`, `result_binds_states_gives_landed`,
+  `opaque_identity_binds_machine_iff`,
+  `opaque_identity_right_machine_iff`, `opaque_identity_right_states`,
+  `opaque_identity_binds_states`, `opaque_identity_binds_landed`,
+  `opaque_identity_binds_machine`, `opaque_identity_right_machine`.
+- `SimplifyOpaqueIdentityStatesSpec.v`: `simplify_opaque_identity`; the
+  statements of the theorems of `SimplifyOpaqueIdentityStatesProofs.v`.
+- `SimplifyReinterpTaggedInt64StatesProofs.v`:
+  `Simplify_reinterpret_tagged_int63_as_unboxed_int64` and
+  `simplify_reinterpret_64_bit_word`; theorems `reinterp_kind`,
+  `groups_give_reinterp_binds_claims`,
+  `make_variable_gives_add_any_naked_int64`,
+  `groups_give_reinterp_right_claims`,
+  `readings_follow_give_reinterp_right_laws`,
+  `reinterp_tagged_int64_right_states`,
+  `reinterp_tagged_int64_unknown_states`,
+  `reinterp_tagged_int64_binds_states`,
+  `reinterp_tagged_int64_cases_states`.
+- `SimplifyReinterpTaggedInt64StatesSpec.v`:
+  `Simplify_reinterpret_tagged_int63_as_unboxed_int64` and
+  `simplify_reinterpret_64_bit_word`; the statements of the theorems of
+  `SimplifyReinterpTaggedInt64StatesProofs.v`.
+- `SimplifyStringLengthListedLemmas.v`: `simplify_string_length`;
+  lemmas, and no theorem.
+- `SimplifyStringLengthStatesProofs.v`: `simplify_string_length`;
+  theorems `string_length_unknown_states`, `string_length_right_states`,
+  `string_length_binds_states`, `string_length_cases_states`.
+- `SimplifyStringLengthStatesSpec.v`: `simplify_string_length`; the
+  statements of the theorems of `SimplifyStringLengthStatesProofs.v`.
+- `SimplifyUnaryArithBindsFixedKindsStatesProofs.v`: `Unary_int_arith`
+  (its simplify); theorems `unary_arith_binds_fixed`,
+  `int_arith_tagged_binds_fixed`, `int_arith_naked_imm_binds_fixed`,
+  `int_arith_int8_binds_fixed`, `int_arith_int16_binds_fixed`,
+  `int_arith_int32_binds_fixed`, `int_arith_int64_binds_fixed`,
+  `int_arith_nativeint_binds_fixed`.
+- `SimplifyUnaryArithBindsFixedKindsStatesSpec.v`: `Unary_int_arith`
+  (its simplify); the statements of the theorems of
+  `SimplifyUnaryArithBindsFixedKindsStatesProofs.v`.
+- `SimplifyUnaryArithBindsFullJointExample.v`: `Unary_int_arith` (its
+  simplify); an example on a made-up machine, with eight theorems that
+  the target does not print.
+- `SimplifyUnaryArithBindsFullMachineSpec.v`: `Unary_int_arith` (its
+  simplify); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyUnaryArithBindsFullStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `port_need_meet_binds_claims_iff`,
+  `unary_groups_give_need_meet_binds_claims`,
+  `unary_arith_binds_machine_iff`, `unary_arith_binds_states`,
+  `int_arith_tagged_binds_states`, `int_arith_tagged_binds_iff`,
+  `int_arith_naked_imm_binds_states`, `int_arith_naked_imm_binds_iff`,
+  `int_arith_int8_binds_states`, `int_arith_int8_binds_iff`,
+  `int_arith_int16_binds_states`, `int_arith_int16_binds_iff`,
+  `int_arith_int32_binds_states`, `int_arith_int32_binds_iff`,
+  `int_arith_int64_binds_states`, `int_arith_int64_binds_iff`,
+  `int_arith_nativeint_binds_states`, `int_arith_nativeint_binds_iff`.
+- `SimplifyUnaryArithBindsFullStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithBindsFullStatesProofs.v`.
+- `SimplifyUnaryArithBindsJointExample.v`: `Unary_int_arith` (its
+  simplify); an example on a made-up machine, with eleven theorems that
+  the target does not print.
+- `SimplifyUnaryArithBindsMachineSpec.v`: `Unary_int_arith` (its
+  simplify); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyUnaryArithBindsStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `unary_arith_keeps`, `unary_arith_unknown_states`,
+  `port_unary_arith_start_iff`, `port_prover_keeps_iff`,
+  `prover_keeps_of_list`.
+- `SimplifyUnaryArithBindsStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithBindsStatesProofs.v`.
+- `SimplifyUnaryArithInvalidJointExample.v`: `Unary_int_arith` (its
+  simplify); an example on a made-up machine, with thirteen theorems
+  that the target does not print.
+- `SimplifyUnaryArithInvalidMachineSpec.v`: `Unary_int_arith` (its
+  simplify); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyUnaryArithInvalidStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `unary_arith_invalid_keeps`,
+  `unary_arith_invalid_states`, `unary_arith_invalid_instances`,
+  `unary_arith_invalid_tagged_states`, `port_invalid_answered_iff`,
+  `port_tagged_invalid_start_iff`.
+- `SimplifyUnaryArithInvalidStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithInvalidStatesProofs.v`.
+- `SimplifyUnaryArithKnownJointExample.v`: `Unary_int_arith` (its
+  simplify); an example on a made-up machine, with eight theorems that
+  the target does not print.
+- `SimplifyUnaryArithKnownMachineSpec.v`: `Unary_int_arith` (its
+  simplify); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyUnaryArithKnownStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `port_known_answered_iff`, `port_known_start_iff`,
+  `port_map_keeps_iff`, `port_known_laws_iff`, `port_known_claims_iff`,
+  `state_laws_give_known_laws`, `groups_give_known_claims`,
+  `unary_arith_known_keeps`, `unary_arith_known_tagged_states`.
+- `SimplifyUnaryArithKnownStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithKnownStatesProofs.v`.
+- `SimplifyUnaryArithPremisesMachineSpec.v`: `Unary_int_arith` (its
+  simplify); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyUnaryArithPremisesStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `port_unary_arith_laws_iff`,
+  `port_unary_arith_claims_iff`, `port_invalid_maker_iff`,
+  `port_tagged_invalid_prover_iff`, `state_laws_give_unary_arith_laws`,
+  `groups_give_unary_arith_claims`, `makers_give_invalid_maker`,
+  `provers_give_tagged_invalid_prover`.
+- `SimplifyUnaryArithPremisesStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithPremisesStatesProofs.v`.
+- `SimplifyUnaryArithSplitListedLemmas.v`: `Unary_int_arith` (its
+  simplify); lemmas, and no theorem.
+- `SimplifyUnaryArithSplitStatesProofs.v`: `Unary_int_arith` (its
+  simplify); theorems `unary_arith_unknown_fixed`,
+  `unary_arith_right_fixed`, `unary_arith_cases_fixed`,
+  `int_arith_tagged_cases_fixed`, `int_arith_naked_imm_cases_fixed`,
+  `int_arith_int8_cases_fixed`, `int_arith_int16_cases_fixed`,
+  `int_arith_int32_cases_fixed`, `int_arith_int64_cases_fixed`,
+  `int_arith_nativeint_cases_fixed`, `int_arith_tagged_right_fixed`,
+  `int_arith_naked_imm_right_fixed`, `int_arith_int8_right_fixed`,
+  `int_arith_int16_right_fixed`, `int_arith_int32_right_fixed`,
+  `int_arith_int64_right_fixed`, `int_arith_nativeint_right_fixed`,
+  `int_arith_tagged_unknown_fixed`, `int_arith_naked_imm_unknown_fixed`,
+  `int_arith_int8_unknown_fixed`, `int_arith_int16_unknown_fixed`,
+  `int_arith_int32_unknown_fixed`, `int_arith_int64_unknown_fixed`,
+  `int_arith_nativeint_unknown_fixed`.
+- `SimplifyUnaryArithSplitStatesSpec.v`: `Unary_int_arith` (its
+  simplify); the statements of the theorems of
+  `SimplifyUnaryArithSplitStatesProofs.v`.
+- `SimplifyUnaryBindersMachineSpec.v`: shared (claims: kinds and
+  binders, unary primitives); definitions that the statements take; no
+  statement of a theorem of a file of proofs.
+- `SimplifyUnaryDispatcherListedLemmas.v`: `simplify_unary_primitive`;
+  lemmas, and no theorem.
+- `SimplifyUnaryDispatcherStatesProofs.v`: `simplify_unary_primitive`;
+  theorem `unary_primitive_right_states`.
+- `SimplifyUnaryDispatcherStatesSpec.v`: `simplify_unary_primitive`; the
+  statements of the theorems of `SimplifyUnaryDispatcherStatesProofs.v`.
+- `SimplifyUnaryGroupsStatesProofs.v`: shared (claims: unary makers,
+  provers, binders, kinds); theorems `port_kind_contracts_iff`,
+  `port_unary_binders_iff`, `port_unary_makers_iff`,
+  `port_unary_provers_iff`, `port_need_meet_answered_iff`.
+- `SimplifyUnaryGroupsStatesSpec.v`: shared (claims: unary makers,
+  provers, binders, kinds); the statements of the theorems of
+  `SimplifyUnaryGroupsStatesProofs.v`.
+- `SimplifyUnaryMachineSpec.v`: shared (claims: unary makers, provers;
+  prover answer); definitions that the statements take; no statement of
+  a theorem of a file of proofs.
 
 ## How it is checked
 

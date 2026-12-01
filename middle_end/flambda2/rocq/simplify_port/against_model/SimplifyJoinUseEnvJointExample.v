@@ -1,0 +1,2701 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+
+(* THE JOINT EXAMPLE OF THE ENVIRONMENT OF A USE (THE CALLER) WITH THE
+   EQUATIONS ON THE PARAMETERS OF A CONTINUATION (THE CALLEE), ON THE
+   KIT OF CODES: A CLOSED EXAMPLE, AND NOT A RESULT ABOUT THE COMPILER.
+   Its machine, states, readings, views and calls are its own. ON ONE
+   TOY:
+   - THE WHOLE PREMISE OF THE CALLER, UP TO THE EQUATIONS
+     ([guse_env_premise], SimplifyJoinUseEnvPremiseSpec.v: the
+     definition whose instance at the machine of Simplify's Rocq
+     text is, with the guarded form of a claim of text, the packaged
+     premise of the statement of the caller) HOLDS, at a state after
+     a maker of a variable ran ([joint_use_premise]);
+   - THE WHOLE PREMISE OF EACH STATEMENT OF THE EQUATIONS
+     ([gequations_names_premise], [gequations_premise]) IS DERIVED
+     FROM IT, AT THE STATE AT WHICH THE EQUATIONS ARE CALLED, BY THE
+     THEOREM OF THE COMPOSITION ([joint_callee_premise_derived], by
+     [guse_gives_equations_premise],
+     SimplifyJoinUseEnvPremiseLemmas.v). IT IS NOT PROVED AGAIN BY
+     HAND;
+   - of the caller's own environment, before the definition of the
+     parameters, the premise of the equations is FALSE
+     ([joint_callee_premise_false_before_definition]).
+   THE STATEMENTS OF THE CALLER AND OF THE EQUATIONS ARE PROVED OF THE
+   TEXT'S MACHINE AND ARE NOT APPLIED HERE: the toy runs no text of
+   Simplify, and the toy's own calls are not walked as a loop. If no
+   machine, states, readings and calls satisfied the laws, the
+   claims and the premises on the calls together, this file would
+   not compile.
+
+   WHAT THE THEOREM OF THE COMPOSITION IS, AND IS NOT. IT IS ABOUT
+   SUPPLIED RETURNS: it takes four runs that return, EACH WITH ITS
+   OWN FUEL, and the states between them; it is not a completed
+   execution of the caller. Here the four runs are those of the
+   toy's four calls, given with the fuel 0 (no call of the toy reads
+   its fuel). (At Simplify's Rocq text the statement of the caller,
+   [use_env_machine] of SimplifyJoinUseEnvPortProofs.v, takes the
+   run of the text apart, and there ALL THE RUNS HAVE THE ONE FUEL OF
+   THE RUN OF THE TEXT.) THE CONDITIONS THAT THE EQUATIONS ASK OF
+   THEIR CALLS ARE NOT DISCHARGED BY THE CALLER: THEY ARE RELAYED, as
+   the innermost level of the caller's nest. At the toy they are
+   proved of the toy's calls, inside the proof of the caller's nest
+   ([juse_asks_holds], by [jloop_asks_holds] and
+   [jloop_adds_holds]): the toy supplies them, as the caller of the
+   caller would have to.
+
+   THE NAMED PREMISES THAT THE TOY SUPPLIES, EACH PROVED AT THE TOY.
+   - THE OWED STATEMENT OF THE DEFINITION OF THE PARAMETERS
+     ([joint_define_gives], the toy's instance of
+     [gdefine_params_gives]). IT IS SUPPLIED BY A LEMMA OF THE MODEL
+     ALONE ([create_x0_defined]: the model's variable is defined,
+     from the empty environment of the model, in the model's
+     environment of the toy; by the landed lemmas of one definition
+     after the others, SimplifyJoinDefineProofs.v, and the first
+     writer's lemmas of the definition of a variable). IT IS NOT THE
+     STATEMENT ABOUT THE COMPILER'S FUNCTION [DE.define_parameters],
+     whose unit is not on this kit: the toy's definition returns
+     only of no parameter and of the one parameter of the variable
+     0 in an environment that defines no variable.
+   - The keeping of the typing environment by the replay history
+     ([joint_replay_keeps]).
+   - The two claims of the parts of a use ([joint_parts_claims]).
+   - The five laws of the readings of a text ([joint_text_laws]).
+   - What the equations take and the caller hands on: the law of
+     the readings, the two laws of the views and the four groups of
+     claims ([joint_groups]); and the two nests of the equations,
+     as said above.
+   - Beside the premise: the laws of [stays] of the set and the
+     keeping of the four calls ([joint_stays_laws],
+     [joint_use_calls_keep]).
+
+   THE TOY. It is the toy of the Example of the equations
+   (SimplifyJoinEquationsJointExample.v, of the unit
+   equations-codes-states-4), EXTENDED; its text is taken, and
+   changed where said.
+   AS THERE. A STATE has two tables: the count of the variables made
+   (the variable [i] has its entry where [i] is below the count) and
+   the table of the names (the variable that each name made so far
+   is of). A variable ([jvar]) and a name ([jnm]) are identifiers of
+   them. A type ([jty]): the type of the argument, the unknown type,
+   the type with no value, THE ALIAS OF A NAME. A parameter ([jbp])
+   has a variable and a kind with a subkind. The fourteen calls of
+   that toy: the list of the parameters, the nine calls of the nests
+   of the equations (THE NAME OF A PARAMETER IS THE MAKER OF A NAME;
+   the width reads the state; the meet answers [Bottom] or its
+   second type and the environment given), the alias of a name, THE
+   MAKER OF A VARIABLE and the two constructors of the parameters.
+   The views of the variables and of the names read the state; the
+   readings of the parameters are of no state.
+   WHAT IS NEW.
+   - A TYPING ENVIRONMENT ([jte]) has, beside its equations, THE
+     VARIABLES THAT IT DEFINES. The adding of an equation keeps
+     them.
+   - AN ENVIRONMENT ([jde]) has a typing environment and a flag (its
+     replay history was set). A USE ([juse]) has an environment and
+     the types of its arguments. A replay history: one value.
+   - SEVEN CALLS MORE (twenty-one). THE FOUR OF THE CALLER: the
+     environment of a use and the types of its arguments (the parts
+     of the use, at the state of the call); THE SETTING OF THE
+     HISTORY, which answers the same typing environment AND MAKES A
+     VARIABLE (a whim of the toy, so that the state at which the
+     equations are called is not the state of the caller's call);
+     THE DEFINITION OF THE PARAMETERS ([j_define]), which returns
+     only of no parameter (the environment given) and of the one
+     parameter of the variable 0 in an environment that defines no
+     variable (that environment, defining the variable of the
+     parameter), and of any other input does not return. And three
+     that are not of the caller's text: the projection of the
+     typing environment of an environment, and two constructors (an
+     environment from a typing environment; a use from an
+     environment and types).
+   - THE READING OF AN ENVIRONMENT AS THE MODEL'S IS ONE OF TWO: a
+     typing environment of the toy reads, where each name of its
+     equations has its entry, as THE EMPTY ENVIRONMENT OF THE MODEL
+     where it defines no variable, and as the model's environment
+     in which the model's variable is defined ([tenv0]) where it
+     defines one. (In the Example of the equations it was one
+     environment.) The equations of a typing environment of the toy
+     are in its value, and not in its reading as the model's.
+   - THE THREE READINGS OF A TEXT ([jde_te], [ju_env], [ju_tys]) ARE
+     OF NO STATE: each answers a part of a value of the toy.
+   ITS STATES ([jstates]) are the set reached by the list from the
+   first state, at which are seeded the typing environment that
+   defines nothing, the type of the argument and one kind with a
+   subkind. NO VARIABLE, PARAMETER, ENVIRONMENT OR USE IS SEEDED.
+   THE START OF THE CALLER AT THE TOY is the state after the first
+   variable was made ([jsv]), with no history, the parameters that
+   carry that variable, and the use whose environment defines
+   nothing and whose one argument has the type of the argument. On
+   the model's side: the empty environment, the model's variable,
+   the kind of the naked immediates, and a constant as the
+   argument. THE STATE AT WHICH THE EQUATIONS ARE CALLED IS A LATER
+   STATE ([jsw]: the setting of the history made a variable).
+
+   WHAT IS PROVED, on that ONE machine, record of states, codes,
+   views and readings: every statement below names the same
+   [jstates], [jreadings], [jparams], [jtv], [jvr], [jtn], [jnr],
+   the same three readings of a text and the same calls.
+   (a) A MAKER BEFORE THE START, AND A MAKER AMONG THE CALLS
+       ([joint_variable_made], [joint_calls_asked]). The maker of a
+       variable runs from the first state and answers an identifier
+       that did not read before and reads after
+       ([joint_variable_made], as in the Example of the equations).
+       From the state of the start, the calls of the caller's nest
+       run in its order and return, each at a state of the set that
+       holds its input: the four calls of the caller (the second
+       ends at a later state), then the calls of the nest of the
+       equations, of which THE NAME OF THE PARAMETER MAKES A NAME
+       that reads as nothing before and as the name of the model's
+       variable after ([joint_calls_asked]).
+   (b), THE NATIVE FORM, for every reading that the premises name
+       whose answer is a value of the toy that can carry an
+       identifier:
+       - the readings of the parameters ([r_param_id], [r_params]):
+         [joint_variable_made], as in the Example of the equations
+         ([r_param_ks] is no carrier);
+       - THE THREE READINGS OF A TEXT ([joint_texts_native]). They
+         are of no state, so (b) is said with what is held. Before
+         the maker of the variable ran, the typing environment that
+         defines the new variable, the environment that has it and
+         the use of that environment ARE NOT HELD. After it, at the
+         state at which the definition returns, the environment
+         that the definition answers is held and [jde_te] ANSWERS,
+         OF IT, A TYPING ENVIRONMENT THAT DEFINES THE NEW VARIABLE; a
+         constructor answers the use of that environment, and
+         [ju_env] ANSWERS, OF THAT USE, THAT ENVIRONMENT. Before the
+         maker of the name ran, the use whose type is the alias of
+         the new name IS NOT HELD; after it a constructor answers
+         that use, and [ju_tys] ANSWERS, OF IT, THE ALIAS OF THE NEW
+         NAME.
+   THE MODEL-IMAGE FORM, for the readings whose answers are of the
+       model ([joint_reading_of_the_new]; IT IS NOT (b)). THE READING
+       OF AN ENVIRONMENT CHANGES WITH THE DEFINITION: the typing
+       environment of the environment of the use, and of that
+       environment with its history set, reads as the empty
+       environment of the model; that of the environment that the
+       definition answered reads as the model's environment with
+       the variable. The alias of the new name reads, after the
+       maker of the name, as the model's alias of the model's
+       variable, and as nothing before; the environment that the
+       equation answers reads after and not before.
+   (ii) WHAT A MAKER MAKES IS NOT HELD BEFORE IT RAN: by the
+       invariant of the set reached ([joint_invariant]), in
+       [joint_variable_made], [joint_texts_native] and
+       [joint_new_not_held_before].
+   (c) THE LAWS, THE CLAIMS AND THE PREMISES ON THE CALLS:
+       - what the equations take: [joint_type_env_follow],
+         [joint_views_follow], [joint_meet_claims],
+         [joint_equation_claims], [joint_subkind_claims],
+         [joint_parameter_claims] (every field), as in the Example
+         of the equations, at this toy;
+       - what the caller adds: [joint_parts_claims],
+         [joint_text_laws], [joint_replay_keeps],
+         [joint_define_gives] (every field);
+       - [joint_use_start]: THE START CONDITION OF THE CALLER, at the
+         state after the variable was made, WITH ITS NEST, which has
+         the two nests of the equations;
+       - [joint_use_premise]: THE WHOLE PREMISE OF THE CALLER, the
+         one definition, at the toy;
+       - [joint_use_premise_false_before]: IT IS FALSE AT THE FIRST
+         STATE, of those parameters (the variable does not read
+         there);
+       - [joint_use_runs]: the four runs of the caller from the
+         state of the start; the second ends at a LATER state, from
+         which the last two run;
+       - [joint_callee_premise_derived],
+         [joint_callee_first_premise_derived]: THE WHOLE PREMISE OF
+         EACH STATEMENT OF THE EQUATIONS, AT THE STATE OF THEIR CALL,
+         of the typing environment of the environment that the
+         definition answered, DERIVED by the theorem of the
+         composition; with the model's environment in which the
+         parameter is defined;
+       - [joint_callee_premise_false_before_definition]: THE CLOSED
+         FAILURE. Of the typing environment of the environment of
+         the use (what the caller has before the definition), the
+         premise of the equations is false at every state, whatever
+         the types and the model's side: that typing environment
+         reads only as the empty environment of the model, which
+         does not know the parameter.
+       - [joint_stays_laws], [joint_calls_keep],
+         [joint_use_calls_keep]: the laws of [stays] of the set, and
+         every call of the list keeps the states.
+   (i) [joint_held_laws]: the laws of what is held, on the same
+       machine, by computation.
+   A LEVEL OF THE FIRST NEST OF THE EQUATIONS, OFF ITS ANCHOR
+   ([joint_width_level], [joint_unscoped_false]), as in the Example
+   of the equations, at the states of this toy: the level "the width
+   is the 64-bit one", anchored at the state after the name was
+   made, holds; anchored at the state at which the equations are
+   called, it is false, with any continuation. NEITHER WHOLE NEST IS
+   NEGATED.
+
+   WHAT IT DOES NOT SHOW, AND THE LIMITS THAT STAND.
+   - NOTHING OF THE STATEMENTS THEMSELVES: they are of functions of
+     Simplify's Rocq text, which the toy does not run.
+   - THE SECOND THEOREM OF THE COMPOSITION (of the call that is given
+     the function, [guse_site_gives_equations_premise]) IS NOT
+     APPLIED: the toy has no call that is given a function, and the
+     equations are not a function of the toy. No claim of text is at
+     the toy.
+   - THE OWED STATEMENT IS SUPPLIED OF A DEFINITION THAT RETURNS OF TWO
+     SHAPES OF INPUT ONLY, as said above. Nothing is shown of a
+     definition of two parameters, or of a parameter in an
+     environment that defines a variable already.
+   - THE THREE READINGS OF A TEXT ARE OF NO STATE. So the two laws
+     "follows the states" hold by that and are not exercised, and
+     "read at the state of the call" and "read at the state after"
+     are one reading at the toy. What IS exercised across the change
+     of state between the start and the call of the equations: the
+     reading of the parameters through the view of the variables
+     (which reads the state), the reading of the types, the reading
+     as the model's of the typing environment of the environment of
+     the use, and what is held.
+   - ONE CALL OF THE CALLER CHANGES THE STATE (the setting of the
+     history), and it changes the table of the variables only. The
+     definition and the two calls on a use answer at the state of
+     their call.
+   - NOTHING IS SHOWN OF AN ANCHOR OF THE CALLER'S OWN FOUR LEVELS: at
+     the toy the caller's nest holds anchored at any state
+     ([juse_asks_holds]).
+   - THE FIRST NEST OF THE EQUATIONS IS PROVED OF AN ENVIRONMENT THAT
+     DEFINES A VARIABLE ONLY ([jloop_asks_holds]): what a meet keeps
+     is asked of every reading, and the alias of the model's
+     variable does not fit the empty environment of the model. The
+     second nest is proved of every environment.
+   - THE LIMITS OF THE EXAMPLE OF THE EQUATIONS STAND: the reading of
+     an environment as the model's does not see the equations, so
+     "the meet keeps", "the equation keeps" and "no new name" ask
+     only that a model's environment is kept by itself and has its
+     own names; THE SECOND NEST ASKS OF A MEET WHAT IS KNOWN FALSE OF
+     SOME MEETS OF THE COMPILER, and that it holds of the toy's meet
+     says nothing of those; the toy's meet is not a meet of the
+     model; the nest of the start meets no [Bottom] and no parameter
+     whose subkind says nothing; the model's side has one variable,
+     one kind, one subkind and one constant; no call raises.
+   Nothing of the compiler.
+
+   This file follows no file of the compiler. *)
+
+From Stdlib Require Import List Arith ZArith PArith Bool Lia.
+From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
+  FlambdaSubkindSpec.
+From OxCamlFlambda2Types Require Import FlambdaBindingTime
+  FlambdaTypeGrammar FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
+  FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs FlambdaEnvAliases
+  FlambdaEnvAliasesSpec FlambdaEnvAliasesProofs FlambdaTypingEnv
+  FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
+  FlambdaTypingEnvInvariantProofs FlambdaTypingEnvKindedSpec
+  FlambdaTypingEnvKindedProofs FlambdaTypingEnvOperationsSpec
+  FlambdaTypingEnvOperationsProofs FlambdaMeetEnv FlambdaMeetSpec
+  FlambdaMeetEnvSpec FlambdaMeetEnvProofs FlambdaMeetKeepsSpec.
+From SimplifyPort Require Import Port_monad.
+From SimplifyPort.decl Require Or_bottom.
+From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+  SimplifyTypingEnvContractsSpec SimplifyBindingSpec SimplifyJoinDefineSpec
+  SimplifyJoinDefineProofs SimplifyJoinUseEnvSpec SimplifyJoinEquationsProofs
+  SimplifyMachineSpec SimplifyCodesSpec SimplifyMachineReadingsSpec
+  SimplifyEquationClaimsSpec SimplifyEnvironmentsMachineSpec
+  SimplifyJoinParametersMachineSpec SimplifyJoinEquationsMachineSpec
+  SimplifyJoinEquationsPremiseSpec SimplifyStateLawsMachineSpec
+  SimplifyJoinUseEnvPremiseSpec SimplifyJoinUseEnvPremiseLemmas.
+Import ListNotations.
+
+#[local] Set Elimination Schemes.
+
+Module PB := SimplifyPort.decl.Or_bottom.
+Module MM := FlambdaBindingTime.Name_mode.
+
+(* ======================================================================== *)
+(* 1. The machine and its codes                                             *)
+(* ======================================================================== *)
+
+(* A state: the count of the variables made so far (the table of the
+   variables: the variable [i] has its entry where [i] is below the
+   count), and the table of the names, a list of the variables that
+   the names made so far are of. *)
+Definition jstate : Type := (nat * list nat)%type.
+
+Definition jvars (s : jstate) : nat := fst s.
+Definition jnames (s : jstate) : list nat := snd s.
+
+Definition jmachine : machine :=
+  {| m_state := jstate;
+     m_comp := fun A => nat -> jstate -> gresult jstate A;
+     m_run := fun A m n s => m n s |}.
+
+(* A variable: an identifier of the table of the variables. *)
+Inductive jvar : Type := Jvar (i : nat).
+
+Definition vidx (v : jvar) : nat := match v with Jvar i => i end.
+
+(* A name: an index in the table of the names. *)
+Inductive jnm : Type := Jnm (i : nat).
+
+Definition idx (v : jnm) : nat := match v with Jnm i => i end.
+
+(* A type: the type of the argument; the unknown type; the type with
+   no value; the alias of a name. *)
+Inductive jty : Type :=
+| TArg
+| TUnknown
+| TBottom
+| TAlias (nm : jnm).
+
+(* A kind with a subkind: one whose subkind says nothing, one whose
+   subkind says something. *)
+Inductive jks : Type :=
+| KPlain
+| KUseful.
+
+(* A parameter: its variable and its kind with a subkind. *)
+Inductive jbp : Type := Jbp (x : jvar) (ks : jks).
+
+Inductive jbps : Type := Jbps (l : list jbp).
+
+(* A typing environment: THE VARIABLES THAT IT DEFINES, and its
+   equations, the newest first. *)
+Inductive jte : Type := Jte (defs : list jvar) (eqs : list (jnm * jty)).
+
+(* AN ENVIRONMENT: its typing environment, and whether its replay
+   history was set. A USE: its environment and the types of its
+   arguments. A replay history: one value. *)
+Inductive jde : Type := Jde (te : jte) (replayed : bool).
+
+Inductive juse : Type := Juse (denv : jde) (tys : list jty).
+
+Inductive jrh : Type := JRh.
+
+Inductive jkd : Type := JKd.
+
+(* A machine width: the 64-bit one and another. *)
+Inductive jmw : Type :=
+| JMw64
+| JMw32.
+
+Inductive jam : Type := JAm.
+
+Definition bp_var (p : jbp) : jvar := match p with Jbp x _ => x end.
+Definition bp_ks (p : jbp) : jks := match p with Jbp _ ks => ks end.
+Definition bps_list (b : jbps) : list jbp := match b with Jbps l => l end.
+Definition te_defs (te : jte) : list jvar :=
+  match te with Jte d _ => d end.
+Definition te_eqs (te : jte) : list (jnm * jty) :=
+  match te with Jte _ e => e end.
+Definition de_te_of (d : jde) : jte := match d with Jde te _ => te end.
+Definition de_replayed (d : jde) : bool :=
+  match d with Jde _ r => r end.
+Definition use_env (u : juse) : jde := match u with Juse d _ => d end.
+Definition use_tys (u : juse) : list jty :=
+  match u with Juse _ tys => tys end.
+
+(* The names of the opaque types of the toy, and the type of each. *)
+Inductive jo : Type :=
+| o_te
+| o_ty
+| o_bps
+| o_bp
+| o_nm
+| o_ks
+| o_kd
+| o_mw
+| o_am
+| o_var
+| o_de
+| o_use
+| o_rh.
+
+Definition jEl (o : jo) : Type :=
+  match o with
+  | o_te => jte
+  | o_ty => jty
+  | o_bps => jbps
+  | o_bp => jbp
+  | o_nm => jnm
+  | o_ks => jks
+  | o_kd => jkd
+  | o_mw => jmw
+  | o_am => jam
+  | o_var => jvar
+  | o_de => jde
+  | o_use => juse
+  | o_rh => jrh
+  end.
+
+(* The one opaque type of one parameter: what a meet answers. *)
+Inductive jo1 : Type := o_orb.
+
+Definition jEl1 (o : jo1) (A : Type) : Type :=
+  match o with o_orb => PB.t A end.
+
+Abbreviation jcode := (code jo jo1).
+Abbreviation jocode := (ocode jo jo1).
+Abbreviation jElq := (El_oc jo jEl jo1 jEl1).
+
+Definition c_te : jcode := c_opaque o_te.
+Definition c_ty : jcode := c_opaque o_ty.
+Definition c_bps : jcode := c_opaque o_bps.
+Definition c_bp : jcode := c_opaque o_bp.
+Definition c_nm : jcode := c_opaque o_nm.
+Definition c_ks : jcode := c_opaque o_ks.
+Definition c_kd : jcode := c_opaque o_kd.
+Definition c_mw : jcode := c_opaque o_mw.
+Definition c_am : jcode := c_opaque o_am.
+Definition c_var : jcode := c_opaque o_var.
+Definition c_de : jcode := c_opaque o_de.
+Definition c_use : jcode := c_opaque o_use.
+Definition c_rh : jcode := c_opaque o_rh.
+Definition c_answer : jcode := c_opaque1 o_orb (c_pair c_ty c_te).
+
+(* The code of a type of the toy, from its text. *)
+Ltac toy_leaf A :=
+  lazymatch A with
+  | jte => constr:(c_te)
+  | jty => constr:(c_ty)
+  | jbps => constr:(c_bps)
+  | jbp => constr:(c_bp)
+  | jnm => constr:(c_nm)
+  | jks => constr:(c_ks)
+  | jkd => constr:(c_kd)
+  | jmw => constr:(c_mw)
+  | jam => constr:(c_am)
+  | jvar => constr:(c_var)
+  | jde => constr:(c_de)
+  | juse => constr:(c_use)
+  | jrh => constr:(c_rh)
+  end.
+
+#[local] Hint Extern 0 (Coded jo jEl jo1 jEl1 ?A) =>
+  let c := code_struct jo jo1 toy_leaf A in
+  exact (@Build_Coded jo jEl jo1 jEl1 A c (fun x : A => x))
+  : typeclass_instances.
+
+(* ======================================================================== *)
+(* 2. The calls                                                             *)
+(* ======================================================================== *)
+
+(* THE MAKER OF A VARIABLE: a new variable, the next of the count. IT
+   IS NOT A CALL OF THE NESTS. *)
+Definition j_new_var (_ : unit) : m_comp jmachine jvar :=
+  fun _ s => GReturned (Jvar (jvars s)) (S (jvars s), jnames s).
+
+(* Two constructors, which are not calls of the nests: a parameter
+   from a variable and a kind with a subkind; the parameters from a
+   list. Each answers at the state of the call. *)
+Definition j_mk_param (x : jvar) (ks : jks) : m_comp jmachine jbp :=
+  fun _ s => GReturned (Jbp x ks) s.
+
+Definition j_mk_params (l : list jbp) : m_comp jmachine jbps :=
+  fun _ s => GReturned (Jbps l) s.
+
+Definition j_to_list (b : jbps) : m_comp jmachine (list jbp) :=
+  fun _ s => GReturned (bps_list b) s.
+
+(* THE MAKER OF A NAME: the name of a parameter is a new name, added at
+   the end of the table of the names with the variable of the
+   parameter. *)
+Definition j_name (p : jbp) : m_comp jmachine jnm :=
+  fun _ s =>
+    GReturned (Jnm (length (jnames s)))
+      (jvars s, jnames s ++ [vidx (bp_var p)]).
+
+Definition j_kind (p : jbp) : m_comp jmachine jks :=
+  fun _ s => GReturned (bp_ks p) s.
+
+Definition j_useful (ks : jks) : m_comp jmachine bool :=
+  fun _ s =>
+    GReturned
+      match ks with
+      | KUseful => true
+      | KPlain => false
+      end
+      s.
+
+Definition j_raw (ks : jks) : m_comp jmachine jkd :=
+  fun _ s => GReturned JKd s.
+
+(* THE WIDTH READS THE STATE: the 64-bit one where the table of the
+   names has a name, the other one where it is empty. *)
+Definition j_width (te : jte) : m_comp jmachine jmw :=
+  fun _ s =>
+    GReturned
+      match jnames s with
+      | [] => JMw32
+      | _ :: _ => JMw64
+      end
+      s.
+
+Definition j_unknown (am : option jam) (w : jmw) (ks : jks)
+    : m_comp jmachine jty :=
+  fun _ s => GReturned TUnknown s.
+
+(* The meet answers [Bottom] where one of the two types is the type
+   with no value; else its second type and the environment given. *)
+Definition j_meet_answer (te : jte) (ty1 ty2 : jty) : PB.t (jty * jte) :=
+  match ty1, ty2 with
+  | TBottom, _ => PB.Bottom
+  | _, TBottom => PB.Bottom
+  | _, _ => PB.Ok (ty2, te)
+  end.
+
+Definition j_meet (te : jte) (ty1 ty2 : jty)
+    : m_comp jmachine (PB.t (jty * jte)) :=
+  fun _ s => GReturned (j_meet_answer te ty1 ty2) s.
+
+(* Where the meet answers a type and an environment, they are its
+   second type and the environment given. *)
+Lemma j_meet_ok_is (te te' : jte) (ty1 ty2 ty : jty) :
+  j_meet_answer te ty1 ty2 = PB.Ok (ty, te') -> ty = ty2 /\ te' = te.
+Proof.
+  destruct ty1, ty2; cbn; intro E; try discriminate E;
+    injection E as <- <-; split; reflexivity.
+Qed.
+
+(* Where it answers [Bottom], one of the two types is the type with
+   no value. *)
+Lemma j_meet_bottom_is (te : jte) (ty1 ty2 : jty) :
+  j_meet_answer te ty1 ty2 = PB.Bottom -> ty1 = TBottom \/ ty2 = TBottom.
+Proof.
+  destruct ty1, ty2; cbn; intro E; try discriminate E;
+    first [left; reflexivity | right; reflexivity].
+Qed.
+
+Definition j_bottom (k : jkd) : m_comp jmachine jty :=
+  fun _ s => GReturned TBottom s.
+
+(* The adding of an equation answers a new environment, which has the
+   equation, and defines what the environment given defines. *)
+Definition j_add (te : jte) (nm : jnm) (ty : jty) : m_comp jmachine jte :=
+  fun _ s => GReturned (Jte (te_defs te) ((nm, ty) :: te_eqs te)) s.
+
+(* A CALL THAT IS NOT OF THE NESTS: the type that is the alias of a
+   name. *)
+Definition j_alias (nm : jnm) : m_comp jmachine jty :=
+  fun _ s => GReturned (TAlias nm) s.
+
+(* THE FOUR CALLS OF THE CALLER BEFORE THE EQUATIONS. The environment
+   of a use and the types of its arguments: the parts of the use, at
+   the state of the call. The replay history is set: the same typing
+   environment; AND THE CALL MAKES A VARIABLE (one more in the count:
+   a whim of the toy, so that the state at which the equations are
+   called is not the state of the caller's call). *)
+Definition j_env_at_use (u : juse) : m_comp jmachine jde :=
+  fun _ s => GReturned (use_env u) s.
+
+Definition j_arg_types (u : juse) : m_comp jmachine (list jty) :=
+  fun _ s => GReturned (use_tys u) s.
+
+Definition j_with_replay (replay : option (jrh * bool)) (d : jde)
+    : m_comp jmachine jde :=
+  fun _ s => GReturned (Jde (de_te_of d) true) (S (jvars s), jnames s).
+
+(* THE DEFINITION OF THE PARAMETERS RETURNS ONLY OF NO PARAMETER (the
+   environment given) AND OF THE ONE PARAMETER OF THE VARIABLE 0 IN AN
+   ENVIRONMENT THAT DEFINES NO VARIABLE (that environment, defining
+   the variable of the parameter). OF ANY OTHER INPUT IT DOES NOT
+   RETURN, with any fuel: the model's side of the toy has one
+   variable. *)
+Definition j_define_answer (d : jde) (b : jbps) : option jde :=
+  match bps_list b with
+  | [] => Some d
+  | [p] =>
+    match te_defs (de_te_of d), vidx (bp_var p) with
+    | [], 0 =>
+      Some (Jde (Jte [bp_var p] (te_eqs (de_te_of d))) (de_replayed d))
+    | _, _ => None
+    end
+  | _ :: _ :: _ => None
+  end.
+
+Definition j_define (extra : bool) (d : jde) (b : jbps)
+    : m_comp jmachine jde :=
+  fun _ s =>
+    match j_define_answer d b with
+    | Some d' => GReturned d' s
+    | None => GOut_of_fuel
+    end.
+
+(* THREE CALLS THAT ARE NOT OF THE CALLER'S TEXT: the typing environment
+   of an environment (a projection), and two constructors (an
+   environment from a typing environment; a use from an environment
+   and types). Each answers at the state of the call. *)
+Definition j_de_te (d : jde) : m_comp jmachine jte :=
+  fun _ s => GReturned (de_te_of d) s.
+
+Definition j_mk_denv (te : jte) : m_comp jmachine jde :=
+  fun _ s => GReturned (Jde te false) s.
+
+Definition j_mk_use (d : jde) (tys : list jty) : m_comp jmachine juse :=
+  fun _ s => GReturned (Juse d tys) s.
+
+Abbreviation jcall := (ccall jo jEl jo1 jEl1 jmachine).
+Abbreviation jmk := (@mk_ccall jo jEl jo1 jEl1 jmachine).
+
+(* THE LIST (twenty-one): the list of the parameters, the nine calls
+   of the nests of the equations, the alias of a name, the maker of
+   a variable and the two constructors of the parameters; then the
+   four calls of the caller, the projection and the two constructors
+   of an environment and of a use. *)
+Definition jcalls (c : jcall) : Prop :=
+  c = jmk c_bps (c_list c_bp) j_to_list
+  \/ c = jmk c_bp c_nm j_name
+  \/ c = jmk c_bp c_ks j_kind
+  \/ c = jmk c_ks c_bool j_useful
+  \/ c = jmk c_ks c_kd j_raw
+  \/ c = jmk c_te c_mw j_width
+  \/ c = jmk (c_pair (c_pair (c_option c_am) c_mw) c_ks) c_ty
+           (fun p => j_unknown (fst (fst p)) (snd (fst p)) (snd p))
+  \/ c = jmk (c_pair (c_pair c_te c_ty) c_ty) c_answer
+           (fun p => j_meet (fst (fst p)) (snd (fst p)) (snd p))
+  \/ c = jmk c_kd c_ty j_bottom
+  \/ c = jmk (c_pair (c_pair c_te c_nm) c_ty) c_te
+           (fun p => j_add (fst (fst p)) (snd (fst p)) (snd p))
+  \/ c = jmk c_nm c_ty j_alias
+  \/ c = jmk c_unit c_var j_new_var
+  \/ c = jmk (c_pair c_var c_ks) c_bp (fun p => j_mk_param (fst p) (snd p))
+  \/ c = jmk (c_list c_bp) c_bps j_mk_params
+  \/ c = jmk c_use c_de j_env_at_use
+  \/ c = jmk c_use (c_list c_ty) j_arg_types
+  \/ c = jmk (c_pair (c_option (c_pair c_rh c_bool)) c_de) c_de
+           (fun p => j_with_replay (fst p) (snd p))
+  \/ c = jmk (c_pair (c_pair c_bool c_de) c_bps) c_de
+           (fun p => j_define (fst (fst p)) (snd (fst p)) (snd p))
+  \/ c = jmk c_de c_te j_de_te
+  \/ c = jmk c_te c_de j_mk_denv
+  \/ c = jmk (c_pair c_de (c_list c_ty)) c_use
+           (fun p => j_mk_use (fst p) (snd p)).
+
+(* THE FIRST STATE: no variable and no name. THE STATE OF THE START OF
+   THE CALLER: the state after the first variable is made. *)
+Definition jfirst : jstate := (0, []).
+Definition jsv : jstate := (1, []).
+
+(* VALUES OF THE START: the typing environment that defines nothing
+   and has no equation; the one parameter, OF THE VARIABLE THAT THE
+   MAKER MAKES FROM THE FIRST STATE, with a subkind that says
+   something. *)
+Definition jte0 : jte := Jte [] [].
+Definition jv0 : jvar := Jvar 0.
+Definition jp0 : jbp := Jbp jv0 KUseful.
+Definition jparams0 : jbps := Jbps [jp0].
+
+(* THE STATES: the set reached by the list from the first state, at
+   which are seeded the empty environment, the type of the argument
+   and the kind with a subkind that says something. NO VARIABLE AND
+   NO PARAMETER IS SEEDED: a variable is held only where it was made,
+   and a parameter only where it was made from a variable held. *)
+Definition jstart (s : jstate) : Prop := s = jfirst.
+
+Definition jseed (q : jocode) (s : jstate) : jElq q -> Prop :=
+  match q return jElq q -> Prop with
+  | oc0 _ _ o =>
+    match o return jEl o -> Prop with
+    | o_te => fun v => s = jfirst /\ v = jte0
+    | o_ty => fun v => s = jfirst /\ v = TArg
+    | o_ks => fun v => s = jfirst /\ v = KUseful
+    | _ => fun _ => False
+    end
+  | oc1 _ _ _ _ => fun _ => False
+  end.
+
+Definition jstates : cstates jo jEl jo1 jEl1 jmachine :=
+  creached_states jcalls jstart jseed.
+
+(* ======================================================================== *)
+(* 3. The readings and the views                                            *)
+(* ======================================================================== *)
+
+Definition mkvar (x : nat) : variable := Pos.of_succ_nat x.
+
+(* The model's side: the variable that the first variable of the toy
+   reads as, the kind of the naked immediates, the environment in
+   which the variable is defined, and the argument, a constant. *)
+Definition x0 : variable := 1%positive.
+Definition kni : flambda_kind := Naked_number Kind_naked_immediate.
+
+Definition tenv0 : Typing_env.t :=
+  Typing_env.add_variable_definition Typing_env.create x0 kni MM.normal.
+
+Definition arg0 : simple := Const (Naked_immediate 7).
+
+(* What the type of the argument reads as: the alias of the constant.
+   What the alias of a name whose entry is the variable 0 reads as:
+   the alias of the model's variable. *)
+Definition ty_arg : flambda_type := this_naked_immediate 7.
+Definition ty_new : flambda_type := alias_type_of kni (Var x0).
+
+(* THE READING OF A TYPE READS THE STATE: the alias of a name reads
+   through the table, and only where the entry of the name is the
+   variable 0 (the model's side has one variable). *)
+Definition read_ty (s : jstate) (ty : jty) : option flambda_type :=
+  match ty with
+  | TArg => Some ty_arg
+  | TUnknown => Some (unknown kni)
+  | TBottom => Some (bottom kni)
+  | TAlias nm =>
+    match nth_error (jnames s) (idx nm) with
+    | Some 0 => Some ty_new
+    | _ => None
+    end
+  end.
+
+(* An environment of the toy is read where each name of its equations
+   has its entry in the table of the state. *)
+Definition env_ok (s : jstate) (te : jte) : Prop :=
+  all (fun e : jnm * jty => idx (fst e) < length (jnames s)) (te_eqs te).
+
+(* THE MODEL'S ENVIRONMENT OF AN ENVIRONMENT OF THE TOY: the empty one
+   where it defines no variable, and the one in which the model's
+   variable is defined where it defines one. *)
+Definition menv (defs : list jvar) : Typing_env.t :=
+  match defs with
+  | [] => Typing_env.create
+  | _ :: _ => tenv0
+  end.
+
+(* THE READINGS READ THE STATE: an environment of the toy reads, where
+   the table has its names, as the model's environment of what it
+   defines; a type reads as a type of the model, the alias of a name
+   through the table. *)
+Definition jreadings (s : jstate) : greadings unit jte jty unit unit :=
+  {| r_simple := fun _ => None;
+     r_type := read_ty s;
+     r_env := fun te tenv => env_ok s te /\ tenv = menv (te_defs te);
+     r_type_of_variable := fun _ _ => None;
+     r_accumulator := fun _ _ => False |}.
+
+(* THE VIEW OF THE VARIABLES READS THE STATE: a variable has its entry
+   where it is below the count of the variables made, and its entry
+   is its number. The view of the names: the entry of the table of
+   the names. *)
+Definition jtv : gtable_view jmachine jvar nat :=
+  Build_gtable_view jmachine jvar nat
+    (fun s v => if vidx v <? jvars s then Some (vidx v) else None).
+
+Definition jvr (d : nat) (x : variable) : Prop := x = mkvar d.
+
+Definition jtn : gtable_view jmachine jnm nat :=
+  Build_gtable_view jmachine jnm nat
+    (fun s nm => nth_error (jnames s) (idx nm)).
+
+Definition jnr (d : nat) (n : name) : Prop := n = Name_var (mkvar d).
+
+(* THE READINGS OF THE PARAMETERS, OF NO STATE: the list of the
+   parameters; the variable of a parameter (AN IDENTIFIER OF THE
+   TOY); its kind with a subkind. *)
+Definition jparams : gparam_readings jbps jbp jvar jks :=
+  {| r_params := bps_list; r_param_id := bp_var; r_param_ks := bp_ks |}.
+
+Definition jsubkind_of (ks : jks) : option (flambda_kind * param_subkind) :=
+  Some (kni, (false, Subkind_anything)).
+
+Definition jkind_of (k : jkd) : flambda_kind := kni.
+
+(* ======================================================================== *)
+(* 4. The invariant of the set reached                                      *)
+(* ======================================================================== *)
+
+(* The name of an alias has its entry in the table of the state. *)
+Definition ty_ok (s : jstate) (ty : jty) : Prop :=
+  match ty with
+  | TAlias nm => idx nm < length (jnames s)
+  | _ => True
+  end.
+
+(* The variable of a parameter was made. *)
+Definition bp_ok (s : jstate) (p : jbp) : Prop :=
+  vidx (bp_var p) < jvars s.
+
+(* Every variable that an environment defines was made, and every
+   name of its equations has its entry. *)
+Definition te_inv (s : jstate) (te : jte) : Prop :=
+  env_ok s te /\ all (fun v : jvar => vidx v < jvars s) (te_defs te).
+
+Definition inv_I (q : jocode) (s : jstate) : jElq q -> Prop :=
+  match q return jElq q -> Prop with
+  | oc0 _ _ o =>
+    match o return jEl o -> Prop with
+    | o_nm => fun v => idx v < length (jnames s)
+    | o_te => fun te => te_inv s te
+    | o_ty => fun ty => ty_ok s ty
+    | o_var => fun v => vidx v < jvars s
+    | o_bp => fun p => bp_ok s p
+    | o_bps => fun b => all (bp_ok s) (bps_list b)
+    | o_de => fun d => te_inv s (de_te_of d)
+    | o_use =>
+      fun u => te_inv s (de_te_of (use_env u)) /\ all (ty_ok s) (use_tys u)
+    | _ => fun _ => True
+    end
+  | oc1 _ _ _ _ => fun _ => True
+  end.
+
+Definition inv_J (s : jstate) : Prop := True.
+
+Definition inv_K (s s' : jstate) : Prop :=
+  jvars s <= jvars s' /\ exists r, jnames s' = jnames s ++ r.
+
+Lemma inv_K_refl (s : jstate) : inv_K s s.
+Proof. split; [lia | exists []; rewrite app_nil_r; reflexivity]. Qed.
+
+Lemma env_ok_later (s s' : jstate) (te : jte) :
+  inv_K s s' -> env_ok s te -> env_ok s' te.
+Proof.
+  intros [_ [r E]]. unfold env_ok. rewrite E.
+  induction (te_eqs te) as [ | e l IH]; cbn; [auto | ].
+  intros [H1 H2]. split; [rewrite length_app; lia | exact (IH H2)].
+Qed.
+
+Lemma bps_ok_later (s s' : jstate) (l : list jbp) :
+  inv_K s s' -> all (bp_ok s) l -> all (bp_ok s') l.
+Proof.
+  intros [Hv _]. unfold bp_ok.
+  induction l as [ | p l IH]; cbn; [auto | ].
+  intros [H1 H2]. split; [lia | exact (IH H2)].
+Qed.
+
+Lemma te_inv_later (s s' : jstate) (te : jte) :
+  inv_K s s' -> te_inv s te -> te_inv s' te.
+Proof.
+  intros HK [He Hd]. split; [exact (env_ok_later s s' te HK He) | ].
+  destruct HK as [Hv _]. revert Hd.
+  induction (te_defs te) as [ | v l IH]; cbn; [auto | ].
+  intros [H1 H2]. split; [lia | exact (IH H2)].
+Qed.
+
+(* The state with one variable more comes after. *)
+Lemma inv_K_var (s : jstate) : inv_K s (S (jvars s), jnames s).
+Proof.
+  split; [cbn; lia | exists []; cbn; rewrite app_nil_r; reflexivity].
+Qed.
+
+Lemma tys_ok_later (s s' : jstate) (l : list jty) :
+  inv_K s s' -> all (ty_ok s) l -> all (ty_ok s') l.
+Proof.
+  intros [_ [r E]].
+  induction l as [ | ty l IH]; cbn; [auto | ].
+  intros [H1 H2]. split; [ | exact (IH H2)].
+  destruct ty as [ | | | nm]; cbn in *; try exact I.
+  rewrite E, length_app. lia.
+Qed.
+
+(* THE INVARIANT: every variable reached was made, and so was the
+   variable of every parameter reached and every variable that a
+   typing environment reached defines; every name reached is an
+   index of the table of the names, every typing environment reached
+   has only such names, the name of every alias reached is such a
+   name; the typing environment of an environment reached, and that
+   of the environment of a use reached, are so, and so are the types
+   of a use reached; and a later state has the variables of an
+   earlier one and a table of the names that extends the earlier
+   one. *)
+Lemma joint_invariant :
+  (forall (q : jocode) (s : jstate) (v : jElq q),
+     creached jcalls jstart jseed q s v -> inv_I q s v)
+  /\ (forall s : jstate, cstate jcalls jstart jseed s -> inv_J s)
+  /\ (forall s s' : jstate,
+        cafter jcalls jstart jseed s s' -> inv_K s s').
+Proof.
+  apply (creached_invariant _ _ _ _ _ jcalls jstart jseed inv_I inv_J inv_K).
+  - exact inv_K_refl.
+  - intros s1 s2 s3 [H1 [r1 E1]] [H2 [r2 E2]]. split; [lia | ].
+    exists (r1 ++ r2). rewrite E2, E1, app_assoc. reflexivity.
+  - intros [o | e a] s s' v Hv HK; [ | exact I].
+    pose proof HK as [Hvars [r E]].
+    destruct o; cbn in *; try exact I.
+    + exact (te_inv_later s s' v HK Hv).
+    + destruct v as [ | | | nm]; cbn in *; try exact I.
+      rewrite E, length_app. lia.
+    + exact (bps_ok_later s s' _ HK Hv).
+    + unfold bp_ok in *. lia.
+    + rewrite E, length_app. lia.
+    + lia.
+    + exact (te_inv_later s s' _ HK Hv).
+    + split; [exact (te_inv_later s s' _ HK (proj1 Hv)) | ].
+      exact (tys_ok_later s s' _ HK (proj2 Hv)).
+  - intros s _. exact I.
+  - intros [o | e a] s v Hv; [ | destruct Hv].
+    destruct o; cbn in *; try exact I; try (destruct Hv; fail).
+    + destruct Hv as [_ ->]. split; exact I.
+    + destruct Hv as [_ ->]. exact I.
+  - intros c x n s Hc _ Hx.
+    pose proof (inv_K_refl s) as Hsame.
+    destruct Hc
+      as [-> | [-> | [-> | [-> | [-> | [-> | [-> | [-> | [-> | [-> | [-> | [->
+         | [-> | [-> | [-> | [-> | [-> | [-> | [-> | [->
+         | ->]]]]]]]]]]]]]]]]]]]];
+      cbn in *.
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+    + split; [exact I | split; [ | ]].
+      * split; [cbn; lia | exists [vidx (bp_var x)]; reflexivity].
+      * cbn. rewrite length_app. cbn. lia.
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | exact I]].
+    + split; [exact I | split; [exact Hsame | ]].
+      destruct Hx as [[[Hte Hdf] Hnm] _].
+      split; [split; [exact Hnm | exact Hte] | exact Hdf].
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+    + split; [exact I | split; [ | cbn; lia]].
+      split; [cbn; lia | exists []; rewrite app_nil_r; reflexivity].
+    + split; [exact I | split; [exact Hsame | exact (proj1 Hx)]].
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+    + split; [exact I | split; [exact Hsame | exact (proj1 Hx)]].
+    + split; [exact I | split; [exact Hsame | exact (proj2 Hx)]].
+    + split; [exact I | split; [exact (inv_K_var s) | ]].
+      exact (te_inv_later s _ _ (inv_K_var s) (proj2 Hx)).
+    + destruct x as [[extra d] b]. destruct Hx as [[_ Hd] Hb].
+      unfold j_define_answer in *.
+      destruct b as [[ | p [ | p2 l]]]; cbn in *;
+        [split; [exact I | split; [exact Hsame | exact Hd]] | | exact I].
+      destruct d as [[[ | v defs] eqs] r]; cbn in *; [ | exact I].
+      destruct p as [[[ | i]] ks]; cbn in *; [ | exact I].
+      split; [exact I | split; [exact Hsame | ]].
+      split; [exact (proj1 Hd) | split; [exact (proj1 Hb) | exact I]].
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+    + split; [exact I | split; [exact Hsame | exact Hx]].
+Qed.
+
+(* ======================================================================== *)
+(* 5. What the invariant gives, in the forms of the class                   *)
+(* ======================================================================== *)
+
+Ltac in_jcalls := repeat (first [left; reflexivity | right]); reflexivity.
+
+Lemma j_ok_first : gok jstates jfirst.
+Proof.
+  exact (@cstate_start _ _ _ _ _ jcalls jstart jseed jfirst eq_refl).
+Qed.
+
+Lemma j_stays_later (s s' : jstate) : gstays jstates s s' -> inv_K s s'.
+Proof. intro H. exact (proj2 (proj2 joint_invariant) s s' H). Qed.
+
+Lemma j_same_or_ok (s s' : jstate) :
+  gstays jstates s s' -> s' = s \/ gok jstates s.
+Proof.
+  intro H. exact (cafter_same_or_reached _ _ _ _ _ jcalls jstart jseed s s' H).
+Qed.
+
+Lemma j_stays_refl (s : jstate) : gstays jstates s s.
+Proof. exact (cafter_refl _ _ _ _ _ jcalls jstart jseed s). Qed.
+
+Lemma j_stays_trans (s1 s2 s3 : jstate) :
+  gstays jstates s1 s2 -> gstays jstates s2 s3 -> gstays jstates s1 s3.
+Proof. exact (cafter_trans _ _ _ _ _ jcalls jstart jseed s1 s2 s3). Qed.
+
+Lemma j_held_nm (s : jstate) (v : jnm) :
+  gok jstates s -> gheld jstates s v -> idx v < length (jnames s).
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_nm) s v (H Hs)).
+Qed.
+
+Lemma j_held_te_inv (s : jstate) (te : jte) :
+  gok jstates s -> gheld jstates s te -> te_inv s te.
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_te) s te (H Hs)).
+Qed.
+
+Lemma j_held_te (s : jstate) (te : jte) :
+  gok jstates s -> gheld jstates s te -> env_ok s te.
+Proof. intros Hs H. exact (proj1 (j_held_te_inv s te Hs H)). Qed.
+
+Lemma j_held_de (s : jstate) (d : jde) :
+  gok jstates s -> gheld jstates s d -> te_inv s (de_te_of d).
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_de) s d (H Hs)).
+Qed.
+
+Lemma j_held_use (s : jstate) (u : juse) :
+  gok jstates s -> gheld jstates s u ->
+  te_inv s (de_te_of (use_env u)) /\ all (ty_ok s) (use_tys u).
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_use) s u (H Hs)).
+Qed.
+
+Lemma j_held_ty (s : jstate) (ty : jty) :
+  gok jstates s -> gheld jstates s ty -> ty_ok s ty.
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_ty) s ty (H Hs)).
+Qed.
+
+Lemma j_held_var (s : jstate) (v : jvar) :
+  gok jstates s -> gheld jstates s v -> vidx v < jvars s.
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_var) s v (H Hs)).
+Qed.
+
+Lemma j_held_bp (s : jstate) (p : jbp) :
+  gok jstates s -> gheld jstates s p -> bp_ok s p.
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_bp) s p (H Hs)).
+Qed.
+
+Lemma j_held_bps (s : jstate) (b : jbps) :
+  gok jstates s -> gheld jstates s b -> all (bp_ok s) (bps_list b).
+Proof.
+  intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_bps) s b (H Hs)).
+Qed.
+
+(* A call of the list that returns from a state with [ok] that holds
+   its input: the state after has [ok] and holds the answer, holds
+   what the state before held, and comes after. *)
+Lemma j_returns_held (c : jcall) (x : El jEl jEl1 (ccall_in c)) (n : nat)
+    (s s' : jstate) (r : El jEl jEl1 (ccall_out c)) :
+  jcalls c -> gok jstates s -> cheld jstates (ccall_in c) s x ->
+  m_run jmachine _ (ccall_run c x) n s = GReturned r s' ->
+  gok jstates s' /\ cheld jstates (ccall_out c) s' r
+  /\ cgrows jstates s s' /\ gstays jstates s s'.
+Proof.
+  intros Hc Hok Hx E.
+  pose proof
+    (creached_call_keeps _ _ _ _ jmachine jcalls jstart jseed c x Hc n s
+       Hok Hx) as H.
+  unfold gwp in H. rewrite E in H. exact H.
+Qed.
+
+(* ======================================================================== *)
+(* 6. The model's side of the toy                                           *)
+(* ======================================================================== *)
+
+Lemma mkvar_0 : mkvar 0 = x0.
+Proof. reflexivity. Qed.
+
+Lemma tenv0_fits : typing_env_fits tenv0.
+Proof.
+  split;
+    [exact
+       (add_variable_definition_invariant Typing_env.create x0 kni MM.normal
+          create_invariant eq_refl) | ].
+  split;
+    [exact
+       (add_variable_definition_types_well_formed Typing_env.create x0 kni
+          MM.normal create_types_well_formed) | ].
+  split;
+    [exact
+       (add_variable_definition_kinded Typing_env.create x0 kni MM.normal
+          eq_refl eq_refl create_kinded) | ].
+  split;
+    [exact
+       (add_variable_definition_equations_kinded Typing_env.create x0 kni
+          MM.normal eq_refl create_equations_kinded) | ].
+  intros _ n ty mode Hlookup. cbv in Hlookup.
+  destruct n as [y | sy]; [ | discriminate Hlookup].
+  destruct y; try discriminate Hlookup.
+  injection Hlookup as <- _. reflexivity.
+Qed.
+
+Lemma tenv0_kept : typing_env_kept tenv0 tenv0.
+Proof. exact (kept_refl tenv0 tenv0_fits). Qed.
+
+Lemma tenv0_has_x0 : Typing_env.mem None tenv0 (Name_var x0) = true.
+Proof. reflexivity. Qed.
+
+(* What a type of the toy reads as, at a state, fits the model's
+   environment and is of the kind of the naked immediates. The alias
+   of the model's variable fits because the environment has the
+   variable, at that kind. *)
+Lemma read_ty_sound (s : jstate) (ty : jty) (t : flambda_type) :
+  read_ty s ty = Some t ->
+  type_fits tenv0 t /\ FlambdaTypeGrammar.kind t = kni.
+Proof.
+  destruct ty as [ | | | nm]; cbn [read_ty].
+  - intro E. injection E as <-. split; [ | reflexivity].
+    split; [reflexivity | ]. split; [intros x Hx; destruct Hx | ].
+    split; [ | intros sm km Hin; destruct Hin].
+    intros sm km Hin. destruct Hin as [E | []]. injection E as <- <-.
+    reflexivity.
+  - intro E. injection E as <-. split; [ | reflexivity].
+    apply names_nothing_fits; [ | reflexivity].
+    repeat split; intros sm km Hin; destruct Hin.
+  - intro E. injection E as <-. split; [ | reflexivity].
+    exact (bottom_fits tenv0 kni).
+  - destruct (nth_error (jnames s) (idx nm)) as [[ | d] | ]; intro E;
+      try discriminate E.
+    injection E as <-. split; [ | reflexivity].
+    split; [reflexivity | ].
+    split; [intros x [<- | []]; reflexivity | ].
+    split; [ | intros sm km Hin; destruct Hin].
+    intros sm km Hin. destruct Hin as [E | []]. injection E as <- <-.
+    eexists. reflexivity.
+Qed.
+
+(* What the two aliases carry: the constant, and the model's
+   variable. *)
+Lemma arg_alias : get_alias_opt ty_arg = Some arg0.
+Proof. reflexivity. Qed.
+
+Lemma new_alias : get_alias_opt ty_new = Some (Var x0).
+Proof. reflexivity. Qed.
+
+Lemma extended_refl (tenv : Typing_env.t) (valuation : env) :
+  extended_from tenv valuation valuation.
+Proof. intros x _. reflexivity. Qed.
+
+Lemma no_new_refl (tenv : Typing_env.t) : no_new_name tenv tenv.
+Proof. intros n H. exact H. Qed.
+
+(* THE MODEL'S SIDE OF THE DEFINITION OF A VARIABLE. The definition
+   [tag_free] and the seven lemmas from [tag_names_unknown] to
+   [create_fits] ARE THE FIRST WRITER'S, of the Example of the group
+   of a definition on the kit before the codes (simplify-port/writers
+   /unary/kit-laws/k17c2/SimplifyDefinitionsMachineExample.v): their
+   text. *)
+
+(* No type of the environment has a name under a [Get_tag] relation. *)
+Definition tag_free (tenv : Typing_env.t) : Prop :=
+  forall (n : name) (ty : flambda_type)
+    (mode : Binding_time.With_name_mode.t),
+    Keyed.lookup name_eqb n (Typing_env.names_to_types tenv)
+    = Some (ty, mode) ->
+    tag_names ty = [].
+
+Lemma tag_names_unknown (k : flambda_kind) : tag_names (unknown k) = [].
+Proof. destruct k as [ | [] | | ]; reflexivity. Qed.
+
+(* The definition of a variable is free of tags where the environment
+   is. *)
+Lemma defined_tag_free (tenv : Typing_env.t) (x : variable)
+    (k : flambda_kind) :
+  tag_free tenv -> tag_free (variable_defined tenv x k).
+Proof.
+  intros Htf n ty mode Hl. unfold variable_defined in Hl.
+  rewrite add_variable_definition_lookup in Hl.
+  destruct (name_eqb n (Name_var x)).
+  - injection Hl as <- _. apply tag_names_unknown.
+  - exact (Htf n ty mode Hl).
+Qed.
+
+(* An environment that is free of tags asks nothing of a valuation. *)
+Lemma tag_free_tags (valuation : env) (tenv : Typing_env.t) :
+  tag_free tenv -> tags_of_blocks valuation tenv.
+Proof.
+  intros Htf n ty mode Hl x w Hx. rewrite (Htf n ty mode Hl) in Hx.
+  destruct Hx.
+Qed.
+
+(* The definition loses no valuation. *)
+Lemma defined_ok (tenv : Typing_env.t) (x : variable) (k : flambda_kind) :
+  typing_env_invariant tenv ->
+  tag_free tenv ->
+  Typing_env.mem None tenv (Name_var x) = false ->
+  forall (statics : static_env) (valuation : env) (v : value),
+    typing_env_satisfied_strictly statics valuation tenv ->
+    kind_of_value v = k ->
+    typing_env_satisfied_strictly statics ((x, v) :: valuation)
+      (variable_defined tenv x k)
+    /\ (tags_of_blocks valuation tenv ->
+        tags_of_blocks ((x, v) :: valuation) (variable_defined tenv x k)).
+Proof.
+  intros [Hwf _] Htf Hmem statics valuation v Hsat Hkind. split.
+  - exact (add_variable_definition_satisfied_bind (fun _ => False) statics
+             valuation tenv x k MM.normal v Hsat
+             (well_formed_not_mentioned tenv x Hwf Hmem) Hkind).
+  - intros _. apply tag_free_tags. exact (defined_tag_free tenv x k Htf).
+Qed.
+
+(* The definition keeps an environment that fits. *)
+Lemma defined_kept (tenv : Typing_env.t) (x : variable) (k : flambda_kind) :
+  Typing_env.mem None tenv (Name_var x) = false ->
+  typing_env_fits tenv ->
+  typing_env_kept tenv (variable_defined tenv x k).
+Proof.
+  intros Hmem Hfits.
+  destruct (add_variable_definition_keeps (Meet_env.create tenv) x k
+              MM.normal Hfits Hmem) as [Hext Hfits'].
+  pose proof (meet_env_extends_tenv _ _ Hext) as Htenv.
+  change (tenv_extends tenv (variable_defined tenv x k)) in Htenv.
+  split; [exact Hfits' | ]. split; [ | split].
+  - intros ty Hty. exact (tenv_extends_type_fits _ _ ty Htenv Hty).
+  - exact (proj1 (proj2 (proj2 (proj2 (proj2 Htenv))))).
+  - intros n Hn. exact (tenv_extends_mem _ _ n Htenv Hn).
+Qed.
+
+Lemma create_tag_free : tag_free Typing_env.create.
+Proof. intros n ty mode Hl. destruct n; discriminate Hl. Qed.
+
+Lemma create_fits : typing_env_fits Typing_env.create.
+Proof.
+  split; [exact create_invariant | ].
+  split; [exact create_types_well_formed | ].
+  split; [exact create_kinded | ].
+  split; [exact create_equations_kinded | ].
+  intros _ n ty mode Hl. destruct n; discriminate Hl.
+Qed.
+
+(* THE MODEL'S ENVIRONMENT OF THE TOY IS THE EMPTY ONE WITH THE MODEL'S
+   VARIABLE DEFINED, and THE PARAMETER IS DEFINED IN IT, from the
+   empty one ([params_defined], SimplifyJoinDefineSpec.v): by the
+   landed lemmas of one definition after the others
+   ([params_defined_nil], [params_defined_snoc],
+   SimplifyJoinDefineProofs.v) and the lemmas above. This is of the
+   model alone. *)
+Lemma tenv0_is_defined : tenv0 = variable_defined Typing_env.create x0 kni.
+Proof. reflexivity. Qed.
+
+Lemma create_has_not_x0 :
+  Typing_env.mem None Typing_env.create (Name_var x0) = false.
+Proof. reflexivity. Qed.
+
+Lemma create_x0_defined :
+  params_defined Typing_env.create [x0] [kni] tenv0.
+Proof.
+  apply
+    (params_defined_snoc Typing_env.create Typing_env.create tenv0 [] [] x0
+       kni).
+  - exact (proj1 create_invariant).
+  - exact (params_defined_nil Typing_env.create create_fits).
+  - split;
+      [exact (defined_kept Typing_env.create x0 kni eq_refl create_fits) | ].
+    split;
+      [exact
+         (defined_ok Typing_env.create x0 kni create_invariant
+            create_tag_free eq_refl)
+      | ].
+    split; [intro sm; reflexivity | intro n; reflexivity].
+Qed.
+
+(* Each of the two environments of the model fits, and is kept by
+   itself. *)
+Lemma menv_fits (defs : list jvar) : typing_env_fits (menv defs).
+Proof. destruct defs; [exact create_fits | exact tenv0_fits]. Qed.
+
+Lemma menv_kept (defs : list jvar) :
+  typing_env_kept (menv defs) (menv defs).
+Proof. exact (kept_refl (menv defs) (menv_fits defs)). Qed.
+
+(* The type of the argument fits the empty environment too: it is the
+   alias of a constant. *)
+Lemma ty_arg_fits_create : type_fits Typing_env.create ty_arg.
+Proof.
+  split; [reflexivity | ]. split; [intros x Hx; destruct Hx | ].
+  split; [ | intros sm km Hin; destruct Hin].
+  intros sm km Hin. destruct Hin as [E | []]. injection E as <- <-.
+  reflexivity.
+Qed.
+
+(* ======================================================================== *)
+(* 7. The laws at the toy                                                   *)
+(* ======================================================================== *)
+
+(* THE READINGS FOLLOW THE STATES: THE LAW THAT THE TWO STATEMENTS OF
+   THE EQUATIONS TAKE, in the kit's form over a machine
+   ([gtype_env_follow],
+   SimplifyStateLawsMachineSpec.v), at the toy's codes (the toy has
+   no accumulator, no simple and no bound variable: their code is
+   that of the type of one value). The reading of a type held and
+   the readings of an environment held are the same at a later
+   state: at a reached state the name of an alias held, and every
+   name of an environment held, has its entry, and a later table
+   keeps the entries. EACH CAN FAIL OF A VALUE THAT IS NOT HELD (not:
+   it fails of every such value): the alias of a name that the table
+   does not have yet reads as nothing before the name is made and as
+   a type after ([joint_reading_of_the_new]). *)
+Lemma j_type_follows (s s' : jstate) (ty : jty) :
+  gstays jstates s s' -> gheld jstates s ty ->
+  r_type (jreadings s') ty = r_type (jreadings s) ty.
+Proof.
+  intros Hst Hty.
+  destruct (j_same_or_ok s s' Hst) as [-> | Hok]; [reflexivity | ].
+  pose proof (j_held_ty s ty Hok Hty) as Hi.
+  destruct (j_stays_later s s' Hst) as [_ [r E]].
+  change (read_ty s' ty = read_ty s ty).
+  destruct ty as [ | | | nm]; try reflexivity.
+  cbn in Hi. cbn [read_ty].
+  rewrite E, (nth_error_app1 (jnames s) r Hi). reflexivity.
+Qed.
+
+Lemma j_env_follows (s s' : jstate) (te : jte) (tenv : Typing_env.t) :
+  gstays jstates s s' -> gheld jstates s te ->
+  (r_env (jreadings s') te tenv <-> r_env (jreadings s) te tenv).
+Proof.
+  intros Hst Hte.
+  destruct (j_same_or_ok s s' Hst) as [-> | Hok]; [apply iff_refl | ].
+  pose proof (j_held_te s te Hok Hte) as He.
+  pose proof (j_stays_later s s' Hst) as HK.
+  cbn. split; intros [_ ->]; (split; [ | reflexivity]).
+  - exact He.
+  - exact (env_ok_later s s' te HK He).
+Qed.
+
+Definition joint_type_env_follow_statement : Prop :=
+  gtype_env_follow jo jEl jo1 jEl1 jmachine c_unit c_te c_ty c_unit c_unit
+    jstates jreadings.
+
+Theorem joint_type_env_follow : joint_type_env_follow_statement.
+Proof.
+  constructor.
+  - exact j_type_follows.
+  - exact j_env_follows.
+Qed.
+
+(* THE TWO VIEWS FOLLOW THE STATES. *)
+Definition joint_views_follow_statement : Prop :=
+  gview_follows jstates jtv /\ gview_follows jstates jtn.
+
+Theorem joint_views_follow : joint_views_follow_statement.
+Proof.
+  split.
+  - intros s s' Hst i d H. destruct (j_stays_later s s' Hst) as [Hv _].
+    revert H.
+    change
+      ((if vidx i <? jvars s then Some (vidx i) else None) = Some d ->
+       (if vidx i <? jvars s' then Some (vidx i) else None) = Some d).
+    destruct (Nat.ltb_spec (vidx i) (jvars s)) as [L | L];
+      [ | intro H; discriminate H].
+    intro H.
+    destruct (Nat.ltb_spec (vidx i) (jvars s')) as [L' | L'];
+      [exact H | lia].
+  - intros s s' Hst i d H. destruct (j_stays_later s s' Hst) as [_ [r E]].
+    unfold jnames in E. cbn in H |- *. unfold jnames in H |- *. rewrite E.
+    rewrite nth_error_app1; [exact H | ].
+    apply nth_error_Some. rewrite H. discriminate.
+Qed.
+
+(* THE LAWS OF [cstays] OF THE SET, and every call of the list keeps
+   the states. *)
+Definition joint_stays_laws_statement : Prop := cstays_laws jstates.
+
+Theorem joint_stays_laws : joint_stays_laws_statement.
+Proof. exact (creached_stays_laws _ _ _ _ jmachine jcalls jstart jseed). Qed.
+
+Definition joint_calls_keep_statement : Prop :=
+  forall (c : jcall) (x : El jEl jEl1 (ccall_in c)),
+    jcalls c ->
+    ccall_keeps jstates (ccall_in c) (ccall_out c) x (ccall_run c x).
+
+Theorem joint_calls_keep : joint_calls_keep_statement.
+Proof. exact (creached_call_keeps _ _ _ _ jmachine jcalls jstart jseed). Qed.
+
+(* ======================================================================== *)
+(* 8. The four groups of claims at the toy                                  *)
+(* ======================================================================== *)
+
+Definition joint_parameter_claims_statement : Prop :=
+  gparameter_claims jo jEl jo1 jEl1 jmachine jstates c_bps c_bp c_ks c_kd
+    jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of j_to_list j_name
+    j_kind j_raw j_bottom.
+
+Theorem joint_parameter_claims : joint_parameter_claims_statement.
+Proof.
+  constructor.
+  - intros params' n s _ _. unfold gwp. cbn. reflexivity.
+  - intros p n s _ _. unfold gwp. cbn. intros x [d [Hd Hx]].
+    change
+      ((if vidx (bp_var p) <? jvars s then Some (vidx (bp_var p)) else None)
+       = Some d)
+      in Hd.
+    destruct (vidx (bp_var p) <? jvars s); [ | discriminate Hd].
+    injection Hd as <-. unfold jvr in Hx. subst x.
+    exists (vidx (bp_var p)). split; [ | reflexivity]. cbn.
+    rewrite nth_error_app2; [ | lia]. rewrite Nat.sub_diag. reflexivity.
+  - intros p n s _ _. unfold gwp. cbn. reflexivity.
+  - intros ks k sk Hk n s _ _. unfold gwp. cbn.
+    injection Hk as <- _. reflexivity.
+  - intros k' n s _ _. unfold gwp. cbn. reflexivity.
+Qed.
+
+Definition joint_subkind_claims_statement : Prop :=
+  gsubkind_claims jo jEl jo1 jEl1 jmachine jstates c_am c_mw c_ks jreadings
+    jsubkind_of JMw64 j_unknown.
+
+Theorem joint_subkind_claims : joint_subkind_claims_statement.
+Proof.
+  constructor. intros am ks k sk Hk n s _ _. unfold gwp. cbn.
+  injection Hk as <- <-. exists (unknown kni).
+  split; [reflexivity | ]. split; [reflexivity | ].
+  split; [reflexivity | ].
+  split; [repeat split; intros sm km Hin; destruct Hin | ].
+  split; [reflexivity | ].
+  intros statics valuation v Hkv _.
+  exact (proj2 (unknown_satisfied statics valuation v kni) Hkv).
+Qed.
+
+Definition joint_meet_claims_statement : Prop :=
+  gmeet_claims jo jEl jo1 jEl1 jmachine jstates c_te c_ty jreadings j_meet.
+
+Theorem joint_meet_claims : joint_meet_claims_statement.
+Proof.
+  constructor.
+  - intros te ty1 ty2 tenv t1 t2 n s _ _. unfold gwp. cbn.
+    intros (Hte & Ht1 & Ht2 & Hwf) ty te' E.
+    destruct (j_meet_ok_is te te' ty1 ty2 ty E) as [-> ->].
+    exists tenv, t2. split; [exact Hte | ]. split; [exact Ht2 | ].
+    split; [ | intro sm; reflexivity].
+    intros statics valuation v (Hvalid & Hsat & Htags & Htags1 & Htags2)
+      Hv1 Hv2.
+    exists valuation.
+    split; [exact (extended_refl tenv valuation) | ].
+    split; [exact Hsat | split; [exact Hv2 | ]].
+    split; [exact Htags | exact Htags2].
+  - intros te ty1 ty2 tenv t1 t2 n s _ _. unfold gwp. cbn.
+    intros (_ & Ht1 & Ht2 & _) E statics valuation v _ [Hv1 Hv2].
+    destruct (j_meet_bottom_is te ty1 ty2 E) as [-> | ->].
+    + injection Ht1 as <-.
+      exact (bottom_satisfied statics valuation v kni Hv1).
+    + injection Ht2 as <-.
+      exact (bottom_satisfied statics valuation v kni Hv2).
+Qed.
+
+Definition joint_equation_claims_statement : Prop :=
+  gequation_claims jo jEl jo1 jEl1 jmachine jstates c_te c_nm c_ty jreadings
+    jtn jnr j_add.
+
+Theorem joint_equation_claims : joint_equation_claims_statement.
+Proof.
+  constructor. intros te nm ty tenv n t fuel s _ _. unfold gwp. cbn.
+  intros (Hte & Hnm & Hty & Hfits & Htfits). exists tenv.
+  split.
+  - destruct Hte as [He ->]. split; [ | reflexivity].
+    split; [ | exact He].
+    destruct Hnm as [d [Hd _]]. cbn in Hd |- *.
+    apply nth_error_Some. rewrite Hd. discriminate.
+  - split; [ | intro sm; reflexivity].
+    intros statics valuation w Hvalid Hsat Htags Httags Hw Hsatw.
+    exists valuation.
+    split; [exact (extended_refl tenv valuation) | ].
+    split; [exact Hsat | exact Htags].
+Qed.
+
+(* ======================================================================== *)
+(* 9. The two nests at the toy                                              *)
+(* ======================================================================== *)
+
+(* The two nests of the equations, at the toy's machine, states,
+   codes, readings and calls. *)
+Definition jloop_asks (te : jte) (params : list jbp) (tys : list jty)
+    (s0 : jstate) : Prop :=
+  gloop_asks_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bp c_nm c_ks
+    c_kd c_mw c_am unit unit unit jreadings j_name j_kind j_useful j_raw
+    j_width JMw64 j_unknown j_meet j_bottom j_add te params tys s0.
+
+Definition jloop_adds (te : jte) (params : list jbp) (tys : list jty)
+    (s0 : jstate) : Prop :=
+  gloop_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bp
+    c_nm c_ks c_kd c_mw c_am unit unit unit jreadings j_name j_kind j_useful
+    j_raw j_width j_unknown j_meet j_bottom j_add te params tys s0.
+
+(* A state that follows the state after a name was made has a name. *)
+Lemma j_nonempty_after (nv : nat) (names : list nat) (s' : jstate)
+    (v : nat) :
+  gstays jstates (nv, names ++ [v]) s' -> snd s' <> [].
+Proof.
+  intros H E. destruct (j_stays_later _ _ H) as [_ [r Hr]].
+  unfold jnames in Hr. cbn [snd] in Hr. rewrite E in Hr.
+  destruct names; discriminate Hr.
+Qed.
+
+(* What the toy's meet and equation keep, and that they add no name:
+   an environment of the toy and the one that an equation answers
+   from it read as the same environment of the model, and the meet
+   answers the environment given. WHAT THE MEET KEEPS IS OF AN
+   ENVIRONMENT THAT DEFINES A VARIABLE: every type of the toy that
+   reads, reads as a type that fits the model's environment with the
+   variable, of one kind; the alias of the model's variable does not
+   fit the empty one. *)
+Lemma j_meet_keeps (te : jte) (ty1 ty2 : jty) (s0 : jstate) :
+  te_defs te <> [] ->
+  gmeet_keeps_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty unit unit
+    unit jreadings j_meet te ty1 ty2 s0.
+Proof.
+  intros Hd n s _ _ _. unfold gwp. cbn.
+  intros ty te' tenv tenv' t1 t E [_ ->] [_ ->] H1 H2.
+  destruct (j_meet_ok_is te te' ty1 ty2 ty E) as [_ ->].
+  destruct (read_ty_sound s ty1 t1 H1) as [_ K1].
+  destruct (read_ty_sound s ty t H2) as [F2 K2].
+  destruct (te_defs te) as [ | v defs]; [exfalso; exact (Hd eq_refl) | ].
+  split; [exact tenv0_kept | ]. split; [exact F2 | ].
+  rewrite K1. exact K2.
+Qed.
+
+Lemma j_equation_keeps (te : jte) (nm : jnm) (ty : jty) (s0 : jstate) :
+  gequation_keeps_calls jo jEl jo1 jEl1 jmachine jstates c_te c_nm c_ty
+    jreadings j_add te nm ty s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn. intros tenv tenv' [_ ->] [_ ->].
+  exact (menv_kept (te_defs te)).
+Qed.
+
+Lemma j_meet_adds (te : jte) (ty1 ty2 : jty) (s0 : jstate) :
+  gmeet_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty unit
+    unit unit jreadings j_meet te ty1 ty2 s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn.
+  intros ty te' tenv tenv' E [_ ->] [_ ->].
+  destruct (j_meet_ok_is te te' ty1 ty2 ty E) as [_ ->].
+  exact (no_new_refl (menv (te_defs te))).
+Qed.
+
+Lemma j_equation_adds (te : jte) (nm : jnm) (ty : jty) (s0 : jstate) :
+  gequation_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty
+    c_nm unit unit unit jreadings j_add te nm ty s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn. intros tenv tenv' [_ ->] [_ ->].
+  exact (no_new_refl (menv (te_defs te))).
+Qed.
+
+(* THE FIRST NEST HOLDS AT THE TOY, OF EVERY ENVIRONMENT THAT DEFINES A
+   VARIABLE, of all parameters and types, anchored at any state:
+   level by level. THE LEVEL OF THE WIDTH
+   NEEDS ITS ANCHOR: the state at which the width is asked follows the
+   state after the name of the parameter was made, so its table has a
+   name ([j_nonempty_after]). *)
+Lemma jloop_asks_holds (params : list jbp) :
+  forall (tys : list jty) (te : jte) (s0 : jstate),
+    te_defs te <> [] -> jloop_asks te params tys s0.
+Proof.
+  unfold jloop_asks.
+  induction params as [ | param params IH]; intros tys te s0 Hd;
+    [destruct tys; exact I | ].
+  destruct tys as [ | ty tys]; [exact I | ].
+  cbn [gloop_asks_calls].
+  assert
+    (Hstep :
+      forall (te1 : jte) (nm : jnm) (ty1 : jty) (sa : jstate),
+        te_defs te1 <> [] ->
+        gequation_keeps_calls jo jEl jo1 jEl1 jmachine jstates c_te c_nm c_ty
+          jreadings j_add te1 nm ty1 sa
+        /\ glater_ok jstates sa (te1, nm, ty1) (j_add te1 nm ty1)
+             (fun _ te' sb =>
+                gloop_asks_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty
+                  c_bp c_nm c_ks c_kd c_mw c_am unit unit unit jreadings
+                  j_name j_kind j_useful j_raw j_width JMw64 j_unknown j_meet
+                  j_bottom j_add te' params tys sb)).
+  { intros te1 nm ty1 sa Hd1.
+    split; [exact (j_equation_keeps te1 nm ty1 sa) | ].
+    intros n s _ _ _. unfold gwp. cbn.
+    exact (IH tys (Jte (te_defs te1) ((nm, ty1) :: te_eqs te1)) s Hd1). }
+  intros n [nv names] _ _ _. unfold gwp. cbn.
+  intros n1 s1 _ Hst1 _. unfold gwp. cbn.
+  intros n2 s2 _ Hst2 _. unfold gwp. cbn.
+  destruct (bp_ks param).
+  - exact (Hstep te _ ty s2 Hd).
+  - intros n3 s3 _ Hst3 _. unfold gwp. cbn.
+    intros n4 s4 _ Hst4 _.
+    assert (Hne : snd s4 <> []).
+    { apply (j_nonempty_after nv names s4 (vidx (bp_var param))).
+      exact
+        (j_stays_trans _ _ _
+           (j_stays_trans _ _ _ (j_stays_trans _ _ _ Hst1 Hst2) Hst3) Hst4). }
+    destruct s4 as [nv4 [ | a names4]]; [exfalso; exact (Hne eq_refl) | ].
+    unfold gwp. cbn. split; [reflexivity | ].
+    intros n5 s5 _ _ _. unfold gwp. cbn.
+    split; [exact (j_meet_keeps te TUnknown ty s5 Hd) | ].
+    intros n6 s6 _ _ _. unfold gwp. cbn.
+    destruct ty as [ | | | nm]; cbn.
+    + exact (Hstep te _ TArg s6 Hd).
+    + exact (Hstep te _ TUnknown s6 Hd).
+    + intros n7 s7 _ _ _. unfold gwp. cbn.
+      exact (Hstep te _ TBottom s7 Hd).
+    + exact (Hstep te _ (TAlias nm) s6 Hd).
+Qed.
+
+(* THE SECOND NEST HOLDS AT THE TOY, of every environment. *)
+Lemma jloop_adds_holds (params : list jbp) :
+  forall (tys : list jty) (te : jte) (s0 : jstate),
+    jloop_adds te params tys s0.
+Proof.
+  unfold jloop_adds.
+  induction params as [ | param params IH]; intros tys te s0;
+    [destruct tys; exact I | ].
+  destruct tys as [ | ty tys]; [exact I | ].
+  cbn [gloop_adds_no_name_calls].
+  assert
+    (Hstep :
+      forall (te1 : jte) (nm : jnm) (ty1 : jty) (sa : jstate),
+        gequation_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates c_te
+          c_ty c_nm unit unit unit jreadings j_add te1 nm ty1 sa
+        /\ glater_ok jstates sa (te1, nm, ty1) (j_add te1 nm ty1)
+             (fun _ te' sb =>
+                gloop_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates
+                  c_te c_ty c_bp c_nm c_ks c_kd c_mw c_am unit unit unit
+                  jreadings j_name j_kind j_useful j_raw j_width j_unknown
+                  j_meet j_bottom j_add te' params tys sb)).
+  { intros te1 nm ty1 sa. split; [exact (j_equation_adds te1 nm ty1 sa) | ].
+    intros n s _ _ _. unfold gwp. cbn. exact (IH tys _ s). }
+  intros n s _ _ _. unfold gwp. cbn.
+  intros n1 s1 _ _ _. unfold gwp. cbn.
+  intros n2 s2 _ _ _. unfold gwp. cbn.
+  destruct (bp_ks param).
+  - exact (Hstep te _ ty s2).
+  - intros n3 s3 _ _ _. unfold gwp. cbn.
+    intros n4 s4 _ _ _. unfold gwp. cbn.
+    intros n5 s5 _ _ _. unfold gwp. cbn.
+    split; [exact (j_meet_adds te TUnknown ty s5) | ].
+    intros n6 s6 _ _ _. unfold gwp. cbn.
+    destruct ty as [ | | | nm]; cbn.
+    + exact (Hstep te _ TArg s6).
+    + exact (Hstep te _ TUnknown s6).
+    + intros n7 s7 _ _ _. unfold gwp. cbn.
+      exact (Hstep te _ TBottom s7).
+    + exact (Hstep te _ (TAlias nm) s6).
+Qed.
+
+(* ======================================================================== *)
+(* 10. The model's side of the start, and the laws of what is held          *)
+(* ======================================================================== *)
+
+(* The model's side of the start: the one parameter is the variable
+   [x0], of the kind of the naked immediates with a subkind that says
+   anything; its argument is the constant. *)
+Definition jkinds0 : list (flambda_kind * param_subkind) :=
+  [(kni, (false, Subkind_anything))].
+
+(* (i) THE LAWS OF WHAT IS HELD, at the toy's states and types: by
+   computation. *)
+Definition joint_held_laws_statement : Prop :=
+  forall s : jstate,
+    gheld jstates s tt
+    /\ (forall b : bool, gheld jstates s b)
+    /\ (forall (te : jte) (nm : jnm),
+          gheld jstates s (te, nm)
+          <-> gheld jstates s te /\ gheld jstates s nm)
+    /\ gheld jstates s (@nil jty)
+    /\ (forall (ty : jty) (l : list jty),
+          gheld jstates s (ty :: l)
+          <-> gheld jstates s ty /\ gheld jstates s l)
+    /\ gheld jstates s (@None jam)
+    /\ (forall a : jam, gheld jstates s (Some a) <-> gheld jstates s a)
+    /\ (forall (a b : jcode) (x : El jEl jEl1 a) (y : El jEl jEl1 b),
+          cheld jstates (c_pair a b) s (x, y)
+          <-> cheld jstates a s x /\ cheld jstates b s y).
+
+Theorem joint_held_laws : joint_held_laws_statement.
+Proof.
+  intro s.
+  pose proof (cheld_laws _ _ _ _ jmachine jstates s)
+    as (_ & _ & _ & _ & _ & H & _).
+  split; [exact I | split; [intro b; exact I | ]].
+  split; [intros te nm; split; intro Hv; exact Hv | split; [exact I | ]].
+  split; [intros ty l; split; intro Hv; exact Hv | split; [exact I | ]].
+  split; [intro a; split; intro Hv; exact Hv | exact H].
+Qed.
+
+(* ======================================================================== *)
+(* 10a. The variable is made, then the parameter and the parameters         *)
+(* ======================================================================== *)
+
+(* What is seeded is held at the first state. *)
+Lemma j_held_te0 : gheld jstates jfirst jte0.
+Proof.
+  intros _.
+  exact
+    (@creached_seed jo jEl jo1 jEl1 jmachine jcalls jstart jseed
+       (oc0 _ _ o_te) jfirst jte0 (conj eq_refl eq_refl)).
+Qed.
+
+Lemma j_held_targ : gheld jstates jfirst TArg.
+Proof.
+  intros _.
+  exact
+    (@creached_seed jo jEl jo1 jEl1 jmachine jcalls jstart jseed
+       (oc0 _ _ o_ty) jfirst TArg (conj eq_refl eq_refl)).
+Qed.
+
+Lemma j_held_useful : gheld jstates jfirst KUseful.
+Proof.
+  intros _.
+  exact
+    (@creached_seed jo jEl jo1 jEl1 jmachine jcalls jstart jseed
+       (oc0 _ _ o_ks) jfirst KUseful (conj eq_refl eq_refl)).
+Qed.
+
+(* The maker of a variable, from the first state, and the two
+   constructors at the state after: each from a state of the set that
+   holds its input. *)
+Lemma j_path0 :
+  gok jstates jsv /\ gstays jstates jfirst jsv
+  /\ gheld jstates jsv jv0 /\ gheld jstates jsv KUseful
+  /\ gheld jstates jsv jp0 /\ gheld jstates jsv jparams0
+  /\ gheld jstates jsv jte0 /\ gheld jstates jsv TArg.
+Proof.
+  destruct (j_returns_held (jmk c_unit c_var j_new_var) tt 0 jfirst jsv jv0
+              ltac:(in_jcalls) j_ok_first I eq_refl)
+    as (Hok & Hv & Hg & Hst).
+  pose proof (Hg c_ks KUseful j_held_useful) as Hks.
+  pose proof (Hg c_te jte0 j_held_te0) as Hte.
+  pose proof (Hg c_ty TArg j_held_targ) as Hty.
+  destruct (j_returns_held
+              (jmk (c_pair c_var c_ks) c_bp
+                 (fun p => j_mk_param (fst p) (snd p)))
+              (jv0, KUseful) 0 jsv jsv jp0 ltac:(in_jcalls) Hok
+              (conj Hv Hks) eq_refl)
+    as (_ & Hp & _ & _).
+  destruct (j_returns_held (jmk (c_list c_bp) c_bps j_mk_params) [jp0] 0 jsv
+              jsv jparams0 ltac:(in_jcalls) Hok (conj Hp I) eq_refl)
+    as (_ & Hps & _ & _).
+  split; [exact Hok | split; [exact Hst | split; [exact Hv | ]]].
+  split; [exact Hks | split; [exact Hp | split; [exact Hps | ]]].
+  split; [exact Hte | exact Hty].
+Qed.
+
+Lemma j_ok_sv : gok jstates jsv.
+Proof. exact (proj1 j_path0). Qed.
+
+Lemma j_held_te0_sv : gheld jstates jsv jte0.
+Proof. destruct j_path0 as (_ & _ & _ & _ & _ & _ & H & _). exact H. Qed.
+
+Lemma j_held_start : gheld jstates jsv (jte0, jparams0, [TArg]).
+Proof.
+  destruct j_path0 as (_ & _ & _ & _ & _ & Hps & Hte & Hty).
+  split; [split; [exact Hte | exact Hps] | ].
+  split; [exact Hty | exact I].
+Qed.
+
+(* (a) AND (b), THE NATIVE FORM, FOR THE READINGS OF THE PARAMETERS. The
+   three readings of the parameters ([r_params], [r_param_id],
+   [r_param_ks]: [jparams]) ARE OF NO STATE, and the first two answer
+   values of the toy. For them (a) and (b) say:
+   - A CALL OF THE LIST, RUN FROM A STATE OF THE SET THAT HOLDS ITS
+     INPUT, ANSWERS AN IDENTIFIER THAT DID NOT READ BEFORE AND READS
+     AFTER: the maker of a variable, from the first state, answers
+     the variable 0; the view of the variables does not read it at
+     the first state and reads it, at the state after, as the model's
+     variable [x0].
+   - AT THE STATE BEFORE, the variable, the parameter that carries it
+     and the parameters that have that parameter ARE NOT HELD (by the
+     invariant).
+   - AT THE STATE AFTER, the two constructors answer, at that same
+     state, the parameter and the parameters, WHICH ARE HELD THERE;
+     and [r_param_id] ANSWERS, OF THAT PARAMETER, THE NEW VARIABLE,
+     and [r_params], of those parameters, the list that has that
+     parameter.
+   [r_param_ks] answers a kind with a subkind, which carries no
+   variable and no name: it is not a carrier. *)
+Definition joint_variable_made_statement : Prop :=
+  gok jstates jfirst /\ gheld jstates jfirst tt
+  /\ gnew_at jtv jfirst jv0
+  /\ ~ gheld jstates jfirst jv0 /\ ~ gheld jstates jfirst jp0
+  /\ ~ gheld jstates jfirst jparams0
+  /\ m_run jmachine _ (j_new_var tt) 0 jfirst = GReturned jv0 jsv
+  /\ gok jstates jsv /\ gstays jstates jfirst jsv /\ gheld jstates jsv jv0
+  /\ greads_at jtv jvr jsv jv0 x0
+  /\ gheld jstates jsv (jv0, KUseful)
+  /\ m_run jmachine _ (j_mk_param jv0 KUseful) 0 jsv = GReturned jp0 jsv
+  /\ gheld jstates jsv jp0
+  /\ gheld jstates jsv [jp0]
+  /\ m_run jmachine _ (j_mk_params [jp0]) 0 jsv = GReturned jparams0 jsv
+  /\ gheld jstates jsv jparams0
+  /\ r_param_id jparams jp0 = jv0
+  /\ r_params jparams jparams0 = [jp0].
+
+Theorem joint_variable_made : joint_variable_made_statement.
+Proof.
+  destruct j_path0 as (Hok & Hst & Hv & Hks & Hp & Hps & _ & _).
+  split; [exact j_ok_first | split; [exact I | split; [reflexivity | ]]].
+  split.
+  { intro H. pose proof (j_held_var jfirst jv0 j_ok_first H) as L.
+    cbn in L. lia. }
+  split.
+  { intro H. pose proof (j_held_bp jfirst jp0 j_ok_first H) as L.
+    cbv in L. lia. }
+  split.
+  { intro H. pose proof (j_held_bps jfirst jparams0 j_ok_first H) as [L _].
+    cbv in L. lia. }
+  split; [reflexivity | split; [exact Hok | split; [exact Hst | ]]].
+  split; [exact Hv | split; [exists 0; split; reflexivity | ]].
+  split; [exact (conj Hv Hks) | split; [reflexivity | split; [exact Hp | ]]].
+  split; [exact (conj Hp I) | split; [reflexivity | split; [exact Hps | ]]].
+  split; reflexivity.
+Qed.
+
+(* ======================================================================== *)
+(* 10b. What the equations take of the laws and of the claims               *)
+(* ======================================================================== *)
+
+(* WHAT BOTH STATEMENTS OF THE EQUATIONS TAKE OF THE LAWS AND OF THE
+   CLAIMS, at the toy. THE CALLER HANDS IT ON. *)
+Lemma joint_groups :
+  gequations_groups jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp
+    c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit jvar nat nat jreadings
+    jparams jtv jvr jtn jnr jsubkind_of jkind_of j_to_list j_name j_kind
+    j_raw JMw64 j_unknown j_meet j_bottom j_add.
+Proof.
+  split; [exact joint_type_env_follow | ].
+  split; [exact (proj1 joint_views_follow) | ].
+  split; [exact (proj2 joint_views_follow) | ].
+  split; [exact joint_meet_claims | ].
+  split; [exact joint_equation_claims | ].
+  split; [exact joint_subkind_claims | exact joint_parameter_claims].
+Qed.
+
+(* ======================================================================== *)
+(* 11. What the caller adds: the readings of a text, the claims, the laws   *)
+(* ======================================================================== *)
+
+(* THE THREE READINGS OF A TEXT, AT THE TOY, ARE OF NO STATE: each
+   answers a part of a value of the toy (the typing environment of
+   an environment; the environment and the types of a use). THEIR
+   ANSWERS ARE VALUES OF THE TOY THAT CAN CARRY AN IDENTIFIER. *)
+Definition jde_te (s : jstate) (d : jde) : jte := de_te_of d.
+Definition ju_env (s : jstate) (u : juse) : jde := use_env u.
+Definition ju_tys (s : jstate) (u : juse) : list jty := use_tys u.
+
+(* THE TWO CLAIMS OF THE PARTS OF A USE. *)
+Definition joint_parts_claims_statement : Prop :=
+  guse_parts_claims jo jEl jo1 jEl1 jmachine jstates c_ty c_de c_use ju_env
+    ju_tys j_env_at_use j_arg_types.
+
+Theorem joint_parts_claims : joint_parts_claims_statement.
+Proof.
+  constructor; intros use n s _ _; unfold gwp; cbn; reflexivity.
+Qed.
+
+(* THE FIVE LAWS OF THE READINGS OF A TEXT. The two that say "follows
+   the states" hold because the readings are of no state. The three
+   that say "gives a value held": the part is answered, at the same
+   state, by a call of the list (the projection of the typing
+   environment; the two calls on a use). *)
+Definition joint_text_laws_statement : Prop :=
+  guse_text_laws jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_de c_use jde_te
+    ju_env ju_tys.
+
+Theorem joint_text_laws : joint_text_laws_statement.
+Proof.
+  constructor.
+  - intros s s' d _ _. reflexivity.
+  - intros s s' u _ _. reflexivity.
+  - intros s d Hok Hd.
+    exact
+      (proj1
+         (proj2
+            (j_returns_held (jmk c_de c_te j_de_te) d 0 s s (de_te_of d)
+               ltac:(in_jcalls) Hok Hd eq_refl))).
+  - intros s u Hok Hu.
+    exact
+      (proj1
+         (proj2
+            (j_returns_held (jmk c_use c_de j_env_at_use) u 0 s s (use_env u)
+               ltac:(in_jcalls) Hok Hu eq_refl))).
+  - intros s u Hok Hu.
+    exact
+      (proj1
+         (proj2
+            (j_returns_held (jmk c_use (c_list c_ty) j_arg_types) u 0 s s
+               (use_tys u) ltac:(in_jcalls) Hok Hu eq_refl))).
+Qed.
+
+(* THE REPLAY HISTORY KEEPS THE TYPING ENVIRONMENT (the call changes
+   the state: it makes a variable). *)
+Definition joint_replay_keeps_statement : Prop :=
+  gwith_replay_keeps_te jo jEl jo1 jEl1 jmachine jstates c_te c_de c_rh
+    jde_te j_with_replay.
+
+Theorem joint_replay_keeps : joint_replay_keeps_statement.
+Proof. intros replay denv n s _ _. unfold gwp. cbn. reflexivity. Qed.
+
+(* THE OWED STATEMENT OF THE DEFINITION OF THE PARAMETERS, SUPPLIED AT
+   THE TOY ([gdefine_params_gives], SimplifyJoinUseEnvPremiseSpec.v).
+   IT IS NOT THE STATEMENT ABOUT THE COMPILER'S FUNCTION: it is of the
+   toy's definition, which returns only of no parameter and of the
+   one parameter of the variable 0 in an environment that defines no
+   variable. Of no parameter the environment is the one given. Of
+   that parameter: the environment given reads as the empty one of
+   the model (it defines no variable), the parameter reads, through
+   the view of the variables, as the model's variable, and the
+   environment answered reads as the model's environment in which
+   THAT VARIABLE IS DEFINED ([create_x0_defined], of the model
+   alone). *)
+Definition joint_define_gives_statement : Prop :=
+  gdefine_params_gives jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp
+    c_ks c_unit c_unit c_unit c_de jvar nat jreadings jparams jtv jvr
+    jsubkind_of jde_te j_define.
+
+Theorem joint_define_gives : joint_define_gives_statement.
+Proof.
+  intros denv params' tenv params kinds Hfits Hnodup Hfresh n s Hok
+    [Hread [Hp Hk]] Hheld.
+  unfold gwp.
+  change (m_run jmachine _ (j_define false denv params') n s)
+    with (j_define false denv params' n s).
+  unfold j_define, j_define_answer.
+  destruct params' as [[ | p [ | p2 l]]]; cbn [bps_list];
+    [ | | exact I].
+  - cbn in Hp, Hk. inversion Hp. inversion Hk. subst.
+    exists tenv. split; [exact Hread | exact (params_defined_nil tenv Hfits)].
+  - destruct denv as [[[ | v defs] eqs] r]; cbn [de_te_of te_defs];
+      [ | exact I].
+    destruct p as [[[ | i]] ks]; cbn [bp_var vidx]; [ | exact I].
+    cbn in Hk, Hread.
+    change
+      (Forall2 (fun p x => greads_at jtv jvr s (bp_var p) x)
+         [Jbp (Jvar 0) ks] params)
+      in Hp.
+    inversion Hp as [ | p0 x l0 l1 [d [Hd Hx]] Hrest]. subst.
+    inversion Hrest. subst.
+    inversion Hk as [ | p1 k l2 l3 Hk1 Hkrest]. subst.
+    inversion Hkrest. subst.
+    change ((if 0 <? jvars s then Some 0 else None) = Some d) in Hd.
+    destruct (0 <? jvars s); [ | discriminate Hd].
+    injection Hd as <-. unfold jvr in Hx. subst x.
+    injection Hk1 as <-.
+    destruct Hread as [He ->].
+    exists tenv0. split; [split; [exact He | reflexivity] | ].
+    exact create_x0_defined.
+Qed.
+
+(* THE FOUR CALLS OF THE CALLER BEFORE THE EQUATIONS KEEP THE STATES:
+   each is a call of the list. *)
+Lemma j_call_keeps_g (c : jcall) (x : El jEl jEl1 (ccall_in c)) (n : nat)
+    (s : jstate) :
+  jcalls c -> gok jstates s -> cheld jstates (ccall_in c) s x ->
+  gwp jmachine (ccall_run c x)
+    (fun a s' =>
+       gok jstates s' /\ cheld jstates (ccall_out c) s' a
+       /\ cgrows jstates s s' /\ gstays jstates s s')
+    (fun _ s' =>
+       gok jstates s' /\ True /\ cgrows jstates s s' /\ gstays jstates s s')
+    n s.
+Proof.
+  intros Hc Hok Hx. pose proof (joint_calls_keep c x Hc n s Hok Hx) as H.
+  unfold gwp in *.
+  destruct (m_run jmachine _ (ccall_run c x) n s) as [a s' | e s' | ];
+    [exact H | | exact I].
+  destruct H as [H1 [H2 H3]]. exact (conj H1 (conj I (conj H2 H3))).
+Qed.
+
+Definition joint_use_calls_keep_statement : Prop :=
+  guse_calls_keep jo jEl jo1 jEl1 jmachine jstates c_ty c_bps c_de c_use c_rh
+    j_env_at_use j_arg_types j_with_replay j_define.
+
+Theorem joint_use_calls_keep : joint_use_calls_keep_statement.
+Proof.
+  split; [ | split; [ | split]].
+  - intros use n s.
+    exact
+      (j_call_keeps_g (jmk c_use c_de j_env_at_use) use n s ltac:(in_jcalls)).
+  - intros use n s.
+    exact
+      (j_call_keeps_g (jmk c_use (c_list c_ty) j_arg_types) use n s
+         ltac:(in_jcalls)).
+  - intros replay denv n s.
+    exact
+      (j_call_keeps_g
+         (jmk (c_pair (c_option (c_pair c_rh c_bool)) c_de) c_de
+            (fun p => j_with_replay (fst p) (snd p)))
+         (replay, denv) n s ltac:(in_jcalls)).
+  - intros denv params' n s Hok [Hd Hp].
+    exact
+      (j_call_keeps_g
+         (jmk (c_pair (c_pair c_bool c_de) c_bps) c_de
+            (fun p => j_define (fst (fst p)) (snd (fst p)) (snd p)))
+         (false, denv, params') n s ltac:(in_jcalls) Hok
+         (conj (conj I Hd) Hp)).
+Qed.
+
+(* ======================================================================== *)
+(* 12. The start of the caller, and its whole premise                       *)
+(* ======================================================================== *)
+
+(* THE INPUTS OF THE CALLER AT THE TOY: no history; the parameters of
+   the variable that the maker made ([jparams0]); the use whose
+   environment has the empty typing environment and whose one
+   argument has the type of the argument. And what the calls of the
+   caller answer of them: the environment with its history set, and
+   THE ENVIRONMENT IN WHICH THE PARAMETER IS DEFINED, whose typing
+   environment defines the variable of the parameter. THE STATE AT
+   WHICH THE EQUATIONS ARE CALLED ([jsw]) IS NOT THE STATE OF THE START
+   ([jsv]): the setting of the history made a variable. *)
+Definition jsw : jstate := (2, []).
+Definition jde0 : jde := Jde jte0 false.
+Definition juse0 : juse := Juse jde0 [TArg].
+Definition jde1 : jde := Jde jte0 true.
+Definition jte2 : jte := Jte [jv0] [].
+Definition jde2 : jde := Jde jte2 true.
+
+(* The two constructors, at the state after the variable was made:
+   the environment and the use are held there. *)
+Lemma j_path_use : gheld jstates jsv jde0 /\ gheld jstates jsv juse0.
+Proof.
+  destruct j_path0 as (Hok & _ & _ & _ & _ & _ & Hte & Hty).
+  destruct (j_returns_held (jmk c_te c_de j_mk_denv) jte0 0 jsv jsv jde0
+              ltac:(in_jcalls) Hok Hte eq_refl)
+    as (_ & Hd & _ & _).
+  destruct (j_returns_held
+              (jmk (c_pair c_de (c_list c_ty)) c_use
+                 (fun p => j_mk_use (fst p) (snd p)))
+              (jde0, [TArg]) 0 jsv jsv juse0 ltac:(in_jcalls) Hok
+              (conj Hd (conj Hty I)) eq_refl)
+    as (_ & Hu & _ & _).
+  exact (conj Hd Hu).
+Qed.
+
+(* The nest of the caller, at the toy's machine, states, codes,
+   readings and calls. *)
+Definition juse_asks (replay : option (jrh * bool)) (params' : jbps)
+    (use : juse) (s0 : jstate) : Prop :=
+  guse_asks_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp c_nm
+    c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use c_rh jvar jreadings
+    jparams jde_te j_name j_kind j_useful j_raw j_width JMw64 j_unknown
+    j_meet j_bottom j_add j_env_at_use j_arg_types j_with_replay j_define
+    replay params' use s0.
+
+(* THE NEST OF THE CALLER HOLDS AT THE TOY, of the use and of the
+   parameters of the start, of any history, anchored at any state:
+   the four calls answer the
+   environment of the use, that environment with its history set,
+   THE ENVIRONMENT THAT DEFINES THE VARIABLE OF THE PARAMETER, and the
+   types of the use; and the two nests of the equations hold of the
+   typing environment of that environment ([jloop_asks_holds], which
+   asks an environment that defines a variable; [jloop_adds_holds]).
+   THE TWO NESTS OF THE EQUATIONS ARE PROVED OF THE TOY'S CALLS, AT
+   THIS LEVEL OF THE CALLER'S NEST: at the toy they are supplied, as
+   the caller of the caller would have to supply them. *)
+Lemma juse_asks_holds (replay : option (jrh * bool)) (s0 : jstate) :
+  juse_asks replay jparams0 juse0 s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn.
+  intros n1 s1 _ _ _. unfold gwp. cbn.
+  intros n2 s2 _ _ _. unfold gwp. cbn.
+  intros n3 s3 _ _ _. unfold gwp. cbn.
+  split.
+  - exact
+      (jloop_asks_holds [jp0] [TArg] jte2 s3
+         (fun E : te_defs jte2 = [] => nil_cons (eq_sym E))).
+  - exact (jloop_adds_holds [jp0] [TArg] jte2 s3).
+Qed.
+
+(* THE START CONDITION OF THE CALLER, AT THE STATE AFTER THE VARIABLE WAS
+   MADE: the typing environment of the environment of the use reads
+   as THE EMPTY ENVIRONMENT OF THE MODEL; its type reads as the alias
+   of the argument; the parameter reads as the model's variable,
+   through the view that reads the new variable there; the inputs
+   fit (the empty environment fits and does not know the model's
+   variable; the argument, a constant, may occur in terms; the type
+   fits it); and the nest. *)
+Definition joint_use_start_statement : Prop :=
+  guse_env_start jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp c_nm
+    c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use c_rh jvar nat
+    jreadings jparams jtv jvr jsubkind_of jde_te ju_env ju_tys j_name j_kind
+    j_useful j_raw j_width JMw64 j_unknown j_meet j_bottom j_add
+    j_env_at_use j_arg_types j_with_replay j_define None jparams0 juse0
+    Typing_env.create [arg0] [x0] jkinds0 jsv.
+
+Theorem joint_use_start : joint_use_start_statement.
+Proof.
+  split; [split; [exact I | reflexivity] | ].
+  split.
+  { constructor; [ | constructor]. exists ty_arg. split; reflexivity. }
+  split.
+  { split.
+    - constructor; [ | constructor]. exists 0. split; reflexivity.
+    - constructor; [reflexivity | constructor]. }
+  split; [ | exact (juse_asks_holds None jsv)].
+  split; [exact create_fits | ].
+  split; [constructor; [intros [] | constructor] | ].
+  split; [constructor; [reflexivity | constructor] | ].
+  split; [constructor; [reflexivity | constructor] | ].
+  constructor; [ | constructor]. intros t Ht. injection Ht as <-.
+  split; [exact ty_arg_fits_create | reflexivity].
+Qed.
+
+(* WHAT THE CALLER TAKES OF THE LAWS AND OF THE CLAIMS, at the toy: what
+   the equations take, and what the caller adds. *)
+Lemma joint_use_groups :
+  guse_env_groups jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp c_nm
+    c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use c_rh jvar nat nat
+    jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of jde_te ju_env
+    ju_tys j_to_list j_name j_kind j_raw JMw64 j_unknown j_meet j_bottom
+    j_add j_env_at_use j_arg_types j_with_replay j_define.
+Proof.
+  split; [exact joint_groups | ].
+  split; [exact joint_parts_claims | ].
+  split; [exact joint_text_laws | ].
+  split; [exact joint_replay_keeps | exact joint_define_gives].
+Qed.
+
+(* THE WHOLE PREMISE OF THE CALLER, UP TO THE EQUATIONS
+   ([guse_env_premise], SimplifyJoinUseEnvPremiseSpec.v: the one
+   definition whose instance at the machine of the text is the
+   premise of the statement of the caller), AT THE TOY, for the
+   inputs of the start, AT THE STATE AFTER THE VARIABLE WAS MADE. IT
+   HOLDS. *)
+Definition joint_use_premise_statement : Prop :=
+  guse_env_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp
+    c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use c_rh jvar nat
+    nat jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of jde_te ju_env
+    ju_tys j_to_list j_name j_kind j_useful j_raw j_width JMw64 j_unknown
+    j_meet j_bottom j_add j_env_at_use j_arg_types j_with_replay j_define
+    None jparams0 juse0 Typing_env.create [arg0] [x0] jkinds0 jsv.
+
+Theorem joint_use_premise : joint_use_premise_statement.
+Proof.
+  split; [exact joint_use_groups | ].
+  split; [exact j_ok_sv | ].
+  split; [ | exact joint_use_start].
+  destruct j_path0 as (_ & _ & _ & _ & _ & Hps & _ & _).
+  destruct j_path_use as [_ Hu].
+  exact (conj (conj I Hps) Hu).
+Qed.
+
+(* THE CALLER'S WHOLE PREMISE IS FALSE AT THE FIRST STATE, of those
+   parameters, whatever the use and the model's side: the variable of
+   the parameter does not read there. The premise holds at the later
+   start BECAUSE the variable was made. *)
+Definition joint_use_premise_false_before_statement : Prop :=
+  forall (replay : option (jrh * bool)) (use : juse)
+    (tenv_use : Typing_env.t) (args : list simple) (params : list variable)
+    (kinds : list (flambda_kind * param_subkind)),
+    ~ guse_env_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp
+        c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use c_rh jvar
+        nat nat jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of
+        jde_te ju_env ju_tys j_to_list j_name j_kind j_useful j_raw j_width
+        JMw64 j_unknown j_meet j_bottom j_add j_env_at_use j_arg_types
+        j_with_replay j_define replay jparams0 use tenv_use args params
+        kinds jfirst.
+
+Theorem joint_use_premise_false_before :
+  joint_use_premise_false_before_statement.
+Proof.
+  intros replay use tenv_use args params kinds
+    (_ & _ & _ & (_ & _ & [Hp _] & _)).
+  inversion Hp as [ | p x l l' [d [Hd _]] _]. discriminate Hd.
+Qed.
+
+(* ======================================================================== *)
+(* 13. The premise of the equations, derived at the state of their call     *)
+(* ======================================================================== *)
+
+(* THE FOUR CALLS OF THE CALLER RETURN, from the state of the start, one
+   after the other: the environment of the use, at that state; that
+   environment with its history set, AT A LATER STATE ([jsw]: a
+   variable was made); then, at that later state, THE ENVIRONMENT IN
+   WHICH THE PARAMETER IS DEFINED, and the types of the use. *)
+Definition joint_use_runs_statement : Prop :=
+  m_run jmachine _ (j_env_at_use juse0) 0 jsv = GReturned jde0 jsv
+  /\ m_run jmachine _ (j_with_replay None jde0) 0 jsv = GReturned jde1 jsw
+  /\ m_run jmachine _ (j_define false jde1 jparams0) 0 jsw
+     = GReturned jde2 jsw
+  /\ m_run jmachine _ (j_arg_types juse0) 0 jsw = GReturned [TArg] jsw
+  /\ jsw <> jsv.
+
+Theorem joint_use_runs : joint_use_runs_statement.
+Proof.
+  split; [reflexivity | split; [reflexivity | split; [reflexivity | ]]].
+  split; [reflexivity | intro E; discriminate E].
+Qed.
+
+(* THE WHOLE PREMISE OF THE SECOND STATEMENT OF THE EQUATIONS
+   ([gequations_names_premise], which has that of the first), AT THE
+   STATE OF THEIR CALL ([jsw], NOT THE STATE OF THE START), FOR THE
+   TYPING ENVIRONMENT OF THE ENVIRONMENT THAT THE DEFINITION ANSWERED:
+   DERIVED, BY THE THEOREM OF THE
+   COMPOSITION ([guse_gives_equations_premise],
+   SimplifyJoinUseEnvPremiseLemmas.v), from the caller's whole premise
+   ([joint_use_premise]), the laws of [stays] of the set, the keeping
+   of the four calls and the four runs. IT IS NOT PROVED AGAIN BY
+   HAND. The theorem gives an environment of the model in which the
+   parameter is defined; at the toy it is the model's environment
+   with the variable (the reading of the toy's environment says
+   which). *)
+Definition joint_callee_premise_derived_statement : Prop :=
+  params_defined Typing_env.create [x0] (map fst jkinds0) tenv0
+  /\ gequations_names_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty
+       c_bps c_bp c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit jvar nat nat
+       jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of j_to_list
+       j_name j_kind j_useful j_raw j_width JMw64 j_unknown j_meet j_bottom
+       j_add (jde_te jsw jde2) jparams0 [TArg] tenv0 [x0] jkinds0 [arg0] jsw.
+
+Theorem joint_callee_premise_derived : joint_callee_premise_derived_statement.
+Proof.
+  destruct
+    (guse_gives_equations_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty
+       c_bps c_bp c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit c_de c_use
+       c_rh jvar nat nat jreadings jparams jtv jvr jtn jnr jsubkind_of
+       jkind_of jde_te ju_env ju_tys j_to_list j_name j_kind j_useful j_raw
+       j_width JMw64 j_unknown j_meet j_bottom j_add j_env_at_use
+       j_arg_types j_with_replay j_define joint_stays_laws
+       joint_use_calls_keep None jparams0 juse0 Typing_env.create [arg0]
+       [x0] jkinds0 jsv joint_use_premise 0 0 0 0 jde0 jde1 jde2 [TArg] jsv
+       jsw jsw jsw eq_refl eq_refl eq_refl eq_refl)
+    as (tenv1 & Hdefined & Hcallee).
+  pose proof Hcallee as (_ & _ & _ & ((Hread & _) & _)).
+  destruct Hread as [_ E]. cbn in E. subst tenv1.
+  exact (conj Hdefined Hcallee).
+Qed.
+
+(* So the whole premise of the first statement of the equations
+   holds there too: it is a part of that of the second. *)
+Definition joint_callee_first_premise_derived_statement : Prop :=
+  gequations_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps c_bp
+    c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit jvar nat nat jreadings
+    jparams jtv jvr jtn jnr jsubkind_of jkind_of j_to_list j_name j_kind
+    j_useful j_raw j_width JMw64 j_unknown j_meet j_bottom j_add
+    (jde_te jsw jde2) jparams0 [TArg] tenv0 [x0] jkinds0 [arg0] jsw.
+
+Theorem joint_callee_first_premise_derived :
+  joint_callee_first_premise_derived_statement.
+Proof.
+  destruct joint_callee_premise_derived
+    as (_ & G & Hok & Hheld & Hstart & _).
+  exact (conj G (conj Hok (conj Hheld Hstart))).
+Qed.
+
+(* THE PREMISE OF THE EQUATIONS IS FALSE OF THE CALLER'S OWN ENVIRONMENT,
+   BEFORE THE DEFINITION OF THE PARAMETERS: of the typing environment
+   of the environment of the use, of those parameters, AT EVERY STATE
+   and whatever the types and the rest of the model's side. That
+   typing environment reads only as the empty environment of the
+   model, which does not know the model's variable, and the premise
+   asks that the environment knows each parameter. So the caller's
+   walk is needed: the premise of the equations holds of the
+   environment that the definition answers, and not of the one that
+   the caller starts from. *)
+Definition joint_callee_premise_false_before_definition_statement : Prop :=
+  forall (tys : list jty) (tenv : Typing_env.t)
+    (kinds : list (flambda_kind * param_subkind)) (args : list simple)
+    (s : jstate),
+    ~ gequations_names_premise jo jEl jo1 jEl1 jmachine jstates c_te c_ty
+        c_bps c_bp c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit jvar nat
+        nat jreadings jparams jtv jvr jtn jnr jsubkind_of jkind_of j_to_list
+        j_name j_kind j_useful j_raw j_width JMw64 j_unknown j_meet j_bottom
+        j_add (jde_te jsv (ju_env jsv juse0)) jparams0 tys tenv [x0] kinds
+        args s.
+
+Theorem joint_callee_premise_false_before_definition :
+  joint_callee_premise_false_before_definition_statement.
+Proof.
+  intros tys tenv kinds args s
+    (_ & _ & _ & ((Hread & _ & _ & Hfit & _) & _)).
+  destruct Hread as [_ ->]. destruct Hfit as (_ & Hmem & _).
+  inversion Hmem as [ | x l Hx _].
+  change (false = true) in Hx. discriminate Hx.
+Qed.
+
+(* ======================================================================== *)
+(* 14. The calls run in order, and the maker of a name is among them        *)
+(* ======================================================================== *)
+
+(* The state after the name of the parameter is made, the new name,
+   the environment that the equation answers, and the type that is
+   the alias of the new name. *)
+Definition s1 : jstate := (2, [0]).
+Definition jnm0 : jnm := Jnm 0.
+Definition jte3 : jte := Jte [jv0] [(jnm0, TArg)].
+Definition jty1 : jty := TAlias jnm0.
+
+(* The four calls of the caller, from the state of the start, each
+   from a state of the set that holds its input; and the projection
+   of the typing environment of the environment that the definition
+   answered. The setting of the history ends at the later state
+   [jsw]; the two calls after it, and the projection, are made
+   there. *)
+Lemma j_path_caller :
+  gok jstates jsw /\ gstays jstates jsv jsw
+  /\ gheld jstates jsv jde0 /\ gheld jstates jsv juse0
+  /\ gheld jstates jsw jde1 /\ gheld jstates jsw jparams0
+  /\ gheld jstates jsw juse0 /\ gheld jstates jsw jde2
+  /\ gheld jstates jsw jte2 /\ gheld jstates jsw [TArg]
+  /\ gheld jstates jsw jp0 /\ gheld jstates jsw TArg
+  /\ gheld jstates jsw jde0.
+Proof.
+  destruct j_path0 as (Hok & _ & _ & _ & Hp & Hps & _ & Hty).
+  destruct j_path_use as [Hd0 Hu].
+  destruct (j_returns_held
+              (jmk (c_pair (c_option (c_pair c_rh c_bool)) c_de) c_de
+                 (fun p => j_with_replay (fst p) (snd p)))
+              (None, jde0) 0 jsv jsw jde1 ltac:(in_jcalls) Hok (conj I Hd0)
+              eq_refl)
+    as (Hokw & Hd1 & Hg & Hst).
+  pose proof (Hg c_bps jparams0 Hps) as Hpsw.
+  pose proof (Hg c_use juse0 Hu) as Huw.
+  pose proof (Hg c_bp jp0 Hp) as Hpw.
+  pose proof (Hg c_ty TArg Hty) as Htyw.
+  pose proof (Hg c_de jde0 Hd0) as Hd0w.
+  destruct (j_returns_held
+              (jmk (c_pair (c_pair c_bool c_de) c_bps) c_de
+                 (fun p => j_define (fst (fst p)) (snd (fst p)) (snd p)))
+              (false, jde1, jparams0) 0 jsw jsw jde2 ltac:(in_jcalls) Hokw
+              (conj (conj I Hd1) Hpsw) eq_refl)
+    as (_ & Hd2 & _ & _).
+  destruct (j_returns_held (jmk c_de c_te j_de_te) jde2 0 jsw jsw jte2
+              ltac:(in_jcalls) Hokw Hd2 eq_refl)
+    as (_ & Hte2 & _ & _).
+  destruct (j_returns_held (jmk c_use (c_list c_ty) j_arg_types) juse0 0 jsw
+              jsw [TArg] ltac:(in_jcalls) Hokw Huw eq_refl)
+    as (_ & Htys & _ & _).
+  split; [exact Hokw | split; [exact Hst | split; [exact Hd0 | ]]].
+  split; [exact Hu | split; [exact Hd1 | split; [exact Hpsw | ]]].
+  split; [exact Huw | split; [exact Hd2 | split; [exact Hte2 | ]]].
+  split; [exact Htys | split; [exact Hpw | split; [exact Htyw | ]]].
+  exact Hd0w.
+Qed.
+
+Lemma j_ok_sw : gok jstates jsw.
+Proof. exact (proj1 j_path_caller). Qed.
+
+(* The calls of the nest of the equations, in its order, from the
+   state of their call, each from a state of the set that holds its
+   input. *)
+Lemma j_path :
+  gok jstates s1 /\ gstays jstates jsw s1
+  /\ gheld jstates s1 jnm0 /\ gheld jstates s1 jp0
+  /\ gheld jstates s1 KUseful /\ gheld jstates s1 JKd
+  /\ gheld jstates s1 jte2 /\ gheld jstates s1 JMw64
+  /\ gheld jstates s1 TUnknown /\ gheld jstates s1 TArg
+  /\ gheld jstates s1 jte3 /\ gheld jstates s1 jty1
+  /\ gheld jstates s1 jde0.
+Proof.
+  destruct j_path_caller
+    as (Hok0 & _ & _ & _ & _ & _ & _ & _ & Hte2 & _ & Hp & Hty0 & Hd0).
+  destruct (j_returns_held (jmk c_bp c_nm j_name) jp0 0 jsw s1 jnm0
+              ltac:(in_jcalls) Hok0 Hp eq_refl)
+    as (Hok & Hnm & Hg & Hst).
+  pose proof (Hg c_bp jp0 Hp) as Hp1.
+  pose proof (Hg c_te jte2 Hte2) as Hte.
+  pose proof (Hg c_ty TArg Hty0) as Hty.
+  pose proof (Hg c_de jde0 Hd0) as Hd01.
+  destruct (j_returns_held (jmk c_bp c_ks j_kind) jp0 0 s1 s1 KUseful
+              ltac:(in_jcalls) Hok Hp1 eq_refl)
+    as (_ & Hks & _ & _).
+  destruct (j_returns_held (jmk c_ks c_kd j_raw) KUseful 0 s1 s1 JKd
+              ltac:(in_jcalls) Hok Hks eq_refl)
+    as (_ & Hkd & _ & _).
+  destruct (j_returns_held (jmk c_te c_mw j_width) jte2 0 s1 s1 JMw64
+              ltac:(in_jcalls) Hok Hte eq_refl)
+    as (_ & Hmw & _ & _).
+  destruct (j_returns_held
+              (jmk (c_pair (c_pair (c_option c_am) c_mw) c_ks) c_ty
+                 (fun p => j_unknown (fst (fst p)) (snd (fst p)) (snd p)))
+              (None, JMw64, KUseful) 0 s1 s1 TUnknown ltac:(in_jcalls) Hok
+              (conj (conj I Hmw) Hks) eq_refl)
+    as (_ & Hun & _ & _).
+  destruct (j_returns_held
+              (jmk (c_pair (c_pair c_te c_nm) c_ty) c_te
+                 (fun p => j_add (fst (fst p)) (snd (fst p)) (snd p)))
+              (jte2, jnm0, TArg) 0 s1 s1 jte3 ltac:(in_jcalls) Hok
+              (conj (conj Hte Hnm) Hty) eq_refl)
+    as (_ & Hte3 & _ & _).
+  destruct (j_returns_held (jmk c_nm c_ty j_alias) jnm0 0 s1 s1 jty1
+              ltac:(in_jcalls) Hok Hnm eq_refl)
+    as (_ & Hty1 & _ & _).
+  split; [exact Hok | split; [exact Hst | split; [exact Hnm | ]]].
+  split; [exact Hp1 | split; [exact Hks | split; [exact Hkd | ]]].
+  split; [exact Hte | split; [exact Hmw | split; [exact Hun | ]]].
+  split; [exact Hty | split; [exact Hte3 | split; [exact Hty1 | ]]].
+  exact Hd01.
+Qed.
+
+(* (a): THE CALLS OF THE CALLER'S NEST RUN IN ITS ORDER AND RETURN, each
+   from a state of the set that holds its input, AND THE MAKER OF A
+   NAME IS AMONG THEM. From the state of the start: the environment
+   of the use, at that state; its history set, which ends AT A LATER
+   STATE (a variable was made); then, at that later state, THE
+   DEFINITION OF THE PARAMETER and the types of the use. Then the
+   calls of the nest of the equations, on the typing environment of
+   the environment that the definition answered: the list of the
+   parameters; THE NAME OF THE PARAMETER, WHICH ADDS A NAME TO THE
+   TABLE OF THE NAMES AND ANSWERS THE NEW NAME, which reads as nothing
+   before and as the name of the model's variable after; then, at
+   the state after, the kind, the test of the subkind (true), the
+   kind of the subkind, the width (the 64-bit one), the unknown
+   type, the meet (the type of the argument and the environment
+   given) and the equation, whose answer carries the variable
+   defined and the new name. *)
+Definition joint_calls_asked_statement : Prop :=
+  gok jstates jsv /\ gheld jstates jsv (@None (jrh * bool), jparams0, juse0)
+  /\ m_run jmachine _ (j_env_at_use juse0) 0 jsv = GReturned jde0 jsv
+  /\ gheld jstates jsv (@None (jrh * bool), jde0)
+  /\ m_run jmachine _ (j_with_replay None jde0) 0 jsv = GReturned jde1 jsw
+  /\ gok jstates jsw /\ gstays jstates jsv jsw
+  /\ gheld jstates jsw (jde1, jparams0)
+  /\ m_run jmachine _ (j_define false jde1 jparams0) 0 jsw
+     = GReturned jde2 jsw
+  /\ gheld jstates jsw jde2 /\ gheld jstates jsw juse0
+  /\ m_run jmachine _ (j_arg_types juse0) 0 jsw = GReturned [TArg] jsw
+  /\ gheld jstates jsw (jde_te jsw jde2, jparams0, [TArg])
+  /\ m_run jmachine _ (j_to_list jparams0) 0 jsw = GReturned [jp0] jsw
+  /\ gheld jstates jsw jp0
+  /\ m_run jmachine _ (j_name jp0) 0 jsw = GReturned jnm0 s1
+  /\ gok jstates s1 /\ gstays jstates jsw s1 /\ gheld jstates s1 jnm0
+  /\ gnew_at jtn jsw jnm0
+  /\ greads_at jtn jnr s1 jnm0 (Name_var x0)
+  /\ gheld jstates s1 jp0
+  /\ m_run jmachine _ (j_kind jp0) 0 s1 = GReturned KUseful s1
+  /\ gheld jstates s1 KUseful
+  /\ m_run jmachine _ (j_useful KUseful) 0 s1 = GReturned true s1
+  /\ m_run jmachine _ (j_raw KUseful) 0 s1 = GReturned JKd s1
+  /\ gheld jstates s1 jte2
+  /\ m_run jmachine _ (j_width jte2) 0 s1 = GReturned JMw64 s1
+  /\ gheld jstates s1 (@None jam, JMw64, KUseful)
+  /\ m_run jmachine _ (j_unknown None JMw64 KUseful) 0 s1
+     = GReturned TUnknown s1
+  /\ gheld jstates s1 (jte2, TUnknown, TArg)
+  /\ m_run jmachine _ (j_meet jte2 TUnknown TArg) 0 s1
+     = GReturned (PB.Ok (TArg, jte2)) s1
+  /\ gheld jstates s1 (jte2, jnm0, TArg)
+  /\ m_run jmachine _ (j_add jte2 jnm0 TArg) 0 s1 = GReturned jte3 s1
+  /\ gheld jstates s1 jte3.
+
+Theorem joint_calls_asked : joint_calls_asked_statement.
+Proof.
+  destruct j_path0 as (_ & _ & _ & _ & _ & Hps & _ & _).
+  destruct j_path_caller
+    as (Hokw & Hstw & Hd0 & Hu & Hd1 & Hpsw & Huw & Hd2 & Hte2 & Htys & Hpw
+        & _).
+  destruct j_path
+    as (Hok & Hst & Hnm & Hp1 & Hks & Hkd & Hte & Hmw & Hun & Hty & Hte3
+        & _).
+  split; [exact j_ok_sv | split; [exact (conj (conj I Hps) Hu) | ]].
+  split; [reflexivity | split; [exact (conj I Hd0) | ]].
+  split; [reflexivity | split; [exact Hokw | split; [exact Hstw | ]]].
+  split; [exact (conj Hd1 Hpsw) | split; [reflexivity | ]].
+  split; [exact Hd2 | split; [exact Huw | split; [reflexivity | ]]].
+  split; [exact (conj (conj Hte2 Hpsw) Htys) | ].
+  split; [reflexivity | split; [exact Hpw | split; [reflexivity | ]]].
+  split; [exact Hok | split; [exact Hst | split; [exact Hnm | ]]].
+  split; [reflexivity | ].
+  split; [exists 0; split; reflexivity | ].
+  split; [exact Hp1 | split; [reflexivity | split; [exact Hks | ]]].
+  split; [reflexivity | split; [reflexivity | split; [exact Hte | ]]].
+  split; [reflexivity | ].
+  split; [exact (conj (conj I Hmw) Hks) | split; [reflexivity | ]].
+  split; [exact (conj (conj Hte Hun) Hty) | split; [reflexivity | ]].
+  split; [exact (conj (conj Hte Hnm) Hty) | ].
+  split; [reflexivity | exact Hte3].
+Qed.
+
+(* ======================================================================== *)
+(* 15. (b), the native form, for the three readings of a text               *)
+(* ======================================================================== *)
+
+(* Two more uses of the toy: one whose environment is the one in which
+   the parameter is defined; one whose argument has the type that is
+   the alias of the new name. *)
+Definition juse2 : juse := Juse jde2 [TArg].
+Definition juse3 : juse := Juse jde0 [jty1].
+
+(* (b), THE NATIVE FORM, FOR THE THREE READINGS OF A TEXT ([jde_te],
+   [ju_env], [ju_tys]). THEY ARE OF NO STATE, so what (b) asks of them
+   is said with what is held, as for the readings of the parameters
+   ([joint_variable_made]).
+   - [jde_te]. THE VARIABLE IS MADE BY THE MAKER OF A VARIABLE, from
+     the first state ([joint_variable_made]: it did not read before
+     and reads after). AT THE STATE BEFORE, the typing environment
+     that defines it, the environment that has that typing
+     environment and the use that has that environment ARE NOT HELD
+     (by the invariant). AFTER IT, at the state at which the
+     definition of the parameter returns, the environment that it
+     answers is held, and [jde_te] ANSWERS, OF THAT ENVIRONMENT, A
+     TYPING ENVIRONMENT THAT DEFINES THE NEW VARIABLE, which is held.
+   - [ju_env]. At that state, a constructor answers the use of that
+     environment, which is held there, and [ju_env] ANSWERS, OF THAT
+     USE, THE ENVIRONMENT WHOSE TYPING ENVIRONMENT DEFINES THE NEW
+     VARIABLE.
+   - [ju_tys]. THE NAME IS MADE BY THE MAKER OF A NAME, a call of the
+     nest of the equations ([joint_calls_asked]: it did not read
+     before and reads after). AT THE STATE BEFORE, the use whose
+     type is the alias of the new name IS NOT HELD. AT THE STATE
+     AFTER, a constructor answers that use, which is held there, and
+     [ju_tys] ANSWERS, OF THAT USE, THE TYPE THAT IS THE ALIAS OF THE
+     NEW NAME. *)
+Definition joint_texts_native_statement : Prop :=
+  ~ gheld jstates jfirst jte2 /\ ~ gheld jstates jfirst jde2
+  /\ ~ gheld jstates jfirst juse2
+  /\ gok jstates jsw /\ gheld jstates jsw jde2
+  /\ jde_te jsw jde2 = jte2 /\ te_defs jte2 = [jv0]
+  /\ gheld jstates jsw jte2
+  /\ gheld jstates jsw (jde2, [TArg])
+  /\ m_run jmachine _ (j_mk_use jde2 [TArg]) 0 jsw = GReturned juse2 jsw
+  /\ gheld jstates jsw juse2
+  /\ ju_env jsw juse2 = jde2
+  /\ te_defs (jde_te jsw (ju_env jsw juse2)) = [jv0]
+  /\ ~ gheld jstates jsw juse3
+  /\ gok jstates s1 /\ gheld jstates s1 (jde0, [jty1])
+  /\ m_run jmachine _ (j_mk_use jde0 [jty1]) 0 s1 = GReturned juse3 s1
+  /\ gheld jstates s1 juse3
+  /\ ju_tys s1 juse3 = [TAlias jnm0].
+
+Theorem joint_texts_native : joint_texts_native_statement.
+Proof.
+  destruct j_path_caller
+    as (Hok0 & _ & _ & _ & _ & _ & _ & Hd2 & Hte2 & _ & _ & Hty0 & _).
+  destruct j_path
+    as (Hok & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & Hty1 & Hd01).
+  destruct (j_returns_held
+              (jmk (c_pair c_de (c_list c_ty)) c_use
+                 (fun p => j_mk_use (fst p) (snd p)))
+              (jde2, [TArg]) 0 jsw jsw juse2 ltac:(in_jcalls) Hok0
+              (conj Hd2 (conj Hty0 I)) eq_refl)
+    as (_ & Hu2 & _ & _).
+  destruct (j_returns_held
+              (jmk (c_pair c_de (c_list c_ty)) c_use
+                 (fun p => j_mk_use (fst p) (snd p)))
+              (jde0, [jty1]) 0 s1 s1 juse3 ltac:(in_jcalls) Hok
+              (conj Hd01 (conj Hty1 I)) eq_refl)
+    as (_ & Hu3 & _ & _).
+  split.
+  { intro H. pose proof (j_held_te_inv jfirst jte2 j_ok_first H) as [_ [L _]].
+    cbn in L. lia. }
+  split.
+  { intro H. pose proof (j_held_de jfirst jde2 j_ok_first H) as [_ [L _]].
+    cbn in L. lia. }
+  split.
+  { intro H.
+    pose proof (j_held_use jfirst juse2 j_ok_first H) as [[_ [L _]] _].
+    cbn in L. lia. }
+  split; [exact Hok0 | split; [exact Hd2 | split; [reflexivity | ]]].
+  split; [reflexivity | split; [exact Hte2 | ]].
+  split; [exact (conj Hd2 (conj Hty0 I)) | split; [reflexivity | ]].
+  split; [exact Hu2 | split; [reflexivity | split; [reflexivity | ]]].
+  split.
+  { intro H. pose proof (j_held_use jsw juse3 j_ok_sw H) as [_ [L _]].
+    cbn in L. lia. }
+  split; [exact Hok | split; [exact (conj Hd01 (conj Hty1 I)) | ]].
+  split; [reflexivity | split; [exact Hu3 | reflexivity]].
+Qed.
+
+(* ======================================================================== *)
+(* 16. The readings with model answers, and what is not held before         *)
+(* ======================================================================== *)
+
+(* THE MODEL-IMAGE FORM, FOR THE READINGS WHOSE ANSWERS ARE OF THE MODEL
+   ([r_env], [r_type], the view of the names). IT IS NOT (b).
+   - THE READING OF AN ENVIRONMENT CHANGES WITH THE DEFINITION: the
+     typing environment of the environment of the use (at the state
+     of the start) and of that environment with its history set (at
+     the later state) reads as THE EMPTY ENVIRONMENT OF THE MODEL,
+     and the typing environment of the environment that the
+     definition answered reads as THE MODEL'S ENVIRONMENT IN WHICH THE
+     MODEL'S VARIABLE IS DEFINED; the second knows that variable and
+     the first does not.
+   - THE NEW NAME. Before the maker of the name, the type of the
+     argument reads as the model's alias of the constant; after it,
+     the alias of the new name is held and READS AS THE MODEL'S ALIAS
+     OF THE MODEL'S VARIABLE; at the state before it reads as
+     nothing. The environment that the equation answers carries the
+     new name: it reads at the state after and as nothing at the
+     state before. What was held before reads after as it read. *)
+Definition joint_reading_of_the_new_statement : Prop :=
+  r_env (jreadings jsv) (jde_te jsv jde0) Typing_env.create
+  /\ r_env (jreadings jsw) (jde_te jsw jde1) Typing_env.create
+  /\ r_env (jreadings jsw) (jde_te jsw jde2) tenv0
+  /\ Typing_env.mem None Typing_env.create (Name_var x0) = false
+  /\ Typing_env.mem None tenv0 (Name_var x0) = true
+  /\ gheld jstates jsw TArg
+  /\ r_type (jreadings jsw) TArg = Some ty_arg
+  /\ get_alias_opt ty_arg = Some arg0
+  /\ gok jstates s1 /\ gheld jstates s1 jnm0
+  /\ m_run jmachine _ (j_alias jnm0) 0 s1 = GReturned jty1 s1
+  /\ gheld jstates s1 jty1
+  /\ r_type (jreadings s1) jty1 = Some ty_new
+  /\ get_alias_opt ty_new = Some (Var x0)
+  /\ greads_at jtn jnr s1 jnm0 (Name_var x0)
+  /\ r_type (jreadings jsw) jty1 = None
+  /\ (forall n : name, ~ greads_at jtn jnr jsw jnm0 n)
+  /\ r_type (jreadings s1) TArg = Some ty_arg
+  /\ gheld jstates s1 jte3
+  /\ r_env (jreadings s1) jte3 tenv0
+  /\ (forall tenv : Typing_env.t, ~ r_env (jreadings jsw) jte3 tenv)
+  /\ r_env (jreadings s1) jte2 tenv0.
+
+Theorem joint_reading_of_the_new : joint_reading_of_the_new_statement.
+Proof.
+  destruct j_path_caller
+    as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & Hty0 & _).
+  destruct j_path
+    as (Hok & _ & Hnm & _ & _ & _ & _ & _ & _ & _ & Hte3 & Hty1 & _).
+  split; [split; [exact I | reflexivity] | ].
+  split; [split; [exact I | reflexivity] | ].
+  split; [split; [exact I | reflexivity] | ].
+  split; [reflexivity | split; [reflexivity | ]].
+  split; [exact Hty0 | split; [reflexivity | ]].
+  split; [reflexivity | split; [exact Hok | split; [exact Hnm | ]]].
+  split; [reflexivity | split; [exact Hty1 | split; [reflexivity | ]]].
+  split; [reflexivity | split; [exists 0; split; reflexivity | ]].
+  split; [reflexivity | ].
+  split; [intros n [d [H _]]; discriminate H | ].
+  split; [reflexivity | split; [exact Hte3 | ]].
+  split; [split; [cbn; split; [lia | exact I] | reflexivity] | ].
+  split; [intros tenv [[H _] _]; cbn in H; lia | ].
+  split; [exact I | reflexivity].
+Qed.
+
+(* (ii), FOR THE NAMES: WHAT THE MAKER OF A NAME MAKES IS NOT HELD BEFORE
+   IT RAN: neither the new name, nor the environment that carries it,
+   nor the alias of it, at the state at which the equations are
+   called. A closed proof, by the invariant. (For the variable:
+   [joint_variable_made] and [joint_texts_native].) *)
+Definition joint_new_not_held_before_statement : Prop :=
+  ~ gheld jstates jsw jnm0 /\ ~ gheld jstates jsw jte3
+  /\ ~ gheld jstates jsw jty1.
+
+Theorem joint_new_not_held_before : joint_new_not_held_before_statement.
+Proof.
+  split; [ | split].
+  - intro H. pose proof (j_held_nm jsw jnm0 j_ok_sw H) as L.
+    cbn in L. lia.
+  - intro H. pose proof (j_held_te jsw jte3 j_ok_sw H) as [L _].
+    cbn in L. lia.
+  - intro H. pose proof (j_held_ty jsw jty1 j_ok_sw H) as L.
+    cbn in L. lia.
+Qed.
+
+(* ======================================================================== *)
+(* 17. A level of the first nest of the equations, off its anchor           *)
+(* ======================================================================== *)
+
+(* THE LEVEL OF THE WIDTH OF THE FIRST NEST OF THE EQUATIONS, ANCHORED
+   WHERE THE NEST ANCHORS IT (the state after the name was made): from
+   every state that follows, the width is the 64-bit one. *)
+Definition joint_width_level_statement : Prop :=
+  glater_ok jstates s1 jte2 (j_width jte2) (fun _ w _ => w = JMw64).
+
+Theorem joint_width_level : joint_width_level_statement.
+Proof.
+  intros n s _ Hst _.
+  pose proof (j_nonempty_after 2 [] s 0 Hst) as Hne.
+  destruct s as [nv [ | a names]]; [exfalso; exact (Hne eq_refl) | ].
+  unfold gwp. cbn. reflexivity.
+Qed.
+
+(* THE SAME LEVEL, ANCHORED AT THE STATE OF THE CALL OF THE EQUATIONS, IS
+   FALSE, whatever is asked after it: that state has [ok], follows
+   itself and holds the typing environment, and the width that it
+   answers is not the 64-bit one. WHAT IS REFUTED is the level "the
+   width is the 64-bit one" of the first nest with that anchor, with
+   any continuation. NEITHER WHOLE NEST IS NEGATED, and nothing is
+   shown of an anchor of the caller's own four levels. *)
+Definition joint_unscoped_false_statement : Prop :=
+  forall R : jstate -> jmw -> jstate -> Prop,
+    ~ glater_ok jstates jsw jte2 (j_width jte2)
+        (fun s w s' => w = JMw64 /\ R s w s').
+
+Theorem joint_unscoped_false : joint_unscoped_false_statement.
+Proof.
+  intros R H.
+  destruct j_path_caller as (_ & _ & _ & _ & _ & _ & _ & _ & Hte2 & _).
+  pose proof (H 0 jsw j_ok_sw (j_stays_refl jsw) Hte2) as L.
+  unfold gwp in L. cbn in L. destruct L as [E _]. discriminate E.
+Qed.

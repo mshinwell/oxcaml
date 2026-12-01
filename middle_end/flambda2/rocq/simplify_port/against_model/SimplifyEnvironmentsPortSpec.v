@@ -1,0 +1,289 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+
+(* A DRAFT, ON THE KIT OF CODES. THE CLAIMS OF A MEET ([T.meet]) AND
+   OF THE UNKNOWN TYPE OF A SUBKIND ([T.unknown_with_subkind]) AT THE
+   MACHINE OF SIMPLIFY'S ROCQ TEXT: each group in the form of the
+   states ([meet_claims], [meet_kept_claims], [subkind_claims]), its
+   instance of the form over a machine at the declared call
+   ([port_meet_claims], [port_meet_kept_claims],
+   [port_subkind_claims]: the groups of
+   SimplifyEnvironmentsMachineSpec.v at [port_machine], the codes of
+   the declared types and the readings of each state), and that the
+   two are one ([port_meet_claims_iff_statement],
+   [port_meet_kept_claims_iff_statement],
+   [port_subkind_claims_iff_statement]; proved in
+   SimplifyEnvironmentsPortProofs.v). The claim of the adding of an
+   equation is in SimplifyEquationClaimsPortSpec.v (the heap owner's
+   file), which this file gives on.
+
+   WHICH UNIT TAKES WHICH. The unit of the equations on the
+   parameters of a continuation takes [meet_claims] (two fields: the
+   two that its proofs use) and [subkind_claims]. NO UNIT TAKES
+   [meet_kept_claims] YET: the two claims of a meet that those
+   proofs do not use, kept as a group apart for a unit that uses
+   them.
+
+   THE CLAIMS ARE ASSUMED, NOT PROVED. Each is asked only from a state
+   of the record of states given that holds the inputs of the call
+   ([if_returns_ok]); THE INPUTS ARE READ AT THE STATE OF THE CALL
+   AND THE ANSWER AT THE STATE AFTER. [meet_witness_ok],
+   [meet_kept_witness_ok] and [subkind_type_witness_ok] are IN THE
+   FORM OF ONE WITNESS: a reading of the answer exists that has the
+   properties; they do not say them of every reading. THE WITNESS OF
+   [meet_kept_witness_ok] NEED NOT BE THAT OF [meet_witness_ok]. The
+   head of SimplifyEnvironmentsMachineSpec.v says what the witness
+   of a meet is not known to be where the compiler changes a name
+   mode, and that the premises of what a meet and an equation keep
+   are of every reading and are not given by a witness.
+
+   NOT IN THIS FILE: what the landed group [environments] gives; an
+   Example (the Example of the unit of the equations,
+   SimplifyJoinEquationsJointExample.v, shows the forms over a
+   machine of the first and of the third group at a toy, and not
+   that of [meet_kept_claims]).
+
+   This file follows no file of the compiler. *)
+
+From Stdlib Require Import ZArith Bool List.
+From SimplifyPort Require Import Port_monad Kit_laws.
+From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind
+  Or_bottom Target_system.
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+  FlambdaClosuresSpec FlambdaSubkindSpec.
+From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
+  FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
+  FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
+  FlambdaMeetSpec FlambdaMeetKeepsSpec.
+From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+  SimplifyTypingEnvContractsSpec.
+From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+  SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
+  SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
+  SimplifyEquationClaimsPortSpec SimplifyEnvironmentsMachineSpec.
+Import ListNotations.
+
+(* ======================================================================== *)
+(* 1. The claims of a meet                                                  *)
+(* ======================================================================== *)
+
+(* THE CLAIMS ARE ASSUMED, NOT PROVED. [meet_asked] is the premise of
+   the landed claims of a meet (SimplifyTypingEnvContractsSpec.v), at
+   the readings of the state of the call. *)
+Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
+  (* Where the meet answers a type and an environment, ONE reading of
+     the two at the state after has these two together: the meet
+     loses no value; it changes nothing of what may occur in terms. *)
+  (* ASSUMED. The evidence of [meet_answer_reads], [meet_ok] and
+     [meet_terms] of [environments], with their limits.
+     [meet_answer_reads] says that a reading of the answer EXISTS;
+     [meet_ok] and [meet_terms] are of every reading that is given.
+     This field asks one reading that has the two properties. *)
+  meet_witness_ok :
+    forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
+      (t1 t2 : flambda_type),
+      if_returns_ok St (te, ty1, ty2) (T.meet te ty1 ty2)
+        (fun s answer s' =>
+           meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
+           forall (ty : T.t) (te' : T.Typing_env.t),
+             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             exists (tenv' : Typing_env.t) (t : flambda_type),
+               env_reads (Rs s') te' tenv'
+               /\ type_reads (Rs s') ty t
+               /\ (forall (statics : static_env) (valuation : env)
+                     (v : value),
+                     meet_valued statics valuation tenv t1 t2 ->
+                     type_satisfied statics valuation v t1 ->
+                     type_satisfied statics valuation v t2 ->
+                     exists valuation' : env,
+                       extended_from tenv valuation valuation'
+                       /\ typing_env_satisfied_strictly statics valuation'
+                            tenv'
+                       /\ type_satisfied statics valuation' v t
+                       /\ tags_of_blocks valuation' tenv'
+                       /\ type_tags_of_blocks valuation' t)
+               /\ forall s0 : simple,
+                    Typing_env.mem_simple
+                      (Some FlambdaBindingTime.Name_mode.normal) tenv' s0
+                    = Typing_env.mem_simple
+                        (Some FlambdaBindingTime.Name_mode.normal) tenv s0);
+  (* Where the meet answers [Bottom]: no value has both types under a
+     valuation of which the claims speak. It reads the inputs only. *)
+  (* ASSUMED. The evidence of [meet_bottom] of [environments]. *)
+  meet_bottom_ok :
+    forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
+      (t1 t2 : flambda_type),
+      if_returns_ok St (te, ty1, ty2) (T.meet te ty1 ty2)
+        (fun s answer _ =>
+           meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
+           answer = SimplifyPort.decl.Or_bottom.Bottom ->
+           forall (statics : static_env) (valuation : env) (v : value),
+             meet_valued statics valuation tenv t1 t2 ->
+             ~ (type_satisfied statics valuation v t1
+                /\ type_satisfied statics valuation v t2))
+}.
+
+(* THE TWO CLAIMS OF A MEET THAT NO UNIT TAKES YET. ASSUMED, NOT
+   PROVED. *)
+Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
+    : Prop := {
+  (* The meet of an alias of a simple that may occur in terms, as its
+     first type: THE TYPE ANSWERED IS THE FIRST TYPE GIVEN. An
+     equality of the compiler's values. *)
+  (* ASSUMED. Read: the lines that the head of the file of the sealed
+     unit equations-states-4 names; they show less than the field. *)
+  meet_alias_left_ok :
+    forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
+      (t1 t2 : flambda_type),
+      if_returns_ok St (te, ty1, ty2) (T.meet te ty1 ty2)
+        (fun s answer _ =>
+           meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
+           forall (s_m : simple) (ty : T.t) (te' : T.Typing_env.t),
+             get_alias_opt t1 = Some s_m ->
+             Typing_env.mem_simple
+               (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
+             = true ->
+             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             ty = ty1);
+  (* Where the meet answers a type and an environment, and no type of
+     the environment and neither type met has an extension and one of
+     the two is the type of one constant: ONE reading of the two at
+     the state after exists of which the environment read keeps the
+     one given, and the type read fits it and is of the kind of the
+     types met. *)
+  (* ASSUMED. The evidence of [meet_answer_reads] and [meet_kept] of
+     [environments], with their limits; [meet_answer_reads] says that
+     a reading exists, [meet_kept] is of every reading that is given,
+     and this field asks one. THE WITNESS EXISTS WHETHER OR NOT THE
+     CONDITIONS HOLD: they guard what it keeps only. *)
+  meet_kept_witness_ok :
+    forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
+      (t1 t2 : flambda_type),
+      if_returns_ok St (te, ty1, ty2) (T.meet te ty1 ty2)
+        (fun s answer s' =>
+           meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
+           forall (ty : T.t) (te' : T.Typing_env.t),
+             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             exists (tenv' : Typing_env.t) (t : flambda_type),
+               env_reads (Rs s') te' tenv'
+               /\ type_reads (Rs s') ty t
+               /\ (no_extensions tenv ->
+                   equation_names_with_kinds t1 = [] ->
+                   equation_names_with_kinds t2 = [] ->
+                   one_constant t1 \/ one_constant t2 ->
+                   typing_env_kept tenv tenv' /\ type_fits tenv' t
+                   /\ kind t = kind t1))
+}.
+
+(* THE INSTANCES OF THE FORMS OVER A MACHINE, at the declared call. *)
+Definition port_meet_claims (St : states) (Rs : ocaml_state -> readings)
+    : Prop :=
+  gmeet_claims opaque0 El_o0 opaque1 El_o1 port_machine St
+    (dcode_of T.Typing_env.t) (dcode_of T.t)
+    (fun s => port_readings (Rs s)) T.meet.
+
+Definition port_meet_kept_claims (St : states)
+    (Rs : ocaml_state -> readings) : Prop :=
+  gmeet_kept_claims opaque0 El_o0 opaque1 El_o1 port_machine St
+    (dcode_of T.Typing_env.t) (dcode_of T.t)
+    (fun s => port_readings (Rs s)) T.meet.
+
+(* EACH INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
+Definition port_meet_claims_iff_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings),
+    port_meet_claims St Rs <-> meet_claims St Rs.
+
+Definition port_meet_kept_claims_iff_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings),
+    port_meet_kept_claims St Rs <-> meet_kept_claims St Rs.
+
+(* ======================================================================== *)
+(* 2. The claims of the unknown type of a subkind                           *)
+(* ======================================================================== *)
+
+(* THE CLAIM IS ASSUMED, NOT PROVED. [subkind_of] is the reading of the
+   landed group [environments], with what its head says of it: it is
+   MEANT to read none for a subkind that the model has not. That is
+   a convention of the reading, and no condition that the claim
+   asks; a reading that does otherwise does not by that alone make
+   the claim fail (a failure needs a call that returns from a state
+   that holds its inputs, of a kind with a subkind that the reading
+   reads). It is of no state. The claim is of the 64-bit width
+   only. *)
+Record subkind_claims (St : states) (Rs : ocaml_state -> readings)
+    (subkind_of :
+       K.With_subkind.t -> option (flambda_kind * param_subkind))
+    : Prop := {
+  (* THE UNKNOWN TYPE OF A SUBKIND IS TRUE OF THE VALUES OF THE
+     SUBKIND: ONE reading of the type answered exists, at the state
+     after, that is of the kind, is no alias, names nothing, is well
+     formed, and that every value of the kind that is of the subkind
+     in the model's sense has. *)
+  (* ASSUMED. The evidence of [subkind_type_reads] and
+     [subkind_type_ok] of [environments]. *)
+  subkind_type_witness_ok :
+    forall (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+      (ks : K.With_subkind.t) (k : flambda_kind) (sk : param_subkind),
+      subkind_of ks = Some (k, sk) ->
+      if_returns_ok St
+        (alloc_mode,
+         SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+        (T.unknown_with_subkind alloc_mode
+           SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+        (fun _ ty s' =>
+           exists t : flambda_type,
+             type_reads (Rs s') ty t
+             /\ kind t = k
+             /\ get_alias_opt t = None
+             /\ names_nothing t
+             /\ type_well_formed t = true
+             /\ forall (statics : static_env) (valuation : env) (v : value),
+                  kind_of_value v = k ->
+                  value_at statics sk v = true ->
+                  type_satisfied statics valuation v t)
+}.
+
+(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+Definition port_subkind_claims (St : states) (Rs : ocaml_state -> readings)
+    (subkind_of :
+       K.With_subkind.t -> option (flambda_kind * param_subkind))
+    : Prop :=
+  gsubkind_claims opaque0 El_o0 opaque1 El_o1 port_machine St
+    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
+    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
+    (dcode_of K.With_subkind.t) (fun s => port_readings (Rs s)) subkind_of
+    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    T.unknown_with_subkind.
+
+(* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
+Definition port_subkind_claims_iff_statement : Prop :=
+  forall (St : states) (Rs : ocaml_state -> readings)
+    (subkind_of :
+       K.With_subkind.t -> option (flambda_kind * param_subkind)),
+    port_subkind_claims St Rs subkind_of <-> subkind_claims St Rs subkind_of.
