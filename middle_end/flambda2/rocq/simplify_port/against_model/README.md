@@ -378,6 +378,8 @@ words surrounding a count.
 | `primitive_arm_reaches_reify`, `named_primitive_reaches_reify`, `reify_called_holds_three` (the section "The arm of a primitive of `simplify_named` calls `try_to_reify`") | `primitive_arm_reaches_reify_statement`, `named_primitive_reaches_reify_statement`, `reify_called_holds_three_statement` | THE ARM OF `simplify_named0` AND OF `simplify_named` WHERE THE DEFINING EXPRESSION IS A PRIMITIVE, WITH NO CLAIM ABOUT THE COMPILER, NO LAW AND NO READING: from a reached state that holds the accumulator, the pattern, the primitive and the debugging information, if the arm returns, either a run of the declared test of the name mode returned false, or the declared `simplify_primitive` returned from a reached state that holds its four arguments and, where its result asks for reification, the declared `try_to_reify` returned from a reached state after that one that holds its six arguments (so the accumulator, the bound variable and the kind: the third theorem); of `simplify_named`, the same, or a fatal error of `simplify_named0` was caught. They say where two calls are made and nothing of what is returned; they do not say that the arm returns. THE STARTING STATES ARE A PARAMETER: no theorem shows that the start of the arm is reached in a run of the compiler. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; they take no claim about the compiler |
 | `reify_called_binds`, `primitive_arm_reify_binds` (the same section) | `reify_called_binds_statement`, `primitive_arm_reify_binds_statement` | THE WALK JOINED TO `try_to_reify_binds_states`, at the call of the declared `try_to_reify` that the arm of `simplify_named0` makes (the first theorem is of the call, the second of the arm from its start): if the premises hold, the pair that the call returned has `reified_binds` at the readings of the state in which that call ends, for every environment and variable of the model for which the caller's condition holds. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: the thirty-one named ones of `try_to_reify_binds_states`; one more claim of text, that the declared `try_to_reify` runs as its Rocq text with every fuel and from every state (`text_try_to_reify`); AND THE CALLER'S CONDITION `primitive_answer_gives_start`, on the accumulator that the declared `simplify_primitive` answered, WHICH IS NOT PROVED OF ANY ACTUAL CALLER IN SIMPLIFY'S TEXT. They do not say that the arm returns, nor that a result asks for reification, and nothing of `simplify_named`. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `gjoin_gives_unit_premise`, `port_join_premise_iff`, `reify_called_binds_machine`, `reify_called_is_at` (the same section) | the statement of each, of the same name with `_statement` | THE WHOLE PREMISE OF THE JOIN AS ONE DEFINITION OVER A MACHINE (`gjoin_premise`). OVER EVERY MACHINE, CONDITIONALLY (`gjoin_gives_unit_premise`): if that whole premise holds, the whole premise of `try_to_reify_binds_states` holds at the state of the call (`greify_binds_premise`) and the text returned from that state what the declared function returned; it concludes no `reified_binds`. AT THE PORT'S MACHINE: the instance of the definition is the premise in the form of the states (`port_join_premise_iff`); the joined statement with that one premise (`reify_called_binds_machine`); and the call of the walk with its states and its answer named (`reify_called_is_at`). WHERE A CLAIM ABOUT THE COMPILER STANDS IN ONE OF THEM IT IS A PREMISE; NONE IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
+| `reify_keeps_term_states` (the section "`try_to_reify` keeps the term, from the states that listed calls reach") | `try_to_reify_keeps_term_states_statement` | ABOUT THE TEXT OF SIMPLIFY ALONE, the function `try_to_reify` of `lifting/Reification.v`: from a reached state that holds the accumulator, the bound variable and the kind, under the nest `reify_keeps_term_calls`, if the text returns, it returns the term given, as a result that is Ok, and the accumulator given: the conclusion of `try_to_reify_keeps`, at the states that listed calls reach. THE NEST IS A PREMISE ON WHAT THE DECLARED CALLS ANSWER, NOT PROVED OF THE COMPILER AND CHECKED AT NO CALL: the eight declared calls of the text down to `T.reify`, each asked from the reached states after the end of the call before that hold its arguments; of what `T.reify` answers at the two functions of the text it asks `Cannot_reify`, or a `Lift` where the test of the name mode and the flag are not both true, or a `Simple` of which `Simple.equal` answers true with the simple of the variable; an answer that is Invalid is shut out. No group of named claims, no law, no reading, nothing of the model. NOT COVERED: a constant that is lifted, a term that is made of another `Simple`, Invalid; of them it says nothing, not that what the text returns is another pair. It does not say that the text returns, nor that the declared `try_to_reify`, which `simplify_named` calls, runs as this text, and nothing of the state after. THE STARTING STATES ARE A PARAMETER: this section does not establish that a call in a run of the compiler is from a reached state. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
+| `reify_keeps_term_machine`, `keeps_term_machine_iff`, `port_keeps_term_calls_iff`, `keeps_term_calls_do_not_lift`, `keeps_gives_term_calls`, `keeps_term_calls_later` (the same section) | `try_to_reify_keeps_term_machine_statement`, `try_to_reify_keeps_term_machine_iff_statement`, `port_reify_keeps_term_calls_iff_statement`, `keeps_term_calls_do_not_lift_statement`, `landed_reify_keeps_gives_term_calls_statement`, `keeps_term_calls_later_statement` | THE SAME THEOREM WITH ITS WHOLE PREMISE AS ONE CONJUNCTION OVER A MACHINE, AT THE PORT'S MACHINE (`reify_keeps_term_machine`; it is of that machine, not of every machine), AND FIVE BRIDGES, NONE OF WHICH SAYS WHAT THE TEXT RETURNS: the two statements are one (`keeps_term_machine_iff`); the instance over a machine of the nest, at the port's machine, is the nest (`port_keeps_term_calls_iff`); the nest gives the nest of `try_to_reify_keeps_states` from the same state (`keeps_term_calls_do_not_lift`); the premise `reify_keeps` of `try_to_reify_keeps` gives the nest, at every record of states and from every state (`keeps_gives_term_calls`: it derives a premise that is asked from some states from one that is asked from every state, it is no evidence that either holds of the compiler, and no converse is proved); the nest asked after a state is asked after every later state, where `stays` has its laws (`keeps_term_calls_later`). WHERE A CLAIM ABOUT THE COMPILER STANDS IN ONE OF THEM IT IS A PREMISE; NONE IS PROVED OF THE COMPILER. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 
 The first three are in `FlambdaPortIntArithTableSpec.v` and
 `FlambdaPortIntArithTableProofs.v`. The others are in
@@ -12096,6 +12098,160 @@ THE FILES OF THE SECTION, nine.
   its 9 theorems when it compiles the file. They are in no file
   `*Proofs.v`, so `make against-model` does not print their
   statements.
+
+## `try_to_reify` keeps the term, from the states that listed calls reach
+
+THE THEOREM, `reify_keeps_term_states` (its statement is
+`try_to_reify_keeps_term_states_statement`, in
+`SimplifyReifyKeepsTermStatesSpec.v`; its proof is in
+`SimplifyReifyKeepsTermStatesProofs.v`). It is about the Rocq text of
+`try_to_reify` (`../lifting/Reification.v`, lines 241 to 306), the
+function of the section "`try_to_reify`, from the states that listed
+calls reach". FROM a state that listed calls reach and that holds the
+accumulator, the bound variable and the kind, UNDER A PREMISE ON WHAT
+THE DECLARED CALLS OF THE TEXT ANSWER (the nest, below), IF the text
+returns, THEN it returns the term given, as a result that is `Ok`, and
+the accumulator given. The conclusion is an equality of that pair. It is
+the conclusion of `try_to_reify_keeps` (the section "Reification, where
+it keeps the term"), which is of every state and under a premise asked
+from every state.
+
+WHAT THE SECTION IS NOT, AND WHAT THE THEOREM DOES NOT SAY. It is not a
+proof that the compiler's `try_to_reify` is right, and it does not say
+that the term given is right: it says that this step changes neither the
+term nor the accumulator. It is about the Rocq text, and not about the
+declared function that `simplify_named` calls: that the declared
+function runs as this text is a claim of text, and it is not made here.
+It does not say that the text returns or specify which permitted
+answer `T.reify` returns. Of the three cases the nest shuts out (a
+constant is lifted; a term is made of the simple that `T.reify`
+answers; `Invalid`) it says nothing:
+not that what the text returns there is another pair. It says nothing of
+the state after the call, of an exception or of a run out of fuel. No
+theorem here shows that Simplify calls the function with the premises
+true.
+
+THE PREMISES, NONE OF THEM PROVED OF THE COMPILER.
+
+- THE STATE OF THE CALL is a state that listed calls reach
+  (`record_states starts`: the section "The states that a list of calls
+  reaches"; `starts` is a parameter of the statement), and it holds the
+  accumulator, the bound variable and the kind. The walk of the one
+  caller (the section "The arm of a primitive of `simplify_named` calls
+  `try_to_reify`") gives these two, of the call of the declared
+  `try_to_reify`, where the arm returns and the result of
+  `simplify_primitive` asks for reification; it gives them from a reached
+  start of the arm that holds its accumulator, pattern, primitive and
+  debugging information. This section does not establish those start
+  premises for an actual caller in Simplify.
+- THE NEST (`reify_keeps_term_calls`): one condition for each of the
+  eight declared calls that the text makes down to `T.reify`, in the
+  order of the text, each with the arguments that the text gives it.
+  Each is asked of every run of that call, at every fuel, from a reached
+  state that comes after the state where the call before ended and that
+  holds its arguments: IF the run returns, the next condition holds of
+  what it returned. Of what `T.reify` answers, at the two functions that
+  the text gives it: of `Cannot_reify`, nothing; of `Lift`, that what
+  the declared test of the name mode returns and the flag of the caller
+  are not both true; of `Simple`, that what `Simple.equal` returns of
+  that simple and of the simple of the variable (`Simple.var`) is true;
+  of `Invalid`, False. The three declared calls of those cases are asked
+  in the same way as the eight. SO THE NEST IS A PREMISE ON WHAT THE
+  DECLARED CALLS RETURN AT EVERY LATER RUN THAT IT NAMES, AND NO RECORD
+  OF ONE RUN. It is not a group of named claims. IT WAS CHECKED AT NO
+  CALL, and no example of it is given: no file of this section has a
+  machine and a state at which it is shown to hold.
+
+No law of the states, no claim of text, no reading and nothing of the
+model is a premise. What a reached state is, and that each call of the
+walk is a call of the list, are the definitions and the theorems of the
+sections before.
+
+THE TWO OTHER THEOREMS OF THE SAME TEXT THAT "KEEP", AND HOW THIS ONE
+DIFFERS.
+
+- `try_to_reify_keeps_states` (the section "`try_to_reify`, from the
+  states that listed calls reach") is about the states: under a nest (a
+  premise on what the declared calls answer) that asks only that the
+  text does not lift, it concludes of the state after and not which pair
+  is returned; it takes no group of claims and no reading. THIS THEOREM
+  CONCLUDES WHICH PAIR IS RETURNED, and says nothing of the state after.
+  Its nest asks more of the answer of `T.reify`, and gives the nest of
+  that theorem from the same state (`keeps_term_calls_do_not_lift`).
+- `try_to_reify_keeps` (the section "Reification, where it keeps the
+  term") has the same conclusion. It is of every state, and its premise
+  asks each call at every fuel and from every state, and `T.reify` with
+  every two functions that have its two predicates. THIS THEOREM IS OF
+  THE REACHED STATES THAT HOLD THE THREE INPUTS; its nest asks each call
+  only from reached states that hold the arguments of the call, and
+  `T.reify` at the two functions of the text and at no other. The
+  premise of that theorem gives this nest, at every record of states and
+  from every state (`keeps_gives_term_calls`). No converse implication
+  is proved, and neither theorem is derived here from the other.
+
+THE OTHER THEOREMS OF THE FILE OF PROOFS. Beside the two bridges just
+named: the nest and the whole premise are also written for ANY machine
+that has states, computations and a run
+(`SimplifyReifyKeepsTermMachineSpec.v`). At the port's machine the
+instance of the nest is the nest (`port_keeps_term_calls_iff`), and the
+statement whose one premise is the whole premise as a conjunction over a
+machine is the statement (`keeps_term_machine_iff`); the theorem in that
+form is `reify_keeps_term_machine`. IT IS OF THE PORT'S MACHINE, not of
+every machine. And the nest asked after a state is asked after every
+later state, where `stays` has its laws (`keeps_term_calls_later`). None
+of the five bridges says what the text returns.
+
+HOW IT WAS CHECKED.
+
+- BY ROCQ: `make against-model` compiles the three files and prints, for
+  each of the seven theorems, its whole statement and what it rests on
+  (the section "How it is checked"). The nest stands in the printed
+  statement.
+- BY A SECOND READER. The reviewer read the statement, the bridges, the
+  form over the port's machine and the proofs, whole, in an earlier
+  version of these files, of 29 November 2026. The two sentences below
+  are its words on that version, at its date; they are not its word on
+  the files as they are here. It ran no Rocq and no build for that
+  reading. THE CHANGES AFTER THAT VERSION, by kind (a script made the
+  list from the files): the two files of proofs of that version are one
+  file here, the bridges before the proof of the statement, and the
+  commands `Require` of the second stand where it begins; six theorems
+  that were stated on two lines are stated on one; five theorems have a
+  shorter name, and each statement keeps its name; the notice before
+  each file; and lines of comments, among them the repairs of words that
+  the reviewer asked in that reading. Outside comments nothing else
+  differs. "GUARDED CONDITIONAL TERM-AND-ACCUMULATOR EQUALITY
+  RESTATEMENT OF THE TEXT OF try_to_reify, UNDER ITS DISPLAYED
+  FUTURE-ANCHORED CALL NEST." And on the premise: "the nest is itself an
+  assumed call-contract premise, even though it is not packaged as a
+  separate group of named claims."
+
+WHAT WAS NOT CHECKED. That Simplify calls `try_to_reify` from a state
+that is reached and holds the three inputs: the walk of its one caller
+gives it only from a start of that arm which is itself assumed. That the
+nest holds at a call of a real run: no run was looked at for it. The
+counts of the section "Reification, where it keeps the term" are of what
+`T.reify` answered at each call of a run; they are of no level of this
+nest. That the function returns.
+
+THE FILES OF THE SECTION, three.
+
+- STATEMENTS (`*Spec.v`): `SimplifyReifyKeepsTermMachineSpec.v` (the
+  nest and the whole premise over a machine; it has no statement of a
+  theorem) and `SimplifyReifyKeepsTermStatesSpec.v` (the nest at the
+  declared calls, the statement, the instances at the port's machine,
+  the statements of the bridges).
+- PROOFS: `SimplifyReifyKeepsTermStatesProofs.v`, with the seven
+  theorems that `make against-model` prints.
+
+They stand on files of the section "`try_to_reify`, from the states that
+listed calls reach": `SimplifyReifyBindsStatesSpec.v` and
+`SimplifyReifyBindsMachineSpec.v` (the nest of
+`try_to_reify_keeps_states`; the call of `T.reify` at the two functions
+of the text) and `SimplifyReifyBindsStatesProofs.v` (that each call of
+the walk keeps the states; the tactic of a step). LINES OF THE THREE
+FILES ARE LINES OF THOSE FILES: `../PROVENANCE.md` and the head of each
+file say which.
 
 ## How it is checked
 
