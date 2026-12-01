@@ -43,6 +43,9 @@
 # real build is read in BUILD/real (the Makefile makes it first), and
 # everything that this script writes is under BUILD/against_model, which it
 # makes anew. ROCQ in the environment names another program than rocq.
+# AGAINST_MODEL_JOBS in the environment, a number above 1, has step 4
+# compile that many files at a time (step 4, below); without it, or at 1,
+# the script compiles one file after the other, as it always did.
 #
 # WHAT IT DOES, in this order:
 #  0. It makes MODEL absolute (cd, then pwd -P). It stops if MODEL is not a
@@ -69,6 +72,24 @@
 #     Rocq compiles them there, in the order of their dependencies, with the
 #     model's flags, the port's real build as the library SimplifyPort, and
 #     that directory as the library SimplifyPortAgainstModel.
+#     WITH AGAINST_MODEL_JOBS=N, N ABOVE 1, N FILES ARE COMPILED AT A TIME,
+#     each only after every file that it requires: [rocq dep] writes, for
+#     each file, a rule of make (its compiled file after the compiled
+#     files that it requires), and make runs the rules, N at a time. ONLY
+#     THE FILES OF BUILD/against_model ARE IN WHAT MAKE READS: of each rule
+#     the script keeps the names without a directory, the rule that makes
+#     a compiled file is for the .v files of that directory by name, and
+#     the script of one compile refuses a name with a directory. So make
+#     has no rule for a compiled file of the model or of the port's real
+#     build, and does not look at one, whatever its time. The
+#     command for a file is the same; the order of the files is not the
+#     order of one process, and what the compiles print may be mixed.
+#     Step 5 is not changed: one file after the other, in the same order,
+#     and the text of the theorems is to be the same text. make starts
+#     no compile after one has failed (those that run are left to end);
+#     the script names the file that Rocq did not compile and ends with
+#     the status 1. make reads a name with white space as two names: the
+#     script refuses such a name (MODEL, BUILD, ROCQ) with the status 2.
 #  5. For each file FooProofs.v, each line that begins `Theorem` must be
 #     `Theorem NAME : STATEMENT.`, where STATEMENT is a name that
 #     FooSpec.v defines. For each, the script writes sentences of Rocq in
@@ -172,6 +193,11 @@
 #    at a module of a Spec file; Rocq ends with an error at the file of
 #    the theorems when a theorem does not prove the statement of the Spec
 #    file.
+#  - With AGAINST_MODEL_JOBS above 1, Rocq compiles the files of step 4
+#    under make, where `set -e` does not see it. The script of one
+#    compile reads Rocq's status, names the file if it is not 0, and
+#    gives it to make; the script reads the status of make, and ends
+#    with 1 if it is not 0.
 #  - Two places are pipes, and the shell reads the last command of a pipe
 #    only. The counts of step 2 (wc after printf, in the text of an echo):
 #    a count that fails leaves its place empty on the printed line, and
@@ -186,6 +212,13 @@ if [ $# != 2 ] || [ -z "$1" ]; then
 fi
 B=$2
 ROCQ=${ROCQ:-rocq}
+jobs=${AGAINST_MODEL_JOBS:-1}
+case "$jobs" in
+'' | 0* | *[!0-9]*)
+  echo "against-model: AGAINST_MODEL_JOBS is not a number from 1 up: $jobs" >&2
+  exit 2
+  ;;
+esac
 
 # 0. MODEL, as one absolute name. Every later line reads the model by it:
 # the script changes its directory in step 4, and a name from the port's
@@ -270,17 +303,108 @@ mkdir -p "$out"
 cp $sources "$out"/
 cd "$out"
 libraries=("${flags[@]}" -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel)
-sorted=$("$ROCQ" dep -sort "${libraries[@]}" *.v)
-for v in $sorted; do
-  # [rocq dep -sort] names the .v files in an order in which each comes
-  # after what it requires, those of the libraries too, with their
-  # directories. Only the files of this directory are compiled.
-  v=${v#./}
-  case "$v" in */*) continue ;; esac
-  [ -f "$v" ] || continue
-  echo "$ROCQ compile -q (the model's flags) -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel $v"
-  "$ROCQ" compile -q "${libraries[@]}" "$v"
-done
+if [ "$jobs" = 1 ]; then
+  sorted=$("$ROCQ" dep -sort "${libraries[@]}" *.v)
+  for v in $sorted; do
+    # [rocq dep -sort] names the .v files in an order in which each comes
+    # after what it requires, those of the libraries too, with their
+    # directories. Only the files of this directory are compiled.
+    v=${v#./}
+    case "$v" in */*) continue ;; esac
+    [ -f "$v" ] || continue
+    echo "$ROCQ compile -q (the model's flags) -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel $v"
+    "$ROCQ" compile -q "${libraries[@]}" "$v"
+  done
+else
+  # $jobs files at a time, each only after every file that it requires.
+  # make reads the rules and the names: a name with white space would be
+  # two names there.
+  case "$model$PWD$ROCQ" in
+  *[[:space:]]*)
+    echo "against-model: AGAINST_MODEL_JOBS is $jobs, and MODEL, BUILD or ROCQ has white space in its name: make would read it as two names" >&2
+    exit 2
+    ;;
+  esac
+  echo "against-model: AGAINST_MODEL_JOBS is $jobs: the files are compiled $jobs at a time, each after every file that it requires"
+  # The rules. [rocq dep] writes for each file one line of make: its
+  # compiled file (and three other names), a colon, the file itself and
+  # the compiled files that it requires, those of the libraries too, with
+  # their directories. OF EACH LINE ONLY THE NAMES WITHOUT A DIRECTORY ARE
+  # KEPT: the compiled file of a file of this directory, after the file
+  # and after the compiled files of this directory that it requires. A
+  # compiled file of the model, or of the port's real build, is in no
+  # rule: make does not look at it, and cannot make it.
+  "$ROCQ" dep "${libraries[@]}" *.v > rules-all.tmp
+  awk '
+    {
+      colon = 0
+      for (i = 1; i <= NF; i++) if ($i ~ /:$/) { colon = i; break }
+      if (colon == 0) next
+      target = $1; sub(/^\.\//, "", target)
+      if (target !~ /^[A-Za-z0-9_]+\.vo$/) next
+      line = target ":"
+      for (i = colon + 1; i <= NF; i++) {
+        f = $i; sub(/^\.\//, "", f)
+        if (f ~ /^[A-Za-z0-9_]+\.vo?$/) line = line " " f
+      }
+      print line
+    }' rules-all.tmp > rules.tmp
+  # One rule for each .v file of this directory, and no other.
+  for v in *.v; do
+    status=0
+    grep -q -E "^${v%.v}\.vo: $v( |\$)" rules.tmp || status=$?
+    if [ "$status" != 0 ]; then
+      echo "against-model: no rule for ${v%.v}.vo in what [rocq dep] wrote (grep: status $status)" >&2
+      exit 2
+    fi
+  done
+  if [ "$(wc -l < rules.tmp)" != "$(ls *.v | wc -l)" ]; then
+    echo "against-model: the rules are not one for each .v file of the directory" >&2
+    exit 2
+  fi
+  # The command for one file, in a script of its own: the line that the
+  # loop above prints, then the command of the loop above, each name
+  # written as the shell has it here. It reads Rocq's status, names the
+  # file if Rocq failed, and ends with that status.
+  {
+    echo 'set -eu'
+    echo 'case "$1" in'
+    echo '*/* | *[!A-Za-z0-9_.]*)'
+    echo '  echo "against-model: not a file of this directory, and not compiled: $1" >&2'
+    echo '  exit 2'
+    echo '  ;;'
+    echo 'esac'
+    printf 'echo %q "$1"\n' "$ROCQ compile -q (the model's flags) -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel"
+    echo 'status=0'
+    printf '%q ' "$ROCQ" compile -q "${libraries[@]}"
+    echo '"$1" || status=$?'
+    echo 'if [ "$status" != 0 ]; then'
+    echo '  echo "against-model: Rocq did not compile $1 (status $status)" >&2'
+    echo 'fi'
+    echo 'exit "$status"'
+  } > compile-one.tmp
+  # The file for make: no rule of make's own; the compiled files of the
+  # .v files of this directory, by name; how one OF THEM is made (the
+  # rule is for these names and for no other file); the rules above.
+  {
+    echo '.SUFFIXES:'
+    echo 'OURS := $(patsubst %.v,%.vo,$(wildcard *.v))'
+    echo 'all: $(OURS)'
+    echo '$(OURS): %.vo: %.v'
+    printf '\t@bash compile-one.tmp $<\n'
+    echo 'include rules.tmp'
+  } > rules.mk.tmp
+  # make, with nothing of a make that may have started this script (its
+  # flags, its count of jobs). Its status is read: `set -e` does not see
+  # a compile under it.
+  status=0
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -r -f rules.mk.tmp -j "$jobs" all || status=$?
+  if [ "$status" != 0 ]; then
+    echo "against-model: make ended with the status $status: a file of against_model/ was not compiled (a line above, 'Rocq did not compile', names it, under Rocq's error)" >&2
+    exit 1
+  fi
+  rm -f rules-all.tmp rules.tmp compile-one.tmp rules.mk.tmp
+fi
 for v in *.v; do
   if [ ! -f "${v%.v}.vo" ]; then
     echo "against-model: $v was not compiled" >&2

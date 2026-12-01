@@ -23,6 +23,7 @@ file, `extracted/DIR/foo.ml`. Where to read on:
   Spec files of the model (the other folders of `middle_end/flambda2/rocq/`),
   proved. `make against-model MODEL=ROOT` checks them against a built model;
   it is not a part of `make` or of the gate, which do not need the model.
+  `AGAINST_MODEL_JOBS=N` in the environment compiles N files at a time.
 
 ## Who owns it
 
