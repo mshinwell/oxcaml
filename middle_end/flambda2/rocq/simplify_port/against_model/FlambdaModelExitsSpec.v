@@ -93,7 +93,7 @@
    A meet that defines a variable owes the range of the value that
    it chooses for the variable, and nothing here gives that.
 
-   THE TOP IS ABOUT A UNIT, AND NO RULE DEFINES A SYMBOL.
+   THE TOP IS ABOUT A UNIT, AND NO RULE OF THIS FILE DEFINES A SYMBOL.
    [refines_from_unit_statement] and the statements like it
    conclude FlambdaImportsSpec.unit_refines, the model's refinement
    of two units run from their imports. That is weaker than
@@ -108,16 +108,16 @@
    (FlambdaUpToLocationsSpec.refines_up_to_locations) stands beside
    [refines], which implies it. Every rule here that concludes a
    refinement concludes the strict one. By D57 the static environments
-   are not compared.) No rule here defines a symbol: there is no
-   rule for [Let_static]. In all those statements but one the unit
-   starts under the environment that knows nothing, which defines no
-   symbol; so under the environments that the rules name from that
-   start, a symbol is no [Simple] that may occur in terms, and the
-   rules cover the terms that name no symbol where a rule asks for
-   such a [Simple]. The one, [refines_from_start_unit_statement], is
-   at any environment under which the start of the unit is a start:
-   it may know the symbols that the unit imports, and that start is
-   its premise.
+   are not compared.) No rule of this file defines a symbol: the rules
+   for a [Let_static] are in FlambdaModelLetStaticSpec.v (a group that
+   binds no code). In all those statements but one the unit starts under
+   the environment that knows nothing, which defines no symbol; so under
+   the environments that the rules of this file name from that start, a
+   symbol is no [Simple] that may occur in terms, and the rules cover
+   the terms that name no symbol where a rule asks for such a [Simple].
+   The one, [refines_from_start_unit_statement], is at any environment
+   under which the start of the unit is a start: it may know the symbols
+   that the unit imports, and that start is its premise.
 
    - THE WAY DOWN: [exits_shown good tenv e k uses]. Every exit of [e]
      by [k] is one of the uses recorded: for SOME variables in range

@@ -51,8 +51,8 @@
    of the way up (the way up of the kept form is
    SimplifyLetContKeptUpSpec.v).
 
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) DOES NOT HAVE THE KEPT
-   FORM: 2 is the case of a choice whose every [Let_cont] that is not
+   THE ONE CHOICE (SimplifyExprCorrectSpec.v) ASKS THE KEPT CLAUSE OR
+   THE OTHER: 2 is the case of a choice whose every [Let_cont] that is not
    recursive asks the kept clause. For a choice whose [asks] gives
    one of the two clauses, the case is in
    SimplifyLetContBothDownSpec.v, from 1.

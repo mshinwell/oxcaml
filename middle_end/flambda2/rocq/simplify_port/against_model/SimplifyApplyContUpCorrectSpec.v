@@ -113,10 +113,10 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
   (* ASSUMED. Read: decl/Simplified_expr.v 92 to 93 (the extraction is
      the record pattern of the three fields) and simplify/
      simplified_expr.ml (the type). FALSE IF [sac_parts] reads the
-     parts wrongly. Tested outside this tree (test 64, as recorded with
-     the same claim in writers/unary/kit-laws/tipk/
-     SimplifyExprApplyContUpSpec.v): 52 inputs built by hand, none
-     against it. *)
+     parts wrongly. Tested outside this tree, the record of the test
+     being kept there with the same claim: 52 inputs built by hand,
+     none against it (no file of this tree holds that record or the
+     inputs). *)
   sac_parts_eliminated :
     forall (A : Type)
       (sac : SimplifyPort.decl.Simplified_expr.simplified_apply_cont_)
@@ -133,7 +133,7 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
      [after_rebuild]. *)
   (* ASSUMED. Text: Simplify_apply_cont_expr.v 110 to 240; the original:
      simplify/simplify_apply_cont_expr.ml 72 to 174. Tested outside this
-     tree (test 64, as recorded in the same file): 312 inputs built by
+     tree (recorded there with the claim above): 312 inputs built by
      hand, none against it; not an inlined handler, a rewrite with
      extra arguments, a specialised use. TAKEN NOW ALSO WHERE THE
      HANDLER IS INLINED, which that test did not have. *)

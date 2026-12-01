@@ -50,10 +50,10 @@
    of its form (the handler with the mark, or without it), and the
    parts are one reading of the expression.
 
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) DOES NOT HAVE THE TWO
-   FORMS YET: this is the statement that its case of the way up of a
-   [Let_cont] would be, once its data are the two forms and its arm
-   of [asks_up] the two clauses. NOTHING HERE IS OF THE WAY DOWN,
+   THE ONE CHOICE (SimplifyExprCorrectSpec.v) HAS THE TWO FORMS: its
+   data are one form OR the other, its arm of [asks_up] is the two
+   clauses, and its case of the way up of a [Let_cont] applies
+   [let_cont_both_up]. NOTHING HERE IS OF THE WAY DOWN,
    whose clause asks "a single inlinable use".
 
    THE PREMISES: those of [let_cont_kept_up_statement]

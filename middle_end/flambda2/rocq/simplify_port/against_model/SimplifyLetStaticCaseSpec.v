@@ -63,7 +63,7 @@
    fields replaced, each by a [Simple] that has its value from every
    start that the judgement counts (the field itself, or the canonical
    element that the environment answers for it; [simple_as]). The
-   tester's count (X5, t15, run 2; standard library | .fl tests,
+   count by a run of the compiler (standard library | the tree's tests,
    default flags) of the [Let_static]s that bind no code: each binds
    one symbol (2467 | 2026); (i) kept at its place, the constant as
    given, 2310 | 363, all closed (a closed constant is never changed);
@@ -92,7 +92,7 @@
      toplevel and not in a closure. On the way up, the claim
      [place_one_group] of [let_static_up_claims]: placing that set
      makes one [Let] of those bindings around the body, and nothing
-     else. The tester can ask both (t15 asks the whole of the way up;
+     else. The tester can ask both (a count asks the whole of the way up;
      that a field written is the field or its canonical element is
      asked of the environment where the [Let] is simplified);
    - (2) THE ENVIRONMENT FOLLOWS THE GROUP, [env_follows_group]: the
@@ -542,7 +542,7 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      [acc_text_ok] are kept. *)
   (* ASSUMED. Read: simplify/expr_builder.ml 436 to 456 and
      [create_let_symbols], 315 to 435 (no symbol projection: no other
-     [Let]). Tested in part (X5, t15 run 2, (i) and (ii): one
+     [Let]). Tested in part (counted on the stdlib and the tests: one
      [Let_static] of the symbol at its place, the constant as given, no
      other grouping or order, no other [Let] placed at that place). *)
   place_one_group :

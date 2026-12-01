@@ -25,20 +25,42 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: the lemma [ix_let_tail] (lines 720 to 763 at 9e0849ea41)
-   repeats an executable tail of the toy [ix_simplify_let0] of
-   SimplifyExprCorrectExampleSpec.v (its lines 617 to 637 at 9e0849ea41),
-   which is credited there. Its route is [simplify_let0] of
-   Simplify_let_expr.v (simplify_let_expr.ml, from line 377). It is not
-   exempt because the program copied is a toy inside a lemma. That text is
-   Simplify_let_expr.v of the Rocq text, which follows
-   middle_end/flambda2/simplify/simplify_let_expr.ml (Git blob
-   2db153a2d06ba050b13c9c703bbd7e5227664917), a file under the compiler's
-   licence. The words of its head that this file follows no file of the
-   compiler, or writes out no function of it, are of the file as a whole,
-   and not of these parts. It is written for these proofs, and is not a
-   transcription of that text as a function (PROVENANCE.md has the row).
-   This file has the MIT header of an original file: are more credits owed? *)
+(* CR mshinwell: lemmas of this file repeat executable parts of the
+   toys of SimplifyExprCorrectExampleSpec.v, which are credited there
+   (its CR and PROVENANCE.md).
+   - The lemma [ix_let_tail] (lines 1411 to 1454 of this file)
+     repeats an executable tail of the toy [ix_simplify_let0] (lines
+     1115 to 1135 of that file). Its route is [simplify_let0] of
+     Simplify_let_expr.v, which follows
+     middle_end/flambda2/simplify/simplify_let_expr.ml (Git blob
+     2db153a2d06ba050b13c9c703bbd7e5227664917; from line 377).
+   - The statements of [ix_reb_let_cont] (lines 378 to 392),
+     [ix_reb_let_cont_rec] (394 to 408) and
+     [ix_reb_let_cont_inlined] (410 to 425) write out the toy
+     computations of the way up of a Let_cont, the handler before the
+     body; and continuations in the proof of [ix_mono_reb] (lines
+     1687 to 1718) repeat them. Their route is
+     [rebuild_let_cont], [prepare_to_rebuild_handlers] and
+     [rebuild_continuation_handlers_loop] of Simplify_let_cont_expr.v,
+     which follows
+     middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+     1e6776fc47b1065bac6f7441cda8d138509731a2; lines 961, 922 and 836
+     to 920).
+   - The statement of [ix_reb_let_static] (lines 427 to 438) names
+     the helper of the static rebuilding, [ix_rebuild_let_static], in
+     a continuation after the rebuilding of the body. The body of the
+     helper is not written out there. The route of that chain is
+     [rebuild_expr] of Simplify_expr.v, which follows
+     middle_end/flambda2/simplify/simplify_expr.ml (Git blob
+     fd2b14227bacd94a2b91d43ddef92e93f68c7b3a; lines 31 to 61), and
+     [rebuild_let] of Simplify_let_expr.v (from line 40 of
+     simplify_let_expr.ml).
+   Those files of the compiler are under the compiler's licence. These
+   parts are not exempt because the program copied is a toy inside a
+   lemma. They are written for these proofs, and none is a
+   transcription of that text as a function (PROVENANCE.md has the
+   row). This file has the MIT header of an original file: are more
+   credits owed? *)
 
 
 
@@ -54,7 +76,10 @@
    raises at a counter that is not below, by a recursion of its own on
    the fuel; the like of the claims; the runs, each by computation.
 
-   This file follows no file of the compiler. *)
+   This file is the proofs of a proof-side toy, not a transcription of
+   a compiler file as a whole. The statements that repeat
+   source-derived parts of the toys are identified in the CR and
+   PROVENANCE.md. *)
 
 From Stdlib Require Import ZArith String List Lia.
 Require SimplifyPort.Port_monad.

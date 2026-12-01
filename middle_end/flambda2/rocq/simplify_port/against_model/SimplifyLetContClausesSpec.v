@@ -116,10 +116,10 @@
      [compute_handler_env] at one inlinable use concludes of the
      environment that it answers
      (SimplifyJoinHandlerOneUseMadeSpec.v, over the contracts). That
-     theorem at the states of record is not in this tree, and
-     NOTHING HERE APPLIES IT: the conclusion is taken as a condition
-     of the call. When that theorem is in the tree, the condition is
-     to be derived from it and the clause is to ask it no longer;
+     theorem at the states of record is [handler_one_use_made]
+     (SimplifyJoinHandlerOneUseMadeStatesSpec.v). NOTHING HERE APPLIES
+     IT: the conclusion is taken as a condition of the call, to be
+     derived from that theorem; the clause is then to ask it no longer;
    - every reading of the model in the nest: of the opening, of the
      uses, of the accumulators, and THE DATA OF THE [Let_cont] at the
      end, which is of every [in_work] (the data of a [Let_cont] is

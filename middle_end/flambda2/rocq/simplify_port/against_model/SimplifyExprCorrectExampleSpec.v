@@ -25,12 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: two toy functions, [ix_simplify_let0] and
-   [ix_simplify_let_with], make the toy's calls in the order in which
-   the text of [simplify_let0] and [simplify_let] (Simplify_let_expr.v)
-   makes its calls. The arguments, types and answers of the toy are its
-   own (PROVENANCE.md has the row). This file has the MIT header of an
-   original file: are more credits owed? *)
+(* CR mshinwell: toy functions of this file make the toy's calls in the
+   order in which the text of a function of Simplify makes its calls.
+   The arguments, types and answers of each toy are its own, and none
+   is a full transcription (PROVENANCE.md has the row, with the lines).
+   - [ix_simplify_let0] and [ix_simplify_let_with]: [simplify_let0] and
+     [simplify_let] (Simplify_let_expr.v). [ix_simplify_let_static]:
+     the path of a Let of static constants through [simplify_let0].
+   - [ix_simplify_apply]: [simplify_apply_shared], then
+     [simplify_function_call_where_callee's_type_unavailable]
+     (Simplify_apply_expr.v).
+   - [ix_simplify_apply_cont]: [simplify_apply_cont]
+     (Simplify_apply_cont_expr.v). [ix_simplify_switch]:
+     [simplify_switch] (Simplify_switch_expr.v).
+   - [ix_simplify_let_cont]: the body, then the arm [Non_recursive] of
+     [simplify_handlers]. [ix_rec_loop] and [ix_simplify_let_cont_rec]:
+     the body, then the loop of [simplify_recursive_handlers]
+     (Simplify_let_cont_expr.v).
+   - [ix_rebuild_let_cont], [ix_rebuild_let_cont_inlined],
+     [ix_rebuild_handlers] and [ix_rebuild_let_cont_rec]:
+     [rebuild_let_cont] and [rebuild_continuation_handlers_loop]
+     (Simplify_let_cont_expr.v).
+   - [ix_simplify_expr], [ix_rebuild_expr] and
+     [ix_simplify_toplevel_common] have the shape of [simplify_expr],
+     [rebuild_expr] and [simplify_toplevel_common] (Simplify_expr.v).
+   This file has the MIT header of an original file: are more credits
+   owed? *)
 
 
 
@@ -58,9 +78,12 @@
    At each form the machine has the branch of the text that the case
    of the port is about (see THE BRANCHES).
 
-   THE MACHINE IS MADE UP. Nothing here is of the compiler: no function
-   of the compiler and no function of the Rocq text of Simplify is
-   used; some of the text are named, for their shape. A computation
+   THE MACHINE IS MADE UP: its terms, its states, and the arguments,
+   types and answers of its functions are its own. No function of the
+   compiler and no function of the Rocq text of Simplify is used. THE
+   ORDER OF THE CALLS of its toy functions, and the shape of their
+   branches, follow functions of that text: the CR under the header
+   and PROVENANCE.md name them. A computation
    takes the fuel of the run and a counter; it returns a value and a
    counter, raises, or is out of fuel. The counter gives the stamps of
    the openings and the new rewrite ids.
@@ -216,10 +239,12 @@
      machine alone.
    - A Let_cont that is not recursive, three branches: no use (the
      handler deleted); ONE USE, OF AN Apply_cont (the handler put at
-     it: the branch of the port's two cases); a join (the handler
-     kept). The handler of the machine goes down in the environment
-     of the Let_cont with the parameter an alias of the argument; the
-     uses of the machine have no environment.
+     it: one of the two forms of the port's cases); a join (the
+     handler kept: the other form of the port's cases). The port has
+     no case of the handler deleted. The handler of the machine goes
+     down in the environment of the Let_cont with the parameter an
+     alias of the argument; the uses of the machine have no
+     environment.
    - A recursive Let_cont: one group; no handler has the mark of an
      exception handler (the machine has no such mark).
    - An Apply: a call that is kept. The pre-condition of its way up
@@ -229,10 +254,11 @@
    - An Apply_cont: no trap action (the machine has none). On the way
      up its continuation has no shortcut and its use is not
      specialised ([ix_quiet]). A HANDLER PUT AT ITS USE IS IN THE
-     MACHINE'S CASE. Where a choice of the port shuts that out of the
-     way up of an Apply_cont and has, of a Let_cont that is not
-     recursive, that branch alone, its cases meet on no term that has
-     such a Let_cont.
+     MACHINE'S CASE, AND IN THE PORT'S: the port has it under a
+     rewrite that reads as a mask, and the machine has no rewrite.
+     The current choice of the port has case clauses for both forms
+     of a Let_cont that is not recursive, under their premises; this
+     toy does not instantiate those premises.
    - A Switch: kept, with its arms. The machine has no Switch that
      is simplified to its one arm.
    - An Invalid.
@@ -296,7 +322,9 @@
    constructor; one of a term that has the eight forms; some that do
    not return.
 
-   This file follows no file of the compiler. *)
+   This is a proof-side toy, not a transcription of a compiler file as
+   a whole. Source-derived call orders and control-flow shapes of its
+   parts are identified in the CR and PROVENANCE.md. *)
 
 From Stdlib Require Import ZArith String List.
 Require SimplifyPort.Port_monad.

@@ -55,11 +55,11 @@
    OF [reads] of such a term is [let_cont_reads_clause] of
    SimplifyLetContClausesSpec.v, the same for the two forms.
 
-   THE ONE CHOICE OF THE INDUCTION (SimplifyExprCorrectSpec.v) DOES
-   NOT HAVE THIS CLAUSE: its arm of [asks] at a [Let_cont] that is
-   not recursive is [let_cont_asks_clause] of
+   THE ONE CHOICE OF THE INDUCTION (SimplifyExprCorrectSpec.v) HAS
+   THIS CLAUSE AS A SECOND ARM: its arm of [asks] at a [Let_cont]
+   that is not recursive is [let_cont_asks_clause] of
    SimplifyLetContClausesSpec.v, of a handler that is put at its one
-   use. This one is written to be a second arm.
+   use, OR this one.
 
    THE CLAUSE IS A NEST OVER THE CALLS OF THE PATH OF THE TEXT, as the
    clause of the other form is. THE PATH: the text of

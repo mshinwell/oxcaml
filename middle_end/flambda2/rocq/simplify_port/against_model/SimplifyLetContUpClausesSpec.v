@@ -30,10 +30,13 @@
    calls of the way up of a [Let_cont] that is not recursive
    (Simplify_let_cont_expr.v): the three stations of
    SimplifyLetContRebuildCallsSpec.v, taken by name, in the order of the
-   compiler's text. It writes out no call of that way itself. It is a
-   predicate of these proofs, and not a transcription of that text as a
-   function (PROVENANCE.md has the row). This file has the MIT header of
-   an original file: are more credits owed? *)
+   compiler's text. It writes out no call of that way itself. ONE
+   DEFINITION ([up_end_asks]) names two functions of the text of the
+   accumulator ([Upwards_acc.creation_dacc], [Upwards_acc.flow_result]),
+   each in an equation. It is a predicate of these proofs, and not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits
+   owed? *)
 
 (* THE CLAUSES OF THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE IN
    THE ONE CHOICE OF THE INDUCTION OVER A TERM

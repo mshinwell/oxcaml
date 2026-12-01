@@ -54,10 +54,10 @@
    where that call returns. So who gives the clause says which form
    the run of the term takes.
 
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) DOES NOT HAVE THE TWO
-   FORMS YET: this is the statement that its case of the way down of
-   a [Let_cont] would be, once its arm of [asks] is one clause or
-   the other.
+   THE ONE CHOICE (SimplifyExprCorrectSpec.v) HAS THE TWO FORMS: its
+   arm of [asks] at a [Let_cont] that is not recursive is one clause
+   OR the other, and its case of the way down of a [Let_cont]
+   (SimplifyLetContCorrectProofs.v) applies [let_cont_both_down].
 
    THE PREMISES: those of [let_cont_down_statement]
    (SimplifyLetContDownSpec.v) and the third keeping of

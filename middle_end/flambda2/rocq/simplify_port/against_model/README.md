@@ -6104,16 +6104,17 @@ TWO LIMITS OF THE TOP.
   `refines`, which implies it. Every rule here that concludes a
   refinement concludes the strict one. By D57 the static environments
   are not compared.
-- No rule here defines a symbol: there is no rule for `Let_static`. In
+- No rule of this file defines a symbol: the rules for a `Let_static`
+  are in `FlambdaModelLetStaticSpec.v` (a group that binds no code). In
   all the forms of the top but one the unit starts under the environment
   that knows nothing, which defines no symbol; so under the environments
-  that the rules name from that start, a symbol is no `Simple` that may
-  occur in terms: there the rules cover the terms that name no symbol
-  where a rule asks for such a `Simple`. `refines_from_start_unit` is at
-  any environment under which the start of the unit is a start; such an
-  environment may know the symbols that the unit imports, and THAT START
-  IS A PREMISE of it (a closed instance has it, of a unit that imports
-  one symbol).
+  that the rules of this file name from that start, a symbol is no
+  `Simple` that may occur in terms: there the rules cover the terms that
+  name no symbol where a rule asks for such a `Simple`.
+  `refines_from_start_unit` is at any environment under which the start
+  of the unit is a start; such an environment may know the symbols that
+  the unit imports, and THAT START IS A PREMISE of it (a closed instance
+  has it, of a unit that imports one symbol).
 
 WHAT IS NOT SAID.
 - Nothing of Simplify: no theorem here says that a result of Simplify
@@ -13351,20 +13352,33 @@ of a `Let_cont` ask it at the end. THE WAY DOWN OF A KEPT `Apply` HAS
 ONE ASSUMED PREMISE ON THE RUN (`call_results_typed`: the values that a
 call returns or raises have the types that Simplify gives them), and
 does not cover a call whose return arity has an array subkind. WHERE THE
-CASES FIT TOGETHER: as proved at this choice, the cases fit together on
-NO term that has a `Let_cont` that is not recursive: its cases take only
-the branch of a single inlinable use (the handler put at its one use, no
-`Let_cont` left), and the `Apply_cont` at that one use of its
-continuation is outside the way up of an `Apply_cont`
-(`asks_up_apply_cont` asks that the continuation stays or is
-unreachable). They fit together on the terms made of a `Let` of a simple
-or a primitive, a `Let_static` of the class of its case (one symbol, one
+CASES FIT TOGETHER: a `Let_cont` that is not recursive has two forms, on
+the way down and on the way up: the branch of a single inlinable use
+(the handler put at its one use, no `Let_cont` left), and the `Let_cont`
+kept (`the_asks`, `the_work` and `the_asks_up` hold the two). The
+`Apply_cont` at the one use of the first is in the way up of an
+`Apply_cont` where its rewrite reads as a mask and its use is the one
+that the relation names (`inlined_here`); the relation
+(`the_answers_of`) owes, for the handler, a start at the parameters that
+the mask keeps (`SimplifyLetContAnswersAtUseSpec.v`). An `Apply_cont` to
+the continuation of the second is in it where the rewrite of that
+continuation (by a reading of the text one is recorded) reads as a mask.
+They fit together also on the terms made of a `Let` of a simple or a
+primitive, a `Let_static` of the class of its case (one symbol, one
 constant that is no code, kept), a recursive `Let_cont` of one group, a
 kept `Apply`, an `Apply_cont` to a continuation that stays, a `Switch`
 and `Invalid`. Where the body of a `Let_cont` lifts a constant, the
-constant reaches the handler's environment through the join, and the
-conditions that the cases of a `Let_cont` ask of that environment are
-not tested on such a run.
+handler's environment may know the symbol of the constant where the
+environment of the use does not (by a count on the standard library and
+the tests, only where the `Let_cont` is not at the top level of the
+unit; at 45 of 10212 calls of the form of a single inlinable use in the
+standard library): there the condition that this form asks of the
+handler's environment (`use_made`: it knows the names of the use and the
+parameters and no other) cannot be had, since a premise of the statement
+that gives it fails (that adding the constants lifted after the fork
+keeps every earlier reading), and such a term is outside that form. For
+the kept form, the conditions asked of the handler's environment are not
+tested on such a run.
 
 - `SimplifyApplyCorrectProofs.v`: `simplify_expr`, `simplify_apply` and
   `simplify_function_call_where_callee's_type_unavailable`; theorems
@@ -13433,6 +13447,94 @@ not tested on such a run.
   recursive Let_cont, at a made-up machine); the statements of the
   theorems of `SimplifyRecDownExampleProofs.v` (an example on a made-up
   machine).
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
+173), `simplify_let_cont` (`simplify_let_cont_expr.ml`, 1989),
+`rebuild_expr` (`simplify_expr.ml`, 31), `rebuild_let_cont`
+(`simplify_let_cont_expr.ml`, 961), `prepare_to_rebuild_handlers`
+(`simplify_let_cont_expr.ml`, 922), `rebuild_continuation_handlers_loop`
+(`simplify_let_cont_expr.ml`, 836),
+`rebuild_single_non_recursive_handler` (`simplify_let_cont_expr.ml`,
+633), `prepare_to_rebuild_body` (`simplify_let_cont_expr.ml`, 524),
+`rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+Rocq text) (`simplify_let_cont_expr.ml`, 383),
+`prepare_dacc_for_handlers` (`simplify_let_cont_expr.ml`, 1341),
+`simplify_handler` (`simplify_let_cont_expr.ml`, 1439).
+
+A `Let_cont` THAT IS NOT RECURSIVE AND IS KEPT, WHICH THE ONE CHOICE OF
+THE INDUCTION NOW TAKES BESIDE THE INLINED FORM: ITS WAY DOWN (the part
+of the walk of the text on the arm of a handler that is kept; its clause
+of `asks`; its case of the induction; and the case for a choice whose
+clause is that of the inlined form or that of the kept form), ITS WAY UP
+(the calls that the text makes; its clauses; its case of the induction;
+and the case for a choice whose data of such a `Let_cont` are the
+inlined form or the kept form), and what `the_answers_ok` of the choice
+gives at such a `Let_cont`, at the states that listed calls reach. THE
+WAY DOWN OF THE KEPT FORM TAKES ONE MORE ASSUMED KEEPING
+(`lifting_types_keep`): an assumed keeping, of every list of lifted
+parameters and every list of uses, at the function
+`arg_types_by_use_id_for_lifting` of the text, which is taken whole and
+not walked. WHAT THE CLAUSES OF THE KEPT FORM ASK AND NOTHING SHOWS is
+in the heads of `SimplifyLetContKeptClausesSpec.v` and
+`SimplifyLetContKeptUpClausesSpec.v`. NEITHER FORM COVERS, among others,
+a kept handler that is an exception handler, or a rewrite that keeps an
+extra parameter:
+
+- `SimplifyLetContBothDownProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `let_cont_down_run`,
+  `let_cont_both_down`.
+- `SimplifyLetContBothDownSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContBothDownProofs.v`.
+- `SimplifyLetContBothUpProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorems `let_cont_up_run`, `let_cont_both_up`.
+- `SimplifyLetContBothUpSpec.v`: `rebuild_expr` and `rebuild_let_cont`;
+  the statements of the theorems of `SimplifyLetContBothUpProofs.v`.
+- `SimplifyLetContKeptAnswersProofs.v`: shared (the answers inside a
+  kept Let_cont (the_answers_ok of the choice; no function of
+  Simplify)); theorems `the_answers_ok_gives_kept`,
+  `let_cont_kept_answers_ok_inside`.
+- `SimplifyLetContKeptAnswersSpec.v`: shared (the answers inside a kept
+  Let_cont (the_answers_ok of the choice; no function of Simplify)); the
+  statements of the theorems of `SimplifyLetContKeptAnswersProofs.v`.
+- `SimplifyLetContKeptClausesProofs.v`: `simplify_let_cont`; theorem
+  `let_cont_kept_asks_monotone`.
+- `SimplifyLetContKeptClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptClausesProofs.v`.
+- `SimplifyLetContKeptDownProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorems `let_cont_kept_down_run`,
+  `let_cont_kept_down`.
+- `SimplifyLetContKeptDownSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptDownProofs.v`.
+- `SimplifyLetContKeptRebuildCallsProofs.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_non_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); theorem `rebuild_let_cont_kept_calls`.
+- `SimplifyLetContKeptRebuildCallsSpec.v`:
+  `rebuild_single_non_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); the statements of the theorems of
+  `SimplifyLetContKeptRebuildCallsProofs.v`.
+- `SimplifyLetContKeptUpClausesProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorem `let_cont_kept_asks_up_monotone`.
+- `SimplifyLetContKeptUpClausesSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptUpClausesProofs.v`.
+- `SimplifyLetContKeptUpProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorems `let_cont_kept_up_run`,
+  `let_cont_kept_up`.
+- `SimplifyLetContKeptUpSpec.v`: `rebuild_expr` and `rebuild_let_cont`;
+  the statements of the theorems of `SimplifyLetContKeptUpProofs.v`.
+- `SimplifyLetContToKeptHandlerTraceProofs.v`: `simplify_let_cont`;
+  theorem `to_kept_handler_same_run`.
+- `SimplifyLetContToKeptHandlerTraceSpec.v`: `prepare_dacc_for_handlers`
+  and `simplify_handler`; the statements of the theorems of
+  `SimplifyLetContToKeptHandlerTraceProofs.v`.
 
 ## How it is checked
 

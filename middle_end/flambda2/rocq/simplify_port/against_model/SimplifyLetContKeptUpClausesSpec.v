@@ -57,10 +57,10 @@
    SimplifyLetContKeptUpClausesProofs.v). The case of the induction
    at these clauses is stated in SimplifyLetContKeptUpSpec.v.
 
-   THE ONE CHOICE OF THE INDUCTION (SimplifyExprCorrectSpec.v) DOES
-   NOT HAVE THESE CLAUSES: its arms of a [Let_cont] that is not
-   recursive are those of SimplifyLetContUpClausesSpec.v, of a handler
-   inlined at its one use. These are written to be a second arm.
+   THE ONE CHOICE OF THE INDUCTION (SimplifyExprCorrectSpec.v) HAS
+   THESE CLAUSES BESIDE those of SimplifyLetContUpClausesSpec.v (a
+   handler inlined at its one use): its data are one form OR the
+   other, and its arm of [asks_up] asks the two clauses.
 
    THE DATA ([let_cont_kept_data_of]): the simplified expression reads
    as a [Let_cont] of ONE handler that is not recursive, no exception

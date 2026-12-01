@@ -44,11 +44,11 @@
    machine at the exit. And the compiler's data do not name the use at
    the way up: the entry holds no identifier and no environment, and
    the accumulator of creation has no use of the continuation left
-   (the tester's test 16, 1 December 2026: at every such application
-   of its eight sets; what stands there is that the simplified handler
+   (by a count on the standard library and the tests: at every such
+   application; what stands there is that the simplified handler
    has one rewrite identifier, that of the application).
 
-   SO THE USE IS NAMED BY A READING: [inlined_use] of the kit owner's
+   SO THE USE IS NAMED BY A READING: [inlined_use] of
    SimplifyExprInlineUseReadingsSpec.v, for a continuation that has an
    entry to inline: the rewrite identifier of its one use, with the
    environment and the arguments that the way down read at that use,
@@ -70,18 +70,18 @@
      an application inlined and the landed bridge [relates_through]
      take the entry at the parameters and the kinds of that handler; a
      clause outside the relation has no name for it, and reads the
-     entry at some parameters and kinds. (Second cut, 1 December 2026,
-     asked by the writer of the way up of an application.)
+     entry at some parameters and kinds. This part is asked for that
+     rule and that bridge.
    - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK
      ([rewrite_mask]), the parameters and the kinds of the entry are
      those of the model's handler that the mask keeps. It is for the
      landed rule of an application inlined under a rewrite that
      drops arguments ([rebuild_ac_dropped_inlined],
      SimplifyApplyContDropInlineSpec.v); a rewrite that does nothing
-     reads as the mask that keeps every parameter. (Third cut, the
-     same day: by a reading of the text a rewrite is recorded for the
-     continuation of a [Let_cont] before its entry, so the case of no
-     rewrite may be that of no entry of a run.)
+     reads as the mask that keeps every parameter. By a reading of
+     the text, a rewrite is recorded for the continuation of a
+     [Let_cont] before its entry, so the case of no rewrite may be
+     that of no entry of a run.
    - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK, THE START
      AND THE REBUILDING AT THE PARAMETERS KEPT. For some metadata that
      are the handler's kept by the mask ([metadata_kept],
@@ -97,9 +97,9 @@
      [rebuild_ac_dropped_inlined] and the landed bridge
      [relates_dropped_inlined] (SimplifyExprUpRelationRwSpec.v) take
      beside the third thing. It is asked BESIDE the start at all the
-     parameters; nothing here derives one from the other. (Fourth
-     cut, the same day, asked by the writer of the way up of an
-     application.)
+     parameters; nothing here derives one from the other. This part
+     is asked for the rule and the bridge that the sentence before
+     names.
 
    THE STATEMENT ([answers_related_at_use_gives_statement]): the new
    relation gives [answers_related_unchanged], at every reading of

@@ -53,10 +53,23 @@
    (SimplifyLetContAnswersAtUseSpec.v). An [Apply_cont] to the
    continuation of the second is in it where the rewrite of that
    continuation (by a reading of the text one is recorded) reads as a
-   mask. They fit together also on the terms made of a [Let] of a
-   simple or a primitive, a recursive [Let_cont] of one group, a kept
-   [Apply], an [Apply_cont] to a continuation that stays, a [Switch]
-   and [Invalid].
+   mask. They fit together also on the terms made of a [Let] of a simple
+   or a primitive, a [Let_static] of the class of its case (one symbol,
+   one constant that is no code, kept), a recursive [Let_cont] of one
+   group, a kept [Apply], an [Apply_cont] to a continuation that stays,
+   a [Switch] and [Invalid]. Where the body of a [Let_cont] lifts a
+   constant, the handler's environment may know the symbol of the
+   constant where the environment of the use does not (by a count on the
+   standard library and the tests, only where the [Let_cont] is not at
+   the top level of the unit; at 45 of 10212 calls of the form of a
+   single inlinable use in the standard library): there the condition
+   that this form asks of the handler's environment ([use_made]: it
+   knows the names of the use and the parameters and no other) cannot be
+   had, since a premise of the statement that gives it fails (that
+   adding the constants lifted after the fork keeps every earlier
+   reading), and such a term is outside that form. For the kept form,
+   the conditions asked of the handler's environment are not tested on
+   such a run.
 
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:

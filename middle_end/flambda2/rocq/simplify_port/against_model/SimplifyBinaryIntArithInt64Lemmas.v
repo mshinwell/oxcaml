@@ -36,9 +36,13 @@
    the text gives them (lines 143 to 154 and 190); the proof of
    [simplify_ok] gives [one_side] the two tables as the text passes them
    (fun i -> N.op_rhs_unknown ..., fun i -> N.op_lhs_unknown ..., lines
-   264 to 272). They are lemmas of these proofs, not a transcription of
-   that text as a function (PROVENANCE.md has the row). This file has
-   the MIT header of an original file: are more credits owed? *)
+   264 to 272). The assertions [Hsome] of [op_step] and [Hadd] of
+   [one_side] write out the body of [always_some] with its operation
+   abstracted (line 328) and the add-then-Some tail of the folder with
+   its element abstracted (lines 199, 201, 226, 229 and 232). They are
+   lemmas of these proofs, not a transcription of that text as a
+   function (PROVENANCE.md has the row). This file has the MIT header of
+   an original file: are more credits owed? *)
 
 (* THE LEMMAS OF THE PROOF of [binary_int_arith_int64_correct_statement]
    of SimplifyBinaryIntArithKindsCorrectSpec.v; the theorem is in
