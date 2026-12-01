@@ -108,5 +108,6 @@ The marks of the other `.v` files of the folder (`decl/`, which
 `tools/declgen` writes; the kit, `monad/`). They are not in the table
 and not in the numbers above:
 
+- `against_model/`: type: 1
 - `decl/`: type: 6
 - `monad/`: loose: 1
