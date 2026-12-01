@@ -48,21 +48,58 @@
    of its eight sets; what stands there is that the simplified handler
    has one rewrite identifier, that of the application).
 
-   SO THE USE IS NAMED BY A READING: [inlined_use] of
+   SO THE USE IS NAMED BY A READING: [inlined_use] of the kit owner's
    SimplifyExprInlineUseReadingsSpec.v, for a continuation that has an
    entry to inline: the rewrite identifier of its one use, with the
    environment and the arguments that the way down read at that use,
    as the model's. No law is asked of it there.
 
    THE DEFINITION ([answers_related_at_use]) is
-   [answers_related_unchanged] with one more thing owed by an
-   inlinable entry, FOR THE SAME ENVIRONMENT OF THE HANDLER: where the
-   reading names a use of the entry, the application at the
-   environment and the arguments of that use starts the handler. The
-   readings of uses ([Iu]) are one more argument, after the readings
-   of entries. The way up of an application may then ask, as its own
-   condition, that the reading at its continuation is of its own
-   identifier, environment and arguments.
+   [answers_related_unchanged] with four more things owed by an
+   inlinable entry; the first three are FOR THE SAME ENVIRONMENT OF
+   THE HANDLER.
+   - Where the reading names a use of the entry, the application at
+     the environment and the arguments of that use starts the
+     handler. The readings of uses ([Iu]) are one more argument, after
+     the readings of entries. The way up of an application may then
+     ask, as its own condition, that the reading at its continuation
+     is of its own identifier, environment and arguments.
+   - WHERE NO REWRITE IS RECORDED FOR THE CONTINUATION, THE PARAMETERS
+     AND THE KINDS OF THE ENTRY ARE THOSE OF THE MODEL'S HANDLER
+     ([handler_of], which is inside the relation). The landed rule of
+     an application inlined and the landed bridge [relates_through]
+     take the entry at the parameters and the kinds of that handler; a
+     clause outside the relation has no name for it, and reads the
+     entry at some parameters and kinds. (Second cut, 1 December 2026,
+     asked by the writer of the way up of an application.)
+   - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK
+     ([rewrite_mask]), the parameters and the kinds of the entry are
+     those of the model's handler that the mask keeps. It is for the
+     landed rule of an application inlined under a rewrite that
+     drops arguments ([rebuild_ac_dropped_inlined],
+     SimplifyApplyContDropInlineSpec.v); a rewrite that does nothing
+     reads as the mask that keeps every parameter. (Third cut, the
+     same day: by a reading of the text a rewrite is recorded for the
+     continuation of a [Let_cont] before its entry, so the case of no
+     rewrite may be that of no entry of a run.)
+   - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK, THE START
+     AND THE REBUILDING AT THE PARAMETERS KEPT. For some metadata that
+     are the handler's kept by the mask ([metadata_kept],
+     FlambdaModelParamsDroppedSpec.v) and SOME ENVIRONMENT
+     [target_k], which need not be the environment above: the
+     parameters of the model's handler are distinct; the answers are
+     stable at the parameters kept; the term of the entry is a
+     rebuilding of the handler's body under [target_k]; and, where
+     the reading names a use of the entry, the application at the
+     environment of that use and at the arguments that the mask
+     keeps starts the handler at the parameters kept and those
+     metadata, under [target_k]. It is what the landed rule
+     [rebuild_ac_dropped_inlined] and the landed bridge
+     [relates_dropped_inlined] (SimplifyExprUpRelationRwSpec.v) take
+     beside the third thing. It is asked BESIDE the start at all the
+     parameters; nothing here derives one from the other. (Fourth
+     cut, the same day, asked by the writer of the way up of an
+     application.)
 
    THE STATEMENT ([answers_related_at_use_gives_statement]): the new
    relation gives [answers_related_unchanged], at every reading of
@@ -79,12 +116,15 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec
+  FlambdaUnusedParamsSpec.
+From OxCamlFlambda2 Require FlambdaMapSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
   Upwards_acc.
 From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyPortAgainstModel Require FlambdaModelParamsDroppedSpec.
 From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyExprInlineUseReadingsSpec.
@@ -99,10 +139,20 @@ Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
 (* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO WHERE A REWRITE
    CHANGES NOTHING, AND EACH INLINABLE ENTRY HAS WHAT THE WAY UP OF ITS
    APPLICATION TAKES, AT ITS ONE USE: [answers_related_unchanged] and,
-   for the same environment [target] of the handler, where the reading
+   for the same environment [target] of the handler: where no rewrite
+   is recorded for the continuation, the parameters and the kinds of
+   the entry are those of the model's handler; where its rewrite reads
+   as a mask, they are those that the mask keeps; where the reading
    of uses names a use of the entry (a rewrite identifier, an
    environment and arguments), the application at that environment
-   and those arguments starts the handler. *)
+   and those arguments starts the handler. AND, for every mask that
+   the rewrite reads as, for some metadata kept by the mask and some
+   environment [target_k]: the parameters of the handler are
+   distinct, the answers are stable at the parameters kept, the term
+   of the entry is a rebuilding of the handler's body under
+   [target_k], and the application at the environment of the use
+   named and the arguments that the mask keeps starts the handler at
+   the parameters kept, under [target_k]. *)
 Definition answers_related_at_use (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -123,11 +173,41 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
            /\ answers_stable (handler_params (handler_of k)) after
            /\ rebuilt_under good target after (handler_body (handler_of k))
                 handler'
-           /\ forall (rid : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-                (tenv_a : Typing_env.t) (args_a : list simple),
-                inlined_use (Iu s) uacc k = Some (rid, tenv_a, args_a) ->
-                application_starts good good (handler_params (handler_of k))
-                  (handler_metadata_of (handler_of k)) tenv_a args_a target.
+           /\ (rewrite_of (Xs s) uacc k = None ->
+               kept_params = handler_params (handler_of k)
+               /\ kept_kinds
+                  = hm_params_kinds (handler_metadata_of (handler_of k)))
+           /\ (forall mask : list bool,
+                 rewrite_mask (Xs s) (Ws s) uacc k mask ->
+                 kept_params = keep mask (handler_params (handler_of k))
+                 /\ kept_kinds
+                    = keep mask
+                        (hm_params_kinds
+                           (handler_metadata_of (handler_of k))))
+           /\ (forall (rid : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+                 (tenv_a : Typing_env.t) (args_a : list simple),
+                 inlined_use (Iu s) uacc k = Some (rid, tenv_a, args_a) ->
+                 application_starts good good
+                   (handler_params (handler_of k))
+                   (handler_metadata_of (handler_of k)) tenv_a args_a
+                   target)
+           /\ forall mask : list bool,
+                rewrite_mask (Xs s) (Ws s) uacc k mask ->
+                exists (md_k : handler_metadata) (target_k : Typing_env.t),
+                  FlambdaModelParamsDroppedSpec.metadata_kept (Some mask)
+                    (handler_metadata_of (handler_of k)) md_k
+                  /\ FlambdaMapSpec.distinct (handler_params (handler_of k))
+                     = true
+                  /\ answers_stable kept_params after
+                  /\ rebuilt_under good target_k after
+                       (handler_body (handler_of k)) handler'
+                  /\ forall
+                       (rid : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+                       (tenv_a : Typing_env.t) (args_a : list simple),
+                       inlined_use (Iu s) uacc k
+                       = Some (rid, tenv_a, args_a) ->
+                       application_starts good good kept_params md_k
+                         tenv_a (keep mask args_a) target_k.
 
 (* THE NEW RELATION GIVES THE RELATION WITH THE CASE OF A REWRITE THAT
    CHANGES NOTHING, at every reading of uses. *)
