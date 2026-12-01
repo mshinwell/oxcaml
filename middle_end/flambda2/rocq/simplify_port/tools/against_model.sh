@@ -44,8 +44,9 @@
 # everything that this script writes is under BUILD/against_model, which it
 # makes anew. ROCQ in the environment names another program than rocq.
 # AGAINST_MODEL_JOBS in the environment, a number above 1, has step 4
-# compile that many files at a time (step 4, below); without it, or at 1,
-# the script compiles one file after the other, as it always did.
+# compile that many files at a time, and step 5 run Rocq on that many
+# check files at a time (steps 4 and 5, below); without it, or at 1,
+# the script runs Rocq on one file after the other, as it always did.
 #
 # WHAT IT DOES, in this order:
 #  0. It makes MODEL absolute (cd, then pwd -P). It stops if MODEL is not a
@@ -84,8 +85,8 @@
 #     build, and does not look at one, whatever its time. The
 #     command for a file is the same; the order of the files is not the
 #     order of one process, and what the compiles print may be mixed.
-#     Step 5 is not changed: one file after the other, in the same order,
-#     and the text of the theorems is to be the same text. make starts
+#     Step 5 says below what N changes in it: the text of the theorems
+#     is to be the same text. make starts
 #     no compile after one has failed (those that run are left to end);
 #     the script names the file that Rocq did not compile and ends with
 #     the status 1. make reads a name with white space as two names: the
@@ -116,7 +117,8 @@
 #     local Spec files named by [rocq dep -sort], and that Proofs file.
 #     The proposition definitions selected for unfolding are those of
 #     the listed Spec files. FooTheorems.v has Rocq write its loaded
-#     libraries to libraries.out (Print Libraries, by Redirect).
+#     libraries to FooTheorems.libraries.out (Print Libraries, by
+#     Redirect).
 #     AFTER THE CHECK FILE COMPILES, the script reads recognized Spec
 #     names from that list. It ends with status 2 if the own FooSpec
 #     name is absent, or a recognized Spec name was not required.
@@ -160,6 +162,19 @@
 #       parameters. THE SCRIPT DOES NOT JUDGE THAT LIST: the reader sees
 #       whether each name is a parameter of the port or of its kit.
 #     The same text is kept in BUILD/against_model/THEOREMS.txt.
+#     WITH AGAINST_MODEL_JOBS=N, N ABOVE 1, the script first writes the
+#     check file of every Proofs file (a file that it refuses stops it
+#     there, before a theorem is printed). Then make runs Rocq on the
+#     check files, N at a time: no check file requires another, and
+#     what Rocq prints for FooTheorems.v goes to FooTheorems.out. Then
+#     the script reads those files in the order of the names, and does
+#     for each what it does at 1: what Rocq loaded, the three dots, the
+#     print. So the text that is printed and THEOREMS.txt are to be
+#     those of one file after the other. A CHECK FILE THAT ROCQ
+#     REFUSES: make starts no other after it; the script names it and
+#     ends with the status 1, AND NO THEOREM IS PRINTED (at 1 the
+#     theorems of the files before it are printed first, and the
+#     status is Rocq's).
 #
 # THE STATUSES THAT DECIDE. The script ends with 0 at its last line only.
 # It ends with 1 when it refuses the files of against_model/; with 2 when
@@ -197,7 +212,10 @@
 #    under make, where `set -e` does not see it. The script of one
 #    compile reads Rocq's status, names the file if it is not 0, and
 #    gives it to make; the script reads the status of make, and ends
-#    with 1 if it is not 0.
+#    with 1 if it is not 0. The check files of step 5 are run under
+#    make in the same way, after every check file is written; what
+#    Rocq printed for each is read and printed afterwards, in the
+#    order of the names, so the text is that of AGAINST_MODEL_JOBS at 1.
 #  - Two places are pipes, and the shell reads the last command of a pipe
 #    only. The counts of step 2 (wc after printf, in the text of an echo):
 #    a count that fails leaves its place empty on the printed line, and
@@ -436,8 +454,16 @@ awk '
       if (head ~ /: Prop :=/) print "SimplifyPortAgainstModel." file "." name
     }
   }' $specs > propositions.tmp
-: > THEOREMS.txt
-for proofs in *Proofs.v; do
+# THE WORK ON ONE Proofs FILE, IN THREE PARTS, each a function that the
+# script calls as a command (not inside `$( )` and not before `||`: so
+# `set -e` holds in it, and an `exit` in it ends the script). The parts
+# leave each other files with the name of the Proofs file:
+# FooTheorems.v, FooTheorems.lines.tmp, FooTheorems.specs.tmp,
+# FooTheorems.out, FooTheorems.libraries.out.
+#
+# write_check FooProofs.v : the check file FooTheorems.v.
+write_check() {
+  proofs=$1
   name=${proofs%Proofs.v}
   if [ ! -f "${name}Spec.v" ]; then
     echo "against-model: $proofs has no ${name}Spec.v" >&2
@@ -479,15 +505,16 @@ for proofs in *Proofs.v; do
     echo "Set Printing Fully Qualified."
     # Nothing of what is printed is cut: the head says why.
     echo "Set Printing Depth 100000."
-    # What Rocq has loaded goes to the file libraries.out, and not to the
+    # What Rocq has loaded goes to the file FooTheorems.libraries.out, and
+    # not to the
     # text: it is read below.
-    echo 'Redirect "libraries" Print Libraries.'
+    echo "Redirect \"${name}Theorems.libraries\" Print Libraries."
   } > "$check"
   # The lines that begin Theorem. grep's status is read: 0, the list is
   # whole; 1, the file has no theorem; any other, grep failed, and what it
   # wrote before is not the list.
   status=0
-  grep -E '^[[:space:]]*Theorem([[:space:]]|$)' "$proofs" > theorems.tmp || status=$?
+  grep -E '^[[:space:]]*Theorem([[:space:]]|$)' "$proofs" > "${name}Theorems.lines.tmp" || status=$?
   case $status in
   0) ;;
   1)
@@ -529,18 +556,35 @@ for proofs in *Proofs.v; do
       echo "Eval cbv beta delta [$definitions] in $whole_statement."
       echo "Print Assumptions $whole_theorem."
     } >> "$check"
-  done < theorems.tmp
-  rm -f theorems.tmp
+  done < "${name}Theorems.lines.tmp"
+  rm -f "${name}Theorems.lines.tmp"
+  # The Spec files that were required, for read_check.
+  printf '%s\n' "$spec_modules" > "${name}Theorems.specs.tmp"
+}
+# run_check FooProofs.v : Rocq on the check file; what it prints, under
+# one line that names the Proofs file, goes to FooTheorems.out.
+run_check() {
+  proofs=$1
+  name=${proofs%Proofs.v}
+  check=${name}Theorems.v
   {
     echo "==== the theorems of $proofs: each with its statement's name, then its whole statement, then what it rests on ===="
     "$ROCQ" compile -q -output-directory . "${libraries[@]}" "$check"
-  } > theorems.out
+  } > "${name}Theorems.out"
+}
+# read_check FooProofs.v : what Rocq loaded and whether a statement is
+# cut; then the text is printed and kept.
+read_check() {
+  proofs=$1
+  name=${proofs%Proofs.v}
+  spec_modules=$(cat "${name}Theorems.specs.tmp")
+  rm -f "${name}Theorems.specs.tmp"
   # Check that every recognized loaded Spec name was required above,
   # and that the own Spec name is present. This parser expects Rocq's
   # current one-name-per-line format; it ignores nonmatching lines.
   # The own-name check does not validate all other lines or formats.
-  loaded=$(sed -n -E 's/^ *SimplifyPortAgainstModel\.([A-Za-z0-9_]+Spec)$/\1/p' libraries.out)
-  rm -f libraries.out
+  loaded=$(sed -n -E 's/^ *SimplifyPortAgainstModel\.([A-Za-z0-9_]+Spec)$/\1/p' "${name}Theorems.libraries.out")
+  rm -f "${name}Theorems.libraries.out"
   own=no; others=
   for module in $loaded; do
     [ "$module" != "${name}Spec" ] || own=yes
@@ -559,12 +603,12 @@ for proofs in *Proofs.v; do
   # goes to a variable and to no file: the status that is read is grep's
   # own. AT 1 THE SCRIPT GOES ON ONLY IF THE COUNT THAT GREP WROTE IS 0.
   status=0
-  count=$(grep -c -F '...' theorems.out) || status=$?
+  count=$(grep -c -F '...' "${name}Theorems.out") || status=$?
   case $status in
   0)
     # The lines, for the reader. The script stops whatever this grep
     # does.
-    grep -n -F '...' theorems.out >&2 || true
+    grep -n -F '...' "${name}Theorems.out" >&2 || true
     echo "against-model: $proofs: the lines above, of what Rocq printed, have three dots ($count lines): its printer cut a statement (Printing Depth), and the text would not be whole" >&2
     exit 2
     ;;
@@ -579,9 +623,86 @@ for proofs in *Proofs.v; do
     exit 2
     ;;
   esac
-  cat theorems.out
-  cat theorems.out >> THEOREMS.txt
-  rm -f theorems.out
-done
+  cat "${name}Theorems.out"
+  cat "${name}Theorems.out" >> THEOREMS.txt
+  rm -f "${name}Theorems.out"
+}
+: > THEOREMS.txt
+if [ "$jobs" = 1 ]; then
+  for proofs in *Proofs.v; do
+    write_check "$proofs"
+    run_check "$proofs"
+    read_check "$proofs"
+  done
+else
+  # The check files first, every one; then Rocq on them, $jobs at a time
+  # under make (no check file requires another); then what Rocq printed
+  # is read and printed, in the order of the names. So the text is that
+  # of one file after the other. A file that is refused when its check
+  # file is written ends the script here before a theorem is printed.
+  echo "against-model: AGAINST_MODEL_JOBS is $jobs: the files of the theorems are checked $jobs at a time"
+  for proofs in *Proofs.v; do
+    write_check "$proofs"
+  done
+  # The command for one check file, in a script of its own: the
+  # command of run_check, each name written as the shell has it here.
+  # It reads Rocq's status, names the file if Rocq failed, and ends
+  # with that status; FooTheorems.out has its name only when Rocq has
+  # ended with 0.
+  {
+    echo 'set -eu'
+    echo 'case "$1" in'
+    echo '*/* | *[!A-Za-z0-9_.]*)'
+    echo '  echo "against-model: not a file of this directory, and not run: $1" >&2'
+    echo '  exit 2'
+    echo '  ;;'
+    echo 'esac'
+    echo 'case "$1" in'
+    echo '?*Theorems.v) ;;'
+    echo '*)'
+    echo '  echo "against-model: not a check file (FooTheorems.v), and not run: $1" >&2'
+    echo '  exit 2'
+    echo '  ;;'
+    echo 'esac'
+    echo 'name=${1%Theorems.v}'
+    echo 'proofs=${name}Proofs.v'
+    echo 'status=0'
+    echo '{'
+    echo '  echo "==== the theorems of $proofs: each with its statement'\''s name, then its whole statement, then what it rests on ===="'
+    printf '  %q ' "$ROCQ" compile -q -output-directory . "${libraries[@]}"
+    echo '"$1" || status=$?'
+    echo '} > "${name}Theorems.out.tmp"'
+    echo 'if [ "$status" != 0 ]; then'
+    echo '  echo "against-model: Rocq did not compile $1 (status $status)" >&2'
+    echo '  exit "$status"'
+    echo 'fi'
+    echo 'mv "${name}Theorems.out.tmp" "${name}Theorems.out"'
+  } > check-one.tmp
+  # The file for make: no rule of make's own; FooTheorems.out for each
+  # FooProofs.v of this directory, by name; how one OF THEM is made.
+  {
+    echo '.SUFFIXES:'
+    echo 'OUTS := $(patsubst %Proofs.v,%Theorems.out,$(wildcard *Proofs.v))'
+    echo 'all: $(OUTS)'
+    echo '$(OUTS): %Theorems.out: %Theorems.v'
+    printf '\t@bash check-one.tmp $<\n'
+  } > checks.mk.tmp
+  for proofs in *Proofs.v; do
+    rm -f "${proofs%Proofs.v}Theorems.out"
+  done
+  # make, as in step 4: nothing of a make that may have started this
+  # script and nothing that the environment gives every make. Its
+  # status is read: `set -e` does not see Rocq under it.
+  status=0
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL -u GNUMAKEFLAGS -u MAKEFILES make -r -f checks.mk.tmp -j "$jobs" all || status=$?
+  if [ "$status" != 0 ]; then
+    echo "against-model: make ended with the status $status: a file of theorems was not checked (a line above, 'Rocq did not compile', names it, under Rocq's error)" >&2
+    exit 1
+  fi
+  rm -f check-one.tmp checks.mk.tmp
+  for proofs in *Proofs.v; do
+    read_check "$proofs"
+  done
+fi
 rm -f propositions.tmp
 echo "against-model: the files of against_model/ are compiled, and the text above is in $out/THEOREMS.txt"
