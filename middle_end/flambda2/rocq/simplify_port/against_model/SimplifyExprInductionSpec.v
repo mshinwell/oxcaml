@@ -72,18 +72,31 @@
    THE INDUCTION ([simplify_expr_induction_statement]): the two ways
    at one fuel ([both_at]: [simplify_expr] and [rebuild_expr] at it)
    hold at every fuel, where [covered] admits only terms of the seven
-   constructors and, for each constructor and each way, the two ways
-   at every smaller fuel give the way at the fuel at the terms of the
-   constructor ([down_case], [up_case]: 14 premises). The two ways are
-   one induction because the text of an [Apply] gives [rebuild_expr]
-   at the smaller fuel to [simplify_apply]. The way up is of
+   constructors and, for each constructor and each way, a hypothesis
+   gives the way at the fuel at the terms of the constructor
+   ([down_case], [up_case]: 14 premises). TWO INDUCTIONS, ONE AFTER THE
+   OTHER: THE WAY UP FIRST, its hypothesis the way up at every smaller
+   fuel ([up_below]); THEN THE WAY DOWN, its hypothesis the way down at
+   every smaller fuel AND THE WAY UP AT EVERY FUEL ([down_below]). So
+   because the way up of the text never calls the way down:
+   [rebuild_expr] is defined before [simplify_expr] in
+   Simplify_expr.v and is given no function of the way down, nor are
+   the declared functions of the way up ([rebuild_let],
+   [rebuild_let_cont], [rebuild_apply], [rebuild_switch],
+   [rebuild_apply_cont], [EB.rebuild_invalid]); the way down calls the
+   way up (the text of an [Apply] gives [rebuild_expr] at the smaller
+   fuel to [simplify_apply]; [simplify_toplevel_common] rebuilds the
+   body of a function AT THE FUEL OF THE RUN, [let_fuel!], which a
+   hypothesis at the smaller fuels would not give). The way up is of
    [rebuild_expr] on a whole simplified expression: the local function
    of its text on the rest of the lets and let-conts, at a fuel, runs
    as [rebuild_expr] one fuel above on an expression with those parts
    (the landed [simplified_eliminator]), which is below the fuel of
    the call. The same over a machine
-   ([gexpr_induction_statement], with the cases indexed by a type), for
-   an example at a small machine; that [down_at] and [up_at] are
+   ([gexpr_induction_statement], with the cases indexed by a type, the
+   two ways together at the smaller fuels; and
+   [gexpr_up_then_down_statement], the two inductions one after the
+   other), for an example at a small machine; that [down_at] and [up_at] are
    [gcalled] at the machine of the text ([down_at_gcalled_statement],
    [up_at_gcalled_statement]).
 
@@ -173,6 +186,37 @@ Definition gexpr_induction_statement : Prop :=
        (forall f' : fuel, below f' f ->
           gboth MC ok_s stays_s simp reb pre1 post1 pre2 post2 f') ->
        gcalled MC ok_s stays_s (gpre_at (case2 c) pre2) post2 (reb f)) ->
+    forall f : fuel, gboth MC ok_s stays_s simp reb pre1 post1 pre2 post2 f.
+
+(* THE TWO INDUCTIONS OVER A MACHINE, ONE AFTER THE OTHER: at each case
+   of the way up, the way up at every smaller fuel gives it at the
+   fuel; at each case of the way down, the way down at every smaller
+   fuel and the way up at every fuel give it at the fuel. *)
+Definition gexpr_up_then_down_statement : Prop :=
+  forall (MC : machine) (ok_s : m_state MC -> Prop)
+    (stays_s : m_state MC -> m_state MC -> Prop)
+    (C W1 X1 Y1 A1 B1 O1 W2 X2 Y2 A2 B2 O2 : Type)
+    (simp :
+       fuel -> X1 -> Y1 -> (A1 -> B1 -> m_comp MC O1) -> m_comp MC O1)
+    (reb : fuel -> X2 -> Y2 -> (A2 -> B2 -> m_comp MC O2) -> m_comp MC O2)
+    (pre1 : W1 -> m_state MC -> X1 -> Y1 -> Prop)
+    (post1 :
+       W1 -> m_state MC -> X1 -> Y1 -> m_state MC -> A1 -> B1 -> Prop)
+    (pre2 : W2 -> m_state MC -> X2 -> Y2 -> Prop)
+    (post2 :
+       W2 -> m_state MC -> X2 -> Y2 -> m_state MC -> A2 -> B2 -> Prop)
+    (case1 : C -> W1 -> Prop) (case2 : C -> W2 -> Prop),
+    (forall w s x y, pre1 w s x y -> exists c : C, case1 c w) ->
+    (forall w s x y, pre2 w s x y -> exists c : C, case2 c w) ->
+    (forall (c : C) (f : fuel),
+       (forall f' : fuel, below f' f ->
+          gcalled MC ok_s stays_s pre2 post2 (reb f')) ->
+       gcalled MC ok_s stays_s (gpre_at (case2 c) pre2) post2 (reb f)) ->
+    (forall (c : C) (f : fuel),
+       (forall f' : fuel, below f' f ->
+          gcalled MC ok_s stays_s pre1 post1 (simp f'))
+       /\ (forall f' : fuel, gcalled MC ok_s stays_s pre2 post2 (reb f')) ->
+       gcalled MC ok_s stays_s (gpre_at (case1 c) pre1) post1 (simp f)) ->
     forall f : fuel, gboth MC ok_s stays_s simp reb pre1 post1 pre2 post2 f.
 
 (* ======================================================================== *)
@@ -436,9 +480,67 @@ Definition both_at (St : states) (Rs : ocaml_state -> readings)
     acc_ok
        (SimplifyPort.Simplify_expr.rebuild_expr f).
 
-(* THE PREMISE OF THE WAY DOWN AT ONE CONSTRUCTOR ([is_c]): the two
-   ways at every smaller fuel give the way down at the fuel at the
-   terms of the constructor. *)
+(* THE HYPOTHESIS OF THE WAY UP AT [f]: the way up at every smaller
+   fuel. *)
+Definition up_below (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok :
+       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (asks_up :
+       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       FlambdaTypingEnv.Typing_env.t ->
+       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+    (f : fuel) : Prop :=
+  forall f' : fuel, below f' f ->
+    up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered asks_up
+      acc_ok (SimplifyPort.Simplify_expr.rebuild_expr f').
+
+(* THE HYPOTHESIS OF THE WAY DOWN AT [f]: the way down at every smaller
+   fuel, AND THE WAY UP AT EVERY FUEL. *)
+Definition down_below (St : states) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (covered : FlambdaModel.expr -> Prop)
+    (uses_of :
+       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       uses_type -> Prop)
+    (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
+    (reads :
+       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       FlambdaModel.expr -> Prop)
+    (asks :
+       ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
+       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (answers_of : answers_of_type)
+    (answers_ok :
+       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (asks_up :
+       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       FlambdaTypingEnv.Typing_env.t ->
+       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+    (f : fuel) : Prop :=
+  (forall f' : fuel, below f' f ->
+     down_at St Rs Xs Ss Wks good covered uses_of kept reads asks
+       (SimplifyPort.Simplify_expr.simplify_expr f'))
+  /\ (forall f' : fuel,
+        up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered
+          asks_up acc_ok (SimplifyPort.Simplify_expr.rebuild_expr f')).
+
+(* THE PREMISE OF THE WAY DOWN AT ONE CONSTRUCTOR ([is_c]): the way
+   down at every smaller fuel and the way up at every fuel
+   ([down_below]) give the way down at the fuel at the terms of the
+   constructor. *)
 Definition down_case (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -467,13 +569,14 @@ Definition down_case (St : states) (Rs : ocaml_state -> readings)
     (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   forall f : fuel,
-    (forall f' : fuel, below f' f ->
-       both_at St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
-         answers_of answers_ok asks_up acc_ok f') ->
+    down_below St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
+      answers_of answers_ok asks_up acc_ok f ->
     down_at St Rs Xs Ss Wks good (fun e_m => covered e_m /\ is_c e_m)
       uses_of kept reads asks (SimplifyPort.Simplify_expr.simplify_expr f).
 
-(* THE PREMISE OF THE WAY UP AT ONE CONSTRUCTOR. *)
+(* THE PREMISE OF THE WAY UP AT ONE CONSTRUCTOR: the way up at every
+   smaller fuel ([up_below]) gives the way up at the fuel at the terms
+   of the constructor. *)
 Definition up_case (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -502,9 +605,8 @@ Definition up_case (St : states) (Rs : ocaml_state -> readings)
     (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   forall f : fuel,
-    (forall f' : fuel, below f' f ->
-       both_at St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
-         answers_of answers_ok asks_up acc_ok f') ->
+    up_below St Rs Xs Ss Wks Us Ws Is good covered answers_of answers_ok
+      asks_up acc_ok f ->
     up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok
       (fun e_m => covered e_m /\ is_c e_m) asks_up acc_ok
       (SimplifyPort.Simplify_expr.rebuild_expr f).

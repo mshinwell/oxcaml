@@ -12843,14 +12843,17 @@ listed calls reach:
 
 THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
 line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
-173), `simplify_apply` (`simplify_apply_expr.ml`, 1508),
-`simplify_apply_cont` (`simplify_apply_cont_expr.ml`, 176),
-`rebuild_expr` (`simplify_expr.ml`, 31), `simplify_let`
-(`simplify_let_expr.ml`, 455), `simplify_let0` (`simplify_let_expr.ml`,
-377), `simplify_toplevel_common` (`simplify_expr.ml`, 63),
-`simplify_let_cont` (`simplify_let_cont_expr.ml`, 1989),
-`rebuild_let_cont` (`simplify_let_cont_expr.ml`, 961),
-`prepare_to_rebuild_handlers` (`simplify_let_cont_expr.ml`, 922),
+173), `simplify_apply` (`simplify_apply_expr.ml`, 1508), `rebuild_apply`
+(`simplify_apply_expr.ml`, 199), `simplify_apply_cont`
+(`simplify_apply_cont_expr.ml`, 176), `rebuild_expr`
+(`simplify_expr.ml`, 31), `simplify_let` (`simplify_let_expr.ml`, 455),
+`simplify_let0` (`simplify_let_expr.ml`, 377),
+`simplify_toplevel_common` (`simplify_expr.ml`, 63),
+`simplify_recursive_handlers` (`simplify_let_cont_expr.ml`, 1522),
+`rebuild_let` (`simplify_let_expr.ml`, 40), `simplify_let_cont`
+(`simplify_let_cont_expr.ml`, 1989), `rebuild_let_cont`
+(`simplify_let_cont_expr.ml`, 961), `prepare_to_rebuild_handlers`
+(`simplify_let_cont_expr.ml`, 922),
 `rebuild_single_non_recursive_handler` (`simplify_let_cont_expr.ml`,
 633), `prepare_to_rebuild_body` (`simplify_let_cont_expr.ml`, 524),
 `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
@@ -12872,9 +12875,9 @@ its `Invalid`; its `Apply_cont` and its `Switch` on the way down;
 clauses of a `Let` and of a `Let_cont`), at the states that listed calls
 reach:
 
-- `SimplifyApplyClausesSpec.v`: `simplify_expr` and `simplify_apply`;
-  definitions that the statements take; no statement of a theorem of a
-  file of proofs.
+- `SimplifyApplyClausesSpec.v`: `simplify_expr`, `simplify_apply` and
+  `rebuild_apply`; definitions that the statements take; no statement of
+  a theorem of a file of proofs.
 - `SimplifyApplyContCorrectProofs.v`: `simplify_expr` and
   `simplify_apply_cont`; theorem `simplify_apply_cont_down_correct`.
 - `SimplifyApplyContCorrectSpec.v`: `simplify_expr` and
@@ -12884,26 +12887,35 @@ reach:
   choice); definitions that the statements take; no statement of a
   theorem of a file of proofs.
 - `SimplifyExprCorrectExampleProofs.v`: `simplify_expr`, `rebuild_expr`,
-  `simplify_let`, `simplify_let0` and `simplify_toplevel_common` (the
-  toy functions of the shape of each); theorems
-  `example_down_cases_cover`, `example_up_cases_cover`,
-  `example_rebuild_expr_correct`, `example_let_up_correct`,
-  `example_let_cont_up_correct`, `example_apply_cont_up_correct`,
-  `example_switch_up_correct`, `example_invalid_up_correct`,
+  `simplify_let`, `simplify_let0`, `simplify_toplevel_common` and
+  `simplify_recursive_handlers` (the toy functions of the shape of
+  each); theorems `example_down_cases_cover`, `example_up_cases_cover`,
+  `example_let_up_correct`, `example_let_cont_up_correct`,
+  `example_apply_cont_up_correct`, `example_switch_up_correct`,
+  `example_invalid_up_correct`, `example_apply_up_correct`,
+  `example_let_cont_recursive_up_correct`,
   `example_invalid_down_correct`, `example_apply_cont_down_correct`,
-  `example_switch_down_correct`, `example_let_cont_down_correct`,
-  `example_let_down_correct`, `example_simplify_expr_correct`,
+  `example_switch_down_correct`, `example_apply_down_correct`,
+  `example_let_cont_down_correct`,
+  `example_let_cont_recursive_down_correct`, `example_let_down_correct`,
+  `example_simplify_expr_correct`, `example_rebuild_expr_correct`,
   `example_toplevel_correct`, `example_let_run_claims_hold`,
   `example_simplify_named_out_of_fuel`,
   `example_map_flow_acc_needs_rewrite_id`,
-  `example_switch_preserves_states`, `example_run_let_returns`,
-  `example_run_let_function_returns`, `example_run_let_cont_returns`,
-  `example_run_apply_cont_returns`, `example_run_switch_returns`,
-  `example_run_invalid_returns`, `example_runs_do_not_return` (an
-  example on a made-up machine).
+  `example_switch_preserves_states`, `example_record_use_adds_one_use`,
+  `example_map_flow_acc_keeps_uses`, `example_apply_up_keeps_call`,
+  `example_run_let_returns`, `example_run_let_function_returns`,
+  `example_run_let_cont_returns`, `example_run_apply_cont_returns`,
+  `example_run_switch_returns`, `example_run_invalid_returns`,
+  `example_run_apply_returns`, `example_run_let_cont_recursive_returns`,
+  `example_apply_up_exn_rewrite_changes_call`,
+  `example_apply_up_shortcut_changes_call`,
+  `example_apply_up_specialised_changes_call`,
+  `example_runs_do_not_return` (an example on a made-up machine).
 - `SimplifyExprCorrectExampleSpec.v`: `simplify_expr`, `rebuild_expr`,
-  `simplify_let`, `simplify_let0` and `simplify_toplevel_common` (the
-  toy functions of the shape of each); the statements of the theorems of
+  `simplify_let`, `simplify_let0`, `simplify_toplevel_common` and
+  `simplify_recursive_handlers` (the toy functions of the shape of
+  each); the statements of the theorems of
   `SimplifyExprCorrectExampleProofs.v` (an example on a made-up
   machine).
 - `SimplifyExprCorrectProofs.v`: `simplify_expr` and `rebuild_expr`;
@@ -12913,8 +12925,8 @@ reach:
 - `SimplifyExprCorrectSpec.v`: `simplify_expr` and `rebuild_expr`; the
   statements of the theorems of `SimplifyExprCorrectProofs.v`.
 - `SimplifyExprInductionProofs.v`: `simplify_expr` and `rebuild_expr`;
-  theorems `gexpr_induction`, `simplify_expr_induction`,
-  `down_at_gcalled`, `up_at_gcalled`.
+  theorems `gexpr_induction`, `gexpr_up_then_down`,
+  `simplify_expr_induction`, `down_at_gcalled`, `up_at_gcalled`.
 - `SimplifyExprInductionSpec.v`: `simplify_expr` and `rebuild_expr`; the
   statements of the theorems of `SimplifyExprInductionProofs.v`.
 - `SimplifyInvalidCorrectProofs.v`: `simplify_expr` and `rebuild_expr`;
@@ -12922,9 +12934,9 @@ reach:
   `simplify_invalid_down_correct`.
 - `SimplifyInvalidCorrectSpec.v`: `simplify_expr` and `rebuild_expr`;
   the statements of the theorems of `SimplifyInvalidCorrectProofs.v`.
-- `SimplifyLetClausesSpec.v`: `simplify_expr` and `simplify_let`;
-  definitions that the statements take; no statement of a theorem of a
-  file of proofs.
+- `SimplifyLetClausesSpec.v`: `simplify_expr`, `simplify_let` and
+  `rebuild_let`; definitions that the statements take; no statement of a
+  theorem of a file of proofs.
 - `SimplifyLetContClausesProofs.v`: `simplify_let_cont`; theorem
   `let_cont_asks_monotone`.
 - `SimplifyLetContClausesSpec.v`: `simplify_expr` and
@@ -13015,6 +13027,141 @@ the model's:
   `Number_adjuncts.For_tagged_immediates.unboxed_prover` and
   `T.meet_equals_tagged_immediates`; the statements of the theorems of
   `SimplifyTypesTaggedImmediatesProverSoundProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `rebuild_expr` (`simplify_expr.ml`,
+31), `rebuild_apply` (`simplify_apply_expr.ml`, 199), `simplify_expr`
+(`simplify_expr.ml`, 173), `simplify_let_cont`
+(`simplify_let_cont_expr.ml`, 1989), `rebuild_let_cont`
+(`simplify_let_cont_expr.ml`, 961), `split_recursive_let_cont`
+(`simplify_let_cont_expr.ml`, 152), `simplify_let_cont0`
+(`simplify_let_cont_expr.ml`, 1840), `after_downwards_traversal_of_body`
+(`simplify_let_cont_expr.ml`, 1779), `simplify_handlers`
+(`simplify_let_cont_expr.ml`, 1590), `simplify_recursive_handlers`
+(`simplify_let_cont_expr.ml`, 1522), `simplify_single_recursive_handler`
+(`simplify_let_cont_expr.ml`, 1464), `simplify_handler`
+(`simplify_let_cont_expr.ml`, 1439),
+`after_downwards_traversal_of_body_and_handlers`
+(`simplify_let_cont_expr.ml`, 1249), `specialize_continuation_if_needed`
+(`simplify_let_cont_expr.ml`, 1189), `prepare_to_rebuild_handlers`
+(`simplify_let_cont_expr.ml`, 922), `rebuild_continuation_handlers_loop`
+(`simplify_let_cont_expr.ml`, 836), `rebuild_single_recursive_handler`
+(`simplify_let_cont_expr.ml`, 788), `prepare_to_rebuild_body`
+(`simplify_let_cont_expr.ml`, 524), `rebuild_let_cont` (of
+rebuild_let_cont_data; rebuild_let_cont_ of the Rocq text)
+(`simplify_let_cont_expr.ml`, 383), `simplify_let`
+(`simplify_let_expr.ml`, 455), `rebuild_let` (`simplify_let_expr.ml`,
+40), `EB.make_new_let_bindings` (`expr_builder.ml`, 164),
+`EB.create_let` (`expr_builder.ml`, 60).
+
+MORE CASES OF THE INDUCTION OVER A TERM (a `Let`, a `Let_cont` that is
+not recursive and a recursive `Let_cont`, each on both ways; an `Apply`
+that is kept, on the way up), with the clauses and the calls that they
+take, at the states that listed calls reach:
+
+- `SimplifyApplyUpCorrectProofs.v`: `rebuild_expr` and `rebuild_apply`;
+  theorems `apply_up_general`, `simplify_apply_up_correct`.
+- `SimplifyApplyUpCorrectSpec.v`: `rebuild_expr` and `rebuild_apply`;
+  the statements of the theorems of `SimplifyApplyUpCorrectProofs.v`.
+- `SimplifyLetContCorrectProofs.v`: `simplify_expr`, `rebuild_expr`,
+  `simplify_let_cont` and `rebuild_let_cont`; theorems
+  `simplify_let_cont_down_correct`, `simplify_let_cont_up_correct`,
+  `let_cont_answers_ok_inside`.
+- `SimplifyLetContCorrectSpec.v`: `simplify_expr`, `rebuild_expr`,
+  `simplify_let_cont` and `rebuild_let_cont`; the statements of the
+  theorems of `SimplifyLetContCorrectProofs.v`.
+- `SimplifyLetContDownProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorem `let_cont_down`.
+- `SimplifyLetContDownSpec.v`: `simplify_expr` and `simplify_let_cont`;
+  the statements of the theorems of `SimplifyLetContDownProofs.v`.
+- `SimplifyLetContRecursiveAnswersProofs.v`: shared (the answers inside
+  a recursive Let_cont (the model's answers; no function of Simplify));
+  theorem `let_cont_rec_answers_ok_inside`.
+- `SimplifyLetContRecursiveAnswersSpec.v`: shared (the answers inside a
+  recursive Let_cont (the model's answers; no function of Simplify));
+  the statements of the theorems of
+  `SimplifyLetContRecursiveAnswersProofs.v`.
+- `SimplifyLetContRecursiveCallsProofs.v`: `simplify_let_cont`; theorems
+  `simplify_single_recursive_handler_calls`,
+  `simplify_let_cont_recursive_calls`.
+- `SimplifyLetContRecursiveCallsSpec.v`: `simplify_let_cont`,
+  `split_recursive_let_cont`, `simplify_let_cont0`,
+  `after_downwards_traversal_of_body`, `simplify_handlers`,
+  `simplify_recursive_handlers`, `simplify_single_recursive_handler`,
+  `simplify_handler`, `after_downwards_traversal_of_body_and_handlers`
+  and `specialize_continuation_if_needed`; the statements of the
+  theorems of `SimplifyLetContRecursiveCallsProofs.v`.
+- `SimplifyLetContRecursiveClausesProofs.v`: `simplify_let_cont`;
+  theorem `let_cont_rec_asks_monotone`.
+- `SimplifyLetContRecursiveClausesSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContRecursiveClausesProofs.v`.
+- `SimplifyLetContRecursiveCorrectProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorem
+  `simplify_let_cont_recursive_down_correct`.
+- `SimplifyLetContRecursiveCorrectSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContRecursiveCorrectProofs.v`.
+- `SimplifyLetContRecursiveDownProofs.v`: `simplify_expr` and
+  `simplify_let_cont`; theorem `let_cont_rec_down`.
+- `SimplifyLetContRecursiveDownSpec.v`: `simplify_expr` and
+  `simplify_let_cont`; the statements of the theorems of
+  `SimplifyLetContRecursiveDownProofs.v`.
+- `SimplifyLetContRecursiveRebuildCallsProofs.v`: `rebuild_let_cont`;
+  theorem `rebuild_let_cont_recursive_calls`.
+- `SimplifyLetContRecursiveRebuildCallsSpec.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); the statements of the theorems of
+  `SimplifyLetContRecursiveRebuildCallsProofs.v`.
+- `SimplifyLetContRecursiveUpClausesProofs.v`: `rebuild_let_cont`;
+  theorem `let_cont_rec_asks_up_monotone`.
+- `SimplifyLetContRecursiveUpClausesSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContRecursiveUpClausesProofs.v`.
+- `SimplifyLetContRecursiveUpCorrectProofs.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); theorem `simplify_let_cont_recursive_up_correct`.
+- `SimplifyLetContRecursiveUpCorrectSpec.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); the statements of the theorems of
+  `SimplifyLetContRecursiveUpCorrectProofs.v`.
+- `SimplifyLetContRecursiveUpProofs.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); theorem `let_cont_rec_up`.
+- `SimplifyLetContRecursiveUpSpec.v`: `rebuild_expr`,
+  `rebuild_let_cont`, `prepare_to_rebuild_handlers`,
+  `rebuild_continuation_handlers_loop`,
+  `rebuild_single_recursive_handler`, `prepare_to_rebuild_body` and
+  `rebuild_let_cont` (of rebuild_let_cont_data; rebuild_let_cont_ of the
+  Rocq text); the statements of the theorems of
+  `SimplifyLetContRecursiveUpProofs.v`.
+- `SimplifyLetContUpProofs.v`: `rebuild_expr` and `rebuild_let_cont`;
+  theorem `let_cont_up`.
+- `SimplifyLetContUpSpec.v`: `rebuild_expr` and `rebuild_let_cont`; the
+  statements of the theorems of `SimplifyLetContUpProofs.v`.
+- `SimplifyLetCorrectProofs.v`: `simplify_expr`, `simplify_let`,
+  `rebuild_expr` and `rebuild_let`; theorems
+  `simplify_let_down_correct`, `simplify_let_up_correct`.
+- `SimplifyLetCorrectSpec.v`: `simplify_expr`, `simplify_let`,
+  `rebuild_expr` and `rebuild_let`; the statements of the theorems of
+  `SimplifyLetCorrectProofs.v`.
+- `SimplifyLetRebuildProofs.v`: `rebuild_let`; theorem
+  `rebuild_let_one_binding`.
+- `SimplifyLetRebuildSpec.v`: `rebuild_let`, `EB.make_new_let_bindings`
+  and `EB.create_let`; the statements of the theorems of
+  `SimplifyLetRebuildProofs.v`.
 
 ## How it is checked
 

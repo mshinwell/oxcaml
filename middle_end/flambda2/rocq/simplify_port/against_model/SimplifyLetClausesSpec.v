@@ -33,9 +33,10 @@
    credits owed? *)
 
 
-(* THE CLAUSES OF A [Let] IN THE ONE CHOICE (SimplifyExprChoiceSpec.v):
-   the arm of a [Let] of [reads_clause], of [asks_clause], and the field
-   [let_data] of [the_work]. Definitions only; the choice Requires
+(* THE CLAUSES OF A [Let] AT THE FIXED PARAMETERS OF THE INDUCTION
+   (SimplifyExprCorrectSpec.v): the arm of a [Let] of [reads_clause], of
+   [asks_clause] and of [asks_up_clause], and the field [let_data] of
+   [the_work]. Definitions only; SimplifyExprCorrectSpec.v Requires
    this file.
 
    THE OPENING. [Let.pattern_match] gives its function a pattern and a
@@ -50,6 +51,18 @@
    after the opening ([from_on]): the body is simplified at a later
    state, and its simplified [Let] is described at a later one.
 
+   THE WAY UP ([let_asks_up_arm]). Of a simplified [Let] of one binding
+   kept, at the state and the accumulator at which its rebuilding
+   starts (the body is rebuilt first, from the same state and
+   accumulator): the variable reads as [x] at the normal mode and the
+   kind of the [Let]; [x] is
+   not among the names of the accumulator (what is rebuilt after the
+   [Let] does not use it); no lifted constant comes from the defining
+   expression; no phantom [Let] is made (the flag is off); terms are
+   rebuilt; the free names of the kept term read as those of what it
+   reads as; and the body asks [A] at every environment that follows
+   the [Let]. A simplified Invalid asks nothing here.
+
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
@@ -58,7 +71,8 @@ Require SimplifyPort.Simplify_expr.
 From SimplifyPort.decl Require Bound_pattern Bound_var Downwards_acc Flambda
   Lifted_constant_state Name_mode Or_invalid Removed_operations Simple
   Simplified_expr Simplified_named Simplify_named Simplify_named_result.
-From OxCamlFlambda2 Require FlambdaModel FlambdaAlphaSpec.
+Require SimplifyPort.env.Upwards_acc.
+From OxCamlFlambda2 Require FlambdaModel FlambdaAlphaSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec.
 From SimplifyPortAgainstModel Require Import SimplifyExprCorrectBaseSpec
   SimplifyLetDownSpec SimplifyResultBindsSpec.
@@ -253,3 +267,50 @@ Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
        /\ FlambdaModelExitsSpec.named_as good tenv kind d d'
        /\ FlambdaModelExitsSpec.let_starts good good tenv x kind d tenv'
        /\ inner tenv' se_body.
+
+(* THE ARM OF A [Let] OF [asks_up_clause], of the simplified expression
+   [se] of [Let x kind d b], at the state [s] and the accumulator [uacc]
+   at which its rebuilding starts. [A] is what the body asks. *)
+Definition let_asks_up_arm (R : readings) (X : expr_readings)
+    (U : up_readings) (I : inline_readings) (good : good_type)
+    (A : asks_up_type) (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (se : SimplifyPort.decl.Simplified_expr.t) (x : FlambdaModel.variable)
+    (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named)
+    (b : FlambdaModel.expr) : Prop :=
+  forall (sde : SE.simplified_defining_expr)
+    (rest : SE.simplified_lets_and_let_conts_)
+    (terminator : SE.simplified_terminator_)
+    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    se_parts X se = (SE.Simplified_let sde rest, terminator, removed, is_cold)
+    ->
+    ~ In x (names_of U
+              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc)))
+    /\ SE.lifted_constants_from_defining_expr sde
+       = SimplifyPort.decl.Lifted_constant_state.empty
+    /\ if_returns
+         (SimplifyPort.env.Upwards_acc.generate_phantom_lets (ua_text X uacc))
+         (fun g => g = false)
+    /\ if_returns
+         (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
+         (art_rebuilds I)
+    /\ (forall (xb : SimplifyPort.decl.Bound_var.t)
+          (sn : SimplifyPort.decl.Simplified_named.t)
+          (original : option SimplifyPort.decl.Flambda.Named.t),
+          SE.bindings_to_place sde
+          = [SimplifyPort.decl.Simplified_named.Keep_binding
+               (SimplifyPort.decl.Bound_pattern.Singleton xb) sn original] ->
+          var_of I (bv_var I xb) = Some x
+          /\ bv_mode I xb = SimplifyPort.decl.Name_mode.normal
+          /\ var_kind I (bv_var I xb) = kind
+          /\ forall d' : FlambdaModel.named,
+               result_term_reads R
+                 (SimplifyPort.decl.Simplified_named.named sn) d' ->
+               names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+                 (FlambdaBindersSpec.free_variables_of_named d'))
+    /\ (forall (se_body : SimplifyPort.decl.Simplified_expr.t)
+          (tenv' : FlambdaTypingEnv.Typing_env.t),
+          se_parts X se_body = (rest, terminator, removed, is_cold) ->
+          FlambdaModelExitsSpec.let_starts good good tenv x kind d tenv' ->
+          A s uacc tenv' se_body b).

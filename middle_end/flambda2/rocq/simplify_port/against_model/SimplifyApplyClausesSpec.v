@@ -26,10 +26,11 @@
  ******************************************************************************)
 
 (* THE CLAUSES OF AN [Apply] IN THE ONE CHOICE OF THE INDUCTION OVER A
-   TERM (SimplifyExprChoiceSpec.v): the reading of a call, what an
-   [Apply] asks of its run on the way down, the data of an [Apply], and
-   the reading of the uses that a call records. Definitions only; no
-   claim, no statement.
+   TERM (SimplifyExprCorrectSpec.v): the reading of a call, what an
+   [Apply] asks of its run on the way down, the data of an [Apply], the
+   reading of the uses that a call records, and what an [Apply] asks
+   of its run on the way up. Definitions only; no claim, no
+   statement.
 
    1. THE READING OF A CALL ([call_reads]), in the form of a nest: the
       getters of [Apply] answer, from every state of record after the
@@ -80,6 +81,26 @@
       (FlambdaModelCallsSpec.results_start_declared_statement). A
       relation: the variables are not read from the compiler. Every
       reading by [uses_read] is one by [uses_read_wide].
+   5. WHAT AN [Apply] ASKS ON THE WAY UP ([asks_up_apply]): the
+      simplified expression is a call and nothing around it, with a use
+      [id] of its return continuation; at the accumulator, a
+      continuation that reads as the model's return continuation stays
+      (SimplifyExprUpReadingsSpec.stays: no shortcut, no rewrite, not
+      inlinable) OR HAS A REWRITE THAT DOES NOTHING
+      (SimplifyExprRewriteReadingsSpec.stays_dropping at a mask that
+      keeps every one of the call's results, the two continuations of
+      the model's call being two), and its use [id] is specialised to
+      no continuation; a continuation that reads as the model's
+      exception continuation stays; and the accumulator rebuilds terms
+      (SimplifySwitchUpSpec.rebuilds_terms). So [rebuild_apply] keeps
+      the call with its two continuations (a rewrite that does nothing
+      takes the branch of no rewrite in
+      [rewrite_fixed_arity_continuation0]). SHUT OUT: a call whose
+      return continuation has a rewrite that does something (the
+      wrapper that [rewrite_fixed_arity_continuation] makes), a
+      shortcut (an alias) or a specialisation; a call whose exception
+      continuation has a rewrite (the extra arguments of
+      [update_exn_continuation_extra_args]) or a shortcut.
 
    This file follows no file of the compiler. *)
 
@@ -92,7 +113,11 @@ Require SimplifyPort.Simplify_apply_expr.
 From SimplifyPort.decl Require Continuation Downwards_acc Downwards_env
   Flambda Apply_expr Exn_continuation Call_kind Or_unknown Simplified_expr
   Simple Flambda_arity Flambda_kind Flambda2_types One_continuation_use.
-From SimplifyPortAgainstModel Require FlambdaModelCallsSpec.
+From SimplifyPort.decl Require Upwards_acc Removed_operations
+  Apply_cont_rewrite_id.
+From SimplifyPortAgainstModel Require FlambdaModelCallsSpec
+  SimplifyExprUpReadingsSpec SimplifyExprRewriteReadingsSpec
+  SimplifySwitchUpSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprInductionSpec.
 Import ListNotations.
 
@@ -354,3 +379,63 @@ Definition uses_read_wide (R : readings) (X : expr_readings) (dacc : DA.t)
     Forall2 (use_reads_wide R X)
       (SimplifyPort.env.Continuation_uses.uses (cu_text X cu)) uses
   end.
+
+(* ======================================================================== *)
+(* 5. What an [Apply] asks on the way up                                    *)
+(* ======================================================================== *)
+
+(* THE CLAUSE OF AN [Apply] OF THE MODEL'S CALL [ap_m] ON THE WAY UP, at
+   the state [s] and the accumulator [uacc]: the simplified expression
+   is a call and nothing around it, with a use [id] of its return
+   continuation; a continuation that reads as the return continuation
+   of [ap_m] stays or has a rewrite that does nothing ([kept_return]),
+   and its use [id] is specialised to no continuation; a continuation
+   that reads as the exception continuation of [ap_m] stays; and the
+   accumulator rebuilds terms. *)
+(* The continuation stays, or has a rewrite that does nothing (a mask
+   that keeps every parameter). *)
+Definition return_stays (X : expr_readings)
+    (W : rewrite_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (k : Kc) : Prop :=
+  SimplifyExprUpReadingsSpec.stays X uacc k
+  \/ exists mask : list bool,
+       SimplifyExprRewriteReadingsSpec.stays_dropping X W uacc k mask
+       /\ Forall (fun b => b = true) mask.
+
+(* The same, where a mask keeps every result of [ap_m], whose two
+   continuations are two. *)
+Definition kept_return (X : expr_readings)
+    (W : rewrite_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (k : Kc) (ap_m : FlambdaModel.apply_expr) : Prop :=
+  SimplifyExprUpReadingsSpec.stays X uacc k
+  \/ exists mask : list bool,
+       SimplifyExprRewriteReadingsSpec.stays_dropping X W uacc k mask
+       /\ Forall (fun b => b = true) mask
+       /\ length mask
+          = length (FlambdaModel.unarize (FlambdaModel.ap_return_arity ap_m))
+       /\ FlambdaModel.ap_continuation ap_m
+          <> FlambdaModel.ap_exn_continuation ap_m.
+
+Definition asks_up_apply (Xs : ocaml_state -> expr_readings)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (se : SimplifyPort.decl.Simplified_expr.t)
+    (ap_m : FlambdaModel.apply_expr) : Prop :=
+  exists (sa : SimplifyPort.decl.Simplified_expr.simplified_apply_)
+    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool)
+    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+    se_parts (Xs s) se
+    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
+       SimplifyPort.decl.Simplified_expr.Simplified_apply sa, removed,
+       is_cold)
+    /\ SimplifyPort.decl.Simplified_expr.use_id sa = Some id
+    /\ (exists k : Kc,
+          cont_of (Xs s) k = FlambdaModel.ap_continuation ap_m
+          /\ kept_return (Xs s) (Ws s) uacc k ap_m
+          /\ SimplifyExprUpReadingsSpec.specialised_to (Xs s) (Us s) uacc k id
+             = None)
+    /\ (exists h : Kc,
+          cont_of (Xs s) h = FlambdaModel.ap_exn_continuation ap_m
+          /\ SimplifyExprUpReadingsSpec.stays (Xs s) uacc h)
+    /\ SimplifySwitchUpSpec.rebuilds_terms (Xs s) uacc.

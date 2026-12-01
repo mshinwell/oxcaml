@@ -148,3 +148,32 @@ Definition the_answers_ok (e_m : FlambdaModel.expr)
   FlambdaModelExitsSpec.answers_fail_any after
   /\ (forall l : list FlambdaModel.variable,
         binds_list e_m l -> FlambdaModelExitsSpec.answers_stable l after).
+
+(* FOUR LAWS OF THE READINGS, NOT PREMISES OF THE INDUCTION: a case
+   that needs one takes it as its own premise, ASSUMED (the Let writer's
+   page, let-up/readings-page-1). Each is the PLAIN form, the same at
+   every state; the cases of the way up take this form. None for
+   [cont_of]. *)
+
+(* True of the compiler: an accumulator is read with no table. *)
+Definition ua_text_stable (Xs : ocaml_state -> expr_readings) : Prop :=
+  forall (s s' : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t),
+    ua_text (Xs s) uacc = ua_text (Xs s') uacc.
+
+(* True of the compiler IF variables and simples are read by their ids
+   (read through the tables, only a weaker form is). *)
+Definition rebuilt_of_stable (Xs : ocaml_state -> expr_readings) : Prop :=
+  forall (s s' : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t),
+    rebuilt_of (Xs s) re = rebuilt_of (Xs s') re.
+
+(* True of the compiler IF variables are read by their ids (read through
+   the table of variables, only a weaker form is). *)
+Definition names_of_stable (Us : ocaml_state -> up_readings) : Prop :=
+  forall (s s' : ocaml_state) (no : SimplifyPort.decl.Name_occurrences.t),
+    names_of (Us s) no = names_of (Us s') no.
+
+(* True of the compiler: whether terms are rebuilt is a boolean. *)
+Definition art_rebuilds_stable (Is : ocaml_state -> inline_readings)
+    : Prop :=
+  forall (s s' : ocaml_state) (a : SimplifyPort.decl.Are_rebuilding_terms.t),
+    art_rebuilds (Is s) a <-> art_rebuilds (Is s') a.

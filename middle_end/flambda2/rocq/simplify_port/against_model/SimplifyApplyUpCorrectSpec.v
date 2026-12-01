@@ -1,0 +1,299 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(* THE WAY UP OF AN [Apply] IN THE INDUCTION OVER A TERM, AT ONE CLASS
+   OF CALLS: the premise [up_case .. is_apply] of the induction
+   (SimplifyExprInductionSpec.v), at readings of no state, where an
+   [Apply] has the data of [apply_kept_data] and asks [asks_up_apply]
+   (SimplifyApplyClausesSpec.v) ([apply_up_general_statement]); and so
+   the premise at the one choice, [correct_up_case .. is_apply] of
+   SimplifyExprCorrectSpec.v ([simplify_apply_up_correct_statement]).
+   Statements only; the proofs are in SimplifyApplyUpCorrectProofs.v.
+
+   THE TEXT WALKED: [rebuild_expr] at a simplified call and nothing
+   around it: [SE.match_t], the local [rebuild_lets_and_let_conts] at
+   [Simplified_terminator], [rebuild_terminator] at [Simplified_apply],
+   the declared [rebuild_apply], as its text (Simplify_apply_expr.v
+   304 to 333): [update_exn_continuation_extra_args],
+   [Flambda_arity.unarize_t], [EB.rewrite_fixed_arity_apply]; then the
+   continuation of [rebuild_expr]: [UA.notify_removed],
+   [RE.mark_as_cold] where the call is cold, and [after_rebuild].
+
+   THE RESULT: the rebuilt term reads as the call that the data says
+   does as the model's call does, with its two continuations; so, by
+   the model's FlambdaModelCallsProofs.apply_rebuilt_as, it is a
+   rebuilding of the model's call under the answers, whose exits by
+   the two continuations leave as the call does
+   (SimplifyExprUpRelationSpec.uacc_relates at [stays], or, for the
+   return continuation with a rewrite that does nothing, at
+   [stays_dropping] of a mask that keeps every value, the values being
+   as many as the call's results:
+   FlambdaModelCallsProofs.apply_returns_kinds).
+
+   THE PREMISES:
+   - [apply_up_claims], each field ASSUMED: claims on declared
+     functions ([rebuild_apply] runs as its text;
+     [update_exn_continuation_extra_args] answers the call where the
+     exception continuation has no rewrite;
+     [EB.rewrite_fixed_arity_apply] rebuilds the call as it reads,
+     where its return continuation stays or has a rewrite that does
+     nothing and its exception continuation stays;
+     [UA.notify_removed] changes only the cost metrics;
+     [RE.mark_as_cold] keeps the reading) and a law of the states (the
+     parts of a held simplified call are held);
+   - [simplified_eliminator], the landed group of [SE.match_t];
+   - of the arguments of the induction: the data of an [Apply] is that
+     of [apply_kept_data], it asks [asks_up_apply], the answers are
+     related to the accumulator by [uacc_relates], and [acc_ok] reads
+     only the two fields that [acc_same] compares.
+
+   This file follows no file of the compiler. *)
+
+From Stdlib Require Import ZArith List.
+From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2Types Require FlambdaTypingEnv.
+From SimplifyPort Require Import Port_monad Kit_laws.
+Require SimplifyPort.Simplify_apply_expr SimplifyPort.Simplify_expr.
+Require SimplifyPort.env.Upwards_acc.
+From SimplifyPort.decl Require Continuation Simplified_expr
+  Simplify_apply_expr Simplify_common Expr_builder Upwards_acc
+  Rebuilt_expr Removed_operations Apply_cont_rewrite_id Flambda_arity
+  Cost_metrics.
+From SimplifyPortAgainstModel Require FlambdaModelCallsSpec
+  SimplifyExprUpReadingsSpec SimplifyExprUpRelationSpec
+  SimplifySwitchUpSpec.
+From SimplifyPortAgainstModel Require Export SimplifyApplyClausesSpec.
+From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec.
+
+Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
+Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
+Local Abbreviation REt := SimplifyPort.decl.Rebuilt_expr.t.
+Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
+
+(* ======================================================================== *)
+(* 1. The claims                                                            *)
+(* ======================================================================== *)
+
+(* The two fields of the text of an upwards accumulator that the
+   choice's [the_acc_ok] reads are those of another. *)
+Definition acc_same (X : expr_readings) (uacc uacc' : UAt) : Prop :=
+  SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc')
+  = SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc)
+  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc')
+     = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc).
+
+(* THE CLAIMS, each ASSUMED. *)
+Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
+    (U : up_readings) (W : rewrite_readings) : Prop := {
+  (* The declared [rebuild_apply] runs as its text. *)
+  (* ASSUMED. Read: decl/Simplify_apply_expr.v declares the function of
+     Simplify_apply_expr.v 304 to 333, which follows
+     simplify/simplify_apply_expr.ml 199 to 222. *)
+  au_text_rebuild_apply :
+    forall (sa : SimplifyPort.decl.Simplified_expr.simplified_apply_)
+      (uacc : UAt)
+      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild),
+      runs_as_text
+        (SimplifyPort.decl.Simplify_apply_expr.rebuild_apply sa uacc
+           after_rebuild)
+        (fun p => p)
+        (SimplifyPort.Simplify_apply_expr.rebuild_apply sa uacc
+           after_rebuild);
+  (* THE PARTS OF A HELD SIMPLIFIED CALL ARE HELD: the four fields of
+     the call that the text reads, and the count of removed operations.
+     A LAW OF THE STATES, in the form of the Switch's
+     [switch_parts_held]. *)
+  (* ASSUMED. *)
+  au_parts_held :
+    forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
+      (lets :
+         SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_)
+      (sa : SimplifyPort.decl.Simplified_expr.simplified_apply_)
+      (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+      ok St s -> held St s se ->
+      se_parts X se
+      = (lets, SimplifyPort.decl.Simplified_expr.Simplified_apply sa,
+         removed, is_cold) ->
+      held St s
+        (SimplifyPort.decl.Simplified_expr.apply sa,
+         SimplifyPort.decl.Simplified_expr.use_id sa,
+         SimplifyPort.decl.Simplified_expr.exn_cont_use_id sa,
+         SimplifyPort.decl.Simplified_expr.result_arity sa)
+      /\ held St s removed;
+  (* [update_exn_continuation_extra_args] answers the call given where
+     the handler of its exception continuation has no rewrite. *)
+  (* ASSUMED. Read: simplify/simplify_common.ml
+     (update_exn_continuation_extra_args: [find_apply_cont_rewrite] of
+     the handler; [None] answers the call). *)
+  au_update_exn :
+    forall (uacc : UAt) (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+      (apply : SimplifyPort.decl.Apply_expr.t),
+      if_returns_ok St (uacc, id, apply)
+        (SimplifyPort.decl.Simplify_common.update_exn_continuation_extra_args
+           uacc id apply)
+        (fun s r _ =>
+           forall (s0 : ocaml_state) (ap_m : FlambdaModel.apply_expr)
+             (h : Kc),
+             SimplifyStatesSpec.stays St s0 s ->
+             call_reads St (fun _ => R) (fun _ => X) s0 apply ap_m ->
+             cont_of X h = FlambdaModel.ap_exn_continuation ap_m ->
+             SimplifyExprUpReadingsSpec.rewrite_of X uacc h = None ->
+             r = apply);
+  (* [EB.rewrite_fixed_arity_apply] at a use [id] of the return
+     continuation, where the return continuation of the call stays or
+     has a rewrite that does nothing ([return_stays]; such a rewrite
+     takes the branch of no rewrite of
+     [rewrite_fixed_arity_continuation0]), its exception continuation
+     stays, the use is specialised to none, and the accumulator rebuilds terms:
+     the term answered reads as the call as it reads; the upwards
+     environment and the creation accumulator are those given; the two
+     fields of [acc_same] are those given; the free names grow by those
+     of the call. *)
+  (* ASSUMED. Read: simplify/expr_builder.ml 775 to 800
+     (rewrite_fixed_arity_apply) and 621 to 741
+     (rewrite_fixed_arity_continuation0: no rewrite and no
+     specialisation answer [This_continuation] of the alias, and no
+     shortcut is no alias); [apply_exn_continuation_aliases] (no
+     shortcut answers the continuation); [make_apply]
+     ([UA.add_free_names] of [Apply.free_names], [UA.notify_added],
+     [RE.create_apply]). *)
+  au_rewrite_apply :
+    forall (uacc : UAt) (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+      (is_cold : bool) (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
+      (apply : SimplifyPort.decl.Apply_expr.t),
+      if_returns_ok St (uacc, Some id, is_cold, arity, apply)
+        (SimplifyPort.decl.Expr_builder.rewrite_fixed_arity_apply uacc
+           (Some id) is_cold arity apply)
+        (fun s r _ =>
+           forall (s0 : ocaml_state) (ap_m : FlambdaModel.apply_expr)
+             (k h : Kc),
+             SimplifyStatesSpec.stays St s0 s ->
+             call_reads St (fun _ => R) (fun _ => X) s0 apply ap_m ->
+             cont_of X k = FlambdaModel.ap_continuation ap_m ->
+             return_stays X W uacc k ->
+             SimplifyExprUpReadingsSpec.specialised_to X U uacc k id = None ->
+             cont_of X h = FlambdaModel.ap_exn_continuation ap_m ->
+             SimplifyExprUpReadingsSpec.stays X uacc h ->
+             SimplifySwitchUpSpec.rebuilds_terms X uacc ->
+             SimplifyExprUpReadingsSpec.rebuilt_reads X (snd r)
+               (FlambdaModel.Apply ap_m)
+             /\ SimplifyPort.env.Upwards_acc.uenv (ua_text X (fst r))
+                = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
+             /\ SimplifyPort.env.Upwards_acc.creation_dacc
+                  (ua_text X (fst r))
+                = SimplifyPort.env.Upwards_acc.creation_dacc
+                    (ua_text X uacc)
+             /\ acc_same X uacc (fst r)
+             /\ forall names : list FlambdaModel.variable,
+                  SimplifyExprUpReadingsSpec.uacc_names X U uacc names ->
+                  SimplifyExprUpReadingsSpec.uacc_names X U (fst r)
+                    (names
+                     ++ FlambdaBindersSpec.free_variables_of_expr
+                          (FlambdaModel.Apply ap_m)));
+  (* [UA.notify_removed] changes only the cost metrics (the form of the
+     Switch's [text_ua_notify_removed]). *)
+  (* ASSUMED. Read: simplify/env/upwards_acc.ml (notify_removed). *)
+  au_notify_removed :
+    forall (op : SimplifyPort.decl.Removed_operations.t) (uacc : UAt),
+      if_returns (SimplifyPort.decl.Upwards_acc.notify_removed op uacc)
+        (fun uacc1 =>
+           exists cm : SimplifyPort.decl.Cost_metrics.t,
+             ua_text X uacc1
+             = SimplifyPort.env.Upwards_acc.update_cost_metrics
+                 (ua_text X uacc) cm);
+  (* [RE.mark_as_cold] keeps the reading of a rebuilt term (the form of
+     the landed [re_mark_as_cold]). *)
+  (* ASSUMED. Read: simplify/rebuilt_expr.ml (mark_as_cold). *)
+  au_mark_as_cold :
+    forall (re : REt) (e : FlambdaModel.expr),
+      SimplifyExprUpReadingsSpec.rebuilt_reads X re e ->
+      if_returns (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re)
+        (fun re' => SimplifyExprUpReadingsSpec.rebuilt_reads X re' e)
+}.
+
+(* ======================================================================== *)
+(* 2. The statement                                                         *)
+(* ======================================================================== *)
+
+(* THE WAY UP OF AN [Apply] AT THE CLASS, at readings of no state. *)
+Definition apply_up_general_statement : Prop :=
+  forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (Wks : ocaml_state -> in_work) (U : up_readings)
+    (W : rewrite_readings) (I : inline_readings) (good : good_type)
+    (covered : FlambdaModel.expr -> Prop)
+    (uses_of :
+       ocaml_state -> DA.t -> Kc -> uses_type -> Prop)
+    (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
+    (reads :
+       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       FlambdaModel.expr -> Prop)
+    (asks :
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
+       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (answers_of : answers_of_type)
+    (answers_ok :
+       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (asks_up :
+       ocaml_state -> UAt -> TEm -> SimplifyPort.decl.Simplified_expr.t ->
+       FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> UAt -> Prop),
+    apply_up_claims (record_states starts) R X U W ->
+    SimplifyExprFormsSpec.simplified_eliminator X ->
+    (forall s tenv ap_m se,
+       apply_data (Wks s) tenv ap_m se ->
+       apply_kept_data (record_states starts) (fun _ => R) (fun _ => X) good
+         s tenv ap_m se) ->
+    (forall s uacc tenv se ap_m,
+       asks_up s uacc tenv se (FlambdaModel.Apply ap_m) ->
+       asks_up_apply (fun _ => X) (fun _ => U) (fun _ => W) s uacc se ap_m) ->
+    (forall s uacc tenv after,
+       answers_of s uacc tenv after ->
+       exists handler_of : Kc -> FlambdaModel.continuation_handler,
+         SimplifyExprUpRelationSpec.uacc_relates R X U W I handler_of uacc
+           after) ->
+    (forall s s' uacc uacc',
+       acc_ok s uacc -> acc_same X uacc uacc' -> acc_ok s' uacc') ->
+    up_case (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Wks
+      (fun _ => U) (fun _ => W) (fun _ => I) good covered uses_of kept reads
+      asks answers_of answers_ok asks_up acc_ok is_apply.
+
+(* THE WAY UP OF AN [Apply] AT THE CLASS, AT THE ONE CHOICE: the
+   premise [correct_up_case .. is_apply] of SimplifyExprCorrectSpec.v,
+   at readings of no state, from the claims. The four other premises of
+   the statement above are the choice's: the data of an [Apply] of
+   [the_work] is [apply_kept_data], the arm of an [Apply] of
+   [asks_up_clause] is [asks_up_apply], [the_answers_of] gives
+   [uacc_relates], and [the_acc_ok] reads the two fields of
+   [acc_same]. *)
+Definition simplify_apply_up_correct_statement : Prop :=
+  forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (U : up_readings) (W : rewrite_readings)
+    (I : inline_readings) (good : good_type),
+    apply_up_claims (record_states starts) R X U W ->
+    SimplifyExprFormsSpec.simplified_eliminator X ->
+    SimplifyExprCorrectSpec.correct_up_case starts (fun _ => R) (fun _ => X)
+      (fun _ => S) (fun _ => U) (fun _ => W) (fun _ => I) good is_apply.

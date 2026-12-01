@@ -33,7 +33,9 @@ From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyExprInductionProofs SimplifyExprCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
-  SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs.
+  SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs
+  SimplifyLetContRecursiveClausesProofs
+  SimplifyLetContRecursiveUpClausesProofs.
 
 Theorem gfp_unfold : gfp_unfold_statement.
 Proof.
@@ -170,6 +172,10 @@ Proof.
              _ good _ _ _ _ _ _
              (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
              s dacc tenv metadata_of expr _ _ _ Hc).
+  - exact (SimplifyLetContRecursiveClausesProofs.let_cont_rec_asks_monotone
+             St Rs Xs Ss _ good _ _ _ _ _ _
+             (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
+             s dacc tenv metadata_of expr _ _ Hc).
 Qed.
 
 Theorem asks_up_step_monotone : asks_up_step_monotone_statement.
@@ -177,8 +183,19 @@ Proof.
   unfold asks_up_step_monotone_statement, clauses_monotone.
   intros St Rs Xs Ss Us Ws Is good P P' HP [[[[s uacc] tenv] se] e_m] Hc.
   destruct e_m; try exact Hc.
-  exact (SimplifyLetContUpClausesProofs.let_cont_asks_up_monotone St Rs Xs
-           Ss _ Us good _ _ _ _ _ _
-           (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
-           s uacc tenv se _ _ _ Hc).
+  - (* The [Let]: [A] only at the body, at the end. *)
+    intros sde rest t r c Hp.
+    destruct (Hc sde rest t r c Hp) as (H1 & H2 & H3 & H4 & H5 & H6).
+    split; [exact H1 |]. split; [exact H2 |]. split; [exact H3 |].
+    split; [exact H4 |]. split; [exact H5 |].
+    intros se_body tenv' Hb Hs.
+    exact (HP (s, uacc, tenv', se_body, _) (H6 se_body tenv' Hb Hs)).
+  - exact (SimplifyLetContUpClausesProofs.let_cont_asks_up_monotone St Rs Xs
+             Ss _ Us good _ _ _ _ _ _
+             (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
+             s uacc tenv se _ _ _ Hc).
+  - exact (SimplifyLetContRecursiveUpClausesProofs.let_cont_rec_asks_up_monotone
+             St Rs Xs Ss _ Us good _ _ _ _ _ _
+             (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
+             s uacc tenv se _ _ Hc).
 Qed.

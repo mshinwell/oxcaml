@@ -85,6 +85,25 @@ Proof.
     exact (step2 c f IH w x y k n s out s' Hok (conj Hc Hpre) Hrun).
 Qed.
 
+Theorem gexpr_up_then_down : gexpr_up_then_down_statement.
+Proof.
+  unfold gexpr_up_then_down_statement.
+  intros MC ok_s stays_s C W1 X1 Y1 A1 B1 O1 W2 X2 Y2 A2 B2 O2 simp reb
+    pre1 post1 pre2 post2 case1 case2 cover1 cover2 step2 step1.
+  assert (Hup : forall f : fuel,
+             gcalled MC ok_s stays_s pre2 post2 (reb f)).
+  { apply fuel_strong. intros f IH w x y k n s out s' Hok Hpre Hrun.
+    destruct (cover2 w s x y Hpre) as [c Hc].
+    exact (step2 c f IH w x y k n s out s' Hok (conj Hc Hpre) Hrun). }
+  assert (Hdown : forall f : fuel,
+             gcalled MC ok_s stays_s pre1 post1 (simp f)).
+  { apply fuel_strong. intros f IH w x y k n s out s' Hok Hpre Hrun.
+    destruct (cover1 w s x y Hpre) as [c Hc].
+    exact (step1 c f (conj IH Hup) w x y k n s out s' Hok (conj Hc Hpre)
+             Hrun). }
+  intros f. split; [exact (Hdown f) | exact (Hup f)].
+Qed.
+
 Theorem simplify_expr_induction : simplify_expr_induction_statement.
 Proof.
   unfold simplify_expr_induction_statement.
@@ -92,30 +111,12 @@ Proof.
     answers_of answers_ok asks_up acc_ok seven dlet dlc dlcr dap dac dsw dinv
       ulet
     ulc ulcr uap uac usw uinv.
-  apply fuel_strong. intros f IH. split.
-  - intros w dacc expr down_to_up n s out s' Hok Hpre Hrun.
-    unfold down_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
-    assert (Hd : forall is_c : FlambdaModel.expr -> Prop,
-              is_c (dw_term w) ->
-              down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good
-                covered uses_of kept reads asks answers_of answers_ok asks_up
-                  acc_ok
-                is_c ->
-              exists s1 dacc1 se,
-                ok (record_states starts) s1
-                /\ SimplifyStatesSpec.stays (record_states starts) s s1
-                /\ down_post (record_states starts) Rs Xs Ss Wks good uses_of
-                     kept w s dacc expr s1 dacc1 se
-                /\ run (down_to_up dacc1 se) n s1 = Returned out s').
-    { intros is_c Hi Hcase.
-      exact (Hcase f IH w dacc expr down_to_up n s out s' Hok
-               (conj Hh (conj (conj Hc Hi) Hpre)) Hrun). }
-    destruct (seven (dw_term w) Hc)
-      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]];
-      [exact (Hd _ Hi dlet) | exact (Hd _ Hi dlc) | exact (Hd _ Hi dlcr)
-      | exact (Hd _ Hi dap) | exact (Hd _ Hi dac) | exact (Hd _ Hi dsw)
-      | exact (Hd _ Hi dinv)].
-  - intros w se uacc after_rebuild n s out s' Hok Hpre Hrun.
+  assert (Hup : forall f : fuel,
+             up_at (record_states starts) Rs Xs Ss Wks Us Ws Is good
+               answers_of answers_ok covered asks_up acc_ok
+               (SimplifyPort.Simplify_expr.rebuild_expr f)).
+  { apply fuel_strong. intros f IH.
+    intros w se uacc after_rebuild n s out s' Hok Hpre Hrun.
     unfold up_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
     assert (Hu : forall is_c : FlambdaModel.expr -> Prop,
               is_c (uw_term w) ->
@@ -136,7 +137,34 @@ Proof.
       as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]];
       [exact (Hu _ Hi ulet) | exact (Hu _ Hi ulc) | exact (Hu _ Hi ulcr)
       | exact (Hu _ Hi uap) | exact (Hu _ Hi uac) | exact (Hu _ Hi usw)
-      | exact (Hu _ Hi uinv)].
+      | exact (Hu _ Hi uinv)]. }
+  assert (Hdown : forall f : fuel,
+             down_at (record_states starts) Rs Xs Ss Wks good covered uses_of
+               kept reads asks (SimplifyPort.Simplify_expr.simplify_expr f)).
+  { apply fuel_strong. intros f IH.
+    intros w dacc expr down_to_up n s out s' Hok Hpre Hrun.
+    unfold down_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
+    assert (Hd : forall is_c : FlambdaModel.expr -> Prop,
+              is_c (dw_term w) ->
+              down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good
+                covered uses_of kept reads asks answers_of answers_ok asks_up
+                  acc_ok
+                is_c ->
+              exists s1 dacc1 se,
+                ok (record_states starts) s1
+                /\ SimplifyStatesSpec.stays (record_states starts) s s1
+                /\ down_post (record_states starts) Rs Xs Ss Wks good uses_of
+                     kept w s dacc expr s1 dacc1 se
+                /\ run (down_to_up dacc1 se) n s1 = Returned out s').
+    { intros is_c Hi Hcase.
+      exact (Hcase f (conj IH Hup) w dacc expr down_to_up n s out s' Hok
+               (conj Hh (conj (conj Hc Hi) Hpre)) Hrun). }
+    destruct (seven (dw_term w) Hc)
+      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]];
+      [exact (Hd _ Hi dlet) | exact (Hd _ Hi dlc) | exact (Hd _ Hi dlcr)
+      | exact (Hd _ Hi dap) | exact (Hd _ Hi dac) | exact (Hd _ Hi dsw)
+      | exact (Hd _ Hi dinv)]. }
+  intros f. split; [exact (Hdown f) | exact (Hup f)].
 Qed.
 
 Theorem down_at_gcalled : down_at_gcalled_statement.

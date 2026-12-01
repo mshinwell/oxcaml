@@ -58,8 +58,12 @@
      not recursive by the clause of its writer
      ([let_cont_reads_clause], SimplifyLetContClausesSpec.v:
      [Expr.descr] answers a non-recursive [Let_cont]; its parts are
-     read in its asks); as a recursive [Let_cont] where [Expr.descr]
-     answers that constructor, AND NOTHING MORE YET;
+     read in its asks); as a recursive [Let_cont] by the clause of its
+     writer ([let_cont_rec_reads_clause],
+     SimplifyLetContRecursiveClausesSpec.v);
+   - [the_asks] of a recursive [Let_cont] ([let_cont_rec_asks_clause],
+     the same file of its writer, in the form of
+     [let_cont_asks_clause]);
    - [the_asks] of a [Let_cont] that is not recursive
      ([let_cont_asks_clause], the same file): a nest over the calls of
      the text from the state of the call to the body, the handler and
@@ -98,17 +102,37 @@
    in this file (and each proved case proved again where it changes):
    - [the_asks]: the [Apply_cont] asks what the landed
      [simplify_apply_cont_within] takes of its start; [Invalid] asks
-     nothing; the recursive [Let_cont] asks nothing yet;
+     nothing;
+   - [the_asks_up] of an [Apply] ([asks_up_apply] of its writer,
+     SimplifyApplyClausesSpec.v): a simplified [Apply] with a use id,
+     its return continuation staying or with a rewrite that does
+     nothing, its exception continuation staying, its use not
+     specialised, terms rebuilt;
+   - [the_asks_up] of an [Apply_cont] ([asks_up_apply_cont]): what the
+     landed [rebuild_apply_cont_up] takes of the run: A TRAP ACTION, A
+     SHORTCUT, A REWRITE AND A HANDLER INLINED AT ITS ONE USE ARE SHUT
+     OUT;
+   - [the_asks_up] of a [Switch] ([asks_up_switch]): what the landed
+     [rebuild_switch_kept] takes of the run; THE [Switch] SIMPLIFIED TO
+     THE [Apply_cont] OF ITS ONE ARM IS SHUT OUT (PROVISIONAL, to come
+     with the way up of an [Apply_cont]);
+   - [the_asks_up] of a [Let] ([let_asks_up_arm] of its writer,
+     SimplifyLetClausesSpec.v): one binding of one variable kept, read
+     at the normal mode, not among the names after it, no lifted
+     constant, no phantom [Let], terms rebuilt, the kept term read; A
+     [Let] DROPPED WHERE ITS DEFINING EXPRESSION CHANGES THE HEAP IS
+     SHUT OUT; the body asks [A] at every environment that follows the
+     [Let];
    - [the_asks_up]: nothing yet, of every constructor but the
+     [Apply], the [Apply_cont], the [Switch], the [Let], the recursive
+     [Let_cont] ([let_cont_rec_asks_up_clause] of its writer,
+     SimplifyLetContRecursiveUpClausesSpec.v) and the
      [Let_cont] that is not recursive (the clause of its writer,
      [let_cont_asks_up_clause], SimplifyLetContUpClausesSpec.v: one
      handler with the mark "a single inlinable use", a count of zero
      of the continuation in the rebuilt body; the reading of the
      accumulator in which the text has entered the rebuilt handler is
      A CONDITION TO BE DISCHARGED);
-   - [the_work] of a recursive [Let_cont]: True. TRUE IN A POST IS NOT
-     HARMLESS AS TRUE IN AN ASKS: it makes the conclusion say less
-     (COUNT.txt lists these);
    - [the_kept]: every two accumulators, True in the post (the landed
      theorems take any [kept] that their calls keep);
    - [the_answers_ok]: the answers permit every ending where the run
@@ -127,7 +151,9 @@
    accumulator has no lifted constant and the unboxing rewrites no
    [Let] ([acc_text_ok] of the writer of the [Let]); [the_work] of a
    [Let_cont] that is not recursive ([let_cont_data_of] of its
-   writer).
+   writer) and of a recursive one ([let_cont_rec_data_of] of its
+   writer: the simplified expression reads as one recursive group and
+   the rest, with the data of the body).
 
    THE RECURSION. The clauses of the [Let] use the predicate for the
    terms inside (its body); the others do not yet. What a term asks and
@@ -154,7 +180,8 @@ From SimplifyPort.decl Require Continuation Downwards_acc Flambda
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyApplyClausesSpec SimplifyLetClausesSpec
   SimplifyLetContClausesSpec SimplifyLetContUpClausesSpec SimplifySwitchSpec
-  SimplifyTypingEnvContractsSpec.
+  SimplifyLetContRecursiveClausesSpec SimplifyLetContRecursiveUpClausesSpec
+  SimplifyTypingEnvContractsSpec SimplifySwitchUpSpec SimplifySwitchKeptSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 Import ListNotations.
 
@@ -227,11 +254,10 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive _ _ _ =>
     SimplifyLetContClausesSpec.let_cont_reads_clause St s expr
-  (* PROVISIONAL: the clause of the writer of the [Let_cont]s. *)
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive _ _ =>
-    descr_then St s expr (fun d _ =>
-      exists lc : SimplifyPort.decl.Flambda.let_cont_expr,
-        d = SimplifyPort.decl.Flambda.Let_cont lc)
+    SimplifyLetContRecursiveClausesSpec.let_cont_rec_reads_clause St s expr
   (* The clause of the writer of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
@@ -266,16 +292,16 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
    writer of each case: of the [Let], [let_data_at]
    (SimplifyLetClausesSpec.v); of the [Apply], [apply_kept_data]
    (SimplifyApplyClausesSpec.v); of a [Let_cont] that is not
-   recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v);
-   PROVISIONAL, of a recursive [Let_cont] (True: THE POST OF THE WAY
-   DOWN SAYS NOTHING OF THE SIMPLIFIED EXPRESSION OF A RECURSIVE
-   [Let_cont] YET). *)
+   recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v); of
+   a recursive [Let_cont], [let_cont_rec_data_of]
+   (SimplifyLetContRecursiveUpClausesSpec.v). *)
 Definition the_work (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (s : ocaml_state) : in_work :=
   {| let_data := SimplifyLetClausesSpec.let_data_at St s (Rs s) (Xs s) good;
      let_cont_data := SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s);
-     let_cont_recursive_data := fun _ _ _ _ _ _ => True;
+     let_cont_recursive_data :=
+       SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_data_of (Xs s);
      apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s
   |}.
 
@@ -378,8 +404,12 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs good) good the_covered (the_uses_of Rs Xs) the_kept
       (the_reads St Rs Xs Ss) A s dacc tenv metadata_of expr k h b
-  (* PROVISIONAL: the clause of the writer of the [Let_cont]s. *)
-  | FlambdaModel.Let_cont_recursive _ _ => True
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContRecursiveClausesSpec.v). *)
+  | FlambdaModel.Let_cont_recursive hs b =>
+    SimplifyLetContRecursiveClausesSpec.let_cont_rec_asks_clause St Rs Xs Ss
+      (the_work St Rs Xs good) good the_covered (the_uses_of Rs Xs) the_kept
+      (the_reads St Rs Xs Ss) A s dacc tenv metadata_of expr hs b
   (* The clause of the writer of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
@@ -434,9 +464,66 @@ Definition the_answers_of (Rs : ocaml_state -> readings)
   SimplifyLetContUpClausesSpec.answers_related Rs Xs Us Ws Is good s uacc
     tenv after.
 
+(* THE CLAUSE OF A [Switch] ON THE WAY UP: the simplified expression is
+   a [Switch] and nothing around it, with data [data] (PROVISIONAL: THIS
+   SHUTS OUT THE [Switch] SIMPLIFIED TO THE [Apply_cont] OF ITS ONE ARM,
+   to come with the way up of an [Apply_cont]); and what the landed
+   [rebuild_switch_kept] (SimplifySwitchKeptSpec.v) takes of the run
+   beyond the readings, the data and the accumulator: no arm of the
+   model has a trap action, each arm of the data stays or is
+   unreachable with no rewrite or one that reads as a mask
+   ([arm_up_kept_ok]), the merge of the arguments kept fails
+   ([merge_fails_kept]), the accumulator rebuilds terms
+   ([rebuilds_terms]). *)
+Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (se : SimplifyPort.decl.Simplified_expr.t)
+    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+  exists (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
+    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    se_parts (Xs s) se
+    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
+       SimplifyPort.decl.Simplified_expr.Simplified_switch data, removed,
+       is_cold)
+    /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
+          In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None)
+    /\ (forall arm,
+          In arm
+            (ti_bindings (Ss s) _
+               (SimplifyPort.decl.Simplified_expr.arms data)) ->
+          SimplifySwitchKeptSpec.arm_up_kept_ok (Xs s) (Us s) (Ws s) uacc
+            (snd arm))
+    /\ SimplifySwitchKeptSpec.merge_fails_kept (Xs s) (Ws s) (Ss s) uacc data
+    /\ SimplifySwitchUpSpec.rebuilds_terms (Xs s) uacc.
+
+(* THE CLAUSE OF AN [Apply_cont] ON THE WAY UP: what the landed
+   [rebuild_apply_cont_up] (SimplifyApplyContUpSpec.v) takes of the run
+   beyond the readings, the data and the accumulator: no trap action;
+   of the [Apply_cont] that the simplified expression holds, no use of
+   it is specialised, and its continuation stays or is unreachable
+   (THIS SHUTS OUT A TRAP ACTION, A SHORTCUT, A REWRITE AND A HANDLER
+   INLINED AT ITS ONE USE: their landed theorems are not taken yet). *)
+Definition asks_up_apply_cont (Xs : ocaml_state -> expr_readings)
+    (Us : ocaml_state -> up_readings) (s : ocaml_state)
+    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (se : SimplifyPort.decl.Simplified_expr.t)
+    (ac_m : FlambdaModel.apply_cont) : Prop :=
+  FlambdaModel.ac_trap_action ac_m = None
+  /\ forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
+       (args : list SimplifyPort.decl.Simple.t)
+       (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+       is_simplified_apply_cont (Xs s) se ac args id ->
+       specialised_to (Xs s) (Us s) uacc (fst (fst (ac_parts (Xs s) ac))) id
+       = None
+       /\ (stays (Xs s) uacc (fst (fst (ac_parts (Xs s) ac)))
+           \/ unreachable (Xs s) uacc (fst (fst (ac_parts (Xs s) ac)))).
+
 (* THE CLAUSES; [A] is what the terms inside ask. PROVISIONAL, each but
-   that of the [Let_cont] that is not recursive: the clause of the
-   writer of its case. *)
+   those of the [Let], the two [Let_cont]s, the
+   [Apply], the [Apply_cont] and the [Switch]: the clause of the writer
+   of its case. *)
 Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
@@ -455,6 +542,22 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
       (the_work St Rs Xs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is good) the_answers_ok (the_acc_ok Xs) A
       s uacc tenv se k h b
+  (* The clause of the writer of the [Let_cont]s
+     (SimplifyLetContRecursiveUpClausesSpec.v). *)
+  | FlambdaModel.Let_cont_recursive hs b =>
+    SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_asks_up_clause St Rs
+      Xs Ss (the_work St Rs Xs good) Us good the_covered
+      (the_answers_of Rs Xs Us Ws Is good) the_answers_ok (the_acc_ok Xs) A
+      s uacc tenv se hs b
+  | FlambdaModel.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
+  | FlambdaModel.Apply_cont ac_m => asks_up_apply_cont Xs Us s uacc se ac_m
+  (* The clause of the writer of the [Apply] (SimplifyApplyClausesSpec.v). *)
+  | FlambdaModel.Apply ap_m =>
+    SimplifyApplyClausesSpec.asks_up_apply Xs Us Ws s uacc se ap_m
+  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  | FlambdaModel.Let x kind d b =>
+    SimplifyLetClausesSpec.let_asks_up_arm (Rs s) (Xs s) (Us s) (Is s) good A
+      s uacc tenv se x kind d b
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
   | FlambdaModel.Let_static _ _ => False
   | _ => True
