@@ -35,6 +35,7 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
 From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetStaticCaseSpec
   SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs
+  SimplifyLetContKeptUpClausesProofs SimplifyLetContKeptClausesProofs
   SimplifyLetContRecursiveClausesProofs
   SimplifyLetContRecursiveUpClausesProofs.
 
@@ -230,10 +231,16 @@ Proof.
   - exact (let_static_asks_arm_mono St Rs Xs Gs good _ _
              (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
              s dacc tenv metadata_of expr _ _ Hc).
-  - exact (SimplifyLetContClausesProofs.let_cont_asks_monotone St Rs Xs Ss
-             _ good _ _ _ _ _ _
-             (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
-             s dacc tenv metadata_of expr _ _ _ Hc).
+  - (* The [Let_cont] that is not recursive: one of its two clauses. *)
+    destruct Hc as [Hc | Hk]; [left | right].
+    + exact (SimplifyLetContClausesProofs.let_cont_asks_monotone St Rs Xs Ss
+               _ good _ _ _ _ _ _
+               (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
+               s dacc tenv metadata_of expr _ _ _ Hc).
+    + exact (SimplifyLetContKeptClausesProofs.let_cont_kept_asks_monotone St
+               Rs Xs Ss _ good _ _ _ _ _ _
+               (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
+               s dacc tenv metadata_of expr _ _ _ Hk).
   - exact (SimplifyLetContRecursiveClausesProofs.let_cont_rec_asks_monotone
              St Rs Xs Ss _ good _ _ _ _ _ _
              (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
@@ -259,10 +266,16 @@ Proof.
     split; [exact H1 |]. split; [exact H2 |].
     intros se_body tenv' Hb He.
     exact (HP (s, uacc, tenv', se_body, _) (H3 se_body tenv' Hb He)).
-  - exact (SimplifyLetContUpClausesProofs.let_cont_asks_up_monotone St Rs Xs
-             Ss _ Us good _ _ _ _ _ _
-             (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
-             s uacc tenv se _ _ _ Hc).
+  - (* The [Let_cont] that is not recursive: its two clauses. *)
+    destruct Hc as [Hc Hk]. split.
+    + exact (SimplifyLetContUpClausesProofs.let_cont_asks_up_monotone St Rs
+               Xs Ss _ Us good _ _ _ _ _ _
+               (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
+               s uacc tenv se _ _ _ Hc).
+    + exact (SimplifyLetContKeptUpClausesProofs.let_cont_kept_asks_up_monotone
+               St Rs Xs Ss _ Us good _ _ _ _ _ _
+               (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
+               s uacc tenv se _ _ _ Hk).
   - exact (SimplifyLetContRecursiveUpClausesProofs.let_cont_rec_asks_up_monotone
              St Rs Xs Ss _ Us good _ _ _ _ _ _
              (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)

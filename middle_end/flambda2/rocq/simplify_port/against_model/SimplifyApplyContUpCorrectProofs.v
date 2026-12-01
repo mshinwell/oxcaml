@@ -28,10 +28,14 @@
 
 (* The proof of the statement of SimplifyApplyContUpCorrectSpec.v. The
    lemma [rebuild_apply_cont_up_acc] is the landed [rebuild_apply_cont_up]
-   (SimplifyApplyContUpProofs.v), its statement and proof copied with
-   [ac_acc_same] given to [after_rebuild]. As its statement, it
-   assumes [re_create_apply_cont] of [up_terms]. This file follows no
-   file of the compiler. *)
+   (SimplifyApplyContUpProofs.v), [rebuild_apply_cont_dropping_acc] the
+   landed [rebuild_apply_cont_dropping] (SimplifyApplyContDropProofs.v),
+   and [rebuild_ac_dropped_inlined_acc] the landed
+   [rebuild_ac_dropped_inlined] (SimplifyApplyContDropInlineProofs.v),
+   each with its statement and
+   proof copied with [ac_acc_same] given to [after_rebuild]. As their
+   statements, they assume [re_create_apply_cont] of [up_terms]. This
+   file follows no file of the compiler. *)
 
 From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifyApplyContUpCorrectSpec.
@@ -300,6 +304,502 @@ Proof.
   - split; [rewrite Hl2, Hl1; reflexivity | rewrite Hf2, Hf1; reflexivity].
 Qed.
 
+From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaMapSpec
+  FlambdaNominalSpec FlambdaUnusedParamsSpec.
+From OxCamlFlambda2 Require FlambdaApplySpec.
+From SimplifyPortAgainstModel Require Import SimplifyContractsSpec
+  SimplifyExprInlineReadingsSpec SimplifyExprInlineContractsSpec
+  SimplifyApplyContDropInlineSpec SimplifyApplyContInlineProofs
+  SimplifyApplyContDropProofs SimplifyExprRewriteReadingsSpec
+  SimplifyExprRewriteContractsSpec FlambdaModelParamsDroppedSpec
+  FlambdaPortIntArithOtherSideResultSpec SimplifyExprUpRelationRwSpec
+  SimplifyExprUpRelationRwProofs.
+
+(* (U) OF SimplifyApplyContDropProofs.v, ITS STATEMENT AND PROOF COPIED,
+   with [ac_acc_same] given to [after_rebuild], as above. *)
+Lemma rebuild_apply_cont_dropping_acc :
+  forall (R : readings) (X : expr_readings) (U : up_readings)
+    (W : rewrite_readings),
+    cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
+    rewrites R X W ->
+    forall (good : FlambdaTypingEnv.Typing_env.t ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   Prop)
+      (tenv : FlambdaTypingEnv.Typing_env.t)
+      (after : FlambdaModelExitsSpec.answers) (mask : list bool)
+      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (ac : SimplifyPort.decl.Apply_cont_expr.t)
+      (args : list SimplifyPort.decl.Simple.t)
+      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+      (uacc : SimplifyPort.decl.Upwards_acc.t)
+      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+           -> Prop),
+      apply_cont_described R X tenv ac_m ac args ->
+      FlambdaModel.ac_trap_action ac_m = None ->
+      specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
+      stays_dropping X W uacc (fst (fst (ac_parts X ac))) mask
+      \/ unreachable_dropping X W uacc (fst (fst (ac_parts X ac))) mask ->
+      uacc_answers_dropping X W uacc (fst (fst (ac_parts X ac))) mask after ->
+      uacc_names X U uacc names ->
+      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
+         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         rebuilt_reads X re e' ->
+         FlambdaModelExitsSpec.rebuilt_under good tenv
+           (FlambdaModelExitsSpec.answers_dropping
+              (FlambdaModel.ac_continuation ac_m) (Some mask) after)
+           (FlambdaModel.Apply_cont ac_m) e' ->
+         ue_of X uacc' = ue_of X uacc ->
+         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         uacc_names X U uacc'
+           (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
+         ac_acc_same X uacc uacc' ->
+         if_returns (after_rebuild re uacc') Q) ->
+      if_returns
+        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+           uacc after_rebuild)
+        Q.
+Proof.
+  intros R X U W C A T TM RW good tenv after mask names ac_m ac args id uacc
+    after_rebuild Q Hdesc Htrap Hspec Hcase Hanswers Hnames Hafter.
+  destruct Hdesc as [Hac (args_m' & Hargs & Hcan)].
+  unfold apply_cont_reads in Hac.
+  destruct (ac_parts X ac) as [[cont args0] trap] eqn:Hp.
+  cbn [fst snd] in Hspec, Hcase.
+  destruct Hac as (Hk & Hargs0 & Htr).
+  rewrite Htrap in Htr. destruct trap as [t | ]; [destruct t; contradiction | ].
+  unfold SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont.
+  eapply if_returns_bind; [exact (rat_ret _ _ _ (text_ua_uenv X T uacc)) | ].
+  intros uenv Hu. cbv beta in Hu. subst uenv.
+  repeat m_assoc.
+  eapply if_returns_bind;
+    [exact (rat_ret _ _ _ (ac_get_continuation X A ac)) | ].
+  intros c Hc. cbv beta in Hc. rewrite Hp in Hc. cbn in Hc. subst c.
+  eapply if_returns_bind.
+  { refine (if_returns_match_exn _ _ _ _ (fun _ => False) _ _ _ _).
+    - eapply if_returns_bind;
+        [exact (rat_if_returns _ _ _ _ (text_ua_specialization_map X T uacc)
+                  (rat_ret _ _ _ (text_da_specialization_map X T _))) | ].
+      intros m Hm. cbv beta in Hm. subst m.
+      exact (callsite_find_none R X U TM _ cont id Hspec).
+    - intros u. apply (if_returns_ret _ (fun p => p = (cont, ac))).
+      reflexivity.
+    - intros a []. }
+  intros p Hp'. cbv beta in Hp'. subst p. cbv beta iota.
+  repeat m_assoc. m_any tmp. m_any is_cold.
+  eapply if_returns_bind; [exact (ac_update_args R X U TM ac args) | ].
+  intros ac1 Hac1. rewrite Hp in Hac1. cbn in Hac1.
+  assert (Hrw : rewrite_mask X W uacc cont mask
+                /\ shortcut_of X uacc cont = None).
+  { destruct Hcase as [(H1 & H2 & _) | (H1 & H2 & _)]; auto. }
+  destruct Hrw as [(rw & Hrw & Hrwr) Hsc].
+  eapply if_returns_bind;
+    [exact (rat_if_returns _ _ _ _ (text_ue_find_apply_cont_rewrite X T _ cont)
+              (rat_ret _ _ _ (cmap_find_opt X C _ cont _))) | ].
+  intros r Hr. cbv beta in Hr. unfold rewrite_of, ue_of in Hrw.
+  rewrite Hrw in Hr. subst r.
+  repeat m_assoc.
+  eapply if_returns_bind;
+    [exact (clear_demoted_no_trap R X U TM uacc ac1
+              (f_equal snd Hac1)) | ].
+  intros ac2 Hac2. rewrite Hac1 in Hac2. cbv iota.
+  eapply if_returns_bind;
+    [exact (eb_rewrite_mask R X U W C T TM RW uacc rw mask id ac2 cont args
+              Hrwr Hac2 Hsc) | ].
+  intros r (t & -> & Hac3). cbv beta iota.
+  set (ac_m2 := Apply_cont_expr (ac_continuation ac_m) (keep mask args_m')
+                  (ac_trap_action ac_m)).
+  set (ac_k := Apply_cont_expr (ac_continuation ac_m)
+                 (keep mask (ac_args ac_m)) (ac_trap_action ac_m)).
+  assert (Hreads2 : apply_cont_reads R X t ac_m2).
+  { unfold apply_cont_reads. rewrite Hac3. cbn. rewrite Htrap.
+    split; [exact Hk | split; [exact (Forall2_keep _ mask _ _ Hargs) | ]].
+    exact I. }
+  assert (Hcan' : Forall2 (canonical_in_terms tenv) (ac_args ac_k)
+                    (keep mask args_m')).
+  { exact (Forall2_keep _ mask _ _ Hcan). }
+  assert (Hdrop : forall e' : expr,
+             rebuilt_under good tenv after (Apply_cont ac_k) e' ->
+             rebuilt_under good tenv
+               (answers_dropping (ac_continuation ac_m) (Some mask) after)
+               (Apply_cont ac_m) e').
+  { intros e' H. exact (apply_cont_dropping_rebuilt good tenv after ac_m
+                          (Some mask) e' H). }
+  eapply (if_returns_bind _ _
+            (fun tr =>
+               match tr with
+               | T3 re cm no =>
+                 exists e' : expr,
+                   rebuilt_reads X re e'
+                   /\ rebuilt_under good tenv
+                        (answers_dropping (ac_continuation ac_m) (Some mask)
+                           after)
+                        (Apply_cont ac_m) e'
+                   /\ names_read U no (free_variables_of_expr e')
+               end)).
+  { repeat m_assoc.
+    eapply if_returns_bind;
+      [exact (rat_ret _ _ _ (ac_get_continuation X A t)) | ].
+    intros c Hc. cbv beta in Hc. rewrite Hac3 in Hc. cbn in Hc. subst c.
+    destruct (cont_in_env X uacc cont) as [cie | ] eqn:Ecie;
+      [ | destruct Hcase as [(_ & _ & H) | (_ & _ & H)];
+          rewrite Ecie in H; contradiction].
+    eapply if_returns_bind.
+    { refine (rat_if_returns _ _ _ (fun c => c = cie)
+                (text_ue_find_continuation X T _ cont) _).
+      unfold SimplifyPort.env.Upwards_env.find_continuation.
+      refine (if_returns_match_exn _ _ _ _ (fun c => c = cie) _ _ _ _).
+      - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ cont _ cie Ecie)).
+      - intros u. apply if_returns_never. intros n s a s'.
+        apply fatal_errorf_args_never_returns.
+      - intros a Ha. m_ret. exact Ha. }
+    intros c Hc. cbv beta in Hc. subst c.
+    destruct Hcase as [Hstays | Hunr].
+    - pose proof Hstays as (_ & _ & Hcie). rewrite Ecie in Hcie.
+      assert (Hsame : forall (vars : env) (w : exit_world) (o : ending),
+                 exit_cont w = ac_continuation ac_k ->
+                 (after vars w o <-> o = Leaves w)).
+      { intros vars w o Hw. cbn in Hw. rewrite <- Hk in Hw.
+        exact (proj1 (Hanswers vars w o Hw) Hstays). }
+      destruct cie; try contradiction; cbv iota;
+        m_any is_cold'; m_with (ac_free_names R X U TM t ac_m2 Hreads2)
+          as no Hno; m_any size; m_any cm;
+        m_with (re_create_apply_cont R X U TM is_cold' t ac_m2 Hreads2)
+          as re Hre;
+        m_ret; exists (Apply_cont ac_m2);
+        (split; [exact Hre | split; [ | exact Hno]]);
+        exact (Hdrop _ (rebuilt_stays good tenv after ac_k
+                          (keep mask args_m') Hcan' Hsame)).
+    - pose proof Hunr as (_ & _ & Hcie). rewrite Ecie in Hcie.
+      assert (Hfail : forall (vars : env) (w : exit_world) (o : ending),
+                 exit_cont w = ac_continuation ac_k ->
+                 (after vars w o <-> o = Fails)).
+      { intros vars w o Hw. cbn in Hw. rewrite <- Hk in Hw.
+        exact (proj2 (Hanswers vars w o Hw) Hunr). }
+      destruct cie; try contradiction; cbv iota.
+      m_with (re_create_invalid R X U TM
+                (SimplifyPort.decl.Flambda.Invalid
+                   .Apply_cont_of_unreachable_continuation cont)) as re Hre.
+      m_ret. exists Invalid. split; [exact Hre | split].
+      + exact (Hdrop _ (rebuilt_unreachable good tenv after ac_k Hfail)).
+      + intros x. rewrite (names_empty R X U TM). reflexivity. }
+  intros [re cm no] (e' & Hre & Hreb & Hno). cbv beta iota.
+  repeat m_assoc.
+  eapply if_returns_bind.
+  { refine (rat_if_returns _ _ _
+              (fun t' =>
+                 SimplifyPort.env.Upwards_acc.uenv t'
+                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
+                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
+                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                        (ua_text X uacc)
+                 /\ (forall x : variable,
+                       In x (names_of U
+                               (SimplifyPort.env.Upwards_acc
+                                  .name_occurrences t'))
+                       <-> In x (names ++ free_variables_of_expr e'))
+                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
+                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                        (ua_text X uacc)
+                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
+                    = SimplifyPort.env.Upwards_acc.flow_result
+                        (ua_text X uacc))
+              (text_ua_add_free_names X T uacc no) _).
+    unfold SimplifyPort.env.Upwards_acc.add_free_names.
+    m_with (names_union R X U TM
+              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+              no) as no' Hno'.
+    m_ret. cbn. split; [reflexivity | split; [reflexivity | ]].
+    split; [| split; reflexivity].
+    unfold uacc_names, names_read in Hnames. unfold names_read in Hno.
+    cbv beta in Hno'.
+    intros x. rewrite Hno', in_app_iff, (Hnames x), (Hno x). reflexivity. }
+  intros uacc1 (Hu1 & Hc1 & Hn1 & Hl1 & Hf1).
+  eapply if_returns_bind.
+  { refine (rat_if_returns _ _ _
+              (fun t' =>
+                 SimplifyPort.env.Upwards_acc.uenv t'
+                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
+                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.name_occurrences t'
+                    = SimplifyPort.env.Upwards_acc.name_occurrences
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
+                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
+                    = SimplifyPort.env.Upwards_acc.flow_result
+                        (ua_text X uacc1))
+              (text_ua_add_cost_metrics X T cm uacc1) _).
+    unfold SimplifyPort.env.Upwards_acc.add_cost_metrics.
+    m_any cm'. m_ret. cbn. auto. }
+  intros uacc2 (Hu2 & Hc2 & Hn2 & Hl2 & Hf2).
+  apply (Hafter re uacc2 e' Hre Hreb).
+  - unfold ue_of. rewrite Hu2, Hu1. reflexivity.
+  - rewrite Hc2, Hc1. reflexivity.
+  - unfold uacc_names, names_read. rewrite Hn2. exact Hn1.
+  - split; [rewrite Hl2, Hl1; reflexivity | rewrite Hf2, Hf1; reflexivity].
+Qed.
+
+(* (U) OF SimplifyApplyContDropInlineProofs.v, ITS STATEMENT AND PROOF
+   COPIED, with [ac_acc_same] given to [after_rebuild], as above. *)
+Lemma rebuild_ac_dropped_inlined_acc :
+  forall (R : readings) (X : expr_readings) (U : up_readings)
+    (I : inline_readings) (W : rewrite_readings),
+    cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
+    inline_texts X -> inline_terms R X U I -> create_simple_is_simple ->
+    rewrites R X W ->
+    forall (good good' : FlambdaTypingEnv.Typing_env.t ->
+                         FlambdaValueSpec.static_env ->
+                         FlambdaSemanticsSpec.env -> Prop)
+      (tenv target_env : FlambdaTypingEnv.Typing_env.t)
+      (after : FlambdaModelExitsSpec.answers) (mask : list bool)
+      (params : list FlambdaModel.variable)
+      (metadata : FlambdaModel.handler_metadata)
+      (handler handler' : FlambdaModel.expr)
+      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (ac : SimplifyPort.decl.Apply_cont_expr.t)
+      (args : list SimplifyPort.decl.Simple.t)
+      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+      (uacc : SimplifyPort.decl.Upwards_acc.t)
+      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+           -> Prop),
+      apply_cont_described R X tenv ac_m ac args ->
+      FlambdaModel.ac_trap_action ac_m = None ->
+      specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
+      shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
+      rewrite_mask X W uacc (fst (fst (ac_parts X ac))) mask ->
+      inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
+        (FlambdaModel.hm_params_kinds metadata) handler' ->
+      uacc_rebuilds X I uacc ->
+      FlambdaMapSpec.distinct params = true ->
+      (forall args_m : list FlambdaModel.simple,
+         Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
+           args_m ->
+         forall x : FlambdaModel.variable,
+           In x (FlambdaUnusedParamsSpec.keep (own_mask params args_m) params)
+           -> ~ FlambdaNominalSpec.var_free_in_simples x
+                  (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
+                     args_m)) ->
+      FlambdaModelExitsSpec.application_starts good good' params metadata
+        tenv (FlambdaUnusedParamsSpec.keep mask (FlambdaModel.ac_args ac_m))
+        target_env ->
+      FlambdaModelExitsSpec.answers_stable params after ->
+      FlambdaModelExitsSpec.rebuilt_under good' target_env after handler
+        handler' ->
+      uacc_names X U uacc names ->
+      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
+         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         rebuilt_reads X re e' ->
+         FlambdaModelExitsSpec.rebuilt_under good tenv
+           (FlambdaModelExitsSpec.answers_dropping
+              (FlambdaModel.ac_continuation ac_m) (Some mask)
+              (FlambdaModelExitsSpec.answers_through
+                 (FlambdaModel.ac_continuation ac_m) params metadata handler
+                 after))
+           (FlambdaModel.Apply_cont ac_m) e' ->
+         (exists args_m : list FlambdaModel.simple,
+            Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
+              args_m
+            /\ e'
+               = FlambdaApplySpec.let_params
+                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
+                      params)
+                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
+                      (FlambdaModel.hm_params_kinds metadata))
+                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
+                      args_m)
+                   handler') ->
+         ue_of X uacc' = ue_of X uacc ->
+         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         uacc_names X U uacc'
+           (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
+         ac_acc_same X uacc uacc' ->
+         if_returns (after_rebuild re uacc') Q) ->
+      if_returns
+        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+           uacc after_rebuild)
+        Q.
+Proof.
+  intros R X U I W C A T TM IT IM CS RW good good' tenv target_env after
+    mask0 params metadata handler handler' names ac_m ac args id uacc
+    after_rebuild Q Hdesc Htrap Hspec Hsc Hrw0 Hinl Hreb Hdist Hcap Hstarts
+    Hstable Hhandler Hnames Hafter.
+  destruct Hdesc as [Hac (args_m' & Hargs & Hcan)].
+  unfold apply_cont_reads in Hac.
+  destruct (ac_parts X ac) as [[cont args0] trap] eqn:Hp.
+  cbn [fst snd] in Hspec, Hsc, Hrw0, Hinl.
+  destruct Hrw0 as (rw & Hrw & Hrwr).
+  destruct Hac as (Hk & Hargs0 & Htr).
+  rewrite Htrap in Htr. destruct trap as [t | ]; [destruct t; contradiction | ].
+  destruct Hinl as (bp & hre & fno & hcm & Ecie & Hpar & Hkinds & Hhre & Hfno).
+  unfold SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont.
+  eapply if_returns_bind; [exact (rat_ret _ _ _ (text_ua_uenv X T uacc)) | ].
+  intros uenv Hu. cbv beta in Hu. subst uenv.
+  repeat m_assoc.
+  eapply if_returns_bind;
+    [exact (rat_ret _ _ _ (ac_get_continuation X A ac)) | ].
+  intros c Hc. cbv beta in Hc. rewrite Hp in Hc. cbn in Hc. subst c.
+  eapply if_returns_bind.
+  { refine (if_returns_match_exn _ _ _ _ (fun _ => False) _ _ _ _).
+    - eapply if_returns_bind;
+        [exact (rat_if_returns _ _ _ _ (text_ua_specialization_map X T uacc)
+                  (rat_ret _ _ _ (text_da_specialization_map X T _))) | ].
+      intros m Hm. cbv beta in Hm. subst m.
+      exact (callsite_find_none R X U TM _ cont id Hspec).
+    - intros u. apply (if_returns_ret _ (fun p => p = (cont, ac))).
+      reflexivity.
+    - intros a []. }
+  intros p Hp'. cbv beta in Hp'. subst p. cbv beta iota.
+  repeat m_assoc. m_any tmp. m_any is_cold.
+  eapply if_returns_bind; [exact (ac_update_args R X U TM ac args) | ].
+  intros ac1 Hac1. rewrite Hp in Hac1. cbn in Hac1.
+  eapply if_returns_bind;
+    [exact (rat_if_returns _ _ _ _ (text_ue_find_apply_cont_rewrite X T _ cont)
+              (rat_ret _ _ _ (cmap_find_opt X C _ cont _))) | ].
+  intros r Hr. cbv beta in Hr. unfold rewrite_of, ue_of in Hrw.
+  rewrite Hrw in Hr. subst r.
+  repeat m_assoc.
+  eapply if_returns_bind;
+    [exact (clear_demoted_no_trap R X U TM uacc ac1
+              (f_equal snd Hac1)) | ].
+  intros ac2 Hac2. rewrite Hac1 in Hac2. cbv iota.
+  eapply if_returns_bind;
+    [exact (eb_rewrite_mask R X U W C T TM RW uacc rw mask0 id ac2 cont args
+              Hrwr Hac2 Hsc) | ].
+  intros r (t & -> & Hac3). cbv beta iota.
+  pose proof (Forall2_keep _ mask0 _ _ Hargs) as Hargs'.
+  set (mask := own_mask params (keep mask0 args_m')).
+  set (e0 := FlambdaApplySpec.let_params (keep mask params)
+               (keep mask (hm_params_kinds metadata))
+               (keep mask (keep mask0 args_m')) handler').
+  eapply (if_returns_bind _ _
+            (fun tr =>
+               match tr with
+               | T3 re cm no =>
+                 rebuilt_reads X re e0
+                 /\ rebuilt_under good tenv
+                      (answers_dropping (ac_continuation ac_m) (Some mask0)
+                         (answers_through (ac_continuation ac_m) params
+                            metadata handler after))
+                      (Apply_cont ac_m) e0
+                 /\ names_read U no (free_variables_of_expr e0)
+               end)).
+  { repeat m_assoc.
+    eapply if_returns_bind;
+      [exact (rat_ret _ _ _ (ac_get_continuation X A t)) | ].
+    intros c Hc. cbv beta in Hc. rewrite Hac3 in Hc. cbn in Hc. subst c.
+    eapply if_returns_bind.
+    { refine (rat_if_returns _ _ _
+                (fun c => c = SimplifyPort.decl.Continuation_in_env
+                                .Linearly_used_and_inlinable bp hre fno hcm)
+                (text_ue_find_continuation X T _ cont) _).
+      unfold SimplifyPort.env.Upwards_env.find_continuation.
+      refine (if_returns_match_exn _ _ _ _
+                (fun c => c = SimplifyPort.decl.Continuation_in_env
+                                .Linearly_used_and_inlinable bp hre fno hcm)
+                _ _ _ _).
+      - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ cont _ _ Ecie)).
+      - intros u. apply if_returns_never. intros n s a s'.
+        apply fatal_errorf_args_never_returns.
+      - intros a Ha. m_ret. exact Ha. }
+    intros c Hc. cbv beta in Hc. subst c. cbv iota.
+    eapply (if_returns_bind _ _ (fun h => rebuilt_reads X h handler')).
+    { destruct is_cold.
+      - exact (re_mark_as_cold R X U I IM hre handler' Hhre).
+      - m_ret. exact Hhre. }
+    intros hre' Hhre'.
+    eapply if_returns_weaken.
+    { exact (inline_core R X U I A T TM IT IM CS uacc bp hre' fno hcm t cont
+               (keep mask0 args) params handler' (keep mask0 args_m') Hac3
+               Hargs' Hpar Hhre' Hfno Hreb). }
+    intros [e1 cm1 no1] (Hlen & He1 & Hn1).
+    rewrite Hkinds in He1, Hn1. fold mask in He1, Hn1. fold e0 in He1, Hn1.
+    split; [exact He1 | split; [ | exact Hn1]].
+    assert (Has : Forall2 (simple_as good tenv) (ac_args ac_m) args_m').
+    { clear - Hcan. induction Hcan; constructor;
+        [apply simple_as_canonical; assumption | assumption]. }
+    pose proof (Forall2_keep _ mask0 _ _ Has) as Has'.
+    destruct ac_m as [k_m a_m t_m]. cbn [ac_continuation ac_args] in *.
+    apply (apply_cont_dropping_rebuilt good tenv
+             (answers_through k_m params metadata handler after)
+             (Apply_cont_expr k_m a_m t_m) (Some mask0) e0).
+    cbn [ac_continuation ac_args ac_trap_action keep_all_or].
+    apply (apply_cont_inlined_id_rebuilt good good' tenv target_env after
+             k_m params metadata handler handler' (keep mask0 a_m)
+             (keep mask0 args_m') t_m mask Hstarts Hstable Hhandler Has'
+             Hdist).
+    - unfold mask. apply own_mask_length. exact Hlen.
+    - intros x a Hin. left.
+      exact (own_mask_dropped params (keep mask0 args_m') x a Hin).
+    - exact (Hcap (keep mask0 args_m') Hargs'). }
+  intros [re cm no] (Hre & Hreb' & Hno). cbv beta iota.
+  repeat m_assoc.
+  eapply if_returns_bind.
+  { refine (rat_if_returns _ _ _
+              (fun t' =>
+                 SimplifyPort.env.Upwards_acc.uenv t'
+                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
+                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
+                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                        (ua_text X uacc)
+                 /\ (forall x : variable,
+                       In x (names_of U
+                               (SimplifyPort.env.Upwards_acc
+                                  .name_occurrences t'))
+                       <-> In x (names ++ free_variables_of_expr e0))
+                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
+                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                        (ua_text X uacc)
+                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
+                    = SimplifyPort.env.Upwards_acc.flow_result
+                        (ua_text X uacc))
+              (text_ua_add_free_names X T uacc no) _).
+    unfold SimplifyPort.env.Upwards_acc.add_free_names.
+    m_with (names_union R X U TM
+              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+              no) as no' Hno'.
+    m_ret. cbn. split; [reflexivity | split; [reflexivity | ]].
+    split; [| split; reflexivity].
+    unfold uacc_names, names_read in Hnames. unfold names_read in Hno.
+    cbv beta in Hno'.
+    intros x. rewrite Hno', in_app_iff, (Hnames x), (Hno x). reflexivity. }
+  intros uacc1 (Hu1 & Hc1 & Hn1 & Hl1 & Hf1).
+  eapply if_returns_bind.
+  { refine (rat_if_returns _ _ _
+              (fun t' =>
+                 SimplifyPort.env.Upwards_acc.uenv t'
+                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
+                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.name_occurrences t'
+                    = SimplifyPort.env.Upwards_acc.name_occurrences
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
+                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                        (ua_text X uacc1)
+                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
+                    = SimplifyPort.env.Upwards_acc.flow_result
+                        (ua_text X uacc1))
+              (text_ua_add_cost_metrics X T cm uacc1) _).
+    unfold SimplifyPort.env.Upwards_acc.add_cost_metrics.
+    m_any cm'. m_ret. cbn. auto. }
+  intros uacc2 (Hu2 & Hc2 & Hn2 & Hl2 & Hf2).
+  apply (Hafter re uacc2 e0 Hre Hreb').
+  - exists (keep mask0 args_m'). split; [exact Hargs' | reflexivity].
+  - unfold ue_of. rewrite Hu2, Hu1. reflexivity.
+  - rewrite Hc2, Hc1. reflexivity.
+  - unfold uacc_names, names_read. rewrite Hn2. exact Hn1.
+  - split; [rewrite Hl2, Hl1; reflexivity | rewrite Hf2, Hf1; reflexivity].
+Qed.
+
+
 (* ======================================================================== *)
 (* The way up: the case                                                     *)
 (* ======================================================================== *)
@@ -377,12 +877,25 @@ Proof.
   factor_ac.
 Qed.
 
+(* The continuation of a described [Apply_cont] reads as the model's. *)
+Lemma described_cont :
+  forall (R : readings) (X : expr_readings)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
+    (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    (args : list SimplifyPort.decl.Simple.t),
+    apply_cont_described R X tenv ac_m ac args ->
+    cont_of X (fst (fst (ac_parts X ac))) = FlambdaModel.ac_continuation ac_m.
+Proof.
+  intros R X tenv ac_m ac args [Hac _]. unfold apply_cont_reads in Hac.
+  destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac).
+Qed.
+
 Theorem simplify_apply_cont_up_correct : simplify_apply_cont_up_correct_statement.
 Proof.
   unfold simplify_apply_cont_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts R X S U W I SU Gs Iu good C A T TM SWU HE HI HT HP Hkeeps f _ w
-    se uacc ar n s out s' Hok Hpre Hrun.
+  intros starts R X S U W I SU Gs Iu good C A T TM SWU HE HI IT CS RW HT HP
+    Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
   destruct Hpre as (Hh & [_ Hac] & Hdata & Hasks & Hacc & Hans & _ & Hnames).
@@ -401,14 +914,13 @@ Proof.
   destruct (Hcase ac args id Hsimp) as (Hspec & Hst).
   destruct Hsimp as (sac & removed & cold & Hparts & Hsac).
   unfold the_answers_of in Hans.
+  pose proof Hans as Hat.
   apply SimplifyLetContAnswersAtUseProofs.answers_related_at_use_gives
     in Hans.
   apply SimplifyLetContAnswersUnchangedProofs.answers_related_unchanged_gives
     in Hans.
   unfold SimplifyLetContUpClausesSpec.answers_related in Hans.
   destruct Hans as (handler_of & Hrel & _).
-  destruct (relates_answers R X U W I handler_of uacc (uw_after w) C Hrel)
-    as (after1 & Hans1 & Hweak).
   destruct f as [| g].
   { cbn in Hrun. discriminate. }
   cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
@@ -425,43 +937,91 @@ Proof.
   destruct (HP s se _ sac removed cold ac args id Hok Hhse Hparts Hsac)
     as [Hha Hhr].
   pose proof (Hkeeps args id ac uacc n s Hok (conj Hha Hhu)) as Kt.
-  assert (Hrest :
-            forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-              (uacc' : SimplifyPort.decl.Upwards_acc.t)
-              (e' : FlambdaModel.expr),
-              rebuilt_reads X re e' ->
-              FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w) after1
-                (FlambdaModel.Apply_cont ac_m) e' ->
-              ue_of X uacc' = ue_of X uacc ->
-              SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-              = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
-              ->
-              uacc_names X U uacc'
-                (uw_names w ++ FlambdaBindersSpec.free_variables_of_expr e')
-              ->
-              ac_acc_same X uacc uacc' ->
-              if_returns (rebuilt_pair re uacc')
-                (fun p =>
-                   exists e'' : FlambdaModel.expr,
-                     rebuilt_reads X (fst p) e''
-                     /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
-                          after1 (FlambdaModel.Apply_cont ac_m) e''
-                     /\ ue_of X (snd p) = ue_of X uacc
-                     /\ SimplifyPort.env.Upwards_acc.creation_dacc
-                          (ua_text X (snd p))
-                        = SimplifyPort.env.Upwards_acc.creation_dacc
-                            (ua_text X uacc)
-                     /\ uacc_names X U (snd p)
-                          (uw_names w
-                           ++ FlambdaBindersSpec.free_variables_of_expr e'')
-                     /\ ac_acc_same X uacc (snd p))).
-  { intros re uacc' e' H1 H2 H3 H4 H5 H6 n0 s0.
+  (* What the text with [rebuilt_pair] answers, in the three cases. *)
+  assert (Hc :
+            if_returns
+              (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args
+                 id ac uacc rebuilt_pair)
+              (fun p =>
+                 exists e'' : FlambdaModel.expr,
+                   rebuilt_reads X (fst p) e''
+                   /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
+                        (uw_after w) (FlambdaModel.Apply_cont ac_m) e''
+                   /\ ue_of X (snd p) = ue_of X uacc
+                   /\ SimplifyPort.env.Upwards_acc.creation_dacc
+                        (ua_text X (snd p))
+                      = SimplifyPort.env.Upwards_acc.creation_dacc
+                          (ua_text X uacc)
+                   /\ uacc_names X U (snd p)
+                        (uw_names w
+                         ++ FlambdaBindersSpec.free_variables_of_expr e'')
+                   /\ ac_acc_same X uacc (snd p))).
+  { destruct Hst as [Hst | [Hst | [(mask & Hdr) | Hinl]]].
+    1-2:
+      destruct (relates_answers R X U W I handler_of uacc (uw_after w) C Hrel)
+        as (after1 & Hans1 & Hweak);
+      apply (rebuild_apply_cont_up_acc R X U C A T TM good (uw_tenv w) after1
+               (uw_names w) ac_m ac args id uacc rebuilt_pair _ Hdesc Htrap
+               Hspec ltac:(tauto) Hans1 Hnames);
+      intros re uacc' e' H1 H2 H3 H4 H5 H6 n0 s0;
+      unfold rebuilt_pair, wp, ends; rewrite run_ret;
+      exists e'; cbn [fst snd];
+      (split; [exact H1 |]);
+      (split; [exact (rebuilt_weaker good (uw_tenv w) after1 (uw_after w)
+                        _ _ Hweak H2) |]);
+      auto 7.
+    { (* A rewrite that reads as a mask, the continuation staying or
+         unreachable. *)
+      destruct (relates_dropping R X U W I handler_of uacc (uw_after w) _ mask
+                  Hrel Hdr) as (after0 & Hans0 & Hweak).
+      pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc)
+        as Hcont.
+      rewrite Hcont in Hweak.
+      apply (rebuild_apply_cont_dropping_acc R X U W C A T TM RW good
+               (uw_tenv w) after0 mask (uw_names w) ac_m ac args id uacc
+               rebuilt_pair _ Hdesc Htrap Hspec Hdr Hans0 Hnames).
+      intros re uacc' e' H1 H2 H3 H4 H5 H6 n0 s0.
+      unfold rebuilt_pair, wp, ends. rewrite run_ret.
+      exists e'. cbn [fst snd].
+      split; [exact H1 |].
+      split; [exact (rebuilt_weaker good (uw_tenv w) _ (uw_after w) _ _
+                       Hweak H2) |].
+      auto 7. }
+    destruct Hinl
+      as (Hsc & Hiu & Hrb & mask & params & kinds & handler' & Hrw & Hin
+          & Hlen & Hdist & Hcap).
+    destruct Hat as (handler_of' & [Hrel' _] & Hent).
+    destruct (Hent _ params kinds handler' Hin)
+      as (target & tenv_use & args0 & _ & _ & _ & _ & Hmask & _ & Hkept).
+    destruct (Hmask mask Hrw) as [Hp Hkd].
+    destruct (Hkept mask Hrw)
+      as (md_k & target_k & Hmdk & Hdistf & Hstab & Hrebk & Hstk).
+    pose proof (Hstk id (uw_tenv w) (FlambdaModel.ac_args ac_m) Hiu)
+      as Hstart.
+    assert (Hkinds : FlambdaModel.hm_params_kinds md_k = kinds).
+    { destruct Hmdk as [Hk _]. rewrite Hk.
+      unfold FlambdaUnusedParamsSpec.keep_all_or. symmetry. exact Hkd. }
+    assert (Hin' :
+              inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
+                (FlambdaModel.hm_params_kinds md_k) handler')
+      by (rewrite Hkinds; exact Hin).
+    pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc) as Hcont.
+    apply (rebuild_ac_dropped_inlined_acc R X U I W C A T TM IT HI CS RW good
+             good (uw_tenv w) target_k (uw_after w) mask params md_k
+             (SimplifyExprUpRelationSpec.handler_body
+                (handler_of' (fst (fst (ac_parts X ac)))))
+             handler' (uw_names w) ac_m ac args id uacc rebuilt_pair _ Hdesc
+             Htrap Hspec Hsc Hrw Hin' Hrb Hdist Hcap Hstart Hstab Hrebk
+             Hnames).
+    intros re uacc' e' H1 H2 _ H3 H4 H5 H6 n0 s0.
     unfold rebuilt_pair, wp, ends. rewrite run_ret.
-    exists e'. cbn [fst snd]. auto 7. }
-  pose proof
-    (rebuild_apply_cont_up_acc R X U C A T TM good (uw_tenv w) after1
-       (uw_names w) ac_m ac args id uacc rebuilt_pair _ Hdesc Htrap Hspec Hst
-       Hans1 Hnames Hrest n s) as Hc.
+    exists e'. cbn [fst snd].
+    split; [exact H1 |]. split; [| auto 7].
+    rewrite Hp in H2. rewrite Hp, Hkd in Hin.
+    exact (relates_dropped_inlined R X U W I handler_of' uacc (uw_after w)
+             _ mask handler' md_k good (uw_tenv w) ac_m e' Hrel' Hcont Hsc Hrw
+             Hin Hmdk Hdistf Hlen H2). }
+  specialize (Hc n s).
   unfold wp, ends in Hc, Kt.
   destruct (run (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont
                    args id ac uacc rebuilt_pair) n s)
@@ -526,8 +1086,7 @@ Proof.
   { rewrite Hcm. exact (proj2 Hsame). }
   exists e'. rewrite Hem.
   split; [exact (Hreads Hre') |].
-  split; [exact (rebuilt_weaker good (uw_tenv w) after1 (uw_after w) _ _
-                   Hweak Hrb) |].
+  split; [exact Hrb |].
   split.
   { unfold the_acc_ok in Hacc |- *. destruct Hsame as [Hl Hf].
     rewrite <- Hl, <- Hf in Hacc. rewrite Hcm. exact Hacc. }

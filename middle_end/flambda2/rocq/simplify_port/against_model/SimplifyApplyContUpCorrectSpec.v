@@ -43,17 +43,31 @@
    [Simplify_apply_cont_expr.rebuild_apply_cont] with the continuation
    that notes the removed operations, marks the term cold where the
    expression is, and calls [after_rebuild]; the declared function runs
-   as its text. What the text hands that continuation is what the
-   landed [rebuild_apply_cont_up] says (the proof copies it to say also
-   that the two fields that the choice's [the_acc_ok] reads are those
-   of the accumulator given), at the answers [after1] that the landed
-   [relates_answers] gives of the choice's [answers_related]; the
-   rebuilding under [after1] is one under the answers given by the
-   landed [rebuilt_weaker].
+   as its text. What the text hands that continuation is, where
+   the continuation stays or is unreachable, what the landed
+   [rebuild_apply_cont_up] says, at the answers [after1] that the
+   landed [relates_answers] gives of the choice's relation, the
+   rebuilding under [after1] being one under the answers given by the
+   landed [rebuilt_weaker]; and, where its handler is inlined at this
+   use under a rewrite that reads as a mask (the choice's
+   [inlined_here]), what the landed [rebuild_ac_dropped_inlined] says,
+   at the start of the handler at the kept parameters that the
+   choice's relation gives for the use that [inlined_here] links to
+   this [Apply_cont], the rebuilding being one under the answers given
+   by the landed [relates_dropped_inlined]; and, where the continuation
+   stays or is unreachable with a rewrite that reads as a mask, what the
+   landed [rebuild_apply_cont_dropping] says, at the answers that the
+   landed [relates_dropping] gives, through [rebuilt_weaker]. The proof
+   copies the three landed theorems to say also that the two fields
+   that the choice's [the_acc_ok] reads are those of the accumulator
+   given.
    THE PREMISES: the landed groups ([cmaps], [apply_conts], [up_texts],
    [up_terms], [switches_up] for [UA.notify_removed]),
-   [simplified_eliminator] and [inline_terms]; what the run asks is the
-   choice's [asks_up_apply_cont]; and three new:
+   [simplified_eliminator], [inline_terms], [rewrites] (for a rewrite
+   that reads as a mask), and, for the inlined handler, [inline_texts]
+   and [create_simple_is_simple];
+   what the run asks is the choice's [asks_up_apply_cont]; and three
+   new:
    - [apply_cont_up_texts], TWO CLAIMS ABOUT THE COMPILER: the
      eliminator of a simplified [Apply_cont] runs its function on the
      parts that [sac_parts] reads; the declared [rebuild_apply_cont]
@@ -77,7 +91,8 @@ From SimplifyPort.decl Require Name.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From SimplifyPortAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec SimplifySwitchUpContractsSpec
-  SimplifyExprInlineContractsSpec SimplifyExprUpContractsSpec.
+  SimplifyExprInlineContractsSpec SimplifyExprUpContractsSpec
+  SimplifyExprRewriteContractsSpec FlambdaPortIntArithOtherSideResultSpec.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Rebuilt_expr
   Removed_operations Simple Simplified_expr Simplify_apply_cont_expr
   Simplify_common Upwards_acc.
@@ -120,7 +135,8 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
      simplify/simplify_apply_cont_expr.ml 72 to 174. Tested outside this
      tree (test 64, as recorded in the same file): 312 inputs built by
      hand, none against it; not an inlined handler, a rewrite with
-     extra arguments, a specialised use. *)
+     extra arguments, a specialised use. TAKEN NOW ALSO WHERE THE
+     HANDLER IS INLINED, which that test did not have. *)
   text_up_apply_cont :
     forall (args : list SimplifyPort.decl.Simple.t)
       (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
@@ -185,6 +201,9 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     SimplifySwitchUpContractsSpec.switches_up R X S U SU ->
     simplified_eliminator X ->
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
+    SimplifyExprInlineContractsSpec.inline_texts X ->
+    FlambdaPortIntArithOtherSideResultSpec.create_simple_is_simple ->
+    SimplifyExprRewriteContractsSpec.rewrites R X W ->
     apply_cont_up_texts X ->
     apply_cont_parts_held (record_states starts) X ->
     rebuild_apply_cont_text_keeps starts ->

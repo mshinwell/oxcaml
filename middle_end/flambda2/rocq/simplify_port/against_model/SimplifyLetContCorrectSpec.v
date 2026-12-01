@@ -26,38 +26,52 @@
  ******************************************************************************)
 
 (* THE TWO WAYS OF A [Let_cont] THAT IS NOT RECURSIVE, AT THE ONE
-   CHOICE OF THE INDUCTION OVER A TERM (SimplifyExprCorrectSpec.v): the
-   premises [correct_down_case] and [correct_up_case] at
-   [is_let_cont], from the two theorems of the case ([let_cont_down],
-   SimplifyLetContDownProofs.v; [let_cont_up],
-   SimplifyLetContUpProofs.v). The statements only; the proofs are in
-   SimplifyLetContCorrectProofs.v.
+   CHOICE OF THE INDUCTION OVER A TERM (SimplifyExprCorrectSpec.v),
+   WHICH HAS THE TWO FORMS OF SUCH A [Let_cont]: the handler put at
+   its one use, and the handler kept. The premises
+   [correct_down_case] and [correct_up_case] at [is_let_cont], from
+   the two theorems of the case with the two forms
+   ([let_cont_both_down], SimplifyLetContBothDownProofs.v;
+   [let_cont_both_up], SimplifyLetContBothUpProofs.v). The statements
+   only; the proofs are in SimplifyLetContCorrectProofs.v.
 
-   WHAT THE CHOICE GIVES: its arms of the [Let_cont] that is not
-   recursive are the clauses of the case ([let_cont_reads_clause],
-   [let_cont_asks_clause], [let_cont_asks_up_clause]) and its data of
-   such a [Let_cont] are [let_cont_data_of], so the premises of the
-   two theorems on [reads], [asks], [asks_up] and the data hold at the
-   choice.
+   WHAT THE CHOICE GIVES: at a [Let_cont] that is not recursive its
+   arm of [reads] is [let_cont_reads_clause]; its arm of [asks] is
+   the clause of the inlined form OR the clause of the kept form
+   ([let_cont_asks_clause], [let_cont_kept_asks_clause]); its arm of
+   [asks_up] is the two clauses of the way up together
+   ([let_cont_asks_up_clause], [let_cont_kept_asks_up_clause]); and
+   its data of such a [Let_cont] are [let_cont_data_of] or
+   [let_cont_kept_data_of]. So the premises of the two theorems on
+   [reads], [asks], [asks_up] and the data hold at the choice; and
+   the premise [answers_ok_gives_kept] of the way up holds of
+   [the_answers_ok] ([the_answers_ok_gives_kept],
+   SimplifyLetContKeptAnswersProofs.v).
 
    WHAT THE TWO STATEMENTS STILL TAKE, the other premises of the two
    theorems:
    - of the way down: the reading of a continuation follows the
      states ([reading_follows]); [use_good] gives [good]; A CLAIM,
-     ASSUMED, of the text ([let_cont_text]); two keepings
-     ([enter_flow_keeps], [lifting_fold_keeps]);
+     ASSUMED, of the text ([let_cont_text]); THREE KEEPINGS, ASSUMED
+     ([enter_flow_keeps], [lifting_fold_keeps]; and
+     [lifting_types_keep], which the kept form takes);
    - of the way up: the landed group [simplified_eliminator] at the
      readings of every state; THREE CLAIMS, ASSUMED
      ([let_cont_eliminators], which is two, and
      [rebuild_let_cont_text]).
 
    WHAT THE CLAUSES ASK AND NOTHING SHOWS is in the heads of
-   SimplifyLetContClausesSpec.v and SimplifyLetContUpClausesSpec.v:
-   on the way down, the environment of the handler; on the way up,
-   the count of zero that selects the branch, the readings of the
-   accumulators along the path, the data of the two terms inside at
-   the later states, [answers_ok] of them under the answers through
-   the handler, and what holds at the end.
+   SimplifyLetContClausesSpec.v and SimplifyLetContUpClausesSpec.v
+   (the inlined form) and of SimplifyLetContKeptClausesSpec.v and
+   SimplifyLetContKeptUpClausesSpec.v (the kept form): on the way
+   down, the environment of the handler (made of the one use; or
+   one that every exit of the body by the continuation admits); on
+   the way up, the conditions that select the branch, the readings
+   of the accumulators along the path, the data of the two terms
+   inside at the later states, [answers_ok] of them, and what holds
+   at the end. NOT COVERED BY EITHER FORM: among others, a kept
+   handler that is an exception handler, and a rewrite that keeps an
+   extra parameter.
 
    A THIRD STATEMENT, FOR ONE OF THOSE CONDITIONS
    ([let_cont_answers_ok_inside_statement]): [the_answers_ok] of the
@@ -83,9 +97,9 @@ From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvSpec
-  SimplifyLetContToHandlerTraceSpec SimplifyLetContDownSpec
-  SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec
-  SimplifyLetContUpSpec.
+  SimplifyLetContToHandlerTraceSpec SimplifyLetContToKeptHandlerTraceSpec
+  SimplifyLetContDownSpec SimplifyLetContRebuildCallsSpec
+  SimplifyLetContUpClausesSpec SimplifyLetContUpSpec.
 From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
@@ -112,6 +126,8 @@ Definition simplify_let_cont_down_correct_statement : Prop :=
     SimplifyLetContToHandlerTraceSpec.enter_flow_keeps
       (record_states starts) ->
     SimplifyLetContToHandlerTraceSpec.lifting_fold_keeps
+      (record_states starts) ->
+    SimplifyLetContToKeptHandlerTraceSpec.lifting_types_keep
       (record_states starts) ->
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont.
 

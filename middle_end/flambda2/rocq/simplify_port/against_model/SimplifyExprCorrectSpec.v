@@ -41,21 +41,22 @@
    arguments: a case takes the groups of claims on them that its
    landed theorem takes.
 
-   WHERE THE CASES FIT TOGETHER. As proved at this choice, the cases
-   fit together on NO term that has a [Let_cont] that is not
-   recursive: its cases take only the branch of a single inlinable use
-   (the handler put at its one use, no [Let_cont] left), and the
-   [Apply_cont] at that one use of its continuation is outside the way
-   up of an [Apply_cont] ([asks_up_apply_cont] asks that the
-   continuation stays or is unreachable). They fit together on the
-   terms made of a [Let] of a simple or a primitive, a [Let_static] of
-   the class of its case (one symbol, one constant that is no code,
-   kept), a recursive [Let_cont] of one group, a kept [Apply], an
-   [Apply_cont] to a continuation that stays, a [Switch] and [Invalid].
-   Where the body of a [Let_cont] lifts a constant, the constant
-   reaches the handler's environment through the join, and the
-   conditions that the cases of a [Let_cont] ask of that environment
-   are not tested on such a run.
+   WHERE THE CASES FIT TOGETHER. A [Let_cont] that is not recursive
+   has two forms, on the way down and on the way up: the branch of a
+   single inlinable use (the handler put at its one use, no [Let_cont]
+   left), and the [Let_cont] kept ([the_asks], [the_work] and
+   [the_asks_up] hold the two). The [Apply_cont] at the one use of the
+   first is in the way up of an [Apply_cont] where its rewrite reads
+   as a mask and its use is the one that the relation names
+   ([inlined_here]); the relation ([the_answers_of]) owes, for the
+   handler, a start at the parameters that the mask keeps
+   (SimplifyLetContAnswersAtUseSpec.v). An [Apply_cont] to the
+   continuation of the second is in it where the rewrite of that
+   continuation (by a reading of the text one is recorded) reads as a
+   mask. They fit together also on the terms made of a [Let] of a
+   simple or a primitive, a recursive [Let_cont] of one group, a kept
+   [Apply], an [Apply_cont] to a continuation that stays, a [Switch]
+   and [Invalid].
 
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:
@@ -95,7 +96,12 @@
      the handler, specialisation (the head of that file); THE
      ENVIRONMENT OF THE HANDLER IS A CONDITION TO BE DISCHARGED (the
      landed [use_made] of the one use, to be derived from a theorem of
-     [compute_handler_env]);
+     [compute_handler_env]); OR the clause of the [Let_cont] kept
+     ([let_cont_kept_asks_clause], SimplifyLetContKeptClausesSpec.v):
+     in the place of the one use, an environment of the handler at
+     which the exits of the body by the continuation are accepted, and
+     the data at the end around that body, ASKED (the head of that
+     file); it shuts out an exception handler kept;
    - [the_asks] of a [Let] ([let_asks_arm], the same file): what
      [simplify_named] answers binds as the model's binding, and after
      a result the accumulator that goes to the body reads as one
@@ -130,9 +136,14 @@
      nothing, its exception continuation staying, its use not
      specialised, terms rebuilt;
    - [the_asks_up] of an [Apply_cont] ([asks_up_apply_cont]): what the
-     landed [rebuild_apply_cont_up] takes of the run: A TRAP ACTION, A
-     SHORTCUT, A REWRITE AND A HANDLER INLINED AT ITS ONE USE ARE SHUT
-     OUT;
+     landed [rebuild_apply_cont_up] takes of the run, or the landed
+     [rebuild_ac_dropped_inlined] ([inlined_here]: the handler inlined
+     at this use, under a rewrite that reads as a mask, the use linked
+     to the entry by its rewrite identifier), or the landed
+     [rebuild_apply_cont_dropping] (a continuation that stays or is
+     unreachable, with a rewrite that reads as a mask): A TRAP ACTION,
+     A SHORTCUT, A REWRITE THAT DOES NOT READ AS A MASK AND A HANDLER
+     INLINED WITH NO REWRITE ARE SHUT OUT;
    - [the_asks_up] of a [Switch] ([asks_up_switch]): what the landed
      [rebuild_switch_kept] takes of the run; THE [Switch] SIMPLIFIED TO
      THE [Apply_cont] OF ITS ONE ARM IS SHUT OUT (PROVISIONAL, to come
@@ -148,12 +159,14 @@
      [Apply], the [Apply_cont], the [Switch], the [Let], the recursive
      [Let_cont] ([let_cont_rec_asks_up_clause] of its writer,
      SimplifyLetContRecursiveUpClausesSpec.v) and the
-     [Let_cont] that is not recursive (the clause of its writer,
+     [Let_cont] that is not recursive (the two clauses of its writer:
      [let_cont_asks_up_clause], SimplifyLetContUpClausesSpec.v: one
      handler with the mark "a single inlinable use", a count of zero
      of the continuation in the rebuilt body; the reading of the
      accumulator in which the text has entered the rebuilt handler is
-     A CONDITION TO BE DISCHARGED);
+     A CONDITION TO BE DISCHARGED; and [let_cont_kept_asks_up_clause],
+     SimplifyLetContKeptUpClausesSpec.v, of the [Let_cont] kept: its
+     head says what it asks of a run);
    - [the_kept]: every two accumulators, True in the post (the landed
      theorems take any [kept] that their calls keep);
    - [the_answers_of]: [answers_related_unchanged] of the writer of
@@ -162,9 +175,9 @@
      parameter and adds none ([uacc_relates_unchanged] of the writer of
      the [Switch]), and of each inlinable entry, for SOME environment
      of a use and arguments, the application starts the handler and
-     the handler in the entry is rebuilt under it. THE LINK OF THAT USE
-     TO THE [Apply_cont] REBUILT AT ITS OWN WAY UP is to come with the
-     way up of the [Apply_cont];
+     the handler in the entry is rebuilt under it. The link of that use
+     to the [Apply_cont] rebuilt at its own way up is [inlined_here]
+     (the way up of an [Apply_cont]);
    NOT PROVISIONAL: [the_answers_ok] (the answers permit every ending
    where the run fails, are stable at every list of variables that the
    term binds and avoid every continuation that it binds);
@@ -173,10 +186,11 @@
    at the readings of the state; [the_acc_ok]: the text of the
    accumulator has no lifted constant and the unboxing rewrites no
    [Let] ([acc_text_ok] of the writer of the [Let]); [the_work] of a
-   [Let_cont] that is not recursive ([let_cont_data_of] of its
-   writer) and of a recursive one ([let_cont_rec_data_of] of its
-   writer: the simplified expression reads as one recursive group and
-   the rest, with the data of the body).
+   [Let_cont] that is not recursive ([let_cont_data_of] or
+   [let_cont_kept_data_of] of its writer) and of a recursive one
+   ([let_cont_rec_data_of] of its writer: the simplified expression
+   reads as one recursive group and the rest, with the data of the
+   body).
 
    THE RECURSION. The clauses of the [Let] use the predicate for the
    terms inside (its body); the others do not yet. What a term asks and
@@ -200,6 +214,11 @@ From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaBindingTime
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPort.decl Require Continuation Downwards_acc Flambda
   Simplified_expr Upwards_acc.
+From OxCamlFlambda2 Require FlambdaMapSpec FlambdaNominalSpec
+  FlambdaUnusedParamsSpec.
+From SimplifyPortAgainstModel Require SimplifyExprInlineReadingsSpec
+  SimplifyExprRewriteReadingsSpec SimplifyLetContKeptUpClausesSpec
+  SimplifyLetContKeptClausesSpec.
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyApplyClausesSpec SimplifyLetClausesSpec
   SimplifyLetContClausesSpec SimplifyLetContUpClausesSpec SimplifySwitchSpec
@@ -340,7 +359,12 @@ Definition the_work (St : states) (Rs : ocaml_state -> readings)
     (Gs : ocaml_state -> GRt) (good : good_type)
     (s : ocaml_state) : in_work :=
   {| let_data := SimplifyLetClausesSpec.let_data_at St s (Rs s) (Xs s) good;
-     let_cont_data := SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s);
+     let_cont_data :=
+       fun D_h D_b tenv k h body se =>
+         SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s) D_h D_b tenv k
+           h body se
+         \/ SimplifyLetContKeptUpClausesSpec.let_cont_kept_data_of (Xs s) good
+              D_h D_b tenv k h body se;
      let_cont_recursive_data :=
        SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_data_of (Xs s);
      apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s;
@@ -448,6 +472,12 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k h b
+    (* The clause of the kept form, of the same writer
+       (SimplifyLetContKeptClausesSpec.v). *)
+    \/ SimplifyLetContKeptClausesSpec.let_cont_kept_asks_clause St Rs Xs Ss
+         (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
+         the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k
+         h b
   (* The clause of the writer of the [Let_cont]s
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
@@ -502,14 +532,14 @@ Definition asks_up_args : Type :=
   * FlambdaModel.expr.
 
 (* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS:
-   [answers_related_unchanged] of the writer of the [Let_cont]s
-   (SimplifyLetContAnswersUnchangedSpec.v): their [answers_related]
-   with, at a continuation whose rewrite keeps every parameter and adds
-   none, the relation of the writer of the [Switch]
-   ([uacc_relates_unchanged], SimplifyExprRewriteUnchangedSpec.v); it
-   gives [answers_related] ([answers_related_unchanged_gives]).
-   PROVISIONAL in the link of the use
-   of each inlinable entry to the [Apply_cont] rebuilt (the head). *)
+   [answers_related_at_use] of the writer of the [Let_cont]s
+   (SimplifyLetContAnswersAtUseSpec.v): their
+   [answers_related_unchanged] (SimplifyLetContAnswersUnchangedSpec.v:
+   [answers_related] with, at a continuation whose rewrite keeps every
+   parameter and adds none, the relation of the writer of the [Switch],
+   [uacc_relates_unchanged], SimplifyExprRewriteUnchangedSpec.v), and,
+   of each inlinable entry, what the way up of the application at its
+   one use takes (linked to that [Apply_cont] by [inlined_here]). *)
 Definition the_answers_of (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -555,16 +585,69 @@ Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     /\ SimplifySwitchKeptSpec.merge_fails_kept (Xs s) (Ws s) (Ss s) uacc data
     /\ SimplifySwitchUpSpec.rebuilds_terms (Xs s) uacc.
 
+(* THE HANDLER OF [k] IS INLINED AT THIS USE, with a rewrite that reads
+   as a mask: what the landed [rebuild_ac_dropped_inlined]
+   (SimplifyApplyContDropInlineSpec.v) takes of the run beyond the
+   readings, the data, the accumulator and what the relation gives:
+   no shortcut; the use of the entry that the reading of uses names is
+   this [Apply_cont] (its rewrite identifier, the environment [tenv]
+   and the arguments of the model's term); the rewrite reads as a mask
+   with an entry for each argument; the parameters of the entry are
+   distinct and none that has its [Let] is free in a kept argument
+   that has one; the accumulator rebuilds terms. *)
+Definition inlined_here (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (Iu : ocaml_state -> IUt)
+    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
+    (k : SimplifyPort.decl.Continuation.t)
+    (args : list SimplifyPort.decl.Simple.t)
+    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+    (ac_m : FlambdaModel.apply_cont) : Prop :=
+  shortcut_of (Xs s) uacc k = None
+  /\ SimplifyExprInlineUseReadingsSpec.inlined_use (Iu s) uacc k
+     = Some (id, tenv, FlambdaModel.ac_args ac_m)
+  /\ SimplifyExprInlineReadingsSpec.uacc_rebuilds (Xs s) (Is s) uacc
+  /\ exists (mask : list bool) (params : list FlambdaModel.variable)
+       (kinds : list FlambdaKindModel.flambda_kind)
+       (handler' : FlambdaModel.expr),
+       SimplifyExprRewriteReadingsSpec.rewrite_mask (Xs s) (Ws s) uacc k mask
+       /\ SimplifyExprInlineReadingsSpec.inlined_to (Xs s) (Us s) (Is s) uacc
+            k params kinds handler'
+       /\ length (FlambdaModel.ac_args ac_m) = length mask
+       /\ FlambdaMapSpec.distinct params = true
+       /\ (forall args_m : list FlambdaModel.simple,
+             Forall2 (simple_reads (Rs s))
+               (FlambdaUnusedParamsSpec.keep mask args) args_m ->
+             forall x : FlambdaModel.variable,
+               In x
+                 (FlambdaUnusedParamsSpec.keep
+                    (SimplifyExprInlineReadingsSpec.own_mask params args_m)
+                    params) ->
+               ~ FlambdaNominalSpec.var_free_in_simples x
+                   (FlambdaUnusedParamsSpec.keep
+                      (SimplifyExprInlineReadingsSpec.own_mask params args_m)
+                      args_m)).
+
 (* THE CLAUSE OF AN [Apply_cont] ON THE WAY UP: what the landed
-   [rebuild_apply_cont_up] (SimplifyApplyContUpSpec.v) takes of the run
-   beyond the readings, the data and the accumulator: no trap action;
-   of the [Apply_cont] that the simplified expression holds, no use of
-   it is specialised, and its continuation stays or is unreachable
-   (THIS SHUTS OUT A TRAP ACTION, A SHORTCUT, A REWRITE AND A HANDLER
-   INLINED AT ITS ONE USE: their landed theorems are not taken yet). *)
-Definition asks_up_apply_cont (Xs : ocaml_state -> expr_readings)
-    (Us : ocaml_state -> up_readings) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+   [rebuild_apply_cont_up] (SimplifyApplyContUpSpec.v), the landed
+   [rebuild_apply_cont_dropping] (SimplifyApplyContDropSpec.v) or the
+   landed [rebuild_ac_dropped_inlined] takes of the run beyond the
+   readings, the data and the accumulator: no trap action; of the
+   [Apply_cont] that the simplified expression holds, no use of it is
+   specialised, and its continuation stays or is unreachable with no
+   rewrite, or does so with a rewrite that reads as a mask, or has its
+   handler inlined at this use ([inlined_here]) (THIS SHUTS OUT A TRAP
+   ACTION, A SHORTCUT, A REWRITE THAT DOES NOT READ AS A MASK, AND A
+   HANDLER INLINED WITH NO REWRITE: their landed theorems are not taken
+   yet). *)
+Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (Iu : ocaml_state -> IUt)
+    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (tenv : FlambdaTypingEnv.Typing_env.t)
     (se : SimplifyPort.decl.Simplified_expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   FlambdaModel.ac_trap_action ac_m = None
@@ -575,7 +658,14 @@ Definition asks_up_apply_cont (Xs : ocaml_state -> expr_readings)
        specialised_to (Xs s) (Us s) uacc (fst (fst (ac_parts (Xs s) ac))) id
        = None
        /\ (stays (Xs s) uacc (fst (fst (ac_parts (Xs s) ac)))
-           \/ unreachable (Xs s) uacc (fst (fst (ac_parts (Xs s) ac)))).
+           \/ unreachable (Xs s) uacc (fst (fst (ac_parts (Xs s) ac)))
+           \/ (exists mask : list bool,
+                 SimplifyExprRewriteReadingsSpec.stays_dropping (Xs s) (Ws s)
+                   uacc (fst (fst (ac_parts (Xs s) ac))) mask
+                 \/ SimplifyExprRewriteReadingsSpec.unreachable_dropping (Xs s)
+                      (Ws s) uacc (fst (fst (ac_parts (Xs s) ac))) mask)
+           \/ inlined_here Rs Xs Us Ws Is Iu s uacc tenv
+                 (fst (fst (ac_parts (Xs s) ac))) args id ac_m).
 
 (* THE CLAUSES; [A] is what the terms inside ask. PROVISIONAL, each but
    those of the [Let], the two [Let_cont]s, the
@@ -601,6 +691,12 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
       (the_work St Rs Xs Gs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok (the_acc_ok Xs) A
       s uacc tenv se k h b
+    (* The clause of the kept form, of the same writer
+       (SimplifyLetContKeptUpClausesSpec.v). *)
+    /\ SimplifyLetContKeptUpClausesSpec.let_cont_kept_asks_up_clause St Rs Xs
+         Ss (the_work St Rs Xs Gs good) Us good the_covered
+         (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok (the_acc_ok Xs)
+         A s uacc tenv se k h b
   (* The clause of the writer of the [Let_cont]s
      (SimplifyLetContRecursiveUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
@@ -609,7 +705,8 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
       (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok (the_acc_ok Xs) A
       s uacc tenv se hs b
   | FlambdaModel.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
-  | FlambdaModel.Apply_cont ac_m => asks_up_apply_cont Xs Us s uacc se ac_m
+  | FlambdaModel.Apply_cont ac_m =>
+    asks_up_apply_cont Rs Xs Us Ws Is Iu s uacc tenv se ac_m
   (* The clause of the writer of the [Apply] (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_up_apply Xs Us Ws s uacc se ap_m
