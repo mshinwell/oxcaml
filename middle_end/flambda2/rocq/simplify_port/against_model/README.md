@@ -12936,6 +12936,49 @@ reach:
 - `SimplifySwitchCorrectSpec.v`: `simplify_expr` and `simplify_switch`;
   the statements of the theorems of `SimplifySwitchCorrectProofs.v`.
 
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file (here
+under `middle_end/flambda2/`) and a line of that file that names it:
+`T.Typing_env.add_equation` (`types/flambda2_types.ml`, 21), `T.meet`
+(`types/meet.ml`, 17),
+`Number_adjuncts.For_tagged_immediates.unboxed_prover`
+(`simplify/number_adjuncts.ml`, 282), `T.meet_equals_tagged_immediates`
+(`types/provers.ml`, 359).
+
+CLAIMS ON ONE CALL OF A FUNCTION OF THE TYPES (the meet, the adding of
+an equation, the prover of tagged immediates), where the call answers as
+the model's:
+
+- `SimplifyTypesAddEquationPreservesProofs.v`:
+  `T.Typing_env.add_equation`; theorems
+  `types_add_equation_preserves_well_formed`,
+  `types_add_equation_preserves_well_formed_model_join`.
+- `SimplifyTypesAddEquationPreservesSpec.v`:
+  `T.Typing_env.add_equation`; the statements of the theorems of
+  `SimplifyTypesAddEquationPreservesProofs.v`.
+- `SimplifyTypesAddEquationSoundProofs.v`: `T.Typing_env.add_equation`;
+  theorem `types_add_equation_sound`.
+- `SimplifyTypesAddEquationSoundSpec.v`: `T.Typing_env.add_equation`;
+  the statements of the theorems of
+  `SimplifyTypesAddEquationSoundProofs.v`.
+- `SimplifyTypesMeetPreservesProofs.v`: `T.meet`; theorems
+  `types_meet_preserves_well_formed`,
+  `types_meet_one_constant_preserves_well_formed`,
+  `types_meet_preserves_names`.
+- `SimplifyTypesMeetPreservesSpec.v`: `T.meet`; the statements of the
+  theorems of `SimplifyTypesMeetPreservesProofs.v`.
+- `SimplifyTypesMeetSoundProofs.v`: `T.meet`; theorems
+  `types_meet_bottom_sound`, `types_meet_sound`.
+- `SimplifyTypesMeetSoundSpec.v`: `T.meet`; the statements of the
+  theorems of `SimplifyTypesMeetSoundProofs.v`.
+- `SimplifyTypesTaggedImmediatesProverSoundProofs.v`:
+  `Number_adjuncts.For_tagged_immediates.unboxed_prover` and
+  `T.meet_equals_tagged_immediates`; theorem
+  `types_tagged_immediates_prover_sound`.
+- `SimplifyTypesTaggedImmediatesProverSoundSpec.v`:
+  `Number_adjuncts.For_tagged_immediates.unboxed_prover` and
+  `T.meet_equals_tagged_immediates`; the statements of the theorems of
+  `SimplifyTypesTaggedImmediatesProverSoundProofs.v`.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
