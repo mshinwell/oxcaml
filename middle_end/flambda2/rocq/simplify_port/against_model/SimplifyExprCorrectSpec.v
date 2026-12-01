@@ -39,6 +39,18 @@
    property [good] of the exits stay arguments: a case takes the
    groups of claims on them that its landed theorem takes.
 
+   WHERE THE CASES FIT TOGETHER. As proved at this choice, the cases
+   fit together on NO term that has a [Let_cont] that is not recursive:
+   its cases take only the branch of a single inlinable use (the
+   handler put at its one use, no [Let_cont] left), and the
+   [Apply_cont] at that one use of its continuation is outside the way
+   up of an [Apply_cont] ([asks_up_apply_cont] asks that the
+   continuation stays or is unreachable). They fit together on the
+   terms made of a [Let] of a simple or a primitive, a recursive
+   [Let_cont] of one group, a kept [Apply] on its way up (the case of
+   its way down is not in the tree), an [Apply_cont] to a continuation
+   that stays, a [Switch] and [Invalid].
+
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:
    - [the_covered]: every term of the model but [Let_set_of_closures]

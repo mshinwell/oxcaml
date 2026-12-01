@@ -12886,7 +12886,16 @@ Rocq text) (`simplify_let_cont_expr.ml`, 383),
 THE INDUCTION OVER A TERM, AND THE CASES PROVED ON IT (`simplify_expr`;
 its `Invalid`; its `Apply_cont` and its `Switch` on the way down;
 clauses of a `Let` and of a `Let_cont`), at the states that listed calls
-reach:
+reach. WHERE THE CASES FIT TOGETHER: as proved at this choice, the cases
+fit together on NO term that has a `Let_cont` that is not recursive: its
+cases take only the branch of a single inlinable use (the handler put at
+its one use, no `Let_cont` left), and the `Apply_cont` at that one use
+of its continuation is outside the way up of an `Apply_cont`
+(`asks_up_apply_cont` asks that the continuation stays or is
+unreachable). They fit together on the terms made of a `Let` of a simple
+or a primitive, a recursive `Let_cont` of one group, a kept `Apply` on
+its way up (the case of its way down is not in the tree), an
+`Apply_cont` to a continuation that stays, a `Switch` and `Invalid`.
 
 - `SimplifyApplyClausesSpec.v`: `simplify_expr`, `simplify_apply` and
   `rebuild_apply`; definitions that the statements take; no statement of
