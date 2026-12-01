@@ -395,10 +395,13 @@ else
     echo 'include rules.tmp'
   } > rules.mk.tmp
   # make, with nothing of a make that may have started this script (its
-  # flags, its count of jobs). Its status is read: `set -e` does not see
-  # a compile under it.
+  # flags, its count of jobs) and nothing that the environment gives
+  # every make: GNUMAKEFLAGS (flags, as -k, with which make goes on after
+  # a compile has failed) and MAKEFILES (files that make would read before
+  # this one). Its status is read: `set -e` does not see a compile under
+  # it.
   status=0
-  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -r -f rules.mk.tmp -j "$jobs" all || status=$?
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL -u GNUMAKEFLAGS -u MAKEFILES make -r -f rules.mk.tmp -j "$jobs" all || status=$?
   if [ "$status" != 0 ]; then
     echo "against-model: make ended with the status $status: a file of against_model/ was not compiled (a line above, 'Rocq did not compile', names it, under Rocq's error)" >&2
     exit 1
