@@ -13283,6 +13283,48 @@ and of an `Apply_cont`), at the states that listed calls reach:
 - `SimplifySwitchUpCorrectSpec.v`: `rebuild_expr` and `rebuild_switch`;
   the statements of the theorems of `SimplifySwitchUpCorrectProofs.v`.
 
+RULES OF THE MODEL FOR A `Let_static` WHOSE GROUP BINDS NO CODE: the
+`Let_static` kept with its group, or with its group rebuilt to a group
+that gives the same static environment (`static_bindings_as`), and its
+body rebuilt under the environment that follows the group. The premise
+on the rebuilt group is paid by the same group, by a group where each
+`Simple` of each constant is replaced by one that has its value from
+every counted start, and by a group where each is replaced by the
+canonical element that the environment answers. AND THE USE OF A CALL AT
+TYPES: where the values of every exit of a call by a continuation have
+given types (each of its kind, no alias, naming nothing, well formed,
+and not obviously bottom), the exits are the use at the environment that
+defines variables for the values and then gives each its type, and that
+environment keeps the environment of the call; it is the premise that
+the way down of a kept `Apply` owes to the model, and the head of its
+file says why the premise "not obviously bottom" is needed. The files
+name the model only, and no file of Simplify:
+
+- `FlambdaModelCallUseTypedProofs.v`: the model only (the use of a call
+  at types); theorems `names_nothing_fits`, `call_use_typed`.
+- `FlambdaModelCallUseTypedSpec.v`: the model only (the use of a call at
+  types); the statements of the theorems of
+  `FlambdaModelCallUseTypedProofs.v`.
+- `FlambdaModelLetStaticBindingsProofs.v`: the model only (a
+  `Let_static` whose group binds no code, kept with its group rebuilt to
+  a group that gives the same static environment); theorems
+  `static_bindings_as_same`, `let_static_bindings_rebuilt`,
+  `let_static_starts_as`, `binding_replaced_included`,
+  `static_bindings_as_replaced`, `static_bindings_as_canonical`.
+- `FlambdaModelLetStaticBindingsSpec.v`: the model only (a `Let_static`
+  whose group binds no code, kept with its group rebuilt to a group that
+  gives the same static environment); the statements of the theorems of
+  `FlambdaModelLetStaticBindingsProofs.v`.
+- `FlambdaModelLetStaticProofs.v`: the model only (a `Let_static` whose
+  group binds no code, kept with its group, its body rebuilt under the
+  environment that follows the group); theorems `no_code_keeps_code`,
+  `let_static_run_in_range`, `let_static_rebuilt`,
+  `let_static_exits_shown`, `let_static_starts_typed`.
+- `FlambdaModelLetStaticSpec.v`: the model only (a `Let_static` whose
+  group binds no code, kept with its group, its body rebuilt under the
+  environment that follows the group); the statements of the theorems of
+  `FlambdaModelLetStaticProofs.v`.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
