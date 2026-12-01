@@ -28,8 +28,15 @@
 (* CR mshinwell: [one_use_asks_calls] asks three calls of
    [compute_handler_env] in the order of the compiler's text. It is a
    predicate of these proofs, and not a transcription of that text as a
-   function (PROVENANCE.md has the row). This file has the MIT header of
-   an original file: are more credits owed? *)
+   function (PROVENANCE.md has the row). And [extra_arg_step] copies the
+   callback of [fold_left2] of Join_points.v, lines 86 to 96
+   (join_points.ml, lines 40 to 47). That text is Join_points.v of the Rocq
+   text, which follows middle_end/flambda2/simplify/join_points.ml (Git
+   blob dc788b485510b01a33423d68b383ec7f2e63c6f4), a file under the
+   compiler's licence. The words of its head that this file follows no file
+   of the compiler, or writes out no function of it, are of the file as a
+   whole, and not of these parts. This file has the MIT header of an
+   original file: are more credits owed? *)
 
 
 (* THE ENVIRONMENT OF A HANDLER FOR

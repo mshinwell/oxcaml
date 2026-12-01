@@ -25,6 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the field [text_eb_rebuild_invalid] (lines 116 to 130 at
+   9e0849ea41, with its comment) writes out the body of [rebuild_invalid],
+   the call of [RE.create_invalid] and then of the continuation, and not
+   only the application of a declared function, of Expr_builder.v, lines
+   747 to 750 (expr_builder.ml, lines 537 to 538). That text is
+   Expr_builder.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/expr_builder.ml (Git blob
+   a3609b8b785da3faf9aa88fdb5f28d697ec5f50a), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 
 (* THE CASE [Invalid] OF THE INDUCTION OVER A TERM, AT THE ONE CHOICE
    (SimplifyExprCorrectSpec.v): the premises [correct_down_case] and

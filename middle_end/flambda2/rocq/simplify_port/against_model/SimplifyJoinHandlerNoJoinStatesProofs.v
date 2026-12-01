@@ -25,6 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemmas [keeps_only_cold_uses] (lines 385 to 392 at
+   9e0849ea41) and [keeps_escapes] (lines 394 to 407) write out the
+   callbacks given to [for_all] and [exists] of Join_points.v, line 521 and
+   lines 529 to 535 (join_points.ml, line 425 and lines 431 to 435). That
+   text is Join_points.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/join_points.ml (Git blob
+   dc788b485510b01a33423d68b383ec7f2e63c6f4), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 
 (* THE ENVIRONMENT OF A HANDLER,
    WHERE NO JOIN IS MADE: THE PROOF OF THE STATEMENT

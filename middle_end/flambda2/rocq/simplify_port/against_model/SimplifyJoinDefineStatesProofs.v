@@ -25,6 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemmas [history_block] (from line 519 at 9e0849ea41),
+   [scope_block] (from line 544, with the assertion of its proof) and
+   [toplevel_block] (from line 625) write out the blocks of the replay
+   history, of the scope and of the toplevel of [define_variable0] of
+   env/Downwards_env.v, lines 439 to 483 (env/downwards_env.ml, lines 197
+   to 217 and 222 to 225). That text is env/Downwards_env.v of the Rocq
+   text, which follows middle_end/flambda2/simplify/env/downwards_env.ml
+   (Git blob fe73117d4c5332850e055ad644d58f98927424f7), a file under the
+   compiler's licence. The words of its head that this file follows no file
+   of the compiler, or writes out no function of it, are of the file as a
+   whole, and not of these parts. It is written for these proofs, and is
+   not a transcription of that text as a function (PROVENANCE.md has the
+   row). This file has the MIT header of an original file: are more credits
+   owed? *)
+
 
 
 (* THE THREE STATEMENTS OF SECTIONS

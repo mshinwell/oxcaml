@@ -25,6 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemma [k_fold] (lines 316 to 337 at 9e0849ea41) writes
+   out the callback of the conversion and the add, with [convert] expanded,
+   of Simplify_unary_primitive.v, lines 973 to 977 with 1044 to 1047
+   (simplify_unary_primitive.ml, lines 547 to 549 with 615 to 616); its two
+   lemmas of [Need_meet], [need_meet_correct] and [need_meet_binds], repeat
+   the tails of [DA.add_variable] and [SPR.create], lines 983 to 984 with
+   1048 (the compiler's lines 555 to 556 with 620). That text is
+   Simplify_unary_primitive.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_unary_primitive.ml (Git blob
+   10de6d9b44969d0e3948ac61e2cbf5fb2ea666fd), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. THE PROOFS OF THE FOUR STATEMENTS OF
    SimplifyReinterpTaggedInt64StatesSpec.v: the reinterpretation of a

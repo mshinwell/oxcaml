@@ -25,11 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: two toy functions, [j_use_env_text] and
-   [j_define_text], are made of the toy's calls in the order in which
-   the compiler's text makes its calls. The arguments, types and answers
-   of the toy are its own (PROVENANCE.md has the row). This file has the
-   MIT header of an original file: are more credits owed? *)
+(* CR mshinwell: two toy functions, [j_use_env_text] and [j_define_text],
+   are made of the toy's calls in the order in which the compiler's text
+   makes its calls. The arguments, types and answers of the toy are its own
+   (PROVENANCE.md has the row). And [j_eq_step] follows the control and the
+   calls of the loop of the equations (join_points.ml, lines 280 to 299);
+   [j_add_eqs] is a RESTRICTED toy adaptation (of the empty and the
+   singleton list), not the whole recursion; [j_map_site] follows
+   [arg_types] and then the equations (join_points.ml, lines 306 to 308).
+   That text is Join_points.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/join_points.ml (Git blob
+   dc788b485510b01a33423d68b383ec7f2e63c6f4), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. This file has the MIT header of an original
+   file: are more credits owed? *)
 
 
 (* THE JOINT EXAMPLE OF THE ENVIRONMENT OF A HANDLER FOR ONE INLINABLE

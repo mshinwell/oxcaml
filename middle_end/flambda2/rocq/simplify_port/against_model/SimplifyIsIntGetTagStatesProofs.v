@@ -25,6 +25,23 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lines 679 to 681 at 9e0849ea41 (in
+   [add_then_create_correct_flag]) write out the tail of [DA.add_variable]
+   and then [SPR.create], and the lemmas [k_relation_is_int] and
+   [k_relation_get_tag] (lines 353 to 406) write out the relational
+   callbacks, instantiated, of Simplify_unary_primitive.v, lines 340 to 346
+   (simplify_unary_primitive.ml, lines 230 to 233), with the route of the
+   flag false before them (lines 372 to 373; the compiler's lines 248 to
+   249). That text is Simplify_unary_primitive.v of the Rocq text, which
+   follows middle_end/flambda2/simplify/simplify_unary_primitive.ml (Git
+   blob 10de6d9b44969d0e3948ac61e2cbf5fb2ea666fd), a file under the
+   compiler's licence. The words of its head that this file follows no file
+   of the compiler, or writes out no function of it, are of the file as a
+   whole, and not of these parts. It is written for these proofs, and is
+   not a transcription of that text as a function (PROVENANCE.md has the
+   row). This file has the MIT header of an original file: are more credits
+   owed? *)
+
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. THE PROOFS OF THE THREE STATEMENTS OF
    SimplifyIsIntGetTagStatesSpec.v:

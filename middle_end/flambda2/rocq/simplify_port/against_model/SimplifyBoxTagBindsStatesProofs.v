@@ -25,6 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lines 379 to 381 at 9e0849ea41 (in
+   [add_then_create_binds]) write out [DA.add_variable] and then
+   [SPR.create] with the flag true, with the type abstracted, of
+   Simplify_unary_primitive.v, lines 317 to 318 and 329 to 330
+   (simplify_unary_primitive.ml, lines 205 to 206 and 215 to 216). That
+   text is Simplify_unary_primitive.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_unary_primitive.ml (Git blob
+   10de6d9b44969d0e3948ac61e2cbf5fb2ea666fd), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 (* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
    binding-codes-7. THE PROOFS OF THE TWO STATEMENTS OF
    SimplifyBoxTagBindsStatesSpec.v:

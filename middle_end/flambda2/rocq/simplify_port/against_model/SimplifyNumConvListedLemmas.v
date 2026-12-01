@@ -25,6 +25,23 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: [conv_keeps] (lines 58 to 120 at 9e0849ea41) and the
+   explicit calls of the fold in the proofs of the lemmas [conv_keeps_*]
+   write out the callbacks of a conversion then [Set.add] of
+   Simplify_unary_primitive.v, lines 635 to 638
+   (simplify_unary_primitive.ml, lines 378 to 381), instantiated at the
+   integer conversions. The seven lemma statements instantiate [conv_keeps]
+   by name; the literal instances are in their proof terms, not their
+   statements. That text is Simplify_unary_primitive.v of the Rocq text,
+   which follows middle_end/flambda2/simplify/simplify_unary_primitive.ml
+   (Git blob 10de6d9b44969d0e3948ac61e2cbf5fb2ea666fd), a file under the
+   compiler's licence. The words of its head that this file follows no file
+   of the compiler, or writes out no function of it, are of the file as a
+   whole, and not of these parts. It is written for these proofs, and is
+   not a transcription of that text as a function (PROVENANCE.md has the
+   row). This file has the MIT header of an original file: are more credits
+   owed? *)
+
 (* THE CALLS OF [Make_simplify_int_conv.simplify] AT THE SEVEN MODULES
    ARE CALLS OF THE LIST OF RECORD, and so keep its states
    ([reached_call_keeps]). [conv_keeps] (below) gathers those that are

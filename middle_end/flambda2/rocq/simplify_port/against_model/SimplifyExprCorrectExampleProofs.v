@@ -25,6 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemma [ix_let_tail] (lines 720 to 763 at 9e0849ea41)
+   repeats an executable tail of the toy [ix_simplify_let0] of
+   SimplifyExprCorrectExampleSpec.v (its lines 617 to 637 at 9e0849ea41),
+   which is credited there. Its route is [simplify_let0] of
+   Simplify_let_expr.v (simplify_let_expr.ml, from line 377). It is not
+   exempt because the program copied is a toy inside a lemma. That text is
+   Simplify_let_expr.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_let_expr.ml (Git blob
+   2db153a2d06ba050b13c9c703bbd7e5227664917), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyExprCorrectExampleSpec.v. In

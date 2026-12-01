@@ -25,6 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the toy functions [junknown_then_add] (lines 235 to 237 at
+   9e0849ea41) and [jcreate_unknown] (lines 245 to 247) are computational
+   toy adaptations of [create_unknown] of Simplify_primitive_result.v,
+   lines 91 to 95 (simplify_primitive_result.ml, lines 51 to 54); the toy's
+   arguments, types and answers are its own. That text is
+   Simplify_primitive_result.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_primitive_result.ml (Git blob
+   edd742341d1004f05363a3640110d5f684f8faea), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 (* THE JOINT EXAMPLE OF THE FULL BINDING OF THE Need_meet UNIT: A CLOSED
    EXAMPLE ON A TOY MACHINE, NOT A RESULT ABOUT THE COMPILER. The
    statement over a machine ([unary_arith_binds_machine_statement],

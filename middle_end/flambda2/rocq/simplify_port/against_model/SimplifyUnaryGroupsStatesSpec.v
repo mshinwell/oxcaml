@@ -28,8 +28,18 @@
 (* CR mshinwell: the field [this_bool_ok] and [need_meet_answered_calls]
    each ask two calls in the order of the compiler's text. It is a
    predicate of these proofs, and not a transcription of that text as a
-   function (PROVENANCE.md has the row). This file has the MIT header of
-   an original file: are more credits owed? *)
+   function (PROVENANCE.md has the row). And [port_unknown_then_add] (lines
+   105 to 107 at 9e0849ea41) writes out the executable composite of the
+   unknown type and then the add, of [create_unknown] of
+   Simplify_primitive_result.v, lines 91 to 95
+   (simplify_primitive_result.ml, lines 51 to 54), and not only the nests
+   above. That text is Simplify_primitive_result.v of the Rocq text, which
+   follows middle_end/flambda2/simplify/simplify_primitive_result.ml (Git
+   blob edd742341d1004f05363a3640110d5f684f8faea), a file under the
+   compiler's licence. The words of its head that this file follows no file
+   of the compiler, or writes out no function of it, are of the file as a
+   whole, and not of these parts. This file has the MIT header of an
+   original file: are more credits owed? *)
 
 (* THE FOUR GROUPS OF THE UNARY PRIMITIVES, AND THE PREMISE ON THE
    ANSWER OF A PROVER, AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT, IN THE

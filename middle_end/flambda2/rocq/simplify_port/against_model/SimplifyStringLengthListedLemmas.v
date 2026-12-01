@@ -25,6 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemma [keeps_string_fold] (lines 124 to 147 at
+   9e0849ea41) writes out, in its statement and its proof, the callback of
+   the fold of [simplify_string_length] of Simplify_unary_primitive.v,
+   lines 444 to 450 (simplify_unary_primitive.ml, lines 309 to 314). That
+   text is Simplify_unary_primitive.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_unary_primitive.ml (Git blob
+   10de6d9b44969d0e3948ac61e2cbf5fb2ea666fd), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 (* THE CALLS OF [simplify_string_length] ARE CALLS OF THE LIST OF RECORD,
    and so keep its states ([reached_call_keeps]): those that are not
    already in the proofs of the units beside (binds-3, known-1,

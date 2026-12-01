@@ -25,6 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the lemma [k_map_flow] (lines 543 to 569 at 9e0849ea41)
+   writes out, in its statement and its proof, the callback of
+   [record_args_for_data_flow] of Simplify_apply_cont_expr.v, lines 263 to
+   268 (simplify_apply_cont_expr.ml, lines 189 to 192). That text is
+   Simplify_apply_cont_expr.v of the Rocq text, which follows
+   middle_end/flambda2/simplify/simplify_apply_cont_expr.ml (Git blob
+   2a9c558970ede893ec94b411a7888deb62b1e4de), a file under the compiler's
+   licence. The words of its head that this file follows no file of the
+   compiler, or writes out no function of it, are of the file as a whole,
+   and not of these parts. It is written for these proofs, and is not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits owed? *)
+
 
 (* The proof of the statement of SimplifyApplyContCorrectSpec.v. The
    lemmas [uses_after_wide], [simplify_apply_cont_core_kept_wide] and
