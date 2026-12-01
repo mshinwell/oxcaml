@@ -13163,6 +13163,16 @@ take, at the states that listed calls reach:
   and `EB.create_let`; the statements of the theorems of
   `SimplifyLetRebuildProofs.v`.
 
+A RULE OF THE MODEL: THE ENTRIES OF THE HANDLERS OF A RECURSIVE
+`Let_cont`. The two files name the model only, and no file of Simplify:
+
+- `FlambdaModelEntriesProofs.v`: the model only (the proofs of
+  `FlambdaModelEntriesSpec.v`); theorems `entry_good_always`,
+  `exits_admit_outside_shown`, `entries_admit_shown`.
+- `FlambdaModelEntriesSpec.v`: the model only (the entries of the
+  handlers of a recursive `Let_cont`); the statements of the theorems of
+  `FlambdaModelEntriesProofs.v`.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
