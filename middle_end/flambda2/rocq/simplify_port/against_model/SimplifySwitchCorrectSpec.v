@@ -121,9 +121,12 @@ Definition switch_text_keeps (starts : run_start -> Prop) : Prop :=
 
 Definition simplify_switch_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
-    (S : switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (S : switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type)
     (name_of :
        SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
@@ -132,5 +135,5 @@ Definition simplify_switch_down_correct_statement : Prop :=
     good_meet_valued good -> good_kept_by_meets good ->
     text_simplify_switch ->
     switch_text_keeps starts ->
-    correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Us Ws Is
-      good is_switch.
+    correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
+      Is Iu good is_switch.

@@ -888,7 +888,7 @@ Theorem simplify_switch_down_correct : simplify_switch_down_correct_statement.
 Proof.
   unfold simplify_switch_down_correct_statement, correct_down_case,
     down_case, down_at.
-  intros starts R X S Us Ws Is good name_of T C Ap Sd Acc Sim L Sw Ev Hsv
+  intros starts R X S Gs Us Ws Is Iu good name_of T C Ap Sd Acc Sim L Sw Ev Hsv
     Hkept Htext Hkeeps f _ w dacc expr k n s out s' Hok Hpre Hrun.
   pose proof (ac_Lr starts) as Lr.
   unfold down_pre in Hpre.
@@ -898,11 +898,11 @@ Proof.
   change (held (record_states starts) s expr) in Hhe.
   unfold is_switch in Hsw. destruct Hsw as (s_m & arms_m & Hem).
   unfold the_reads in Hreads.
-  apply (gfp_unfold _ _ (reads_step_monotone _ _ _ _)) in Hreads.
+  apply (gfp_unfold _ _ (reads_step_monotone _ _ _ _ _)) in Hreads.
   rewrite Hem in Hreads.
   unfold reads_step, reads_clause in Hreads. cbn beta iota zeta in Hreads.
   unfold the_asks in Hasks.
-  apply (gfp_unfold _ _ (asks_step_monotone _ _ _ _ _)) in Hasks.
+  apply (gfp_unfold _ _ (asks_step_monotone _ _ _ _ _ _)) in Hasks.
   rewrite Hem in Hasks.
   unfold asks_step, asks_clause, asks_switch in Hasks.
   cbn beta iota zeta in Hasks.

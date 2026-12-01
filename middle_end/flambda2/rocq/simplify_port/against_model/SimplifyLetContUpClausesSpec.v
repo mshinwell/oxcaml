@@ -80,10 +80,10 @@
      ([up_end_asks]): the count of the continuation answers zero (A
      CONDITION THAT SELECTS A BRANCH: the text keeps the body and no
      [Let_cont]); the state has [ok], comes after and holds what is
-     handed; the accumulator handed has the upwards environment and
-     the creation accumulator of the one given, [acc_ok], and the
-     names given with those of the rebuilt body, which reads there as
-     it read.
+     handed; the accumulator handed has the upwards environment, the
+     creation accumulator and the result of the flow analysis of the
+     one given, [acc_ok], and the names given with those of the
+     rebuilt body, which reads there as it read.
 
    WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
    of the run from the outer state; none is shown of a run of the
@@ -188,9 +188,10 @@ Definition inside_world (tenv : Typing_env.t) (after_in : answers)
    accumulator [uacc_e], after the body's rebuilding handed [re_b] and
    [uacc_e0] at the state [x0]: the state has [ok], comes after and
    holds what is handed; the accumulator handed has the upwards
-   environment and the creation accumulator of the one given, and
-   [acc_ok]; the rebuilt body reads there as it read, and the
-   accumulator has the names given with those of the rebuilt body. *)
+   environment, the creation accumulator and the result of the flow
+   analysis of the one given, and [acc_ok]; the rebuilt body reads
+   there as it read, and the accumulator has the names given with
+   those of the rebuilt body. *)
 Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
     (acc_ok : ocaml_state -> UAt -> Prop) (s : ocaml_state) (uacc : UAt)
@@ -202,6 +203,8 @@ Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
   /\ ue_of (Xs x) uacc_e = ue_of (Xs s) uacc
   /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs x) uacc_e)
      = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
+     = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ acc_ok x uacc_e
   /\ forall e' : FlambdaModel.expr,
        rebuilt_reads (Xs x0) re_b e' ->

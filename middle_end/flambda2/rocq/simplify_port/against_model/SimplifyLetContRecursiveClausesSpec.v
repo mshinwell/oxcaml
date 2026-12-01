@@ -73,10 +73,12 @@
      [ok], comes after and holds what the simplifier is given; the
      environment is well formed and is still what the accumulator
      reads as; NO USE IS RECORDED; and the pre-condition of the body.
-   - AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK
-     ([rec_after_body_asks]): the accumulator is not lifting a
+   - AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, WITH THE
+     VARIANT OF THE BODY THAT IT IS OF NAMED ([rec_after_body_asks],
+     by [down_post_at]): the accumulator is not lifting a
      continuation out (a condition that selects a branch); and at the
-     state where the loop is first called, [rec_loop_asks].
+     state where the loop is first called, [rec_loop_asks] for that
+     variant.
    - AT A CALL OF THE LOOP ([rec_loop_asks]), BY RECURSION ON THE
      LOOP'S FUEL, with the turns made so far ([rec_turn]: for each,
      the continuation taken, the environment of its handler, what the
@@ -103,8 +105,9 @@
        those after the body and then those after each handler, in the
        order of the turns; [kept] holds from the outer call; and, for
        the group in which the term of each handler simplified is the
-       variant of its turn ([handlers_after]) around a variant of the
-       body: THE DATA of that [Let_cont]; its code is closed; and
+       variant of its turn ([handlers_after]) around THE VARIANT OF
+       THE BODY THAT ITS [down_post] IS OF: THE DATA of that
+       [Let_cont]; its code is closed; and
        EVERY ENTRY INTO A HANDLER THAT WAS SIMPLIFIED STARTS IT UNDER
        ITS ENVIRONMENT (the model's [entries_admit], with every list
        of outer places kept), where a handler has the environment of
@@ -133,6 +136,12 @@
      [Let_cont] at the end, which is of every [in_work].
    NOT COVERED: a run of another branch; a group of which a handler
    is an exception handler (the text asserts that there is none).
+
+   CHANGED AGAINST THE FIRST CUT OF THIS FILE: the end was asked of
+   EVERY variant of the body that has the data of the simplified body;
+   it is now asked of the one variant that the body's [down_post] is
+   of, because who discharges the clause has the exits of that variant
+   only (the reading of the writer of the example, 1 December 2026).
 
    This file names functions of the Rocq text of Simplify and writes
    out none of them. ITS NEST NAMES THE STATIONS IN THE ORDER OF THE
@@ -334,13 +343,15 @@ Record rec_context : Type := {
 
 (* AT THE CALL OF THE [down_to_up], at the state [x], from a call of
    the loop at the state [xl] with the turns [hist], after the body
-   handed [s0], [dacc0], [se0]. *)
+   handed [s0], [dacc0], [se0], its [down_post] being of the variant
+   [body'']. *)
 Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t) (o : rec_opening)
-    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt) (hist : list rec_turn)
+    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
+    (body'' : FlambdaModel.expr) (hist : list rec_turn)
     (xl x : ocaml_state) (dacc_e : DAt) (se_e : SEt) : Prop :=
   ok St x
   /\ stays St xl x
@@ -352,20 +363,17 @@ Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
           uss ->
         uses_of x dacc_e k (us_b ++ concat uss))
   /\ kept s dacc x dacc_e
-  /\ forall body'' : FlambdaModel.expr,
-       variant (ro_body o) body'' ->
-       term_data (Rs s0) (Xs s0) (Ss s0) (Wks s0) good body'' tenv se0 ->
-       Forall (rec_turn_post St Rs Xs Ss Wks good uses_of kept) hist ->
-       term_data (Rs x) (Xs x) (Ss x) (Wks x) good
-         (Let_cont_recursive (handlers_after hist (ro_handlers o)) body'')
-         tenv se_e
-       /\ code_closed
-            (Let_cont_recursive (handlers_after hist (ro_handlers o)) body'')
-          = true
-       /\ forall outers : list (Typing_env.t * env),
-            outers_known tenv outers ->
-            entries_admit (within_all good outers) tenv (target_after hist)
-              (handlers_after hist (ro_handlers o)) body''.
+  /\ (Forall (rec_turn_post St Rs Xs Ss Wks good uses_of kept) hist ->
+      term_data (Rs x) (Xs x) (Ss x) (Wks x) good
+        (Let_cont_recursive (handlers_after hist (ro_handlers o)) body'')
+        tenv se_e
+      /\ code_closed
+           (Let_cont_recursive (handlers_after hist (ro_handlers o)) body'')
+         = true
+      /\ forall outers : list (Typing_env.t * env),
+           outers_known tenv outers ->
+           entries_admit (within_all good outers) tenv (target_after hist)
+             (handlers_after hist (ro_handlers o)) body'').
 
 (* WHERE THE LOOP TAKES A CONTINUATION, at a call of the loop at the
    state [xl] with the turns [hist]; [next] is what the next call of
@@ -446,7 +454,8 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
-    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt) (cx : rec_context)
+    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
+    (body'' : FlambdaModel.expr) (cx : rec_context)
     (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state)
     {struct fl} : Prop :=
@@ -460,7 +469,7 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
     /\ rec_turn_asks St Rs Xs Ss Wks good covered uses_of kept reads A s tenv
          metadata_of n o cx hist c cue reach done hs dacc_l xl
          (rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads A s
-            dacc tenv metadata_of n o s0 dacc0 se0 cx g')
+            dacc tenv metadata_of n o s0 dacc0 se0 body'' cx g')
     /\ forall (dacc_e0 : DAt) (x1 x2 : ocaml_state) (dacc_e : DAt)
          (se_e : SEt) (x : ocaml_state),
          rec_end_prefix_station (rc_alc_prev cx) reach dacc_l n xl dacc_e0
@@ -470,14 +479,15 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
            (rc_cue_b cx) (rc_dacc_c cx) (rc_se_b cx) (rc_consts_b cx)
            (rc_iepa cx) c cue hs dacc_e0 n x2 dacc_e se_e x ->
          rec_end_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv o s0
-           dacc0 se0 hist xl x dacc_e se_e
+           dacc0 se0 body'' hist xl x dacc_e se_e
   end.
 
 (* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, after the
-   call on the body at the state [vb]: the accumulator is not lifting
+   call on the body at the state [vb], FOR THE VARIANT [body''] OF THE
+   BODY THAT IT IS OF ([down_post_at]): the accumulator is not lifting
    a continuation out; and at the state [w] where the loop is first
    called, which has [ok] and comes after: [rec_loop_asks] at the
-   loop's fuel, with no turn. *)
+   loop's fuel, with no turn, for that variant. *)
 Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -487,11 +497,12 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
     (ip : BPs) (chs : ORHs) (dj : DEt) (plc : LCSt) (dacc_b : DAt)
     (body : FlE) (vb : ocaml_state) : Prop :=
-  forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt),
+  forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
+    (body'' : FlambdaModel.expr),
     ok St s0 ->
     stays St vb s0 ->
-    down_post St Rs Xs Ss Wks good uses_of kept (rec_body_world tenv o) vb
-      dacc_b body s0 dacc0 se0 ->
+    down_post_at St Rs Xs Ss Wks good uses_of kept (rec_body_world tenv o) vb
+      dacc_b s0 dacc0 se0 body'' ->
     not_lifting_out_at dacc0 n s0
     /\ forall (g : fuel) (dacc_c : DAt) (consts_b : LCSt) (cue_b : CUEt)
          (alc_prev : ALCx.t) (all_conts used : KSx.t) (iepa : EPAt)
@@ -501,7 +512,7 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
          ok St w
          /\ stays St s0 w
          /\ rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads A s
-              dacc tenv metadata_of n o s0 dacc0 se0
+              dacc tenv metadata_of n o s0 dacc0 se0 body''
               {| rc_ip := ip; rc_chs := chs; rc_dj := dj; rc_plc := plc;
                  rc_cue_b := cue_b; rc_dacc_c := dacc_c; rc_se_b := se0;
                  rc_consts_b := consts_b; rc_alc_prev := alc_prev;

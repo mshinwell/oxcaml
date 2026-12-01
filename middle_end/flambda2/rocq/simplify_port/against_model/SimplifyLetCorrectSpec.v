@@ -163,6 +163,8 @@ From SimplifyPort.decl Require Bound_pattern Closure_info Downwards_acc
 From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyExprFormsSpec SimplifyExprCorrectSpec
   SimplifyLetDownSpec SimplifyLetClausesSpec SimplifyLetRebuildSpec.
+From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+  SimplifyExprInlineUseReadingsSpec.
 
 (* SIX CLAIMS ON THE CALLS OF A [Let] THAT THE LIST OF RECORD DOES NOT
    HAVE, at a record of states. *)
@@ -253,13 +255,18 @@ Record let_run_claims (St : states) : Prop := {
 Definition simplify_let_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
     (forall s : ocaml_state, let_results (Xs s)) ->
     let_run_claims (record_states starts) ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let.
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let.
 
 (* ======================================================================== *)
 (* THE WAY UP                                                               *)
@@ -334,10 +341,14 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
 Definition simplify_let_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (W : rewrite_readings)
-    (I : inline_readings) (good : good_type),
+    (I : inline_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     simplified_eliminator X -> let_up_claims (record_states starts) X U I ->
-    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S)
-      (fun _ => U) (fun _ => W) (fun _ => I) good is_invalid ->
-    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S)
-      (fun _ => U) (fun _ => W) (fun _ => I) good is_let.
+    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu good is_invalid ->
+    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu good is_let.

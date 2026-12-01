@@ -43,10 +43,10 @@
 
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyExprCorrectExampleSpec.v. In
-   order: the runs of the calls of the machine; the covers; the seven
+   order: the runs of the calls of the machine; the covers; the eight
    cases of the way up, each from the way up at each smaller fuel; the
    toplevel from the way down at a fuel and the way up at each fuel;
-   the seven cases of the way down, each from the way down at each
+   the eight cases of the way down, each from the way down at each
    smaller fuel and the way up at each fuel (a Let of a function uses
    the way up at the fuel of the run; a recursive Let_cont has a loop
    on the fuel of the run, proved by a recursion on that fuel); the
@@ -264,6 +264,14 @@ Lemma ix_simp_let_cont (f : fuel) (dacc : ix_dacc) (k0 : continuation)
   = ix_simplify_let_cont (ix_simplify_expr f) dacc k0 p handler body k n c.
 Proof. reflexivity. Qed.
 
+Lemma ix_simp_let_static (f : fuel) (dacc : ix_dacc)
+    (sym : FlambdaModel.symbol) (fields : list simple) (body : ix_expr)
+    (k : ix_d2u) (n c : nat) :
+  m_run ix_machine _
+    (ix_simp (More f) dacc (Ix_let_static sym fields body) k) n c
+  = ix_simplify_let_static (ix_simplify_expr f) dacc sym fields body k n c.
+Proof. reflexivity. Qed.
+
 Lemma ix_simp_let_out (dacc : ix_dacc) (x : variable) (s : simple)
     (body : ix_expr) (k : ix_d2u) (n c : nat) :
   m_run ix_machine _ (ix_simp (More Out) dacc (Ix_let x s body) k) n c
@@ -374,6 +382,36 @@ Lemma ix_reb_let_cont_rec (f : fuel)
       n c.
 Proof. reflexivity. Qed.
 
+Lemma ix_reb_let_cont_inlined (f : fuel) (k0 : continuation) (p : variable)
+    (handler : ix_simplified) (chain : ix_chain) (t : ix_terminator)
+    (uacc : ix_uacc) (k : ix_after) (n c : nat) :
+  m_run ix_machine _
+    (ix_reb (More (More f))
+       (Ix_se (Ix_chain_let_cont_inlined k0 p handler chain) t) uacc k)
+    n c
+  = m_run ix_machine _
+      (ix_reb f handler uacc
+         (fun handler' uacc1 =>
+            ix_reb (More f) (Ix_se chain t)
+              (ix_enter_inlinable k0 p handler' uacc1)
+              (fun body uacc2 =>
+                 k body (ix_with_uenv (ix_ua_uenv uacc1) uacc2))))
+      n c.
+Proof. reflexivity. Qed.
+
+Lemma ix_reb_let_static (f : fuel) (sym : FlambdaModel.symbol)
+    (fields : list simple) (chain : ix_chain) (t : ix_terminator)
+    (uacc : ix_uacc) (k : ix_after) (n c : nat) :
+  m_run ix_machine _
+    (ix_reb (More (More f)) (Ix_se (Ix_chain_let_static sym fields chain) t)
+       uacc k)
+    n c
+  = m_run ix_machine _
+      (ix_reb (More f) (Ix_se chain t) uacc
+         (fun body uacc' => ix_rebuild_let_static sym fields body uacc' k))
+      n c.
+Proof. reflexivity. Qed.
+
 (* The names of an expression, by its outermost item. *)
 Lemma ix_names_let (x : variable) (b : ix_bound) (id : nat)
     (chain : ix_chain) (t : ix_terminator) :
@@ -398,6 +436,18 @@ Lemma ix_names_let_cont_rec
     (chain : ix_chain) (t : ix_terminator) :
   ix_se_names (Ix_se (Ix_chain_let_cont_rec handlers chain) t)
   = ix_handlers_names handlers ++ ix_se_names (Ix_se chain t).
+Proof. reflexivity. Qed.
+
+Lemma ix_names_let_cont_inlined (k0 : continuation) (p : variable)
+    (handler : ix_simplified) (chain : ix_chain) (t : ix_terminator) :
+  ix_se_names (Ix_se (Ix_chain_let_cont_inlined k0 p handler chain) t)
+  = ix_se_names handler ++ ix_se_names (Ix_se chain t).
+Proof. reflexivity. Qed.
+
+Lemma ix_names_let_static (sym : FlambdaModel.symbol) (fields : list simple)
+    (chain : ix_chain) (t : ix_terminator) :
+  ix_se_names (Ix_se (Ix_chain_let_static sym fields chain) t)
+  = ix_se_names (Ix_se chain t) ++ ix_args_names fields.
 Proof. reflexivity. Qed.
 
 (* One of the handlers of a group, and a handler that is in it. *)
@@ -488,6 +538,17 @@ Proof.
   exists h. split; [exact Hin | exact Hk].
 Qed.
 
+(* A handler entered for a continuation changes no shortcut, no extra
+   argument and no specialised use. *)
+Lemma ix_quiet_entered (k0 : continuation) (p : variable) (h : ix_rebuilt)
+    (u : ix_uacc) (e : ix_expr) :
+  ix_quiet (ix_ua_uenv u) e ->
+  ix_quiet (ix_ua_uenv (ix_enter_inlinable k0 p h u)) e.
+Proof.
+  unfold ix_quiet. intros H. refine (Forall_impl _ _ H).
+  intros k (H1 & H2 & H3). split; [exact H1 |]. split; [exact H2 | exact H3].
+Qed.
+
 Definition ix_up_below (f : fuel) : Prop :=
   forall f' : fuel,
     below f' f ->
@@ -502,7 +563,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -512,7 +573,7 @@ Proof.
   rewrite ix_reb_terminator in Hrun.
   exists c, (Ix_rebuilt_invalid message), (ix_add_names uacc []).
   split; [exact I |]. split; [exact (le_n c) |]. split; [| exact Hrun].
-  split; [reflexivity |]. split; reflexivity.
+  split; [reflexivity |]. split; [reflexivity |]. split; reflexivity.
 Qed.
 
 Lemma ix_up_apply_cont_alone (f : fuel) :
@@ -524,7 +585,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -534,11 +595,13 @@ Proof.
   rewrite ix_reb_terminator in Hrun.
   cbn [ix_rebuilt_terminator ix_ac_k ix_ac_args] in Hrun.
   rewrite (ix_stays_resolve _ _ id (Forall_inv Hq)) in Hrun.
-  exists c, (Ix_rebuilt_apply_cont (Ix_ac (ix_ac_k ac) args)),
+  exists c,
+    (ix_apply_cont_at (ix_ue_inlinable (ix_ua_uenv uacc)) (ix_ac_k ac) args
+       (Ix_rebuilt_apply_cont (Ix_ac (ix_ac_k ac) args))),
     (ix_add_names uacc (ix_args_names args)).
   split; [exact I |]. split; [exact (le_n c) |]. split; [| exact Hrun].
   split; [exists args; split; [exact Hargs | reflexivity] |].
-  split; reflexivity.
+  split; [reflexivity |]. split; reflexivity.
 Qed.
 
 Lemma ix_up_switch_alone (f : fuel) :
@@ -550,7 +613,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -563,7 +626,7 @@ Proof.
     (ix_add_names uacc (ix_simple_names s' ++ ix_arms_names arms)).
   split; [exact I |]. split; [exact (le_n c) |]. split; [| exact Hrun].
   split; [exists s'; split; [exact Hs | reflexivity] |].
-  split; reflexivity.
+  split; [reflexivity |]. split; reflexivity.
 Qed.
 
 Lemma ix_up_apply_alone (f : fuel) :
@@ -575,7 +638,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -597,7 +660,8 @@ Proof.
   split.
   - exists callee', args'. split; [exact Hcallee |].
     split; [exact Hargs | reflexivity].
-  - split; [| reflexivity]. cbn [ix_add_names ix_ua_names ix_args_names].
+  - split; [| split; reflexivity].
+    cbn [ix_add_names ix_ua_names ix_args_names].
     cbn [flat_map]. rewrite app_nil_r. reflexivity.
 Qed.
 
@@ -610,7 +674,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -669,7 +733,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -677,7 +741,8 @@ Proof.
   destruct Hq as [Hqh Hqb].
   destruct Hdata
     as [(se_b & Hd & Hse)
-       | (j & tenv' & se_h & se_b & Hp & Hdh & Hdb & Hse)];
+       | [(j & tenv' & se_h & se_b & Hp & Hdh & Hdb & Hse)
+         | (a & tenv' & se_h & se_b & Hp & Hdh & Hdb & Hse)]];
     subst se; destruct se_b as [chain t].
   - (* the handler was deleted *)
     unfold ix_add_no_handler in Hrun |- *.
@@ -709,7 +774,7 @@ Proof.
               (fun body' uacc2 =>
                  k (Ix_rebuilt_let_cont k0 p handler' body') uacc2))
          n c out c' I (conj Hdh Hqh) Hrun)
-      as (c1 & h1 & u1 & _ & Hst1 & (R1 & R2 & R3) & Hk1).
+      as (c1 & h1 & u1 & _ & Hst1 & (R1 & R2 & R3 & F3) & Hk1).
     cbv beta in Hk1.
     assert (Hqb1 : ix_quiet (ix_ua_uenv u1) body).
     { unfold ix_quiet. rewrite R3. exact Hqb. }
@@ -718,15 +783,55 @@ Proof.
       (IH (More f) Hb1 (tenv, body) (Ix_se chain t) u1
          (fun body' uacc2 => k (Ix_rebuilt_let_cont k0 p h1 body') uacc2)
          n c1 out c' I (conj Hdb Hqb1) Hk1)
-      as (c2 & b2 & u2 & _ & Hst2 & (R4 & R5 & R6) & Hk2).
+      as (c2 & b2 & u2 & _ & Hst2 & (R4 & R5 & R6 & F6) & Hk2).
+    rewrite R3 in R4.
     exists c2, (Ix_rebuilt_let_cont k0 p h1 b2), u2.
     split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
     split; [| exact Hk2].
     split.
-    + right. exists j, tenv', h1, b2. split; [exact Hp |].
+    + right. left. exists j, tenv', h1, b2. split; [exact Hp |].
       split; [exact R1 |]. split; [exact R4 | reflexivity].
-    + split; [| exact (eq_trans R6 R3)].
+    + split; [| exact (conj (eq_trans R6 R3) (eq_trans F6 F3))].
       rewrite ix_names_let_cont, R5, R2. symmetry. apply app_assoc.
+  - (* the handler, then the body with the handler entered *)
+    unfold ix_add_let_cont_inlined in Hrun |- *.
+    cbn [ix_se_chain ix_se_terminator] in Hrun |- *.
+    destruct f as [| f]; [rewrite ix_reb_out in Hrun; discriminate Hrun |].
+    destruct f as [| f]; [rewrite ix_reb_one in Hrun; discriminate Hrun |].
+    rewrite ix_reb_let_cont_inlined in Hrun.
+    assert (Hb : below f (More (More f))).
+    { apply Below_more. apply Below_one. }
+    destruct
+      (IH f Hb (tenv', handler) se_h uacc
+         (fun handler' uacc1 =>
+            ix_reb (More f) (Ix_se chain t)
+              (ix_enter_inlinable k0 p handler' uacc1)
+              (fun body' uacc2 =>
+                 k body' (ix_with_uenv (ix_ua_uenv uacc1) uacc2)))
+         n c out c' I (conj Hdh Hqh) Hrun)
+      as (c1 & h1 & u1 & _ & Hst1 & (R1 & R2 & R3 & F3) & Hk1).
+    cbv beta in Hk1.
+    assert
+      (Hqb1 : ix_quiet (ix_ua_uenv (ix_enter_inlinable k0 p h1 u1)) body).
+    { apply ix_quiet_entered. unfold ix_quiet. rewrite R3. exact Hqb. }
+    assert (Hb1 : below (More f) (More (More f))) by apply Below_one.
+    destruct
+      (IH (More f) Hb1 (tenv, body) (Ix_se chain t)
+         (ix_enter_inlinable k0 p h1 u1)
+         (fun body' uacc2 => k body' (ix_with_uenv (ix_ua_uenv u1) uacc2))
+         n c1 out c' I (conj Hdb Hqb1) Hk1)
+      as (c2 & b2 & u2 & _ & Hst2 & (R4 & R5 & R6 & F6) & Hk2).
+    exists c2, b2, (ix_with_uenv (ix_ua_uenv u1) u2).
+    split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
+    split; [| exact Hk2].
+    split.
+    + right. right. exists a, tenv', h1. split; [exact Hp |].
+      split; [exact R1 |]. rewrite <- R3. exact R4.
+    + split; [| exact (conj R3 (eq_trans F6 F3))].
+      cbn [ix_with_uenv ix_ua_names].
+      rewrite ix_names_let_cont_inlined, R5.
+      cbn [ix_enter_inlinable ix_ua_names]. rewrite R2. symmetry.
+      apply app_assoc.
 Qed.
 
 (* The handlers of a group go up, each at the fuel. *)
@@ -757,11 +862,13 @@ Lemma ix_up_handlers (f : fuel) (tenv : IXE.t) (uenv : ix_uenv)
            (fun entry : continuation * variable * ix_rebuilt =>
               ix_among
                 (fun p handler handler' =>
-                   ix_rebuilds (ix_add_unknown tenv p) handler handler')
+                   ix_rebuilds (ix_ue_inlinable uenv)
+                     (ix_add_unknown tenv p) handler handler')
                 handlers (fst (fst entry)) (snd (fst entry)) (snd entry))
            rh
       /\ ix_ua_names u1 = ix_ua_names uacc ++ ix_handlers_names sh
       /\ ix_ua_uenv u1 = uenv
+      /\ ix_ua_flow_result u1 = ix_ua_flow_result uacc
       /\ K rh u1 n c1 = GReturned out c'.
 Proof.
   intros Hup Hqs sh.
@@ -770,7 +877,7 @@ Proof.
   - cbn [ix_rebuild_handlers] in Hrun. exists c, [], uacc.
     split; [exact (le_n c) |]. split; [constructor |].
     split; [cbn [ix_handlers_names]; rewrite app_nil_r; reflexivity |].
-    split; [exact Hue | exact Hrun].
+    split; [exact Hue |]. split; [reflexivity | exact Hrun].
   - cbn [ix_rebuild_handlers] in Hrun.
     pose proof (Forall_inv Hall) as Hhead.
     pose proof (Forall_inv_tail Hall) as Htail.
@@ -781,17 +888,19 @@ Proof.
     destruct
       (Hup (ix_add_unknown tenv (snd kp), handler) se_h uacc _ n c out c' I
          (conj Hdata Hqh) Hrun)
-      as (c1 & re & u1 & _ & Hst1 & (R1 & R2 & R3) & Hk1).
-    cbv beta in Hk1. rewrite ix_run_is in Hk1.
+      as (c1 & re & u1 & _ & Hst1 & (R1 & R2 & R3 & F3) & Hk1).
+    cbv beta in Hk1. rewrite ix_run_is in Hk1. rewrite Hue in R1.
     destruct (IH u1 _ n c1 out c' (eq_trans R3 Hue) Htail Hk1)
-      as (c2 & rh & u2 & Hst2 & Hall2 & Hn2 & Hue2 & Hk2).
+      as (c2 & rh & u2 & Hst2 & Hall2 & Hn2 & Hue2 & Hf2 & Hk2).
     exists c2, ((kp, re) :: rh), u2.
     split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
     split.
     + constructor; [| exact Hall2]. cbn [fst snd].
       exact
         (ix_in_among _ _ _ handlers (fst kp) (snd kp) handler re Hin R1).
-    + split; [| split; [exact Hue2 | exact Hk2]].
+    + assert (Hf : ix_ua_flow_result u2 = ix_ua_flow_result uacc)
+        by exact (eq_trans Hf2 F3).
+      split; [| split; [exact Hue2 | split; [exact Hf | exact Hk2]]].
       rewrite Hn2, R2. cbn [ix_handlers_names]. symmetry. apply app_assoc.
 Qed.
 
@@ -804,7 +913,7 @@ Proof.
   unfold ix_case2 in Hcase. cbn [snd] in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
     cbn [fst snd ix_conts] in Hq.
@@ -822,7 +931,7 @@ Proof.
     (ix_up_handlers f tenv (ix_ua_uenv uacc) handlers (IH f Hb)
        (fun h Hin => ix_quiet_handler _ handlers h Hqhs Hin) sh uacc _ n c
        out c' eq_refl Hall Hrun)
-    as (c1 & rh & u1 & Hst1 & Hall1 & Hn1 & Hue1 & Hk1).
+    as (c1 & rh & u1 & Hst1 & Hall1 & Hn1 & Hue1 & Hf1 & Hk1).
   cbv beta in Hk1.
   assert (Hqb1 : ix_quiet (ix_ua_uenv u1) body).
   { unfold ix_quiet. rewrite Hue1. exact Hqb. }
@@ -831,17 +940,54 @@ Proof.
     (IH (More f) Hb1 (tenv, body) (Ix_se chain t) u1
        (fun body' uacc2 => k (Ix_rebuilt_let_cont_rec rh body') uacc2) n c1
        out c' I (conj Hdb Hqb1) Hk1)
-    as (c2 & b2 & u2 & _ & Hst2 & (R3 & R4 & R5) & Hk2).
+    as (c2 & b2 & u2 & _ & Hst2 & (R3 & R4 & R5 & F5) & Hk2).
+  rewrite Hue1 in R3.
   exists c2, (Ix_rebuilt_let_cont_rec rh b2), u2.
   split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
   split; [| exact Hk2].
   split.
   - exists rh, b2. split; [exact R3 |]. split; [exact Hall1 | reflexivity].
-  - split; [| exact (eq_trans R5 Hue1)].
+  - split; [| exact (conj (eq_trans R5 Hue1) (eq_trans F5 Hf1))].
     rewrite ix_names_let_cont_rec, R4, Hn1. symmetry. apply app_assoc.
 Qed.
 
-(* The seven cases of the way up, as the premises of the induction. *)
+Lemma ix_up_let_static_alone (f : fuel) :
+  ix_up_below f ->
+  gcalled ix_machine ix_ok ix_stays
+    (gpre_at (ix_case2 Ix_case_let_static) ix_pre2) ix_post2 (ix_reb f).
+Proof.
+  intros IH [tenv e] se uacc k n c out c' _ [Hcase [Hdata Hq]] Hrun.
+  unfold ix_case2 in Hcase. cbn [snd] in Hcase.
+  destruct e as [x s body | x code body | k0 p handler body | ac
+                | scrutinee arms | message | callee args kr ke
+                | handlers body | sym fields body];
+    try (cbn in Hcase; discriminate Hcase).
+  all: cbn [fst snd ix_data] in Hdata; unfold ix_quiet in Hq;
+    cbn [fst snd ix_conts] in Hq.
+  destruct Hdata as (fields' & se' & Hf & Hd & Hse). subst se.
+  destruct se' as [chain t]. unfold ix_add_let_static in Hrun |- *.
+  cbn [ix_se_chain ix_se_terminator] in Hrun |- *.
+  destruct f as [| f]; [rewrite ix_reb_out in Hrun; discriminate Hrun |].
+  destruct f as [| f]; [rewrite ix_reb_one in Hrun; discriminate Hrun |].
+  rewrite ix_reb_let_static in Hrun.
+  assert (Hb : below (More f) (More (More f))) by apply Below_one.
+  destruct
+    (IH (More f) Hb (ix_add_symbol tenv sym, body) (Ix_se chain t) uacc
+       (fun body' uacc' =>
+          ix_rebuild_let_static sym fields' body' uacc' k)
+       n c out c' I (conj Hd Hq) Hrun)
+    as (c3 & re3 & uacc3 & _ & Hst & (R1 & R2 & R3) & Hk).
+  exists c3, (Ix_rebuilt_let_static sym fields' re3),
+    (ix_add_names uacc3 (ix_args_names fields')).
+  split; [exact I |]. split; [exact Hst |]. split; [| exact Hk].
+  split.
+  - exists fields', re3. split; [exact Hf |].
+    split; [exact R1 | reflexivity].
+  - split; [| exact R3]. cbn [ix_add_names ix_ua_names].
+    rewrite R2, ix_names_let_static. symmetry. apply app_assoc.
+Qed.
+
+(* The eight cases of the way up, as the premises of the induction. *)
 Theorem example_let_up_correct : example_let_up_correct_statement.
 Proof. exact ix_up_let_alone. Qed.
 
@@ -863,6 +1009,9 @@ Proof. exact ix_up_apply_alone. Qed.
 Theorem example_let_cont_recursive_up_correct : example_let_cont_recursive_up_correct_statement.
 Proof. exact ix_up_let_cont_rec_alone. Qed.
 
+Theorem example_let_static_up_correct : example_let_static_up_correct_statement.
+Proof. exact ix_up_let_static_alone. Qed.
+
 (* ======================================================================== *)
 (* 4. The toplevel, from the way down at a fuel                             *)
 (* ======================================================================== *)
@@ -876,7 +1025,9 @@ Lemma ix_toplevel_at (f : fuel) :
     ix_dacc_held c dacc ->
     ix_simplify_toplevel f dacc e n c = GReturned (re, uacc) c' ->
     c <= c'
-    /\ ix_rebuilds (ix_da_tenv dacc) e re
+    /\ ix_rebuilds [] (ix_da_tenv dacc) e re
+    /\ Forall (fun b : nat * variable => fst b < c')
+         (ix_ua_flow_result uacc)
     /\ exists se : ix_simplified,
          ix_data (ix_da_tenv dacc) e se
          /\ ix_ua_names uacc = ix_se_names se.
@@ -887,7 +1038,7 @@ Proof.
   destruct
     (Hdown e dacc e (fun dacc' se' => ix_ret (se', dacc')) n c p c1 I
        (conj eq_refl Hheld) H1)
-    as (c2 & dacc1 & se & _ & Hst1 & (P1 & _) & Hk1).
+    as (c2 & dacc1 & se & _ & Hst1 & (P1 & _ & (_ & Hfl) & _) & Hk1).
   change (GReturned (se, dacc1) c2 = GReturned p c1) in Hk1.
   injection Hk1 as Hp Hc. subst p. subst c1.
   destruct (ix_bind_returned _ _ _ _ _ _ _ _ H2) as (fu & c3 & H3 & H4).
@@ -897,15 +1048,21 @@ Proof.
     (Hup (ix_fuel n) (ix_da_tenv dacc, e) se (ix_uacc_create dacc1)
        (fun re' uacc' => ix_ret (re', uacc')) n c2 (re, uacc) c' I
        (conj P1 (ix_quiet_empty e)) H4)
-    as (c4 & re4 & uacc4 & _ & Hst2 & (R1 & R2 & _) & Hk2).
+    as (c4 & re4 & uacc4 & _ & Hst2 & (R1 & R2 & _ & F2) & Hk2).
   change (GReturned (re4, uacc4) c4 = GReturned (re, uacc) c') in Hk2.
   injection Hk2 as Hre Hua Hc. subst re4. subst uacc4. subst c4.
   split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |]. split; [exact R1 |].
-  exists se. split; [exact P1 | exact R2].
+  split.
+  - (* the result of the flow: the way up has kept the one that the
+       toplevel put in, the bindings of the way down *)
+    rewrite F2. cbn [ix_uacc_create ix_ua_flow_result].
+    refine (Forall_impl _ _ Hfl). intros b Hb.
+    exact (Nat.lt_le_trans _ _ _ Hb Hst2).
+  - exists se. split; [exact P1 | exact R2].
 Qed.
 
 (* ======================================================================== *)
-(* 5. The seven cases of the way down                                       *)
+(* 5. The eight cases of the way down                                       *)
 (* ======================================================================== *)
 
 Theorem example_invalid_down_correct : example_invalid_down_correct_statement.
@@ -914,7 +1071,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_invalid in Hrun.
@@ -930,7 +1087,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_apply_cont in Hrun. unfold ix_simplify_apply_cont in Hrun.
@@ -958,7 +1115,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_switch in Hrun. unfold ix_simplify_switch in Hrun.
@@ -982,7 +1139,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_apply in Hrun. unfold ix_simplify_apply in Hrun.
@@ -1022,7 +1179,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_let_cont in Hrun. unfold ix_simplify_let_cont in Hrun.
@@ -1040,25 +1197,47 @@ Proof.
     split; [exact I |]. split; [exact Hst1 |]. split; [| exact Hk1].
     split; [left; exists se_b; split; [exact D1 | reflexivity] |].
     split; [reflexivity |]. split; [exact H1 | exact T1].
-  - (* the handler, in the environment of the join *)
-    destruct (ix_bind_returned _ _ _ _ _ _ _ _ Hk1)
-      as (tenv_h & c1' & H2 & H3).
-    destruct (ix_of_option_returned _ _ _ _ _ _ H2) as [Hp Hc1]. subst c1'.
-    destruct
-      (Hdown handler (ix_with_tenv tenv_h dacc1) handler _ n c1 out c' I
-         (conj eq_refl H1) H3)
-      as (c2 & dacc2 & se_h & _ & Hst2 & (D2 & E2 & H2' & T2) & Hk2).
-    exists c2, (ix_with_tenv (ix_da_tenv dacc) dacc2),
-      (ix_add_let_cont k0 p se_h se_b).
-    split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
-    split; [| exact Hk2].
-    split.
-    + right.
-      exists (ix_join (ix_da_tenv dacc) (use :: uses)), tenv_h, se_h, se_b.
-      split; [exact Hp |]. split; [exact D2 |].
-      split; [exact D1 | reflexivity].
-    + split; [reflexivity |].
-      split; [exact H2' | exact (ix_terminator_held_mono _ _ _ Hst2 T1)].
+  - destruct (ix_one_use (use :: uses)) as [a |].
+    + (* the one use: the handler is to be put at it *)
+      destruct (ix_bind_returned _ _ _ _ _ _ _ _ Hk1)
+        as (tenv_h & c1' & H2 & H3).
+      destruct (ix_of_option_returned _ _ _ _ _ _ H2) as [Hp Hc1].
+      subst c1'.
+      destruct
+        (Hdown handler (ix_with_tenv tenv_h dacc1) handler _ n c1 out c' I
+           (conj eq_refl H1) H3)
+        as (c2 & dacc2 & se_h & _ & Hst2 & (D2 & E2 & H2' & T2) & Hk2).
+      exists c2, (ix_with_tenv (ix_da_tenv dacc) dacc2),
+        (ix_add_let_cont_inlined k0 p se_h se_b).
+      split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
+      split; [| exact Hk2].
+      split.
+      * right. right. exists a, tenv_h, se_h, se_b.
+        split; [exact Hp |]. split; [exact D2 |].
+        split; [exact D1 | reflexivity].
+      * split; [reflexivity |].
+        split; [exact H2' | exact (ix_terminator_held_mono _ _ _ Hst2 T1)].
+    + (* the handler, in the environment of the join *)
+      destruct (ix_bind_returned _ _ _ _ _ _ _ _ Hk1)
+        as (tenv_h & c1' & H2 & H3).
+      destruct (ix_of_option_returned _ _ _ _ _ _ H2) as [Hp Hc1].
+      subst c1'.
+      destruct
+        (Hdown handler (ix_with_tenv tenv_h dacc1) handler _ n c1 out c' I
+           (conj eq_refl H1) H3)
+        as (c2 & dacc2 & se_h & _ & Hst2 & (D2 & E2 & H2' & T2) & Hk2).
+      exists c2, (ix_with_tenv (ix_da_tenv dacc) dacc2),
+        (ix_add_let_cont k0 p se_h se_b).
+      split; [exact I |]. split; [exact (Nat.le_trans _ _ _ Hst1 Hst2) |].
+      split; [| exact Hk2].
+      split.
+      * right. left.
+        exists (ix_join (ix_da_tenv dacc) (use :: uses)), tenv_h, se_h,
+          se_b.
+        split; [exact Hp |]. split; [exact D2 |].
+        split; [exact D1 | reflexivity].
+      * split; [reflexivity |].
+        split; [exact H2' | exact (ix_terminator_held_mono _ _ _ Hst2 T1)].
 Qed.
 
 (* THE LOOP ON THE HANDLERS OF A GROUP, by a recursion on its fuel.
@@ -1144,7 +1323,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
   rewrite ix_simp_let_cont_rec in Hrun.
@@ -1171,6 +1350,35 @@ Proof.
      split; [exact Hall3 | reflexivity] |].
   split; [reflexivity |].
   split; [exact H3 | exact (ix_terminator_held_mono _ _ _ Hst3 T1)].
+Qed.
+
+Theorem example_let_static_down_correct : example_let_static_down_correct_statement.
+Proof.
+  intros f [IHd IHu] w dacc e k n c out c' _ [Hcase [Hw Hheld]] Hrun.
+  subst w. unfold ix_case1 in Hcase.
+  destruct e as [x s body | x code body | k0 p handler body | ac
+                | scrutinee arms | message | callee args kr ke
+                | handlers body | sym fields body];
+    try (cbn in Hcase; discriminate Hcase).
+  destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
+  rewrite ix_simp_let_static in Hrun.
+  unfold ix_simplify_let_static in Hrun.
+  destruct (ix_bind_returned _ _ _ _ _ _ _ _ Hrun)
+    as (fields' & c0 & H0 & H1).
+  destruct (ix_of_option_returned _ _ _ _ _ _ H0) as [Hf Hc0]. subst c0.
+  assert (Hb : below f (More f)) by apply Below_one.
+  pose proof (IHd f Hb) as Hdown.
+  destruct
+    (Hdown body (ix_with_tenv (ix_add_symbol (ix_da_tenv dacc) sym) dacc)
+       body _ n c out c' I (conj eq_refl Hheld) H1)
+    as (c1 & dacc1 & se_b & _ & Hst1 & (D1 & E1 & H1' & T1) & Hk1).
+  rewrite ix_run_is in Hk1.
+  exists c1, dacc1, (ix_add_let_static sym fields' se_b).
+  split; [exact I |]. split; [exact Hst1 |]. split; [| exact Hk1].
+  split;
+    [exists fields', se_b; split; [exact Hf |];
+     split; [exact D1 | reflexivity] |].
+  split; [exact E1 |]. split; [exact H1' | exact T1].
 Qed.
 
 (* A Let after its defining expression: the rewrite id, the binding
@@ -1226,7 +1434,7 @@ Proof.
   subst w. unfold ix_case1 in Hcase.
   destruct e as [x s body | x code body | k0 p handler body | ac
                 | scrutinee arms | message | callee args kr ke
-                | handlers body];
+                | handlers body | sym fields body];
     try (cbn in Hcase; discriminate Hcase).
   - (* a Let of a simple *)
     destruct f as [| f]; [rewrite ix_simp_out in Hrun; discriminate Hrun |].
@@ -1318,7 +1526,8 @@ Proof.
       | exact example_switch_up_correct
       | exact example_invalid_up_correct
       | exact example_apply_up_correct
-      | exact example_let_cont_recursive_up_correct ].
+      | exact example_let_cont_recursive_up_correct
+      | exact example_let_static_up_correct ].
   - intros k. destruct k;
       [ exact example_let_down_correct
       | exact example_let_cont_down_correct
@@ -1326,7 +1535,8 @@ Proof.
       | exact example_switch_down_correct
       | exact example_invalid_down_correct
       | exact example_apply_down_correct
-      | exact example_let_cont_recursive_down_correct ].
+      | exact example_let_cont_recursive_down_correct
+      | exact example_let_static_down_correct ].
 Qed.
 
 Theorem example_rebuild_expr_correct : example_rebuild_expr_correct_statement.
@@ -1442,7 +1652,8 @@ Proof.
       exact (IHc (ix_se_terminator se) (ix_se_chain se) uacc k Hk).
     + intros t chain uacc k Hk.
       destruct chain
-        as [| x b id rest | k0 p handler rest | k0 rest | handlers rest].
+        as [| x b id rest | k0 p handler rest | k0 rest | handlers rest
+           | k0 p handler rest | sym fields rest].
       * exact (Hk _ _).
       * exact
           (IHc t rest uacc (fun body u => ix_rebuild_let x b body u k)
@@ -1470,6 +1681,20 @@ Proof.
                   (fun body u2 =>
                      k (Ix_rebuilt_let_cont_rec handlers' body) u2)
                   (fun body u2 => Hk _ _))).
+      * exact
+          (IHe handler uacc
+             (fun handler' u1 =>
+                ix_rebuild_chain f t rest
+                  (ix_enter_inlinable k0 p handler' u1)
+                  (fun body u2 => k body (ix_with_uenv (ix_ua_uenv u1) u2)))
+             (fun handler' u1 =>
+                IHc t rest (ix_enter_inlinable k0 p handler' u1)
+                  (fun body u2 => k body (ix_with_uenv (ix_ua_uenv u1) u2))
+                  (fun body u2 => Hk _ _))).
+      * exact
+          (IHc t rest uacc
+             (fun body u => ix_rebuild_let_static sym fields body u k)
+             (fun body u => Hk _ _)).
 Qed.
 
 Lemma ix_mono_named (sfb : ix_function_body_simplifier) (dacc : ix_dacc)
@@ -1542,7 +1767,7 @@ Proof.
     + intros dacc e k Hk.
       destruct e as [x s body | x code body | k0 p handler body | ac
                     | scrutinee arms | message | callee args kr ke
-                    | handlers body].
+                    | handlers body | sym fields body].
       * exact (IHl dacc (Ix_le x (Ix_named_simple s) body) k Hk).
       * exact (IHl dacc (Ix_le x (Ix_named_function code) body) k Hk).
       * change
@@ -1552,8 +1777,9 @@ Proof.
         unfold ix_simplify_let_cont. apply IHe. intros d se. cbv beta.
         destruct (ix_uses_of k0 (ix_da_uses d)) as [| use uses];
           [apply Hk |].
-        apply ix_mono_bind; [apply ix_mono_of_option |]. intros tenv.
-        cbv beta. apply IHe. intros d2 se2. apply Hk.
+        destruct (ix_one_use (use :: uses)) as [a |];
+          (apply ix_mono_bind; [apply ix_mono_of_option |]; intros tenv;
+           cbv beta; apply IHe; intros d2 se2; apply Hk).
       * change (ix_mono (ix_simplify_apply_cont dacc ac k)).
         unfold ix_simplify_apply_cont.
         apply ix_mono_bind; [apply ix_mono_of_option |]. intros args.
@@ -1585,6 +1811,13 @@ Proof.
         apply
           (ix_mono_rec_loop (ix_simplify_expr f) (ix_da_tenv dacc) handlers k
              se IHe Hk).
+      * change
+          (ix_mono
+             (ix_simplify_let_static (ix_simplify_expr f) dacc sym fields
+                body k)).
+        unfold ix_simplify_let_static.
+        apply ix_mono_bind; [apply ix_mono_of_option |]. intros fields'.
+        cbv beta. apply IHe. intros d se. apply Hk.
     + intros dacc code.
       change
         (ix_mono
@@ -1826,6 +2059,51 @@ Proof.
     in Hre.
   vm_compute in Hre. discriminate Hre.
 Qed.
+
+Theorem example_apply_cont_up_puts_handler_at_use : example_apply_cont_up_puts_handler_at_use_statement.
+Proof.
+  intros uenv k p handler a id H. split; [| reflexivity].
+  cbn [ix_rebuilt_terminator ix_ac_k ix_ac_args]. unfold ix_apply_cont_at.
+  unfold ix_inlinable in H. rewrite H. reflexivity.
+Qed.
+
+(* The body of a rebuilt Let. *)
+Definition ix_let_body (r : ix_rebuilt) : ix_rebuilt :=
+  match r with
+  | Ix_rebuilt_let _ _ body => body
+  | _ => r
+  end.
+
+Theorem example_apply_cont_up_entered_handler_is_owed : example_apply_cont_up_entered_handler_is_owed_statement.
+Proof.
+  split; [vm_compute; reflexivity |].
+  unfold ix_e_let_cont_let, ix_k. cbn [ix_rebuilds].
+  intros [H | [H | H]].
+  - (* the body alone: the use is rebuilt as an Apply_cont *)
+    destruct H as (s' & tenv' & body' & _ & _ & (args & _ & Hb) & Hre).
+    subst body'. apply (f_equal ix_let_body) in Hre. vm_compute in Hre.
+    discriminate Hre.
+  - (* the handler kept: a Let_cont *)
+    destruct H as (j & tenv' & handler' & body' & _ & _ & _ & Hre).
+    discriminate Hre.
+  - (* the handler put at the use: it is rebuilt for the handler *)
+    destruct H
+      as (a & tenv' & handler' & _ & (args & _ & Hh)
+          & (s' & tenv'' & body' & _ & _ & (args1 & Hc & Hb) & Hre)).
+    cbn [ix_ac_args ix_canonicals] in Hc.
+    destruct (ix_canonical tenv'' (FlambdaModel.Var ix_y)) as [c1 |];
+      [| discriminate Hc].
+    injection Hc as Hc. subst args1. subst body'.
+    apply (f_equal ix_let_body) in Hre. vm_compute in Hre.
+    apply (f_equal ix_let_body) in Hre. cbn [ix_let_body] in Hre.
+    rewrite <- Hre in Hh. vm_compute in Hh. discriminate Hh.
+Qed.
+
+Theorem example_run_let_static_returns : example_run_let_static_returns_statement.
+Proof. split; vm_compute; reflexivity. Qed.
+
+Theorem example_run_all_forms_returns : example_run_all_forms_returns_statement.
+Proof. vm_compute. reflexivity. Qed.
 
 Theorem example_runs_do_not_return : example_runs_do_not_return_statement.
 Proof. repeat split; vm_compute; reflexivity. Qed.

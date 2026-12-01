@@ -25,6 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: ONE STEP OF THE PROOF BELOW (a [replace]) WRITES OUT
+   ONE ARGUMENT OF A CALL OF Simplify_let_cont_expr.v (the option of
+   its line 2348, in [simplify_handlers]: the continuation, if the
+   handler is an exception handler), to say that it is [None] where
+   the handler is not one. That file follows
+   middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
+
 (* THE PROOF OF THE STATEMENT OF SimplifyLetContToHandlerTraceSpec.v:
    the second part of the walk of [simplify_let_cont] at a [Let_cont]
    that is not recursive.
@@ -49,7 +62,8 @@
 
    This file follows no file of the compiler: it steps through the
    Rocq text of Simplify by the names of that text, and writes out no
-   function of it. *)
+   function of it; the CR above is for the one argument that it
+   writes out. *)
 
 From Stdlib Require Import ZArith List Bool.
 From SimplifyPort Require Import Port_monad Kit_laws.

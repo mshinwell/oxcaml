@@ -36,9 +36,10 @@
    810, and [rebuild_let_cont_], 642), with a recursion on the fuel of
    that loop, and say what is asked at each station. They write out no
    call of that text: the calls are in the stations, and the file of the
-   stations has its own CR. ONE DEFINITION ([rec_up_end_asks]) names a
-   function of the text of the accumulator ([Upwards_acc.creation_dacc])
-   in an equation. Simplify_let_cont_expr.v follows
+   stations has its own CR. ONE DEFINITION ([rec_up_end_asks]) names
+   two functions of the text of the accumulator
+   ([Upwards_acc.creation_dacc], [Upwards_acc.flow_result]), each in
+   an equation. Simplify_let_cont_expr.v follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
    1e6776fc47b1065bac6f7441cda8d138509731a2; there the five functions
    begin at lines 922, 836, 788, 524 and 383), a file under the
@@ -101,8 +102,9 @@
        the environment of the [Let_cont]; and at whatever the body's
        [up_post] hands, AT THE END ([rec_up_end_asks]): the state has
        [ok], comes after and holds what is handed; the accumulator
-       has the upwards environment and the creation accumulator of
-       the one given, and [acc_ok]; and THE EXPRESSION MADE READS AS
+       has the upwards environment, the creation accumulator and the
+       result of the flow analysis of the one given, and [acc_ok];
+       and THE EXPRESSION MADE READS AS
        A RECURSIVE [Let_cont] OF SOME GROUP AROUND THE REBUILT BODY,
        of which: the accumulator has the names given with those of
        that term; its code is closed; it binds nothing static if the
@@ -285,6 +287,8 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
   /\ ue_of (Xs x) uacc_e = ue_of (Xs s) uacc
   /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs x) uacc_e)
      = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
+     = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ acc_ok x uacc_e
   /\ forall body' : FlambdaModel.expr,
        rebuilt_reads (Xs x0) re_b body' ->

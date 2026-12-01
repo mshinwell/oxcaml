@@ -31,7 +31,7 @@
 
    This file follows no file of the compiler. *)
 
-From Stdlib Require Import ZArith List Lia.
+From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From SimplifyPort Require Import Port_monad Kit_laws.
@@ -145,18 +145,6 @@ End Keeps.
 (* 2. The theorem                                                           *)
 (* ======================================================================== *)
 
-(* A mask that keeps every element, as long as the list, keeps it. *)
-Lemma keep_all_true {A : Type} (mask : list bool) (l : list A) :
-  Forall (fun b => b = true) mask -> length mask = length l ->
-  FlambdaUnusedParamsSpec.keep mask l = l.
-Proof.
-  revert l. induction mask as [| b mask IH]; intros l Hall Hlen.
-  - destruct l; [reflexivity | discriminate].
-  - destruct l as [| a l]; [discriminate |].
-    inversion Hall as [| ? ? Hb Hrest]; subst.
-    cbn. f_equal. apply IH; [exact Hrest |]. cbn in Hlen. lia.
-Qed.
-
 Theorem apply_up_general : apply_up_general_statement.
 Proof.
   unfold apply_up_general_statement, up_case, up_at.
@@ -174,7 +162,7 @@ Proof.
                     & (k & Hk & Hstk & Hspec) & (h & Hhk & Hsth) & Hreb).
   rewrite Hparts in Hp0. cbn [fst] in Hp0.
   injection Hp0 as Esa. subst sa0.
-  destruct Hans0 as [handler_of Hrel].
+  destruct Hans0 as [handler_of [Hrel Hrelu]].
   destruct Hh as [Hhse Hhu].
   change (held (record_states starts) s se) in Hhse.
   change (held (record_states starts) s uacc) in Hhu.
@@ -244,11 +232,8 @@ Proof.
   change (held (record_states starts) s3 re3) in Hre3.
   assert (St02 : SimplifyStatesSpec.stays (record_states starts) s s2)
     by exact (stays_trans _ Lr s s1 s2 St1 St2).
-  assert (Hrs : return_stays X W uacc k).
-  { destruct Hstk as [H | (mask & H1 & H2 & _)];
-      [left; exact H | right; exists mask; split; assumption]. }
   destruct (C3 s ap'_m k h St02 Hcr
-              ltac:(rewrite Hkeq; exact Hk) Hrs Hspec
+              ltac:(rewrite Hkeq; exact Hk) Hstk Hspec
               ltac:(rewrite Hexeq; exact Hhk) Hsth Hreb)
     as (Hrd3 & Hue3 & Hcr3 & Hsame3 & Hnm3).
   cbn [fst snd] in *.
@@ -310,6 +295,8 @@ Proof.
     rewrite Hue3. reflexivity. }
   split.
   { rewrite Hcm. cbn. exact Hcr3. }
+  split.
+  { rewrite Hcm. cbn. exact (proj2 Hsame3). }
   exists (FlambdaModel.Apply ap'_m).
   split; [exact Hrd5 |].
   split.
@@ -318,22 +305,13 @@ Proof.
     intros vars statics hp rd valuation w0 Hst Hcl Hrange Hex.
     destruct (apply_leaves_by ap_m vars statics hp rd w0 Hcl Hex)
       as [Ec | Ec].
-    - destruct (Hrel k vars w0 (FlambdaModelExitsSpec.Leaves w0)
-                  ltac:(rewrite Ec; symmetry; exact Hk))
-        as (H1 & _ & H3 & _).
-      destruct Hstk as [Hstk | (mask & Hsd & Hall & Hlen & Hne)].
-      + apply (proj2 (H1 Hstk)). intros _. reflexivity.
-      + apply (proj2 (H3 mask Hsd)). intros _. f_equal.
-        pose proof (apply_returns_kinds ap_m vars statics hp rd w0 Hcl Hne
-                      Hex Ec) as Hkinds.
-        destruct w0 as [c0 vs0 st0 hp0 rd0].
-        unfold FlambdaModelExitsSpec.world_kept,
-          FlambdaUnusedParamsSpec.keep_all_or.
-        cbn [FlambdaExitWorldSpec.exit_cont FlambdaExitWorldSpec.exit_values
-             FlambdaExitWorldSpec.exit_statics FlambdaExitWorldSpec.exit_heap
-             FlambdaExitWorldSpec.exit_reads] in *.
-        rewrite (keep_all_true mask vs0 Hall); [reflexivity |].
-        rewrite Hlen, <- Hkinds, length_map. reflexivity.
+    - destruct Hstk as [Hstk | Hstu].
+      + destruct (Hrel k vars w0 (FlambdaModelExitsSpec.Leaves w0)
+                    ltac:(rewrite Ec; symmetry; exact Hk)) as [H1 _].
+        apply (proj2 (H1 Hstk)). intros _. reflexivity.
+      + apply (proj2 (Hrelu k vars w0 (FlambdaModelExitsSpec.Leaves w0)
+                        ltac:(rewrite Ec; symmetry; exact Hk) Hstu)).
+        intros _. reflexivity.
     - destruct (Hrel h vars w0 (FlambdaModelExitsSpec.Leaves w0)
                   ltac:(rewrite Ec; symmetry; exact Hhk)) as [H1 _].
       apply (proj2 (H1 Hsth)). intros _. reflexivity. }
@@ -349,34 +327,34 @@ Theorem simplify_apply_up_correct : simplify_apply_up_correct_statement.
 Proof.
   unfold simplify_apply_up_correct_statement,
     SimplifyExprCorrectSpec.correct_up_case.
-  intros starts R X S U W I good AU SE.
+  intros starts R X S Gs U W I Iu good AU SE.
   apply (apply_up_general starts R X S
            (SimplifyExprCorrectSpec.the_work (record_states starts)
-              (fun _ => R) (fun _ => X) good)
+              (fun _ => R) (fun _ => X) Gs good)
            U W I good SimplifyExprCorrectSpec.the_covered
            (SimplifyExprCorrectBaseSpec.the_uses_of (fun _ => R) (fun _ => X))
            SimplifyExprCorrectBaseSpec.the_kept
            (SimplifyExprCorrectSpec.the_reads (record_states starts)
-              (fun _ => R) (fun _ => X) (fun _ => S))
+              (fun _ => R) (fun _ => X) (fun _ => S) Gs)
            (SimplifyExprCorrectSpec.the_asks (record_states starts)
-              (fun _ => R) (fun _ => X) (fun _ => S) good)
+              (fun _ => R) (fun _ => X) (fun _ => S) Gs good)
            (SimplifyExprCorrectSpec.the_answers_of (fun _ => R) (fun _ => X)
-              (fun _ => U) (fun _ => W) (fun _ => I) good)
+              (fun _ => U) (fun _ => W) (fun _ => I) Iu good)
            SimplifyExprCorrectBaseSpec.the_answers_ok
            (SimplifyExprCorrectSpec.the_asks_up (record_states starts)
-              (fun _ => R) (fun _ => X) (fun _ => S) (fun _ => U)
-              (fun _ => W) (fun _ => I) good)
+              (fun _ => R) (fun _ => X) (fun _ => S) Gs (fun _ => U)
+              (fun _ => W) (fun _ => I) Iu good)
            (SimplifyExprCorrectBaseSpec.the_acc_ok (fun _ => X)) AU SE).
   - intros s tenv ap_m se H. exact H.
   - intros s uacc tenv se ap_m H.
     unfold SimplifyExprCorrectSpec.the_asks_up in H.
     exact (SimplifyExprCorrectProofs.gfp_unfold _ _
              (SimplifyExprCorrectProofs.asks_up_step_monotone _ _ _ _ _ _ _
-                _)
+                _ _ _)
              (s, uacc, tenv, se, FlambdaModel.Apply ap_m) H).
   - intros s uacc tenv after H.
     unfold SimplifyExprCorrectSpec.the_answers_of,
-      SimplifyLetContUpClausesSpec.answers_related in H.
+      SimplifyLetContAnswersAtUseSpec.answers_related_at_use in H.
     destruct H as (handler_of & Hr & _). exists handler_of. exact Hr.
   - intros s s' u u' H [Hl Hf].
     unfold SimplifyExprCorrectBaseSpec.the_acc_ok in *.

@@ -125,8 +125,8 @@ Proof.
   destruct (Hcb2 re_b uacc_e0 n x0 out s' Hzero Hrun_cb2)
     as (x & uacc_e & Hst3 & Hrun3).
   destruct (Hend x uacc_e Hst3)
-    as (Eok & Est & Eheld & Eue & Ecd & Eacc & Eread).
-  destruct Hpost_b as (_ & _ & _ & e' & Hre & Hru & _ & Hnm).
+    as (Eok & Est & Eheld & Eue & Ecd & Efl & Eacc & Eread).
+  destruct Hpost_b as (_ & _ & _ & _ & e' & Hre & Hru & _ & Hnm).
   destruct (Eread e' Hre Hnm) as [Hre' Hnm'].
   (* THE CALL OF THE [after_rebuild] GIVEN. *)
   exists x, re_b, uacc_e.
@@ -137,7 +137,8 @@ Proof.
     apply (stays_trans St L _ _ _ Wst).
     exact (stays_trans St L _ _ _ Xst Est). }
   split; [ | exact Hrun3].
-  split; [exact Eheld | split; [exact Eue | split; [exact Ecd | ]]].
+  split; [exact Eheld | split; [exact Eue | ]].
+  split; [exact Ecd | split; [exact Efl | ]].
   exists e'.
   split; [exact Hre' | split; [ | split; [exact Eacc | exact Hnm']]].
   rewrite Eterm.

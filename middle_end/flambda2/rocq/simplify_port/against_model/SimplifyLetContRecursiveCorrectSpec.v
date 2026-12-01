@@ -70,18 +70,25 @@ From OxCamlFlambda2 Require FlambdaModel.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require SimplifyExprStateLawsSpec
   SimplifyLetContRecursiveCallsSpec SimplifyLetContRecursiveDownSpec.
+From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+  SimplifyExprInlineUseReadingsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE WAY DOWN, at the choice. *)
 Definition simplify_let_cont_recursive_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu :
+       ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     SimplifyExprStateLawsSpec.reading_follows (record_states starts)
       (fun s => cont_of (Xs s)) ->
     SimplifyLetContRecursiveDownSpec.let_cont_rec_text
       (record_states starts) ->
     SimplifyLetContRecursiveCallsSpec.create_recursive_answers_constructor ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive.
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good
+      is_let_cont_recursive.

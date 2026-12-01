@@ -27,10 +27,11 @@
 
 (* CR mshinwell: [let_asks_arm] and [let_after_result] ask calls of the
    text of a [Let] (Simplify_let_expr.v), one after another, in the
-   order of the compiler's text. It is a predicate of these proofs, and
-   not a transcription of that text as a function (PROVENANCE.md has the
-   row). This file has the MIT header of an original file: are more
-   credits owed? *)
+   order of the compiler's text; [let_asks_up_arm] asks what two
+   functions of the upwards accumulator answer, in no order of a text.
+   Each is a predicate of these proofs, and not a transcription of that
+   text as a function (PROVENANCE.md has the row). This file has the MIT
+   header of an original file: are more credits owed? *)
 
 
 (* THE CLAUSES OF A [Let] AT THE FIXED PARAMETERS OF THE INDUCTION

@@ -64,14 +64,17 @@ From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 Definition simplify_apply_cont_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
-    (S : switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (S : switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type)
     (name_of :
        SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     SimplifySwitchContractsSpec.switches R X S ->
     good_meet_valued good -> good_kept_by_meets good ->
-    correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Us Ws Is
-      good is_apply_cont.
+    correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
+      Is Iu good is_apply_cont.

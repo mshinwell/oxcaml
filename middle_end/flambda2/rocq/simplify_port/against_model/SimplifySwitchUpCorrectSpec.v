@@ -148,6 +148,8 @@ Definition simplify_switch_up_correct_statement : Prop :=
     (S : switch_readings) (U : up_readings) (W : rewrite_readings)
     (I : inline_readings)
     (SU : SimplifySwitchUpContractsSpec.switch_up_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyContractsSpec.lists ->
     SimplifyExprUpContractsSpec.up_texts X ->
@@ -162,5 +164,5 @@ Definition simplify_switch_up_correct_statement : Prop :=
     text_rebuild_switch ->
     switch_parts_held (record_states starts) X ->
     rebuild_switch_text_keeps starts ->
-    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) (fun _ => U)
-      (fun _ => W) (fun _ => I) good is_switch.
+    correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu good is_switch.

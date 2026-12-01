@@ -46,6 +46,18 @@
    machine and tried there. Statements and definitions only; the
    proofs are in SimplifyExprCorrectExampleProofs.v.
 
+   THE SIXTEEN CASES OF THE INDUCTION, TOGETHER. The induction over a
+   term has eight forms, and a case for each form and each way. The
+   terms of the machine have the eight forms. Each of the sixteen
+   cases is a theorem of the machine. The induction is used once, and
+   its conclusion is a theorem with no case left as a premise:
+   [example_simplify_expr_correct_statement].
+   ONE RUN, of one term that has the eight forms, goes through the
+   sixteen:
+   [example_run_all_forms_returns_statement].
+   At each form the machine has the branch of the text that the case
+   of the port is about (see THE BRANCHES).
+
    THE MACHINE IS MADE UP. Nothing here is of the compiler: no function
    of the compiler and no function of the Rocq text of Simplify is
    used; some of the text are named, for their shape. A computation
@@ -55,24 +67,38 @@
 
    THE TERMS: a Let of a simple, a Let of a function, a Let_cont, an
    Apply_cont, a Switch whose arms are Apply_conts, an Invalid, an
-   Apply (a call), a recursive Let_cont.
+   Apply (a call), a recursive Let_cont, a Let of a static constant
+   (one symbol bound to a block of simples).
 
    THE ACCUMULATOR OF THE WAY UP has the free variables so far and AN
-   ENVIRONMENT OF CONTINUATIONS, which the way up reads and does not
-   change: a continuation may have a shortcut (another continuation
-   that its uses are rebuilt to), extra arguments (given to it where
-   it is the exception continuation of a call), and uses, by their
-   rewrite ids, that are specialised to another continuation. The
-   toplevel starts the way up with the environment that says nothing.
+   ENVIRONMENT OF CONTINUATIONS: a continuation may have a shortcut
+   (another continuation that its uses are rebuilt to), extra
+   arguments (given to it where it is the exception continuation of a
+   call), uses, by their rewrite ids, that are specialised to another
+   continuation, and A HANDLER ENTERED, to be put at its use. The way
+   up reads the environment. It changes it at one place (a handler is
+   entered while the body of its Let_cont goes up) and gives it back
+   as it was. The toplevel starts the way up with the environment
+   that says nothing, and with THE RESULT OF THE FLOW: the bindings
+   that the way down recorded. The way up carries that field and does
+   not write it.
 
    THE WAY UP [ix_rebuild_expr], of the shape of [rebuild_expr]: a
    simplified expression is a chain and a terminator; the chain has a
    simplified Let, a Let_cont with its simplified handler, a Let_cont
-   whose handler was deleted, or a recursive Let_cont with its
-   simplified handlers; the function for the chain takes one fuel for
-   each of them and one for the terminator. At a Let_cont the handler
+   whose handler was deleted, a Let_cont whose simplified handler is
+   to be put at its one use, a recursive Let_cont with its simplified
+   handlers, or a Let of a static constant; the function for the chain
+   takes one fuel for each of them and one for the terminator. At a
+   Let, of a variable or of a static constant, the body is rebuilt,
+   then the Let is put back over it. At a Let_cont the handler
    is rebuilt, then the body; at a recursive one each handler, in
-   their order, then the body.
+   their order, then the body. AT A Let_cont WHOSE HANDLER IS TO BE
+   PUT AT ITS USE: the handler is rebuilt; it is entered for the
+   continuation; the body is rebuilt, and in it an Apply_cont of the
+   continuation is rebuilt as a Let of the parameter, the argument,
+   over the handler entered; the rebuilt body alone is given back,
+   and no Let_cont is left.
 
    THE WAY DOWN [ix_simplify_expr], of the shape of [simplify_expr],
    with [ix_simplify_function_body] and [ix_simplify_let] in one
@@ -90,12 +116,16 @@
      given.
    - A LET_CONT, body before handler: the body goes down; its
      continuation looks at the uses of the continuation that the
-     accumulator has. With no use the handler is deleted. Else THE JOIN
-     ([ix_join]): where each use has the one argument, the same at
-     each, and it is its own canonical simple in the environment of
-     the Let_cont, the parameter is an alias of it; else nothing is
-     known of the parameter. The handler goes down in that
-     environment.
+     accumulator has. With no use the handler is deleted. WITH ONE
+     USE, OF AN Apply_cont of one argument ([ix_one_use]), the handler
+     goes down with its parameter an alias of that argument, and is
+     to be put at the use. Else THE JOIN ([ix_join]): where each use
+     has the one argument, the same at each, and it is its own
+     canonical simple in the environment of the Let_cont, the
+     parameter is an alias of it; else nothing is known of the
+     parameter; the handler goes down in that environment, and is
+     kept. A use of an arm of a Switch, and a use of a call, are not
+     of an Apply_cont.
    - A RECURSIVE LET_CONT, of the shape of the loop of
      [simplify_recursive_handlers]: the fuel of the run is read; the
      body goes down; then A LOOP ON THAT FUEL: the handler taken is
@@ -114,6 +144,11 @@
      simplified call is given to the continuation. The functions for
      a term and for a simplified expression are given to it, as to
      [simplify_apply], and are not run.
+   - A LET OF A STATIC CONSTANT ([ix_simplify_let_static]): the fields
+     of the block become their canonical simples; the body goes down
+     in the environment with the symbol defined; the continuation is
+     given the simplified expression with the constant, of the
+     canonical fields, kept at its place.
    - THE TOPLEVEL [ix_simplify_toplevel_common], of the shape of
      [simplify_toplevel_common]: the way down with the continuation
      that returns, then the way up at the fuel of the run with the
@@ -130,17 +165,21 @@
    term; the simplified expression has the data of the term, and EACH
    CONTINUATION THAT THE TERM NAMES STAYS in the environment of the
    accumulator ([ix_quiet]: no shortcut, no extra argument, no use
-   specialised); the continuation is given a rebuilt term that stands
-   to the term as [ix_rebuilds] says, and an accumulator with the free
-   names of the expression added and the same environment. THE DATA
-   of a Let of a function has a rebuilt term for its code that stands
-   to the code as [ix_rebuilds] says; a
-   Let_cont has the data of its body and, where the handler is kept,
-   the data of the handler in an environment of the parameter
-   ([ix_param_env], at a join or at none).
+   specialised; a handler may be entered for it); the continuation is
+   given a rebuilt term that stands to the term as [ix_rebuilds] says
+   AT THE HANDLERS ENTERED in the environment of the accumulator, and
+   an accumulator with the free names of the expression added, the
+   same environment and THE SAME RESULT OF THE FLOW (the toplevel
+   puts that field in; no function of the way up writes it). THE DATA
+   of a Let of a function has a rebuilt term for its code that
+   stands to the code as [ix_rebuilds] says,
+   with no handler entered; a Let_cont has the data of its body and,
+   where the handler is kept or is to be put at its use, the data of
+   the handler in an environment of the parameter ([ix_param_env], at
+   a join, at none, or at the argument of the one use).
 
-   THE CASES are seven (the two Lets are one case), at each way:
-   fourteen premises, each proved, IN THE FORM OF THE TWO INDUCTIONS
+   THE CASES are eight (the two Lets of a variable are one case), at
+   each way: sixteen premises, each proved, IN THE FORM OF THE TWO INDUCTIONS
    ONE AFTER THE OTHER: a case of the way up takes the way up at each
    smaller fuel; a case of the way down takes the way down at each
    smaller fuel and the way up at each fuel. So the two ways hold at
@@ -153,6 +192,64 @@
    fuel, with what is kept at each turn (the rewrite ids of the
    accumulator are below the counter; each handler simplified so far
    has the data of a handler of the group).
+
+   THE HANDLER PUT AT ITS USE: WHO OWES WHAT. The case of the way up
+   of an Apply_cont asks nothing of a handler entered for its
+   continuation: it gives the Let over that handler, whatever the
+   handler is, and its [post] is [ix_rebuilds] at the handlers
+   entered:
+   [example_apply_cont_up_puts_handler_at_use_statement].
+   The case of the way up of the Let_cont enters the handler that it
+   has rebuilt for the handler's term, and so has, of the body,
+   [ix_rebuilds] at that entry; that is what [ix_rebuilds] says of
+   the Let_cont. With another handler entered, the run of the way up
+   of the body returns, and the term is not what is rebuilt for the
+   Let_cont:
+   [example_apply_cont_up_entered_handler_is_owed_statement].
+
+   THE BRANCHES. A case of the port, at its one choice (the head of
+   SimplifyExprCorrectSpec.v says what each shuts out), is of some
+   branches of the text of Simplify. What the machine has, form by
+   form:
+   - A Let: one variable, kept; no phantom Let, no lifted constant,
+     no Let that is dropped. The Let of a function is a form of the
+     machine alone.
+   - A Let_cont that is not recursive, three branches: no use (the
+     handler deleted); ONE USE, OF AN Apply_cont (the handler put at
+     it: the branch of the port's two cases); a join (the handler
+     kept). The handler of the machine goes down in the environment
+     of the Let_cont with the parameter an alias of the argument; the
+     uses of the machine have no environment.
+   - A recursive Let_cont: one group; no handler has the mark of an
+     exception handler (the machine has no such mark).
+   - An Apply: a call that is kept. The pre-condition of its way up
+     is that its two continuations stay and that its use is not
+     specialised ([ix_quiet]). The machine has no rewrite of the
+     arguments of a continuation, so none drops a parameter.
+   - An Apply_cont: no trap action (the machine has none). On the way
+     up its continuation has no shortcut and its use is not
+     specialised ([ix_quiet]). A HANDLER PUT AT ITS USE IS IN THE
+     MACHINE'S CASE. Where a choice of the port shuts that out of the
+     way up of an Apply_cont and has, of a Let_cont that is not
+     recursive, that branch alone, its cases meet on no term that has
+     such a Let_cont.
+   - A Switch: kept, with its arms. The machine has no Switch that
+     is simplified to its one arm.
+   - An Invalid.
+   - A Let of a static constant: ONE SYMBOL BOUND TO ONE BLOCK, KEPT
+     AT ITS PLACE, each field replaced by the canonical simple that
+     the environment answers for it. The case of the port (the head
+     of SimplifyLetStaticCaseSpec.v) has two classes of a constant
+     kept at its place. Where each field is its own canonical simple
+     the machine rebuilds the constant AS GIVEN: class (i). Else it
+     rebuilds it WITH FIELDS REPLACED: class (ii). A run of each:
+     [example_run_let_static_returns_statement].
+     A Let of a static constant that is DROPPED has no like in the
+     machine, which keeps each. A boxed number, a string, an array,
+     code and a closure are not in the machine.
+   - THE READINGS: the state of the machine is one counter and its
+     values are data; what is read of a value is the same at each
+     state.
 
    THE LIKE OF SIX CLAIMS ON THE CALLS OF A LET
    ([ix_let_run_claims]): the opening as a call and then the function;
@@ -196,7 +293,8 @@
 
    RUNS of the toplevel, from the environment [call_env] of the landed
    instances of the model: one that returns for a term of each
-   constructor; some that do not return.
+   constructor; one of a term that has the eight forms; some that do
+   not return.
 
    This file follows no file of the compiler. *)
 
@@ -295,6 +393,8 @@ Inductive ix_expr : Type :=
 | Ix_apply (callee : simple) (args : list simple) (k : continuation)
     (exn : continuation)
 | Ix_let_cont_rec (handlers : list (continuation * variable * ix_expr))
+    (body : ix_expr)
+| Ix_let_static (sym : FlambdaModel.symbol) (fields : list simple)
     (body : ix_expr).
 
 (* What a Let defines, and a Let as the way down takes it. *)
@@ -321,6 +421,8 @@ Inductive ix_rebuilt : Type :=
     (exn : continuation) (exn_extra_args : list simple)
 | Ix_rebuilt_let_cont_rec
     (handlers : list (continuation * variable * ix_rebuilt))
+    (body : ix_rebuilt)
+| Ix_rebuilt_let_static (sym : FlambdaModel.symbol) (fields : list simple)
     (body : ix_rebuilt).
 
 (* A terminator has the rewrite id of each use that its simplification
@@ -341,8 +443,10 @@ Inductive ix_bound : Type :=
 (* A simplified expression: a chain, the outermost item at the head,
    and the terminator. An item is a simplified Let with its rewrite
    id, a Let_cont with its simplified handler, a Let_cont whose
-   handler was deleted, or a recursive Let_cont with its simplified
-   handlers. *)
+   handler was deleted, a recursive Let_cont with its simplified
+   handlers, a Let_cont whose simplified handler is to be put at its
+   one use, or a Let of a static constant with its simplified
+   fields. *)
 Inductive ix_chain : Type :=
 | Ix_chain_end
 | Ix_chain_let (x : variable) (b : ix_bound) (rewrite_id : nat)
@@ -352,6 +456,10 @@ Inductive ix_chain : Type :=
 | Ix_chain_no_handler (k : continuation) (rest : ix_chain)
 | Ix_chain_let_cont_rec
     (handlers : list (continuation * variable * ix_simplified))
+    (rest : ix_chain)
+| Ix_chain_let_cont_inlined (k : continuation) (p : variable)
+    (handler : ix_simplified) (rest : ix_chain)
+| Ix_chain_let_static (sym : FlambdaModel.symbol) (fields : list simple)
     (rest : ix_chain)
 
 with ix_simplified : Type :=
@@ -367,11 +475,14 @@ Definition ix_se_terminator (se : ix_simplified) : ix_terminator :=
   | Ix_se _ t => t
   end.
 
-(* The arguments of a use: the simples of an Apply_cont, or the
-   results of a call, of which nothing is known. *)
+(* The arguments of a use: the simples of an Apply_cont, those of an
+   arm of a Switch, or the results of a call, of which nothing is
+   known. Only a use of an Apply_cont may have the handler put at
+   it. *)
 Inductive ix_use_args : Type :=
 | Ix_use_simples (args : list simple)
-| Ix_use_results.
+| Ix_use_results
+| Ix_use_arm (args : list simple).
 
 (* The accumulator of the way down: a typing environment of the model,
    the uses recorded (a continuation, a rewrite id, arguments) and the
@@ -386,14 +497,17 @@ Record ix_dacc : Type := Ix_da {
    continuation, and the one that its uses are rebuilt to); the extra
    arguments of exception continuations; the uses that are specialised
    (a continuation, a rewrite id, and the continuation that this use
-   is rebuilt to). *)
+   is rebuilt to); THE HANDLERS ENTERED, each to be put at the use of
+   its continuation (a continuation, the parameter and the rebuilt
+   handler). *)
 Record ix_uenv : Type := Ix_ue {
   ix_ue_shortcuts : list (continuation * continuation);
   ix_ue_exn_extra : list (continuation * list simple);
-  ix_ue_specialised : list (continuation * nat * continuation)
+  ix_ue_specialised : list (continuation * nat * continuation);
+  ix_ue_inlinable : list (continuation * (variable * ix_rebuilt))
 }.
 
-Definition ix_uenv_empty : ix_uenv := Ix_ue [] [] [].
+Definition ix_uenv_empty : ix_uenv := Ix_ue [] [] [] [].
 
 Fixpoint ix_assoc {A : Type} (k : continuation)
     (l : list (continuation * A)) : option A :=
@@ -405,6 +519,11 @@ Fixpoint ix_assoc {A : Type} (k : continuation)
 Definition ix_shortcut (uenv : ix_uenv) (k : continuation)
     : option continuation :=
   ix_assoc k (ix_ue_shortcuts uenv).
+
+(* The handler entered for a continuation. *)
+Definition ix_inlinable (uenv : ix_uenv) (k : continuation)
+    : option (variable * ix_rebuilt) :=
+  ix_assoc k (ix_ue_inlinable uenv).
 
 Definition ix_exn_extra (uenv : ix_uenv) (k : continuation) : list simple :=
   match ix_assoc k (ix_ue_exn_extra uenv) with
@@ -441,17 +560,20 @@ Definition ix_resolve (uenv : ix_uenv) (k : continuation) (id : nat)
   end.
 
 (* A CONTINUATION STAYS: it has no shortcut, no extra argument, and no
-   use of it is specialised. *)
+   use of it is specialised. A handler may be entered for it. *)
 Definition ix_stays_cont (uenv : ix_uenv) (k : continuation) : Prop :=
   ix_shortcut uenv k = None
   /\ ix_exn_extra uenv k = []
   /\ forall id : nat, ix_specialised uenv k id = None.
 
-(* The accumulator of the way up: the free variables so far, and the
-   environment of continuations. *)
+(* The accumulator of the way up: the free variables so far, the
+   environment of continuations, and the result of the flow (the
+   bindings that the way down recorded, a rewrite id and a variable
+   each). *)
 Record ix_uacc : Type := Ix_ua {
   ix_ua_names : list variable;
-  ix_ua_uenv : ix_uenv
+  ix_ua_uenv : ix_uenv;
+  ix_ua_flow_result : list (nat * variable)
 }.
 
 (* The way down answers a simplified expression and an accumulator of
@@ -522,6 +644,10 @@ with ix_chain_names (t : ix_terminator) (chain : ix_chain) {struct chain}
        end)
       handlers
     ++ ix_chain_names t rest
+  | Ix_chain_let_cont_inlined _ _ handler rest =>
+    ix_se_names handler ++ ix_chain_names t rest
+  | Ix_chain_let_static _ fields rest =>
+    ix_chain_names t rest ++ ix_args_names fields
   end.
 
 (* The names of the simplified handlers of a group, in their order. *)
@@ -535,7 +661,8 @@ Fixpoint ix_handlers_names
   end.
 
 Definition ix_add_names (uacc : ix_uacc) (names : list variable) : ix_uacc :=
-  Ix_ua (ix_ua_names uacc ++ names) (ix_ua_uenv uacc).
+  Ix_ua (ix_ua_names uacc ++ names) (ix_ua_uenv uacc)
+    (ix_ua_flow_result uacc).
 
 (* The arms of a Switch, each with the continuation that its use is
    rebuilt to. *)
@@ -549,15 +676,30 @@ Fixpoint ix_resolve_arms (uenv : ix_uenv) (arms : list (Z * ix_apply_cont))
   | _, _ => arms
   end.
 
-(* THE TERMINATOR REBUILT, in an environment of continuations: each
-   use with the continuation that it is rebuilt to; a call with the
-   extra arguments of its exception continuation. *)
+(* An Apply_cont rebuilt, given the handlers entered: where a handler
+   is entered for its continuation and it has one argument, a Let of
+   the parameter, the argument, over that handler; else the Apply_cont
+   given. *)
+Definition ix_apply_cont_at
+    (entered : list (continuation * (variable * ix_rebuilt)))
+    (k : continuation) (args : list simple) (kept : ix_rebuilt)
+    : ix_rebuilt :=
+  match ix_assoc k entered, args with
+  | Some (p, handler), [a] => Ix_rebuilt_let p a handler
+  | _, _ => kept
+  end.
+
+(* THE TERMINATOR REBUILT, in an environment of continuations: an
+   Apply_cont as the handler entered for its continuation, if there is
+   one; else each use with the continuation that it is rebuilt to; a
+   call with the extra arguments of its exception continuation. *)
 Definition ix_rebuilt_terminator (uenv : ix_uenv) (t : ix_terminator)
     : ix_rebuilt :=
   match t with
   | Ix_term_apply_cont ac id =>
-    Ix_rebuilt_apply_cont
-      (Ix_ac (ix_resolve uenv (ix_ac_k ac) id) (ix_ac_args ac))
+    ix_apply_cont_at (ix_ue_inlinable uenv) (ix_ac_k ac) (ix_ac_args ac)
+      (Ix_rebuilt_apply_cont
+         (Ix_ac (ix_resolve uenv (ix_ac_k ac) id) (ix_ac_args ac)))
   | Ix_term_switch scrutinee arms ids =>
     Ix_rebuilt_switch scrutinee (ix_resolve_arms uenv arms ids)
   | Ix_term_invalid message => Ix_rebuilt_invalid message
@@ -596,6 +738,14 @@ Definition ix_rebuild_let (x : variable) (b : ix_bound) (body : ix_rebuilt)
   after_rebuild (ix_rebuilt_binding x b body)
     (ix_add_names uacc (ix_bound_names b)).
 
+(* A Let of a static constant: the constant is put back at its place,
+   over the rebuilt body. *)
+Definition ix_rebuild_let_static (sym : FlambdaModel.symbol)
+    (fields : list simple) (body : ix_rebuilt) (uacc : ix_uacc)
+    (after_rebuild : ix_after) : ix_comp (ix_rebuilt * ix_uacc) :=
+  after_rebuild (Ix_rebuilt_let_static sym fields body)
+    (ix_add_names uacc (ix_args_names fields)).
+
 (* A Let_cont, given the function for the rest of the chain and the
    function for an expression: the handler, then the body. *)
 Definition ix_rebuild_let_cont
@@ -612,6 +762,39 @@ Definition ix_rebuild_let_cont
        rebuild_body rest uacc
          (fun body uacc =>
             after_rebuild (Ix_rebuilt_let_cont k p handler' body) uacc)).
+
+(* An accumulator with a handler entered for a continuation, and an
+   accumulator with another environment. *)
+Definition ix_enter_inlinable (k : continuation) (p : variable)
+    (handler : ix_rebuilt) (uacc : ix_uacc) : ix_uacc :=
+  Ix_ua (ix_ua_names uacc)
+    (Ix_ue (ix_ue_shortcuts (ix_ua_uenv uacc))
+       (ix_ue_exn_extra (ix_ua_uenv uacc))
+       (ix_ue_specialised (ix_ua_uenv uacc))
+       ((k, (p, handler)) :: ix_ue_inlinable (ix_ua_uenv uacc)))
+    (ix_ua_flow_result uacc).
+
+Definition ix_with_uenv (uenv : ix_uenv) (uacc : ix_uacc) : ix_uacc :=
+  Ix_ua (ix_ua_names uacc) uenv (ix_ua_flow_result uacc).
+
+(* A Let_cont whose handler is put at its one use: the handler; it is
+   entered for the continuation; the body; the rebuilt body alone is
+   given, with the environment that the handler's rebuilding gave: no
+   Let_cont is left. *)
+Definition ix_rebuild_let_cont_inlined
+    (rebuild_body :
+       ix_chain -> ix_uacc -> ix_after -> ix_comp (ix_rebuilt * ix_uacc))
+    (rebuild_expr :
+       ix_simplified -> ix_uacc -> ix_after ->
+       ix_comp (ix_rebuilt * ix_uacc))
+    (k : continuation) (p : variable) (handler : ix_simplified)
+    (rest : ix_chain) (uacc : ix_uacc) (after_rebuild : ix_after)
+    : ix_comp (ix_rebuilt * ix_uacc) :=
+  rebuild_expr handler uacc
+    (fun handler' uacc1 =>
+       rebuild_body rest (ix_enter_inlinable k p handler' uacc1)
+         (fun body uacc2 =>
+            after_rebuild body (ix_with_uenv (ix_ua_uenv uacc1) uacc2))).
 
 (* The handlers of a group, in their order, given the function for an
    expression. *)
@@ -682,6 +865,13 @@ with ix_rebuild_chain (fuel : Port_monad.fuel) (t : ix_terminator)
     | Ix_chain_let_cont_rec handlers rest =>
       ix_rebuild_let_cont_rec (ix_rebuild_chain fuel t)
         (ix_rebuild_expr fuel) handlers rest uacc after_rebuild
+    | Ix_chain_let_cont_inlined k p handler rest =>
+      ix_rebuild_let_cont_inlined (ix_rebuild_chain fuel t)
+        (ix_rebuild_expr fuel) k p handler rest uacc after_rebuild
+    | Ix_chain_let_static sym fields rest =>
+      ix_rebuild_chain fuel t rest uacc
+        (fun body uacc =>
+           ix_rebuild_let_static sym fields body uacc after_rebuild)
     end
   end.
 
@@ -716,6 +906,11 @@ Fixpoint ix_canonicals (tenv : IXE.t) (l : list simple)
 Definition ix_add_unknown (tenv : IXE.t) (x : variable) : IXE.t :=
   IXE.add_variable_definition tenv x FlambdaKindModel.Value
     FlambdaBindingTime.Name_mode.normal.
+
+(* The environment with the symbol defined. *)
+Definition ix_add_symbol (tenv : IXE.t) (sym : FlambdaModel.symbol)
+    : IXE.t :=
+  IXE.add_symbol_definition tenv sym.
 
 (* The environment with the variable defined at the kind Value and
    made an alias of the canonical simple of the simple by the model's
@@ -755,7 +950,7 @@ Fixpoint ix_record_arms (dacc : ix_dacc) (arms : list (Z * ix_apply_cont))
   | arm :: rest =>
     ix_bind
       (ix_record_use dacc (ix_ac_k (snd arm))
-         (Ix_use_simples (ix_ac_args (snd arm))))
+         (Ix_use_arm (ix_ac_args (snd arm))))
       (fun p =>
          ix_bind (ix_record_arms (fst p) rest)
            (fun q => ix_ret (fst q, snd p :: snd q)))
@@ -933,11 +1128,18 @@ Definition ix_uses_of (k : continuation)
        if Pos.eqb (fst (fst u)) k then [snd u] else [])
     uses.
 
-Definition ix_same_argument (a : simple) (use : ix_use_args) : bool :=
+(* The one argument of a use, where it has one. *)
+Definition ix_use_argument (use : ix_use_args) : option simple :=
   match use with
-  | Ix_use_simples [b] =>
-    if FlambdaModel.simple_eq_dec a b then true else false
-  | _ => false
+  | Ix_use_simples [a] => Some a
+  | Ix_use_arm [a] => Some a
+  | _ => None
+  end.
+
+Definition ix_same_argument (a : simple) (use : ix_use_args) : bool :=
+  match ix_use_argument use with
+  | Some b => if FlambdaModel.simple_eq_dec a b then true else false
+  | None => false
   end.
 
 (* THE JOIN at a handler of one parameter. A use of the results of a
@@ -945,14 +1147,26 @@ Definition ix_same_argument (a : simple) (use : ix_use_args) : bool :=
 Definition ix_join (tenv : IXE.t) (uses : list ix_use_args)
     : option simple :=
   match uses with
-  | Ix_use_simples [a] :: rest =>
-    if forallb (ix_same_argument a) rest
-    then
-      match ix_canonical tenv a with
-      | Some c => if FlambdaModel.simple_eq_dec c a then Some a else None
-      | None => None
-      end
-    else None
+  | use :: rest =>
+    match ix_use_argument use with
+    | Some a =>
+      if forallb (ix_same_argument a) rest
+      then
+        match ix_canonical tenv a with
+        | Some c => if FlambdaModel.simple_eq_dec c a then Some a else None
+        | None => None
+        end
+      else None
+    | None => None
+    end
+  | [] => None
+  end.
+
+(* THE ONE USE AT WHICH THE HANDLER MAY BE PUT: the continuation has
+   one use, it is of an Apply_cont, and it has one argument. *)
+Definition ix_one_use (uses : list ix_use_args) : option simple :=
+  match uses with
+  | [Ix_use_simples [a]] => Some a
   | _ => None
   end.
 
@@ -974,10 +1188,18 @@ Definition ix_add_no_handler (k : continuation) (body : ix_simplified)
     : ix_simplified :=
   Ix_se (Ix_chain_no_handler k (ix_se_chain body)) (ix_se_terminator body).
 
+Definition ix_add_let_cont_inlined (k : continuation) (p : variable)
+    (handler body : ix_simplified) : ix_simplified :=
+  Ix_se (Ix_chain_let_cont_inlined k p handler (ix_se_chain body))
+    (ix_se_terminator body).
+
 (* A Let_cont, given the function for a term: the body; then, where
-   the continuation has a use, the handler in the environment of the
-   join. The accumulator given to the continuation has the environment
-   of the Let_cont. *)
+   the continuation has a use, the handler: WITH THE ONE USE OF AN
+   Apply_cont, in the environment with the parameter an alias of the
+   argument of that use, and the handler is to be put at the use; else
+   in the environment of the join, and the handler is kept. The
+   accumulator given to the continuation has the environment of the
+   Let_cont. *)
 Definition ix_simplify_let_cont
     (simplify_expr :
        ix_dacc -> ix_expr -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
@@ -991,15 +1213,28 @@ Definition ix_simplify_let_cont
          down_to_up (ix_with_tenv (ix_da_tenv dacc) dacc_body)
            (ix_add_no_handler k se_body)
        | use :: uses =>
-         ix_bind
-           (ix_of_option
-              (ix_param_env (ix_da_tenv dacc) p
-                 (ix_join (ix_da_tenv dacc) (use :: uses))))
-           (fun tenv =>
-              simplify_expr (ix_with_tenv tenv dacc_body) handler
-                (fun dacc_handler se_handler =>
-                   down_to_up (ix_with_tenv (ix_da_tenv dacc) dacc_handler)
-                     (ix_add_let_cont k p se_handler se_body)))
+         match ix_one_use (use :: uses) with
+         | Some a =>
+           ix_bind
+             (ix_of_option (ix_param_env (ix_da_tenv dacc) p (Some a)))
+             (fun tenv =>
+                simplify_expr (ix_with_tenv tenv dacc_body) handler
+                  (fun dacc_handler se_handler =>
+                     down_to_up
+                       (ix_with_tenv (ix_da_tenv dacc) dacc_handler)
+                       (ix_add_let_cont_inlined k p se_handler se_body)))
+         | None =>
+           ix_bind
+             (ix_of_option
+                (ix_param_env (ix_da_tenv dacc) p
+                   (ix_join (ix_da_tenv dacc) (use :: uses))))
+             (fun tenv =>
+                simplify_expr (ix_with_tenv tenv dacc_body) handler
+                  (fun dacc_handler se_handler =>
+                     down_to_up
+                       (ix_with_tenv (ix_da_tenv dacc) dacc_handler)
+                       (ix_add_let_cont k p se_handler se_body)))
+         end
        end).
 
 (* A RECURSIVE LET_CONT. *)
@@ -1070,11 +1305,36 @@ Definition ix_simplify_let_cont_rec
             ix_rec_loop simplify_expr (ix_da_tenv dacc) handlers down_to_up
               se_body fuel [] [] dacc_body)).
 
+(* A LET OF A STATIC CONSTANT: one symbol bound to a block of simples.
+   The fields become their canonical simples; the body goes down in
+   the environment with the symbol defined; the continuation is given
+   the simplified expression with the constant kept at its place. *)
+Definition ix_add_let_static (sym : FlambdaModel.symbol)
+    (fields : list simple) (body : ix_simplified) : ix_simplified :=
+  Ix_se (Ix_chain_let_static sym fields (ix_se_chain body))
+    (ix_se_terminator body).
+
+Definition ix_simplify_let_static
+    (simplify_expr :
+       ix_dacc -> ix_expr -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
+    (dacc : ix_dacc) (sym : FlambdaModel.symbol) (fields : list simple)
+    (body : ix_expr) (down_to_up : ix_d2u)
+    : ix_comp (ix_simplified * ix_dacc) :=
+  ix_bind (ix_of_option (ix_canonicals (ix_da_tenv dacc) fields))
+    (fun fields' =>
+       simplify_expr
+         (ix_with_tenv (ix_add_symbol (ix_da_tenv dacc) sym) dacc) body
+         (fun dacc_body se_body =>
+            down_to_up dacc_body (ix_add_let_static sym fields' se_body))).
+
 (* THE TOPLEVEL, of the shape of [simplify_toplevel_common]: the way
    down, given as a function, with the continuation that returns; an
-   accumulator of the way up is made; then the way up, at the fuel of
-   the run, with the continuation that returns. *)
-Definition ix_uacc_create (_ : ix_dacc) : ix_uacc := Ix_ua [] ix_uenv_empty.
+   accumulator of the way up is made, with the bindings of the
+   accumulator of the way down as its result of the flow; then the
+   way up, at the fuel of the run, with the continuation that
+   returns. *)
+Definition ix_uacc_create (dacc : ix_dacc) : ix_uacc :=
+  Ix_ua [] ix_uenv_empty (ix_da_flow dacc).
 
 Definition ix_simplify_toplevel_common (dacc : ix_dacc)
     (simplify : ix_dacc -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
@@ -1114,6 +1374,9 @@ Fixpoint ix_simplify_expr (fuel : Port_monad.fuel) (dacc : ix_dacc)
         callee args k exn down_to_up
     | Ix_let_cont_rec handlers body =>
       ix_simplify_let_cont_rec (ix_simplify_expr fuel) dacc handlers body
+        down_to_up
+    | Ix_let_static sym fields body =>
+      ix_simplify_let_static (ix_simplify_expr fuel) dacc sym fields body
         down_to_up
     end
   end
@@ -1168,7 +1431,8 @@ Inductive ix_case : Type :=
 | Ix_case_switch
 | Ix_case_invalid
 | Ix_case_apply
-| Ix_case_let_cont_rec.
+| Ix_case_let_cont_rec
+| Ix_case_let_static.
 
 Definition ix_case_of (e : ix_expr) : ix_case :=
   match e with
@@ -1180,6 +1444,7 @@ Definition ix_case_of (e : ix_expr) : ix_case :=
   | Ix_invalid _ => Ix_case_invalid
   | Ix_apply _ _ _ _ => Ix_case_apply
   | Ix_let_cont_rec _ _ => Ix_case_let_cont_rec
+  | Ix_let_static _ _ _ => Ix_case_let_static
   end.
 
 (* The world of the way down is the term; the world of the way up is
@@ -1212,6 +1477,7 @@ Fixpoint ix_env_after (tenv : IXE.t) (e : ix_expr) : option IXE.t :=
     | None => None
     end
   | Ix_let_function x _ body => ix_env_after (ix_add_unknown tenv x) body
+  | Ix_let_static sym _ body => ix_env_after (ix_add_symbol tenv sym) body
   | _ => Some tenv
   end.
 
@@ -1245,50 +1511,66 @@ Fixpoint ix_conts (e : ix_expr) : list continuation :=
       (fun h : continuation * variable * ix_expr => ix_conts (snd h))
       handlers
     ++ ix_conts body
+  | Ix_let_static _ _ body => ix_conts body
   end.
 
 (* Each continuation that the term names stays. *)
 Definition ix_quiet (uenv : ix_uenv) (e : ix_expr) : Prop :=
   Forall (ix_stays_cont uenv) (ix_conts e).
 
-(* WHAT IS REBUILT, FOR A TERM, in an environment: each Let of a
-   simple with the canonical simple of its simple, over what is
-   rebuilt for its body in the environment that follows the Let; a Let
-   of a function with what is rebuilt for its code; a Let_cont as what
-   is rebuilt for its body alone, or with what is rebuilt for its
-   handler in an environment of the parameter; an Apply_cont with the
-   canonical simples of its arguments; a Switch with the canonical
+(* WHAT IS REBUILT, FOR A TERM, in an environment, AT THE HANDLERS
+   ENTERED [entered]: each Let of a simple with the canonical simple
+   of its simple, over what is rebuilt for its body in the environment
+   that follows the Let; a Let of a function with what is rebuilt for
+   its code with no handler entered; a Let_cont as what is rebuilt for
+   its body alone, or with what is rebuilt for its handler in an
+   environment of the parameter, or AS WHAT IS REBUILT FOR ITS BODY
+   WITH, ENTERED FOR ITS CONTINUATION, what is rebuilt for its handler
+   where the parameter is an alias of a simple; an Apply_cont with the
+   canonical simples of its arguments, or, where a handler is entered
+   for its continuation and it has one argument, a Let of the
+   parameter over that handler; a Switch with the canonical
    simple of its scrutinee and its arms as they are; an Invalid; an
    Apply with the canonical simples of its callee and arguments; a
    recursive Let_cont with what is rebuilt for its body and, for each
    handler rebuilt, what is rebuilt for a handler of the group of that
    continuation and parameter in the environment with the parameter
-   unknown. *)
-Fixpoint ix_rebuilds (tenv : IXE.t) (e : ix_expr) (re : ix_rebuilt) : Prop :=
+   unknown; a Let of a static constant with the canonical simples of
+   its fields, over what is rebuilt for its body in the environment
+   with the symbol defined. *)
+Fixpoint ix_rebuilds
+    (entered : list (continuation * (variable * ix_rebuilt))) (tenv : IXE.t)
+    (e : ix_expr) (re : ix_rebuilt) : Prop :=
   match e with
   | Ix_let x s body =>
     exists (s' : simple) (tenv' : IXE.t) (body' : ix_rebuilt),
       ix_canonical tenv s = Some s'
       /\ ix_add_alias tenv x s = Some tenv'
-      /\ ix_rebuilds tenv' body body'
+      /\ ix_rebuilds entered tenv' body body'
       /\ re = Ix_rebuilt_let x s' body'
   | Ix_let_function x code body =>
     exists code' body' : ix_rebuilt,
-      ix_rebuilds tenv code code'
-      /\ ix_rebuilds (ix_add_unknown tenv x) body body'
+      ix_rebuilds [] tenv code code'
+      /\ ix_rebuilds entered (ix_add_unknown tenv x) body body'
       /\ re = Ix_rebuilt_let_function x code' body'
   | Ix_let_cont k p handler body =>
-    ix_rebuilds tenv body re
-    \/ exists (j : option simple) (tenv' : IXE.t)
-         (handler' body' : ix_rebuilt),
-         ix_param_env tenv p j = Some tenv'
-         /\ ix_rebuilds tenv' handler handler'
-         /\ ix_rebuilds tenv body body'
-         /\ re = Ix_rebuilt_let_cont k p handler' body'
+    ix_rebuilds entered tenv body re
+    \/ (exists (j : option simple) (tenv' : IXE.t)
+          (handler' body' : ix_rebuilt),
+          ix_param_env tenv p j = Some tenv'
+          /\ ix_rebuilds entered tenv' handler handler'
+          /\ ix_rebuilds entered tenv body body'
+          /\ re = Ix_rebuilt_let_cont k p handler' body')
+    \/ exists (a : simple) (tenv' : IXE.t) (handler' : ix_rebuilt),
+         ix_param_env tenv p (Some a) = Some tenv'
+         /\ ix_rebuilds entered tenv' handler handler'
+         /\ ix_rebuilds ((k, (p, handler')) :: entered) tenv body re
   | Ix_apply_cont ac =>
     exists args : list simple,
       ix_canonicals tenv (ix_ac_args ac) = Some args
-      /\ re = Ix_rebuilt_apply_cont (Ix_ac (ix_ac_k ac) args)
+      /\ re
+         = ix_apply_cont_at entered (ix_ac_k ac) args
+             (Ix_rebuilt_apply_cont (Ix_ac (ix_ac_k ac) args))
   | Ix_switch scrutinee arms =>
     exists scrutinee' : simple,
       ix_canonical tenv scrutinee = Some scrutinee'
@@ -1302,15 +1584,21 @@ Fixpoint ix_rebuilds (tenv : IXE.t) (e : ix_expr) (re : ix_rebuilt) : Prop :=
   | Ix_let_cont_rec handlers body =>
     exists (handlers' : list (continuation * variable * ix_rebuilt))
       (body' : ix_rebuilt),
-      ix_rebuilds tenv body body'
+      ix_rebuilds entered tenv body body'
       /\ Forall
            (fun entry : continuation * variable * ix_rebuilt =>
               ix_among
                 (fun p handler handler' =>
-                   ix_rebuilds (ix_add_unknown tenv p) handler handler')
+                   ix_rebuilds entered (ix_add_unknown tenv p) handler
+                     handler')
                 handlers (fst (fst entry)) (snd (fst entry)) (snd entry))
            handlers'
       /\ re = Ix_rebuilt_let_cont_rec handlers' body'
+  | Ix_let_static sym fields body =>
+    exists (fields' : list simple) (body' : ix_rebuilt),
+      ix_canonicals tenv fields = Some fields'
+      /\ ix_rebuilds entered (ix_add_symbol tenv sym) body body'
+      /\ re = Ix_rebuilt_let_static sym fields' body'
   end.
 
 Definition ix_add_let (x : variable) (b : ix_bound) (rewrite_id : nat)
@@ -1330,18 +1618,24 @@ Fixpoint ix_data (tenv : IXE.t) (e : ix_expr) (se : ix_simplified) : Prop :=
       /\ se = ix_add_let x (Ix_bound_simple s') id se'
   | Ix_let_function x code body =>
     exists (code' : ix_rebuilt) (id : nat) (se' : ix_simplified),
-      ix_rebuilds tenv code code'
+      ix_rebuilds [] tenv code code'
       /\ ix_data (ix_add_unknown tenv x) body se'
       /\ se = ix_add_let x (Ix_bound_function code') id se'
   | Ix_let_cont k p handler body =>
     (exists se_body : ix_simplified,
        ix_data tenv body se_body /\ se = ix_add_no_handler k se_body)
-    \/ exists (j : option simple) (tenv' : IXE.t)
+    \/ (exists (j : option simple) (tenv' : IXE.t)
+          (se_handler se_body : ix_simplified),
+          ix_param_env tenv p j = Some tenv'
+          /\ ix_data tenv' handler se_handler
+          /\ ix_data tenv body se_body
+          /\ se = ix_add_let_cont k p se_handler se_body)
+    \/ exists (a : simple) (tenv' : IXE.t)
          (se_handler se_body : ix_simplified),
-         ix_param_env tenv p j = Some tenv'
+         ix_param_env tenv p (Some a) = Some tenv'
          /\ ix_data tenv' handler se_handler
          /\ ix_data tenv body se_body
-         /\ se = ix_add_let_cont k p se_handler se_body
+         /\ se = ix_add_let_cont_inlined k p se_handler se_body
   | Ix_apply_cont ac =>
     exists (args : list simple) (id : nat),
       ix_canonicals tenv (ix_ac_args ac) = Some args
@@ -1373,6 +1667,11 @@ Fixpoint ix_data (tenv : IXE.t) (e : ix_expr) (se : ix_simplified) : Prop :=
                 handlers (fst (fst entry)) (snd (fst entry)) (snd entry))
            handlers'
       /\ se = ix_add_let_cont_rec handlers' se_body
+  | Ix_let_static sym fields body =>
+    exists (fields' : list simple) (se' : ix_simplified),
+      ix_canonicals tenv fields = Some fields'
+      /\ ix_data (ix_add_symbol tenv sym) body se'
+      /\ se = ix_add_let_static sym fields' se'
   end.
 
 Definition ix_pre1 (w : ix_expr) (c : nat) (dacc : ix_dacc) (e : ix_expr)
@@ -1392,9 +1691,10 @@ Definition ix_pre2 (w : IXE.t * ix_expr) (_ : nat) (se : ix_simplified)
 
 Definition ix_post2 (w : IXE.t * ix_expr) (_ : nat) (se : ix_simplified)
     (uacc : ix_uacc) (_ : nat) (re : ix_rebuilt) (uacc' : ix_uacc) : Prop :=
-  ix_rebuilds (fst w) (snd w) re
+  ix_rebuilds (ix_ue_inlinable (ix_ua_uenv uacc)) (fst w) (snd w) re
   /\ ix_ua_names uacc' = ix_ua_names uacc ++ ix_se_names se
-  /\ ix_ua_uenv uacc' = ix_ua_uenv uacc.
+  /\ ix_ua_uenv uacc' = ix_ua_uenv uacc
+  /\ ix_ua_flow_result uacc' = ix_ua_flow_result uacc.
 
 (* ======================================================================== *)
 (* 6. The premises of the theorem, and its conclusion                       *)
@@ -1451,6 +1751,8 @@ Definition example_apply_down_correct_statement : Prop :=
   ix_down_case Ix_case_apply.
 Definition example_let_cont_recursive_down_correct_statement : Prop :=
   ix_down_case Ix_case_let_cont_rec.
+Definition example_let_static_down_correct_statement : Prop :=
+  ix_down_case Ix_case_let_static.
 Definition example_let_up_correct_statement : Prop := ix_up_case Ix_case_let.
 Definition example_let_cont_up_correct_statement : Prop :=
   ix_up_case Ix_case_let_cont.
@@ -1464,6 +1766,8 @@ Definition example_apply_up_correct_statement : Prop :=
   ix_up_case Ix_case_apply.
 Definition example_let_cont_recursive_up_correct_statement : Prop :=
   ix_up_case Ix_case_let_cont_rec.
+Definition example_let_static_up_correct_statement : Prop :=
+  ix_up_case Ix_case_let_static.
 
 (* THE CONCLUSION: the two ways at each fuel. *)
 Definition example_simplify_expr_correct_statement : Prop :=
@@ -1477,7 +1781,10 @@ Definition example_rebuild_expr_correct_statement : Prop :=
 (* A use of the two ways together: a run of the toplevel that returns
    answers, at a later counter, a term that is rebuilt for the term in
    the environment of the start, and an accumulator with the free
-   names of a simplified expression that has the data of the term. *)
+   names of a simplified expression that has the data of the term.
+   THE RESULT OF THE FLOW of that accumulator has each rewrite id
+   below the counter of the end: the way down gives it of its
+   bindings, and the way up has kept the field. *)
 Definition example_toplevel_correct_statement : Prop :=
   forall (f : Port_monad.fuel) (dacc : ix_dacc) (e : ix_expr) (n c : nat)
     (re : ix_rebuilt) (uacc : ix_uacc) (c' : nat),
@@ -1485,7 +1792,9 @@ Definition example_toplevel_correct_statement : Prop :=
     m_run ix_machine _ (ix_simplify_toplevel f dacc e) n c
     = GReturned (re, uacc) c' ->
     c <= c'
-    /\ ix_rebuilds (ix_da_tenv dacc) e re
+    /\ ix_rebuilds [] (ix_da_tenv dacc) e re
+    /\ Forall (fun b : nat * variable => fst b < c')
+         (ix_ua_flow_result uacc)
     /\ exists se : ix_simplified,
          ix_data (ix_da_tenv dacc) e se
          /\ ix_ua_names uacc = ix_se_names se.
@@ -1654,10 +1963,11 @@ Definition example_apply_up_keeps_call_statement : Prop :=
    at the kind Value), no use, no binding, the counter at zero. *)
 Definition ix_dacc0 : ix_dacc := Ix_da IXI.call_env [] [].
 
-(* An accumulator of the way up with these names and the environment
-   that says nothing. *)
-Definition ix_names (names : list variable) : ix_uacc :=
-  Ix_ua names ix_uenv_empty.
+(* An accumulator of the way up with these names, the environment
+   that says nothing, and this result of the flow. *)
+Definition ix_names (names : list variable) (flow : list (nat * variable))
+    : ix_uacc :=
+  Ix_ua names ix_uenv_empty flow.
 
 (* A run of the toplevel: the fuel of the way down, and the fuel of the
    run, which is the fuel of the way up. *)
@@ -1729,80 +2039,85 @@ Definition ix_e_free : ix_expr := ix_k (FlambdaModel.Var ix_y).
 (* THE CASE OF A LET, exercised at the two ways, and with it the six
    calls of a Let. Two Lets of a simple and an Apply_cont, at the fuels
    five and four: each variable has become [a]; the counter is at five
-   (two stamps, two rewrite ids of the Lets, one of the use). *)
+   (two stamps, two rewrite ids of the Lets, one of the use). The
+   result of the flow of the accumulator returned has the two bindings
+   that the way down recorded, each with the rewrite id of its Let. *)
 Definition example_run_let_returns_statement : Prop :=
   ix_run 5 4 ix_e_let
   = GReturned
       (Ix_rebuilt_let ix_y ix_a
          (Ix_rebuilt_let ix_z ix_a (ix_rebuilt_k ix_a)),
-       ix_names [IXI.call_a; IXI.call_a; IXI.call_a])
+       ix_names [IXI.call_a; IXI.call_a; IXI.call_a] [(3, ix_z); (1, ix_y)])
       5.
 
 (* A LET OF A FUNCTION: the code went down and up inside the call of
    [ix_simplify_named] (the way up at the fuel of the run, three), and
-   the Let has what was rebuilt for the code. *)
+   the Let has what was rebuilt for the code. The result of the flow
+   has the binding of the function; the binding of the Let in the
+   code is of the toplevel of the code, and is not in it. *)
 Definition example_run_let_function_returns_statement : Prop :=
   ix_run 6 3 ix_e_function
   = GReturned
       (Ix_rebuilt_let_function ix_g
          (Ix_rebuilt_let ix_y ix_a (ix_rebuilt_k ix_a)) (ix_rebuilt_k ix_a),
-       ix_names [IXI.call_a])
+       ix_names [IXI.call_a] [(4, ix_g)])
       6.
 
 (* THE CASE OF A LET_CONT, exercised at the two ways. A join on a
    variable: the two uses give [a], and in the handler the parameter
    has become [a]. A join on a constant. No join: the two uses differ,
    and the handler has its parameter. No use: the handler is deleted,
-   and the body alone is rebuilt. A use under a Let: its argument is
-   [a] in the environment of the Let_cont, and the join is on [a]. *)
+   and the body alone is rebuilt. THE ONE USE, of an Apply_cont under
+   a Let: the handler goes down with its parameter an alias of [a],
+   the argument of the use; on the way up it is put at the use, as a
+   Let of the parameter over it, and no Let_cont is left. *)
 Definition example_run_let_cont_returns_statement : Prop :=
   ix_run 2 4 (ix_e_let_cont ix_a ix_a)
   = GReturned
       (Ix_rebuilt_let_cont ix_k1 ix_p (ix_rebuilt_k ix_a)
          (Ix_rebuilt_switch ix_a (ix_arms ix_a ix_a)),
-       ix_names [IXI.call_a; IXI.call_a; IXI.call_a; IXI.call_a])
+       ix_names [IXI.call_a; IXI.call_a; IXI.call_a; IXI.call_a] [])
       3
   /\ ix_run 2 4 (ix_e_let_cont ix_seven ix_seven)
      = GReturned
          (Ix_rebuilt_let_cont ix_k1 ix_p (ix_rebuilt_k ix_seven)
             (Ix_rebuilt_switch ix_a (ix_arms ix_seven ix_seven)),
-          ix_names [IXI.call_a])
+          ix_names [IXI.call_a] [])
          3
   /\ ix_run 2 4 (ix_e_let_cont ix_a ix_seven)
      = GReturned
          (Ix_rebuilt_let_cont ix_k1 ix_p
             (ix_rebuilt_k (FlambdaModel.Var ix_p))
             (Ix_rebuilt_switch ix_a (ix_arms ix_a ix_seven)),
-          ix_names [ix_p; IXI.call_a; IXI.call_a])
+          ix_names [ix_p; IXI.call_a; IXI.call_a] [])
          3
   /\ ix_run 2 3 ix_e_let_cont_no_use
-     = GReturned (ix_rebuilt_k ix_a, ix_names [IXI.call_a]) 1
+     = GReturned (ix_rebuilt_k ix_a, ix_names [IXI.call_a] []) 1
   /\ ix_run 4 5 ix_e_let_cont_let
      = GReturned
-         (Ix_rebuilt_let_cont ix_k1 ix_p (ix_rebuilt_k ix_a)
-            (Ix_rebuilt_let ix_y ix_a
-               (Ix_rebuilt_apply_cont (Ix_ac ix_k1 [ix_a]))),
-          ix_names [IXI.call_a; IXI.call_a; IXI.call_a])
+         (Ix_rebuilt_let ix_y ix_a
+            (Ix_rebuilt_let ix_p ix_a (ix_rebuilt_k ix_a)),
+          ix_names [IXI.call_a; IXI.call_a; IXI.call_a] [(1, ix_y)])
          4.
 
 (* THE CASE OF AN APPLY_CONT, exercised at the two ways: the fuel one
    down and the fuel two up. *)
 Definition example_run_apply_cont_returns_statement : Prop :=
   ix_run 1 2 ix_e_apply_cont
-  = GReturned (ix_rebuilt_k ix_a, ix_names [IXI.call_a]) 1.
+  = GReturned (ix_rebuilt_k ix_a, ix_names [IXI.call_a] []) 1.
 
 (* THE CASE OF A SWITCH, exercised at the two ways. *)
 Definition example_run_switch_returns_statement : Prop :=
   ix_run 1 2 ix_e_switch
   = GReturned
       (Ix_rebuilt_switch ix_a ix_arms_a,
-       ix_names [IXI.call_a; IXI.call_a; IXI.call_a])
+       ix_names [IXI.call_a; IXI.call_a; IXI.call_a] [])
       2.
 
 (* THE CASE OF AN INVALID, exercised at the two ways. *)
 Definition example_run_invalid_returns_statement : Prop :=
   ix_run 1 2 ix_e_invalid
-  = GReturned (Ix_rebuilt_invalid "no arm"%string, ix_names []) 0.
+  = GReturned (Ix_rebuilt_invalid "no arm"%string, ix_names [] []) 0.
 
 (* apply f a -> k | exn *)
 Definition ix_callee : simple := FlambdaModel.Var IXI.call_f.
@@ -1822,14 +2137,14 @@ Definition example_run_apply_returns_statement : Prop :=
   ix_run 1 2 ix_e_apply
   = GReturned
       (Ix_rebuilt_apply ix_callee [ix_a] IXI.call_k IXI.call_exn [],
-       ix_names [IXI.call_f; IXI.call_a])
+       ix_names [IXI.call_f; IXI.call_a] [])
       2
   /\ ix_run 2 4 ix_e_let_cont_apply
      = GReturned
          (Ix_rebuilt_let_cont ix_k1 ix_p
             (ix_rebuilt_k (FlambdaModel.Var ix_p))
             (Ix_rebuilt_apply ix_callee [ix_a] ix_k1 IXI.call_exn []),
-          ix_names [ix_p; IXI.call_f; IXI.call_a])
+          ix_names [ix_p; IXI.call_f; IXI.call_a] [])
          3.
 
 (* let_cont rec k1 p = switch p with 0 -> k p | 1 -> k1 p in k1 a *)
@@ -1864,7 +2179,7 @@ Definition example_run_let_cont_recursive_returns_statement : Prop :=
          [(ix_k1, ix_p,
            Ix_rebuilt_switch (FlambdaModel.Var ix_p) ix_arms_loop)]
          (Ix_rebuilt_apply_cont (Ix_ac ix_k1 [ix_a])),
-       ix_names [ix_p; ix_p; ix_p; IXI.call_a])
+       ix_names [ix_p; ix_p; ix_p; IXI.call_a] [])
       3
   /\ ix_run 2 4 ix_e_group
      = GReturned
@@ -1873,7 +2188,7 @@ Definition example_run_let_cont_recursive_returns_statement : Prop :=
               Ix_rebuilt_apply_cont (Ix_ac ix_k2 [FlambdaModel.Var ix_p]));
              (ix_k2, ix_q, ix_rebuilt_k (FlambdaModel.Var ix_q))]
             (Ix_rebuilt_apply_cont (Ix_ac ix_k1 [ix_a])),
-          ix_names [ix_p; ix_q; IXI.call_a])
+          ix_names [ix_p; ix_q; IXI.call_a] [])
          3.
 
 (* THE WAY UP OF THE SIMPLIFIED CALL, FROM AN ENVIRONMENT IN WHICH A
@@ -1888,52 +2203,166 @@ Definition ix_se_call : ix_simplified :=
 Definition ix_up_run (n : nat) (se : ix_simplified) (uenv : ix_uenv)
     : gresult nat (ix_rebuilt * ix_uacc) :=
   m_run ix_machine _
-    (ix_reb (ix_fuel n) se (Ix_ua [] uenv) (fun re uacc => ix_ret (re, uacc)))
+    (ix_reb (ix_fuel n) se (Ix_ua [] uenv [])
+       (fun re uacc => ix_ret (re, uacc)))
     0 2.
 
 (* The exception continuation has an extra argument, the variable y:
    the call is rebuilt with it, the free names grow by y too, and the
    rebuilt term is not what is rebuilt for the call. *)
 Definition ix_uenv_exn : ix_uenv :=
-  Ix_ue [] [(IXI.call_exn, [FlambdaModel.Var ix_y])] [].
+  Ix_ue [] [(IXI.call_exn, [FlambdaModel.Var ix_y])] [] [].
 
 Definition example_apply_up_exn_rewrite_changes_call_statement : Prop :=
   ix_up_run 2 ix_se_call ix_uenv_exn
   = GReturned
       (Ix_rebuilt_apply ix_callee [ix_a] IXI.call_k IXI.call_exn
          [FlambdaModel.Var ix_y],
-       Ix_ua [IXI.call_f; IXI.call_a; ix_y] ix_uenv_exn)
+       Ix_ua [IXI.call_f; IXI.call_a; ix_y] ix_uenv_exn [])
       2
-  /\ ~ ix_rebuilds IXI.call_env ix_e_apply
+  /\ ~ ix_rebuilds [] IXI.call_env ix_e_apply
         (Ix_rebuilt_apply ix_callee [ix_a] IXI.call_k IXI.call_exn
            [FlambdaModel.Var ix_y]).
 
 (* The return continuation has a shortcut to k1: the call is rebuilt
    to k1. *)
-Definition ix_uenv_shortcut : ix_uenv := Ix_ue [(IXI.call_k, ix_k1)] [] [].
+Definition ix_uenv_shortcut : ix_uenv :=
+  Ix_ue [(IXI.call_k, ix_k1)] [] [] [].
 
 Definition example_apply_up_shortcut_changes_call_statement : Prop :=
   ix_up_run 2 ix_se_call ix_uenv_shortcut
   = GReturned
       (Ix_rebuilt_apply ix_callee [ix_a] ix_k1 IXI.call_exn [],
-       Ix_ua [IXI.call_f; IXI.call_a] ix_uenv_shortcut)
+       Ix_ua [IXI.call_f; IXI.call_a] ix_uenv_shortcut [])
       2
-  /\ ~ ix_rebuilds IXI.call_env ix_e_apply
+  /\ ~ ix_rebuilds [] IXI.call_env ix_e_apply
         (Ix_rebuilt_apply ix_callee [ix_a] ix_k1 IXI.call_exn []).
 
 (* The use zero of the return continuation is specialised to k2: the
    call is rebuilt to k2. *)
 Definition ix_uenv_specialised : ix_uenv :=
-  Ix_ue [] [] [(IXI.call_k, 0, ix_k2)].
+  Ix_ue [] [] [(IXI.call_k, 0, ix_k2)] [].
 
 Definition example_apply_up_specialised_changes_call_statement : Prop :=
   ix_up_run 2 ix_se_call ix_uenv_specialised
   = GReturned
       (Ix_rebuilt_apply ix_callee [ix_a] ix_k2 IXI.call_exn [],
-       Ix_ua [IXI.call_f; IXI.call_a] ix_uenv_specialised)
+       Ix_ua [IXI.call_f; IXI.call_a] ix_uenv_specialised [])
       2
-  /\ ~ ix_rebuilds IXI.call_env ix_e_apply
+  /\ ~ ix_rebuilds [] IXI.call_env ix_e_apply
         (Ix_rebuilt_apply ix_callee [ix_a] ix_k2 IXI.call_exn []).
+
+(* THE WAY UP OF AN Apply_cont WHERE A HANDLER IS ENTERED for its
+   continuation: the Apply_cont of one argument is rebuilt as a Let of
+   the parameter, the argument, over the handler entered, WHATEVER
+   THAT HANDLER IS; the names added are those of the argument. *)
+Definition example_apply_cont_up_puts_handler_at_use_statement : Prop :=
+  forall (uenv : ix_uenv) (k : continuation) (p : variable)
+    (handler : ix_rebuilt) (a : simple) (id : nat),
+    ix_inlinable uenv k = Some (p, handler) ->
+    ix_rebuilt_terminator uenv (Ix_term_apply_cont (Ix_ac k [a]) id)
+    = Ix_rebuilt_let p a handler
+    /\ ix_up_names uenv (Ix_term_apply_cont (Ix_ac k [a]) id)
+       = ix_args_names [a].
+
+(* THE HANDLER ENTERED IS OWED BY WHO ENTERS IT. The simplified body
+   of [ix_e_let_cont_let] (a Let, and the use of k1) goes up from an
+   environment in which ANOTHER handler than the rebuilt handler of
+   k1 is entered for k1: the run returns, with that handler at the
+   use, and the term is not what is rebuilt for the Let_cont. *)
+Definition ix_se_use_under_let : ix_simplified :=
+  Ix_se (Ix_chain_let ix_y (Ix_bound_simple ix_a) 1 Ix_chain_end)
+    (Ix_term_apply_cont (Ix_ac ix_k1 [ix_a]) 2).
+
+Definition ix_wrong : ix_rebuilt := Ix_rebuilt_invalid "wrong"%string.
+
+Definition ix_uenv_wrong : ix_uenv :=
+  Ix_ue [] [] [] [(ix_k1, (ix_p, ix_wrong))].
+
+Definition example_apply_cont_up_entered_handler_is_owed_statement : Prop :=
+  ix_up_run 3 ix_se_use_under_let ix_uenv_wrong
+  = GReturned
+      (Ix_rebuilt_let ix_y ix_a (Ix_rebuilt_let ix_p ix_a ix_wrong),
+       Ix_ua [IXI.call_a; IXI.call_a] ix_uenv_wrong [])
+      2
+  /\ ~ ix_rebuilds [] IXI.call_env ix_e_let_cont_let
+        (Ix_rebuilt_let ix_y ix_a (Ix_rebuilt_let ix_p ix_a ix_wrong)).
+
+(* let_static s0 = block (a, 7) in k s0 *)
+Definition ix_sym : FlambdaModel.symbol := 20%positive.
+Definition ix_s0 : simple := FlambdaModel.Symbol ix_sym.
+Definition ix_e_static : ix_expr :=
+  Ix_let_static ix_sym [ix_a; ix_seven] (ix_k ix_s0).
+
+(* let y = a in let_static s0 = block (y) in k s0 *)
+Definition ix_e_static_changed : ix_expr :=
+  Ix_let ix_y ix_a
+    (Ix_let_static ix_sym [FlambdaModel.Var ix_y] (ix_k ix_s0)).
+
+(* THE CASE OF A LET OF A STATIC CONSTANT, exercised at the two ways.
+   Each field its own canonical simple: the constant is kept AS GIVEN,
+   and the body applies k to the symbol. A field that is a variable
+   with another canonical simple: the constant is kept WITH THAT FIELD
+   REPLACED. *)
+Definition example_run_let_static_returns_statement : Prop :=
+  ix_run 2 3 ix_e_static
+  = GReturned
+      (Ix_rebuilt_let_static ix_sym [ix_a; ix_seven] (ix_rebuilt_k ix_s0),
+       ix_names [IXI.call_a] [])
+      1
+  /\ ix_run 4 4 ix_e_static_changed
+     = GReturned
+         (Ix_rebuilt_let ix_y ix_a
+            (Ix_rebuilt_let_static ix_sym [ix_a] (ix_rebuilt_k ix_s0)),
+          ix_names [IXI.call_a; IXI.call_a] [(1, ix_y)])
+         3.
+
+(* ONE TERM THAT HAS THE EIGHT FORMS:
+     let_static s0 = block (a, 7) in
+     let y = a in
+     let_cont k4 s =
+       (let_cont rec k1 p = switch p with 0 -> k p | 1 -> k1 p
+                 and k2 q = invalid
+        in apply f s s0 -> k1 | k2)
+     in k4 y
+   The static constant is kept as given. The Let is kept. The Let_cont
+   has the one use, of an Apply_cont: its handler is put at that use.
+   The group is one group; the call is kept, and its two continuations
+   are those of the group, which stay; the Switch is kept; the handler
+   of the exception continuation is an Invalid. *)
+Definition ix_k4 : continuation := 8%positive.
+Definition ix_s : variable := 11%positive.
+
+Definition ix_e_all : ix_expr :=
+  Ix_let_static ix_sym [ix_a; ix_seven]
+    (Ix_let ix_y ix_a
+       (Ix_let_cont ix_k4 ix_s
+          (Ix_let_cont_rec
+             [(ix_k1, ix_p,
+               Ix_switch (FlambdaModel.Var ix_p) ix_arms_loop);
+              (ix_k2, ix_q, Ix_invalid "no result"%string)]
+             (Ix_apply ix_callee [FlambdaModel.Var ix_s; ix_s0] ix_k1 ix_k2))
+          (Ix_apply_cont (Ix_ac ix_k4 [FlambdaModel.Var ix_y])))).
+
+(* THE SIXTEEN CASES IN ONE RUN: the toplevel on that term returns.
+   Each of the eight forms went down and went up in it. *)
+Definition example_run_all_forms_returns_statement : Prop :=
+  ix_run 9 11 ix_e_all
+  = GReturned
+      (Ix_rebuilt_let_static ix_sym [ix_a; ix_seven]
+         (Ix_rebuilt_let ix_y ix_a
+            (Ix_rebuilt_let ix_s ix_a
+               (Ix_rebuilt_let_cont_rec
+                  [(ix_k1, ix_p,
+                    Ix_rebuilt_switch (FlambdaModel.Var ix_p) ix_arms_loop);
+                   (ix_k2, ix_q, Ix_rebuilt_invalid "no result"%string)]
+                  (Ix_rebuilt_apply ix_callee [ix_a; ix_s0] ix_k1 ix_k2
+                     [])))),
+       ix_names
+         [ix_p; ix_p; ix_p; IXI.call_f; IXI.call_a; IXI.call_a; IXI.call_a;
+          IXI.call_a]
+         [(1, ix_y)])
+      7.
 
 (* RUNS THAT DO NOT RETURN, of which the two ways say nothing: an
    Apply_cont of a variable that the environment does not have raises;

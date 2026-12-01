@@ -87,7 +87,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaNominalSpec
   FlambdaFreeNamesProofs FlambdaMapSpec FlambdaMapProofs.
 From SimplifyPortAgainstModel Require SimplifyExprCorrectProofs
-  SimplifyLetRebuildProofs.
+  SimplifyLetRebuildProofs SimplifyLetRebuildFlowProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -456,19 +456,20 @@ End The_let.
 Lemma reads_covered (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * expr -> Prop)
     (s : ocaml_state) (e : SimplifyPort.decl.Flambda.Expr.t) (e_m : expr) :
-  (forall u, P u -> reads_step St Rs Xs Ss P u) -> P (s, e, e_m) ->
+  (forall u, P u -> reads_step St Rs Xs Ss Gs P u) -> P (s, e, e_m) ->
   the_covered e_m.
 Proof.
   intros HP Pt. specialize (HP _ Pt).
   destruct e_m; cbv beta iota delta [reads_step reads_clause] in HP;
-    solve [exact I | contradiction].
+    solve [exact Logic.I | contradiction | exact (proj1 HP)].
 Qed.
 
 Theorem simplify_let_down_correct : simplify_let_down_correct_statement.
 Proof.
-  intros starts Rs Xs Ss Us Ws Is good HLt HLr HC.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu good HLt HLr HC.
   unfold correct_down_case, down_case. intros f IH.
   unfold down_at. intros w dacc expr k n s out s' Hok Hpre Hrun.
   destruct Hpre as (Hh & [Hcov Hlet] & Hreads & Hacc & Hfits & Huses & Hasks).
@@ -571,7 +572,7 @@ Proof.
           (sp & daccp & seb & Hokp & Hstp & Hpostp & Ep); [ | exact Eb | ]
     end.
     { unfold down_pre. split; [exact Hheldb | ].
-      split; [exact (reads_covered _ _ _ _ PR s8b body b' HPR Hreads8) | ].
+      split; [exact (reads_covered _ _ _ _ _ PR s8b body b' HPR Hreads8) | ].
       split; [exists PR; split; [exact HPR | exact Hreads8] | ].
       split; [exact Hacc8 | split; [exact Hfits' | ]].
       split; [intros k0; exact (Huses8 k0 _ (Huses k0)) | ].
@@ -751,7 +752,7 @@ Qed.
 
 Theorem simplify_let_up_correct : simplify_let_up_correct_statement.
 Proof.
-  intros starts R X S U W I good HC HIT HIM HX HU Hinv.
+  intros starts R X S U W I Gs Iu good HC HIT HIM HX HU Hinv.
   unfold correct_up_case, up_case. intros f IH.
   intros w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof
@@ -783,11 +784,14 @@ Proof.
         split; [intros a ->; exact Logic.I | reflexivity]. }
       split; [exact Hacc | split; [exact Hans | ]].
       split; [ | exact Hnames].
-      split; [exact (proj1 Hao) | intros l Hl; inversion Hl]. }
+      split; [exact (proj1 Hao) | ].
+      split; [intros l Hl; inversion Hl | intros k0 Hk0; inversion Hk0]. }
     exists s1, re, uacc1.
     split; [exact Hok1 | split; [exact Hst1 | split; [ | exact Har]]].
-    destruct Hpost as (Hh1 & Hue & Hcr & e' & Hre & Hunder & Hacc1 & Hn1).
+    destruct Hpost
+      as (Hh1 & Hue & Hcr & Hfl & e' & Hre & Hunder & Hacc1 & Hn1).
     split; [exact Hh1 | split; [exact Hue | split; [exact Hcr | ]]].
+    split; [exact Hfl | ].
     exists e'.
     split; [exact Hre | split; [ | split; [exact Hacc1 | exact Hn1]]].
     exact
@@ -799,8 +803,9 @@ Proof.
     pose proof
       (SimplifyExprCorrectProofs.gfp_unfold _ _
          (SimplifyExprCorrectProofs.asks_up_step_monotone
-            (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S)
-            (fun _ => U) (fun _ => W) (fun _ => I) good) _ Hask) as Hask'.
+            (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Gs
+            (fun _ => U) (fun _ => W) (fun _ => I) Iu good) _ Hask)
+      as Hask'.
     unfold asks_up_step, asks_up_clause in Hask'. cbv beta iota zeta in Hask'.
     destruct (Hask' sde rest t r c Hp)
       as (Hnx & Hlcs & Hph & Hart & Hbind & Hbody).
@@ -838,15 +843,19 @@ Proof.
       split; [held_split L; held_solve L | ].
       split.
       { destruct b; try exact Logic.I; cbn in Hinner;
-          exact (False_ind _ Hinner). }
+          first [exact (False_ind _ Hinner) | exact (proj1 Hinner)]. }
       split; [exact Hinner | ].
       split; [exact (Hbody se_body tenv' Hpb Hls) | ].
       split; [exact Hacc | split; [exact Hans | ]].
       split; [ | exact Hnames].
       split; [exact (proj1 Hao) | ].
-      intros l Hl. exact (proj2 Hao l (Binds_let_body _ _ _ _ _ Hl)). }
-    destruct Hpostb as (Hhb1 & Hue1 & Hcr1 & e_b & Hreb & Hunder & Hacc1 & Hnb).
-    cbv beta in Hk, Hue1, Hcr1, Hreb, Hacc1, Hnb, Hnames.
+      split.
+      - intros l Hl. exact (proj1 (proj2 Hao) l (Binds_let_body _ _ _ _ _ Hl)).
+      - intros k0 Hk0.
+        exact (proj2 (proj2 Hao) k0 (Binds_cont_let_body _ _ _ _ _ Hk0)). }
+    destruct Hpostb
+      as (Hhb1 & Hue1 & Hcr1 & Hfl1 & e_b & Hreb & Hunder & Hacc1 & Hnb).
+    cbv beta in Hk, Hue1, Hcr1, Hfl1, Hreb, Hacc1, Hnb, Hnames.
     pose proof
       (reached_grows_of_stays list_of_record (simplify_start starts)
          (simplify_seed starts) s s1 Hok Hst1) as Hg1.
@@ -867,11 +876,11 @@ Proof.
     assert (Hheld3 : held (record_states starts) s1 (sde, re_b, uacc_b))
       by held_solve L.
     destruct
-      (SimplifyLetRebuildProofs.rebuild_let_one_binding starts R X U I HC
-         HIT HIM sde xb sn original x d' re_b e_b uacc_b ar n s1 out s' Hok1
-         Hheld3 Hbs Hlcs Hx Hmode Hrd Hfn Hacc1 Hph1 Hart1 Hgm1 Hreb Hk)
-      as (s2 & re & uacc2 & Hok2 & Hst2 & Hh2 & Hue2 & Hcr2 & Hacc2 & Hcase
-          & Har).
+      (SimplifyLetRebuildFlowProofs.rebuild_let_one_binding_flow starts R X
+         U I HC HIT HIM sde xb sn original x d' re_b e_b uacc_b ar n s1 out s'
+         Hok1 Hheld3 Hbs Hlcs Hx Hmode Hrd Hfn Hacc1 Hph1 Hart1 Hgm1 Hreb Hk)
+      as (s2 & re & uacc2 & Hok2 & Hst2 & Hh2 & Hue2 & Hcr2 & Hfl2 & Hacc2
+          & Hcase & Har).
     exists s2, re, uacc2.
     split; [exact Hok2 | ].
     split; [exact (stays_trans _ L s s1 s2 Hst1 Hst2) | ].
@@ -879,6 +888,7 @@ Proof.
     split; [exact Hh2 | ].
     split; [cbv beta; rewrite Hue2; exact Hue1 | ].
     split; [cbv beta; rewrite Hcr2; exact Hcr1 | ].
+    split; [cbv beta; rewrite Hfl2; exact Hfl1 | ].
     assert (Hxn : ~ In x names)
       by (intros H'; apply Hnx; apply (proj2 (Hnames x)); exact H').
     unfold acc_names in Hcase.
@@ -888,7 +898,7 @@ Proof.
       split; [exact Hre | ].
       split.
       { exact (let_rebuilt good good tenv tenv' after x kind d d' b e_b Hnas
-                 Hls (proj2 Hao [x] (Binds_let _ _ _ _)) Hunder). }
+                 Hls (proj1 (proj2 Hao) [x] (Binds_let _ _ _ _)) Hunder). }
       split; [exact Hacc2 | ].
       intros y. rewrite (Hn2 y), (Hnb y), !in_app_iff, in_free_variables_let.
       split.
@@ -907,8 +917,8 @@ Proof.
         apply (proj2 (Hnb x)). apply in_or_app. right. exact Hf. }
       split.
       { exact (let_rebuilt_unused good good tenv tenv' after x kind d d' b
-                 e_b Hnas Hheap Hxb Hls (proj2 Hao [x] (Binds_let _ _ _ _))
-                 Hunder). }
+                 e_b Hnas Hheap Hxb Hls
+                 (proj1 (proj2 Hao) [x] (Binds_let _ _ _ _)) Hunder). }
       split; [exact Hacc2 | ].
       intros y. rewrite (Hn2 y). exact (Hnb y).
 Qed.

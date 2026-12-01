@@ -61,11 +61,10 @@
       (the kinds of the arguments are those of the arity), and of what
       it answers, the two meets above answer [Need_meet]; the handler
       of each of the two continuations that the getters answer has the
-      kinds of what the call gives it and states nothing beyond the
-      kinds, as the arity recorded for it reads. SHUT OUT: every other
+      kinds of what the call gives it, as the arity recorded for it
+      reads (of their subkinds nothing is asked). SHUT OUT: every other
       call (inlined, made direct, specialised, of a known closure, of a
-      callee known to be invalid, of a mismatch of kinds), and a call
-      whose handler states a subkind (a value that is not null, say).
+      callee known to be invalid, of a mismatch of kinds).
    3. THE DATA OF AN [Apply] ([apply_kept_data]): the simplified
       expression is a call and nothing around it, whose call reads at
       the state as a call that does as the model's call does
@@ -74,29 +73,31 @@
    4. THE USES ([uses_read_wide]): the landed [uses_read], where a use
       reads by [use_reads] OR AS THE USE OF THE MODEL'S RULE OF A CALL
       ([use_reads_declared]): the typing environment recorded with it
-      reads as [tenv], each of its argument types reads as the model's
-      unknown type of a kind, and the model's use is [tenv] with some
-      variables that it does not know, all different, defined at those
-      kinds, and those variables as the arguments
-      (FlambdaModelCallsSpec.results_start_declared_statement). A
-      relation: the variables are not read from the compiler. Every
-      reading by [uses_read] is one by [uses_read_wide].
+      reads as [tenv]; its argument types read as types [ts] of the
+      model, each of its kind, no alias, naming nothing, well formed
+      ([types_fit]); and the model's use is [tenv] with some variables
+      that it does not know, all different, defined at those kinds and
+      each then given its type of [ts] ([typed_params_env]), and those
+      variables as the arguments. THE TYPES ARE THOSE THAT THE COMPILER
+      RECORDS (of a value that is not null, of a subkind), not the
+      unknown types of the kinds. A relation: the variables are not
+      read from the compiler. Every reading by [uses_read] is one by
+      [uses_read_wide].
    5. WHAT AN [Apply] ASKS ON THE WAY UP ([asks_up_apply]): the
       simplified expression is a call and nothing around it, with a use
       [id] of its return continuation; at the accumulator, a
       continuation that reads as the model's return continuation stays
       (SimplifyExprUpReadingsSpec.stays: no shortcut, no rewrite, not
-      inlinable) OR HAS A REWRITE THAT DOES NOTHING
-      (SimplifyExprRewriteReadingsSpec.stays_dropping at a mask that
-      keeps every one of the call's results, the two continuations of
-      the model's call being two), and its use [id] is specialised to
-      no continuation; a continuation that reads as the model's
-      exception continuation stays; and the accumulator rebuilds terms
-      (SimplifySwitchUpSpec.rebuilds_terms). So [rebuild_apply] keeps
-      the call with its two continuations (a rewrite that does nothing
-      takes the branch of no rewrite in
-      [rewrite_fixed_arity_continuation0]). SHUT OUT: a call whose
-      return continuation has a rewrite that does something (the
+      inlinable) OR HAS A REWRITE THAT KEEPS EVERY PARAMETER AND ADDS
+      NONE (SimplifyExprRewriteUnchangedSpec.stays_unchanged: every
+      original parameter used, every extra parameter unused), and its
+      use [id] is specialised to no continuation; a continuation that
+      reads as the model's exception continuation stays; and the
+      accumulator rebuilds terms (SimplifySwitchUpSpec.rebuilds_terms).
+      So [rebuild_apply] keeps the call with its two continuations (a
+      rewrite that keeps every parameter and adds none takes the branch
+      of no rewrite in [rewrite_fixed_arity_continuation0]). SHUT OUT: a
+      call whose return continuation has another rewrite (the
       wrapper that [rewrite_fixed_arity_continuation] makes), a
       shortcut (an alias) or a specialisation; a call whose exception
       continuation has a rewrite (the extra arguments of
@@ -115,9 +116,10 @@ From SimplifyPort.decl Require Continuation Downwards_acc Downwards_env
   Simple Flambda_arity Flambda_kind Flambda2_types One_continuation_use.
 From SimplifyPort.decl Require Upwards_acc Removed_operations
   Apply_cont_rewrite_id.
+From OxCamlFlambda2Types Require FlambdaTypeWellFormedSpec.
 From SimplifyPortAgainstModel Require FlambdaModelCallsSpec
-  SimplifyExprUpReadingsSpec SimplifyExprRewriteReadingsSpec
-  SimplifySwitchUpSpec.
+  SimplifyExprUpReadingsSpec SimplifyExprRewriteUnchangedSpec
+  SimplifySwitchUpSpec SimplifyTypingEnvContractsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprInductionSpec.
 Import ListNotations.
 
@@ -260,15 +262,12 @@ Definition callee_type_gives_nothing (St : states) (s : ocaml_state)
 
 (* THE HANDLER OF [k] TAKES WHAT THE CALL GIVES: the arity recorded for
    [k] in [dacc] reads as the metadata of its handler, which has the
-   kinds [kinds] and states nothing beyond them. *)
+   kinds [kinds]. *)
 Definition handler_takes (X : expr_readings) (dacc : DA.t) (k : Kc)
     (metadata : FlambdaModel.handler_metadata)
     (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
   arity_recorded_as X dacc k metadata
-  /\ FlambdaModel.hm_params_kinds metadata = kinds
-  /\ FlambdaKindModel.subkinds_say_nothing
-       (FlambdaModel.hm_params_subkinds metadata)
-     = true.
+  /\ FlambdaModel.hm_params_kinds metadata = kinds.
 
 (* THE CLASS, of the call [ap] read as [ap_m], at the state [s] after
    [Expr.descr]. *)
@@ -340,17 +339,44 @@ Definition apply_kept_data (St : states) (Rs : ocaml_state -> readings)
 (* 4. The uses                                                              *)
 (* ======================================================================== *)
 
-(* A USE READ AS THE USE OF THE MODEL'S RULE OF A CALL. *)
+(* Types of the model fit to stand for parameters of [kinds]: each is
+   of its kind, is no alias, names nothing and is well formed. *)
+Definition types_fit (ts : list FlambdaTypeGrammar.flambda_type)
+    (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
+  Forall2
+    (fun t k =>
+       FlambdaTypeGrammar.kind t = k
+       /\ FlambdaTypeGrammar.get_alias_opt t = None
+       /\ SimplifyTypingEnvContractsSpec.names_nothing t
+       /\ FlambdaTypeWellFormedSpec.type_well_formed t = true)
+    ts kinds.
+
+(* THE ENVIRONMENT OF THE USE OF A CALL: [tenv] with the parameters
+   defined at their kinds, and then each given its type of [ts]. *)
+Definition typed_params_env (tenv : TEm)
+    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
+    (ts : list FlambdaTypeGrammar.flambda_type) : TEm :=
+  fold_left
+    (fun te pt =>
+       FlambdaTypingEnv.Typing_env.replace_equation te
+         (FlambdaTypeGrammar.Name_var (fst (fst pt))) (snd pt))
+    (combine params ts)
+    (FlambdaTypingEnv.Typing_env.add_definitions_of_params tenv params).
+
+(* A USE READ AS THE USE OF THE MODEL'S RULE OF A CALL, at the types
+   recorded. *)
 Definition use_reads_declared (R : readings) (X : expr_readings)
     (u : SimplifyPort.decl.One_continuation_use.t)
     (use_m : TEm * list FlambdaModel.simple) : Prop :=
   exists (tenv : TEm)
-    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind)),
+    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
+    (ts : list FlambdaTypeGrammar.flambda_type),
     let t := ocu_text X u in
     env_reads R
       (denv_typing_env X (SimplifyPort.env.One_continuation_use.env t)) tenv
-    /\ Forall2 (fun ty k => type_reads R ty (FlambdaTypeGrammar.unknown k))
-         (SimplifyPort.env.One_continuation_use.arg_types t) (map snd params)
+    /\ Forall2 (type_reads R)
+         (SimplifyPort.env.One_continuation_use.arg_types t) ts
+    /\ types_fit ts (map snd params)
     /\ FlambdaMapSpec.distinct (map fst params) = true
     /\ (forall x : FlambdaModel.variable,
           In x (map fst params) ->
@@ -358,7 +384,7 @@ Definition use_reads_declared (R : readings) (X : expr_readings)
             (FlambdaTypeGrammar.Name_var x)
           = false)
     /\ use_m
-       = (FlambdaTypingEnv.Typing_env.add_definitions_of_params tenv params,
+       = (typed_params_env tenv params ts,
           map FlambdaModel.Var (map fst params)).
 
 (* A use, read by aliases or as the use of a call. *)
@@ -388,33 +414,18 @@ Definition uses_read_wide (R : readings) (X : expr_readings) (dacc : DA.t)
    the state [s] and the accumulator [uacc]: the simplified expression
    is a call and nothing around it, with a use [id] of its return
    continuation; a continuation that reads as the return continuation
-   of [ap_m] stays or has a rewrite that does nothing ([kept_return]),
+   of [ap_m] stays or has a rewrite that keeps every parameter and adds
+   none ([return_stays]),
    and its use [id] is specialised to no continuation; a continuation
    that reads as the exception continuation of [ap_m] stays; and the
    accumulator rebuilds terms. *)
-(* The continuation stays, or has a rewrite that does nothing (a mask
-   that keeps every parameter). *)
+(* The continuation stays, or has a rewrite that keeps every parameter
+   and adds none. *)
 Definition return_stays (X : expr_readings)
     (W : rewrite_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
     (k : Kc) : Prop :=
   SimplifyExprUpReadingsSpec.stays X uacc k
-  \/ exists mask : list bool,
-       SimplifyExprRewriteReadingsSpec.stays_dropping X W uacc k mask
-       /\ Forall (fun b => b = true) mask.
-
-(* The same, where a mask keeps every result of [ap_m], whose two
-   continuations are two. *)
-Definition kept_return (X : expr_readings)
-    (W : rewrite_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : Kc) (ap_m : FlambdaModel.apply_expr) : Prop :=
-  SimplifyExprUpReadingsSpec.stays X uacc k
-  \/ exists mask : list bool,
-       SimplifyExprRewriteReadingsSpec.stays_dropping X W uacc k mask
-       /\ Forall (fun b => b = true) mask
-       /\ length mask
-          = length (FlambdaModel.unarize (FlambdaModel.ap_return_arity ap_m))
-       /\ FlambdaModel.ap_continuation ap_m
-          <> FlambdaModel.ap_exn_continuation ap_m.
+  \/ SimplifyExprRewriteUnchangedSpec.stays_unchanged X W uacc k.
 
 Definition asks_up_apply (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
@@ -432,7 +443,7 @@ Definition asks_up_apply (Xs : ocaml_state -> expr_readings)
     /\ SimplifyPort.decl.Simplified_expr.use_id sa = Some id
     /\ (exists k : Kc,
           cont_of (Xs s) k = FlambdaModel.ap_continuation ap_m
-          /\ kept_return (Xs s) (Ws s) uacc k ap_m
+          /\ return_stays (Xs s) (Ws s) uacc k
           /\ SimplifyExprUpReadingsSpec.specialised_to (Xs s) (Us s) uacc k id
              = None)
     /\ (exists h : Kc,

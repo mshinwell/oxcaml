@@ -128,17 +128,18 @@ Lemma rec_loop_asks_mono (St : states) (Rs : ocaml_state -> readings)
      A' s dacc tenv metadata_of expr e_m) ->
   forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
-    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt) (cx : rec_context)
+    (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
+    (body'' : FlambdaModel.expr) (cx : rec_context)
     (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state),
     rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads A s dacc
-      tenv metadata_of n o s0 dacc0 se0 cx fl hist c cue reach done hs dacc_l
-      xl ->
+      tenv metadata_of n o s0 dacc0 se0 body'' cx fl hist c cue reach done hs
+      dacc_l xl ->
     rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads A' s dacc
-      tenv metadata_of n o s0 dacc0 se0 cx fl hist c cue reach done hs dacc_l
-      xl.
+      tenv metadata_of n o s0 dacc0 se0 body'' cx fl hist c cue reach done hs
+      dacc_l xl.
 Proof.
-  intros HA s dacc tenv metadata_of n o s0 dacc0 se0 cx.
+  intros HA s dacc tenv metadata_of n o s0 dacc0 se0 body'' cx.
   fix IH 1.
   intros fl hist c cue reach done hs dacc_l xl H.
   destruct fl as [ | g']; [exact H | ].
@@ -172,8 +173,8 @@ Proof.
     exact
       (conj b1 (conj b2 (conj b3 (conj b4 (conj b5 (conj b6 (conj b7
          (conj b8 (conj b9 (conj b10 (conj (HA _ _ _ _ _ _ bA) b12))))))))))).
-  - intros s0' dacc0 se0 Hok Hst' Hpost.
-    destruct (Hab s0' dacc0 se0 Hok Hst' Hpost) as [c1 Hl].
+  - intros s0' dacc0 se0 body'' Hok Hst' Hpost.
+    destruct (Hab s0' dacc0 se0 body'' Hok Hst' Hpost) as [c1 Hl].
     split; [exact c1 | ].
     intros g dacc_c consts_b cue_b alc_prev all_conts used iepa common
       dacc_h0 w Hhs.
@@ -183,6 +184,6 @@ Proof.
     refine (conj l1 (conj l2 _)).
     exact
       (rec_loop_asks_mono St Rs Xs Ss Wks good covered uses_of kept reads A
-         A' HA s dacc tenv metadata_of n o s0' dacc0 se0 _ g [] consts_b
-         cue_b used KSx.empty KMx.empty dacc_h0 w l3).
+         A' HA s dacc tenv metadata_of n o s0' dacc0 se0 body'' _ g []
+         consts_b cue_b used KSx.empty KMx.empty dacc_h0 w l3).
 Qed.

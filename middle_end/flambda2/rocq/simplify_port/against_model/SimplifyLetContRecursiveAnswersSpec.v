@@ -27,7 +27,7 @@
 
 (* [the_answers_ok] OF A RECURSIVE [Let_cont] GOES INSIDE, AT THE ONE
    CHOICE OF THE INDUCTION OVER A TERM (SimplifyExprCorrectBaseSpec.v):
-   a statement for three of the conditions that the clause of
+   a statement for four of the conditions that the clause of
    [asks_up] of a recursive [Let_cont] asks
    (SimplifyLetContRecursiveUpClausesSpec.v). The statement only; the
    proof is in SimplifyLetContRecursiveAnswersProofs.v.
@@ -35,6 +35,8 @@
    WHAT IS STATED ([let_cont_rec_answers_ok_inside_statement]). Where
    [the_answers_ok] holds of a recursive [Let_cont] under some
    answers:
+   - the answers avoid each continuation of the group
+     ([answers_avoid]);
    - the answers are stable in the parameters of each handler of the
      group ([answers_stable]);
    - [the_answers_ok] holds of the term of each handler, and of the
@@ -42,17 +44,15 @@
      answers but for the exits by the continuations of the group,
      where the rebuilt term leaves as the term does).
    No premise beside [the_answers_ok] of the [Let_cont]. From the
-   landed [answers_same_among_stable_statement]
-   (FlambdaModelExitsSpec.v).
-
-   WHAT IS NOT STATED: that the answers avoid the continuations of
-   the group ([answers_avoid]), which the clause asks too.
-   [the_answers_ok] of this choice does not say it.
+   landed [answers_same_among_stable_statement] and
+   [answers_same_among_avoid_statement] (FlambdaModelExitsSpec.v):
+   [the_answers_ok] of this choice says that the answers avoid every
+   continuation that the term binds, at its top or inside.
 
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaModel FlambdaMapSpec.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContRecursiveUpClausesSpec.
@@ -64,7 +64,10 @@ Definition let_cont_rec_answers_ok_inside_statement : Prop :=
     (hs : list (FlambdaModel.continuation * FlambdaModel.continuation_handler))
     (b : FlambdaModel.expr) (after : FlambdaModelExitsSpec.answers),
     the_answers_ok (FlambdaModel.Let_cont_recursive hs b) after ->
-    (forall (k : FlambdaModel.continuation)
+    (forall k : FlambdaModel.continuation,
+       FlambdaMapSpec.lookup k hs <> None ->
+       FlambdaModelExitsSpec.answers_avoid k after)
+    /\ (forall (k : FlambdaModel.continuation)
        (params : list FlambdaModel.variable)
        (md : FlambdaModel.handler_metadata) (h : FlambdaModel.expr),
        In (k, FlambdaModel.Handler params md h) hs ->

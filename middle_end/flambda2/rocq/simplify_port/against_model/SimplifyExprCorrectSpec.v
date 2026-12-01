@@ -30,34 +30,42 @@
    TERM. The statement of the induction (SimplifyExprInductionSpec.v)
    is for every [covered], [reads], [asks], [uses_of], [kept],
    [answers_of], [answers_ok], [asks_up],
-   [acc_ok] and data of a [Let], a [Let_cont] and an [Apply]
-   ([in_work]); its 14 premises meet only where they are proved at
-   ONE choice of them. THIS FILE NAMES THAT CHOICE, the same for the
-   14, and states the induction at it
+   [acc_ok] and data of a [Let], a [Let_cont], an [Apply] and a
+   [Let_static] ([in_work]); its 16 premises meet only where they are
+   proved at ONE choice of them. THIS FILE NAMES THAT CHOICE, the same
+   for the 16, and states the induction at it
    ([simplify_expr_correct_statement]). Every case is proved at this
-   choice. The readings ([Rs], [Xs], [Ss], [Us], [Ws], [Is]) and the
-   property [good] of the exits stay arguments: a case takes the
-   groups of claims on them that its landed theorem takes.
+   choice. The readings ([Rs], [Xs], [Ss], [Gs] of the statics of the
+   writer of the [Let_static], [Us], [Ws], [Is], [Iu] of the use of an
+   entry to inline) and the property [good] of the exits stay
+   arguments: a case takes the groups of claims on them that its
+   landed theorem takes.
 
    WHERE THE CASES FIT TOGETHER. As proved at this choice, the cases
-   fit together on NO term that has a [Let_cont] that is not recursive:
-   its cases take only the branch of a single inlinable use (the
-   handler put at its one use, no [Let_cont] left), and the
+   fit together on NO term that has a [Let_cont] that is not
+   recursive: its cases take only the branch of a single inlinable use
+   (the handler put at its one use, no [Let_cont] left), and the
    [Apply_cont] at that one use of its continuation is outside the way
    up of an [Apply_cont] ([asks_up_apply_cont] asks that the
    continuation stays or is unreachable). They fit together on the
-   terms made of a [Let] of a simple or a primitive, a recursive
-   [Let_cont] of one group, a kept [Apply] on its way up (the case of
-   its way down is not in the tree), an [Apply_cont] to a continuation
-   that stays, a [Switch] and [Invalid].
+   terms made of a [Let] of a simple or a primitive, a [Let_static] of
+   the class of its case (one symbol, one constant that is no code,
+   kept), a recursive [Let_cont] of one group, a kept [Apply], an
+   [Apply_cont] to a continuation that stays, a [Switch] and [Invalid].
+   Where the body of a [Let_cont] lifts a constant, the constant
+   reaches the handler's environment through the join, and the
+   conditions that the cases of a [Let_cont] ask of that environment
+   are not tested on such a run.
 
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:
    - [the_covered]: every term of the model but [Let_set_of_closures]
-     and [Let_static] (the landed [term_data] is False at the first,
-     and [let_static_data] of [the_work] at the second), AT THE
-     ROOT. HEREDITARILY THROUGH THE ASKS: [asks_clause] is False at
-     those two constructors, so a case that asks [A] of a term inside
+     (the landed [term_data] is False there) and a [Let_static] out of
+     the class of its writer ([let_static_class],
+     SimplifyLetStaticCaseSpec.v: one symbol bound to a block, a boxed
+     number, an immutable string or an immutable array of values), AT
+     THE ROOT. HEREDITARILY THROUGH THE ASKS: [asks_clause] is False at
+     [Let_set_of_closures], so a case that asks [A] of a term inside
      (the body of a [Let], say) shuts out such a term inside;
    - [the_reads]: an expression reads as an [Apply_cont], a [Switch]
      or [Invalid] of the model where [Expr.descr] answers that
@@ -148,17 +156,19 @@
      A CONDITION TO BE DISCHARGED);
    - [the_kept]: every two accumulators, True in the post (the landed
      theorems take any [kept] that their calls keep);
-   - [the_answers_ok]: the answers permit every ending where the run
-     fails and are stable at every list of variables that the term
-     binds; avoiding, to come with the [Let_cont];
-   - [the_answers_of]: [answers_related] of the writer of the
-     [Let_cont]s (SimplifyLetContUpClausesSpec.v): the landed
-     [uacc_relates], and of each inlinable entry, for SOME environment
+   - [the_answers_of]: [answers_related_unchanged] of the writer of
+     the [Let_cont]s (SimplifyLetContAnswersUnchangedSpec.v): the
+     landed [uacc_relates] with the case of a rewrite that keeps every
+     parameter and adds none ([uacc_relates_unchanged] of the writer of
+     the [Switch]), and of each inlinable entry, for SOME environment
      of a use and arguments, the application starts the handler and
      the handler in the entry is rebuilt under it. THE LINK OF THAT USE
      TO THE [Apply_cont] REBUILT AT ITS OWN WAY UP is to come with the
      way up of the [Apply_cont];
-   NOT PROVISIONAL: [the_uses_of], the landed [uses_read] widened by
+   NOT PROVISIONAL: [the_answers_ok] (the answers permit every ending
+   where the run fails, are stable at every list of variables that the
+   term binds and avoid every continuation that it binds);
+   [the_uses_of], the landed [uses_read] widened by
    the use of a call ([uses_read_wide] of the writer of the [Apply]),
    at the readings of the state; [the_acc_ok]: the text of the
    accumulator has no lifted constant and the unboxing rewrites no
@@ -193,10 +203,17 @@ From SimplifyPort.decl Require Continuation Downwards_acc Flambda
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyApplyClausesSpec SimplifyLetClausesSpec
   SimplifyLetContClausesSpec SimplifyLetContUpClausesSpec SimplifySwitchSpec
+  SimplifyLetContAnswersUnchangedSpec SimplifyLetContAnswersAtUseSpec
+  SimplifyLetStaticCaseSpec SimplifyExprInlineUseReadingsSpec
   SimplifyLetContRecursiveClausesSpec SimplifyLetContRecursiveUpClausesSpec
   SimplifyTypingEnvContractsSpec SimplifySwitchUpSpec SimplifySwitchKeptSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 Import ListNotations.
+
+(* The readings of the statics of the writer of the [Let_static], and of
+   the use of an entry to inline. *)
+Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
+Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
 
 (* ======================================================================== *)
 (* 1. The greatest predicate that satisfies its clauses                     *)
@@ -228,12 +245,15 @@ Definition gfp_fold_statement : Prop :=
 Definition the_covered (e_m : FlambdaModel.expr) : Prop :=
   match e_m with
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  | FlambdaModel.Let_static _ _ => False
+  (* The class of the writer of the [Let_static]
+     (SimplifyLetStaticCaseSpec.v). *)
+  | FlambdaModel.Let_static bs _ =>
+    SimplifyLetStaticCaseSpec.let_static_class bs
   | _ => True
   end.
 
-(* They are of the seven constructors. *)
-Definition the_covered_in_seven_statement : Prop := in_seven the_covered.
+(* They are of the eight constructors. *)
+Definition the_covered_in_eight_statement : Prop := in_eight the_covered.
 
 (* ======================================================================== *)
 (* 3. The reading of an expression                                          *)
@@ -243,7 +263,8 @@ Definition the_covered_in_seven_statement : Prop := in_seven the_covered.
    inside. *)
 Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (A : reads_type)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (A : reads_type)
     (s : ocaml_state) (expr : SimplifyPort.decl.Flambda.Expr.t)
     (e_m : FlambdaModel.expr) : Prop :=
   match e_m with
@@ -276,26 +297,31 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.reads_apply St Rs Xs s expr ap_m
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  | FlambdaModel.Let_static _ _ => False
+  (* The clause of the writer of the [Let_static]
+     (SimplifyLetStaticCaseSpec.v). *)
+  | FlambdaModel.Let_static bs b =>
+    SimplifyLetStaticCaseSpec.let_static_reads_arm St Gs A s expr bs b
   end.
 
 Definition reads_step (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt)
     (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr ->
          Prop)
     (a : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr)
     : Prop :=
   let '(s, expr, e_m) := a in
-  reads_clause St Rs Xs Ss (fun s' expr' e_m' => P (s', expr', e_m')) s expr
-    e_m.
+  reads_clause St Rs Xs Ss Gs (fun s' expr' e_m' => P (s', expr', e_m')) s
+    expr e_m.
 
 Definition the_reads (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (s : ocaml_state)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (s : ocaml_state)
     (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
-  gfp (reads_step St Rs Xs Ss) (s, expr, e_m).
+  gfp (reads_step St Rs Xs Ss Gs) (s, expr, e_m).
 
 (* ======================================================================== *)
 (* 4. What a term asks of its run, on the way down                          *)
@@ -307,16 +333,19 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
    (SimplifyApplyClausesSpec.v); of a [Let_cont] that is not
    recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v); of
    a recursive [Let_cont], [let_cont_rec_data_of]
-   (SimplifyLetContRecursiveUpClausesSpec.v). *)
+   (SimplifyLetContRecursiveUpClausesSpec.v); of a [Let_static],
+   [let_static_data_at] (SimplifyLetStaticCaseSpec.v). *)
 Definition the_work (St : states) (Rs : ocaml_state -> readings)
-    (Xs : ocaml_state -> expr_readings) (good : good_type)
+    (Xs : ocaml_state -> expr_readings)
+    (Gs : ocaml_state -> GRt) (good : good_type)
     (s : ocaml_state) : in_work :=
   {| let_data := SimplifyLetClausesSpec.let_data_at St s (Rs s) (Xs s) good;
      let_cont_data := SimplifyLetContUpClausesSpec.let_cont_data_of (Xs s);
      let_cont_recursive_data :=
        SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_data_of (Xs s);
      apply_data := SimplifyApplyClausesSpec.apply_kept_data St Rs Xs good s;
-     let_static_data := fun _ _ _ _ => False
+     let_static_data :=
+       SimplifyLetStaticCaseSpec.let_static_data_at St s (Xs s) (Gs s) good
   |}.
 
 Definition asks_args : Type :=
@@ -395,7 +424,8 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
 (* THE CLAUSES; [A] is what the terms inside ask. *)
 Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (good : good_type)
     (A : asks_type) (s : ocaml_state)
     (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
@@ -416,44 +446,51 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
-      (the_work St Rs Xs good) good the_covered (the_uses_of Rs Xs) the_kept
-      (the_reads St Rs Xs Ss) A s dacc tenv metadata_of expr k h b
+      (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
+      the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k h b
   (* The clause of the writer of the [Let_cont]s
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_asks_clause St Rs Xs Ss
-      (the_work St Rs Xs good) good the_covered (the_uses_of Rs Xs) the_kept
-      (the_reads St Rs Xs Ss) A s dacc tenv metadata_of expr hs b
+      (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
+      the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr hs b
   (* The clause of the writer of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_apply St Xs s dacc tenv metadata_of expr
       ap_m
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  | FlambdaModel.Let_static _ _ => False
+  (* The clause of the writer of the [Let_static]
+     (SimplifyLetStaticCaseSpec.v). *)
+  | FlambdaModel.Let_static bs b =>
+    SimplifyLetStaticCaseSpec.let_static_asks_arm St Rs Xs Gs good A s dacc
+      tenv metadata_of expr bs b
   end.
 
 Definition asks_step (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (good : good_type)
     (P : asks_args -> Prop)
     (a : asks_args) : Prop :=
   let '(s, dacc, tenv, metadata_of, expr, e_m) := a in
-  asks_clause St Rs Xs Ss good
+  asks_clause St Rs Xs Ss Gs good
     (fun s' dacc' tenv' metadata_of' expr' e_m' =>
        P (s', dacc', tenv', metadata_of', expr', e_m'))
     s dacc tenv metadata_of expr e_m.
 
 Definition the_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (good : good_type)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (good : good_type)
     (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
        SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
     (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
-  gfp (asks_step St Rs Xs Ss good) (s, dacc, tenv, metadata_of, expr, e_m).
+  gfp (asks_step St Rs Xs Ss Gs good)
+    (s, dacc, tenv, metadata_of, expr, e_m).
 
 (* ======================================================================== *)
 (* 5. What a term asks of its run, on the way up                            *)
@@ -465,18 +502,24 @@ Definition asks_up_args : Type :=
   * FlambdaModel.expr.
 
 (* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS:
-   [answers_related] of the writer of the [Let_cont]s
-   (SimplifyLetContUpClausesSpec.v). PROVISIONAL in the link of the use
+   [answers_related_unchanged] of the writer of the [Let_cont]s
+   (SimplifyLetContAnswersUnchangedSpec.v): their [answers_related]
+   with, at a continuation whose rewrite keeps every parameter and adds
+   none, the relation of the writer of the [Switch]
+   ([uacc_relates_unchanged], SimplifyExprRewriteUnchangedSpec.v); it
+   gives [answers_related] ([answers_related_unchanged_gives]).
+   PROVISIONAL in the link of the use
    of each inlinable entry to the [Apply_cont] rebuilt (the head). *)
 Definition the_answers_of (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  SimplifyLetContUpClausesSpec.answers_related Rs Xs Us Ws Is good s uacc
-    tenv after.
+  SimplifyLetContAnswersAtUseSpec.answers_related_at_use Rs Xs Us Ws Is Iu
+    good s uacc tenv after.
 
 (* THE CLAUSE OF A [Switch] ON THE WAY UP: the simplified expression is
    a [Switch] and nothing around it, with data [data] (PROVISIONAL: THIS
@@ -540,9 +583,11 @@ Definition asks_up_apply_cont (Xs : ocaml_state -> expr_readings)
    of its case. *)
 Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (A : asks_up_type) (s : ocaml_state)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -553,15 +598,15 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
      (SimplifyLetContUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
-      (the_work St Rs Xs good) Us good the_covered
-      (the_answers_of Rs Xs Us Ws Is good) the_answers_ok (the_acc_ok Xs) A
+      (the_work St Rs Xs Gs good) Us good the_covered
+      (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok (the_acc_ok Xs) A
       s uacc tenv se k h b
   (* The clause of the writer of the [Let_cont]s
      (SimplifyLetContRecursiveUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_asks_up_clause St Rs
-      Xs Ss (the_work St Rs Xs good) Us good the_covered
-      (the_answers_of Rs Xs Us Ws Is good) the_answers_ok (the_acc_ok Xs) A
+      Xs Ss (the_work St Rs Xs Gs good) Us good the_covered
+      (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok (the_acc_ok Xs) A
       s uacc tenv se hs b
   | FlambdaModel.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
   | FlambdaModel.Apply_cont ac_m => asks_up_apply_cont Xs Us s uacc se ac_m
@@ -572,33 +617,41 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_up_arm (Rs s) (Xs s) (Us s) (Is s) good A
       s uacc tenv se x kind d b
+  (* The clause of the writer of the [Let_static]
+     (SimplifyLetStaticCaseSpec.v). *)
+  | FlambdaModel.Let_static bs b =>
+    SimplifyLetStaticCaseSpec.let_static_asks_up_arm (Xs s) (Gs s) (Is s) good
+      A s uacc tenv se bs b
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  | FlambdaModel.Let_static _ _ => False
   | _ => True
   end.
 
 Definition asks_up_step (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (P : asks_up_args -> Prop) (a : asks_up_args) : Prop :=
   let '(s, uacc, tenv, se, e_m) := a in
-  asks_up_clause St Rs Xs Ss Us Ws Is good
+  asks_up_clause St Rs Xs Ss Gs Us Ws Is Iu good
     (fun s' uacc' tenv' se' e_m' => P (s', uacc', tenv', se', e_m'))
     s uacc tenv se e_m.
 
 Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (s : ocaml_state)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
-  gfp (asks_up_step St Rs Xs Ss Us Ws Is good) (s, uacc, tenv, se, e_m).
+  gfp (asks_up_step St Rs Xs Ss Gs Us Ws Is Iu good) (s, uacc, tenv, se, e_m).
 
 (* ======================================================================== *)
 (* 6. The rest of the choice                                                *)
@@ -613,74 +666,87 @@ Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
 (* The premise of the way down at one constructor, at the choice. *)
 Definition correct_down_case (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   down_case (record_states starts) Rs Xs Ss
-    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
     the_covered (the_uses_of Rs Xs) the_kept
-    (the_reads (record_states starts) Rs Xs Ss)
-    (the_asks (record_states starts) Rs Xs Ss good)
-    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
-    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_reads (record_states starts) Rs Xs Ss Gs)
+    (the_asks (record_states starts) Rs Xs Ss Gs good)
+    (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
     (the_acc_ok Xs) is_c.
 
 (* The premise of the way up at one constructor, at the choice. *)
 Definition correct_up_case (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   up_case (record_states starts) Rs Xs Ss
-    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
     the_covered (the_uses_of Rs Xs) the_kept
-    (the_reads (record_states starts) Rs Xs Ss)
-    (the_asks (record_states starts) Rs Xs Ss good)
-    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
-    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_reads (record_states starts) Rs Xs Ss Gs)
+    (the_asks (record_states starts) Rs Xs Ss Gs good)
+    (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
     (the_acc_ok Xs) is_c.
 
 (* The two ways at one fuel, at the choice. *)
 Definition correct_both_at (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type) (f : fuel)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type) (f : fuel)
     : Prop :=
   both_at (record_states starts) Rs Xs Ss
-    (the_work (record_states starts) Rs Xs good) Us Ws Is good
+    (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
     the_covered (the_uses_of Rs Xs) the_kept
-    (the_reads (record_states starts) Rs Xs Ss)
-    (the_asks (record_states starts) Rs Xs Ss good)
-    (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
-    (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+    (the_reads (record_states starts) Rs Xs Ss Gs)
+    (the_asks (record_states starts) Rs Xs Ss Gs good)
+    (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
+    (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
     (the_acc_ok Xs) f.
 
-(* THE INDUCTION AT THE ONE CHOICE: from the 14 premises at it, the two
+(* THE INDUCTION AT THE ONE CHOICE: from the 16 premises at it, the two
    ways at every fuel. *)
 Definition simplify_expr_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_apply ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_apply_cont ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_switch ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_invalid ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_let ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_apply ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_apply_cont ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_switch ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_invalid ->
-    forall f : fuel, correct_both_at starts Rs Xs Ss Us Ws Is good f.
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type),
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good
+      is_let_cont_recursive ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_apply ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_apply_cont ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_switch ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid ->
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_static ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good
+      is_let_cont_recursive ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_apply ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_apply_cont ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_switch ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid ->
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_static ->
+    forall f : fuel,
+      correct_both_at starts Rs Xs Ss Gs Us Ws Is Iu good f.
 
 (* ======================================================================== *)
 (* 8. The clauses are monotone                                              *)
@@ -689,19 +755,23 @@ Definition simplify_expr_correct_statement : Prop :=
 Definition reads_step_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings),
-    clauses_monotone (reads_step St Rs Xs Ss).
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt),
+    clauses_monotone (reads_step St Rs Xs Ss Gs).
 
 Definition asks_step_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (good : good_type),
-    clauses_monotone (asks_step St Rs Xs Ss good).
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (good : good_type),
+    clauses_monotone (asks_step St Rs Xs Ss Gs good).
 
 Definition asks_up_step_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> GRt) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
-    clauses_monotone (asks_up_step St Rs Xs Ss Us Ws Is good).
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> IUt) (good : good_type),
+    clauses_monotone (asks_up_step St Rs Xs Ss Gs Us Ws Is Iu good).

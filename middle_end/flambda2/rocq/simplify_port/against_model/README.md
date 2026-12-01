@@ -12887,16 +12887,7 @@ Rocq text) (`simplify_let_cont_expr.ml`, 383),
 THE INDUCTION OVER A TERM, AND THE CASES PROVED ON IT (`simplify_expr`;
 its `Invalid`; its `Apply_cont` and its `Switch` on the way down;
 clauses of a `Let` and of a `Let_cont`), at the states that listed calls
-reach. WHERE THE CASES FIT TOGETHER: as proved at this choice, the cases
-fit together on NO term that has a `Let_cont` that is not recursive: its
-cases take only the branch of a single inlinable use (the handler put at
-its one use, no `Let_cont` left), and the `Apply_cont` at that one use
-of its continuation is outside the way up of an `Apply_cont`
-(`asks_up_apply_cont` asks that the continuation stays or is
-unreachable). They fit together on the terms made of a `Let` of a simple
-or a primitive, a recursive `Let_cont` of one group, a kept `Apply` on
-its way up (the case of its way down is not in the tree), an
-`Apply_cont` to a continuation that stays, a `Switch` and `Invalid`.
+reach:
 
 - `SimplifyApplyClausesSpec.v`: `simplify_expr`, `simplify_apply` and
   `rebuild_apply`; definitions that the statements take; no statement of
@@ -12917,10 +12908,11 @@ its way up (the case of its way down is not in the tree), an
   `example_apply_cont_up_correct`, `example_switch_up_correct`,
   `example_invalid_up_correct`, `example_apply_up_correct`,
   `example_let_cont_recursive_up_correct`,
-  `example_invalid_down_correct`, `example_apply_cont_down_correct`,
-  `example_switch_down_correct`, `example_apply_down_correct`,
-  `example_let_cont_down_correct`,
-  `example_let_cont_recursive_down_correct`, `example_let_down_correct`,
+  `example_let_static_up_correct`, `example_invalid_down_correct`,
+  `example_apply_cont_down_correct`, `example_switch_down_correct`,
+  `example_apply_down_correct`, `example_let_cont_down_correct`,
+  `example_let_cont_recursive_down_correct`,
+  `example_let_static_down_correct`, `example_let_down_correct`,
   `example_simplify_expr_correct`, `example_rebuild_expr_correct`,
   `example_toplevel_correct`, `example_let_run_claims_hold`,
   `example_simplify_named_out_of_fuel`,
@@ -12934,6 +12926,9 @@ its way up (the case of its way down is not in the tree), an
   `example_apply_up_exn_rewrite_changes_call`,
   `example_apply_up_shortcut_changes_call`,
   `example_apply_up_specialised_changes_call`,
+  `example_apply_cont_up_puts_handler_at_use`,
+  `example_apply_cont_up_entered_handler_is_owed`,
+  `example_run_let_static_returns`, `example_run_all_forms_returns`,
   `example_runs_do_not_return` (an example on a made-up machine).
 - `SimplifyExprCorrectExampleSpec.v`: `simplify_expr`, `rebuild_expr`,
   `simplify_let`, `simplify_let0`, `simplify_toplevel_common` and
@@ -12942,7 +12937,7 @@ its way up (the case of its way down is not in the tree), an
   `SimplifyExprCorrectExampleProofs.v` (an example on a made-up
   machine).
 - `SimplifyExprCorrectProofs.v`: `simplify_expr` and `rebuild_expr`;
-  theorems `gfp_unfold`, `gfp_fold`, `the_covered_in_seven`,
+  theorems `gfp_unfold`, `gfp_fold`, `the_covered_in_eight`,
   `simplify_expr_correct`, `reads_step_monotone`, `asks_step_monotone`,
   `asks_up_step_monotone`.
 - `SimplifyExprCorrectSpec.v`: `simplify_expr` and `rebuild_expr`; the
@@ -13324,6 +13319,120 @@ name the model only, and no file of Simplify:
   group binds no code, kept with its group, its body rebuilt under the
   environment that follows the group); the statements of the theorems of
   `FlambdaModelLetStaticProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
+173), `simplify_apply` (`simplify_apply_expr.ml`, 1508),
+`simplify_function_call_where_callee's_type_unavailable`
+(`simplify_apply_expr.ml`, 898), `Apply_cont_rewrite.does_nothing`
+(`apply_cont_rewrite.ml`, 61), `EB.rewrite_fixed_arity_continuation0`
+(`expr_builder.ml`, 621), `rebuild_let` (`simplify_let_expr.ml`, 40),
+`EB.make_new_let_bindings` (`expr_builder.ml`, 164), `EB.create_let`
+(`expr_builder.ml`, 60), `EB.place_lifted_constants` (`expr_builder.ml`,
+436), `simplify_let0` (`simplify_let_expr.ml`, 377), `simplify_named`
+(`simplify_named.ml`, 317), `keep_lifted_constant_only_if_used`
+(`simplify_let_expr.ml`, 19), `simplify_let` (`simplify_let_expr.ml`,
+455), `rebuild_expr` (`simplify_expr.ml`, 31), `simplify_let_cont`
+(`simplify_let_cont_expr.ml`, 1989), `simplify_recursive_handlers`
+(`simplify_let_cont_expr.ml`, 1522).
+
+THE INDUCTION OVER A TERM WITH THE CASE OF A `Let_static` THAT BINDS NO
+CODE (its two ways, at the class of constants of its file; the walk of
+`rebuild_let` at one binding with the flow result), WITH THE WAY DOWN OF
+AN `Apply` THAT IS KEPT, with the relation of an accumulator and the
+answers (a rewrite that changes nothing; what an inlinable entry owes at
+its one use), the reading of the one use of a continuation whose handler
+is to be inlined, and the way down of a recursive `Let_cont` on a
+made-up machine, at the states that listed calls reach. THE WAY UP NOW
+ALSO KEEPS THE FLOW RESULT OF THE ACCUMULATOR (`up_post`): the cases of
+an `Apply`, an `Apply_cont`, a `Switch`, a `Let` and a `Let_static`
+prove it; the case of `Invalid` takes it from an assumed law; the cases
+of a `Let_cont` ask it at the end. THE WAY DOWN OF A KEPT `Apply` HAS
+ONE ASSUMED PREMISE ON THE RUN (`call_results_typed`: the values that a
+call returns or raises have the types that Simplify gives them), and
+does not cover a call whose return arity has an array subkind. WHERE THE
+CASES FIT TOGETHER: as proved at this choice, the cases fit together on
+NO term that has a `Let_cont` that is not recursive: its cases take only
+the branch of a single inlinable use (the handler put at its one use, no
+`Let_cont` left), and the `Apply_cont` at that one use of its
+continuation is outside the way up of an `Apply_cont`
+(`asks_up_apply_cont` asks that the continuation stays or is
+unreachable). They fit together on the terms made of a `Let` of a simple
+or a primitive, a `Let_static` of the class of its case (one symbol, one
+constant that is no code, kept), a recursive `Let_cont` of one group, a
+kept `Apply`, an `Apply_cont` to a continuation that stays, a `Switch`
+and `Invalid`. Where the body of a `Let_cont` lifts a constant, the
+constant reaches the handler's environment through the join, and the
+conditions that the cases of a `Let_cont` ask of that environment are
+not tested on such a run.
+
+- `SimplifyApplyCorrectProofs.v`: `simplify_expr`, `simplify_apply` and
+  `simplify_function_call_where_callee's_type_unavailable`; theorems
+  `apply_down_general`, `simplify_apply_down_correct`.
+- `SimplifyApplyCorrectSpec.v`: `simplify_expr`, `simplify_apply` and
+  `simplify_function_call_where_callee's_type_unavailable`; the
+  statements of the theorems of `SimplifyApplyCorrectProofs.v`.
+- `SimplifyExprInlineUseReadingsSpec.v`: shared (a reading of the one
+  use of a continuation whose handler is to be inlined (no function of
+  Simplify)); definitions that the statements take; no statement of a
+  theorem of a file of proofs.
+- `SimplifyExprRewriteUnchangedProofs.v`:
+  `Apply_cont_rewrite.does_nothing` and
+  `EB.rewrite_fixed_arity_continuation0`; theorems
+  `does_nothing_of_unchanged`, `relates_kept_at_unchanged`.
+- `SimplifyExprRewriteUnchangedSpec.v`:
+  `Apply_cont_rewrite.does_nothing` and
+  `EB.rewrite_fixed_arity_continuation0`; the statements of the theorems
+  of `SimplifyExprRewriteUnchangedProofs.v`.
+- `SimplifyLetContAnswersAtUseProofs.v`: shared (the relation of an
+  accumulator and the answers of the choice, at the one use of an
+  inlinable entry (no function of Simplify)); theorem
+  `answers_related_at_use_gives`.
+- `SimplifyLetContAnswersAtUseSpec.v`: shared (the relation of an
+  accumulator and the answers of the choice, at the one use of an
+  inlinable entry (no function of Simplify)); the statements of the
+  theorems of `SimplifyLetContAnswersAtUseProofs.v`.
+- `SimplifyLetContAnswersUnchangedProofs.v`: shared (the relation of an
+  accumulator and the answers of the choice, with a rewrite that changes
+  nothing (no function of Simplify)); theorem
+  `answers_related_unchanged_gives`.
+- `SimplifyLetContAnswersUnchangedSpec.v`: shared (the relation of an
+  accumulator and the answers of the choice, with a rewrite that changes
+  nothing (no function of Simplify)); the statements of the theorems of
+  `SimplifyLetContAnswersUnchangedProofs.v`.
+- `SimplifyLetRebuildFlowProofs.v`: `rebuild_let`; theorem
+  `rebuild_let_one_binding_flow`.
+- `SimplifyLetRebuildFlowSpec.v`: `rebuild_let`,
+  `EB.make_new_let_bindings` and `EB.create_let`; the statements of the
+  theorems of `SimplifyLetRebuildFlowProofs.v`.
+- `SimplifyLetStaticCaseProofs.v`: `rebuild_let`,
+  `EB.place_lifted_constants` and `EB.make_new_let_bindings`; theorems
+  `let_static_rebuild`, `let_static_class_no_code`,
+  `group_rebuilt_class`, `let_static_class_rebuilt`.
+- `SimplifyLetStaticCaseSpec.v`: `simplify_expr`, `simplify_let0`,
+  `simplify_named`, `rebuild_let`, `EB.place_lifted_constants` and
+  `keep_lifted_constant_only_if_used`; the statements of the theorems of
+  `SimplifyLetStaticCaseProofs.v`.
+- `SimplifyLetStaticCorrectProofs.v`: `simplify_expr`, `simplify_let`,
+  `simplify_let0`, `rebuild_expr` and `rebuild_let`; theorems
+  `simplify_let_static_down_correct`, `simplify_let_static_up_correct`.
+- `SimplifyLetStaticCorrectSpec.v`: `simplify_expr`, `simplify_let`,
+  `simplify_let0`, `rebuild_expr` and `rebuild_let`; the statements of
+  the theorems of `SimplifyLetStaticCorrectProofs.v`.
+- `SimplifyRecDownExampleProofs.v`: `simplify_expr`, `simplify_let_cont`
+  and `simplify_recursive_handlers` (the conditions of the clause of a
+  recursive Let_cont, at a made-up machine); theorems
+  `example_rec_loop_correct`, `example_simplify_expr_keeps_uses`,
+  `example_let_cont_recursive_down_loop_correct`,
+  `example_rec_handler_environment_source_shown`,
+  `example_rec_loop_entries_admit`,
+  `example_rec_loop_outer_use_takes_handler` (an example on a made-up
+  machine).
+- `SimplifyRecDownExampleSpec.v`: `simplify_expr`, `simplify_let_cont`
+  and `simplify_recursive_handlers` (the conditions of the clause of a
+  recursive Let_cont, at a made-up machine); the statements of the
+  theorems of `SimplifyRecDownExampleProofs.v` (an example on a made-up
+  machine).
 
 ## How it is checked
 

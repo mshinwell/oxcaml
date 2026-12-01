@@ -1,0 +1,48 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(* THE PROOF OF THE STATEMENT OF SimplifyLetContAnswersUnchangedSpec.v
+   ([answers_related_unchanged_gives]): the map of the handlers is the
+   same, the landed relation is the first part of
+   [uacc_relates_unchanged], and what the inlinable entries owe is the
+   same sentence.
+
+   This file follows no file of the compiler: it names predicates of
+   these proofs and no function of the Rocq text of Simplify. *)
+
+From Stdlib Require Import ZArith List.
+From SimplifyPort Require Import Port_monad Kit_laws.
+From SimplifyPortAgainstModel Require Import SimplifyLetContUpClausesSpec
+  SimplifyExprRewriteUnchangedSpec SimplifyLetContAnswersUnchangedSpec.
+
+Theorem answers_related_unchanged_gives : answers_related_unchanged_gives_statement.
+Proof.
+  intros Rs Xs Us Ws Is good s uacc tenv after [handler_of [Hrel Hin]].
+  exists handler_of. split.
+  - exact (proj1 Hrel).
+  - exact Hin.
+Qed.

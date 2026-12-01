@@ -35,7 +35,8 @@
 
 From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifyApplyContUpCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec.
+From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
+  SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs.
 (* ======================================================================== *)
 (* The way up: the names of the landed way up                               *)
 (* ======================================================================== *)
@@ -380,7 +381,7 @@ Theorem simplify_apply_cont_up_correct : simplify_apply_cont_up_correct_statemen
 Proof.
   unfold simplify_apply_cont_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts R X S U W I SU good C A T TM SWU HE HI HT HP Hkeeps f _ w
+  intros starts R X S U W I SU Gs Iu good C A T TM SWU HE HI HT HP Hkeeps f _ w
     se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
@@ -392,15 +393,19 @@ Proof.
   rewrite Hem in Hdata, Hasks.
   change (apply_cont_data R X (uw_tenv w) ac_m se) in Hdata.
   unfold the_asks_up in Hasks.
-  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _)) in Hasks.
+  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _)) in Hasks.
   unfold asks_up_step, asks_up_clause, asks_up_apply_cont in Hasks.
   cbv beta iota zeta in Hasks.
   destruct Hasks as (Htrap & Hcase).
   destruct Hdata as (ac & args & id & Hsimp & Hdesc).
   destruct (Hcase ac args id Hsimp) as (Hspec & Hst).
   destruct Hsimp as (sac & removed & cold & Hparts & Hsac).
-  unfold the_answers_of, SimplifyLetContUpClausesSpec.answers_related
+  unfold the_answers_of in Hans.
+  apply SimplifyLetContAnswersAtUseProofs.answers_related_at_use_gives
     in Hans.
+  apply SimplifyLetContAnswersUnchangedProofs.answers_related_unchanged_gives
+    in Hans.
+  unfold SimplifyLetContUpClausesSpec.answers_related in Hans.
   destruct Hans as (handler_of & Hrel & _).
   destruct (relates_answers R X U W I handler_of uacc (uw_after w) C Hrel)
     as (after1 & Hans1 & Hweak).
@@ -517,6 +522,8 @@ Proof.
   { rewrite <- Hue. unfold ue_of. rewrite Hcm. reflexivity. }
   split.
   { rewrite <- Hcr. rewrite Hcm. reflexivity. }
+  split.
+  { rewrite Hcm. exact (proj2 Hsame). }
   exists e'. rewrite Hem.
   split; [exact (Hreads Hre') |].
   split; [exact (rebuilt_weaker good (uw_tenv w) after1 (uw_after w) _ _

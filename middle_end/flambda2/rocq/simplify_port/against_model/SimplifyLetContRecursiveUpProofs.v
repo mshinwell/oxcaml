@@ -310,8 +310,8 @@ Proof.
   destruct (Hcb2 re_b uacc_e0 n x0 out s' Hrun_cb2)
     as (re_e & uacc_e & x & Hst3 & Hrun3).
   destruct (N4 x0 re_b uacc_e0 Xok Xst Hpost_b re_e uacc_e x Hst3)
-    as (Eok & Est & Eheld & Eue & Ecd & Eacc & Eread).
-  destruct Hpost_b as (_ & _ & _ & body' & Hre & Hru & _ & Hnm).
+    as (Eok & Est & Eheld & Eue & Ecd & Efl & Eacc & Eread).
+  destruct Hpost_b as (_ & _ & _ & _ & body' & Hre & Hru & _ & Hnm).
   cbn [inside_world uw_tenv uw_after uw_term uw_names] in Hru, Hnm.
   destruct (Eread body' Hre Hru Hnm Hposts)
     as (handlers' & Hre' & Hnm' & Hclosed' & Hstat & Hnone & Hentries
@@ -324,7 +324,8 @@ Proof.
     apply (stays_trans St L _ _ _ Wst).
     exact (stays_trans St L _ _ _ Xst Est). }
   split; [ | exact Hrun3].
-  split; [exact Eheld | split; [exact Eue | split; [exact Ecd | ]]].
+  split; [exact Eheld | split; [exact Eue | ]].
+  split; [exact Ecd | split; [exact Efl | ]].
   exists (Let_cont_recursive handlers' body').
   split; [exact Hre' | split; [ | split; [exact Eacc | exact Hnm']]].
   rewrite Eterm.

@@ -63,17 +63,22 @@
    ([let_cont_answers_ok_inside_statement]): [the_answers_ok] of the
    [Let_cont] under some answers gives [the_answers_ok] of the
    handler's term and of the body under the answers through the
-   handler, IF NO VARIABLE OF A LIST THAT THE HANDLER'S TERM OR THE
-   BODY BINDS IS FREE IN THE HANDLER. That is a fact of the term
-   alone; nothing here shows it of a term. From the landed
-   [answers_through_fail_any_statement] and
-   [answers_through_stable_statement] (FlambdaModelExitsSpec.v).
+   handler, UNDER THREE CONDITIONS ON THE TERM: no variable of a list
+   that the handler's term or the body binds is free in the handler;
+   the code of the handler's term is closed; no continuation that the
+   handler's term or the body binds is free in the handler's term.
+   They are facts of the term alone; nothing here shows them of a
+   term. The last two are for the third part of [the_answers_ok]
+   (the answers avoid every continuation that the term binds). From
+   the landed [answers_through_fail_any_statement],
+   [answers_through_stable_statement] and
+   [answers_through_avoid_statement] (FlambdaModelExitsSpec.v).
 
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaNominalSpec
-  FlambdaValueSpec FlambdaSemanticsSpec.
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
@@ -81,15 +86,21 @@ From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContDownSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec
   SimplifyLetContUpSpec.
+From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+  SimplifyExprInlineUseReadingsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE WAY DOWN, at the choice. *)
 Definition simplify_let_cont_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu :
+       ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     SimplifyExprStateLawsSpec.reading_follows (record_states starts)
       (fun s => cont_of (Xs s)) ->
     (forall (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -102,19 +113,23 @@ Definition simplify_let_cont_down_correct_statement : Prop :=
       (record_states starts) ->
     SimplifyLetContToHandlerTraceSpec.lifting_fold_keeps
       (record_states starts) ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_let_cont.
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont.
 
 (* THE WAY UP, at the choice. *)
 Definition simplify_let_cont_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu :
+       ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     SimplifyLetContRebuildCallsSpec.let_cont_eliminators ->
     SimplifyLetContRebuildCallsSpec.rebuild_let_cont_text ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont.
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont.
 
 (* [the_answers_ok] GOES INSIDE, where no variable of a list that the
    handler's term or the body binds is free in the handler. *)
@@ -133,6 +148,10 @@ Definition let_cont_answers_ok_inside_statement : Prop :=
        In x l ->
        ~ FlambdaNominalSpec.var_free_in_handler x
            (FlambdaModel.Handler params metadata handler)) ->
+    FlambdaBindersSpec.code_closed handler = true ->
+    (forall k1 : FlambdaModel.continuation,
+       binds_cont handler k1 \/ binds_cont body k1 ->
+       ~ FlambdaNominalSpec.cont_free_in_expr k1 handler) ->
     the_answers_ok handler
       (SimplifyLetContUpClausesSpec.answers_inside k
          (FlambdaModel.Handler params metadata handler) after)

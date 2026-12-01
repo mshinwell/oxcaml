@@ -63,14 +63,12 @@
    run of the compiler:
    - every fact of the states and every reading of an accumulator
      along the path, and the data of the terms inside at the later
-     states;
-   - that the answers given avoid each continuation of the group
-     ([answers_avoid]). (The clause also asks that they are stable in
-     the parameters of each handler, and [the_answers_ok] of the
-     terms inside under the answers inside: at this choice those
-     three follow from [the_answers_ok] of the [Let_cont], which the
-     way up is given. SimplifyLetContRecursiveAnswersSpec.v states
-     it.);
+     states. (The clause also asks that the answers given avoid each
+     continuation of the group, that they are stable in the
+     parameters of each handler, and [the_answers_ok] of the terms
+     inside under the answers inside: at this choice those four
+     follow from [the_answers_ok] of the [Let_cont], which the way up
+     is given. SimplifyLetContRecursiveAnswersSpec.v states it.);
    - TWO CONDITIONS TO BE DISCHARGED, at the end. (1) THE GROUP THAT
      THE EXPRESSION MADE READS AS has, for each handler that was
      rebuilt, a handler of the same continuation WITH THE SAME
@@ -117,17 +115,23 @@ From OxCamlFlambda2 Require FlambdaModel.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require SimplifyLetContRebuildCallsSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
+From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+  SimplifyExprInlineUseReadingsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE WAY UP, at the choice. *)
 Definition simplify_let_cont_recursive_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu :
+       ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     SimplifyLetContRebuildCallsSpec.let_cont_eliminators ->
     SimplifyLetContRebuildCallsSpec.rebuild_let_cont_text ->
     SimplifyLetContRecursiveRebuildCallsSpec.simplified_handler_made ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_let_cont_recursive.
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont_recursive.

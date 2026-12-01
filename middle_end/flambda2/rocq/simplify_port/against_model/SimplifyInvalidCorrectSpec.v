@@ -116,12 +116,15 @@ Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
 Definition simplify_invalid_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
     uses_follow (record_states starts) Rs Xs ->
-    correct_down_case starts Rs Xs Ss Us Ws Is good is_invalid.
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid.
 
 (* THE CLAIMS OF THE WAY UP OF [Invalid], under the reading [X]. *)
 Record invalid_up_texts (X : expr_readings) : Prop := {
@@ -176,7 +179,8 @@ Definition invalid_parts_held (St : states)
     held St s reason /\ held St s removed.
 
 (* THE READINGS OF A HELD UPWARDS ACCUMULATOR FOLLOW THE STATES: its
-   environment, its creation accumulator, its free names, and what the
+   environment, its creation accumulator, the result of its flow, its
+   free names, and what the
    choice's [the_acc_ok] reads of it. A LAW OF THE READINGS AT A STATE,
    ASSUMED. *)
 Definition up_reads_follow (St : states)
@@ -187,6 +191,8 @@ Definition up_reads_follow (St : states)
     ue_of (Xs s') uacc = ue_of (Xs s) uacc
     /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s') uacc)
        = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+    /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s') uacc)
+       = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
     /\ (forall names : list FlambdaModel.variable,
           uacc_names (Xs s) (Us s) uacc names ->
           uacc_names (Xs s') (Us s') uacc names)
@@ -196,9 +202,12 @@ Definition up_reads_follow (St : states)
 Definition simplify_invalid_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
-    (Ws : ocaml_state -> rewrite_readings)
-    (Is : ocaml_state -> inline_readings) (good : good_type),
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     (forall s : ocaml_state,
        SimplifyExprInlineContractsSpec.inline_terms (Rs s) (Xs s) (Us s)
@@ -206,4 +215,4 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     (forall s : ocaml_state, invalid_up_texts (Xs s)) ->
     invalid_parts_held (record_states starts) Xs ->
     up_reads_follow (record_states starts) Xs Us ->
-    correct_up_case starts Rs Xs Ss Us Ws Is good is_invalid.
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid.

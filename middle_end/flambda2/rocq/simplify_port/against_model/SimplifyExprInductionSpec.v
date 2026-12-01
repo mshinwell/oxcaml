@@ -71,10 +71,10 @@
 
    THE INDUCTION ([simplify_expr_induction_statement]): the two ways
    at one fuel ([both_at]: [simplify_expr] and [rebuild_expr] at it)
-   hold at every fuel, where [covered] admits only terms of the seven
+   hold at every fuel, where [covered] admits only terms of the eight
    constructors and, for each constructor and each way, a hypothesis
    gives the way at the fuel at the terms of the constructor
-   ([down_case], [up_case]: 14 premises). TWO INDUCTIONS, ONE AFTER THE
+   ([down_case], [up_case]: 16 premises). TWO INDUCTIONS, ONE AFTER THE
    OTHER: THE WAY UP FIRST, its hypothesis the way up at every smaller
    fuel ([up_below]); THEN THE WAY DOWN, its hypothesis the way down at
    every smaller fuel AND THE WAY UP AT EVERY FUEL ([down_below]). So
@@ -385,8 +385,9 @@ Definition up_pre (St : states) (Rs : ocaml_state -> readings)
   /\ uacc_names (Xs s) (Us s) uacc (uw_names w).
 
 (* [post] OF THE WAY UP: of what [after_rebuild] is given at [s1]. The
-   accumulator handed on keeps the upwards environment and the
-   creation accumulator of the one given. *)
+   accumulator handed on keeps the upwards environment, the creation
+   accumulator and the result of the flow of the one given (no function
+   of the way up of an expression writes that field). *)
 Definition up_post (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
     (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
@@ -399,6 +400,8 @@ Definition up_post (St : states) (Xs : ocaml_state -> expr_readings)
   /\ ue_of (Xs s1) uacc1 = ue_of (Xs s) uacc
   /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s1) uacc1)
      = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s1) uacc1)
+     = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ exists e' : FlambdaModel.expr,
        rebuilt_reads (Xs s1) re e'
        /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w) (uw_after w)
@@ -611,16 +614,20 @@ Definition up_case (St : states) (Rs : ocaml_state -> readings)
       (fun e_m => covered e_m /\ is_c e_m) asks_up acc_ok
       (SimplifyPort.Simplify_expr.rebuild_expr f).
 
-(* The terms that [covered] admits are of the seven constructors. *)
-Definition in_seven (covered : FlambdaModel.expr -> Prop) : Prop :=
+(* A [Let_static]. *)
+Definition is_let_static (e_m : FlambdaModel.expr) : Prop :=
+  exists bindings body, e_m = FlambdaModel.Let_static bindings body.
+
+(* The terms that [covered] admits are of the eight constructors. *)
+Definition in_eight (covered : FlambdaModel.expr -> Prop) : Prop :=
   forall e_m : FlambdaModel.expr,
     covered e_m ->
     is_let e_m \/ is_let_cont e_m \/ is_let_cont_recursive e_m
     \/ is_apply e_m \/ is_apply_cont e_m \/ is_switch e_m
-    \/ is_invalid e_m.
+    \/ is_invalid e_m \/ is_let_static e_m.
 
 (* THE INDUCTION, at the states that the list of record reaches from
-   the starts: the two ways hold at every fuel, from the 14 premises
+   the starts: the two ways hold at every fuel, from the 16 premises
    of the cases. The premise of the way up of an [Apply_cont] is
    [up_case .. is_apply_cont]. *)
 Definition simplify_expr_induction_statement : Prop :=
@@ -650,7 +657,7 @@ Definition simplify_expr_induction_statement : Prop :=
        FlambdaTypingEnv.Typing_env.t ->
        SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop),
-    in_seven covered ->
+    in_eight covered ->
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_let ->
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
@@ -668,6 +675,9 @@ Definition simplify_expr_induction_statement : Prop :=
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_switch ->
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_invalid ->
+    down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
+      uses_of kept reads asks answers_of answers_ok asks_up acc_ok
+      is_let_static ->
     up_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_let ->
     up_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
@@ -685,6 +695,9 @@ Definition simplify_expr_induction_statement : Prop :=
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_switch ->
     up_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_invalid ->
+    up_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
+      uses_of kept reads asks answers_of answers_ok asks_up acc_ok
+      is_let_static ->
     forall f : fuel,
       both_at (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
         uses_of kept reads asks answers_of answers_ok asks_up acc_ok f.

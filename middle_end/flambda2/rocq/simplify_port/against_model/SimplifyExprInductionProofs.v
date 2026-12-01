@@ -108,9 +108,9 @@ Theorem simplify_expr_induction : simplify_expr_induction_statement.
 Proof.
   unfold simplify_expr_induction_statement.
   intros starts Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
-    answers_of answers_ok asks_up acc_ok seven dlet dlc dlcr dap dac dsw dinv
-      ulet
-    ulc ulcr uap uac usw uinv.
+    answers_of answers_ok asks_up acc_ok eight dlet dlc dlcr dap dac dsw dinv
+      dls ulet
+    ulc ulcr uap uac usw uinv uls.
   assert (Hup : forall f : fuel,
              up_at (record_states starts) Rs Xs Ss Wks Us Ws Is good
                answers_of answers_ok covered asks_up acc_ok
@@ -133,11 +133,11 @@ Proof.
     { intros is_c Hi Hcase.
       exact (Hcase f IH w se uacc after_rebuild n s out s' Hok
                (conj Hh (conj (conj Hc Hi) Hpre)) Hrun). }
-    destruct (seven (uw_term w) Hc)
-      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]];
+    destruct (eight (uw_term w) Hc)
+      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]]];
       [exact (Hu _ Hi ulet) | exact (Hu _ Hi ulc) | exact (Hu _ Hi ulcr)
       | exact (Hu _ Hi uap) | exact (Hu _ Hi uac) | exact (Hu _ Hi usw)
-      | exact (Hu _ Hi uinv)]. }
+      | exact (Hu _ Hi uinv) | exact (Hu _ Hi uls)]. }
   assert (Hdown : forall f : fuel,
              down_at (record_states starts) Rs Xs Ss Wks good covered uses_of
                kept reads asks (SimplifyPort.Simplify_expr.simplify_expr f)).
@@ -159,11 +159,11 @@ Proof.
     { intros is_c Hi Hcase.
       exact (Hcase f (conj IH Hup) w dacc expr down_to_up n s out s' Hok
                (conj Hh (conj (conj Hc Hi) Hpre)) Hrun). }
-    destruct (seven (dw_term w) Hc)
-      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]];
+    destruct (eight (dw_term w) Hc)
+      as [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | [Hi | Hi]]]]]]];
       [exact (Hd _ Hi dlet) | exact (Hd _ Hi dlc) | exact (Hd _ Hi dlcr)
       | exact (Hd _ Hi dap) | exact (Hd _ Hi dac) | exact (Hd _ Hi dsw)
-      | exact (Hd _ Hi dinv)]. }
+      | exact (Hd _ Hi dinv) | exact (Hd _ Hi dls)]. }
   intros f. split; [exact (Hdown f) | exact (Hup f)].
 Qed.
 

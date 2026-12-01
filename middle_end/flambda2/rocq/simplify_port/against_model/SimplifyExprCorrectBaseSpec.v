@@ -138,22 +138,56 @@ Inductive binds_list : FlambdaModel.expr -> list FlambdaModel.variable ->
 | Binds_static_body bs b l :
     binds_list b l -> binds_list (FlambdaModel.Let_static bs b) l.
 
+(* A continuation that a term binds, at its top or inside it (the
+   constructors of [binds_list], read for continuations). *)
+Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
+    Prop :=
+| Binds_cont_let_body x kind d b k :
+    binds_cont b k -> binds_cont (FlambdaModel.Let x kind d b) k
+| Binds_cont_non_recursive k hd b :
+    binds_cont (FlambdaModel.Let_cont_non_recursive k hd b) k
+| Binds_cont_handler k params md h b k' :
+    binds_cont h k' ->
+    binds_cont
+      (FlambdaModel.Let_cont_non_recursive k
+         (FlambdaModel.Handler params md h) b)
+      k'
+| Binds_cont_let_cont_body k hd b k' :
+    binds_cont b k' ->
+    binds_cont (FlambdaModel.Let_cont_non_recursive k hd b) k'
+| Binds_cont_recursive hs b k h :
+    In (k, h) hs -> binds_cont (FlambdaModel.Let_cont_recursive hs b) k
+| Binds_cont_recursive_handler hs b k params md h k' :
+    In (k, FlambdaModel.Handler params md h) hs -> binds_cont h k' ->
+    binds_cont (FlambdaModel.Let_cont_recursive hs b) k'
+| Binds_cont_recursive_body hs b k' :
+    binds_cont b k' -> binds_cont (FlambdaModel.Let_cont_recursive hs b) k'
+| Binds_cont_closures_body vars fds vss b k' :
+    binds_cont b k' ->
+    binds_cont (FlambdaModel.Let_set_of_closures vars fds vss b) k'
+| Binds_cont_static_body bs b k' :
+    binds_cont b k' -> binds_cont (FlambdaModel.Let_static bs b) k'.
+
 (* WHAT THE RULES OF THE MODEL ASK OF THE ANSWERS AROUND A TERM: they
    permit every ending where the run fails (the landed
-   [answers_fail_any]) and are stable at every list of variables that
-   the term binds (the landed [answers_stable]). PROVISIONAL: avoiding
-   the continuations ([answers_avoid]), to come with the [Let_cont]. *)
+   [answers_fail_any]), are stable at every list of variables that the
+   term binds (the landed [answers_stable]), and avoid every
+   continuation that the term binds (the landed [answers_avoid]). *)
 Definition the_answers_ok (e_m : FlambdaModel.expr)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   FlambdaModelExitsSpec.answers_fail_any after
   /\ (forall l : list FlambdaModel.variable,
-        binds_list e_m l -> FlambdaModelExitsSpec.answers_stable l after).
+        binds_list e_m l -> FlambdaModelExitsSpec.answers_stable l after)
+  /\ (forall k : FlambdaModel.continuation,
+        binds_cont e_m k -> FlambdaModelExitsSpec.answers_avoid k after).
 
-(* FOUR LAWS OF THE READINGS, NOT PREMISES OF THE INDUCTION: a case
+(* EIGHT LAWS OF THE READINGS, NOT PREMISES OF THE INDUCTION: a case
    that needs one takes it as its own premise, ASSUMED (the Let writer's
    page, let-up/readings-page-1). Each is the PLAIN form, the same at
    every state; the cases of the way up take this form. None for
-   [cont_of]. *)
+   [cont_of]. The last four read the bound variable of a [Let], an
+   entry of the table of variables, which only grows (int_ids.ml 486 to
+   506): true of the compiler IF variables are read by their ids. *)
 
 (* True of the compiler: an accumulator is read with no table. *)
 Definition ua_text_stable (Xs : ocaml_state -> expr_readings) : Prop :=
@@ -177,3 +211,19 @@ Definition art_rebuilds_stable (Is : ocaml_state -> inline_readings)
     : Prop :=
   forall (s s' : ocaml_state) (a : SimplifyPort.decl.Are_rebuilding_terms.t),
     art_rebuilds (Is s) a <-> art_rebuilds (Is s') a.
+
+Definition var_of_stable (Is : ocaml_state -> inline_readings) : Prop :=
+  forall (s s' : ocaml_state) (v : SimplifyPort.decl.Variable_.t),
+    var_of (Is s) v = var_of (Is s') v.
+
+Definition var_kind_stable (Is : ocaml_state -> inline_readings) : Prop :=
+  forall (s s' : ocaml_state) (v : SimplifyPort.decl.Variable_.t),
+    var_kind (Is s) v = var_kind (Is s') v.
+
+Definition bv_var_stable (Is : ocaml_state -> inline_readings) : Prop :=
+  forall (s s' : ocaml_state) (bv : SimplifyPort.decl.Bound_var.t),
+    bv_var (Is s) bv = bv_var (Is s') bv.
+
+Definition bv_mode_stable (Is : ocaml_state -> inline_readings) : Prop :=
+  forall (s s' : ocaml_state) (bv : SimplifyPort.decl.Bound_var.t),
+    bv_mode (Is s) bv = bv_mode (Is s') bv.

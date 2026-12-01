@@ -33,7 +33,7 @@
    the data is the choice's definition. The third is from the two
    landed theorems of the answers through a handler
    ([answers_through_fail_any], [answers_through_stable],
-   FlambdaModelExitsProofs.v).
+   [answers_through_avoid], FlambdaModelExitsProofs.v).
 
    This file follows no file of the compiler. *)
 
@@ -47,42 +47,42 @@ From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
 Theorem simplify_let_cont_down_correct : simplify_let_cont_down_correct_statement.
 Proof.
   unfold simplify_let_cont_down_correct_statement, correct_down_case.
-  intros starts Rs Xs Ss Us Ws Is good Hcf Hgood Htext Henter Hlift.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu good Hcf Hgood Htext Henter Hlift.
   apply (SimplifyLetContDownProofs.let_cont_down starts Rs Xs Ss
-           (the_work (record_states starts) Rs Xs good) Us Ws Is good
+           (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
            the_covered (the_uses_of Rs Xs) the_kept
-           (the_reads (record_states starts) Rs Xs Ss)
-           (the_asks (record_states starts) Rs Xs Ss good)
-           (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
-           (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+           (the_reads (record_states starts) Rs Xs Ss Gs)
+           (the_asks (record_states starts) Rs Xs Ss Gs good)
+           (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
+           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
            (the_acc_ok Xs) Hcf Hgood Htext Henter Hlift).
   - intros s expr e_m [k [h [b Ee]]] Hr. subst e_m.
     unfold the_reads in Hr.
-    apply (gfp_unfold _ _ (reads_step_monotone _ Rs Xs Ss)) in Hr.
+    apply (gfp_unfold _ _ (reads_step_monotone _ Rs Xs Ss Gs)) in Hr.
     exact Hr.
   - intros s dacc tenv metadata_of expr k_m h_m body_m Ha.
     unfold the_asks in Ha.
-    apply (gfp_unfold _ _ (asks_step_monotone _ Rs Xs Ss good)) in Ha.
+    apply (gfp_unfold _ _ (asks_step_monotone _ Rs Xs Ss Gs good)) in Ha.
     exact Ha.
 Qed.
 
 Theorem simplify_let_cont_up_correct : simplify_let_cont_up_correct_statement.
 Proof.
   unfold simplify_let_cont_up_correct_statement, correct_up_case.
-  intros starts Rs Xs Ss Us Ws Is good HX Hel Htext.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu good HX Hel Htext.
   apply (SimplifyLetContUpProofs.let_cont_up starts Rs Xs Ss
-           (the_work (record_states starts) Rs Xs good) Us Ws Is good
+           (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
            the_covered (the_uses_of Rs Xs) the_kept
-           (the_reads (record_states starts) Rs Xs Ss)
-           (the_asks (record_states starts) Rs Xs Ss good)
-           (the_answers_of Rs Xs Us Ws Is good) the_answers_ok
-           (the_asks_up (record_states starts) Rs Xs Ss Us Ws Is good)
+           (the_reads (record_states starts) Rs Xs Ss Gs)
+           (the_asks (record_states starts) Rs Xs Ss Gs good)
+           (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
+           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
            (the_acc_ok Xs) HX Hel Htext).
   - intros s D_h D_b tenv k h body se Hd. exact Hd.
   - intros s uacc tenv se k_m h_m body_m Ha.
     unfold the_asks_up in Ha.
     apply (gfp_unfold _ _
-             (asks_up_step_monotone _ Rs Xs Ss Us Ws Is good))
+             (asks_up_step_monotone _ Rs Xs Ss Gs Us Ws Is Iu good))
       in Ha.
     exact Ha.
 Qed.
@@ -90,18 +90,24 @@ Qed.
 Theorem let_cont_answers_ok_inside : let_cont_answers_ok_inside_statement.
 Proof.
   unfold let_cont_answers_ok_inside_statement.
-  intros k params metadata handler body after [Hf Hs] Hap.
+  intros k params metadata handler body after [Hf [Hs Ha]] Hap Hcc Hkf.
   unfold SimplifyLetContUpClausesSpec.answers_inside.
   cbn [handler_params handler_metadata_of handler_term].
   split.
-  - split.
+  - split; [ | split].
     + exact (FlambdaModelExitsProofs.answers_through_fail_any k params
                metadata handler after Hf).
     + intros l Hl.
       apply FlambdaModelExitsProofs.answers_through_stable.
       * exact (Hs l (Binds_handler k params metadata handler body l Hl)).
       * intros x Hx. exact (Hap l x (or_introl Hl) Hx).
-  - split.
+    + intros k1 Hk1.
+      apply FlambdaModelExitsProofs.answers_through_avoid.
+      * exact (Ha k1
+                 (Binds_cont_handler k params metadata handler body k1 Hk1)).
+      * exact Hcc.
+      * exact (Hkf k1 (or_introl Hk1)).
+  - split; [ | split].
     + exact (FlambdaModelExitsProofs.answers_through_fail_any k params
                metadata handler after Hf).
     + intros l Hl.
@@ -111,4 +117,12 @@ Proof.
                     (FlambdaModel.Handler params metadata handler) body l
                     Hl)).
       * intros x Hx. exact (Hap l x (or_intror Hl) Hx).
+    + intros k1 Hk1.
+      apply FlambdaModelExitsProofs.answers_through_avoid.
+      * exact (Ha k1
+                 (Binds_cont_let_cont_body k
+                    (FlambdaModel.Handler params metadata handler) body k1
+                    Hk1)).
+      * exact Hcc.
+      * exact (Hkf k1 (or_intror Hk1)).
 Qed.

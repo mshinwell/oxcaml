@@ -171,7 +171,7 @@ Theorem simplify_invalid_up_correct : simplify_invalid_up_correct_statement.
 Proof.
   unfold simplify_invalid_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts Rs Xs Ss Us Ws Is good HE HI HT HP HF f _ w se uacc ar n s
+  intros starts Rs Xs Ss Gs Us Ws Is Iu good HE HI HT HP HF f _ w se uacc ar n s
     out s' Hok Hpre Hrun.
   unfold up_pre in Hpre.
   destruct Hpre as (Hh & [_ Hinv] & Hdata & _ & Hacc & _ & _ & Hnames).
@@ -243,7 +243,8 @@ Proof.
                 (stays_trans _ Lr s sA sB StA StB) StC).
   destruct (notify_removed_text (Xs sC) removed uacc uacc1 n sA sB (HT sC) En)
     as [cm Hcm].
-  destruct (HF s sC uacc Hok St0C Hhu) as (Fue & Fcr & Fnames & Facc).
+  destruct (HF s sC uacc Hok St0C Hhu)
+    as (Fue & Fcr & Ffr & Fnames & Facc).
   exists sC, re', uacc1.
   split; [exact HokC |]. split; [exact St0C |].
   split; [| exact HrunC].
@@ -253,6 +254,8 @@ Proof.
   { rewrite <- Fue. unfold ue_of. rewrite Hcm. reflexivity. }
   split.
   { rewrite <- Fcr. rewrite Hcm. reflexivity. }
+  split.
+  { rewrite <- Ffr. rewrite Hcm. reflexivity. }
   exists FlambdaModel.Invalid. rewrite Hinv.
   split; [exact (Hreads (Hci sC)) |].
   split; [exact (wrong_rebuilt good (uw_tenv w) (uw_after w) _ _
@@ -269,14 +272,15 @@ Theorem simplify_invalid_down_correct : simplify_invalid_down_correct_statement.
 Proof.
   unfold simplify_invalid_down_correct_statement, correct_down_case,
     down_case, down_at.
-  intros starts Rs Xs Ss Us Ws Is good HL Hfol f _ w dacc expr k n s out s'
+  intros starts Rs Xs Ss Gs Us Ws Is Iu good HL Hfol f _ w dacc expr k n s out
+    s'
     Hok Hpre Hrun.
   unfold down_pre in Hpre.
   destruct Hpre as (Hh & [_ Hinv] & Hreads & _ & _ & Huses & _).
   destruct Hh as [Hhd Hhe].
   unfold is_invalid in Hinv.
   unfold the_reads in Hreads.
-  apply (gfp_unfold _ _ (reads_step_monotone _ Rs Xs Ss)) in Hreads.
+  apply (gfp_unfold _ _ (reads_step_monotone _ Rs Xs Ss Gs)) in Hreads.
   rewrite Hinv in Hreads. cbn in Hreads.
   unfold descr_then, later_ok, if_returns_okp in Hreads.
   pose proof (inv_Lr starts) as Lr.

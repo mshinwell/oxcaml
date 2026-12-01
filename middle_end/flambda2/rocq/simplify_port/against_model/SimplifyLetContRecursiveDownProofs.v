@@ -336,8 +336,8 @@ Lemma rec_loop_down (starts : run_start -> Prop)
     (asks : asks_type) (f1 : fuel) (s : ocaml_state) (dacc : DAt)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata) (n : nat)
     (o : rec_opening) (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (cx : rec_context) (dtu : dtu_type) (LOOP : loop_type)
-    (out : SEt * DAt) (s' : ocaml_state) :
+    (body'' : FlambdaModel.expr) (cx : rec_context) (dtu : dtu_type)
+    (LOOP : loop_type) (out : SEt * DAt) (s' : ocaml_state) :
   let St := record_states starts in
   down_at St Rs Xs Ss Wks good covered uses_of kept reads asks
     (SimplifyPort.Simplify_expr.simplify_expr f1) ->
@@ -349,8 +349,8 @@ Lemma rec_loop_down (starts : run_start -> Prop)
     Forall (turn_known St Rs Xs Ss Wks good uses_of kept s tenv metadata_of o)
       hist ->
     rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads asks s dacc
-      tenv metadata_of n o s0 dacc0 se0 cx fl hist c cue reach done hs dacc_l
-      xl ->
+      tenv metadata_of n o s0 dacc0 se0 body'' cx fl hist c cue reach done hs
+      dacc_l xl ->
     run (LOOP fl c cue reach done hs dacc_l) n xl = Returned out s' ->
     exists (hist' : list rec_turn) (xl' x : ocaml_state) (dacc_e : DAt)
       (se_e : SEt),
@@ -359,7 +359,7 @@ Lemma rec_loop_down (starts : run_start -> Prop)
            (turn_known St Rs Xs Ss Wks good uses_of kept s tenv metadata_of o)
            hist'
       /\ rec_end_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv o s0
-           dacc0 se0 hist' xl' x dacc_e se_e
+           dacc0 se0 body'' hist' xl' x dacc_e se_e
       /\ run (dtu dacc_e se_e) n x = Returned out s'.
 Proof.
   intros St IHd Hcalls.
@@ -560,8 +560,13 @@ Proof.
                     (conj Buses Basks))))))
               Hrunb)
     as (s0 & dacc0 & se0 & Hok0 & Hst0 & Hpost0 & Hcb0).
+  (* What the body handed, the variant named. *)
+  pose proof Hpost0 as (Hheld0 & body'' & Hvb & Hexits_b & Hkept_b & Hdata_b).
   (* THE CALLBACK OF THE BODY: the first call of the loop. *)
-  destruct (Hab s0 dacc0 se0 Hok0 Hst0 Hpost0) as [Hnl Hl].
+  destruct (Hab s0 dacc0 se0 body'' Hok0 Hst0
+              (conj Hheld0
+                 (conj Hvb (conj Hexits_b (conj Hkept_b Hdata_b)))))
+    as [Hnl Hl].
   destruct (Hcb1 dacc0 se0 n s0 out s' Hnl Hcb0)
     as (g & dacc_c & consts_b & cue_b & alc_prev & all_conts & used & iepa
         & common & dacc_h0 & w0 & LOOP & Hhs & Hrunl & Hcalls).
@@ -582,7 +587,7 @@ Proof.
           rc_all_conts := all_conts; rc_iepa := iepa; rc_common := common |}).
   destruct (rec_loop_down starts Rs Xs Ss Wks good covered uses_of kept reads
               asks f1 s dacc (dw_tenv w) (dw_metadata_of w) n o s0 dacc0 se0
-              cx dtu LOOP out s' IHd Hcalls g [] consts_b cue_b used
+              body'' cx dtu LOOP out s' IHd Hcalls g [] consts_b cue_b used
               KSx.empty KMx.empty dacc_h0 w0 Hokw Hs_w (Forall_nil _) Hloop
               Hrunl)
     as (hist & xl & x & dacc_e & se_e & Hs_l & Hhist & Hend & Hrund).
@@ -590,13 +595,12 @@ Proof.
   assert (Hs_e : stays St s x)
     by exact (stays_trans St L _ _ _ Hs_l Est).
   (* What the body and the turns handed. *)
-  pose proof Hpost0 as (Hheld0 & body'' & Hvb & Hexits_b & Hkept_b & Hdata_b).
   cbn [rec_body_world dw_term dw_tenv dw_old dw_metadata_of] in Hvb,
     Hexits_b, Hdata_b.
   assert
     (Hposts : Forall (rec_turn_post St Rs Xs Ss Wks good uses_of kept) hist).
   { revert Hhist. apply Forall_impl. intros t Hkn. exact (proj1 Hkn). }
-  destruct (Edata body'' Hvb Hdata_b Hposts) as (Ddata & Dclosed & Dentries).
+  destruct (Edata Hposts) as (Ddata & Dclosed & Dentries).
   (* THE CALL OF THE [down_to_up] GIVEN. *)
   exists x, dacc_e, se_e.
   split; [exact Eok | split; [exact Hs_e | split; [ | exact Hrund]]].

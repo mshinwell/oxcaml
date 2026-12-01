@@ -49,10 +49,8 @@
    rebuilding of the model's call under the answers, whose exits by
    the two continuations leave as the call does
    (SimplifyExprUpRelationSpec.uacc_relates at [stays], or, for the
-   return continuation with a rewrite that does nothing, at
-   [stays_dropping] of a mask that keeps every value, the values being
-   as many as the call's results:
-   FlambdaModelCallsProofs.apply_returns_kinds).
+   return continuation with a rewrite that keeps every parameter and
+   adds none, SimplifyExprRewriteUnchangedSpec.relates_unchanged).
 
    THE PREMISES:
    - [apply_up_claims], each field ASSUMED: claims on declared
@@ -60,15 +58,17 @@
      [update_exn_continuation_extra_args] answers the call where the
      exception continuation has no rewrite;
      [EB.rewrite_fixed_arity_apply] rebuilds the call as it reads,
-     where its return continuation stays or has a rewrite that does
-     nothing and its exception continuation stays;
+     where its return continuation stays or has a rewrite that keeps
+     every parameter and adds none, and its exception continuation
+     stays;
      [UA.notify_removed] changes only the cost metrics;
      [RE.mark_as_cold] keeps the reading) and a law of the states (the
      parts of a held simplified call are held);
    - [simplified_eliminator], the landed group of [SE.match_t];
    - of the arguments of the induction: the data of an [Apply] is that
      of [apply_kept_data], it asks [asks_up_apply], the answers are
-     related to the accumulator by [uacc_relates], and [acc_ok] reads
+     related to the accumulator by [uacc_relates_unchanged], and [acc_ok]
+     reads
      only the two fields that [acc_same] compares.
 
    This file follows no file of the compiler. *)
@@ -85,7 +85,7 @@ From SimplifyPort.decl Require Continuation Simplified_expr
   Cost_metrics.
 From SimplifyPortAgainstModel Require FlambdaModelCallsSpec
   SimplifyExprUpReadingsSpec SimplifyExprUpRelationSpec
-  SimplifySwitchUpSpec.
+  SimplifyExprRewriteUnchangedSpec SimplifySwitchUpSpec.
 From SimplifyPortAgainstModel Require Export SimplifyApplyClausesSpec.
 From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec.
 
@@ -165,8 +165,8 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
              r = apply);
   (* [EB.rewrite_fixed_arity_apply] at a use [id] of the return
      continuation, where the return continuation of the call stays or
-     has a rewrite that does nothing ([return_stays]; such a rewrite
-     takes the branch of no rewrite of
+     has a rewrite that keeps every parameter and adds none
+     ([return_stays]; such a rewrite takes the branch of no rewrite of
      [rewrite_fixed_arity_continuation0]), its exception continuation
      stays, the use is specialised to none, and the accumulator rebuilds terms:
      the term answered reads as the call as it reads; the upwards
@@ -273,8 +273,8 @@ Definition apply_up_general_statement : Prop :=
     (forall s uacc tenv after,
        answers_of s uacc tenv after ->
        exists handler_of : Kc -> FlambdaModel.continuation_handler,
-         SimplifyExprUpRelationSpec.uacc_relates R X U W I handler_of uacc
-           after) ->
+         SimplifyExprRewriteUnchangedSpec.uacc_relates_unchanged R X U W I
+           handler_of uacc after) ->
     (forall s s' uacc uacc',
        acc_ok s uacc -> acc_same X uacc uacc' -> acc_ok s' uacc') ->
     up_case (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Wks
@@ -291,9 +291,14 @@ Definition apply_up_general_statement : Prop :=
    [acc_same]. *)
 Definition simplify_apply_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
-    (S : switch_readings) (U : up_readings) (W : rewrite_readings)
-    (I : inline_readings) (good : good_type),
+    (S : switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (U : up_readings) (W : rewrite_readings) (I : inline_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (good : good_type),
     apply_up_claims (record_states starts) R X U W ->
     SimplifyExprFormsSpec.simplified_eliminator X ->
     SimplifyExprCorrectSpec.correct_up_case starts (fun _ => R) (fun _ => X)
-      (fun _ => S) (fun _ => U) (fun _ => W) (fun _ => I) good is_apply.
+      (fun _ => S) Gs (fun _ => U) (fun _ => W) (fun _ => I) Iu good
+      is_apply.
