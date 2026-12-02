@@ -27,11 +27,15 @@
 
 (* The order in which the parts of a tuple are evaluated when the tuple is
    written in place as the value that a [match] looks at, and in the forms
-   beside it. With no exception case the parts of that tuple are evaluated from
-   the first to the last. A tuple that is built has its parts evaluated from the
-   last to the first: so has a tuple that is a part of the matched one, and the
-   matched tuple itself when the match has an exception case. Each part prints
-   its name when it is evaluated. It follows no file of the compiler. *)
+   beside it. With no exception case and no effect case the parts of that tuple
+   are evaluated from the first to the last. A tuple that is built has its parts
+   evaluated from the last to the first: so has a tuple that is a part of the
+   matched one, and the matched tuple itself when the match has an exception
+   case or an effect case (no effect is performed here: that the case is written
+   is enough). Each part prints its name when it is evaluated. It follows no
+   file of the compiler. *)
+type _ Effect.t += E : unit Effect.t
+
 let say name v =
   print_string name;
   print_char ' ';
@@ -71,6 +75,12 @@ let () =
   | 1, _ -> ()
   | _, _ -> ()
   | exception Not_found -> ());
+  print_newline ();
+  print_string "match first, second with, an effect case: evaluated ";
+  (match say "first" 1, say "second" 2 with
+  | 1, _ -> ()
+  | _, _ -> ()
+  | effect E, k -> Effect.Deep.continue k ());
   print_newline ();
   print_string "let x, y = first, second: evaluated ";
   (let x, y = say "first" 1, say "second" 2 in

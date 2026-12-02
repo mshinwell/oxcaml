@@ -244,20 +244,25 @@ of the compiler, for the human).
 THE MATCHED TUPLE: FROM THE FIRST PART TO THE LAST. A tuple that is written
 in place as the value that a `match` looks at (`match e1, e2 with`; also in
 brackets, with a type, of three parts), where the match has NO exception
-case: its parts are evaluated from the first to the last, by the compiler
-that compiles Simplify and by upstream OCaml. The cause: for such a match
-the compiler builds no tuple, and `Matching.for_multiple_match`
-(`lambda/matching.ml`), which `transl_match` (`lambda/translcore.ml`) calls
-for it, binds each part that is not a variable to a name, one `let` inside
-the other, the first part outermost. `tests/order/match.ml` shows it, and
-the forms beside it that go from the last part to the first: the same match
-with an exception case, `let x, y = e1, e2`, a tuple that is built and then
-matched, a tuple that is an argument. So the port binds the calls of such a
-tuple by `let*` in the order of the text, the first one first, as the
-compiled compiler runs them; so too the reads of a mutable field, which
-are calls in the port. The compiler's 78 files have 38 such matches, none
-with an exception case; in 7 of them two parts are calls, and in one two
-parts read a mutable field.
+case AND NO effect case: its parts are evaluated from the first to the
+last, by the compiler that compiles Simplify and by upstream OCaml. The
+cause: for such a match the compiler does not first evaluate a tuple that
+it has built. `Matching.for_multiple_match` (`lambda/matching.ml`), which
+`transl_match` (`lambda/translcore.ml`) calls for it, binds each part that
+is not a variable to a name BEFORE the matching, one `let` inside the
+other, the first part outermost (a case that names the whole tuple may
+build the tuple again from those names: that changes no order). A match
+with an effect case does not go that way (`transl_handler`): its tuple is
+built, from the last part. `tests/order/match.ml` shows it, and the forms
+beside it that go from the last part to the first: the same match with an
+exception case, or with an effect case (that the case is written is
+enough), `let x, y = e1, e2`, a tuple that is built and then matched, a
+tuple that is an argument. So the port binds the calls of such a tuple by
+`let*` in the order of the text, the first one first, as the compiled
+compiler runs them; so too the reads of a mutable field, which are calls
+in the port. The compiler's 78 files have 38 such matches, none with an
+exception case or an effect case; in 7 of them two parts are calls, and in
+one two parts read a mutable field.
 BY THE HUMAN'S SENTENCE ABOVE THIS FORM IS AN OCCURRENCE OTHERWISE; it is
 reported to him. Of the forms that the files of Simplify have with more
 than one call, it is the one found where the compiled compiler does not go

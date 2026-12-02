@@ -49,10 +49,11 @@
 # the right side that is for a parameter AFTER the piped one is evaluated
 # BEFORE the piped value. Upstream OCaml evaluates the piped value first.
 # A tuple written in place as the value that a match looks at, with no
-# exception case (match e1, e2 with ..): its parts are evaluated from the
-# FIRST to the last, by both compilers. With an exception case, and for a
-# tuple that is built (let x, y = e1, e2; a tuple that is an argument), from
-# the last to the first, by both compilers.
+# exception case and no effect case (match e1, e2 with ..): its parts are
+# evaluated from the FIRST to the last, by both compilers. With an exception
+# case or an effect case, and for a tuple that is built (let x, y = e1, e2;
+# a tuple that is an argument), from the last to the first, by both
+# compilers.
 # README.md of this folder says with which compilers this was seen.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)

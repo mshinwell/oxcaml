@@ -27,9 +27,10 @@ installed, and is told where the standard library of the tree is:
 | `x \|> f ~l:a \|> f ~l:b`, the same `f` | `b`, `a`, `x` | `x`, `a`, `b` |
 | `x \|> g a`, the piped value is the LAST parameter | `x`, then `a` | the same |
 | `x \|> g a \|> g b`, the same `g` | `x`, `a`, `b` | the same |
-| `match e1, e2 with ..`, a tuple written in place, NO exception case (`match.ml`); also of three parts, in brackets with a type, with a guard, with a case that names the tuple | `e1`, then `e2`: from the FIRST part to the last | the same |
+| `match e1, e2 with ..`, a tuple written in place, NO exception case and NO effect case (`match.ml`); also of three parts, in brackets with a type, with a guard, with a case that names the tuple | `e1`, then `e2`: from the FIRST part to the last | the same |
 | `match (e1, e2), e3 with ..`: a part that is itself a tuple | `e2`, `e1`, `e3`: the inner tuple is built | the same |
 | `match e1, e2 with .. \| exception E -> ..`: an exception case | `e2`, then `e1` | the same |
+| `match e1, e2 with .. \| effect E, k -> ..`: an effect case (no effect is performed) | `e2`, then `e1` | the same |
 | `let x, y = e1, e2` | `e2`, then `e1` | the same |
 | a tuple that is built and then matched (`let t = e1, e2 in match t with`, `match Some (e1, e2) with`), or that is an argument | `e2`, then `e1` | the same |
 
@@ -43,9 +44,13 @@ Simplify.
 THE MATCHED TUPLE. Both compilers evaluate the parts of a tuple from the
 last to the first where the tuple is built. Where the tuple is written in
 place as the value that a `match` looks at, and the match has no exception
-case, no tuple is built: the compiler of this tree binds the parts one
-after the other, the first part first (`Matching.for_multiple_match`, in
-`lambda/matching.ml`, called by `transl_match` in `lambda/translcore.ml`).
+case and no effect case, the compiler of this tree does not first evaluate
+a tuple that it has built: it binds the parts one after the other before
+the matching, the first part first (`Matching.for_multiple_match`, in
+`lambda/matching.ml`, called by `transl_match` in `lambda/translcore.ml`);
+a case that names the whole tuple may build it again from those names. A
+match with an effect case goes another way in the compiler
+(`transl_handler`), and its tuple is built.
 Upstream OCaml prints the same: the two compilers agree on every line of
 `match.ml`.
 

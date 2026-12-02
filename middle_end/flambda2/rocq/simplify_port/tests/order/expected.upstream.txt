@@ -17,6 +17,7 @@ match first, second with, a guard: evaluated first second
 match first, second with, a case names the tuple: evaluated first second 
 match (first, second), third with: evaluated second first third 
 match first, second with, an exception case: evaluated second first 
+match first, second with, an effect case: evaluated second first 
 let x, y = first, second: evaluated second first 
 let t = first, second in match t with: evaluated second first 
 match Some (first, second) with: evaluated second first 
