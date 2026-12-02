@@ -2937,6 +2937,15 @@ type annotate =
   | Always
   | If_it_can_be_written
 
+(* Whether OCaml makes no suspension for [lazy e]. The compiler asks the node of
+   the typed tree ([typing/typeopt.ml], [classify_lazy_argument]), and a
+   coercion is no node of its own there: [lazy (x :> t)] is [lazy x] to it. *)
+let rec lazy_without_suspension (e : expression) : bool =
+  match e.e_desc with
+  | Ident _ | Constant _ | Function _ | Construct (_, []) -> true
+  | Coerce (inner, _) -> lazy_without_suspension inner
+  | _ -> false
+
 let rec expression (ctx : context) (e : expression) : result =
   let l = e.e_loc in
   List.iter
@@ -3104,8 +3113,7 @@ let rec expression (ctx : context) (e : expression) : result =
   | Assert c ->
     let before, v = as_value (expression ctx c) in
     { before; body = Computation (call "assert_" [v]) }
-  | Lazy { e_desc = Ident _ | Constant _ | Function _ | Construct (_, []); _ }
-    ->
+  | Lazy b when lazy_without_suspension b ->
     (* OCaml makes no suspension for these ([lambda/translcore.ml], the case
        [Texp_lazy]): the value is its own lazy value, forced already, and
        comparison, hashing, [==] and [Lazy.is_val] see the value. The kit's
