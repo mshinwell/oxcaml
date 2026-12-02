@@ -23,7 +23,7 @@ open Port_monad
 
 (** val simplify_atomic_compare_and_set_or_exchange_args :
     P.Block_access_field_kind.t -> DA.t -> T.t -> T.t ->
-    P.Block_access_field_kind.t coq_M **)
+    Flambda_primitive.Block_access_field_kind.t coq_M **)
 
 let simplify_atomic_compare_and_set_or_exchange_args args_kind dacc
     comparison_value_ty new_value_ty =
@@ -39,14 +39,15 @@ let simplify_atomic_compare_and_set_or_exchange_args args_kind dacc
       Stdlib.( && )
         (is_immediate comparison_value_ty)
         (is_immediate new_value_ty)
-    then P.Block_access_field_kind.Immediate
-    else P.Block_access_field_kind.Any_value
-  | P.Block_access_field_kind.Immediate -> P.Block_access_field_kind.Immediate
+    then Flambda_primitive.Block_access_field_kind.Immediate
+    else Flambda_primitive.Block_access_field_kind.Any_value
+  | P.Block_access_field_kind.Immediate ->
+    Flambda_primitive.Block_access_field_kind.Immediate
 
 (** val simplify_atomic_compare_and_set : P.atomic_offset_units ->
-    P.Block_access_field_kind.t -> Alloc_mode.For_assignments.t -> P.t -> DA.t
-    -> Named.t -> Debuginfo.t -> Simple.t -> T.t -> Simple.t -> T.t -> Simple.t
-    -> T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
+    P.Block_access_field_kind.t -> Alloc_mode.For_assignments.t -> 'a1 -> DA.t
+    -> 'a2 -> Debuginfo.t -> Simple.t -> 'a3 -> Simple.t -> 'a4 -> Simple.t ->
+    T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_atomic_compare_and_set offset_units args_kind mode _ dacc _ dbg
     atomic _ field _ expected comparison_value_ty desired new_value_ty
@@ -73,8 +74,8 @@ let simplify_atomic_compare_and_set offset_units args_kind mode _ dacc _ dbg
 
 (** val simplify_atomic_compare_exchange : P.atomic_offset_units ->
     P.Block_access_field_kind.t -> P.Block_access_field_kind.t ->
-    Alloc_mode.For_assignments.t -> P.t -> DA.t -> Named.t -> Debuginfo.t ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t ->
+    Alloc_mode.For_assignments.t -> 'a1 -> DA.t -> 'a2 -> Debuginfo.t ->
+    Simple.t -> 'a3 -> Simple.t -> 'a4 -> Simple.t -> T.t -> Simple.t -> T.t ->
     Bound_var.t -> SPR.t coq_M **)
 
 let simplify_atomic_compare_exchange offset_units atomic_kind args_kind mode _
@@ -111,7 +112,7 @@ let simplify_atomic_compare_exchange offset_units atomic_kind args_kind mode _
   SPR.create new_term false dacc0
 
 (** val simplify_quaternary_primitive : DA.t -> P.t -> P.quaternary_primitive ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t ->
+    Simple.t -> 'a1 -> Simple.t -> 'a2 -> Simple.t -> T.t -> Simple.t -> T.t ->
     Debuginfo.t -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_quaternary_primitive dacc original_prim prim arg1 arg1_ty arg2

@@ -18,6 +18,7 @@ One_recursive_handler.v
 Simplify_coercion.v
 Simplify_import.v
 Simplify_nullary_primitive.v
+Simplify_quaternary_primitive.v -not-bare Any_value
 env/Continuation_uses_env_intf.v
 flow/Flow.v
 unboxing/Unboxers.v
