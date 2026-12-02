@@ -408,6 +408,7 @@ declared function.
 | OCaml | Rocq |
 |---|---|
 | `match f x with ...` | `let! tmp1 := f x in match tmp1 with ... end` |
+| `if c then a else b`, `match x with p -> a \| q -> b`, at the end of a definition, of a branch or of a block, `a` and `b` values | `if c then ret a else ret b`, `match x with \| p => ret a \| q => ret b end`: the `ret` at the end of EACH branch, not around the whole (never `ret (if c then a else b)`). Such a choice that is a part of a value (an argument, an operand) stays inside the value |
 | `if c then e` (no `else`) | `(if c then e else ret tt) ;; k` |
 | `a \|\| f x`, `a && f x` | `or_else a (f x)`, `and_then a (f x)`; of values: `\|\|`, `&&` |
 | `x = y`, `<>`, `<`, `+` on integers; `not` | `x =? y`, `<>?`, `<?`, `+` (`Z`); `negb` |

@@ -1949,9 +1949,23 @@ let wrap (before : before list) (k : R.term) : R.term =
          | Mark c -> R.Marked (c, k))
        before k)
 
+(* A value at the end of a computation is [ret v] (GUIDE.md, section 2). Where
+   the value is an [if] or a [match], which is the source's own choice of what
+   the function answers, the [ret] stands at the end of each branch, [if c then
+   ret a else ret b], and not around the whole: the text keeps the branches of
+   the source. An [if] or a [match] that is a part of a value (an argument, an
+   operand) stays where it is. *)
+let rec ret_at_the_ends (v : R.term) : R.term =
+  match v with
+  | R.If (c, a, b) -> R.If (c, ret_at_the_ends a, ret_at_the_ends b)
+  | R.Match (ts, cases) ->
+    R.Match (ts, List.map (fun (p, b) -> p, ret_at_the_ends b) cases)
+  | _ -> R.Ret v
+
 (* The computation that a result is. *)
 let finish (r : result) : R.term =
-  wrap r.before (match r.body with Value v -> R.Ret v | Computation c -> c)
+  wrap r.before
+    (match r.body with Value v -> ret_at_the_ends v | Computation c -> c)
 
 (* The result as a value: a call gets a temporary. *)
 let as_value (r : result) : before list * R.term =
