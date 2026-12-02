@@ -32,9 +32,20 @@
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
    continues FlambdaModelJoinOnRunsSpec.v.
 
-   WHICH JOIN: the transcribed join, the model's text of the
-   compiler's n-way join, with a meet of expanded types that is given
-   and has its two contracts. Not the binary join.
+   WHICH JOIN: the transcribed join, the model's text of the compiler's
+   n-way join, with a meet of expanded types that is given and has its
+   two contracts. Not the binary join.
+
+   THE MEET IS ASSUMED. The theorems take the meet of expanded types
+   that the join calls as given, with its two contracts
+   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
+   own text of the compiler's meet (the compiler's choices, join depth
+   5, fuel 20 of each kind) has not the second
+   ([model_meet_not_sound_in_range_statement],
+   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
+   is false and the theorems say nothing of its calls; that does not
+   refute them. It is not shown that a compiler term can give the meet
+   the counterexample's inputs and valuation.
 
    WHAT IT ADDS TO [model_join_with_guarantees_on_statement]
    (FlambdaModelJoinOnRunsSpec.v). That statement asks that each use
@@ -74,7 +85,30 @@
    STATIC CHECK, NOT COUNTS OF PREMISES REFUTED OR SHOWN ON RUNS, AND
    NOT A PROOF that the premises hold on any run: the premises are of
    every valuation, and the agreement of the compiler's call with the
-   transcribed join is not shown here. *)
+   transcribed join is not shown here. "Has a value" in that count is
+   read so: the use knows the variable, or the source knows it, or the
+   join defines it at the use; not a value on every run. The same
+   static check of [join_relations_valued] fails at none of the
+   programs kept for discrepancy T5-10, a demonstrated fault of the
+   n-way join of the compiler that this tree follows (fixed in main;
+   the change is not in this tree: FlambdaModelJoinOnRunsSpec.v): it
+   does not see that fault. A count outside this tree, a static
+   reading: in the four sets, the calls with a use that knows a variable
+   that an earlier join left without a value at one of its uses, in the
+   scope of that join's handler, are 0, 51, 4167 and 4541 of 2516, 3133,
+   38454 and 42716. The theorem's admission guarantee is of the
+   valuations in which every variable that the use knows has a value
+   ([run_with_values]; [knows] does not look at the name mode, so a
+   variable that exists only in types counts): a valuation that gives
+   such a variable no value is outside the guarantee, and is not a
+   counterexample to it. The count does not show that a run at such a
+   use is outside it: a valuation may give a value to a variable that
+   exists only in types, and the count shows neither that the path is
+   taken nor that no such value can be given. The comment introducing
+   [Recovered] in FlambdaJoinMeetExamplesSpec.v describes a path through
+   the second use of [k0] and the first of [k2] on which [x] has no
+   value. The statements there compute the join's answers; they prove
+   nothing of runs. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

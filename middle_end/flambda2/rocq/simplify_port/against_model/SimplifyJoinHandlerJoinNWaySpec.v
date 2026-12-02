@@ -50,7 +50,7 @@
    WHICH JOIN AND WHICH MEET. The statements of this file are of
    Simplify run with the n-way join and the meet of
    types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (with
+   Flambda_features.join_algorithm () answers N_way (for example with
    -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
    The default flags, at every optimisation level, run instead the
    binary join (types/join_levels_old.ml) and the meet of

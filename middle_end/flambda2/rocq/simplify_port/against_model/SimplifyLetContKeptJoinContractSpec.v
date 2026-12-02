@@ -91,6 +91,19 @@
    one use and at 51 of 3763 calls with two uses or more. NOTHING
    HERE APPLIES THAT STATEMENT.
 
+   THE MEET IS ASSUMED. The statements here name no meet.
+   [types_join_contract_sound], which gives the named premise under its
+   premises, takes the meet of expanded types that the join calls as
+   given, with its two contracts ([meet_expanded_head_keeps],
+   [meet_expanded_head_sound]). The model's own text of the compiler's
+   meet (the compiler's choices, join depth 5, fuel 20 of each kind) has
+   not the second ([model_meet_not_sound_in_range_statement],
+   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet that
+   premise of [types_join_contract_sound] is false and that theorem says
+   nothing of its calls; that does not refute it. It is not shown that a
+   compiler term can give the meet the counterexample's inputs and
+   valuation.
+
    This file names no function of the Rocq text of Simplify and
    follows no file of the compiler.
 

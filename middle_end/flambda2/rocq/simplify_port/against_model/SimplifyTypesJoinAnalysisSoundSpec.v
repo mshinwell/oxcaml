@@ -31,7 +31,7 @@
    WHICH JOIN AND WHICH MEET. The statements of this file are of
    Simplify run with the n-way join and the meet of
    types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (with
+   Flambda_features.join_algorithm () answers N_way (for example with
    -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
    The default flags, at every optimisation level, run instead the
    binary join (types/join_levels_old.ml) and the meet of
@@ -44,9 +44,9 @@
    OF ONE CALL of [T.cut_and_n_way_join] on the typing environment of
    the fork and those of the uses: wherever it returns, it answers an
    analysis [a] and an environment that reads as [target], [a] reads
-   as an analysis
-   [analysis_m] of the model ([an_reads], a reading given, as the
-   readings are), and a property of [target] and [analysis_m] holds
+   as an analysis [analysis_m] of the model ([an_reads], a reading
+   given, as the readings are), and a property of [target] and
+   [analysis_m] holds
    ([join_call_answers_with_analysis]): for every reading of the fork
    and of the uses, the model's n-way join, on the inputs that they read
    as (the uses in the reverse order, with their identifiers, as
@@ -76,7 +76,18 @@
    know one (types/join_levels.ml 20 to 44). And, of the meet of
    expanded types [mh] at which the call answers as the model's: its
    two contracts ([meet_expanded_head_keeps],
-   [meet_expanded_head_sound]). *)
+   [meet_expanded_head_sound]).
+
+   THE MEET IS ASSUMED. The theorems take the meet of expanded types
+   that the join calls as given, with its two contracts
+   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
+   own text of the compiler's meet (the compiler's choices, join depth
+   5, fuel 20 of each kind) has not the second
+   ([model_meet_not_sound_in_range_statement],
+   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
+   is false and the theorems say nothing of its calls; that does not
+   refute them. It is not shown that a compiler term can give the meet
+   the counterexample's inputs and valuation. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -95,7 +106,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinMeetSpec.
 Import ListNotations.
 
-Notation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
+Abbreviation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
 
 (* The identifiers of the uses, in their order. *)
 Definition use_ids
@@ -215,13 +226,13 @@ Definition uses_symbols_known_at_fork (R : readings) (X : expr_readings)
     Typing_env.mem None use (Name_symbol s) = true ->
     Typing_env.mem None source_m (Name_symbol s) = true.
 
-(* THE PREMISE THAT STAYS ASSUMED, of one call: it answers an analysis
-   and an environment that reads, the analysis reads as one of the
-   model; and for every reading of the fork and of the uses there are
-   inputs of the model, of that source and those uses (with their
-   identifiers, in the reverse order), that have what the model's
-   theorem asks but the symbols, on which the model's join answers
-   those two readings, on a run. *)
+(* THE PREMISE THAT STAYS ASSUMED, of one call: wherever it returns, it
+   answers an analysis and an environment that reads, the analysis
+   reads as one of the model; and for every reading of the fork and of
+   the uses there are inputs of the model, of that source and those
+   uses (with their identifiers, in the reverse order), that have what
+   the model's theorem asks but the symbols, on which the model's join
+   answers those two readings, on a run. *)
 Definition join_analysis_agrees_with_model
     (an_reads :
        SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->

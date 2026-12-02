@@ -32,7 +32,7 @@
    WHICH JOIN AND WHICH MEET. The statements of this file are of
    Simplify run with the n-way join and the meet of
    types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (with
+   Flambda_features.join_algorithm () answers N_way (for example with
    -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
    The default flags, at every optimisation level, run instead the
    binary join (types/join_levels_old.ml) and the meet of
@@ -51,12 +51,14 @@
    (in the reverse order, with their identifiers), for which the
    contract holds of [target] ([join_contract_shown]). Two forms: with
    the analysis of the n-way join ([types_join_contract_sound]), and
-   without it ([types_join_contract_without_analysis_sound]), which is
-   the form a binary join could also be given.
+   without it ([types_join_contract_without_analysis_sound]), which
+   does not name the analysis.
 
-   FROM THE PREMISES OF THAT FILE, which stay assumed: the call answers as
-   the model's on inputs that have what the model's theorem asks, and
-   the answer passes the test [kept_defined_at_uses_b]
+   FROM THE PREMISES OF THAT FILE, which stay assumed: the call
+   answers as the model's on inputs that have what the model's theorem
+   asks but the symbols and the shape of the uses (the two premises
+   after this one), and the answer passes the test
+   [kept_defined_at_uses_b]
    ([join_agrees_with_model_on_inputs]); a use knows no symbol that the
    fork does not ([uses_symbols_known_at_fork]); and a use knows
    exactly the variables that the fork knows ([uses_know_the_fork]).
@@ -71,6 +73,17 @@
    [kept_defined_at_uses_b] fails at 75 of 38454 calls. The model's
    statement without those two premises is a conjecture, not in this
    tree and not proved.
+
+   THE MEET IS ASSUMED. The theorems take the meet of expanded types
+   that the join calls as given, with its two contracts
+   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
+   own text of the compiler's meet (the compiler's choices, join depth
+   5, fuel 20 of each kind) has not the second
+   ([model_meet_not_sound_in_range_statement],
+   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
+   is false and the theorems say nothing of its calls; that does not
+   refute them. It is not shown that a compiler term can give the meet
+   the counterexample's inputs and valuation.
 
    NOT SAID: that the call returns; anything of the binary join. The
    proofs are in SimplifyTypesJoinContractProofs.v. *)
@@ -93,7 +106,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinInTermsSpec.
 Import ListNotations.
 
-Notation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
+Abbreviation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
 
 (* The property of the reading of the answer that the theorems give:
    for every reading of the fork and of the uses, inputs of the model

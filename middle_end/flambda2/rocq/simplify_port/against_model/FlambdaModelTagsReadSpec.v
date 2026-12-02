@@ -146,7 +146,14 @@
      FlambdaJoinEnv.v, and the model has not shown that its meet is
      right on values ([model_join_admits_use_statement],
      FlambdaJoinMeetSpec.v, takes [meet_expanded_head_sound] of the
-     model's own meet as a premise).
+     model's own meet as a premise). The model shows more of its own
+     text of the compiler's meet (the compiler's choices, join depth 5,
+     fuel 20 of each kind): it has not that contract
+     ([model_meet_not_sound_in_range_statement],
+     FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet that
+     premise of [model_join_admits_use_statement] is false. That does
+     not show the two definitions false. It is not shown that a compiler
+     term can give the meet the counterexample's inputs and valuation.
    WHAT A UNIT CARRIES IN THEIR PLACE: [tags_read], of the static
    environment, of the valuation and of the environment after the
    join or the meet, as a premise of its own.

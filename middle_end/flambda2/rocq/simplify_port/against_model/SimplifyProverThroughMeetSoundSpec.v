@@ -30,7 +30,7 @@
    WHICH JOIN AND WHICH MEET. The statements of this file are of
    Simplify run with the n-way join and the meet of
    types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (with
+   Flambda_features.join_algorithm () answers N_way (for example with
    -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
    The default flags, at every optimisation level, run instead the
    binary join (types/join_levels_old.ml) and the meet of
@@ -40,8 +40,9 @@
    The claims of a prover that Simplify calls through the meet have one
    shape ([through_meet_claim], SimplifyBinaryIntArithKindsCorrectSpec.v):
    from every state with [ok] that holds the input, where the call
-   returns, for every input of the model that the input reads as, the
-   answer is COVERED by what the model's prover answers. What is covered
+   returns, for every input of the model that the input reads as AT THE
+   STATE BEFORE, the answer is COVERED, AT THE STATE AFTER, by what the
+   model's prover answers. What is covered
    is the claim's own. Here:
 
    1. THE SHAPE IS MONOTONE in what is asked of the answer: a claim of
@@ -50,14 +51,15 @@
       that shape follows from one in which the answer of the compiler
       READS AS the model's answer, where that reading implies covered.
 
-      2. FOR THE NUMBERS ([numbers_covered]): the answer of the compiler
-   answers as the model's ([numbers_agree]): where the compiler answers
-   a set, the model answers a set, and each number of the model's set
-   in range is read from a number of the compiler's set; where the
-   compiler answers [Invalid], the model answers [Invalid]. Of
-   [Need_meet] nothing is asked. That implies [numbers_covered]
-      ([numbers_agree_covers]), and so the claim of the prover of a kind
-      of naked numbers ([arith_kind_prover]) follows from the same claim
+   2. FOR THE NUMBERS ([numbers_covered]): the answer of the compiler
+      answers as the model's ([numbers_agree]): where the compiler
+      answers a set, the model answers a set, and each number of the
+      model's set in range is read from a number of the compiler's set;
+      where the compiler answers [Invalid], the model answers
+      [Invalid]. Of [Need_meet] nothing is asked. That implies
+      [numbers_covered] ([numbers_agree_covers]), and so the claim of
+      the prover of a kind of integers, tagged or naked (a
+      [standard_int], [arith_kind_prover]), follows from the same claim
       with [numbers_agree] ([binary_int_arith_kind_prover_sound]).
 
    WHAT STAYS ASSUMED: that the compiler's prover answers as the
