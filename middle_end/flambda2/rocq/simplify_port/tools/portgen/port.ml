@@ -2129,6 +2129,65 @@ let rec tmp_count (id : int) (t : R.term) : int =
   | R.Record l -> sum (List.map snd l)
   | R.Field (a, _) -> go a
 
+(* How many times a term has a name (a binder of the same name inside the term
+   is not looked at: the count may be too large, not too small). *)
+let rec name_count (x : string) (t : R.term) : int =
+  let go = name_count x in
+  let sum l = List.fold_left (fun n a -> n + go a) 0 l in
+  match t with
+  | R.Name y -> if y = x then 1 else 0
+  | R.Tmp _ | R.Literal _ | R.String _ -> 0
+  | R.App (f, args) -> go f + sum (List.map snd args)
+  | R.Infix (_, a, b) | R.Seq (a, b) -> go a + go b
+  | R.Fun (_, b)
+  | R.Ret b
+  | R.Typed (b, _)
+  | R.Let_fuel b
+  | R.Recursive b
+  | R.Marked (_, b) ->
+    go b
+  | R.Let_star (_, a, b)
+  | R.Let_amp (_, a, b)
+  | R.Let_bang (_, a, b)
+  | R.Let_fix (_, _, _, a, b) ->
+    go a + go b
+  | R.If (a, b, c) -> go a + go b + go c
+  | R.Match (ts, cases) -> sum ts + sum (List.map snd cases)
+  | R.Tuple l | R.List l -> sum l
+  | R.Record l -> sum (List.map snd l)
+  | R.Field (a, _) -> go a
+
+(* The local functions that stand for a case which two places reach (the
+   function [share] of [cases_] makes them): their names. *)
+let shared_functions : SS.t ref = ref SS.empty
+
+(* Such a function is written before the match. It runs nothing where it is
+   written, so it stands before what binds the value that is matched, and no
+   [let&] stands between a [let!] of that value and the match that uses it: a
+   [tmpN] is used by the expression that follows its [let!] directly (GUIDE.md,
+   section 2). It is put first only if it names nothing that those bindings
+   bind. *)
+let functions_first (before : before list) : before list =
+  let is_function = function
+    | Amp (x, R.Fun _) -> SS.mem x !shared_functions
+    | _ -> false
+  in
+  let functions, others = List.partition is_function before in
+  let independent =
+    List.for_all
+      (function
+        | Amp (_, f) ->
+          List.for_all
+            (function
+              | Bang (id, _) -> tmp_count id f = 0
+              | Star (x, _) | Amp (x, _) -> name_count x f = 0
+              | Mark _ -> true)
+            others
+        | _ -> true)
+      functions
+  in
+  if functions <> [] && independent then functions @ others else before
+
 (* A CALL THAT [let!] BINDS RUNS WHERE ITS TEMPORARY IS USED: Rocq's extraction
    puts it there, and where the temporary is not used the call is gone
    (GUIDE.md, section 7, problem 1: "a [tmpN] is used exactly once, by the
@@ -4102,6 +4161,7 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
                 written before the match"
                name);
           shared := (key, (name, finish r')) :: !shared;
+          shared_functions := SS.add name !shared_functions;
           name
       in
       computation (R.App (R.Name name, [no_label (R.Literal "tt")]))
@@ -4625,12 +4685,13 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
      (a call, a read of a mutable field, anything that is no plain value), each
      of them is bound in the order of the source by [let*] under a name: a
      [let!] would be put back into the match by the extraction, after the calls
-     that follow it. Where one part only runs something, no order is at stake:
-     in a match on several values, a call that is the first of them is a [let!],
-     which [in_place] keeps only where Rocq's match looks at it first (a case
-     has a pattern for it); one that is not the first may not be looked at, and
-     stays where it is by a [let*] (GUIDE.md, section 7, problem 1). What comes
-     after matches the names. *)
+     that follow it. Where one part only runs something, no order is at stake: a
+     call that is the first of the values is a [let!], which [in_place] keeps
+     only where Rocq's match looks at it first (a case has a pattern for it);
+     one that is not the first may not be looked at, and stays where it is by a
+     [let*] (GUIDE.md, section 7, problem 1), whether the match is written on
+     several values or on the tuple as one value. What comes after matches the
+     names. *)
   let first, ctx, s =
     match exceptions, s.e_desc with
     | [], Tuple parts when List.length parts >= 2 ->
@@ -4700,7 +4761,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
                 | Value v -> named (R.Ret v)
               else
                 match r.body with
-                | Computation c when on_several && (i > 0 || guarded) -> named c
+                | Computation c when i > 0 || (on_several && guarded) -> named c
                 | _ ->
                   let before, v = as_value r in
                   given before v
@@ -4711,7 +4772,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
       first, ctx, { s with e_desc = Tuple parts }
     | _ -> [], ctx, s
   in
-  (fun (r : result) -> { r with before = first @ r.before })
+  (fun (r : result) -> { r with before = functions_first (first @ r.before) })
   @@
   match exceptions, others with
   | [], [{ c_pattern = p; c_guard = None; c_body }] when eliminated p <> None ->
@@ -8674,6 +8735,7 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
   | None -> ());
   kept := [];
   definitions := [];
+  shared_functions := SS.empty;
   counter := 0;
   schemes := [];
   in_format_arguments := false;
