@@ -35,12 +35,12 @@
 # (a compiler that is not installed needs to be told where its standard
 # library is: -nostdlib -I DIR ...).
 #
-# labels.ml and pipe.ml are compiled with it in a new temporary directory,
-# and run. What they print is compared with expected.WHICH.txt. Prints what
-# they printed, and one line that says whether it is what is expected. Exit
-# status 0 if it is; 1 if it is not, or a file was not compiled, or a
-# program failed; 2 if the arguments are not right. Nothing is written in
-# the folder of the port.
+# labels.ml, pipe.ml and match.ml are compiled with it in a new temporary
+# directory, and run. What they print is compared with expected.WHICH.txt.
+# Prints what they printed, and one line that says whether it is what is
+# expected. Exit status 0 if it is; 1 if it is not, or a file was not
+# compiled, or a program failed; 2 if the arguments are not right. Nothing
+# is written in the folder of the port.
 #
 # WHAT THE TWO ANSWERS SAY. An application evaluates its arguments from the
 # last PARAMETER to the first, whatever order the call writes them in: both
@@ -48,6 +48,11 @@
 # f ~l:e @@ x) is, for OxCaml, the ONE application f x ~l:e: an argument of
 # the right side that is for a parameter AFTER the piped one is evaluated
 # BEFORE the piped value. Upstream OCaml evaluates the piped value first.
+# A tuple written in place as the value that a match looks at, with no
+# exception case (match e1, e2 with ..): its parts are evaluated from the
+# FIRST to the last, by both compilers. With an exception case, and for a
+# tuple that is built (let x, y = e1, e2; a tuple that is an argument), from
+# the last to the first, by both compilers.
 # README.md of this folder says with which compilers this was seen.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -58,10 +63,10 @@ which=$1; shift
 if ! command -v "$1" > /dev/null; then echo "run.sh: $1 is not a program"; exit 2; fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp "$here/labels.ml" "$here/pipe.ml" "$work"
+cp "$here/labels.ml" "$here/pipe.ml" "$here/match.ml" "$work"
 cd "$work"
 failed=0
-for t in labels pipe; do
+for t in labels pipe match; do
   echo "== $t.ml" >> got.txt
   if "$@" "$t.ml" -o "$t.exe" > "$t.log" 2>&1 && "./$t.exe" >> got.txt 2>> "$t.log"; then :
   else echo "run.sh: $t.ml was not compiled, or its program failed:"; cat "$t.log"; failed=1; fi

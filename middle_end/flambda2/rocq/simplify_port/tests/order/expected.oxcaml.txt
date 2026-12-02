@@ -9,3 +9,15 @@ x |> f ~without:a |> f ~without:b: evaluated b a x
 x |> g a, g's parameters a x: evaluated x a 
 g a x: evaluated x a 
 x |> g a |> g b: evaluated x a b 
+== match.ml
+match first, second with: evaluated first second 
+match first, second, third with: evaluated first second third 
+match (first, second : int * int) with: evaluated first second 
+match first, second with, a guard: evaluated first second 
+match first, second with, a case names the tuple: evaluated first second 
+match (first, second), third with: evaluated second first third 
+match first, second with, an exception case: evaluated second first 
+let x, y = first, second: evaluated second first 
+let t = first, second in match t with: evaluated second first 
+match Some (first, second) with: evaluated second first 
+(function ..) (first, second): evaluated second first 
