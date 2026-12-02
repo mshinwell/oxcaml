@@ -113,9 +113,9 @@
 #      tools/portgen/run.sh under LOG_DIR/portgen, with their files of
 #      abbreviations, have the bytes of the files of the tree; a listed file
 #      has no file of abbreviations in the tree that the tool does not
-#      write; and the matched tuples of Simplify of which two parts run
-#      something are those of tools/portgen/MATCHED-TUPLES.tsv (run.sh says
-#      why they are listed). IT IS ASKED AFTER (3), before the make: like
+#      write; and the matched tuples of Simplify of which two parts are
+#      not at rest are those of tools/portgen/MATCHED-TUPLES.tsv (run.sh
+#      says why they are listed). IT IS ASKED AFTER (3), before the make: like
 #      (2), it makes nothing in the folder (the tool is compiled under
 #      LOG_DIR/portgen-build).
 # The make is the long part (about 25 minutes). It is NOT RUN if an answer

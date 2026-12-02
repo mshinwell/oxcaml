@@ -1,15 +1,21 @@
-# THE MATCHED TUPLES OF SIMPLIFY OF WHICH TWO PARTS OR MORE RUN SOMETHING.
+# THE MATCHED TUPLES OF SIMPLIFY OF WHICH TWO PARTS OR MORE ARE NOT AT REST.
 # [match e1, e2 with ..], the tuple written in place and no exception case, is
-# the one construct whose parts the compilers evaluate in the order of the
-# text; of every other construct they evaluate the last part first.
+# the one construct of the files of Simplify whose parts the compilers
+# evaluate in the order of the text where no [let] fixes an order; of the
+# others that these files have at such places (calls, pipes, tuples that are
+# built, constructors, records) they evaluate the last part first, but for
+# the pipes of tests/order/README.md. (The values of [let .. and ..], the
+# bounds of [for] and the values of binding operators are evaluated in the
+# order of the text too; the files of Simplify have no such place.)
 # tools/portgen/run.sh lists such places from the typed trees
 # (tools/portgen/order.ml) and stops if the list is not this one: a new place
 # is either bound with [let] in the compiler's file, so that the source says
 # the order itself, or added here by someone who has read what the ported
 # file does there. A row: the compiler's file; the definition that holds the
 # place, with its modules; one letter a part (C: it may run a call; M: a read
-# of a field that can be assigned; order.ml has the others). Separated by
-# tabs; a line that begins with # says nothing.
+# of a field that can be assigned; P: an application that answers a function,
+# which may run something before it answers; order.ml has the others, which
+# are at rest). Separated by tabs; a line that begins with # says nothing.
 middle_end/flambda2/simplify/env/downwards_env.ml	add_cse	CC
 middle_end/flambda2/simplify/number_adjuncts.ml	compare_unsigned_generic	CC
 middle_end/flambda2/simplify/rebuilt_expr.ml	Matching_for_unique_handler.match_apply_cont	CC

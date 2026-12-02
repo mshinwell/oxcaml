@@ -49,9 +49,11 @@
 #    (kept/DIR/foo.tsv).
 # 2. THE MATCHED TUPLES. order (order.ml) lists, from the typed trees of all
 #    the files of Simplify, the places where a `match` takes apart a tuple
-#    that is written in place and two parts or more of the tuple run
-#    something. The list must be tools/portgen/MATCHED-TUPLES.tsv, which says
-#    why.
+#    that is written in place and two parts or more of the tuple are not at
+#    rest (order.ml says what that is: a part that may run a call, a read of
+#    a field that can be assigned, or an application that answers a
+#    function, which may run something before it answers). The list must be
+#    tools/portgen/MATCHED-TUPLES.tsv, which says why.
 #
 # The exit status is 0 if every file of the list was written and the matched
 # tuples are those of the list; 1 if not (it says what); 2 if it was not
@@ -122,14 +124,15 @@ echo "portgen: $(wc -l < "$D/files.list") files of tools/portgen/FILES; $bad tha
 cmts=$(ls $O/flambda2_simplify__*.cmt)
 cmts=$(LC_ALL=C sort <<< "$cmts")
 "$D/order" "$B" "$ROOT" "$D/ORDER.tsv" $cmts
-awk -F'\t' '$4 == "matched tuple" && $6 >= 2 { print $1 "\t" $7 "\t" $5 }' "$D/ORDER.tsv" > "$D/tuples.found"
+# (a row of order is a place with two parts or more that are not at rest)
+awk -F'\t' '$4 == "matched tuple" { print $1 "\t" $7 "\t" $5 }' "$D/ORDER.tsv" > "$D/tuples.found"
 LC_ALL=C sort "$D/tuples.found" > "$D/tuples.made"
 grep -v -E '^(#|[[:space:]]*$)' "$H/MATCHED-TUPLES.tsv" > "$D/tuples.rows"
 LC_ALL=C sort "$D/tuples.rows" > "$D/tuples.list"
 LC_ALL=C comm -23 "$D/tuples.made" "$D/tuples.list" > "$D/tuples.new"
 LC_ALL=C comm -13 "$D/tuples.made" "$D/tuples.list" > "$D/tuples.gone"
 if [ -s "$D/tuples.new" ]; then
-  echo "portgen: A MATCHED TUPLE OF WHICH TWO PARTS RUN SOMETHING, and that tools/portgen/MATCHED-TUPLES.tsv has not (the compilers evaluate its parts in the order of the text: bind them with let in the compiler's file, or read the head of that list):"
+  echo "portgen: A MATCHED TUPLE OF WHICH TWO PARTS ARE NOT AT REST, and that tools/portgen/MATCHED-TUPLES.tsv has not (the compilers evaluate its parts in the order of the text: bind them with let in the compiler's file, or read the head of that list):"
   cat "$D/tuples.new"
   bad=$((bad + 1))
 fi
@@ -138,5 +141,5 @@ if [ -s "$D/tuples.gone" ]; then
   cat "$D/tuples.gone"
   bad=$((bad + 1))
 fi
-echo "portgen: $(wc -l < "$D/tuples.made") matched tuples of which two parts or more run something; $(wc -l < "$D/tuples.new") not in the list, $(wc -l < "$D/tuples.gone") of the list not found"
+echo "portgen: $(wc -l < "$D/tuples.made") matched tuples of which two parts or more are not at rest; $(wc -l < "$D/tuples.new") not in the list, $(wc -l < "$D/tuples.gone") of the list not found"
 if [ $bad != 0 ]; then exit 1; fi

@@ -30,12 +30,15 @@
    The places of the files that are named where the ORDER in which the parts of
    one construct are evaluated is fixed by no [let] and no sequence of the
    source, and two or more of the parts are not at rest: from the typed trees.
-   OCaml's manual leaves that order unsaid. The compilers evaluate the last part
-   first, but for a tuple that is written in place as what a [match] takes
-   apart, whose parts they evaluate in the order of the text. So a place of this
-   list is a place where the meaning of the source hangs on what the compiler
-   does. This file follows no file of the compiler. Its way of reading a typed
-   tree is that of calls.ml.
+   OCaml's manual leaves that order unsaid. The compiler of this tree and OCaml
+   5.4.1 evaluate the last part first in a call, a tuple that is built, a
+   constructor, a record, an array, a field write and a matched tuple with an
+   exception case; and they evaluate in the order of the text the parts of a
+   tuple that is written in place as what a [match] takes apart (no exception
+   case), the values of [let .. and ..], the two bounds of [for] and the values
+   of binding operators. So a place of this list is a place where the meaning of
+   the source hangs on what the compiler does. This file follows no file of the
+   compiler. Its way of reading a typed tree is that of calls.ml.
 
    A typed tree is read only if the digest that it holds of its source is that
    of the file of the same name under SOURCE_ROOT. Nothing is written under
@@ -58,7 +61,7 @@
    do not evaluate them in the same order when [f] is itself a call with a
    labelled argument: tests/order/README.md.) The typed tree that is read has a
    pipe as the call [f x]: it is told from a call by the text between the two
-   sides, which is the operator.
+   sides, which is the operator (comments apart).
 
    [constructor]: the arguments of a constructor (a list that is written with
    brackets is constructors, one in the other).
@@ -69,13 +72,17 @@
 
    [field write]: [e1.f <- e2].
 
-   [let and]: the values of [let x = e1 and y = e2], not recursive.
+   [let and]: the values of [let x = e1 and y = e2], not recursive, evaluated in
+   the order of the text.
 
-   [for]: the two bounds.
+   [for]: the two bounds, evaluated in the order of the text.
 
-   [binding operators]: the values of [let* x = e1 and* y = e2].
+   [binding operators]: the values of [let* x = e1 and* y = e2], evaluated in
+   the order of the text.
 
-   WHAT A PART IS (column 5, one letter a part, in the order of the text).
+   WHAT A PART IS (column 5, one letter a part, in the order of the text: the
+   parts of a call or of a record are put in that order here, the typed tree has
+   them in the order of the declaration).
 
    V: at rest: a name, a constant, a function, [lazy e], or a constructor, a
    tuple, a record or an array whose parts are at rest.
@@ -86,7 +93,8 @@
 
    P: an application whose type is a function type, of parts at rest: a call
    that leaves arguments out, or a function that answers a function (the typed
-   tree does not tell them apart).
+   tree does not tell them apart). The second may run something before it
+   answers, so P is not at rest.
 
    C: anything else: it may run a call.
 
@@ -118,7 +126,27 @@ let text_of (l : Location.t) =
   then String.sub !source_text a (b - a)
   else ""
 
-(* The text between two places of the source, without white space and
+(* A text without its comments (a comment may hold comments). *)
+let without_comments s =
+  let n = String.length s in
+  let b = Buffer.create n in
+  let rec go i depth =
+    if i < n
+    then
+      if i + 1 < n && s.[i] = '(' && s.[i + 1] = '*'
+      then go (i + 2) (depth + 1)
+      else if depth > 0 && i + 1 < n && s.[i] = '*' && s.[i + 1] = ')'
+      then (
+        Buffer.add_char b ' ';
+        go (i + 2) (depth - 1))
+      else (
+        if depth = 0 then Buffer.add_char b s.[i];
+        go (i + 1) depth)
+  in
+  go 0 0;
+  Buffer.contents b
+
+(* The text between two places of the source, without comments, white space and
    brackets. *)
 let between a b =
   if a >= 0 && b >= a && b <= String.length !source_text
@@ -127,7 +155,7 @@ let between a b =
       (String.split_on_char ' '
          (String.map
             (function '\n' | '\t' | '\r' | '(' | ')' -> ' ' | c -> c)
-            (String.sub !source_text a (b - a))))
+            (without_comments (String.sub !source_text a (b - a)))))
   else ""
 
 let is_function_type (e : expression) =
@@ -182,6 +210,12 @@ let rec letter (e : expression) : char =
 let definition : string list ref = ref []
 
 let report (e : expression) construct name (parts : expression list) =
+  let parts =
+    List.stable_sort
+      (fun (a : expression) (b : expression) ->
+        compare a.exp_loc.loc_start.pos_cnum b.exp_loc.loc_start.pos_cnum)
+      parts
+  in
   let letters = List.map letter parts in
   let count p = List.length (List.filter p letters) in
   if count (fun c -> c = 'M' || c = 'P' || c = 'C') >= 2

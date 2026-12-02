@@ -179,8 +179,10 @@ a change of the compiler or of the tool,
 writes the files of the list again in the folder (`ROOT` as for `make`).
 The same command holds one more thing against a list: the places of
 Simplify where a `match` takes apart a tuple that is written in place and
-two parts of the tuple run something (`tools/portgen/MATCHED-TUPLES.tsv`,
-whose head says why). A new such place stops `make`.
+two parts of the tuple are not at rest: each may run a call, reads a field
+that can be assigned, or is an application that answers a function
+(`tools/portgen/MATCHED-TUPLES.tsv`, whose head says why). A new such
+place stops `make`.
 
 WHICH FILES ARE ON THE LIST, AND WHY ONLY THEY. A file is put on the list
 only if Rocq holds the same term for every definition of the tool's file

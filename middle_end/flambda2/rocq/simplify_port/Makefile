@@ -419,8 +419,8 @@ named: $(EXTRACTED)
 # the typed trees under CMI_ROOT, here into $(B)/portgen-out, and
 # tools/portgen/compare.sh holds each against the file of the folder, by
 # bytes; run.sh also holds the matched tuples of Simplify of which two parts
-# run something against their list (tools/portgen/MATCHED-TUPLES.tsv, which
-# says why). Without typed trees under CMI_ROOT the rule says so and does
+# are not at rest against their list (tools/portgen/MATCHED-TUPLES.tsv,
+# which says why). Without typed trees under CMI_ROOT the rule says so and does
 # nothing, as the check of the types does. tools/gate.sh asks the same of
 # its build root (its answer 16). TO WRITE THE FILES OF THE LIST AGAIN IN
 # THE FOLDER, after a change of the compiler or of the tool:
