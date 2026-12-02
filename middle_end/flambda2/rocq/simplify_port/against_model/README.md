@@ -13828,6 +13828,29 @@ Spec file.
   `Apply_cont_rewrite.make_rewrite`; the statements of the theorems of
   `SimplifyApplyContExtraProofs.v`.
 
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file (here
+under `middle_end/flambda2/`) and a line of that file that names it:
+`T.Typing_env.add_equation` (`types/flambda2_types.ml`, 21), `T.meet`
+(`types/meet.ml`, 17).
+
+THE SIMPLES OF A TYPING ENVIRONMENT AT THE NORMAL NAME MODE, AT ONE CALL
+OF `T.Typing_env.add_equation` OR OF `T.meet`:
+
+- `SimplifyTermsCallsPortProofs.v`: `T.Typing_env.add_equation` and
+  `T.meet`; theorems `port_equation_terms_calls_iff`,
+  `port_meet_terms_calls_iff`, `port_equation_sound_claims_iff`,
+  `equation_claims_give_sound`, `equation_sound_at_call`.
+- `SimplifyTermsCallsPortSpec.v`: `T.Typing_env.add_equation` and
+  `T.meet`; the statements of the theorems of
+  `SimplifyTermsCallsPortProofs.v`.
+- `SimplifyTermsCallsProofs.v`: `T.Typing_env.add_equation` and
+  `T.meet`; theorems `gequation_claims_give_sound`,
+  `gequation_sound_at_call`, `gequation_terms_all_give_calls`,
+  `gmeet_all_give_terms_calls`, `gequation_claims_give_terms_calls`,
+  `gmeet_one_terms_gives_calls`.
+- `SimplifyTermsCallsSpec.v`: `T.Typing_env.add_equation` and `T.meet`;
+  the statements of the theorems of `SimplifyTermsCallsProofs.v`.
+
 ## How it is checked
 
     make against-model MODEL=ROOT        (in the port's folder)
