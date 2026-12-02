@@ -201,19 +201,39 @@ through on the tool's.
 
 Its state: of the 78 files it writes 74 and refuses 4, which need the
 module language (a functor defined in the file, or a module type with more
-than values and abstract types). Twelve reviews have read it, and none has
-answered "no fault found": from the fourth on, each ran what the tool
+than values and abstract types). Thirteen reviews have read it, and none
+has answered "no fault found": from the fourth on, each ran what the tool
 writes on small files of its own and found functions that ran otherwise
 than their source. None of those forms is in the 78 files. The twelfth
 review found one such function (`lazy` of a coerced name, for which the
 compiler makes no suspension), and that the check of the matched tuples
-left out a part that is an application answering a function. The two
-changes that mend them (in `port.ml`, `lazy` of a coerced name is not
-ported; in `run.sh`, every matched tuple of which two parts are not at
-rest is held against the list) have no reviewer's verdict. What stands
-for a file of the list is not the reviews of the tool but the checks of
-that file: the terms that Rocq holds, `make`, the gate, and the proofs
-that require it.
+left out a part that is an application answering a function. The
+thirteenth review checked the two changes that mend them (in `port.ml`,
+`lazy` of a coerced name is not ported; in `run.sh`, every matched tuple
+of which two parts are not at rest is held against the list) and found
+them right, and it read the seven files of the list whole against the
+compiler's files: no discrepancy. It found three small things, which are
+mended; the mends have no reviewer's verdict:
+
+- the first comment of a file said how many comments PORT-GAP the file has
+  by counting the word, and a definition that is not ported has the word
+  twice: `port.ml` counts the comments;
+- `order.ml` took a pipe for a call where a comment before the operator
+  holds a string with a comment end in it; and its head, with that of
+  `MATCHED-TUPLES.tsv`, said "the last part first" without saying that for
+  a call with labels and for a record the last is by the declaration;
+- `compare.sh` took any line that holds the row of a file of
+  `PROVENANCE.md` for that row: the row must begin the line.
+
+It also found one limit, of an extraction of the real build (`make`
+extracts the identity build only): there `let&` is Rocq's own `let`, so a
+value that is built and bound with it, and used once inside a local
+function, is built again at each call of the function, and `==` tells
+apart two values that are one value in the compiler.
+
+What stands for a file of the list is not the reviews of the tool but the
+checks of that file: the terms that Rocq holds, `make`, the gate, and the
+proofs that require it.
 
 `tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
 of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove
