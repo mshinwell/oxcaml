@@ -189,20 +189,31 @@ place stops `make`.
 WHICH FILES ARE ON THE LIST, AND WHY ONLY THEY. A file is put on the list
 only if Rocq holds the same term for every definition of the tool's file
 as for the hand port's file that it replaces, so that no proof of
-`proofs/` and `against_model/` sees a difference. For most files that is
-not so yet: the tool writes another term than the hand port for about half
-of the definitions (another name of a bound variable, a type by another
-path, another form), and proofs that unfold the hand port's text do not
-go through on the tool's.
+`proofs/` and `against_model/` sees a difference. (A name that is reached
+through an abbreviation of a module, `DA.t`, is the same term to Rocq as
+the name itself, `Downwards_acc.t`, and is no difference.) For most files
+that is not so yet: the tool writes another term than the hand port for a
+little under half of the definitions (`ret` around a whole `match` where
+the hand port has it in each branch, a type that a definition stands for,
+a type parameter or fuel that the hand port has not, another name of a
+bound variable), and proofs that unfold the hand port's text do not go
+through on the tool's.
 
 Its state: of the 78 files it writes 74 and refuses 4, which need the
 module language (a functor defined in the file, or a module type with more
-than values and abstract types). Eleven reviews have read it, and none has
+than values and abstract types). Twelve reviews have read it, and none has
 answered "no fault found": from the fourth on, each ran what the tool
 writes on small files of its own and found functions that ran otherwise
-than their source. None of those forms is in the 78 files. The last two
-commits of the tool mend what the eleventh review found and have no
-reviewer's verdict.
+than their source. None of those forms is in the 78 files. The twelfth
+review found one such function (`lazy` of a coerced name, for which the
+compiler makes no suspension), and that the check of the matched tuples
+left out a part that is an application answering a function. The two
+changes that mend them (in `port.ml`, `lazy` of a coerced name is not
+ported; in `run.sh`, every matched tuple of which two parts are not at
+rest is held against the list) have no reviewer's verdict. What stands
+for a file of the list is not the reviews of the tool but the checks of
+that file: the terms that Rocq holds, `make`, the gate, and the proofs
+that require it.
 
 `tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
 of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove
