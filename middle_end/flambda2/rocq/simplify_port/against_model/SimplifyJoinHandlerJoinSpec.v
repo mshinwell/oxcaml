@@ -40,7 +40,7 @@
    THE JOIN AT JOIN POINTS READS AS SET, from whatever state (BY
    CASES ON THE FLAG, below): so under that join it may say nothing
    also of a call in which no join is made. The statement for that
-   join is not in this folder yet.
+   join is in SimplifyJoinHandlerJoinNWaySpec.v.
 
    WHICH CASE ([not_one_inlinable]): EVERY CASE BUT THE ONE INLINABLE
    USE OF A CONTINUATION THAT IS NOT RECURSIVE (that one is
@@ -211,7 +211,10 @@
    389); [join_side] one call (503; 408) and [handler_asks] two (483
    and 485; 397 and 398); each as a property of what a call returns.
    NO PROGRAM OF THE TEXT IS WRITTEN HERE: the list function is not
-   named. *)
+   named.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

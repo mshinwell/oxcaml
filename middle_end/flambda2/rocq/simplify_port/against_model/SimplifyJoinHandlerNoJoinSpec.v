@@ -182,7 +182,10 @@
    follows no file of the compiler; [no_join_asks] names two calls of
    the Rocq text of Simplify (Join_points.v 483 and 485; the OCaml
    original: simplify/join_points.ml 397 and 398), [join_flag_off]
-   one (489; 400) and [no_extra_params] one (514; 419). *)
+   one (489; 400) and [no_extra_params] one (514; 419).
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

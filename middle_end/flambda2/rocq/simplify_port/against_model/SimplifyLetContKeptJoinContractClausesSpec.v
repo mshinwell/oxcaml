@@ -55,9 +55,10 @@
    WHICH JOIN. The contract ([join_result_admits_uses],
    FlambdaModelJoinContractSpec.v) is ONE NAMED PART of the clause,
    asked of the run; nothing here gives it. It is PROVED FOR THE
-   N-WAY JOIN (the statement [types_join_contract_sound], which is
-   not in this tree, under its premises); THE BINARY
-   JOIN, WHICH IS THE DEFAULT, IS NOT COVERED YET. The clause does
+   N-WAY JOIN (the theorem [types_join_contract_sound], whose
+   statement is in SimplifyTypesJoinContractSpec.v, under its
+   premises); THE BINARY
+   JOIN, WHICH IS THE DEFAULT, IS NOT MODELLED. The clause does
    not change with the join that is modelled: it names no analysis,
    and the binary join answers none.
 
@@ -138,7 +139,10 @@
 
    This file names functions of the Rocq text of Simplify and writes
    out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   PATH OF THAT TEXT: the CR above is for that.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

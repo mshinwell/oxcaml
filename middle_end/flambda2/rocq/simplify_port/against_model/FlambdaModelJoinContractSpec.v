@@ -56,7 +56,10 @@
    exempt. Valuations are partial: a variable of the target that
    neither the use nor the source knows may be left without a value.
 
-   The proof is in FlambdaModelJoinContractProofs.v. *)
+   The proof is in FlambdaModelJoinContractProofs.v.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

@@ -48,10 +48,10 @@
 
    WHICH JOIN. Nothing here is of one algorithm: the join is a
    premise, in the contract's form. Of the compiler's joins the
-   contract is PROVED FOR THE N-WAY JOIN (the statement
-   [types_join_contract_sound], which is not in this tree,
-   under its premises); THE BINARY JOIN, WHICH IS THE DEFAULT, IS NOT
-   COVERED YET.
+   contract is PROVED FOR THE N-WAY JOIN (the theorem
+   [types_join_contract_sound] of against_model/, under its
+   premises); THE BINARY JOIN, WHICH IS THE DEFAULT, IS NOT
+   MODELLED.
 
    WHAT IS RESTATED FROM FlambdaModelJoinExitsSpec.v, AND EVERY CHANGE
    MADE.
@@ -97,7 +97,10 @@
    [target_good_of_contract], which the model shows of the property
    that every valuation has and carries through [within].
 
-   The proofs are in FlambdaModelJoinContractExitsProofs.v. *)
+   The proofs are in FlambdaModelJoinContractExitsProofs.v.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

@@ -33,8 +33,8 @@
    THIS STATEMENT IS OF A RETURN OF THE JOIN WITH NO ANALYSIS, WHICH
    THE N-WAY JOIN DOES NOT GIVE (it answers an analysis at each
    return): under the join that the model has, it says nothing of a
-   return of [join]. The statement for that join is not in this
-   folder yet.
+   return of [join]. The statement for that join is in
+   SimplifyJoinPointsJoinNWaySpec.v.
 
    IN ONE SENTENCE: [join] passes to the handler what is shown of the
    answer of the join of typing environments, under the reading: the
@@ -161,7 +161,10 @@
    227 to 230 and 270 to 277; the OCaml original:
    simplify/join_points.ml 32; 139 to 148; 134 to 137 and 166 to
    173), each as a property of what a declared call returns. NO
-   PROGRAM OF THE TEXT IS WRITTEN HERE. *)
+   PROGRAM OF THE TEXT IS WRITTEN HERE.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.

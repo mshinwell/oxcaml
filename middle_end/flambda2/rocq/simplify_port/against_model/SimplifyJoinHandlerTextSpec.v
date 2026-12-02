@@ -33,7 +33,7 @@
    simplify/simplify_let_cont_expr.ml, within 1341 to 1437) calls the DECLARED
    function (decl/Join_points.v). The statements of the environment of
    a handler (SimplifyJoinHandlerJoinSpec.v,
-   a statement that is not in this tree, SimplifyJoinHandlerOneUseSpec.v)
+   SimplifyJoinHandlerJoinNWaySpec.v, SimplifyJoinHandlerOneUseSpec.v)
    are of the TEXT (Join_points.v). The contract joins the two: the
    declared function, followed by the reading of its record as the
    record of the text, field for field ([result_text]), ends as the
@@ -48,7 +48,10 @@
    NOT SAID: anything that the statements of the text do not say. The
    proofs are in SimplifyJoinHandlerTextProofs.v. This file writes no
    program of the text: [result_text] is the conversion of the
-   declared record to the text's, field for field. *)
+   declared record to the text's, field for field.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

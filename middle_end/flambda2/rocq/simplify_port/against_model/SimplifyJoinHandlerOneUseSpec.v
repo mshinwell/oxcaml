@@ -159,7 +159,10 @@
    follows no file of the compiler; [use_inlinable] names one call of
    the Rocq text of Simplify (Join_points.v 551; the OCaml original:
    simplify/join_points.ml 325) and [one_use_asks] three (561, 574 and
-   587; 330, 347 and 359). *)
+   587; 330, 347 and 359).
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

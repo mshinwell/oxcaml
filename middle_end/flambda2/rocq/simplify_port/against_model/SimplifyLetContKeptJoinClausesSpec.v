@@ -104,12 +104,15 @@
 
    WHICH JOIN: the head of SimplifyLetContKeptJoinSpec.v. The
    guarantee of the join is proved for the n-way join, under its
-   premises; the binary join, which is the default, is not covered
-   yet. The side with no join does not depend on it.
+   premises; the binary join, which is the default, is not
+   modelled. The side with no join does not depend on it.
 
    This file names functions of the Rocq text of Simplify and writes
    out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   PATH OF THAT TEXT: the CR above is for that.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

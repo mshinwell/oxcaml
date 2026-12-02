@@ -114,7 +114,10 @@
    is decided to be unboxed is not said. NO READING IS TAKEN: nothing
    here is read as a term or an environment of the model.
 
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   THE LINES are of Simplify_let_cont_expr.v of the Rocq text.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

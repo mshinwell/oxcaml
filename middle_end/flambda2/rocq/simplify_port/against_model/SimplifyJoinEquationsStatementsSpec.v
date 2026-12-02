@@ -196,7 +196,10 @@
    calls of the equations, and by the compiler's own membership at
    no call.
 
-   This file follows no file of the compiler. *)
+   This file follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

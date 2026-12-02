@@ -111,7 +111,10 @@
      n-way join where the flag for the join algorithm says n-way, and
      beside the binary join where it says checked.
 
-   Nothing is assumed. *)
+   Nothing is assumed.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

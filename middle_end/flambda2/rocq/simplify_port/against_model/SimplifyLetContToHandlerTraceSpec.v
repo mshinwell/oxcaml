@@ -133,7 +133,10 @@
    environment of the model. No instance of a condition, of a claim
    or of a keeping is supplied.
 
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   THE LINES are of Simplify_let_cont_expr.v of the Rocq text.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

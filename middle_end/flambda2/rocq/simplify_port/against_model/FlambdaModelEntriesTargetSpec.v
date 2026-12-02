@@ -75,7 +75,10 @@
    - Nothing is said of a handler that is entered with other values
      than those of an exit that [exits_admit_outside] counts.
 
-   PROVED: FlambdaModelEntriesTargetProofs.v. *)
+   PROVED: FlambdaModelEntriesTargetProofs.v.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

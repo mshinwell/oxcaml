@@ -137,7 +137,10 @@
    them is a claim of the group of the parameters, which the
    equations take.)
 
-   This file follows no file of the compiler. *)
+   This file follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

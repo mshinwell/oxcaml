@@ -133,7 +133,10 @@
    the calls of the loop in the Rocq text of Simplify (Join_points.v
    389 to 437), as [loop_asks] does, and [use_asks] two calls of
    [compute_use_env_with_ids] (Join_points.v 453 to 455; the OCaml
-   original: simplify/join_points.ml 305 to 315). *)
+   original: simplify/join_points.ml 305 to 315).
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

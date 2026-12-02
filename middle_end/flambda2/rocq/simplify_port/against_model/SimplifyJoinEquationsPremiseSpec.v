@@ -69,7 +69,10 @@
    landed [equations_inputs_fit] (SimplifyJoinEquationsSpec.v), with
    the readings over a machine.
 
-   This file follows no file of the compiler. *)
+   This file follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

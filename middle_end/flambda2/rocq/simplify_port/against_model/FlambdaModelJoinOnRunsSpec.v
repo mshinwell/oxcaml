@@ -72,7 +72,10 @@
    Not here: which runs the joins of Simplify have; the extra
    parameters of a handler; a recursive handler. Nothing is assumed
    beyond the premises of each statement. The proofs are in
-   FlambdaModelJoinOnRunsProofs.v, which needs no review. *)
+   FlambdaModelJoinOnRunsProofs.v, which needs no review.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

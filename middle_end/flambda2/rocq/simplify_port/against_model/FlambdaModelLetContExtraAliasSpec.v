@@ -140,7 +140,10 @@
    needs no review. FlambdaModelLetContExtraAliasInstances.v has two
    instances, in which all the premises of the rule of a
    [Let_cont] hold together with the alias said by the environment of
-   the handler. *)
+   the handler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

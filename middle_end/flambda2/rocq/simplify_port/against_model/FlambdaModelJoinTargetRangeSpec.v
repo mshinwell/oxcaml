@@ -114,7 +114,10 @@
    - Nothing about a variable that the valuation gives a value to and
      that the target does not know.
 
-   Nothing is assumed beyond the premises of the statement. *)
+   Nothing is assumed beyond the premises of the statement.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

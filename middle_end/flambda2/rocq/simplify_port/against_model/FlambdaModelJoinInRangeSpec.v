@@ -142,7 +142,10 @@
    of valuations that are written out:
    FlambdaModelJoinExitsWitnessSpec.v; no term is run there.)
 
-   Nothing is assumed. *)
+   Nothing is assumed.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

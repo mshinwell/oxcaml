@@ -126,7 +126,10 @@
      not fixed here).
 
    This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   the Rocq text of Simplify and writes out none of them.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -424,7 +427,8 @@ Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
    is not recursive, at the state [s1] after it, for every
    [down_to_up] and every fuel: the replay answers [Still_recording]
    ([still_recording_from]); and every first trace at that fuel, from
-   [s1], on that [Let_cont], has [trace_asks]. *)
+   [s1], on that [Let_cont], with [trace_holds] and
+   [trace_end_held], has [trace_asks]. *)
 Definition let_cont_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

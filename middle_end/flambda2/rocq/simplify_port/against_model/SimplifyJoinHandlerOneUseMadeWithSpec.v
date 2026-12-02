@@ -97,7 +97,10 @@
    NOT SAID: that the function returns. This file follows no file
    of the compiler; [one_use_asks_symbols] names the calls that
    [one_use_asks] names (SimplifyJoinHandlerOneUseSpec.v), each as a
-   property of what a call returns. *)
+   property of what a call returns.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

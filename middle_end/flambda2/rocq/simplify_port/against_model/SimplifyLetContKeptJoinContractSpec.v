@@ -34,10 +34,11 @@
 
    WHICH JOIN. The contract ([join_result_admits_uses],
    FlambdaModelJoinContractSpec.v) is ONE NAMED PREMISE here; nothing
-   here gives it. It is PROVED FOR THE N-WAY JOIN (the statement
-   [types_join_contract_sound], which is not in this tree,
-   under its premises); THE BINARY JOIN, WHICH IS THE DEFAULT, IS NOT
-   COVERED YET. The statements here do not change with the join that
+   here gives it. It is PROVED FOR THE N-WAY JOIN (the theorem
+   [types_join_contract_sound], whose statement is in
+   SimplifyTypesJoinContractSpec.v, under its premises); THE BINARY
+   JOIN, WHICH IS THE DEFAULT, IS NOT
+   MODELLED. The statements here do not change with the join that
    is modelled: the contract names no analysis, and the binary join
    answers none.
 
@@ -68,24 +69,33 @@
    statements of SimplifyLetContKeptJoinSpec.v stay as they are;
    neither pair is proved from the other.
 
-   WHAT IS KNOWN OF THE NAMED PREMISE, by a statement that is not in
-   this tree, [types_join_contract_sound], and by the head of the
-   file that states it. That statement concludes
+   WHAT IS KNOWN OF THE NAMED PREMISE, by the theorem
+   [types_join_contract_sound], whose statement is in
+   SimplifyTypesJoinContractSpec.v, and by the head of that file.
+   That statement concludes
    [join_contract_shown], which the same file defines: of
    the call of the n-way join, inputs with the uses in the reverse
    order and the contract on the runs with values, which is the form
    of the premises of [join_contract_of_uses_reversed_admits_statement].
-   Its premises stay assumed: the call answers as the model's join
-   on inputs that have what the model's theorem asks, and the answer
-   passes the test [kept_defined_at_uses_b]; a use knows no symbol
-   that the fork does not; a use knows exactly the variables that
-   the fork knows. By a count on the standard library compiled with
+   Its five premises stay assumed: the two contracts of the meet of
+   expanded types at which the call answers as the model's
+   ([meet_expanded_head_keeps], [meet_expanded_head_sound]); the
+   call answers as the model's join on inputs that have what the
+   model's theorem asks, and the answer passes the test
+   [kept_defined_at_uses_b] ([join_agrees_with_model_on_inputs]); a
+   use knows no symbol that the fork does not
+   ([uses_symbols_known_at_fork]); a use knows exactly the variables
+   that the fork knows ([uses_know_the_fork]). By a count on the
+   standard library compiled with
    the n-way join on, the last holds at 18248 of 34691 calls with
    one use and at 51 of 3763 calls with two uses or more. NOTHING
    HERE APPLIES THAT STATEMENT.
 
    This file names no function of the Rocq text of Simplify and
-   follows no file of the compiler. *)
+   follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -153,8 +163,8 @@ Definition join_contract_of_uses_admits_statement : Prop :=
 (* THE SAME, WITH THE USES OF THE INPUTS IN THE REVERSE ORDER OF THE
    APPLICATIONS, each with an identifier: the form in which the
    statement of a join at a join point gives its inputs
-   ([join_contract_shown] of a statement that is not in this tree,
-   and in no file that this one is compiled against). It is
+   ([join_contract_shown] of SimplifyTypesJoinContractSpec.v, a file
+   that this one does not load). It is
    [join_of_uses_reversed_admits_statement] of
    SimplifyLetContKeptJoinSpec.v with the same two changes. *)
 Definition join_contract_of_uses_reversed_admits_statement : Prop :=

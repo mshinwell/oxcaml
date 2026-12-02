@@ -68,7 +68,10 @@
    This file is to be reviewed: the definitions and the three
    statements. The proofs are in
    FlambdaModelJoinInRangeWitnessProofs.v, which needs no review.
-   Nothing is assumed. *)
+   Nothing is assumed.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

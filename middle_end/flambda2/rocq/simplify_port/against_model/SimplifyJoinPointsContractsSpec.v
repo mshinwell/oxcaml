@@ -47,7 +47,10 @@
    LIMITS: those of SimplifyContractsSpec.v.
 
    This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   as read are named, and none is taken.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

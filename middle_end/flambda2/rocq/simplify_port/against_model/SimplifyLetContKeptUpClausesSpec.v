@@ -143,7 +143,10 @@
    that a mask keeps of the handler's).
 
    This file names functions of the Rocq text of Simplify and writes
-   out none of them. *)
+   out none of them.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

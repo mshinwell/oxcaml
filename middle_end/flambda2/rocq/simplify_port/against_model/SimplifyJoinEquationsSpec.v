@@ -112,7 +112,10 @@
    The proofs are in SimplifyJoinEquationsProofs.v. This file follows
    no file of the compiler; [loop_asks] names, in their order, the
    calls of the loop in the Rocq text of Simplify (Join_points.v 389 to
-   437; the OCaml original: simplify/join_points.ml 267 to 301). *)
+   437; the OCaml original: simplify/join_points.ml 267 to 301).
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

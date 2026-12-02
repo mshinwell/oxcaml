@@ -149,7 +149,10 @@
 
    This file names functions of the Rocq text of Simplify and writes
    out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   PATH OF THAT TEXT: the CR above is for that.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

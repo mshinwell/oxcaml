@@ -64,7 +64,10 @@
    [let_cont_kept_down_statement] (SimplifyLetContKeptDownSpec.v).
 
    This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   the Rocq text of Simplify and writes out none of them.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

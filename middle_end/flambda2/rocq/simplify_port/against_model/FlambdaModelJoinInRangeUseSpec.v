@@ -176,7 +176,10 @@
    here); the contract; anything of the binary join, of which the
    model has no text.
 
-   Nothing is assumed. *)
+   Nothing is assumed.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

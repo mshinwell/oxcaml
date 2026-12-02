@@ -82,10 +82,11 @@
    WHICH JOIN. The named premise of 2, [join_guarantees_on], is the
    contract of a join and an addendum on the analysis that the n-way
    join answers (FlambdaModelJoinContractSpec.v). It is proved for
-   the n-way join (the statement [types_join_guarantees_on_sound],
-   which is not in this tree, under its premises). THE
+   the n-way join (the theorem [types_join_guarantees_on_sound],
+   whose statement is in SimplifyTypesJoinGuaranteesOnSpec.v, under
+   its premises). THE
    BINARY JOIN, WHICH IS THE DEFAULT (driver/oxcaml_flags.ml,
-   [join_algorithm]), IS NOT COVERED YET: nothing gives the premise
+   [join_algorithm]), IS NOT MODELLED: nothing gives the premise
    for it, and it answers no analysis. The two statements over the
    contract alone, which name no analysis, are in
    SimplifyLetContKeptJoinContractSpec.v. NOTHING HERE GIVES THE
@@ -95,7 +96,10 @@
    SimplifyJoinHandlerJoinSpec.v), and the driver's default record
    has that flag off (driver/oxcaml_flags.ml).
 
-   This file follows no file of the compiler. *)
+   This file follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -186,7 +190,7 @@ Definition join_of_uses_admits_statement : Prop :=
 (* THE SAME, WITH THE USES OF THE INPUTS IN THE REVERSE ORDER OF THE
    APPLICATIONS, each with an identifier: the form in which the
    statement of the n-way join at a join point gives its inputs
-   ([join_guarantees_shown] of a statement that is not in this tree:
+   ([join_guarantees_shown] of SimplifyTypesJoinGuaranteesOnSpec.v:
    index [i] of the inputs is the use [n - 1 - i] of the list). The
    exits are shown of the applications in the order of the inputs,
    which is the reverse of [applications]. *)

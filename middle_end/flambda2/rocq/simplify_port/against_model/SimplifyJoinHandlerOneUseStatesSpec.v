@@ -119,7 +119,10 @@
    of the four that are taken from the environment of the fork;
    anything of [cut_after], which this case does not read.
 
-   This file follows no file of the compiler. *)
+   This file follows no file of the compiler.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

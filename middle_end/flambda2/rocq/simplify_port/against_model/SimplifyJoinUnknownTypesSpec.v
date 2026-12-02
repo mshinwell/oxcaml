@@ -129,7 +129,10 @@
    declared call returns; and [unknown_types_asks] the call that
    makes the allocation modes (env/Downwards_env.v 1085; the
    original: 517). NO PROGRAM OF THE TEXT IS WRITTEN HERE: the
-   function that the text gives to [ListLabels.map2] is not named. *)
+   function that the text gives to [ListLabels.map2] is not named.
+
+   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
+   folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
