@@ -16,5 +16,6 @@ Non_recursive_handler.v
 One_recursive_handler.v
 Simplify_coercion.v
 Simplify_import.v
+Simplify_nullary_primitive.v
 env/Continuation_uses_env_intf.v
 flow/Flow.v

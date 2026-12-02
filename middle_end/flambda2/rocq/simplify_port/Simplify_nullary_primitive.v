@@ -14,17 +14,20 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/simplify_nullary_primitive.ml
-   (Git blob abaea7a1a66deb7436400be7b0be754b1b230970), function by function
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. What is not from that file: the form (the monad, the
-   temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
+   (Git blob abaea7a1a66deb7436400be7b0be754b1b230970): its definition
+   [simplify_nullary_primitive], under the compiler's names; the numbers in the
+   comments are the lines of that file. tools/portgen wrote it from the
+   compiler's typed tree of that file. The Rocq-specific forms (the monad,
+   introduced temporaries [tmpN], positional application and explicit fuel) are
+   translation conventions specified by GUIDE.md; the translated definitions
+   and their control flow still follow that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
 From SimplifyPort.decl Require Bound_var Debuginfo Name_mode Simple
   Simplify_primitive_result Target_ocaml_int.
-(* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.nullary_primitive
-   Name_mode.t *)
+(* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.nullary_primitive Name_mode.t
+   *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
@@ -33,14 +36,13 @@ Local Open Scope Z_scope.
 open! Simplify_import
 OCAML*)
 
-(* 17-77 *)
+(* 18-77 *)
 Definition simplify_nullary_primitive (dacc : DA.t) (original_prim : P.t)
-    (prim : P.nullary_primitive) (dbg : Debuginfo.t)
-    (result_var : Bound_var.t) : M Simplify_primitive_result.t :=
+    (prim : P.nullary_primitive) (dbg : Debuginfo.t) (result_var : Bound_var.t)
+    : M Simplify_primitive_result.t :=
   match prim with
   | P.Invalid _result_kind => Simplify_primitive_result.create_invalid dacc
   | P.Optimised_out result_kind =>
-    (* 22-32 *)
     (let! tmp1 := Bound_var.name_mode result_var in
      match tmp1 with
      | Name_mode.Phantom => ret tt
@@ -53,7 +55,6 @@ Definition simplify_nullary_primitive (dacc : DA.t) (original_prim : P.t)
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Probe_is_enabled _ _ =>
-    (* 33-39 *)
     let* named := Named.create_prim original_prim dbg in
     let* ty :=
       let! tmp1 := DA.denv dacc in
@@ -63,12 +64,11 @@ Definition simplify_nullary_primitive (dacc : DA.t) (original_prim : P.t)
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Enter_inlined_apply dbg inlined_attribute =>
-    (* 40-50 *)
     let* dacc :=
       DA.map_denv dacc
-        (fun denv =>
-          DE.merge_inlined_debuginfo_and_forward_inlined_attribute denv dbg
-            inlined_attribute)
+        (fun (denv : DE.t) =>
+         DE.merge_inlined_debuginfo_and_forward_inlined_attribute denv dbg
+           inlined_attribute)
     in
     let* machine_width :=
       let! tmp1 := DA.denv dacc in
@@ -85,25 +85,21 @@ Definition simplify_nullary_primitive (dacc : DA.t) (original_prim : P.t)
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Dls_get =>
-    (* 51-55 *)
     let* named := Named.create_prim original_prim dbg in
     let& ty := T.any_value in
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Tls_get =>
-    (* 56-60 *)
     let* named := Named.create_prim original_prim dbg in
     let& ty := T.any_value in
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Domain_index =>
-    (* 61-65 *)
     let* named := Named.create_prim original_prim dbg in
     let& ty := T.any_naked_immediate in
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Poll =>
-    (* 66-71 *)
     let* named := Named.create_prim original_prim dbg in
     let* machine_width :=
       let! tmp1 := DA.denv dacc in
@@ -116,7 +112,6 @@ Definition simplify_nullary_primitive (dacc : DA.t) (original_prim : P.t)
     let* dacc := DA.add_variable dacc result_var ty in
     Simplify_primitive_result.create named false dacc
   | P.Cpu_relax =>
-    (* 72-77 *)
     let* named := Named.create_prim original_prim dbg in
     let* machine_width :=
       let! tmp1 := DA.denv dacc in
