@@ -30,16 +30,19 @@
 # tools/declgen/common.ml, blob.ml and src.ml at build time.
 
 # build.sh : compiles the programs of tools/portgen (one process) into
-# simplify_port/_build/portgen/. They read typed trees with the compiler's
-# own library (compiler-libs) of the OCaml that made the build whose typed
-# trees are read: the OCaml of the PATH must be that one. This file follows
-# no file of the compiler.
+# simplify_port/_build/portgen/; or into DIR, if PORTGEN_BUILD=DIR is in the
+# environment (for a run that must make nothing in the folder, as that of
+# tools/gate.sh; DIR is for this alone: the compiled files in it are removed
+# first). They read typed trees with the compiler's own library
+# (compiler-libs) of the OCaml that made the build whose typed trees are
+# read: the OCaml of the PATH must be that one. This file follows no file of
+# the compiler.
 set -eu
 H=$(cd $(dirname $0) && pwd)
-D=$H/../../_build/portgen
+D=${PORTGEN_BUILD:-$H/../../_build/portgen}
 mkdir -p $D
 for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
-  calls.ml; do
+  calls.ml order.ml; do
   cp $H/$f $D/
 done
 # what the generator of decl/ shares: how a name of a typed tree is resolved,
@@ -52,3 +55,5 @@ ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
   -o portgen
 ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
   common.ml blob.ml src.ml donor.ml reader.ml calls.ml -o calls
+ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
+  common.ml order.ml -o order
