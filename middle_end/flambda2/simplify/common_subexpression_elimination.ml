@@ -240,6 +240,24 @@ let cse_with_eligible_lhs ~typing_env_at_fork ~cse_at_each_use ~params prev_cse
                 | exception Not_found ->
                   EP.Map.add prim (RI.Map.singleton id bound_to) eligible
                 | from_prev_levels ->
+                  let bound_to =
+                    (* Two equations of this use can become one primitive once
+                       their arguments are canonical. The right-hand side that
+                       comes first in [TE.stable_compare_simples] (a constant,
+                       then a symbol, then the variable bound earliest) is
+                       kept, so that the choice does not depend on the order
+                       of [EP.Map]. *)
+                    match RI.Map.find_opt id from_prev_levels with
+                    | None -> bound_to
+                    | Some previous ->
+                      if
+                        TE.stable_compare_simples env_at_use
+                          (Rhs_kind.bound_to previous)
+                          (Rhs_kind.bound_to bound_to)
+                        <= 0
+                      then previous
+                      else bound_to
+                  in
                   let map = RI.Map.add id bound_to from_prev_levels in
                   EP.Map.add prim map eligible))))
         cse eligible)
