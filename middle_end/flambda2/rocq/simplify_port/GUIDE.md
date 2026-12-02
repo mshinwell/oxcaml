@@ -997,7 +997,18 @@ build `M A` is
    application, AND an answer to the problems 1 to 7. Section 8 has the
    sentence that is trusted in its place.
 9. `int` is `Z`: no overflow in Rocq. Physical equality and the contents of
-   references are parameters. The printing of a fatal error is a parameter
+   references are parameters. A value that the compiler's code builds once
+   and names is not shared in `monad/real`: `let&` is Rocq's own `let`
+   there, so a statement sees each use of the name as the value. Rocq's
+   extraction of that build (none is made) writes the value at the one use
+   of a name that is used once, also inside a local function, and drops a
+   `let&` whose name is not used: `let& p := (a, a) in let& f := fun _ =>
+   ret p in ..` becomes `let f = fun _ -> ret (a, a) in ..`, which builds
+   the pair at each call of `f`. The value is the same; what can tell is
+   its identity (a physical equality on it, a change of a mutable part of
+   it: this is reasoned, not run). The extracted files come from
+   `monad/id`, where `let&` is a match and stays (section 2).
+   The printing of a fatal error is a parameter
    of the kit (`print_fatal_message`), and it runs before the raise: a
    printer may raise, so that a fatal error ENDS in a fatal error is a
    contract of its message (`contracts/README.md`); without it Rocq proves

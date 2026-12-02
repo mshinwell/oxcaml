@@ -199,8 +199,7 @@ Arguments Out_of_fuel {A}.
 Inductive M (A : Type) : Type :=
   Make_M (f : nat -> ocaml_state -> result A).
 
-(* [run m n s]: how [m] ends when it is run with the fuel [n] from the state
-   [s]. *)
+(* [run m n s]: how [m] ends, run with the fuel [n] from the state [s]. *)
 Definition run {A : Type} (m : M A) (n : nat) (s : ocaml_state) : result A :=
   match m with Make_M f => f n s end.
 
@@ -214,10 +213,9 @@ Definition bind {A B : Type} (m : M A) (k : A -> M B) : M B :=
     | Out_of_fuel => Out_of_fuel
     end).
 
-(* [let* x := e in k] is OCaml's [let x = e in k]. [let! tmp1 := e in k] is
-   the same in Rocq; it is written for a call that the compiler's code has
-   INSIDE another call, and the extraction puts [e] back where [tmp1] is
-   used (GUIDE.md, section 2). *)
+(* [let* x := e in k] is OCaml's [let x = e in k]. [let! tmp1 := e in k],
+   the same in Rocq, is for a call INSIDE another call of the compiler's
+   code: the extraction puts [e] where [tmp1] is used (GUIDE.md, section 2). *)
 Notation "'let*' x ':=' m 'in' k" := (bind m (fun x => k))
   (at level 10, x name, m at level 200, k at level 200,
    format "'[v' 'let*'  x  ':='  m  'in' '/' k ']'").
@@ -229,9 +227,11 @@ Notation "'let!' x ':=' m 'in' k" := (bind m (fun x => k))
   (at level 10, x name, m at level 200, k at level 200,
    format "'[v' 'let!'  x  ':='  m  'in' '/' k ']'").
 
-(* [let& x := v in k] is OCaml's [let x = v in k] where [v] is a VALUE and
-   not a call: a constant, a constructor, a local function. Here it is
-   Rocq's own [let]; the extraction keeps it where it is. *)
+(* [let& x := v in k] is OCaml's [let x = v in k], [v] a VALUE (a constant,
+   a constructor, a local function). Here it is Rocq's own [let]; Rocq's
+   extraction writes [v] at the one use of an [x] used once, also in a fun:
+   [let& p := (a, a) in let& f := fun _ => ret p in ..] gives [let f = fun _
+   -> ret (a, a) in ..], a pair built at each call (GUIDE.md, section 7). *)
 Notation "'let&' x ':=' v 'in' k" := (let x := v in k)
   (at level 10, x name, v at level 200, k at level 200,
    format "'[v' 'let&'  x  ':='  v  'in' '/' k ']'").
