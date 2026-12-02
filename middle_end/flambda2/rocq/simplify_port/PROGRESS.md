@@ -44,7 +44,7 @@ compiler's own definitions; alone: no interface).
 | `lifting/lifted_constant.ml` | 324 | 17 | 17 | loose:7 type:1 verbatim:2 record-order:4 | hand | yes | strict |
 | `lifting/lifted_constant_state.ml` | 203 | 13 | 13 | loose:2 | hand | yes | strict |
 | `lifting/reification.ml` | 199 | 3 | 3 | loose:1 | hand | yes | strict |
-| `loopify_state.ml` | 26 | 3 | 3 | none | hand | yes | strict |
+| `loopify_state.ml` | 26 | 3 | 3 | none | tool | yes | strict |
 | `named_rewrite.ml` | 48 | 2 | 2 | none | hand | yes | strict |
 | `non_constructed_code.ml` | 41 | 6 | 6 | none | hand | yes | strict |
 | `non_recursive_handler.ml` | 75 | 5 | 5 | loose:1 | hand | yes | strict |
@@ -89,7 +89,7 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:1 init:10 record-order:1 | hand | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 280 marks | 3 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 280 marks | 4 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
