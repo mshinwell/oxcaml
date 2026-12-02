@@ -672,8 +672,8 @@ let cut_cse_environment t0 =
             (fun x__1 x__2 x__3 x__4 ->
               EP.Map.disjoint_union ?eq:x__1 ?print:x__2 x__3 x__4)
               None None equations result)
-          ( (fun x__1 -> Invalid_argument x__1),
-            function Invalid_argument x__1 -> Some x__1 | _ -> None )
+          ( (fun x__1 -> Stdlib.Invalid_argument x__1),
+            function Stdlib.Invalid_argument x__1 -> Some x__1 | _ -> None )
           (fun exn ->
             let () =
               Format.eprintf
@@ -690,8 +690,9 @@ let cut_cse_environment t0 =
                 result
             in
             Port_monad.raise_
-              ( (fun x__1 -> Invalid_argument x__1),
-                function Invalid_argument x__1 -> Some x__1 | _ -> None )
+              ( (fun x__1 -> Stdlib.Invalid_argument x__1),
+                function Stdlib.Invalid_argument x__1 -> Some x__1 | _ -> None
+              )
               exn))
       levels EP.Map.empty
 

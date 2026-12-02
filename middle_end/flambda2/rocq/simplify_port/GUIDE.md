@@ -1030,9 +1030,10 @@ build `M A` is
    `Stdlib.`: `Stdlib.not`, `Stdlib.max`, `Stdlib.compare`, `Stdlib.ref`,
    `Stdlib.fst`, `Stdlib.incr`, `Stdlib.( + )`, `Stdlib.Lazy.force` (Rocq's
    `negb`, `Z.max`, `poly_compare`, `mk_ref`, `fst`, `Stdlib_.incr`,
-   `Z.add`, `force`). The names that stay without a module are the types
-   that OCaml defines before any module (`int`, `exn`, `char`), which
-   `Stdlib.` does not reach, and the keyword `assert`. A text that
+   `Z.add`, `force`), and the exception `Stdlib.Invalid_argument`. The
+   names that stay without a module are the types that OCaml defines
+   before any module (`int`, `exn`, `char`), which `Stdlib.` does not
+   reach, and the keyword `assert`. A text that
    is A PATH (`List.rev`, `Int32.add`) is read in a module of the file
    if the file has one with the path's first name, and the compiler's
    files have such modules too (`module List = ListLabels`, `module

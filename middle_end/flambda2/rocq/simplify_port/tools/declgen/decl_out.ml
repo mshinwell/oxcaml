@@ -349,6 +349,14 @@ let emit_value modc name =
 let emit_exception modc name (ext : Types.extension_constructor) =
   let comps = modc @ [name] in
   let ocaml = Print.ocaml_name comps in
+  (* the OCaml text: an exception that OCaml defines before any module is
+     written with [Stdlib.] too, which names the same exception, so that an
+     exception of the file with that name cannot take its place *)
+  let text =
+    match comps with
+    | ["%predef"; _] -> "Stdlib." ^ ocaml
+    | _ -> Print.ocaml_text comps
+  in
   if List.mem (key comps) in_kit
   then line "(* %s: in the kit (Port_monad.v). *)" ocaml
   else (
@@ -359,14 +367,14 @@ let emit_exception modc name (ext : Types.extension_constructor) =
         | Cstr_tuple [] ->
           ( "unit",
             Printf.sprintf
-              "((fun () -> %s), (function %s -> Some () | _ -> None))" ocaml
-              ocaml )
+              "((fun () -> %s), (function %s -> Some () | _ -> None))" text text
+          )
         | Cstr_tuple [t] ->
           ( Print.pp_atom (Tr.tr t),
             Printf.sprintf
               "((fun x__1 -> %s x__1), (function %s x__1 -> Some x__1 | _ -> \
                None))"
-              ocaml ocaml )
+              text text )
         | Cstr_tuple l ->
           let binders =
             List.mapi (fun i _ -> Printf.sprintf "x__%d" (i + 1)) l
@@ -375,7 +383,7 @@ let emit_exception modc name (ext : Types.extension_constructor) =
           ( Print.pp_atom (Tr.Tuple (List.map Tr.tr l)),
             Printf.sprintf
               "((fun %s -> %s %s), (function %s %s -> Some %s | _ -> None))"
-              tuple ocaml tuple ocaml tuple tuple )
+              tuple text tuple text tuple tuple )
         | Cstr_record _ -> raise (Tr.Unsupported "an exception with a record")
       in
       let rname = claim (Sigs.ctor_rocq name) in

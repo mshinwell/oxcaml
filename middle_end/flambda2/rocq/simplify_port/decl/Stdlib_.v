@@ -46,7 +46,7 @@ Parameter invalid_arg : forall {A : Type}, string -> M A.
 Extract Inlined Constant invalid_arg => "Stdlib.invalid_arg".
 (* _none_  exception Invalid_argument *)
 Parameter Invalid_argument : exception string.
-Extract Inlined Constant Invalid_argument => "((fun x__1 -> Invalid_argument x__1), (function Invalid_argument x__1 -> Some x__1 | _ -> None))".
+Extract Inlined Constant Invalid_argument => "((fun x__1 -> Stdlib.Invalid_argument x__1), (function Stdlib.Invalid_argument x__1 -> Some x__1 | _ -> None))".
 (* Not_found: in the kit (Port_monad.v). *)
 (* NOT DECLARED: ( = ): an operator of Stdlib: the kit and Rocq have their own. *)
 (* NOT DECLARED: ( <> ): an operator of Stdlib: the kit and Rocq have their own. *)
