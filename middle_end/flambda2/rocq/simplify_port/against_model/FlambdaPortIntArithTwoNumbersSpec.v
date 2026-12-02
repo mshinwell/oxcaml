@@ -36,8 +36,9 @@
    [let_int_arith_tagged_statement], for two numbers, AS A COROLLARY
    ABOUT TERMS OF THE MODEL.
 
-   EVERY CLAIM AND EVERY RESULT OF THIS FILE THAT IS ABOUT ARITHMETIC IS
-   FOR THE 64-BIT MACHINE WIDTH ONLY. The equation
+   EACH OF THE TEN CLAIMS OF THIS FILE, AND EACH OF STATEMENTS 1 AND 3,
+   IS FOR THE 64-BIT MACHINE WIDTH ONLY; statement 2, which says only
+   that [op] answers a number, is at any machine width. The equation
    [machine_width = Target_system.Machine_width.mk_Sixty_four] is the first
    premise of each of the ten claims, and a premise of each statement
    that has a claim as a premise. It is not a new limit of the model:
@@ -56,7 +57,7 @@
    FlambdaPortIntArithTwoNumbersProofs.v. Read first: README.md of this
    folder; FlambdaPortIntArithTableSpec.v, for the reader's [value] and
    [compatible], for the port's operation read as the model's
-   ([int_arith_op_of_port]) and for the four landed claims on the
+   ([int_arith_op_of_port]) and for its four claims on the
    numbers; FlambdaPortIntArithExactlySpec.v, for the model's
    conclusion [model_let_is_the_constant]; and
    FlambdaPortIntArithInvalidTermSpec.v, for the clause of the prover
@@ -66,7 +67,8 @@
 
    WHAT THE FILES BEFORE THIS ONE LEFT OPEN.
    FlambdaPortIntArithBothKnownSpec.v says what [simplify] returns
-   where each argument has one known number: the term of a simple that
+   where, for each argument, the rule of the fold of its known numbers
+   is given for the list of one number: the term of a simple that
    a relation of the reader relates to a number that has a property of
    the reader. It is about the port alone, and it makes no claim about
    the ten declared functions that the port's [op] calls. So it does
@@ -153,10 +155,11 @@
      one_bit_fewer.ml, if OCaml's functions of 32-bit integers are
      what their names say, the sum of the two numbers of the 31-bit
      form that read as 2^30 - 1 and as 1 reads as -2^30; and the
-     model's sum at 63 bits is 2^30. The four landed claims on the
-     numbers ([zero_is_0], [one_is_1], [minus_one_is_m1],
-     [equal_is_equality]) are made at every machine width: these ten
-     are the first claims on the numbers that are made at one only.
+     model's sum at 63 bits is 2^30. The four claims on the numbers of
+     FlambdaPortIntArithTableSpec.v ([zero_is_0], [one_is_1],
+     [minus_one_is_m1], [equal_is_equality]) are made at every machine
+     width: these ten are the first claims on the numbers that are
+     made at one only.
 
    THE TEN CLAIMS. EACH IS A CLAIM ABOUT THE COMPILER THAT IS NOT
    PROVED. Each is a named proposition of this file and a premise of
@@ -249,14 +252,14 @@
      sentence (the wrap at 63 bits against the sign extension; the
      unsigned reading against the zero extension; the least integer
      divided by minus one) as an argument of arithmetic that nothing
-     here proves. The owner of the model's statement compared, BY A
-     CALCULATION that it wrote, a transcription of these lines with the
-     ten sentences of the model, on pairs in the range, and found no
-     difference: that is a calculation, not a run of the compiler and
-     not a proof.
+     here proves. One of the two second readers of THE BOUND, below,
+     compared, BY A CALCULATION of its own that is not in this tree, a
+     transcription of these lines with the ten sentences of the model,
+     on pairs in the range, and found no difference: that is a
+     calculation, not a run of the compiler and not a proof.
      THE BOUND. Each line that is named was read by the writer of
      this file, AND BY TWO SECOND READERS, each in its own bounds.
-     THE OWNER OF THE MODEL'S STATEMENT read every line of
+     ONE OF THE TWO, THE ONE OF THE CALCULATION, read every line of
      number_adjuncts.ml, of target_ocaml_int.ml and of
      one_bit_fewer.ml that this evidence names, and line 52 of
      utils/target_system.mli. It listed most of them before this file
@@ -265,7 +268,7 @@
      562 of target_ocaml_int.ml: it opened those after, and it says
      that each is as is said here. THAT IS A READING ALSO, AND NOT A
      PROOF. Of the files of the port that this head names it says
-     nothing. THE PORT'S REVIEWER opened lines 198 to 291 of
+     nothing. THE OTHER SECOND READER opened lines 198 to 291 of
      number_adjuncts.ml; lines 19 to 22, 113, 232 to 256, 264 to 265,
      272 to 275 and 452 to 562 of target_ocaml_int.ml; lines 137 to
      139 and 210 to 231 of one_bit_fewer.ml; and lines 49 to 52 of
@@ -273,10 +276,10 @@
      SHAPE OF THE SOURCE, WITH A BOUND: not a proof that the wrap is
      the same, nothing of what a build links, and not the claims for
      an actual [value] and [compatible]. It did not read or run the
-     calculation of the owner of the model's statement, and it made no
+     calculation of the other second reader, and it made no
      calculation and no test of its own. BOTH READINGS WERE MADE on
-     the files of earlier commits of this branch, and Git finds no
-     difference between those files there and in this tree. No tool
+     earlier revisions of those files, and Git finds no difference
+     between those revisions and the files of this tree. No tool
      compares a claim with the lines. NOT READ, BY ANY OF THE THREE:
      the functions of OCaml's [Int64] and [Int32]; the [equal] and the
      [zero] of the numbers; what a declared entry of the port is
@@ -323,9 +326,11 @@
       [model_let_is_the_number value op c1 c2]: for every typing
       environment [tenv] of the model, every two types of the model of
       which [c1] and [c2] are the covers, and every two simples of the
-      model that have those types in [tenv], if the types of [tenv] are
-      well formed, the model's [Let] of the operation on the two
-      simples REFINES the [Let] of the constant [value e]
+      model that may occur in terms of [tenv] (each is bound at the
+      normal name mode) and whose types, as [tenv] answers them at that
+      mode, are those types ([argument_type], twice), if the types of
+      [tenv] are well formed, the model's [Let] of the operation on the
+      two simples REFINES the [Let] of the constant [value e]
       ([model_let_is_the_constant] of
       FlambdaPortIntArithExactlySpec.v). NO PREMISE ASKS THAT THE TWO
       READINGS ARE IN THE RANGE: a number that is possible in the
@@ -342,18 +347,20 @@
    - IN 1 AND 3: that [c1] and [c2] are compatible. IN 1: that the two
      readings are in the range.
    - INSIDE THE PROPERTY OF 3: the two covers, and the premises of the
-     model, as the landed statements have them
-     ([argument_type] twice, [types_well_formed tenv]).
-   NOT ASSUMED: the four landed claims on the numbers; the clause of
-   the prover; the rule of the fold; anything of [simplify], of a
-   prover, of a comparison or of a set; in 2, nothing at all.
+     model, as the statements of FlambdaPortIntArithExactlySpec.v
+     have them ([argument_type] twice, [types_well_formed tenv]).
+   NOT ASSUMED: the four claims on the numbers of
+   FlambdaPortIntArithTableSpec.v; the clause of the prover; the rule
+   of the fold; anything of [simplify], of a prover, of a comparison or
+   of a set; in 2, nothing at all.
 
    WHAT IS NOT SAID.
    - NOT THAT A CLAIM IS TRUE of the compiler. AND NOT THAT THE CLAIMS
      ARE NOT EMPTY: no statement here gives a [value] and a
      [compatible] that have the ten claims and a compatible number.
-     (The four landed claims have such a statement,
-     [contracts_have_a_model_statement]; these ten have none.)
+     (The four claims on the numbers of FlambdaPortIntArithTableSpec.v
+     have such a statement, [contracts_have_a_model_statement]; these
+     ten have none.)
    - NOT THE FORMS OF 31 AND OF 32 BITS: at another machine width than
      the 64-bit one, 1 and 3 say nothing.
    - NOTHING OF AN ANSWER [None] of [op]: not that the model's
@@ -377,8 +384,8 @@
      nothing of a state that satisfies the environment only with
      poison exempt (the model's decision D26); what is asked of the
      types of the environment (the model's decision D32); the 64-bit
-     target (D17); and any two simples of the model that have the two
-     types are in the source. The head of
+     target (D17); and any two simples of the model that have
+     [argument_type] for the two types are in the source. The head of
      FlambdaPortIntArithExactlySpec.v has these.
    - NOT THE SIX OTHER KINDS OF INTEGER, and not the shifts.
    - That the extracted OCaml does what the Rocq text of the port says
@@ -606,10 +613,13 @@ Definition one_number_covers (value : Num.t -> Z)
 (* A PROPERTY OF A NUMBER [e], for an operation and two numbers [c1]
    and [c2]. For every typing environment of the model, every two types
    of the model of which [c1] and [c2] are the covers there, and every
-   two simples of the model that have those types, if the types of the
-   environment are well formed: the model's [Let] of the operation on
-   the two simples refines the [Let] of the constant [value e]. In the
-   name the word IS stands for that refinement, one way, as in
+   two simples of the model that may occur in terms of the environment
+   (each is bound at the normal name mode) and whose types, as the
+   environment answers them at that mode, are those types
+   ([argument_type], twice), if the types of the environment are well
+   formed: the model's [Let] of the operation on the two simples
+   refines the [Let] of the constant [value e]. In the name the word IS
+   stands for that refinement, one way, as in
    [model_let_is_the_constant]. *)
 Definition model_let_is_the_number (value : Num.t -> Z)
     (op : P.binary_int_arith_op) (c1 c2 e : Num.t) : Prop :=

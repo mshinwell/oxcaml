@@ -27,13 +27,15 @@
 
 
 (* WHAT THE PORTED SIMPLIFY RETURNS for an integer operation on two tagged
-   immediates, where one argument has ONE known number, the other is not
-   known, and the call of the port's table on that number, if it
-   returns, returns [Exactly] a number: a result that is the term of a
-   simple that A RELATION OF THE READER relates to such a number. And
-   that answer TOGETHER WITH the model's refinement of
-   FlambdaPortIntArithExactlySpec.v, on one run, UNDER ONE NEW PREMISE:
-   a law between relations of the reader, which nothing supplies.
+   immediates, where the rule of the fold of the known numbers of one
+   argument is given for the list of ONE number (the rule does not say
+   that the set has one number), the other is not known, and the call
+   of the port's table on that number, if it returns, returns [Exactly]
+   a number: a result that is the term of a simple that A RELATION OF
+   THE READER relates to such a number. And that answer TOGETHER WITH
+   the model's refinement of FlambdaPortIntArithExactlySpec.v, on one
+   run, UNDER ONE NEW PREMISE: a law between relations of the reader,
+   which nothing supplies.
 
    This file is to be reviewed: the one new definition (the law) and
    the four statements. The proofs are in
@@ -44,8 +46,9 @@
    uses the reader's relation [num_simple], the seven premises of the
    kernel and the kernel itself; and
    FlambdaPortIntArithOtherSideResultSpec.v, of which it uses
-   [is_simple_result] and [simple_reads], and of whose statements 2,
-   3, 6 and 7 its four statements have the forms. This file exports
+   [is_simple_result] and, as a variable of the same form as in its
+   statements 6 and 7, [simple_reads], and of whose statements 2, 3, 6
+   and 7 its four statements have the forms. This file exports
    the first two of the three, and the second exports the third. This
    file follows no file of the compiler.
 
@@ -55,10 +58,10 @@
    returns. FlambdaPortIntArithExactlyKernelSpec.v says what the port's
    check returns on the set of the one element [Exactly i], and nothing
    of [simplify] or of a fold. This file says what [simplify] returns,
-   in a narrower case than the first of the two (ONE known number), and
-   then has the two halves on one run. Its statements 1 and 2 are about
-   the port alone: nothing of the model and no reading into the model
-   is in them.
+   in a narrower case than the first of the two (the rule of the fold
+   for the list of ONE number), and then has the two halves on one run.
+   Its statements 1 and 2 are about the port alone: nothing of the
+   model and no reading into the model is in them.
 
    NO NEW CLAIM ABOUT THE COMPILER IS IN THIS FILE. The claims about the
    compiler in its statements are those of the files before: the seven
@@ -247,9 +250,10 @@
       NUMBER [e] AND A SIMPLE [s] with [number_has e] and
       [num_simple e s], and [r] is the term of [s]
       ([is_simple_result s r]).
-   2. [gives_exactly_left_known_statement]. The mirror: the left
-      argument has the one known number, the table is [op_rhs_unknown],
-      and the conclusion is the same.
+   2. [gives_exactly_left_known_statement]. The mirror: the prover of
+      the left argument answers the set [nums], that of the right does
+      not know, the table is [op_rhs_unknown], and the conclusion is
+      the same.
    3. BOTH TOGETHER ([both_exactly_right_known_statement]). Under the
       premises of 1 with the property [fun e => value e = result],
       those of the first statement of FlambdaPortIntArithExactlySpec.v
@@ -277,10 +281,13 @@
      statement would be two facts about one run, with the integer in
      common and no reading of the simple.
    - [simple_reads] IS IN THE LAW AND IN THE CONCLUSION, and nowhere
-     else. ANY TWO SIMPLES OF THE MODEL are in the source of the
-     refinement, as in FlambdaPortIntArithExactlySpec.v: [arg1_m] and
-     [arg2_m] have the two model types in [tenv], and NOTHING TIES
-     THEM TO THE [arg1] AND [arg2] THAT [simplify] WAS GIVEN.
+     else. ANY TWO SIMPLES OF THE MODEL THAT HAVE [argument_type] FOR
+     THE TWO MODEL TYPES are in the source of the refinement, as in
+     FlambdaPortIntArithExactlySpec.v: [arg1_m] and [arg2_m] may occur
+     in terms (each is bound in [tenv] at the normal name mode), and
+     the two model types are the types that [tenv] answers for them at
+     that mode. NOTHING TIES THEM TO THE [arg1] AND [arg2] THAT
+     [simplify] WAS GIVEN.
      Statements 6 and 7 of FlambdaPortIntArithOtherSideResultSpec.v
      have two premises [simple_reads] that say which simples of the
      model they are about: their target names one of them. Here the
@@ -297,13 +304,14 @@
      [Let] is of the model, for every variable, declared kind and body
      of the model: nothing says that it is a reading of the term that
      the compiler had, nor of the one that it builds from the result.
-     Its source is about any two simples of the model that have the
-     two model types. The reading of the simple of the result is a
-     relation of the reader, tied to the port's half by a law that is
-     a premise. Nothing ties [simple_reads] to [type_reads] or to the
-     model's [argument_type]. With a [num_simple] that relates
-     nothing, [simplify] does not return in the case under the
-     premises of 3: 1 says so, and 3 then says nothing.
+     Its source is about any two simples of the model that have
+     [argument_type] for the two model types (above). The reading of
+     the simple of the result is a relation of the reader, tied to the
+     port's half by a law that is a premise. Nothing ties
+     [simple_reads] to [type_reads] or to the model's [argument_type].
+     With a [num_simple] that relates nothing, [simplify] does not
+     return in the case under the premises of 3: 1 says so, and 3 then
+     says nothing.
    - EVERY LIMIT OF THE MODEL'S HALF IS A LIMIT OF 3 AND 4. WHERE THEY
      ARE: the head of FlambdaPortIntArithExactlySpec.v, at WHAT IS NOT
      SAID and at WHAT IS ASSUMED. FIRST: NOTHING OF A STATE THAT
@@ -405,10 +413,10 @@ Local Open Scope Z_scope.
    type (decl/Simple.v). The short names [P], [Tagged], [Num], [DA],
    [DE], [T], [Named], [SPR] are those of the files before.
    [SimplifyPort.contracts.List] is the port's file of the contracts of
-   [List], written whole. [is_simple_result], [simple_reads] (a
-   variable of statements 6 and 7 of
-   FlambdaPortIntArithOtherSideResultSpec.v, and of 3 and 4 here) and
-   the two claims on the makers are of that file;
+   [List], written whole. [is_simple_result] and the two claims on the
+   makers are of FlambdaPortIntArithOtherSideResultSpec.v;
+   [simple_reads] is a variable of statements 3 and 4 here, as of
+   statements 6 and 7 there;
    [set_of_one_number], [term_of_a_number] and [constant_of_a_number]
    are of FlambdaPortIntArithExactlyKernelSpec.v;
    [model_let_is_the_constant] is of FlambdaPortIntArithExactlySpec.v. *)
@@ -418,9 +426,10 @@ Local Open Scope Z_scope.
 (* ======================================================================== *)
 
 (* [simplify] of the port's [Binary_int_arith_tagged_immediate], where
-   the right argument has the ONE known number [c], the left is not
-   known, and the call of [op_lhs_unknown] on [c], if it returns,
-   returns [Exactly e] for a number [e] that has the property
+   the rule of the fold of the known numbers of the right argument is
+   given for the list of the ONE number [c], the left is not known, and
+   the call of [op_lhs_unknown] on [c], if it returns, returns
+   [Exactly e] for a number [e] that has the property
    [number_has]. If [simplify] returns [r], there are a number [e] that
    has the property and a simple [s] that [num_simple] relates to [e],
    and [r] is the term of [s]. For every relation [num_simple] and
@@ -465,8 +474,9 @@ Definition gives_exactly_right_known_statement : Prop :=
            exists (e : Num.t) (s : Simple.t),
              number_has e /\ num_simple e s /\ is_simple_result s r).
 
-(* The mirror: the left argument has the one known number [c], the right
-   is not known, and the call of [op_rhs_unknown] on [c], if it returns,
+(* The mirror: the rule of the fold of the known numbers of the left
+   argument is given for the list of the one number [c], the right is
+   not known, and the call of [op_rhs_unknown] on [c], if it returns,
    returns [Exactly e] for a number [e] that has the property. The
    conclusion is the same. *)
 Definition gives_exactly_left_known_statement : Prop :=
@@ -538,7 +548,9 @@ Definition constants_read_as_constants (numbering : Type)
    constant of the tagged immediate [result], AND the model's [Let] of
    the operation on [arg1_m] and [arg2_m] refines the [Let] of that
    constant under [tenv]. [arg1_m] and [arg2_m] are any two simples of
-   the model that have the two model types. *)
+   the model that may occur in terms of [tenv] (each is bound at the
+   normal name mode) and whose types, as [tenv] answers them at that
+   mode, are the two model types ([argument_type], twice). *)
 Definition both_exactly_right_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
   SimplifyPort.contracts.List.length_is_its_text ->
@@ -611,8 +623,9 @@ Definition both_exactly_right_known_statement : Prop :=
                             (FlambdaModel.Tagged_immediate result)))
                  /\ model_let_is_the_constant tenv op arg1_m arg2_m result).
 
-(* The mirror: the left argument has the one known number [c], the table
-   is [op_rhs_unknown], and the premises are those of 2 and of
+(* The mirror: the rule of the fold of the known numbers of the left
+   argument is given for the list of the one number [c], the table is
+   [op_rhs_unknown], and the premises are those of 2 and of
    [term_exactly_left_known_statement]. The conclusion is the same. *)
 Definition both_exactly_left_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,

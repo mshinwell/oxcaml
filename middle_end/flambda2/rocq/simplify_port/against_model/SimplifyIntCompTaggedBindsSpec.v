@@ -62,8 +62,8 @@
 
    THE PREMISES OF SimplifyIntCompTaggedSpec.v THAT STAY. The inputs
    read as the model's; the 64-bit width; the numbers that the provers
-   answer fit; the types of the two arguments are well formed
-   ([well_formed_input], twice).
+   answer fit; the types of the two arguments and the types of the
+   environment are well formed ([well_formed_input], twice).
    THE PREMISES THAT CHANGE.
    - The type of each argument: [argument_typed]
      (FlambdaModelPrimitiveRunsSpec.v), which asks less than
@@ -72,15 +72,16 @@
    - NO PREMISE says that the environment is not bottom, and none
      reads the type of the variable of the result. The claim about
      [DA.add_variable] of SimplifyContractsSpec.v ([make_variable]) is
-     not used. In its place is the theorem of the binding
-     (SimplifyBindingSpec.v). Its premises that no claim gives are ONE
-     PREMISE here, [binds_premises] (SimplifyResultBindsSpec.v): the
-     variable of the result reads as the model's variable [x_m] at the
-     normal mode; the environment is well formed, has not the variable
-     at any mode, and fits; [binding_keeps], for every type that reads
-     as the type of the naked immediates of a list, and for no
-     other; [good_valid] and [good_kept_by_binding], at the kind of
-     the naked immediates.
+     not used by the proof, by names. IT STAYS ASSUMED, as a field of
+     the group [makers]. For the binding the proof has the theorem of
+     the binding (SimplifyBindingSpec.v). Its premises that no claim
+     gives are ONE PREMISE here, [binds_premises]
+     (SimplifyResultBindsSpec.v): the variable of the result reads as
+     the model's variable [x_m] at the normal mode; the environment is
+     well formed, has not the variable at any mode, and fits;
+     [binding_keeps], for every type that reads as the type of the
+     naked immediates of a list, and for no other; [good_valid] and
+     [good_kept_by_binding], at the kind of the naked immediates.
    - THAT THE ENVIRONMENT FITS ([typing_env_fits]) IS SHOWN BY NO
      THEOREM HERE. A caller has to show it.
    - [binding_keeps] IS A NEST OF PREMISES ON WHAT THE CALLS RETURN,
@@ -118,26 +119,24 @@
    the compiler, with no condition on the reading (README.md, the
    section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
 
-   ON RUNS: reach not shown. By a count outside this tree (version 7 of
-   the table of reach, row simplify_comp_tagged_binds), on runs of
-   Simplify on the tree's test units the cited checker reports no
-   failure among its selected checks on 541 of the 564 calls of the
-   dispatcher on a comparison of tagged immediates that it checked (of
-   765; 541 and 564 as version 21 of the table of reach gives them, with
-   the bound 33000 on the checker's work in a unit) ([binding_keeps] in
-   part, and for the type that the function gave only). On the others
-   the environment does not read as one of the model's. Version 21
-   reports 541 of 564 checked calls with no failure among its selected
-   checks. In each of two reported default-flag runs of version 25, with
-   the same work bound, 537 calls have no failure among its selected
-   checks. The tester's comparison attributes the difference to four
-   calls failing the added row-admissibility check L1, with no failure
-   among the older checks. L1 requires recovery of a comparison to
-   answer no primitive; it is a limit of the checker row, not a formal
-   premise of the theorem of the comparison. At those four calls the
-   checker's copy of recovery returns a primitive. These counts do not
-   assert every premise of the theorem. It does not check what is asked
-   of the term given, [good_valid] nor [good_kept_by_binding].
+   ON RUNS: reach not shown. By a count outside this tree, on runs of
+   Simplify on the tree's test units, a checker outside this tree
+   reports no failure among its selected checks on 541 of the 564 calls
+   of the dispatcher on a comparison of tagged immediates that it
+   checked (of 765), with the bound 33000 on the checker's work in a
+   unit ([binding_keeps] in part, and for the type that the function
+   gave only). On the others the environment does not read as one of
+   the model's. In each of two reported default-flag runs of a later
+   form of that checker, outside this tree, with the same work bound,
+   537 calls have no failure among its selected checks. A comparison
+   outside this tree attributes the difference to four calls that fail
+   a check that the later form adds (that recovery of a comparison
+   answers no primitive), with no failure among the older checks. That
+   check is a limit of the checker, not a premise of the theorem of the
+   comparison. At those four calls the checker's copy of recovery
+   returns a primitive. These counts do not assert every premise of the
+   theorem. The checker does not check what is asked of the term given,
+   [good_valid] nor [good_kept_by_binding].
 
    The proof is in SimplifyIntCompTaggedBindsProofs.v. This file
    follows no file of the compiler. *)

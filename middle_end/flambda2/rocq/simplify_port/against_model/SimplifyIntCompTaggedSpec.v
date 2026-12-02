@@ -45,16 +45,20 @@
    THE PREMISES. The inputs read as the model's; the 64-bit width; the
    numbers that the provers answer fit; the environment is not bottom;
    the variable of the result is fresh. AND FOUR PREMISES OF THE MODEL,
-   WHICH THE READING OF THE INPUTS DOES NOT GIVE: the type of each
-   argument is the type that the environment answers for it
-   ([argument_type], twice), and that type and the types of the
+   WHICH THE READING OF THE INPUTS DOES NOT GIVE: each argument may
+   occur in terms (it is bound in the environment at the normal name
+   mode), and its type is the one that the environment answers for it
+   at that mode, the alias type of its canonical element
+   ([argument_type], twice); and that type and the types of the
    environment are well formed ([well_formed_input], twice). A caller
    has to show them.
 
-   WHAT A RESULT CAN BE HERE. Invalid; the constant of a naked
-   immediate; or the term stays and its variable has the type of the
-   naked immediates of a list. Where both provers answer sets and
-   neither set has more numbers than the bound of Simplify's text
+   WHAT A RESULT CAN BE HERE, BY A READING OF SIMPLIFY'S TEXT. THE
+   STATEMENT DOES NOT SAY IT: it says only that the result reads as a
+   decision that is right. Invalid; the constant of a naked immediate;
+   or the term stays and its variable has the type of the naked
+   immediates of a list. Where both provers answer sets and neither
+   set has more numbers than the bound of Simplify's text
    ([max_num_possible_results]), the list has the results of the
    comparison on the pairs. Where nothing more is known, and where a
    set has more numbers than the bound, it has 0 and 1 for a comparison
@@ -80,8 +84,11 @@
    fit (the two premises [answer_fits], one for the type of each
    argument). That the numbers in the types of an environment have the
    width of the machine is an invariant that nothing here checks.
-   NOT COVERED: an accumulator whose typing environment is bottom
-   (the premise [is_bottom tenv = false]): the claim about
+   NOT COVERED: a run where the environment OF THE MODEL that the
+   accumulator reads as is bottom (the premise [is_bottom tenv = false]
+   is of that environment; that the reading keeps the bottom flag of
+   the accumulator's typing environment is MEANT only,
+   SimplifyReadingsSpec.v, at [env_reads]): the claim about
    [DA.add_variable] is not made there (SimplifyContractsSpec.v,
    [make_variable]).
    NOT COVERED: a variable of the result for which the accumulator has
@@ -106,30 +113,28 @@
    the compiler, with no condition on the reading (README.md, the
    section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
 
-   ON RUNS: reach not shown. By a count outside this tree (version 7 of
-   the table of reach, row simplify_comp_tagged_binds), on runs of
-   Simplify on the tree's test units the cited checker reports no
-   failure among its selected checks on 541 of the 564 calls of the
-   dispatcher on a comparison of tagged immediates that it checked (of
-   765; 541 and 564 as version 21 of the table of reach gives them, with
-   the bound 33000 on the checker's work in a unit). Version 21 reports
-   541 of 564 checked calls with no failure among its selected checks.
-   In each of two reported default-flag runs of version 25, with the
-   same work bound, 537 calls have no failure among its selected checks.
-   The tester's comparison attributes the difference to four calls
-   failing the added row-admissibility check L1, with no failure among
-   the older checks. L1 requires recovery of a comparison to answer no
-   primitive; it is a limit of the checker row, not a formal premise of
-   the theorem of the comparison. At those four calls the checker's copy
-   of recovery returns a primitive. These counts do not assert every
-   premise of the theorem. The following description is of version 21,
-   not its version 25 extension. THE ROW COUNTS THE PREMISES OF THE
-   LATER STATEMENT of the same function
-   (SimplifyIntCompTaggedBindsSpec.v). Of the premises of this one it
-   checks the readings of the environment, of the two simples and of the
-   two types, [width_is_64], [answer_fits], [argument_type] and
-   [well_formed_input]; it does not check what is asked of the term
-   given, that the environment is not bottom, nor [type_of_variable].
+   ON RUNS: reach not shown. By a count outside this tree, on runs of
+   Simplify on the tree's test units, a checker outside this tree
+   reports no failure among its selected checks on 541 of the 564 calls
+   of the dispatcher on a comparison of tagged immediates that it
+   checked (of 765), with the bound 33000 on the checker's work in a
+   unit. In each of two reported default-flag runs of a later form of
+   that checker, outside this tree, with the same work bound, 537 calls
+   have no failure among its selected checks. A comparison outside
+   this tree attributes the difference to four calls that fail a check
+   that the later form adds (that recovery of a comparison answers no
+   primitive), with no failure among the older checks. That check is a
+   limit of the checker, not a premise of the theorem of the
+   comparison. At those four calls the checker's copy of recovery
+   returns a primitive. These counts do not assert every premise of the
+   theorem. What follows is of the earlier count, not of the later
+   form. THE COUNT CHECKS THE PREMISES OF THE LATER STATEMENT of the
+   same function (SimplifyIntCompTaggedBindsSpec.v). Of the premises of
+   this one it checks the readings of the environment, of the two
+   simples and of the two types, [width_is_64], [answer_fits],
+   [argument_type] and [well_formed_input]; it does not check what is
+   asked of the term given, that the environment is not bottom, nor
+   [type_of_variable].
 
    The proof is in SimplifyIntCompTaggedProofs.v. This file follows no
    file of the compiler. *)
@@ -151,9 +156,10 @@ From SimplifyPortAgainstModel Require Export SimplifyIntCompContractsSpec.
    premises after it: the numbers that the prover answers for each
    argument fit, the environment is not bottom, and the variable of the
    result is fresh. THE LAST FOUR PREMISES ARE THE MODEL'S, and the
-   reading of the inputs does not give them: the type of each argument
-   is the one that the environment answers for it, and it and the types
-   of the environment are well formed. *)
+   reading of the inputs does not give them: each argument may occur in
+   terms (it is bound at the normal name mode), its type is the one
+   that the environment answers for it at that mode, and that type and
+   the types of the environment are well formed. *)
 Definition simplify_comp_tagged_correct_statement : Prop :=
   forall (R : readings) (Q : result_readings),
     sets R -> lists -> makers R -> provers R ->

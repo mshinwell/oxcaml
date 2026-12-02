@@ -27,11 +27,14 @@
 
 
 (* WHAT THE PORTED SIMPLIFY RETURNS for an integer operation on two tagged
-   immediates, where EACH ARGUMENT HAS ONE KNOWN NUMBER and the port's
-   own operation on the two numbers, if it returns, returns a number: a
-   result that is the term of a simple that A RELATION OF THE READER
-   relates to such a number. ABOUT THE PORT ALONE: nothing of the model
-   is named, and no constant is read into the model.
+   immediates, where, FOR EACH ARGUMENT, THE RULE OF THE FOLD OF ITS
+   KNOWN NUMBERS IS GIVEN FOR THE LIST OF ONE NUMBER (the rule does not
+   say that the set has one number), each [cardinal], if it returns,
+   returns at most 10, and the port's own operation on the two numbers,
+   if it returns, returns a number: a result that is the term of a
+   simple that A RELATION OF THE READER relates to such a number. ABOUT
+   THE PORT ALONE: nothing of the model is named, and no constant is
+   read into the model.
 
    This file is to be reviewed: the one new definition (a claim about
    two declared functions) and the one statement. The proof is in
@@ -48,7 +51,8 @@
 
    WHAT THE FILES BEFORE THIS ONE LEFT OPEN.
    FlambdaPortIntArithExactlyResultSpec.v says what [simplify] returns
-   where ONE argument has one known number and the other is not known.
+   where, for ONE argument, the rule of the fold of its known numbers
+   is given for the list of one number, and the other is not known.
    Its head names, as not said, the case in which both arguments have
    known numbers. This file says it for ONE NUMBER ON EACH SIDE, and
    for the port alone. That answer together with a conclusion of the
@@ -154,7 +158,7 @@
      THE CLAIM: it is not a theorem that a set which a declared
      function returned has the rule from every later state. A claim
      about the two calls one after the other, with one given step,
-     would be weaker and would not fit the landed rule.
+     would be weaker and would not fit the rule of the fold.
      [set_of_one_number] of FlambdaPortIntArithExactlyKernelSpec.v has
      the same form, for the same reason.
    - WHAT IT TAKES FROM THE TWO SETS: the rule of the fold for the two
@@ -280,9 +284,13 @@
      every state and every fuel, and holds of a call that never
      returns. No theorem here says which inputs of [simplify] are in
      the case.
-   NOT ASSUMED: anything of the ten declared functions of the numbers
-   that [op] calls; anything of a comparison; the four contracts of
-   the port's table; the clause of the prover; anything of the model.
+   NOT ASSUMED: any claim about the ten declared functions of the
+   numbers that [op] calls, BEYOND THE EIGHTH PREMISE OF THE CASE, which
+   says what the one that [op] calls returns on [c1] and [c2], if it
+   returns (through [op]: a number that has the property, and so, of a
+   division or a remainder, not none); anything of a comparison; the
+   four contracts of the port's table; the clause of the prover;
+   anything of the model.
 
    WHAT IS NOT SAID.
    - NOT THAT [simplify] RETURNS, and not which runs take the case.
@@ -311,7 +319,7 @@
      empty set answers what [simplify_result_invalid] returns. A
      statement that the result is then Invalid would need the same
      claim and rules, THE CASE with the other answer of [op], and the
-     landed claim [create_invalid_is_invalid] of
+     claim [create_invalid_is_invalid] of
      FlambdaPortIntArithInvalidTermSpec.v; it would not need the
      kernel. It is not stated.
    - NOT THE CASE IN WHICH A [cardinal] IS MORE THAN 10 (above).
@@ -388,10 +396,11 @@ Definition cross_product_of_one_number_each : Prop :=
 (* ======================================================================== *)
 
 (* [simplify] of the port's [Binary_int_arith_tagged_immediate], where
-   the left argument has the ONE known number [c1], the right argument
-   has the ONE known number [c2], each [cardinal], if it returns,
-   returns at most 10, and the call of the port's [op] on [c1] and
-   [c2], if it returns, returns a number [e] that has the property
+   the rule of the fold of the known numbers of the left argument is
+   given for the list of the ONE number [c1], that of the right
+   argument for the list of the ONE number [c2], each [cardinal], if it
+   returns, returns at most 10, and the call of the port's [op] on [c1]
+   and [c2], if it returns, returns a number [e] that has the property
    [number_has]. If [simplify] returns [r], there are a number [e] that
    has the property and a simple [s] that [num_simple] relates to [e],
    and [r] is the term of [s]. For every relation [num_simple] and

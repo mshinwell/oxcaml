@@ -68,10 +68,17 @@
    THE LIMITS (in full, with the list of the files: the head of
    SimplifyTermsCallsSpec.v).
    1. A premise is not a fact: nothing here shows it of a call of the
-      compiler.
+      compiler. A count on runs was made, outside this tree, at the
+      four calls of the compiler's loop of the equations of the
+      parameters: the head of SimplifyJoinEquationsMachineSpec.v, at
+      the words WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP,
+      says what it found and what it does not show. A count at the
+      calls of some programs is not the premise.
    2. [later_ok] asks the call at EACH state with [ok] that stays from
-      the anchor and holds the inputs. A count on runs of the
-      compiler is of the states at which those runs made the call.
+      the anchor and holds the inputs, and the premise is of each
+      reading. A count on runs of the compiler is of the states at
+      which those runs made the call, and of the compiler's own
+      membership, or of one reading or two forms of one.
    3. NOTHING HERE REPAIRS A STATEMENT THAT TAKES THE GROUP
       [environments] WHOLE: the ways down of an [Apply_cont] and of a
       [Switch], the binding of the variable of a result, the binary

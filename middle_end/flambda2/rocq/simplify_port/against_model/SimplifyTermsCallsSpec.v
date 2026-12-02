@@ -126,11 +126,26 @@
       state and inputs at which the sentence does not hold; that a
       run of the compiler reaches them is not shown there, and that
       it does not is not shown here.
-   2. THE PREMISE IS OF MORE STATES THAN A RUN HAS. [glater_ok] asks
-      the call at EACH state with [ok] that stays from the anchor and
-      holds the inputs, at each fuel. A count on runs of the compiler
-      is of the states at which those runs made the call, and of the
-      membership as the compiler answers it, not of a reading.
+      A COUNT ON RUNS WAS MADE AT SOME CALLS, outside this tree: at
+      the four calls of the compiler's loop of the equations of the
+      parameters (one meet and three addings of an equation). What
+      it found, and what it does not show, is said once, in the head
+      of SimplifyJoinEquationsMachineSpec.v, at the words WHAT A
+      COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP. A COUNT AT THE
+      CALLS OF SOME PROGRAMS IS NOT THE PREMISE: 2, below, says why.
+      Of a call at another place of the text, the file of the
+      statement that takes the premise there says what was counted,
+      if a count was made.
+   2. THE PREMISE IS OF MORE STATES THAN A RUN HAS, AND OF EACH
+      READING. [glater_ok] asks the call at EACH state with [ok] that
+      stays from the anchor and holds the inputs, at each fuel; and
+      the premise is of each reading of the environment given, at
+      the state of the call, and of each reading of the environment
+      answered, at the state after. A count on runs of the compiler
+      is of the states at which those runs made the call. Where it
+      asks the membership as the compiler answers it, it is not of a
+      reading. Where it asks the membership in a reading, it is of
+      ONE reading, or of two forms of one, and not of each.
    3. NOTHING HERE REPAIRS A STATEMENT THAT TAKES THE GROUP
       [environments] WHOLE. Such a statement is in the form of all
       states ([if_returns]), with one reading that no state indexes:

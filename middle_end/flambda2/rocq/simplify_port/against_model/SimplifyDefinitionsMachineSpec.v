@@ -109,6 +109,127 @@
    INSTANCES AT SIMPLIFY'S ROCQ TEXT are not here: they are in
    SimplifyDefinitionsStatesSpec.v.
 
+   WHAT A COUNT ON RUNS FOUND AT ONE CALL OF THE DEFINITION, of the
+   part [definition_terms_holds] of the field [g_definition_joined].
+   A COUNT IS NOT THE CLAIM: what this one does not show is at the
+   end of this paragraph. It was made by a test outside this tree
+   (no file of this tree records it), on 2 December 2026, on the
+   compiler of this tree, with a probe after the call of
+   [TE.add_definition] in [define_variable0]
+   (middle_end/flambda2/simplify/env/downwards_env.ml, line 220), and
+   with marks that say which caller made the call. IT IS A COUNT AT
+   THE COMPILER'S CALL, and not at a run of Simplify's Rocq text; the
+   instances of the field at that text are in
+   SimplifyDefinitionsStatesSpec.v.
+   THE PROGRAMS, eight sets, AND THE ORDER OF EACH ROW. ONE SETTING OF
+   THE COMPILER DECIDES THE JOIN AND THE MEET. With the flag
+   -flambda2-join-algorithm n-way, Simplify runs the n-way join and
+   the meet of types/meet_and_n_way_join.ml: THOSE ARE THE ONES OF
+   THE MODEL. With no such flag (the default, at each optimisation
+   level) it runs the binary join and the meet of
+   types/meet_and_join.ml, WHICH THE MODEL DOES NOT HAVE. The call
+   that is counted here is on the way of the join of the uses of a
+   continuation; in a default set the environments of the calls are
+   made by a join and a meet that are not the model's.
+   A ROW HAS THE FOUR SETS OF THE N-WAY JOIN, THEN A DOUBLE BAR, THEN
+   THE FOUR DEFAULT SETS. In each four: the tests; the tests at -O3;
+   the standard library; the standard library at -O3. The tests are
+   the 1021 .fl units of the tests of this tree (975 of them are
+   simplified), run by a driver of the count that sets the join
+   algorithm as the flag does. The standard library is its 79
+   implementations, each compiled by the compiler's own driver with
+   the tree's own rules, with -O3 and with -flambda2-join-algorithm
+   n-way put before them where the set has them.
+   WHICH CALLS. ONLY THE CALLS ON ONE PATH ARE ASKED: the definition
+   of each parameter at a use of a continuation
+   ([DE.define_parameters] at line 312 of simplify/join_points.ml, in
+   [compute_use_env_with_ids], which is called at lines 330 and 388
+   of that file). The calls of [define_variable0] from another caller
+   are counted, and nothing is asked of them:
+     29621 | 32105 | 194984 | 211340 || 29621 | 32014 | 194595 | 210829
+   THE CALLS ASKED. Each returned, and each is read whole: no sample
+   is taken.
+     4544 | 4809 | 25035 | 27449 || 4544 | 4809 | 25010 | 27424
+   BY THE COMPILER'S OWN ANSWERS, at each of them: the name mode of
+   the bound variable is the normal one; the compiler's membership,
+   at no minimum name mode, says that the environment given has not
+   the variable; and BY THE COMPILER'S OWN MEMBERSHIP AT THE NORMAL
+   NAME MODE no name is lost, none is added but the variable defined,
+   and that variable is a member after and was not before. It was
+   asked of the names that the two environments define or give an
+   equation, of their defined symbols and of the variable defined.
+   BY THE READING OF THE COUNT, which is one reading and not each,
+   and by a second form of it (a name of another compilation unit
+   that the compiler's membership knows is counted as known). The
+   environment given and the environment answered are replayed in
+   the model. Where the environment given reads, the variable reads,
+   and the environment as read has not the variable, the simples at
+   the normal name mode of the environment answered, as read, are
+   compared with those of the model's definition of the variable
+   ([variable_defined]) on the environment given, as read. Constants
+   are not compared: the model's membership of a constant is true in
+   each environment. The part was asked at
+     4396 | 4655 | 10954 | 11438 || 4396 | 4655 | 10954 | 11438
+   calls, and AT EACH OF THEM THE SIMPLES ARE THOSE OF THE MODEL'S
+   DEFINITION: at none is a simple lost or added, at none is the
+   variable defined not a member after, and at none does the
+   environment answered not read. The second form has the same
+   rows. The part was not asked, a guard not holding (mostly the
+   environment given does not read: it has a type of arrays, which
+   the model has not), at
+     148 | 154 | 14081 | 16011 || 148 | 154 | 14056 | 15986
+   calls; there the compiler's own membership is all that was
+   compared.
+   WHAT THE COUNT DOES NOT SHOW.
+   (a) The field is of EACH state of the record that comes after an
+   anchor and holds the inputs, and of EACH reading of the
+   environment given; and it says that ONE reading of the
+   environment answered EXISTS that has the four properties. The
+   count is of the states at which those runs made the call; and of
+   the compiler's own membership, of ONE reading for both
+   environments, and of a second form of it.
+   (b) ONLY THE PART [definition_terms_holds] IS COUNTED: not the
+   three other properties of [definition_holds] (that no valuation
+   is lost; the names at any mode; that the environment given is
+   kept). The field asks one reading that has the four together.
+   (c) THE READING OF THE COUNT DEFINES A VARIABLE OF AN ENVIRONMENT
+   BY THE MODEL'S OWN DEFINITION. Where the compiler's two
+   environments differ by one defined variable, the reading of the
+   environment answered and the model's definition on the reading of
+   the environment given are made by the same function of the model.
+   So, by the reading, the count tests little more than that the
+   compiler's answer differs from the environment given, as the
+   replay sees the two, by that one variable at the normal name
+   mode.
+   (d) The field reads the environment given at the state of the
+   call and the environment answered at the state after. The count
+   read both after the call, in one process.
+   (e) The compiler's own membership was asked of the names that the
+   count takes from an environment (above). A name that an
+   environment knows and that is none of them is not asked.
+   (f) ONE PATH ONLY: nothing is asked of the other calls of the
+   definition of a variable (the row of them above), and the field
+   is of each call at which a statement takes it.
+   (g) That the state of a call comes after an anchor that holds the
+   inputs is not tested. That Simplify's Rocq text makes these calls
+   with these arguments is not the count.
+   (h) WHICH JOIN AND WHICH MEET RAN AT A CALL IS NOT RECORDED. By the
+   compiler's text the setting is read at each call (types/meet.ml,
+   lines 17 to 21; types/join_levels.ml, line 62). What the count
+   has is the join algorithm that the compiler answered at the end
+   of each process: N_way in each process of the four sets of the
+   n-way join, Binary in each process of the four default sets. The
+   parameters that the compiler reads from its environment
+   (OCAMLPARAM) at the time of the runs are not recorded, nor
+   whether the setting match-in-match, which also gives the n-way
+   join, was on in a set of the n-way join.
+   (i) Where the words say "at none", none was found in those runs;
+   no more is said.
+   WHERE THESE WORDS ARE FROM: the form of this paragraph, and most
+   of the words of (d), are those of the item WHAT A COUNT ON RUNS
+   FOUND AT THE CALLS OF THE LOOP of the head of
+   SimplifyJoinEquationsMachineSpec.v, a file of this folder.
+
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
@@ -167,7 +288,10 @@ Definition definition_ok_holds (tenv : Typing_env.t) (x_m : variable)
 
 (* The simples that may occur in terms under the environment answered
    are those of the model's definition of the variable at the normal
-   mode ([variable_defined]). *)
+   mode ([variable_defined]). ON RUNS: a count of this part at one
+   call of the compiler is in the head of this file (WHAT A COUNT ON
+   RUNS FOUND AT ONE CALL OF THE DEFINITION); a count is not the
+   claim. *)
 Definition definition_terms_holds (tenv : Typing_env.t) (x_m : variable)
     (kind_m : flambda_kind) (tenv' : Typing_env.t) : Prop :=
   forall s : simple,
@@ -392,7 +516,9 @@ Record gdefinitions_claims (O : Type) (El_o : O -> Type) (O1 : Type)
      answers that has the four properties. In the place of the landed
      [definition_answer_reads], [definition_ok], [definition_terms],
      [definition_names] and [definition_kept], which give it and which
-     it does not give. *)
+     it does not give. A CLAIM, NOT SHOWN. A count on runs of one of
+     the four properties ([definition_terms_holds]), at one call of
+     the compiler: the head of this file. *)
   g_definition_joined :
     gdefinition_joined O El_o O1 El_o1 MC St te_c bvar_c bname_c kd_c Rs Vs
       kind_of normal bv_var bv_name_mode create_var add_definition
