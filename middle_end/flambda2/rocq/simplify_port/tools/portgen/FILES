@@ -25,4 +25,5 @@ env/Continuation_uses_env_intf.v
 flow/Flow.v
 flow/Flow_acc.v
 inlining/Inlining_transforms.v
+unboxing/Is_unboxing_beneficial.v -not-bare Already_in_scope -not-bare Unbox
 unboxing/Unboxers.v

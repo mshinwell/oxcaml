@@ -83,20 +83,20 @@ compiler's own definitions; alone: no interface).
 | `simplify_variadic_primitive.ml` | 186 | 4 | 4 | loose:2 | tool | yes | strict |
 | `specialization_cost.ml` | 202 | 12 | 12 | none | hand | yes | strict |
 | `unboxing/build_unboxing_denv.ml` | 291 | 3 | 3 | type:1 | hand | yes | strict |
-| `unboxing/is_unboxing_beneficial.ml` | 98 | 2 | 2 | type:1 | hand | yes | strict |
+| `unboxing/is_unboxing_beneficial.ml` | 98 | 2 | 2 | loose:1 | tool | yes | strict |
 | `unboxing/optimistic_unboxing_decision.ml` | 228 | 12 | 12 | loose:3 | hand | yes | strict |
 | `unboxing/unbox_continuation_params.ml` | 203 | 4 | 4 | loose:2 | hand | yes | strict |
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:11 init:10 record-order:1 | tool | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 16 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 17 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
 - unported: 0
 - partial: 0
-- loose: 203
-- type: 18
+- loose: 204
+- type: 17
 - verbatim: 14
 - init: 22
 - order: 0

@@ -32,21 +32,26 @@ let is_unboxing_beneficial_for_epa epa =
   Apply_cont_rewrite_id.Map.exists
     (fun _ extra_arg ->
       match extra_arg with
-      | EPA.Extra_arg.Already_in_scope simple ->
+      | Continuation_extra_params_and_args.Extra_arg.Already_in_scope simple ->
         Simple.pattern_match simple
           (fun _ _ -> true)
           (fun const ->
             match Reg_width_const.is_poison const with
             | Some _ -> false
             | None -> true)
-      | EPA.Extra_arg.New_let_binding (_, _) -> false
-      | EPA.Extra_arg.New_let_binding_with_named_args (_, _) -> false)
+      | Continuation_extra_params_and_args.Extra_arg.New_let_binding (_, _) ->
+        false
+      | Continuation_extra_params_and_args.Extra_arg
+        .New_let_binding_with_named_args
+          (_, _) ->
+        false)
     epa.Unboxing_types.Extra_param_and_args.args
 
 (** val filter_non_beneficial_decisions : U.decision -> U.decision coq_M **)
 
 let rec filter_non_beneficial_decisions decision =
-  match decision with
+  let matched = decision in
+  match matched with
   | U.Unbox u ->
     (fun f__1 f__2 f__3 f__4 x__0 ->
       match (x__0 : U.unboxing_decision) with
@@ -63,7 +68,10 @@ let rec filter_non_beneficial_decisions decision =
           List.fold_left_map
             (fun is_unboxing_beneficial field_decision ->
               (fun x__0 f__1 ->
-                let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
+                let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                    =
+                  x__0
+                in
                 f__1 x__1 x__2 x__3) field_decision (fun epa decision0 kind ->
                   let is_unboxing_beneficial0 =
                     Stdlib.( || ) is_unboxing_beneficial
@@ -72,7 +80,10 @@ let rec filter_non_beneficial_decisions decision =
                   let decision1 = filter_non_beneficial_decisions decision0 in
                   ( is_unboxing_beneficial0,
                     (fun x__1 x__2 x__3 ->
-                      { U.epa = x__1; decision = x__2; kind = x__3 })
+                      { Unboxing_types.epa = x__1;
+                        decision = x__2;
+                        kind = x__3
+                      })
                       epa decision1 kind )))
             false fields
         in
@@ -95,7 +106,10 @@ let rec filter_non_beneficial_decisions decision =
                 List.map
                   (fun field_decision ->
                     (fun x__0 f__1 ->
-                      let { U.epa = x__1; decision = x__2; kind = x__3 } =
+                      let { Unboxing_types.epa = x__1;
+                            decision = x__2;
+                            kind = x__3
+                          } =
                         x__0
                       in
                       f__1 x__1 x__2 x__3) field_decision
@@ -110,7 +124,10 @@ let rec filter_non_beneficial_decisions decision =
                           filter_non_beneficial_decisions decision0
                         in
                         (fun x__1 x__2 x__3 ->
-                          { U.epa = x__1; decision = x__2; kind = x__3 })
+                          { Unboxing_types.epa = x__1;
+                            decision = x__2;
+                            kind = x__3
+                          })
                           epa decision1 kind))
                   fields ))
             fields_by_tag
@@ -130,7 +147,10 @@ let rec filter_non_beneficial_decisions decision =
           Value_slot.Map.map
             (fun field_decision ->
               (fun x__0 f__1 ->
-                let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
+                let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                    =
+                  x__0
+                in
                 f__1 x__1 x__2 x__3) field_decision (fun epa decision0 kind ->
                   let () =
                     Stdlib.( := ) is_unboxing_beneficial
@@ -140,7 +160,7 @@ let rec filter_non_beneficial_decisions decision =
                   in
                   let decision1 = filter_non_beneficial_decisions decision0 in
                   (fun x__1 x__2 x__3 ->
-                    { U.epa = x__1; decision = x__2; kind = x__3 })
+                    { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 })
                     epa decision1 kind))
             vars_within_closure
         in
@@ -155,50 +175,63 @@ let rec filter_non_beneficial_decisions decision =
         else U.Do_not_unbox Not_beneficial)
       (fun t0 epa ->
         match t0 with
-        | Naked_immediate -> decision
+        | Naked_immediate ->
+          let decision0 = matched in
+          decision0
         | Naked_float32 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_float ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_int8 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_int16 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_int32 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_int64 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_nativeint ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_vec128 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_vec256 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_vec512 ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial
         | Naked_mask ->
+          let decision0 = matched in
           if is_unboxing_beneficial_for_epa epa
-          then decision
+          then decision0
           else U.Do_not_unbox Not_beneficial)
       u
   | U.Do_not_unbox _ -> decision
