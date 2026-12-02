@@ -465,10 +465,10 @@ module Fold_prims = struct
         })
 
   let init_env ~(blocks_to_unbox : block_to_unbox Simple.Map.t)
-      ~(blocks_needed : Simple.Set.t) ~rewrites =
+      ~(blocks_needed : Simple.t list) ~rewrites =
     let env, params =
-      Simple.Set.fold
-        (fun block_needed (env, params) ->
+      List.fold_left
+        (fun (env, params) block_needed ->
           let { tag = _; mut = _; fields_kinds } =
             Simple.Map.find block_needed blocks_to_unbox
           in
@@ -507,8 +507,8 @@ module Fold_prims = struct
             }
           in
           env, List.rev_append block_params params)
-        blocks_needed
         ({ bindings = Simple.Map.empty; rewrites }, [])
+        blocks_needed
     in
     env, List.rev params
 
@@ -526,12 +526,38 @@ module Fold_prims = struct
       ~(blocks_to_unbox : block_to_unbox Simple.Map.t)
       ~continuations_with_live_block ~dom ~(source_info : T.Acc.t) =
     let rewrites = ref Named_rewrite_id.Map.empty in
+    (* The blocks are taken in the order in which their [Make_block]s were met
+       (the order of their [Named_rewrite_id]s), so that the order of the
+       parameters added for them does not depend on the order of [Simple.t]. *)
+    let make_block_ids =
+      Continuation.Map.fold
+        (fun _cont (elt : T.Continuation_info.t) ids ->
+          List.fold_left
+            (fun ids T.Mutable_let_prim.{ named_rewrite_id; bound_var; prim; _ }
+               ->
+              match prim with
+              | Make_block _ ->
+                Simple.Map.add (Simple.var bound_var) named_rewrite_id ids
+              | Block_load _ | Block_set _ | Is_int _ | Get_tag _ -> ids)
+            ids elt.mutable_let_prims_rev)
+        source_info.map Simple.Map.empty
+    in
+    let in_term_order blocks_needed =
+      List.sort
+        (fun block1 block2 ->
+          Named_rewrite_id.compare
+            (Simple.Map.find block1 make_block_ids)
+            (Simple.Map.find block2 make_block_ids))
+        (Simple.Set.elements blocks_needed)
+    in
     let extra_params_and_args =
       Continuation.Map.mapi
         (fun cont (blocks_needed : Simple.Set.t) ->
           let elt = Continuation.Map.find cont source_info.map in
           let env, extra_block_params =
-            init_env ~blocks_to_unbox ~blocks_needed ~rewrites:!rewrites
+            init_env ~blocks_to_unbox
+              ~blocks_needed:(in_term_order blocks_needed)
+              ~rewrites:!rewrites
           in
           let env =
             List.fold_left
@@ -554,11 +580,12 @@ module Fold_prims = struct
                 | Null -> Numeric_types.Int.Map.empty
                 | This blocks_needed ->
                   let extra_args =
-                    Simple.Set.fold
-                      (fun block_needed extra_args ->
+                    List.fold_left
+                      (fun extra_args block_needed ->
                         let args = Simple.Map.find block_needed env.bindings in
                         append_int_map extra_args args)
-                      blocks_needed Numeric_types.Int.Map.empty
+                      Numeric_types.Int.Map.empty
+                      (in_term_order blocks_needed)
                   in
                   extra_args)
               rewrites
