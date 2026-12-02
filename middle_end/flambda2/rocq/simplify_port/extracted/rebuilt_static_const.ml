@@ -906,8 +906,8 @@ module Group = struct
 
   let concat t1 t2 =
     let free_names0 =
-      let fn2 = get_free_names t2 in
       let fn1 = get_free_names t1 in
+      let fn2 = get_free_names t2 in
       match fn1 with
       | Or_unknown.Known free_names1 -> (
         match fn2 with

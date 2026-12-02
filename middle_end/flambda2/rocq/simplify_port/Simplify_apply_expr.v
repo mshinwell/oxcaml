@@ -1266,10 +1266,10 @@ Definition simplify_direct_function_call
     (inlined_forwarded_from : option Inlined_debuginfo.t)
     : M (SE.t * DA.t) :=
   (* 974-989: the two calls that are the values of the match are bound by
-     [let*], the last first. *)
+     [let*], the first one first (GUIDE.md, section 2). *)
   let* result_types :=
-    let* inlined := Apply.inlined apply in
     let* probe := Apply.probe apply in
+    let* inlined := Apply.inlined apply in
     match probe, inlined with
     | None, _ => ret result_types
     | Some _, Inlined_attribute.Never_inlined =>

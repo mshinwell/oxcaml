@@ -683,8 +683,8 @@ module Matching_for_unique_handler = struct
   (** val match_expr : matching_env -> Expr.t -> Expr.t -> unit coq_M **)
 
   let rec match_expr env t1 t2 =
-    let descr2 = Expr.descr t2 in
     let descr1 = Expr.descr t1 in
+    let descr2 = Expr.descr t2 in
     (fun f__1 f__2 f__3 f__4 f__5 f__6 x__0 ->
       match (x__0 : Flambda.expr_descr) with
       | Flambda.Let x__1 -> f__1 x__1
@@ -760,8 +760,8 @@ module Matching_for_unique_handler = struct
       unit coq_M **)
 
   and match_apply_cont env apply_cont1 apply_cont2 =
-    let trap_action2 = Apply_cont.trap_action apply_cont2 in
     let trap_action1 = Apply_cont.trap_action apply_cont1 in
+    let trap_action2 = Apply_cont.trap_action apply_cont2 in
     match trap_action1 with
     | Some _ -> fail ()
     | None -> (
@@ -813,8 +813,8 @@ module Matching_for_unique_handler = struct
       params4 handler2 =
     if is_exn_handler0
     then
-      let list2 = Bound_parameters.to_list params4 in
       let list1 = Bound_parameters.to_list params3 in
+      let list2 = Bound_parameters.to_list params4 in
       match list1 with
       | [] -> fail ()
       | exn1 :: params5 -> (

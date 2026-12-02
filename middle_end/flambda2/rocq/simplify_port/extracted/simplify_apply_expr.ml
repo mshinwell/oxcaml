@@ -1218,8 +1218,8 @@ let simplify_direct_function_call simplify_expr rebuild_expr dacc apply0
     closure_alloc_mode_from_type function_decl down_to_up0 call
     inlined_forwarded_from =
   let result_types0 =
-    let inlined = Apply.inlined apply0 in
     let probe = Apply.probe apply0 in
+    let inlined = Apply.inlined apply0 in
     match probe with
     | Some _ -> (
       match inlined with

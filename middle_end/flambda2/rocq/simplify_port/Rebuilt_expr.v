@@ -917,13 +917,13 @@ Module Matching_for_unique_handler.
     end.
 
   (* 571-612. In the matches on two calls, each call is bound by [let*], the
-     second one first ([descr2], [descr1], [trap_action2], [trap_action1]:
-     names that the compiler does not have). *)
+     first one first (GUIDE.md, section 2) ([descr1], [descr2], [trap_action1],
+     [trap_action2]: names that the compiler does not have). *)
   Fixpoint match_expr (fuel : fuel) (env : matching_env) (t1 t2 : Expr.t)
       {struct fuel} : M unit :=
     recursive! fuel in
-    let* descr2 := Expr.descr t2 in
     let* descr1 := Expr.descr t1 in
+    let* descr2 := Expr.descr t2 in
     match descr1, descr2 with
     | Flambda.Let let_expr1, Flambda.Let let_expr2 =>
       match_let_expr fuel env let_expr1 let_expr2
@@ -966,8 +966,8 @@ Module Matching_for_unique_handler.
   with match_apply_cont (fuel : fuel) (env : matching_env)
       (apply_cont1 apply_cont2 : Apply_cont.t) {struct fuel} : M unit :=
     recursive! fuel in
-    let* trap_action2 := Apply_cont.trap_action apply_cont2 in
     let* trap_action1 := Apply_cont.trap_action apply_cont1 in
+    let* trap_action2 := Apply_cont.trap_action apply_cont2 in
     match trap_action1, trap_action2 with
     | None, None =>
       (let! tmp1 := Apply_cont.continuation apply_cont2 in
@@ -1025,10 +1025,10 @@ Module Matching_for_unique_handler.
     then
       (* If we are trying to share exception handlers, their first
          (exception) argument must match. 643-645: each of the two calls
-         that are matched is bound by [let*], the second one first
-         ([list2], [list1]: names that the compiler does not have). *)
-      let* list2 := Bound_parameters.to_list params2 in
+         that are matched is bound by [let*], the first one first (GUIDE.md,
+         section 2) ([list1], [list2]: names the compiler does not have). *)
       let* list1 := Bound_parameters.to_list params1 in
+      let* list2 := Bound_parameters.to_list params2 in
       match list1, list2 with
       | [], _ | _, [] => fail tt
       | exn1 :: params1, exn2 :: params2 =>

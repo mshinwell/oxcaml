@@ -921,11 +921,11 @@ Module Group.
   Definition concat (t1 t2 : t) : M t :=
     let* free_names :=
       (* PORT-GAP(loose): 514, [match t1.free_names, t2.free_names with]:
-         the two reads are bound ([fn2], then [fn1]: names that the
+         the two reads are bound ([fn1], then [fn2]: names that the
          compiler does not have) before the match, so that each field is
-         read once and the second one first. *)
-      let* fn2 := get_free_names t2 in
+         read once and the first one first (GUIDE.md, section 2). *)
       let* fn1 := get_free_names t1 in
+      let* fn2 := get_free_names t2 in
       match fn1, fn2 with
       | Or_unknown.Known free_names1, Or_unknown.Known free_names2 =>
         let! tmp1 := Name_occurrences.union free_names1 free_names2 in

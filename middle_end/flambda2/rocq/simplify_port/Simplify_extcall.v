@@ -180,36 +180,39 @@ Definition simplify_comparison (dbg : Debuginfo.t) (dacc : DA.t)
     (boxed_int_prim : K.Standard_int.t -> M P.binary_primitive)
     (a b : Simple.t) (a_ty b_ty : T.t) : M t :=
   let* tenv := DA.typing_env dacc in
-  let! tmp1 := T.prove_is_a_boxed_or_tagged_number tenv b_ty in
-  let! tmp2 := T.prove_is_a_boxed_or_tagged_number tenv a_ty in
-  match (tmp2, tmp1) with
+  (* 100-103: the two calls of the matched tuple, each bound by [let*], the
+     first one first, as the compiler evaluates them (GUIDE.md, section 2)
+     ([a_proof], [b_proof]: names that the compiler does not have). *)
+  let* a_proof := T.prove_is_a_boxed_or_tagged_number tenv a_ty in
+  let* b_proof := T.prove_is_a_boxed_or_tagged_number tenv b_ty in
+  match (a_proof, b_proof) with
   | (T.Proved T.Tagged_immediate, T.Proved T.Tagged_immediate) =>
     simplify_comparison_of_tagged_immediates dbg dacc tagged_prim cont a b
   | (T.Proved (T.Boxed _ K.Boxable_number.Naked_float _),
      T.Proved (T.Boxed _ K.Boxable_number.Naked_float _)) =>
-    let! tmp3 := float_prim Flambda_primitive.Float64 in
+    let! tmp1 := float_prim Flambda_primitive.Float64 in
     simplify_comparison_of_boxed_numbers dbg dacc K.Boxable_number.Naked_float
-      tmp3 cont a b
+      tmp1 cont a b
   | (T.Proved (T.Boxed _ K.Boxable_number.Naked_float32 _),
      T.Proved (T.Boxed _ K.Boxable_number.Naked_float32 _)) =>
-    let! tmp3 := float_prim Flambda_primitive.Float32 in
+    let! tmp1 := float_prim Flambda_primitive.Float32 in
     simplify_comparison_of_boxed_numbers dbg dacc
-      K.Boxable_number.Naked_float32 tmp3 cont a b
+      K.Boxable_number.Naked_float32 tmp1 cont a b
   | (T.Proved (T.Boxed _ K.Boxable_number.Naked_int32 _),
      T.Proved (T.Boxed _ K.Boxable_number.Naked_int32 _)) =>
-    let! tmp3 := boxed_int_prim K.Standard_int.Naked_int32 in
+    let! tmp1 := boxed_int_prim K.Standard_int.Naked_int32 in
     simplify_comparison_of_boxed_numbers dbg dacc K.Boxable_number.Naked_int32
-      tmp3 cont a b
+      tmp1 cont a b
   | (T.Proved (T.Boxed _ K.Boxable_number.Naked_int64 _),
      T.Proved (T.Boxed _ K.Boxable_number.Naked_int64 _)) =>
-    let! tmp3 := boxed_int_prim K.Standard_int.Naked_int64 in
+    let! tmp1 := boxed_int_prim K.Standard_int.Naked_int64 in
     simplify_comparison_of_boxed_numbers dbg dacc K.Boxable_number.Naked_int64
-      tmp3 cont a b
+      tmp1 cont a b
   | (T.Proved (T.Boxed _ K.Boxable_number.Naked_nativeint _),
      T.Proved (T.Boxed _ K.Boxable_number.Naked_nativeint _)) =>
-    let! tmp3 := boxed_int_prim K.Standard_int.Naked_nativeint in
+    let! tmp1 := boxed_int_prim K.Standard_int.Naked_nativeint in
     simplify_comparison_of_boxed_numbers dbg dacc
-      K.Boxable_number.Naked_nativeint tmp3 cont a b
+      K.Boxable_number.Naked_nativeint tmp1 cont a b
   (* Mismatches between varieties of numbers *)
   | (T.Proved T.Tagged_immediate, T.Proved (T.Boxed _ _ _))
   | (T.Proved (T.Boxed _ _ _), T.Proved T.Tagged_immediate)

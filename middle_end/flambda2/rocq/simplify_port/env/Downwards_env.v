@@ -1345,7 +1345,7 @@ Extract Inlined Constant update_cse_comparison_results =>
 
 (* 610-626. In the compiler: [t prim ~bound_to ~name_mode]. *)
 (* PORT-GAP(loose): 618-621, the two matched values are calls: each is
-   bound to a name first, the second one first. *)
+   bound to a name first, the first one first (GUIDE.md, section 2). *)
 Definition add_cse (t : Downwards_env.t)
     (prim : Flambda_primitive.Eligible_for_cse.t) (bound_to : Simple.t)
     (name_mode : Name_mode.t) : M Downwards_env.t :=
@@ -1357,10 +1357,10 @@ Definition add_cse (t : Downwards_env.t)
     let* cse := CSE.add t.(Downwards_env.cse) prim bound_to scope in
     let* comparison_results :=
       let* prim := Flambda_primitive.Eligible_for_cse.to_primitive prim in
-      let* bound_to_var := Simple.must_be_var bound_to in
       let* comparison_result :=
         Comparison_result.create prim t.(Downwards_env.comparison_results)
       in
+      let* bound_to_var := Simple.must_be_var bound_to in
       match comparison_result, bound_to_var with
       | None, _ | _, None => ret t.(Downwards_env.comparison_results)
       | Some comp, Some (var, _) =>

@@ -252,9 +252,9 @@ Definition compare_unsigned_generic {A : Type} (n1 n2 : A)
     (compare : A -> A -> M int) (strictly_negative : A -> M bool) : M int :=
   (* This relies on the two's complement encoding, take care! *)
   (* 191: [match strictly_negative n1, strictly_negative n2 with]: the two
-     calls of the tuple, the second first, each bound by [let*]. *)
-  let* n2_is_negative := strictly_negative n2 in
+     calls, each bound by [let*], the first one first (GUIDE.md, section 2). *)
   let* n1_is_negative := strictly_negative n1 in
+  let* n2_is_negative := strictly_negative n2 in
   match n1_is_negative, n2_is_negative with
   | true, true => compare n1 n2
   | true, false => ret 1

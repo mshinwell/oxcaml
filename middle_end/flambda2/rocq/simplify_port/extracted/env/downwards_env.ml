@@ -887,10 +887,10 @@ let add_cse t0 prim bound_to name_mode =
     let cse0 = CSE.add t0.cse prim bound_to scope in
     let comparison_results0 =
       let prim0 = Flambda_primitive.Eligible_for_cse.to_primitive prim in
-      let bound_to_var = Simple.must_be_var bound_to in
       let comparison_result =
         Comparison_result.create prim0 t0.comparison_results
       in
+      let bound_to_var = Simple.must_be_var bound_to in
       match comparison_result with
       | Some comp -> (
         match bound_to_var with
