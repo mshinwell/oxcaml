@@ -13345,22 +13345,36 @@ line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
 THE INDUCTION OVER A TERM WITH THE CASE OF A `Let_static` THAT BINDS NO
 CODE (its two ways, at the class of constants of its file; the walk of
 `rebuild_let` at one binding with the flow result), WITH THE WAY DOWN OF
-AN `Apply` THAT IS KEPT, with the relation of an accumulator and the
-answers (a rewrite that changes nothing; what an inlinable entry owes at
-its one use), the reading of the one use of a continuation whose handler
+AN `Apply` THAT IS KEPT, with two parts of the relation of an
+accumulator and the answers (a rewrite that changes nothing; what an
+inlinable entry owes at its one use), the reading of the one use of a
+continuation whose handler
 is to be inlined, and the way down of a recursive `Let_cont` on a
 made-up machine, at the states that listed calls reach. THE WAY UP NOW
 ALSO KEEPS THE FLOW RESULT OF THE ACCUMULATOR (`up_post`): the cases of
 an `Apply`, an `Apply_cont`, a `Switch`, a `Let` and a `Let_static`
 prove it; the case of `Invalid` takes it from an assumed law; the cases
 of a `Let_cont` ask it at the end. THE WAY DOWN OF A KEPT `Apply` HAS
-ONE ASSUMED PREMISE ON THE RUN (`call_results_typed`: the values that a
-call returns or raises have the types that Simplify gives them), and
+ONE ASSUMED PREMISE ON THE RUN (`call_results_typed`: at every state, of
+every call `a` that reads as a call `a_m` of the model, of every call
+`ap` of the model that differs from `a_m` at most in the callee and the
+arguments, and at every typing environment `tenv`: the values of every
+exit of `ap` by its return continuation, from every start under `tenv`
+(of every `good`) whose static code is closed and that is in range,
+have, one for one, under the statics of the exit and the valuation of
+the start, the types that `T.unknown_types_from_arity` gives of the
+return arity of `a`, at every mode and machine width, in every reading
+of them as types of the model; and the values of every exit of `ap` by
+its exception continuation, from those starts, have so the types that it
+gives, at no mode and every machine width, of the arity of the exception
+continuation of `a`), and
 does not cover a call whose return arity has an array subkind. WHERE THE
-CASES FIT TOGETHER: a `Let_cont` that is not recursive has two forms, on
-the way down and on the way up: the branch of a single inlinable use
-(the handler put at its one use, no `Let_cont` left), and the `Let_cont`
-kept (`the_asks`, `the_work` and `the_asks_up` hold the two). The
+CASES FIT TOGETHER: a `Let_cont` that is not recursive has three forms,
+on the way down and on the way up: the branch of a single inlinable use
+(the handler put at its one use, no `Let_cont` left), the `Let_cont`
+kept, and the `Let_cont` kept whose handler has extra parameters
+(`the_asks` and `the_work` hold the three; `the_asks_up` holds the first
+and, in one clause, the other two). The
 `Apply_cont` at the one use of the first is in the way up of an
 `Apply_cont` where its rewrite reads as a mask and its use is the one
 that the relation names (`inlined_here`); the relation
@@ -13403,21 +13417,22 @@ tested on such a run.
   `Apply_cont_rewrite.does_nothing` and
   `EB.rewrite_fixed_arity_continuation0`; the statements of the theorems
   of `SimplifyExprRewriteUnchangedProofs.v`.
-- `SimplifyLetContAnswersAtUseProofs.v`: shared (the relation of an
-  accumulator and the answers of the choice, at the one use of an
-  inlinable entry (no function of Simplify)); theorem
+- `SimplifyLetContAnswersAtUseProofs.v`: shared (one part of the
+  relation of an accumulator and the answers of the choice: at the one
+  use of an inlinable entry (no function of Simplify)); theorem
   `answers_related_at_use_gives`.
-- `SimplifyLetContAnswersAtUseSpec.v`: shared (the relation of an
-  accumulator and the answers of the choice, at the one use of an
-  inlinable entry (no function of Simplify)); the statements of the
-  theorems of `SimplifyLetContAnswersAtUseProofs.v`.
-- `SimplifyLetContAnswersUnchangedProofs.v`: shared (the relation of an
-  accumulator and the answers of the choice, with a rewrite that changes
-  nothing (no function of Simplify)); theorem
+- `SimplifyLetContAnswersAtUseSpec.v`: shared (one part of the
+  relation of an accumulator and the answers of the choice: at the one
+  use of an inlinable entry (no function of Simplify)); the statements
+  of the theorems of `SimplifyLetContAnswersAtUseProofs.v`.
+- `SimplifyLetContAnswersUnchangedProofs.v`: shared (one part of the
+  relation of an accumulator and the answers of the choice: with a
+  rewrite that changes nothing (no function of Simplify)); theorem
   `answers_related_unchanged_gives`.
-- `SimplifyLetContAnswersUnchangedSpec.v`: shared (the relation of an
-  accumulator and the answers of the choice, with a rewrite that changes
-  nothing (no function of Simplify)); the statements of the theorems of
+- `SimplifyLetContAnswersUnchangedSpec.v`: shared (one part of the
+  relation of an accumulator and the answers of the choice: with a
+  rewrite that changes nothing (no function of Simplify)); the
+  statements of the theorems of
   `SimplifyLetContAnswersUnchangedProofs.v`.
 - `SimplifyLetRebuildFlowProofs.v`: `rebuild_let`; theorem
   `rebuild_let_one_binding_flow`.
@@ -13850,6 +13865,47 @@ OF `T.Typing_env.add_equation` OR OF `T.meet`:
   `gmeet_one_terms_gives_calls`.
 - `SimplifyTermsCallsSpec.v`: `T.Typing_env.add_equation` and `T.meet`;
   the statements of the theorems of `SimplifyTermsCallsProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file and the
+line of its definition as above: `rebuild_apply_cont`
+(`simplify_apply_cont_expr.ml`, 72), `Apply_cont_rewrite.make_rewrite`
+(`apply_cont_rewrite.ml`, 155), `EB.rewrite_apply_cont0`
+(`expr_builder.ml`, 584), `rebuild_expr` (`simplify_expr.ml`, 31),
+`rebuild_let_cont` (`simplify_let_cont_expr.ml`, 961).
+
+THE WAY UP OF AN `Apply_cont` WHOSE REWRITE ADDS ARGUMENTS AND OF A
+`Let_cont` KEPT WITH EXTRA PARAMETERS, FOR THE INDUCTION OVER A TERM.
+What each statement asks and assumes is in its Spec file:
+
+- `SimplifyApplyContExtraAccProofs.v`: `rebuild_apply_cont`,
+  `Apply_cont_rewrite.make_rewrite` and `EB.rewrite_apply_cont0`;
+  theorems `rebuild_apply_cont_extra_lets_acc`,
+  `rebuild_apply_cont_extra_unreachable_acc`.
+- `SimplifyApplyContExtraAccSpec.v`: `rebuild_apply_cont`,
+  `Apply_cont_rewrite.make_rewrite` and `EB.rewrite_apply_cont0`; the
+  statements of the theorems of `SimplifyApplyContExtraAccProofs.v`.
+- `SimplifyExprExtraUseReadingsSpec.v`: shared (a reading of the uses of
+  a continuation whose rewrite adds extra arguments, and what the
+  answers owe there (no function of Simplify)); definitions that the
+  statements take; no statement of a theorem of a file of proofs.
+- `SimplifyLetContAnswersExtraProofs.v`: shared (the relation of an
+  accumulator and the answers, with what is owed at a continuation whose
+  rewrite adds extra arguments (no function of Simplify)); theorems
+  `answers_related_extra_gives`, `answers_related_extra_gives_extra`.
+- `SimplifyLetContAnswersExtraSpec.v`: shared (the relation of an
+  accumulator and the answers, with what is owed at a continuation whose
+  rewrite adds extra arguments (no function of Simplify)); the
+  statements of the theorems of `SimplifyLetContAnswersExtraProofs.v`.
+- `SimplifyLetContKeptOrExtraUpClausesProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorems `let_cont_two_clauses_give`,
+  `let_cont_kept_or_extra_asks_up_monotone`.
+- `SimplifyLetContKeptOrExtraUpClausesSpec.v`: `rebuild_expr` and
+  `rebuild_let_cont`; the statements of the theorems of
+  `SimplifyLetContKeptOrExtraUpClausesProofs.v`.
+- `SimplifyLetContThreeUpProofs.v`: `rebuild_expr` and
+  `rebuild_let_cont`; theorem `let_cont_three_up`.
+- `SimplifyLetContThreeUpSpec.v`: `rebuild_expr` and `rebuild_let_cont`;
+  the statements of the theorems of `SimplifyLetContThreeUpProofs.v`.
 
 ## How it is checked
 
