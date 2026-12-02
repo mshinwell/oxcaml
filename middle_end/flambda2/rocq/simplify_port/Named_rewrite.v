@@ -21,9 +21,10 @@
    Rocq-specific forms (the monad, introduced temporaries [tmpN], positional
    application and explicit fuel) are translation conventions specified by
    GUIDE.md; the translated definitions and their control flow still follow
-   that file. The Rocq form of its type [Prim_rewrite.t], whose OCaml text an
-   [Extract Inductive] gives, is the form of decl/ for such a type (GUIDE.md,
-   section 4). No proof. *)
+   that file. The Rocq form of its type [Prim_rewrite.t] is the form of decl/
+   for such a type (GUIDE.md, section 4). An [Extract Constant] gives the
+   donor's variant-and-record text (lines 21 to 26); an [Extract Inductive]
+   gives the constructor and match terms. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Flambda_kind Format Simple Variable_.

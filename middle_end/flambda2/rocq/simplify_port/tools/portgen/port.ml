@@ -431,6 +431,11 @@ type state =
     mutable setters : (string * string list * string) list;
         (** the setters of record updates that are written: the key of the type,
             the fields in the order of the text, the name *)
+    mutable type_texts : (string * (int * int) option * string) list;
+        (** the types whose definition in the compiler's file is the text of a
+            directive [Extract Constant], in the order of the file: the name of
+            the constant, the lines of that text in the compiler's file (if the
+            type is defined alone), and what the text is *)
     mutable pending : R.item list;
         (** what must stand before the definition that is being written *)
     mutable abstract_types : (string * string) list;
@@ -7228,6 +7233,36 @@ let definition_text (d : type_declaration) : string =
   | Some i -> String.trim (String.sub text (i + 1) (String.length text - i - 1))
   | None -> refuse d.td_loc ("the type " ^ d.td_name ^ " has no definition")
 
+(* The line of the compiler's file where that text begins. *)
+let definition_first_line (d : type_declaration) : int =
+  let text = source_text d.td_loc in
+  match String.index_opt text '=' with
+  | Some i ->
+    let rec go j line =
+      if j >= String.length text
+      then line
+      else
+        match text.[j] with
+        | '\n' -> go (j + 1) (line + 1)
+        | ' ' | '\t' | '\r' -> go (j + 1) line
+        | _ -> line
+    in
+    go (i + 1) d.td_loc.line
+  | None -> d.td_loc.line
+
+(* What that text is, in the words of the first comment of the file. *)
+let definition_words (d : type_declaration) : string =
+  match d.td_kind with
+  | Record _ -> "record"
+  | Variant constructors ->
+    if
+      List.exists
+        (fun (c : constructor_declaration) -> c.cd_inline <> None)
+        constructors
+    then "variant-and-record"
+    else "variant"
+  | Abstract | Open_type -> "type"
+
 let x__ n = List.init n (fun i -> Printf.sprintf "x__%d" (i + 1))
 
 let tuple_of = function [x] -> x | l -> "(" ^ String.concat ", " l ^ ")"
@@ -7590,6 +7625,13 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       d.td_parameters
   in
   let alias inner =
+    s.type_texts
+      <- s.type_texts
+         @ [ ( rocq,
+               (match facts.group with
+               | Alone -> Some (definition_first_line d, d.td_loc.last_line)
+               | Carrier _ | Member -> None),
+               definition_words d ) ];
     match parameters with
     | [] ->
       [ R.Sentence (Printf.sprintf "Definition %s : Type := %s." rocq inner);
@@ -8739,6 +8781,7 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
       exceptions = [];
       records = [];
       setters = [];
+      type_texts = [];
       mutable_records = [];
       abstract_records = [];
       pending = [];
@@ -10113,35 +10156,101 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
         types
   in
   let body = R.file_text [] items in
-  (* the types of the text whose OCaml form a directive [Extract Inductive]
-     gives (a type that Rocq cannot print as OCaml: GUIDE.md, section 4): the
-     names that the compiler's file has for them, with their modules, read in
-     the text itself *)
+  (* the types of the text that have the form of decl/ for a type that Rocq
+     cannot print as OCaml (GUIDE.md, section 4): each has a directive [Extract
+     Inductive], which gives the OCaml terms of its constructors and of its
+     match. Read in the text itself: the name that the compiler's file has for
+     the type, with its modules; whether the directive has a term for the match;
+     and the directive [Extract Constant] that gives the compiler's text of the
+     definition, if the type has one of its own after the directive ([Definition
+     t : Type := t_.] and [Extract Constant t]) *)
   let directive_types =
     let module_ = Str.regexp "^Module \\([A-Za-z_0-9']+\\)\\.$" in
     let end_ = Str.regexp "^End \\([A-Za-z_0-9']+\\)\\.$" in
     let directive =
-      Str.regexp "^Extract Inductive [A-Za-z_0-9']+ => \"\\([^\"]*\\)\""
+      Str.regexp "^Extract Inductive \\([A-Za-z_0-9']+\\) => \"\\([^\"]*\\)\""
+    in
+    let lines = Array.of_list (String.split_on_char '\n' body) in
+    let n = Array.length lines in
+    let ends_sentence line =
+      let k = String.length line in
+      k > 0 && line.[k - 1] = '.'
+    in
+    (* the sentence that begins at the line [i], and the line after it *)
+    let sentence i =
+      let rec go j acc =
+        if j >= n
+        then String.concat "\n" (List.rev acc), j
+        else
+          let line = String.trim lines.(j) in
+          if ends_sentence line
+          then String.concat "\n" (List.rev (line :: acc)), j + 1
+          else go (j + 1) (line :: acc)
+      in
+      go i []
+    in
+    let texts = ref s.type_texts in
+    (* the first text that is left for the constant [name] *)
+    let take name =
+      let rec go before = function
+        | ((c, _, _) as t) :: rest when c = name ->
+          texts := List.rev_append before rest;
+          Some t
+        | t :: rest -> go (t :: before) rest
+        | [] -> None
+      in
+      go [] !texts
     in
     let modules = ref [] in
-    List.filter_map
-      (fun line ->
+    let found = ref [] in
+    Array.iteri
+      (fun i line ->
         let line = String.trim line in
         if Str.string_match module_ line 0
-        then (
-          modules := Str.matched_group 1 line :: !modules;
-          None)
+        then modules := Str.matched_group 1 line :: !modules
         else if Str.string_match end_ line 0
-        then (
-          (match !modules with _ :: rest -> modules := rest | [] -> ());
-          None)
+        then match !modules with _ :: rest -> modules := rest | [] -> ()
         else if Str.string_match directive line 0
         then
-          Some
-            (String.concat "."
-               (List.rev (Str.matched_group 1 line :: !modules)))
-        else None)
-      (String.split_on_char '\n' body)
+          let inductive = Str.matched_group 1 line in
+          let name =
+            String.concat "." (List.rev (Str.matched_group 2 line :: !modules))
+          in
+          let text, after = sentence i in
+          (* after the constructors, the term of the match *)
+          let has_match =
+            match String.rindex_opt text ']' with
+            | Some k -> String.contains_from text k '"'
+            | None -> false
+          in
+          (* [Definition t : Type := t_.] then [Extract Constant t], among the
+             sentences that stand with the directive (no blank line) *)
+          let definition =
+            Str.regexp
+              ("^Definition \\([A-Za-z_0-9']+\\) .*:= " ^ Str.quote inductive
+             ^ "\\b")
+          in
+          let rec constant j =
+            if j >= n || String.trim lines.(j) = ""
+            then None
+            else
+              let t, after = sentence j in
+              if Str.string_match definition t 0
+              then
+                let c = Str.matched_group 1 t in
+                if
+                  after < n
+                  && Str.string_match
+                       (Str.regexp ("^Extract Constant " ^ Str.quote c ^ "\\b"))
+                       (String.trim lines.(after))
+                       0
+                then take c
+                else None
+              else constant after
+          in
+          found := (name, has_match, constant after) :: !found)
+      lines;
+    List.rev !found
   in
   let forms =
     let listed names =
@@ -10151,29 +10260,52 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
       | [n] -> n
       | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
     in
-    let rest =
-      "whose OCaml text an [Extract Inductive] gives, is the form of decl/ for \
-       such a type (GUIDE.md, section 4)."
-    in
+    let names = List.map (fun (n, _, _) -> n) directive_types in
     (* (a type that the compiler does not name, a tuple with labels, has no name
        to say) *)
     let named =
       List.for_all
         (fun n ->
           Str.string_match (Str.regexp "^[A-Za-z_][A-Za-z_0-9'.]*$") n 0)
-        directive_types
+        names
+    in
+    let which =
+      match names with
+      | [] -> ""
+      | ([_] | [_; _] | [_; _; _]) when named ->
+        Printf.sprintf "its type%s %s"
+          (if List.length names = 1 then "" else "s")
+          (listed names)
+      | [_] -> "one of its types"
+      | _ -> Printf.sprintf "%d of its types" (List.length names)
+    in
+    let form =
+      Printf.sprintf
+        " The Rocq form of %s is the form of decl/ for such a type (GUIDE.md, \
+         section 4)"
+        which
     in
     match directive_types with
     | [] -> ""
-    | ([_] | [_; _] | [_; _; _]) when named ->
-      Printf.sprintf " The Rocq form of its type%s %s, %s"
-        (if List.length directive_types = 1 then "" else "s")
-        (listed directive_types) rest
-    | [_] -> Printf.sprintf " The Rocq form of one of its types, %s" rest
-    | _ ->
-      Printf.sprintf " The Rocq form of %d of its types, %s"
-        (List.length directive_types)
-        rest
+    | [(_, has_match, Some (_, Some (first, last), words))] ->
+      (* one type, whose text is a directive of its own *)
+      Printf.sprintf
+        "%s. An [Extract Constant] gives the donor's %s text (lines %d to %d); \
+         an [Extract Inductive] gives the %s."
+        form words first last
+        (if has_match
+         then "constructor and match terms"
+         else "constructor terms")
+    | types ->
+      (* (which of them: the text says it at each type) *)
+      Printf.sprintf
+        "%s: %san [Extract Inductive] gives the OCaml terms of the \
+         constructors and, where one of them is a function, of the match; the \
+         donor's text of the type is in an [Extract Constant] or in a block of \
+         OCaml text (a tuple with labels, which the donor does not define, has \
+         its type in the [Extract Inductive] itself)."
+        form
+        (if List.length types = 1 then "" else "for each, ")
   in
   (* what the text says of its own departures from the file, counted in the text
      itself *)
