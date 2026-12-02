@@ -6912,18 +6912,36 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
       let translated =
         try
           let r = expression ctx e in
-          if is_plain_value r && not !(ctx.uses_fuel)
-          then (
+          let checked v =
             let ty = rocq_type ctx e.e_loc e.e_type in
-            let v = plain_value r in
             whole_term_checks
               ~type_variables:(List.map snd !(ctx.type_variables))
               ~binders:[] e.e_loc v;
-            Ok (v, ty))
+            Ok (v, ty)
+          in
+          if is_plain_value r && not !(ctx.uses_fuel)
+          then checked (plain_value r)
           else
-            Error
-              "a value that the compiler computes by a call when the module \
-               starts"
+            match r with
+            | { before = [];
+                body =
+                  Computation
+                    (R.App
+                       ( R.Name ("papp1" | "papp2" | "papp3" | "papp4"),
+                         (_, (R.Name _ as head)) :: args ))
+              }
+              when not !(ctx.uses_fuel) ->
+              (* a declared function with its first arguments only, each at rest
+                 and with no mark ([decl/ARITIES.tsv] shows that its definition
+                 has more parameters, so nothing runs when the module starts):
+                 the definition is the application itself (GUIDE.md, section 2,
+                 PARTIAL APPLICATION, "a definition that is one"; the lint
+                 judges it as a [pappN]) *)
+              checked (R.App (head, args))
+            | _ ->
+              Error
+                "a value that the compiler computes by a call when the module \
+                 starts"
         with Unported (what, _) ->
           Error
             ("a value that the compiler computes when the module starts, and \
