@@ -46,7 +46,7 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
   FlambdaModelExitsSpec FlambdaModelCallsSpec FlambdaModelCallsProofs
   SimplifyApplyUpCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec
-  SimplifyExprCorrectProofs.
+  SimplifyExprCorrectProofs SimplifyLetContAnswersExtraProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -327,7 +327,7 @@ Theorem simplify_apply_up_correct : simplify_apply_up_correct_statement.
 Proof.
   unfold simplify_apply_up_correct_statement,
     SimplifyExprCorrectSpec.correct_up_case.
-  intros starts R X S Gs U W I Iu good AU SE.
+  intros starts R X S Gs U W I Iu Ps PRp PRt good AU SE.
   apply (apply_up_general starts R X S
            (SimplifyExprCorrectSpec.the_work (record_states starts)
               (fun _ => R) (fun _ => X) Gs good)
@@ -339,22 +339,24 @@ Proof.
            (SimplifyExprCorrectSpec.the_asks (record_states starts)
               (fun _ => R) (fun _ => X) (fun _ => S) Gs good)
            (SimplifyExprCorrectSpec.the_answers_of (fun _ => R) (fun _ => X)
-              (fun _ => U) (fun _ => W) (fun _ => I) Iu good)
+              (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps good)
            SimplifyExprCorrectBaseSpec.the_answers_ok
            (SimplifyExprCorrectSpec.the_asks_up (record_states starts)
               (fun _ => R) (fun _ => X) (fun _ => S) Gs (fun _ => U)
-              (fun _ => W) (fun _ => I) Iu good)
+              (fun _ => W) (fun _ => I) Iu Ps PRp PRt good)
            (SimplifyExprCorrectBaseSpec.the_acc_ok (fun _ => X)) AU SE).
   - intros s tenv ap_m se H. exact H.
   - intros s uacc tenv se ap_m H.
     unfold SimplifyExprCorrectSpec.the_asks_up in H.
     exact (SimplifyExprCorrectProofs.gfp_unfold _ _
              (SimplifyExprCorrectProofs.asks_up_step_monotone _ _ _ _ _ _ _
-                _ _ _)
+                _ _ _ _ _ _)
              (s, uacc, tenv, se, FlambdaModel.Apply ap_m) H).
   - intros s uacc tenv after H.
-    unfold SimplifyExprCorrectSpec.the_answers_of,
-      SimplifyLetContAnswersAtUseSpec.answers_related_at_use in H.
+    unfold SimplifyExprCorrectSpec.the_answers_of in H.
+    apply SimplifyLetContAnswersExtraProofs.answers_related_extra_gives
+      in H.
+    unfold SimplifyLetContAnswersAtUseSpec.answers_related_at_use in H.
     destruct H as (handler_of & Hr & _). exists handler_of. exact Hr.
   - intros s s' u u' H [Hl Hf].
     unfold SimplifyExprCorrectBaseSpec.the_acc_ok in *.

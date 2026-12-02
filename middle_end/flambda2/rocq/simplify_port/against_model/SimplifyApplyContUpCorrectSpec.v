@@ -28,16 +28,22 @@
 
 (* THE WAY UP OF AN [Apply_cont] OF THE INDUCTION OVER A TERM, AT THE
    ONE CHOICE (SimplifyExprCorrectSpec.v): the premise [correct_up_case]
-   at [is_apply_cont], AT READINGS OF NO STATE. Statement only; the
-   proof is in SimplifyApplyContUpCorrectProofs.v.
+   at [is_apply_cont], with [R], [X], [S], [U], [W] and [I] each one
+   reading, the same at every state, and [Gs], [Iu], [Ps], [PRp] and
+   [PRt] any families of the state ([SU], one reading, is taken only by
+   [switches_up]). Statement only; the proof is in
+   SimplifyApplyContUpCorrectProofs.v.
 
-   IT ASSUMES [re_create_apply_cont] (what
-   [Rebuilt_expr.create_apply_cont] answers reads as the model's
+   IT ASSUMES [re_create_apply_cont] (of an [Apply_cont] that reads as
+   one of the model, what [Rebuilt_expr.create_apply_cont] answers, at
+   either mark of cold, wherever it returns, reads as that
    [Apply_cont]), A FIELD OF THE LANDED GROUP [up_terms], THROUGH THAT
    GROUP. With a [Pop] read with its raise kind ([trap_reads] of
    SimplifyExprReadingsSpec.v), that claim names one term of the model.
 
-   At a simplified [Apply_cont] (its data, [apply_cont_data]), the text of
+   (THIS PARAGRAPH NAMES THE THEOREMS THAT THE PROOF USES AND SOME OF
+   WHAT EACH GIVES; the whole is each statement.) At a simplified
+   [Apply_cont] (its data, [apply_cont_data]), the text of
    [rebuild_expr] takes its parts by the eliminator of a simplified
    [Apply_cont] and calls the declared
    [Simplify_apply_cont_expr.rebuild_apply_cont] with the continuation
@@ -57,32 +63,67 @@
    by the landed [relates_dropped_inlined]; and, where the continuation
    stays or is unreachable with a rewrite that reads as a mask, what the
    landed [rebuild_apply_cont_dropping] says, at the answers that the
-   landed [relates_dropping] gives, through [rebuilt_weaker]. The proof
-   copies the three landed theorems to say also that the two fields
-   that the choice's [the_acc_ok] reads are those of the accumulator
-   given.
+   landed [relates_dropping] gives, through [rebuilt_weaker]; and,
+   where the continuation stays or is unreachable with a rewrite that
+   adds extra arguments (the choice's [extra_here]), what
+   [rebuild_apply_cont_extra_lets] (SimplifyApplyContExtraLetSpec.v) or
+   [rebuild_apply_cont_extra_unreachable] (SimplifyApplyContExtraSpec.v)
+   says, at what the choice's relation gives there
+   ([extra_answers_related], at each continuation whose rewrite reads
+   as two masks: WHERE IT STAYS ([stays_kept]), for some metadata, some
+   [passes] and some answers, the answers of the model's leaf weaker
+   than those given and, at each use that [Ps] names, what may be
+   passed there ([passes_at_use]), with [passes] and those answers
+   stable at each variable of its [Let]s; WHERE IT IS UNREACHABLE
+   ([unreachable_kept]), answers that permit every ending at the exits
+   by it), through [rebuilt_weaker]. The proof copies the five theorems
+   to say also that the two fields that the choice's [the_acc_ok] reads
+   are those of the accumulator given (the last two in
+   SimplifyApplyContExtraAccProofs.v, stated in
+   SimplifyApplyContExtraAccSpec.v).
    THE PREMISES: the landed groups ([cmaps], [apply_conts], [up_texts],
    [up_terms], [switches_up] for [UA.notify_removed]),
    [simplified_eliminator], [inline_terms], [rewrites] (for a rewrite
    that reads as a mask), and, for the inlined handler, [inline_texts]
-   and [create_simple_is_simple];
+   and [create_simple_is_simple]; for a rewrite that adds extra
+   arguments, [lists_extra] (SimplifyApplyContExtraSpec.v: three claims
+   on the standard library, its three fields: [List.fold_left2] of two
+   lists that are not empty is the step then the rest, with no guard of
+   equal lengths; [List.rev] answers the reverse; [List.rev_append]
+   answers the reverse of the first, then the second) and, at the
+   readings [PRp] and [PRt] of each state, [extra_let_texts]
+   (SimplifyApplyContExtraLetSpec.v: three claims on Simplify's text,
+   its three fields: [Flambda.Named.create_prim] of a primitive that
+   [PRp] reads gives a term that [PRt] reads; [Bound_var.create] gives a
+   bound variable of the variable given; where terms are rebuilt,
+   [RE.bind_no_simplification] of bindings that read, around a term
+   that reads with its free names, reads as the [Let]s in their order,
+   the first outermost, with the free names of that term);
    what the run asks is the choice's [asks_up_apply_cont]; and three
    new:
    - [apply_cont_up_texts], TWO CLAIMS ABOUT THE COMPILER: the
      eliminator of a simplified [Apply_cont] runs its function on the
      parts that [sac_parts] reads; the declared [rebuild_apply_cont]
-     runs as its text;
-   - [apply_cont_parts_held], A LAW OF THE STATES: the parts of a held
-     simplified [Apply_cont] and its count of removed operations are
-     held;
-   - [rebuild_apply_cont_text_keeps], A WALK OWED: the text with the
-     [after_rebuild] that answers what it is given ([rebuilt_pair])
-     keeps the states of record, WHEN THE LIST OF RECORD HAS THE CALL OF
-     THE TEXT THAT TAKES A FUNCTION: [match_exn] at
-     [Continuation_callsite_map.find] (Simplify_apply_cont_expr.v 117
-     to 125).
-   THE RESTRICTION: READINGS OF NO STATE, as of the way down
-   (SimplifyApplyContCorrectSpec.v).
+     runs as its text, with every [after_rebuild];
+   - [apply_cont_parts_held], A LAW OF THE STATES: at a state with
+     [ok], of a held simplified expression whose terminator is a
+     simplified [Apply_cont] (whatever is around it), the arguments, the
+     rewrite id and the [Apply_cont] of that [Apply_cont], as one value,
+     are held, and so is its count of removed operations;
+   - [rebuild_apply_cont_text_keeps], A WALK OWED: at every fuel, from a
+     state with [ok] that holds what it is given, the text with the
+     [after_rebuild] that answers what it is given ([rebuilt_pair]),
+     where it returns, keeps the states of record: the state after has
+     [ok], holds the answer and every value that the state of the call
+     held ([grows]), and [stays] (nothing is said of a raise or of a run
+     out of fuel). It has no condition. A proof of the walk needs the
+     list of record to have the call of the text that takes a function,
+     [match_exn] at
+     [Continuation_callsite_map.find] (Simplify_apply_cont_expr.v 117 to
+     125); that is not a guard of this premise.
+   THE RESTRICTION: [R], [X], [S], [U], [W] AND [I] OF NO STATE; [Gs],
+   [Iu], [Ps], [PRp] and [PRt] stay families of the state. The way down
+   (SimplifyApplyContCorrectSpec.v) fixes [R], [X] and [S] only.
 
    This file follows no file of the compiler. *)
 
@@ -97,6 +138,8 @@ From SimplifyPort.decl Require Apply_cont_rewrite_id Rebuilt_expr
   Removed_operations Simple Simplified_expr Simplify_apply_cont_expr
   Simplify_common Upwards_acc.
 Require SimplifyPort.Simplify_apply_cont_expr.
+From SimplifyPortAgainstModel Require SimplifyApplyContExtraSpec
+  SimplifyApplyContExtraLetSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 (* ======================================================================== *)
 (* The way up                                                               *)
@@ -151,9 +194,14 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
            ac uacc after_rebuild)
 }.
 
-(* THE PARTS OF A HELD SIMPLIFIED [Apply_cont] ARE HELD: its [Apply_cont],
-   its arguments, its rewrite id and its count of removed operations. A
-   LAW OF THE STATES, ASSUMED. *)
+(* THE PARTS OF A HELD SIMPLIFIED [Apply_cont] ARE HELD, AT A STATE WITH
+   [ok]: where a simplified expression that the state holds has as its
+   terminator a simplified [Apply_cont] with a count of removed
+   operations (its parts by [se_parts], whatever [Let]s and [Let_cont]s
+   are around it and whatever its mark of cold), the arguments, the
+   rewrite id and the [Apply_cont] of that [Apply_cont] (by
+   [sac_parts]), as one value, are held, and so is that count. A LAW OF
+   THE STATES, ASSUMED. *)
 Definition apply_cont_parts_held (St : states) (X : expr_readings) : Prop :=
   forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
     (lets : SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_)
@@ -169,8 +217,10 @@ Definition apply_cont_parts_held (St : states) (X : expr_readings) : Prop :=
     sac_parts X sac = (ac, args, id) ->
     held St s (args, id, ac) /\ held St s removed.
 
-(* THE WALK OWED: the text with [rebuilt_pair] keeps the states of record
-   (the state after holds what the state of the call held). *)
+(* THE WALK OWED: at every fuel, from a state with [ok] that holds what
+   it is given, the text with [rebuilt_pair], where it returns, keeps the
+   states of record (the state after has [ok], holds the answer and every
+   value that the state of the call held, and stays). *)
 Definition rebuild_apply_cont_text_keeps (starts : run_start -> Prop)
     : Prop :=
   forall (args : list SimplifyPort.decl.Simple.t)
@@ -195,6 +245,11 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     (SU : SimplifySwitchUpContractsSpec.switch_up_readings)
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyExprUpContractsSpec.up_texts X ->
     SimplifyExprUpContractsSpec.up_terms R X U ->
@@ -204,8 +259,11 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     SimplifyExprInlineContractsSpec.inline_texts X ->
     FlambdaPortIntArithOtherSideResultSpec.create_simple_is_simple ->
     SimplifyExprRewriteContractsSpec.rewrites R X W ->
+    SimplifyApplyContExtraSpec.lists_extra ->
+    (forall s : ocaml_state,
+       SimplifyApplyContExtraLetSpec.extra_let_texts X U I (PRp s) (PRt s)) ->
     apply_cont_up_texts X ->
     apply_cont_parts_held (record_states starts) X ->
     rebuild_apply_cont_text_keeps starts ->
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
-      (fun _ => U) (fun _ => W) (fun _ => I) Iu good is_apply_cont.
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_apply_cont.

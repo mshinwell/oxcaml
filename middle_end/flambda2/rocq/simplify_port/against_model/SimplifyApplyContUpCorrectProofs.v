@@ -33,14 +33,18 @@
    and [rebuild_ac_dropped_inlined_acc] the landed
    [rebuild_ac_dropped_inlined] (SimplifyApplyContDropInlineProofs.v),
    each with its statement and
-   proof copied with [ac_acc_same] given to [after_rebuild]. As their
-   statements, they assume [re_create_apply_cont] of [up_terms]. This
-   file follows no file of the compiler. *)
+   proof copied with [ac_acc_same] given to [after_rebuild]; the two
+   for a rewrite that adds extra arguments are so copied in
+   SimplifyApplyContExtraAccProofs.v. As their statements, they assume
+   [re_create_apply_cont] of [up_terms]. This file follows no file of
+   the compiler. *)
 
 From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifyApplyContUpCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
-  SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs.
+  SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
+  SimplifyLetContAnswersExtraProofs.
+From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraAccProofs.
 (* ======================================================================== *)
 (* The way up: the names of the landed way up                               *)
 (* ======================================================================== *)
@@ -62,7 +66,8 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyExprUpRelationSpec SimplifyExprUpRelationProofs.
 Import ListNotations.
 
-(* THE TWO FIELDS THAT THE CHOICE'S [the_acc_ok] READS are those of the
+(* THE TWO FIELDS THAT THE CHOICE'S [the_acc_ok] READS, the lifted
+   constants and the result of the flow analysis, are those of the
    accumulator given. *)
 Definition ac_acc_same (X : expr_readings)
     (uacc uacc' : SimplifyPort.decl.Upwards_acc.t) : Prop :=
@@ -815,7 +820,9 @@ Import SimplifyStatesSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyApplyContUpCorrectSpec.
 
 (* What the text of [notify_removed] keeps of the accumulator, by the
-   field of [switches_up]. *)
+   field of [switches_up]: where it returns, the text of the accumulator
+   that it answers is that of the accumulator given with, for some cost
+   metrics, its cost metrics updated to them. *)
 Lemma notify_removed_text_ac (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings) :
   switches_up R X S U SU ->
@@ -856,7 +863,9 @@ Ltac factor_ac :=
       rewrite run_bind, run_ret; reflexivity
   end.
 
-(* The text of [rebuild_apply_cont] calls [after_rebuild] at its end. *)
+(* The text of [rebuild_apply_cont] calls [after_rebuild] at its end: with
+   any [after_rebuild] [k], at every fuel and state, it runs as the text
+   with [rebuilt_pair] and then [k] on the pair that it answers. *)
 Lemma rebuild_apply_cont_factor :
   forall (args : list SimplifyPort.decl.Simple.t)
     (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
@@ -894,8 +903,8 @@ Theorem simplify_apply_cont_up_correct : simplify_apply_cont_up_correct_statemen
 Proof.
   unfold simplify_apply_cont_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts R X S U W I SU Gs Iu good C A T TM SWU HE HI IT CS RW HT HP
-    Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
+  intros starts R X S U W I SU Gs Iu Ps PRp PRt good C A T TM SWU HE HI IT CS
+    RW LX LT HT HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
   destruct Hpre as (Hh & [_ Hac] & Hdata & Hasks & Hacc & Hans & _ & Hnames).
@@ -906,7 +915,8 @@ Proof.
   rewrite Hem in Hdata, Hasks.
   change (apply_cont_data R X (uw_tenv w) ac_m se) in Hdata.
   unfold the_asks_up in Hasks.
-  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _)) in Hasks.
+  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _ _ _ _))
+    in Hasks.
   unfold asks_up_step, asks_up_clause, asks_up_apply_cont in Hasks.
   cbv beta iota zeta in Hasks.
   destruct Hasks as (Htrap & Hcase).
@@ -914,6 +924,11 @@ Proof.
   destruct (Hcase ac args id Hsimp) as (Hspec & Hst).
   destruct Hsimp as (sac & removed & cold & Hparts & Hsac).
   unfold the_answers_of in Hans.
+  pose proof
+    (SimplifyLetContAnswersExtraProofs.answers_related_extra_gives_extra
+       _ _ _ _ _ _ _ _ _ _ _ _ Hans) as Hex.
+  cbv beta in Hex.
+  apply SimplifyLetContAnswersExtraProofs.answers_related_extra_gives in Hans.
   pose proof Hans as Hat.
   apply SimplifyLetContAnswersAtUseProofs.answers_related_at_use_gives
     in Hans.
@@ -956,7 +971,7 @@ Proof.
                         (uw_names w
                          ++ FlambdaBindersSpec.free_variables_of_expr e'')
                    /\ ac_acc_same X uacc (snd p))).
-  { destruct Hst as [Hst | [Hst | [(mask & Hdr) | Hinl]]].
+  { destruct Hst as [Hst | [Hst | [(mask & Hdr) | [Hinl | Hext]]]].
     1-2:
       destruct (relates_answers R X U W I handler_of uacc (uw_after w) C Hrel)
         as (after1 & Hans1 & Hweak);
@@ -987,6 +1002,52 @@ Proof.
       split; [exact (rebuilt_weaker good (uw_tenv w) _ (uw_after w) _ _
                        Hweak H2) |].
       auto 7. }
+    2: { (* A rewrite that adds extra arguments, the continuation staying
+            or unreachable. *)
+      destruct Hext
+        as (Hsc & rw & mask & extra_mask & extra_m & Hrwk & Hrwr & Hlen
+            & Hlene & Hcase5).
+      pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc)
+        as Hcont.
+      destruct (Hex _ rw mask extra_mask Hrwk Hrwr) as [Hsrel Hurel].
+      destruct Hcase5
+        as [(lets & tenv_in & Hstays & Huse & Hrb & Hpu & Hls & Hcanon
+             & Hfree)
+           | (Hunr & Huse)].
+      - destruct (Hsrel Hstays) as (metadata & passes & after0 & Hweak & Hus).
+        destruct (Hus id tenv_in (FlambdaModel.ac_args ac_m) extra_m lets Hpu)
+          as (Hpass & Hstab).
+        rewrite Hcont in Hweak, Hpass.
+        assert (Hacm :
+                  FlambdaModel.Apply_cont_expr
+                    (FlambdaModel.ac_continuation ac_m)
+                    (FlambdaModel.ac_args ac_m) None
+                  = ac_m)
+          by (destruct ac_m; cbn in *; subst; reflexivity).
+        rewrite Hacm in Hpass.
+        apply (rebuild_apply_cont_extra_lets_acc R X U W I (PRp s) (PRt s) C
+                 A T TM IT HI RW LX (LT s) good (uw_tenv w) tenv_in after0
+                 metadata mask extra_mask passes (uw_names w) ac_m ac args id
+                 uacc rw extra_m lets rebuilt_pair _ Hdesc Htrap Hspec Hsc
+                 Hrwk Hrwr Huse Hstays Hrb Hlen Hlene Hls Hcanon
+                 (fun x kind d Hin => conj (Hfree x kind d Hin)
+                                        (Hstab x kind d Hin))
+                 Hpass Hnames).
+        intros re uacc' e' H1 H2 H3 H4 H5 H6 n0 s0.
+        unfold rebuilt_pair, wp, ends. rewrite run_ret.
+        exists e'. cbn [fst snd].
+        exact (conj H1 (conj (rebuilt_weaker good (uw_tenv w) _ (uw_after w)
+                                _ _ Hweak H2)
+                             (conj H3 (conj H4 (conj H5 H6))))).
+      - pose proof (Hurel Hunr) as Hall. rewrite Hcont in Hall.
+        apply (rebuild_apply_cont_extra_unreachable_acc R X U W C A T TM RW
+                 LX good (uw_tenv w) (uw_after w) mask extra_mask (uw_names w)
+                 ac_m ac args id uacc rw extra_m rebuilt_pair _ Hdesc Htrap
+                 Hspec Hsc Hrwk Hrwr Huse Hunr Hlen Hlene Hall Hnames).
+        intros re uacc' e' H1 H2 H3 H4 H5 H6 n0 s0.
+        unfold rebuilt_pair, wp, ends. rewrite run_ret.
+        exists e'. cbn [fst snd].
+        exact (conj H1 (conj H2 (conj H3 (conj H4 (conj H5 H6))))). }
     destruct Hinl
       as (Hsc & Hiu & Hrb & mask & params & kinds & handler' & Hrw & Hin
           & Hlen & Hdist & Hcap).

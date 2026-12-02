@@ -888,7 +888,8 @@ Theorem simplify_switch_down_correct : simplify_switch_down_correct_statement.
 Proof.
   unfold simplify_switch_down_correct_statement, correct_down_case,
     down_case, down_at.
-  intros starts R X S Gs Us Ws Is Iu good name_of T C Ap Sd Acc Sim L Sw Ev Hsv
+  intros starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
+    L Sw Ev Hsv
     Hkept Htext Hkeeps f _ w dacc expr k n s out s' Hok Hpre Hrun.
   pose proof (ac_Lr starts) as Lr.
   unfold down_pre in Hpre.

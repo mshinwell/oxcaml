@@ -42,14 +42,15 @@ Theorem simplify_let_cont_recursive_down_correct : simplify_let_cont_recursive_d
 Proof.
   unfold simplify_let_cont_recursive_down_correct_statement,
     correct_down_case.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good Hcf Htext Hcreate.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good Hcf Htext Hcreate.
   apply (SimplifyLetContRecursiveDownProofs.let_cont_rec_down starts Rs Xs Ss
            (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
            the_covered (the_uses_of Rs Xs) the_kept
            (the_reads (record_states starts) Rs Xs Ss Gs)
            (the_asks (record_states starts) Rs Xs Ss Gs good)
-           (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
-           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
+           (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok
+           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp
+              PRt good)
            (the_acc_ok Xs) Hcf Htext Hcreate).
   - intros s expr e_m [hs [b Ee]] Hr. subst e_m.
     unfold the_reads in Hr.

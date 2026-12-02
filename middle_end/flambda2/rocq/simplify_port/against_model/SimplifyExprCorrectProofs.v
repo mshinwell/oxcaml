@@ -37,7 +37,9 @@ From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs
   SimplifyLetContKeptUpClausesProofs SimplifyLetContKeptClausesProofs
   SimplifyLetContRecursiveClausesProofs
-  SimplifyLetContRecursiveUpClausesProofs.
+  SimplifyLetContRecursiveUpClausesProofs
+  SimplifyLetContKeptExtraClausesProofs
+  SimplifyLetContKeptOrExtraUpClausesProofs.
 
 Theorem gfp_unfold : gfp_unfold_statement.
 Proof.
@@ -76,15 +78,16 @@ Qed.
 Theorem simplify_expr_correct : simplify_expr_correct_statement.
 Proof.
   unfold simplify_expr_correct_statement.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good H1 H2 H3 H4 H5 H6 H7 H8 H9
-    H10 H11 H12 H13 H14 H15 H16 f.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good H1 H2 H3 H4 H5 H6
+    H7 H8 H9 H10 H11 H12 H13 H14 H15 H16 f.
   exact (simplify_expr_induction starts Rs Xs Ss
            (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
            the_covered (the_uses_of Rs Xs) the_kept
            (the_reads (record_states starts) Rs Xs Ss Gs)
            (the_asks (record_states starts) Rs Xs Ss Gs good)
-           (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
-           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
+           (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok
+           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp
+              PRt good)
            (the_acc_ok Xs)
            the_covered_in_eight H1 H2 H3 H4 H5 H6 H7 H8
            H9 H10 H11 H12 H13 H14 H15 H16 f).
@@ -232,7 +235,7 @@ Proof.
              (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
              s dacc tenv metadata_of expr _ _ Hc).
   - (* The [Let_cont] that is not recursive: one of its two clauses. *)
-    destruct Hc as [Hc | Hk]; [left | right].
+    destruct Hc as [Hc | [Hk | Hx]]; [left | right; left | right; right].
     + exact (SimplifyLetContClausesProofs.let_cont_asks_monotone St Rs Xs Ss
                _ good _ _ _ _ _ _
                (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
@@ -241,6 +244,11 @@ Proof.
                Rs Xs Ss _ good _ _ _ _ _ _
                (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
                s dacc tenv metadata_of expr _ _ _ Hk).
+    + exact (SimplifyLetContKeptExtraClausesProofs
+               .let_cont_kept_extra_asks_monotone St Rs Xs Ss _ good _ _ _ _
+               _ _
+               (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
+               s dacc tenv metadata_of expr _ _ _ Hx).
   - exact (SimplifyLetContRecursiveClausesProofs.let_cont_rec_asks_monotone
              St Rs Xs Ss _ good _ _ _ _ _ _
              (fun s' d' t' md' e' m' H => HP (s', d', t', md', e', m') H)
@@ -250,8 +258,8 @@ Qed.
 Theorem asks_up_step_monotone : asks_up_step_monotone_statement.
 Proof.
   unfold asks_up_step_monotone_statement, clauses_monotone.
-  intros St Rs Xs Ss Gs Us Ws Is Iu good P P' HP [[[[s uacc] tenv] se] e_m]
-    Hc.
+  intros St Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good P P' HP
+    [[[[s uacc] tenv] se] e_m] Hc.
   destruct e_m; try exact Hc.
   - (* The [Let]: [A] only at the body, at the end. *)
     intros sde rest t r c Hp.
@@ -272,7 +280,8 @@ Proof.
                Xs Ss _ Us good _ _ _ _ _ _
                (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
                s uacc tenv se _ _ _ Hc).
-    + exact (SimplifyLetContKeptUpClausesProofs.let_cont_kept_asks_up_monotone
+    + exact (SimplifyLetContKeptOrExtraUpClausesProofs
+               .let_cont_kept_or_extra_asks_up_monotone
                St Rs Xs Ss _ Us good _ _ _ _ _ _
                (fun s' u' t' se' m' H => HP (s', u', t', se', m') H)
                s uacc tenv se _ _ _ Hk).

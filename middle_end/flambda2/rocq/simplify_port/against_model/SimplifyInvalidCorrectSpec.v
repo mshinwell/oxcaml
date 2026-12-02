@@ -58,7 +58,8 @@
    SimplifyLetDownSpec.v, at the readings of the state).
    THE PREMISES: the landed [let_results] at the readings of every
    state; and that the reading of the uses of a continuation of a held
-   accumulator, that of the choice, follows the states ([uses_follow]),
+   accumulator, that of the choice, follows the states from a state
+   with [ok] ([uses_follow]),
    A LAW OF THE
    READINGS AT A STATE, ASSUMED, not a claim of a call: owed by the
    landed laws that the readings follow the states
@@ -85,12 +86,13 @@
    reads as [Invalid], and (the landed field [text_ua_notify_removed] of
    [switches_up], SimplifySwitchUpContractsSpec.v, word for word)
    [notify_removed] runs as its text; and TWO LAWS OF THE STATES, NEW,
-   ASSUMED: [invalid_parts_held] (the parts that [se_parts] reads of a
-   held terminator Invalid are held: the reason and the count of removed
-   operations), [up_reads_follow] (the readings of a held upwards
-   accumulator, its environment, its creation accumulator, its free
-   names and the choice's [the_acc_ok] of it, are the same at a later
-   state).
+   ASSUMED: [invalid_parts_held] (at a state with [ok], the parts that
+   [se_parts] reads of a held terminator Invalid are held: the reason
+   and the count of removed operations), [up_reads_follow] (from a state
+   with [ok] that holds an upwards accumulator, at every later state:
+   its environment, its creation accumulator and the result of its flow
+   are the same; its free names and the choice's [the_acc_ok] of it are
+   carried forward, where they hold at the first state).
 
    This file follows no file of the compiler. *)
 
@@ -103,8 +105,8 @@ From SimplifyPortAgainstModel Require SimplifyLetDownSpec
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE READING OF THE USES OF THE CHOICE FOLLOWS THE STATES: of an
-   accumulator and a continuation held at [s], the uses read at [s] are
-   read at every later state. *)
+   accumulator and a continuation held at [s], a state with [ok], the
+   uses read at [s] are read at every later state. *)
 Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s s' : ocaml_state) (dacc : DA.t)
@@ -112,7 +114,10 @@ Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
     ok St s -> SimplifyStatesSpec.stays St s s' -> held St s (dacc, k) ->
     the_uses_of Rs Xs s dacc k uses -> the_uses_of Rs Xs s' dacc k uses.
 
-(* THE WAY DOWN OF [Invalid], at the one choice. *)
+(* THE WAY DOWN OF [Invalid], at the one choice, from [let_results] at
+   the readings of every state and [uses_follow] (from a state with
+   [ok], of an accumulator and a continuation held there, the uses read
+   there are read at every later state). *)
 Definition simplify_invalid_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -121,10 +126,15 @@ Definition simplify_invalid_down_correct_statement : Prop :=
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
     uses_follow (record_states starts) Rs Xs ->
-    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid.
+    correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good is_invalid.
 
 (* THE CLAIMS OF THE WAY UP OF [Invalid], under the reading [X]. *)
 Record invalid_up_texts (X : expr_readings) : Prop := {
@@ -164,8 +174,8 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
 }.
 
 (* THE PARTS THAT [se_parts] READS OF A HELD TERMINATOR INVALID ARE
-   HELD: its reason and its count of removed operations. A LAW OF THE
-   STATES, ASSUMED. *)
+   HELD, AT A STATE WITH [ok]: its reason and its count of removed
+   operations. A LAW OF THE STATES, ASSUMED. *)
 Definition invalid_parts_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
@@ -178,11 +188,11 @@ Definition invalid_parts_held (St : states)
        removed, is_cold) ->
     held St s reason /\ held St s removed.
 
-(* THE READINGS OF A HELD UPWARDS ACCUMULATOR FOLLOW THE STATES: its
-   environment, its creation accumulator, the result of its flow, its
-   free names, and what the
-   choice's [the_acc_ok] reads of it. A LAW OF THE READINGS AT A STATE,
-   ASSUMED. *)
+(* THE READINGS OF A HELD UPWARDS ACCUMULATOR FOLLOW THE STATES, from a
+   state with [ok] to every later state: its environment, its creation
+   accumulator and the result of its flow are the same; its free names
+   and what the choice's [the_acc_ok] reads of it are carried forward.
+   A LAW OF THE READINGS AT A STATE, ASSUMED. *)
 Definition up_reads_follow (St : states)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     : Prop :=
@@ -198,7 +208,15 @@ Definition up_reads_follow (St : states)
           uacc_names (Xs s') (Us s') uacc names)
     /\ (the_acc_ok Xs s uacc -> the_acc_ok Xs s' uacc).
 
-(* THE WAY UP OF [Invalid], at the one choice. *)
+(* THE WAY UP OF [Invalid], at the one choice, from
+   [simplified_eliminator], [inline_terms] and [invalid_up_texts] at the
+   readings of every state, and the two laws of the states
+   [invalid_parts_held] (at a state with [ok], the parts that
+   [se_parts] reads of a held terminator Invalid are held) and
+   [up_reads_follow] (from a state with [ok] that holds an upwards
+   accumulator, at every later state: its environment, its creation
+   accumulator and the result of its flow are the same; its free names
+   and the choice's [the_acc_ok] of it are carried forward). *)
 Definition simplify_invalid_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -207,6 +225,11 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     (forall s : ocaml_state,
@@ -215,4 +238,4 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     (forall s : ocaml_state, invalid_up_texts (Xs s)) ->
     invalid_parts_held (record_states starts) Xs ->
     up_reads_follow (record_states starts) Xs Us ->
-    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_invalid.
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good is_invalid.

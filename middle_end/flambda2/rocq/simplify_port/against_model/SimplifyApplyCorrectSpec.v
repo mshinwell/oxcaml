@@ -46,12 +46,52 @@
    and so the premise at the one choice, [correct_down_case .. is_apply]
    of SimplifyExprCorrectSpec.v ([simplify_apply_down_correct_statement]).
    Statements only; the proofs are in SimplifyApplyCorrectProofs.v.
+   Every reading of the two statements is a family of the state ([Rs],
+   [Xs], [Ss], [Us], [Ws], [Is]; [Wks] in the first, [Gs], [Iu], [Ps],
+   [PRp], [PRt] in the second); none is fixed.
 
-   THE CLASS: an indirect call that Simplify keeps as it is, where the
-   callee's type gives nothing ([asks_apply]). The text walked: of
-   [simplify_expr] (Simplify_expr.v) at an [Apply]; the declared
-   [simplify_apply], as its text (Simplify_apply_expr.v); in it
-   [simplify_apply_shared], [simplify_function_call] and
+   THE CLASS (the clauses of SimplifyApplyClausesSpec.v: [reads_apply]
+   by [call_reads], [asks_apply] by [kept_class]): a call that
+   [Expr.descr] answers, read at the state after it as the model's call
+   [ap_m] (each part as its getter answers it from every state of
+   record after that state that holds the call, read at the state
+   after the getter), where
+   - its callee and its arguments read as those of [ap_m]
+     ([callee_reads], [simple_reads]);
+   - its call kind reads as a function call of unknown arity, or of
+     known arity with no code ids ([call_kind_reads]): an indirect
+     call;
+   - its return continuation is [Return k] for a [k] that reads as the
+     return continuation of [ap_m] (a call that never returns is not
+     in the class), and its exception continuation has a handler and
+     extra arguments that read as those of [ap_m];
+   - every component of its two arities reads by its kind
+     ([arity_reads_kinds]; see NOT COVERED below for an array
+     subkind);
+   - the callee and the arguments of [ap_m] are simples that the
+     environment [tenv] has at the normal mode;
+   - [simplify_apply_shared] answers [Ok], not [Invalid]; where it gives
+     a type of the callee, [meet_single_closures_entry] of that type,
+     in the typing environment of the downwards environment of the
+     accumulator that it answers, answers [Need_meet], and so does
+     [meet_code_ids] there where the call is of unknown arity
+     ([callee_type_gives_nothing]);
+   - the arity recorded in the accumulator for [k] reads as the
+     metadata [metadata_of k], whose kinds are those of the return
+     arity of [ap_m], and the arity recorded for the handler [h] of
+     the exception continuation reads as [metadata_of h], whose kinds
+     are those of a value and of the extra arguments of [ap_m]
+     ([handler_takes]).
+   The data of such a call ([apply_kept_data]): the simplified
+   expression is a call and nothing around it, whose call reads as a
+   call [ap'_m] of the model with the two continuations of [ap_m] and
+   [FlambdaModelCallsSpec.call_as good tenv ap_m ap'_m]: from every
+   start under [tenv] of [good] where the step of [ap_m] is defined,
+   [ap'_m] has the same step.
+   THE TEXT WALKED: of [simplify_expr] (Simplify_expr.v) at an
+   [Apply]; the declared [simplify_apply], as its text
+   (Simplify_apply_expr.v); in it [simplify_apply_shared],
+   [simplify_function_call] and
    [simplify_function_call_where_callee's_type_unavailable], which
    records one use of the return continuation and one of the exception
    continuation and hands one simplified call to [down_to_up]. The
@@ -61,8 +101,9 @@
    used.
 
    THE PREMISES, beside the clauses:
-   - [apply_kept_claims], each field ASSUMED: claims on declared
-     functions, from the states of record that hold their inputs (the
+   - [apply_kept_claims], each field ASSUMED (each says what its
+     comment says; the whole is the record): claims on declared
+     functions, from the states of record that hold their inputs (eight
      getters of what [Apply.create], [Apply.with_call_kind] and
      [Apply.with_inlined_attribute] answer; [Call_kind]'s two indirect
      kinds; [simplify_simple] and [simplify_simples] at the normal mode,
@@ -76,15 +117,29 @@
      environment of a downwards environment held; no two continuations
      read as one);
    - [readings_follow], the landed group;
-   - [good] follows the definition of variables at types that an
-     environment does not know ([good_declares_typed_fresh]);
-   - THE PREMISE ON THE RUN, ASSUMED ([call_results_typed]): every value
-     that the call passes to its return continuation has the type that
-     [T.unknown_types_from_arity] gives of its return arity, and the
-     value that it raises has the type given of the arity of its
-     exception continuation (a value that is not null). It is the open
-     point "subkinds at a return", put to the human; no rule of the
-     model gives it;
+   - [good] follows the definition of variables at types
+     ([good_declares_typed_fresh]): at an environment that fits,
+     variables all different that it does not know, and types fit for
+     them, [good] holds, in the environment of their use
+     ([typed_params_env]), of the valuation that binds the variables to
+     values in range of their kinds that have the types, from a start
+     under the environment;
+   - THE PREMISE ON THE RUN, ASSUMED ([call_results_typed]): at every
+     state, of every call [a] that reads as a call [a_m] of the model,
+     of every call [ap] of the model that differs from [a_m] at most in
+     the callee and the arguments, and at every typing environment
+     [tenv]: the values of every exit of [ap] by its return
+     continuation, from every start under [tenv] (of every [good])
+     whose static code is closed and that is in range, have, one for
+     one, under the statics of the exit and the valuation of the
+     start, the types that [T.unknown_types_from_arity] gives of the
+     return arity of [a], at every mode and machine width, in every
+     reading of them as types of the model; and the values of every
+     exit of [ap] by its exception continuation, from those starts,
+     have so the types that it gives, at no mode and every machine
+     width, of the arity of the exception continuation of [a]. It is
+     the open point "subkinds at a return", put to the human; no rule
+     of the model gives it;
    - THE RULE OF THE MODEL OF THE USE OF A CALL AT TYPES
      ([typed_call_use_statement], a premise of
      [apply_down_general_statement] only): a statement of the model
@@ -93,9 +148,10 @@
      converts to this one), so it is no premise of
      [simplify_apply_down_correct_statement]. Its first form, without
      the premise that no type of [ts] is obviously bottom, was false (a
-     bottom type makes an environment that does not fit). Where the
-     values of the exits
-     have the types, the exits are the use at the environment with the
+     bottom type makes an environment that does not fit). AMONG WHAT
+     IT ASKS AND GIVES (the whole is the comment above it): where the
+     values of the exits by [k] that the handler accepts have the
+     types, the exits are the use at the environment with the
      results defined at their kinds and then given those types, and
      that use knows what the environment knows (the typed form of
      FlambdaModelCallsSpec.results_start_declared_statement,
@@ -103,15 +159,16 @@
    - [kept] holds of every two accumulators (the one choice's).
    THE TYPES OF A USE ARE THOSE THAT THE COMPILER RECORDS: the claims
    [ak_unknown_types] and [ak_exn_arity] say only that the types given
-   read as types of the model of the kinds; [ak_record_use] says that
-   the types recorded read as types fit for the kinds ([types_fit]),
-   none obviously bottom, that hold of every value of the type given
-   and of the subkind of
-   the handler ([meet_kept]). In an earlier form these claims said that
-   the types read as the unknown types of the kinds, which the
-   tester's test (4) found false at every call (a nullable value is
-   read as [unknown_with_subkind], the bucket of an exception is not
-   null, a result may have a subkind).
+   read as types of the model of the kinds (where the arity reads by
+   its kinds, and where the extra arguments read); among what
+   [ak_record_use] says (the whole is its field), the use recorded
+   reads at types fit for the kinds ([types_fit]), none obviously
+   bottom, that hold of every value of the type given and of the
+   subkind of the handler ([meet_kept]). In an earlier form
+   these claims said that the types read as the unknown types of the
+   kinds, which the tester's test (4) found false at every call (a
+   nullable value is read as [unknown_with_subkind], the bucket of an
+   exception is not null, a result may have a subkind).
    WHAT OF THE CLAIMS IS TRIED: on a made-up machine with a kept call,
    the like of [ak_record_use] holds in the parts that machine has (the
    uses of each other continuation, the environment and the bindings
@@ -143,8 +200,8 @@
    tree's .fl tests (264 and 265); not run: -O3 on every file, the
    n-way join. TRIED BY NOBODY YET: the arities recorded, read at each
    later state.
-   THE EXITS AND [uses_know] ARE NOT PREMISES: they
-   are derived from it and from statements of the model
+   THE EXITS AND [uses_know] ARE NOT PREMISES: they are derived from
+   [call_results_typed], the claims and statements of the model
    (FlambdaModelCallsSpec.v, FlambdaModelExitsSpec.v,
    FlambdaModelParamsKeptSpec.v).
 
@@ -187,10 +244,11 @@ Local Abbreviation CK := SimplifyPort.decl.Call_kind.t.
 (* 1. The premises                                                          *)
 (* ======================================================================== *)
 
-(* [good] FOLLOWS THE DEFINITION OF VARIABLES AT TYPES: it holds of
-   the valuation that binds the parameters, as the machine binds them,
-   to values of their kinds that have their types of [ts], in the
-   environment of the use of a call ([typed_params_env]). The typed form
+(* [good] FOLLOWS THE DEFINITION OF VARIABLES AT TYPES: from a start
+   under [tenv], it holds of the valuation that binds the parameters,
+   as the machine binds them, to values in range of their kinds that
+   have their types of [ts], in the environment of the use of a call
+   ([typed_params_env]). The typed form
    of FlambdaModelCallsSpec.good_declares. *)
 Definition good_declares_typed (good : good_type) (tenv : TEm)
     (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
@@ -222,16 +280,19 @@ Definition good_declares_typed_fresh (good : good_type) : Prop :=
     types_fit ts (map snd params) ->
     good_declares_typed good tenv params ts.
 
-(* The downwards environment [denv] reads as [tenv]: on every run, its
-   typing environment reads as [tenv] (as the landed [accumulator_reads]
+(* The downwards environment [denv] reads as [tenv]: on every run where
+   [Downwards_env.typing_env] of it returns, the typing environment
+   that it answers reads as [tenv] (as the landed [accumulator_reads]
    of an accumulator, SimplifyReadingsSpec.v). *)
 Definition denv_reads (R : readings) (denv : DEt) (tenv : TEm) : Prop :=
   if_returns (SimplifyPort.decl.Downwards_env.typing_env denv)
     (fun te => env_reads R te tenv).
 
-(* The getters of [a] answer, from the states of record after [s], what
-   those of [a0] answer from the states after [s0], but the call kind,
-   which [P] says. *)
+(* Seven getters of [a] (the callee, the arguments, the two
+   continuations, the two arities, the probe) answer, from the states
+   of record after [s], what those of [a0] answer from the states after
+   [s0]; the call kind of [a] is one that [P] says. Of the other parts
+   of the call it says nothing. *)
 Definition same_parts (St : states) (s0 : ocaml_state) (a0 : APt)
     (s : ocaml_state) (a : APt) (P : CK -> Prop) : Prop :=
   (forall v, later_same St s0 a0 (FApply.callee a0) (eq v) ->
@@ -250,7 +311,8 @@ Definition same_parts (St : states) (s0 : ocaml_state) (a0 : APt)
                 later_same St s a (FApply.probe a) (eq v))
   /\ later_same St s a (FApply.call_kind a) P.
 
-(* A uses of [k] read at [s] as [u] are read at [s'] as [u'] in [d']. *)
+(* Uses of [k] read at [s] in [d] as [u] are read at [s'] in [d'] as
+   [u]. *)
 Definition uses_carried (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (d : DA.t)
     (s' : ocaml_state) (d' : DA.t) (k : Kc) : Prop :=
@@ -278,7 +340,9 @@ Definition meet_kept (tgs : list FlambdaTypeGrammar.flambda_type)
     (combine tgs sks) ts.
 
 (* THE VALUES OF THE EXITS OF THE CALL [ap] BY [k] HAVE THE TYPES [ts],
-   one for one: from every start, at every exit by [k]. *)
+   one for one, under the statics of the exit and the valuation of the
+   start: from every start under [tenv] (of every [good']) whose
+   static code is closed and that is in range, at every exit by [k]. *)
 Definition returns_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
     (k : FlambdaModel.continuation)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
@@ -298,7 +362,8 @@ Definition returns_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
       (FlambdaExitWorldSpec.exit_values w) ts.
 
 (* The same, of the exits by [k] whose values the handler of metadata
-   [md] accepts. *)
+   [md] accepts: values of the kinds and of the subkinds of its
+   parameters. *)
 Definition exits_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
     (k : FlambdaModel.continuation) (md : FlambdaModel.handler_metadata)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
@@ -333,15 +398,20 @@ Definition same_but_simples (a_m ap : FlambdaModel.apply_expr) : Prop :=
   /\ FlambdaModel.ap_args_arity a_m = FlambdaModel.ap_args_arity ap
   /\ FlambdaModel.ap_return_arity a_m = FlambdaModel.ap_return_arity ap.
 
-(* THE PREMISE ON THE RUN, ASSUMED: of a call [a] that reads as a call
-   of the model that differs from [ap] at most in the callee and the
-   arguments, every value that [ap] passes to its return continuation
-   has the type that [T.unknown_types_from_arity] gives of the return
-   arity of [a], and every value that [ap] raises has the type given of
-   the arity of the exception continuation of [a]. The open point
-   "subkinds at a return", before the human: a call returns values of
-   the subkinds of its result arity, and raises a value that is not
-   null. *)
+(* THE PREMISE ON THE RUN, ASSUMED: at every state [s], of every call
+   [a] that reads at [s] as a call [a_m] of the model, of every call
+   [ap] of the model that differs from [a_m] at most in the callee and
+   the arguments ([same_but_simples]), and at every typing environment
+   [tenv]: for every return arity of [a], every mode and every machine
+   width, the types that [T.unknown_types_from_arity] gives, read as
+   [ts], hold one for one of the values of every exit of [ap] by its
+   return continuation from every start under [tenv] whose static code
+   is closed and that is in range ([returns_satisfy]); and for the
+   exception continuation of [a] and every machine width, the types
+   that it gives at no mode of [Exn_continuation.arity], read as [ts],
+   hold one for one of the values of every exit of [ap] by its
+   exception continuation from those starts. The open point "subkinds
+   at a return", before the human. *)
 Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s : ocaml_state) (a : APt) (a_m ap : FlambdaModel.apply_expr)
@@ -375,12 +445,20 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
 (* THE RULE OF THE MODEL OF THE USE OF A CALL AT TYPES: a statement of
    the model alone. At an environment that fits, variables all
    different that it does not know, of the kinds of the handler, and
-   types fit for them none of which is obviously bottom, where
-   [good] follows their definition at the types and the values of the
-   exits by [k] that the handler accepts have the types: the exits by
-   [k] are the use at [typed_params_env] with the variables as the
-   arguments, and that use knows what the environment knows. The form
-   of FlambdaModelCallsSpec.results_start_declared_statement with
+   types fit for them none of which is obviously bottom, where [good]
+   follows their definition at the types
+   ([good_declares_typed]: from a start under the environment, [good]
+   holds, in the environment of the use ([typed_params_env]), of the
+   valuation that binds the variables to values in range of their
+   kinds that have the types) and the values of the exits by [k] that
+   the handler accepts have the types ([exits_satisfy]: from every
+   start under the environment (of every [good']) whose static code is
+   closed and that is in range, the values of every exit by [k] that are of the
+   kinds and subkinds of the handler's parameters have the types, one
+   for one): the exits by [k] are the use at [typed_params_env] with
+   the variables as the arguments, and that use knows what the
+   environment knows. The form of
+   FlambdaModelCallsSpec.results_start_declared_statement with
    apply_exits_shown_statement and declared_kept_statement, at
    types. *)
 Definition typed_call_use_statement : Prop :=
@@ -431,7 +509,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
            dtu)
         (fun x => x)
         (SimplifyPort.Simplify_apply_expr.simplify_apply se re dacc ap dtu);
-  (* The getters of what [Apply.create] answers answer its arguments. *)
+  (* Eight getters of what [Apply.create] answers (the callee, the
+     arguments, the two continuations, the two arities, the probe, the
+     call kind) answer the arguments given for them. Of the other parts
+     it says nothing. *)
   (* ASSUMED. Read: terms/apply_expr.ml, [create] and the getters. *)
   ak_create :
     forall (c : option Smp) (rc : RC) (ec : EC) (args : list Smp)
@@ -455,14 +536,18 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
            /\ later_same St s' a (FApply.return_arity a) (eq ra)
            /\ later_same St s' a (FApply.probe a) (eq pr)
            /\ later_same St s' a (FApply.call_kind a) (eq ck));
-  (* [with_call_kind] changes the call kind only. *)
+  (* [with_call_kind]: the call kind is the one given, and the seven
+     other getters of [same_parts] answer as before. Of the other parts
+     it says nothing. *)
   (* ASSUMED. Read: terms/apply_expr.ml, [with_call_kind]. *)
   ak_with_call_kind :
     forall (a : APt) (ck : CK),
       if_returns_ok St (a, ck)
         (SimplifyPort.decl.Apply_expr.with_call_kind a ck)
         (fun s a' s' => same_parts St s a s' a' (eq ck));
-  (* [with_inlined_attribute] changes none of these parts. *)
+  (* [with_inlined_attribute] changes none of these parts: from a call
+     of call kind [ck], the seven getters of [same_parts] answer as
+     before and the call kind is [ck]. *)
   (* ASSUMED. Read: terms/apply_expr.ml, [with_inlined_attribute]. *)
   ak_with_inlined :
     forall (a : APt) (i : SimplifyPort.decl.Inlined_attribute.t),
@@ -472,7 +557,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
            forall ck : CK,
              later_same St s a (FApply.call_kind a) (eq ck) ->
              same_parts St s a s' a' (eq ck));
-  (* The two indirect call kinds. *)
+  (* The two indirect call kinds: [indirect_function_call_unknown_arity]
+     is the function call of unknown arity, and
+     [indirect_function_call_known_arity] of no code ids answers, where
+     it returns, the function call of known arity with no code ids. *)
   (* ASSUMED. Read: terms/call_kind.ml. *)
   ak_unknown_arity :
     SimplifyPort.decl.Call_kind.indirect_function_call_unknown_arity
@@ -488,7 +576,11 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
          ck = SimplifyPort.decl.Call_kind.Function
                 (SimplifyPort.decl.Call_kind.Function_call.Indirect_known_arity
                    SimplifyPort.decl.Or_unknown.Unknown));
-  (* [simplify_simple] at the normal mode: the canonical element. *)
+  (* [simplify_simple] at the normal mode: the canonical element. Where
+     it returns, at the normal mode, of an accumulator that reads as
+     [tenv] and a simple that reads as one that [tenv] has at the normal
+     mode: the simple answered reads, at the state after, as a canonical
+     element of it in terms. *)
   (* ASSUMED. The conclusion of the landed simplify_simple_correct
      (SimplifySimpleSpec.v), read at the state after. *)
   ak_simplify_simple :
@@ -508,7 +600,11 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                simple_reads (Rs s') (snd answer) c_m
                /\ FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv
                     arg_m c_m);
-  (* [simplify_simples]: the canonical elements. *)
+  (* [simplify_simples]: the canonical elements. Where it returns, of
+     an accumulator that reads as [tenv] and simples that read as ones
+     that [tenv] has at the normal mode: the simples answered read, at
+     the state after, one for one as canonical elements of them in
+     terms. *)
   (* ASSUMED. The conclusion of the landed simplify_simples_correct
      (SimplifySimpleSpec.v), read at the state after. *)
   ak_simplify_simples :
@@ -531,7 +627,9 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                /\ Forall2
                     (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
                     args_m cs_m);
-  (* [DA.denv]: its typing environment is that of the accumulator. *)
+  (* [DA.denv]: its typing environment is that of the accumulator:
+     where the accumulator reads as [tenv], the downwards environment
+     answered reads as [tenv] at the state after ([denv_reads]). *)
   (* ASSUMED. Read: simplify/env/downwards_acc.ml, [denv] and
      [typing_env]. *)
   ak_denv :
@@ -542,7 +640,9 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
              accumulator_reads (Rs s) dacc tenv ->
              denv_reads (Rs s') denv tenv);
   (* The unknown types of an arity read as types of the model of its
-     kinds. *)
+     kinds: where the arity reads by its kinds as [a_m]
+     ([arity_reads_kinds]), at every mode and machine width, at the state
+     after. *)
   (* ASSUMED. Read: types/flambda2_types.ml, [unknown_types_from_arity]
      (the unknown type of each component's subkind, with its
      nullability). *)
@@ -558,7 +658,8 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                types_read (Rs s') tys (FlambdaModel.unarize a_m) ts);
   (* The unknown types of the arity of an exception continuation read as
      types of the model of a value and of the kinds of its extra
-     arguments. *)
+     arguments: where the extra arguments read as [extra_m], at no mode
+     and every machine width, at the state after. *)
   (* ASSUMED. Read: terms/exn_continuation.ml, [arity]. *)
   ak_exn_arity :
     forall e : EC,
@@ -584,11 +685,15 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                         (FlambdaKindModel.Value :: map snd extra_m) ts));
   (* [DA.record_continuation_use] of a use that is not inlinable: the
      uses of the other continuations and the environment are as they
-     were, and the arities recorded, read at each later state, are those
-     of the accumulator given; and the use of [k] at [denv], of types
-     [tys] read as [tgs] of [kinds], where the handler of [k] takes
-     values of those kinds, reads as the use of the model's rule of a
-     call at types [ts] fit for the kinds that hold of every value of
+     were; every arity recorded in the accumulator given, read at each
+     later state, is recorded in the one answered (one direction only);
+     and the use of [k] at [denv], which reads as [tenv], of types
+     [tys] read as [tgs] of [kinds], where the arity recorded for [k]
+     reads as metadata of those kinds ([handler_takes]) and the uses
+     of [k] before read as [u], at variables of those kinds all
+     different that [tenv] does not know,
+     reads as the use of the model's rule of a call at types [ts] fit
+     for the kinds, none obviously bottom, that hold of every value of
      the type given and of the subkind of the handler ([meet_kept]),
      put in front of the uses before. *)
   (* ASSUMED. Read: simplify/env/downwards_acc.ml and
@@ -641,7 +746,9 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                         ((typed_params_env tenv params ts,
                           map FlambdaModel.Var (map fst params))
                          :: u)));
-  (* [DA.map_flow_acc] changes no use. *)
+  (* [DA.map_flow_acc] changes no use: every use of every continuation
+     read in the accumulator given is read so in the one answered
+     ([uses_carried]). *)
   (* ASSUMED. Read: simplify/env/downwards_acc.ml, [map_flow_acc] (the
      field of the flow only). *)
   ak_map_flow_acc :
@@ -650,7 +757,8 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St dacc
         (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc f)
         (fun s d' s' => forall k : Kc, uses_carried Rs Xs s dacc s' d' k);
-  (* [SE.simplified_apply]: a call and nothing around it. *)
+  (* [SE.simplified_apply]: a call and nothing around it, whose call is
+     the call given. *)
   (* ASSUMED. Read: simplify/simplified_expr.ml, [simplified_apply]. *)
   ak_simplified_apply :
     forall (ra : option CArity) (a : APt)
@@ -664,7 +772,12 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
              = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
                 SimplifyPort.decl.Simplified_expr.Simplified_apply sa)
              /\ SimplifyPort.decl.Simplified_expr.apply sa = a);
-  (* LAWS OF THE READINGS ALONG THE STATES, of what is held. *)
+  (* LAWS OF THE READINGS ALONG THE STATES, of what is held: from a
+     state with [ok] that holds it, to every state that it stays to, the
+     uses of an accumulator are carried ([uses_carried]), the
+     environment that it reads as is read, the arities that it records
+     are recorded, the environment of a downwards environment is read,
+     and a continuation reads the same. *)
   (* ASSUMED. The readings of the accumulator, of its uses and of a
      continuation are through the texts and the tables of the state
      (SimplifyStatesSpec.v, the head). *)
@@ -704,9 +817,13 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
 (* ======================================================================== *)
 
 (* THE WAY DOWN OF AN [Apply] AT THE CLASS: the premise [down_case] of
-   the induction at [is_apply], at every [reads], [asks] and data of an
-   [Apply] that are those of the clauses there, with the uses read
-   widely and [kept] every two accumulators. *)
+   the induction at [is_apply], from the claims ([apply_kept_claims]),
+   [readings_follow], [good_declares_typed_fresh], the premise on the
+   run [call_results_typed] (ASSUMED) and [typed_call_use_statement];
+   at every [reads] and [asks] that give, at an [Apply], the clauses
+   [reads_apply] and [asks_apply], and data [Wks] that [apply_kept_data]
+   gives; with the uses read widely and [kept] every two
+   accumulators. *)
 Definition apply_down_general_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -751,11 +868,18 @@ Definition apply_down_general_statement : Prop :=
 
 (* THE WAY DOWN OF AN [Apply] AT THE CLASS, AT THE ONE CHOICE: the
    premise [correct_down_case .. is_apply] of SimplifyExprCorrectSpec.v,
-   from the claims. The four other premises of the statement above are
-   the choice's: [the_kept] is every two accumulators, and the arms of
-   an [Apply] of [reads_clause], [asks_clause] and [the_work] are the
-   clauses of SimplifyApplyClausesSpec.v; and [typed_call_use_statement]
-   is proved (FlambdaModelCallUseTypedProofs.call_use_typed). *)
+   from the claims ([apply_kept_claims]), [readings_follow],
+   [good_declares_typed_fresh] and the premise on the run
+   [call_results_typed] (ASSUMED). The four other premises of the
+   statement above are the choice's: [the_kept] is every two
+   accumulators, and the arms of an [Apply] of [reads_clause],
+   [asks_clause] and [the_work] are the clauses of
+   SimplifyApplyClausesSpec.v; and [typed_call_use_statement] is proved
+   (FlambdaModelCallUseTypedProofs.call_use_typed). Every reading is a
+   family of the state, and the statement holds at every one; in
+   particular at every [Ps], [PRp] and [PRt] (of the uses of a
+   continuation whose rewrite adds extra arguments, of a primitive and
+   of a term). *)
 Definition simplify_apply_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -766,10 +890,16 @@ Definition simplify_apply_down_correct_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state ->
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state ->
+          SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->
     good_declares_typed_fresh good ->
     call_results_typed (record_states starts) Rs Xs ->
     SimplifyExprCorrectSpec.correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu
-      good is_apply.
+      Ps PRp PRt good is_apply.

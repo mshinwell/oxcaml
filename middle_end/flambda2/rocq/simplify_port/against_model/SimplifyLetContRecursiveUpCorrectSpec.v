@@ -40,45 +40,79 @@
    theorem on [asks_up] and the data hold at the choice.
 
    WHAT THE STATEMENT STILL TAKES, the other premises of the theorem:
-   the landed group [simplified_eliminator] at the readings of every
-   state; FOUR CLAIMS, ASSUMED ([let_cont_eliminators], which is two,
-   and [rebuild_let_cont_text], of SimplifyLetContRebuildCallsSpec.v;
-   [simplified_handler_made] of
-   SimplifyLetContRecursiveRebuildCallsSpec.v).
+   FIVE CLAIMS, ASSUMED: the one field of the landed group
+   [simplified_eliminator] ([match_t_parts],
+   SimplifyExprFormsSpec.v), at the readings of every state;
+   [let_cont_eliminators], which is two, and [rebuild_let_cont_text],
+   of SimplifyLetContRebuildCallsSpec.v; [simplified_handler_made] of
+   SimplifyLetContRecursiveRebuildCallsSpec.v.
 
-   ONE BRANCH. The data of the choice say that the simplified
-   expression of a recursive [Let_cont] is of ONE RECURSIVE GROUP:
-   the compiler sorts the handlers simplified into groups, and here
-   they are one group, and that group is recursive. A [Let_cont]
-   whose handlers are sorted into several groups, or into a group
-   that is not recursive (a handler that does not call a
-   continuation of the group back), IS NOT COVERED: the statement
-   takes these data of the simplified expression; and on the way
-   down the clause of [asks] asks them of the expression made at the
-   end, so the way down is of the same branch.
+   ONE BRANCH. Among what the data of the choice say
+   ([let_cont_rec_data_of]; the head of
+   SimplifyLetContRecursiveCorrectSpec.v has the whole): the
+   simplified expression of a recursive [Let_cont] is of ONE
+   RECURSIVE GROUP: the compiler sorts the handlers simplified into
+   groups, and here they are one group, and that group is
+   recursive. A [Let_cont] whose handlers are sorted into several
+   groups, or into a group that is not recursive (a handler that
+   does not call a continuation of the group back), IS NOT COVERED:
+   the statement takes these data of the simplified expression; and
+   on the way down the clause of [asks] asks them of the expression
+   made at the end, where every turn has its [rec_turn_post], so
+   the way down is of the same branch.
 
-   WHAT IS ASKED AND NOT SHOWN. The clause of [asks_up]
-   (SimplifyLetContRecursiveUpClausesSpec.v, whose head says it in
-   full) asks, of the calls of the run, and nothing here shows of a
+   WHAT IS ASKED AND NOT SHOWN. The whole is the definition
+   ([let_cont_rec_asks_up_clause],
+   SimplifyLetContRecursiveUpClausesSpec.v) and the head of that
+   file. EACH ITEM BELOW IS A PART of what the clause and the
+   predicates that it names ask, of the calls of the run, AND THE
+   ITEMS TOGETHER ARE NOT THE WHOLE; nothing here shows them of a
    run of the compiler:
-   - every fact of the states and every reading of an accumulator
-     along the path, and the data of the terms inside at the later
-     states. (The clause also asks that the answers given avoid each
-     continuation of the group, that they are stable in the
-     parameters of each handler, and [the_answers_ok] of the terms
-     inside under the answers inside: at this choice those four
-     follow from [the_answers_ok] of the [Let_cont], which the way up
-     is given. SimplifyLetContRecursiveAnswersSpec.v states it.);
-   - TWO CONDITIONS TO BE DISCHARGED, at the end. (1) THE GROUP THAT
-     THE EXPRESSION MADE READS AS has, for each handler that was
-     rebuilt, a handler of the same continuation WITH THE SAME
-     PARAMETERS AND METADATA that is a rebuilding of its term (the
-     model's [handlers_rebuilt]). The text does not put there the
-     handler that its rebuilding handed back: it puts lets and
-     phantom bindings around it, and gives it the parameters that
-     the rewrite of its continuation keeps. (2) EVERY ENTRY INTO A
-     HANDLER THAT WAS REBUILT STARTS IT UNDER ITS ENVIRONMENT (the
-     model's [entries_admit]).
+   - TWO CONDITIONS OF THE CLASS OF TERMS: the code of the recursive
+     [Let_cont] is closed ([code_closed], the first part of the
+     clause); the term of each handler that the loop takes (in
+     [rec_up_turn_asks]) and the body (in [rec_up_k_asks]) are
+     covered;
+   - FOUR PARTS ON THE ANSWERS: [answers_avoid] of each continuation
+     of the group and the answers given; [answers_stable] of the
+     parameters of each handler of the group and the answers given;
+     [answers_ok] of the term of each handler that the loop takes
+     (in [rec_up_turn_asks]) and [answers_ok] of the body (in
+     [rec_up_k_asks]), these two under [rec_answers_inside] of the
+     group and the answers given. At this choice, where [answers_ok]
+     is [the_answers_ok], those four follow from [the_answers_ok] of
+     the [Let_cont] under the answers given, which the nest of the
+     clause supposes: SimplifyLetContRecursiveAnswersSpec.v states
+     it;
+   - AT THE END, THE LAST PART OF [rec_up_end_asks] (whole). For each
+     term that the rebuilt body reads as ([rebuilt_reads]), that is
+     a rebuilding of the body under the environment of the
+     [Let_cont] and [rec_answers_inside] ([rebuilt_under], at
+     [good]), and whose free variables are the names that the
+     accumulator handed by the body's rebuilding has
+     ([uacc_names]), WHERE EVERY TURN HAS ITS [rec_up_turn_post]:
+     there is a group of which seven things hold. The expression
+     made READS as the recursive [Let_cont] of that group around the
+     term. The accumulator has the names given with the free
+     variables of that [Let_cont]. THE CODE OF THAT [Let_cont] IS
+     CLOSED. ITS GROUP BINDS NOTHING STATIC IF THE GROUP OF THE TERM
+     BINDS NOTHING STATIC ([handlers_bind_statics]). ITS GROUP BINDS
+     NO CONTINUATION THAT THE GROUP OF THE TERM DOES NOT BIND. AND
+     TWO CONDITIONS THAT ARE TO BE DISCHARGED. (1) The model's
+     [handlers_rebuilt], at [good], of the environments of the
+     turns ([up_target_after]), [rec_answers_inside], the group of
+     the term and that group; it is (whole): for each handler of
+     the group of the term whose continuation had a turn, THE GROUP
+     THAT THE EXPRESSION MADE READS AS has a handler of the same
+     continuation WITH THE SAME PARAMETERS AND METADATA, whose term
+     is a rebuilding of its term under the environment of that turn
+     and [rec_answers_inside] ([rebuilt_under], at [good]). The text
+     does not put there the handler that its rebuilding handed
+     back: it puts lets and phantom bindings around it, and gives
+     it the parameters that the rewrite of its continuation keeps.
+     (2) The model's [entries_admit] (FlambdaModelExitsSpec.v), at
+     [good], of the environment of the [Let_cont], the environments
+     of the turns, the group of the term and the body.
 
    WHAT THE TESTER'S RUNS MET OF THE TWO CONDITIONS (its test 9, run
    2, of 1 December 2026; each set simplified at the default and at
@@ -115,8 +149,9 @@ From OxCamlFlambda2 Require FlambdaModel.
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require SimplifyLetContRebuildCallsSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
+From SimplifyPort.decl Require Flambda Flambda_primitive.
 From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
-  SimplifyExprInlineUseReadingsSpec.
+  SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE WAY UP, at the choice. *)
@@ -129,9 +164,17 @@ Definition simplify_let_cont_recursive_up_correct_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu :
        ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp :
+       ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+       FlambdaModel.named -> Prop)
+    (PRt :
+       ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+       FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     SimplifyLetContRebuildCallsSpec.let_cont_eliminators ->
     SimplifyLetContRebuildCallsSpec.rebuild_let_cont_text ->
     SimplifyLetContRecursiveRebuildCallsSpec.simplified_handler_made ->
-    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu good is_let_cont_recursive.
+    correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good
+      is_let_cont_recursive.

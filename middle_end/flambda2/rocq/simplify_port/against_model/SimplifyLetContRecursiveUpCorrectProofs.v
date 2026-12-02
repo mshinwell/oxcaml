@@ -42,20 +42,22 @@ From SimplifyPortAgainstModel Require SimplifyLetContRecursiveUpProofs.
 Theorem simplify_let_cont_recursive_up_correct : simplify_let_cont_recursive_up_correct_statement.
 Proof.
   unfold simplify_let_cont_recursive_up_correct_statement, correct_up_case.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good HX Hel Htext Hmade.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HX Hel Htext Hmade.
   apply (SimplifyLetContRecursiveUpProofs.let_cont_rec_up starts Rs Xs Ss
            (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
            the_covered (the_uses_of Rs Xs) the_kept
            (the_reads (record_states starts) Rs Xs Ss Gs)
            (the_asks (record_states starts) Rs Xs Ss Gs good)
-           (the_answers_of Rs Xs Us Ws Is Iu good) the_answers_ok
-           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu good)
+           (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok
+           (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp
+              PRt good)
            (the_acc_ok Xs) HX Hel Htext Hmade).
   - intros s D_hs D_b tenv handlers body se Hd. exact Hd.
   - intros s uacc tenv se handlers_m body_m Ha.
     unfold the_asks_up in Ha.
     apply (gfp_unfold _ _
-             (asks_up_step_monotone _ Rs Xs Ss Gs Us Ws Is Iu good))
+             (asks_up_step_monotone _ Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt
+                good))
       in Ha.
     exact Ha.
 Qed.

@@ -40,7 +40,8 @@
 From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifySwitchUpCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
-  SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs.
+  SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
+  SimplifyLetContAnswersExtraProofs.
 
 (* The variables matched in the goal are taken apart. *)
 Ltac take_apart :=
@@ -689,7 +690,8 @@ Theorem simplify_switch_up_correct : simplify_switch_up_correct_statement.
 Proof.
   unfold simplify_switch_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts R X S U W I SU Gs Iu good C A Ls T TM SW SWU MU RW KP HE HI
+  intros starts R X S U W I SU Gs Iu Ps PRp PRt good C A Ls T TM SW SWU MU RW
+    KP HE HI
     Htext HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
@@ -701,7 +703,8 @@ Proof.
   rewrite Hem in Hdata, Hasks.
   change (switch_described R X S good (uw_tenv w) s_m arms_m se) in Hdata.
   unfold the_asks_up in Hasks.
-  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _)) in Hasks.
+  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _ _ _ _))
+    in Hasks.
   unfold asks_up_step, asks_up_clause, asks_up_switch in Hasks.
   cbv beta iota zeta in Hasks.
   destruct Hasks
@@ -718,6 +721,7 @@ Proof.
     - destruct Hsac as (sac & rm & ic & Hp2 & _).
       rewrite Hparts in Hp2. discriminate Hp2. }
   unfold the_answers_of in Hans.
+  apply SimplifyLetContAnswersExtraProofs.answers_related_extra_gives in Hans.
   apply SimplifyLetContAnswersAtUseProofs.answers_related_at_use_gives
     in Hans.
   apply SimplifyLetContAnswersUnchangedProofs.answers_related_unchanged_gives

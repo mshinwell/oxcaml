@@ -27,30 +27,46 @@
 
 
 (* THE WAY DOWN OF A [Switch] OF THE INDUCTION OVER A TERM, AT THE ONE
-   CHOICE (SimplifyExprCorrectSpec.v): the premise [correct_down_case]
-   at [is_switch], AT READINGS OF NO STATE (the readings [R], [X], [S]
-   at every state). Statement only; the proof is in
+   CHOICE (the choice that SimplifyExprCorrectSpec.v names): the premise
+   [correct_down_case] at [is_switch]. Statement only; the proof is in
    SimplifySwitchCorrectProofs.v.
+
+   THE READINGS. The statement gives [correct_down_case] the readings
+   [R], [X] and [S] at every state ([fun _ => R], [fun _ => X],
+   [fun _ => S]); [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt]
+   are families of the state, given as they are.
 
    At a term read as a [Switch], the text of [simplify_expr] asks
    [Expr.descr], which answers [Switch sw], then the declared
    [Simplify_switch_expr.simplify_switch], which runs as its text (the
-   claim [text_simplify_switch], NEW). That text calls [down_to_up] at
+   claim [text_simplify_switch]). That text calls [down_to_up] at
    its end, in each branch: in the branch of one arm, through the
    declared [simplify_apply_cont] (the landed claim
    [text_simplify_apply_cont] of [switches]) and [SE.notify_removed];
    in the branch of several arms or none, on the accumulator after the
    arms and the simplified [Switch]. What it is given is what the
    landed [simplify_switch_down_within] says, with the old uses of the
-   choice ([uses_read_wide] of the writer of the [Apply]: the proof
-   copies the landed proof of the walk with that reading of the old
-   uses, SimplifySwitchCorrectProofs.v), at the relation [kept] that
+   choice ([the_uses_of], which is [uses_read_wide] of
+   SimplifyApplyClausesSpec.v: the proof copies the landed proof of the
+   walk with that reading of the old uses,
+   SimplifySwitchCorrectProofs.v), at the relation [kept] that
    holds of every two accumulators (the choice's [the_kept]).
    THE PREMISES: the landed groups that [simplify_switch_down_within]
    takes ([texts], [cmaps], [apply_conts], [simplified],
-   [accumulator], [simples], [library], [switches], [environments],
-   and the two laws of [good]); what the start asks is the choice's
-   [asks_switch]; and two new ones:
+   [accumulator], [simples], [library], [switches], [environments]),
+   and the two laws of [good] that it takes:
+   - [good_meet_valued] (SimplifyApplyContSpec.v): [good] holds only
+     where the static environment is valid and no name under a
+     [Get_tag] relation of the environment holds an immediate, which
+     is where the claims of [T.meet] speak of the valuation;
+   - [good_kept_by_meets] (the same file): a meet keeps [good]: from
+     an environment to one that keeps it, in which the same simples
+     may occur in terms, and from a valuation to one that agrees with
+     it on what the first environment knew, satisfies the second
+     strictly, and in which no name under a [Get_tag] relation of the
+     second holds an immediate, [good] of the first gives [good] of
+     the second;
+   what the start asks is the choice's [asks_switch]; and two more:
    - [text_simplify_switch], A CLAIM ABOUT THE COMPILER, in the form of
      [text_simplify_apply_cont]: the declared [simplify_switch] runs as
      its text, with every [down_to_up];
@@ -67,10 +83,11 @@
      [Flow.Acc.add_used_in_current_handler] (1715 to 1717) and the
      text's [decide_continuation_specialization] (1726; its
      [Profile.record_with_counters] takes two functions, 1641 to
-     1665). The declared [simplify_apply_cont] of the branch of one arm
+     1664). The declared [simplify_apply_cont] of the branch of one arm
      needs no entry: its text is walked ([apply_cont_text_keeps]).
-   THE RESTRICTION: READINGS OF NO STATE. The landed groups and lemmas
-   are of one reading; the case is stated at the constant readings.
+   THE RESTRICTION: [R], [X] AND [S] ARE OF NO STATE. The landed groups
+   and lemmas are of one reading; the case is stated at those three
+   readings fixed, and at the eight others as families of the state.
 
    This file follows no file of the compiler. *)
 
@@ -126,6 +143,11 @@ Definition simplify_switch_down_correct_statement : Prop :=
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type)
     (name_of :
        SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
@@ -136,4 +158,4 @@ Definition simplify_switch_down_correct_statement : Prop :=
     text_simplify_switch ->
     switch_text_keeps starts ->
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
-      Is Iu good is_switch.
+      Is Iu Ps PRp PRt good is_switch.

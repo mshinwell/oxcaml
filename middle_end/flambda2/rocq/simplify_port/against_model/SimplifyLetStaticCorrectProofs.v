@@ -50,8 +50,9 @@
    function that calls [rebuild_let]; the way up below gives that run at
    the body; the walk of [rebuild_let] at a [Let_static] gives the rest,
    the fold being asked at the accumulator after the body, whose flow
-   result is that of the accumulator given; the model's
-   [let_static_class_rebuilt] gives the rebuilding.
+   result is that of the accumulator given; [let_static_class_rebuilt]
+   (SimplifyLetStaticCaseProofs.v, from the model's
+   [let_static_bindings_rebuilt]) gives the rebuilding.
 
    This file follows no file of the compiler: it steps through the Rocq
    text of Simplify by the names of that text and writes out no function
@@ -92,7 +93,7 @@ Proof. intros E H. unfold wp in *. rewrite run_bind, E in H. exact H. Qed.
 
 Theorem simplify_let_static_down_correct : simplify_let_static_down_correct_statement.
 Proof.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good HLt HLr HC.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
   unfold correct_down_case, down_case. intros f IH.
   unfold down_at. intros w dacc expr k n s out s' Hok Hpre Hrun.
   destruct Hpre as (Hh & [Hcov Hls] & Hreads & Hacc & Hfits & Huses & Hasks).
@@ -285,7 +286,7 @@ Qed.
 
 Theorem simplify_let_static_up_correct : simplify_let_static_up_correct_statement.
 Proof.
-  intros starts R X S G U W I Iu good HC HIT HIM HX HU HS.
+  intros starts R X S G U W I Iu Ps PRp PRt good HC HIT HIM HX HU HS.
   unfold correct_up_case, up_case. intros f IH.
   intros w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof
@@ -303,12 +304,13 @@ Proof.
                         & Hpb & Hhb & Hbs & Hlcs & Hrb & Htop & Hci & Hall
                         & Hinner)].
   assert (Hhs : held (record_states starts) s sde)
-    by exact (let_parts_held _ _ _ _ HU s se sde rest t r c Hok Hse Hp).
+    by exact (HU s se sde rest t r c Hok Hse Hp).
   pose proof
     (SimplifyExprCorrectProofs.gfp_unfold _ _
        (SimplifyExprCorrectProofs.asks_up_step_monotone
           (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S)
-          (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu good)
+          (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt
+          good)
        _ Hask)
     as Hask'.
   unfold asks_up_step, asks_up_clause in Hask'. cbv beta iota zeta in Hask'.

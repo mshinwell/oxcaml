@@ -469,7 +469,7 @@ Qed.
 
 Theorem simplify_let_down_correct : simplify_let_down_correct_statement.
 Proof.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good HLt HLr HC.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
   unfold correct_down_case, down_case. intros f IH.
   unfold down_at. intros w dacc expr k n s out s' Hok Hpre Hrun.
   destruct Hpre as (Hh & [Hcov Hlet] & Hreads & Hacc & Hfits & Huses & Hasks).
@@ -752,7 +752,7 @@ Qed.
 
 Theorem simplify_let_up_correct : simplify_let_up_correct_statement.
 Proof.
-  intros starts R X S U W I Gs Iu good HC HIT HIM HX HU Hinv.
+  intros starts R X S U W I Gs Iu Ps PRp PRt good HC HIT HIM HX HU Hinv.
   unfold correct_up_case, up_case. intros f IH.
   intros w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof
@@ -804,7 +804,7 @@ Proof.
       (SimplifyExprCorrectProofs.gfp_unfold _ _
          (SimplifyExprCorrectProofs.asks_up_step_monotone
             (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Gs
-            (fun _ => U) (fun _ => W) (fun _ => I) Iu good) _ Hask)
+            (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good) _ Hask)
       as Hask'.
     unfold asks_up_step, asks_up_clause in Hask'. cbv beta iota zeta in Hask'.
     destruct (Hask' sde rest t r c Hp)

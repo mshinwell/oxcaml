@@ -429,7 +429,9 @@ Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
 Definition parts : Type :=
   (option Smp * list Smp * RC * EC * CArity * CArity * PR * CK)%type.
 
-(* The getters of [a] answer [v], from the states of record after [s]. *)
+(* Eight getters of [a] (the callee, the arguments, the two
+   continuations, the two arities, the probe, the call kind) answer the
+   parts of [v], from the states of record after [s]. *)
 Definition parts_are (St : states) (s : ocaml_state) (a : FApply.t)
     (v : parts) : Prop :=
   let '(c, args, rc, ec, aa, ra, pr, ck) := v in
@@ -452,8 +454,11 @@ Definition remade (ap_m : FlambdaModel.apply_expr)
     (FlambdaModel.ap_exn_extra_args ap_m) (FlambdaModel.ap_args_arity ap_m)
     (FlambdaModel.ap_return_arity ap_m).
 
-(* The parts read at [s] as those of [ap_m], and the handlers of the two
-   continuations take what the call gives them. *)
+(* The parts read at [s] as those of [ap_m] (the callee, the arguments,
+   the return continuation [Return k] with [k] held, the handler and
+   the extra arguments of the exception continuation, the two arities
+   by their kinds, the call kind), and the handlers of the two
+   continuations take what the call gives them ([handler_takes]). *)
 Definition parts_read (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (v : parts)
     (ap_m : FlambdaModel.apply_expr) (dacc : DA.t)
@@ -714,7 +719,14 @@ Definition callee_as (good : good_type) (tenv : TEm)
   | _, _ => False
   end.
 
-(* WHAT [simplify_apply_shared] ANSWERS, at the state [s2] after it. *)
+(* WHAT [simplify_apply_shared] ANSWERS, at the state [s2] after it.
+   Where it answers [Invalid], nothing. Where it answers [Ok]: the
+   accumulator given; [s2] a state with [ok] that [s0] stays to, which
+   holds the call answered and the type of the callee; parts of that
+   call held, which its getters answer and which read as those of
+   [ap_m] with the callee and the arguments replaced by simples that
+   have their values ([callee_as], [simple_as]); and a type of the
+   callee only where [ap_m] has a callee. *)
 Definition shared_post (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (s0 : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
@@ -1063,7 +1075,12 @@ End Shared_walk.
 (* ======================================================================== *)
 
 (* THE USE OF THE MODEL'S RULE OF A CALL [ap_m] AT TYPES, by its
-   continuation [c], for a handler with this metadata. *)
+   continuation [c], for a handler with this metadata: at variables all
+   different that [tenv] does not know, of the kinds of the handler,
+   and types fit for them ([types_fit]) none obviously bottom, which
+   the values of the exits by [c] that the handler accepts have
+   ([exits_satisfy]), the use at [typed_params_env] with the variables
+   as the arguments. *)
 Definition declared_use (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
     (c : FlambdaModel.continuation)
     (metadata : FlambdaModel.handler_metadata)
@@ -1089,7 +1106,12 @@ Definition declared_use (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
           map FlambdaModel.Var (map fst params)).
 
 (* WHAT IS HANDED TO [down_to_up], at the state [sF], of the call kept
-   walked from [st]. *)
+   walked from [st]: [sF] a state with [ok] that [st] stays to, which
+   holds the accumulator [d] and the simplified expression [se]; two
+   continuations held there that read as the two of [ap_m]; for every
+   continuation, its uses read at [st] read in [d] at [sF] with new
+   uses in front, each a [declared_use], at least one for each of the
+   two; and [se] has the data [apply_kept_data]. *)
 Definition handed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (st : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
@@ -1185,7 +1207,8 @@ Section Tu.
   Variable good : good_type.
 
   (* The types recorded hold of the values of the exits that the
-     handler accepts. *)
+     handler accepts: of values that have the types given and are of
+     the subkinds, as many as the types recorded ([meet_kept]). *)
   Lemma meet_kept_values (statics : FlambdaValueSpec.static_env)
       (valuation : FlambdaSemanticsSpec.env) :
     forall vs tgs sks ts,
@@ -2058,7 +2081,7 @@ Theorem simplify_apply_down_correct : simplify_apply_down_correct_statement.
 Proof.
   unfold simplify_apply_down_correct_statement,
     SimplifyExprCorrectSpec.correct_down_case.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good AK RF GD RT.
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good AK RF GD RT.
   exact (apply_down_general starts Rs Xs Ss
            (SimplifyExprCorrectSpec.the_work (record_states starts) Rs Xs
               Gs good)
@@ -2068,10 +2091,10 @@ Proof.
               Gs)
            (SimplifyExprCorrectSpec.the_asks (record_states starts) Rs Xs Ss
               Gs good)
-           (SimplifyExprCorrectSpec.the_answers_of Rs Xs Us Ws Is Iu good)
+           (SimplifyExprCorrectSpec.the_answers_of Rs Xs Us Ws Is Iu Ps good)
            SimplifyExprCorrectBaseSpec.the_answers_ok
            (SimplifyExprCorrectSpec.the_asks_up (record_states starts) Rs Xs
-              Ss Gs Us Ws Is Iu good)
+              Ss Gs Us Ws Is Iu Ps PRp PRt good)
            (SimplifyExprCorrectBaseSpec.the_acc_ok Xs) AK RF GD RT
            FlambdaModelCallUseTypedProofs.call_use_typed
            (fun _ _ _ _ => I)

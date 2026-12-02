@@ -28,9 +28,11 @@
 
 (* THE WAY DOWN OF AN [Apply_cont] OF THE INDUCTION OVER A TERM, AT THE
    ONE CHOICE (SimplifyExprCorrectSpec.v): the premise
-   [correct_down_case] at [is_apply_cont], AT READINGS OF NO STATE (the
-   readings [R], [X], [S] at every state). Statement only; the proof is
-   in SimplifyApplyContCorrectProofs.v.
+   [correct_down_case] at [is_apply_cont], with [R], [X] and [S] each
+   one reading, the same at every state ([fun _ => R] and so on), and
+   [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt] any families of
+   the state. Statement only; the proof is in
+   SimplifyApplyContCorrectProofs.v.
 
    At a term read as an [Apply_cont], the text of [simplify_expr] asks
    [Expr.descr], which answers [Apply_cont ac], then the declared
@@ -39,7 +41,7 @@
    That text calls [down_to_up] at its end, on the accumulator after
    the use is recorded and the simplified [Apply_cont]: what the landed
    [simplify_apply_cont_within] says it is given, with the old uses of
-   the choice ([uses_read_wide] of the writer of the [Apply]: the proof
+   the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof
    copies the landed lemmas of the walk with that reading of the old
    uses, SimplifyApplyContCorrectProofs.v). The calls of the text are
    of the list of record, so the state at which [down_to_up] is called
@@ -49,9 +51,19 @@
    takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
    [simples], [library], [environments], and the two laws of [good]),
    and the landed group [switches] for [text_simplify_apply_cont]; what
-   the start asks is the choice's [asks_apply_cont].
-   THE RESTRICTION: READINGS OF NO STATE. The landed groups and lemmas
-   are of one reading; the case is stated at the constant readings.
+   the start asks is the choice's [asks_apply_cont]. The two laws of
+   [good] (SimplifyApplyContSpec.v): [good_meet_valued], [good] holds
+   only where the static environment is valid and no name under a
+   [Get_tag] relation of the environment holds an immediate; and
+   [good_kept_by_meets], a meet keeps [good]: from [tenv] to a [tenv']
+   that keeps it with the same simples bound at the normal mode, and
+   from a valuation to one extended from it that satisfies [tenv']
+   strictly with no immediate under a [Get_tag] relation of [tenv'],
+   [good] at the first gives [good] at the second.
+   THE RESTRICTION: [R], [X] AND [S] OF NO STATE. The landed groups and
+   lemmas are of one reading of each; the case is stated with those
+   three constant, and every other reading a family of the state, as
+   the choice has it.
 
    This file follows no file of the compiler. *)
 
@@ -69,6 +81,11 @@ Definition simplify_apply_cont_down_correct_statement : Prop :=
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
     (good : good_type)
     (name_of :
        SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
@@ -77,4 +94,4 @@ Definition simplify_apply_cont_down_correct_statement : Prop :=
     SimplifySwitchContractsSpec.switches R X S ->
     good_meet_valued good -> good_kept_by_meets good ->
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
-      Is Iu good is_apply_cont.
+      Is Iu Ps PRp PRt good is_apply_cont.

@@ -432,7 +432,11 @@ Qed.
 (* ======================================================================== *)
 
 (* One call of the walk: it keeps, and the rest goes on from the state
-   after it. *)
+   after it. Where the call keeps the states of record ([call_keeps]), is
+   made from a state with [ok] that holds what it is given, and the rest,
+   on every answer, from every state with [ok] that holds the answer,
+   [grows] from the first and [stays] after it, has [wp] of [Q] (at
+   [any_exn]), the call then the rest has it. *)
 Lemma wp_keep (St : states) {X A B : Type} {CX : dcoded X} {CA : dcoded A}
     (x : X) (m : M A) (k : A -> M B) (Q : B -> ocaml_state -> Prop)
     (n : nat) (s : ocaml_state) :
@@ -777,7 +781,8 @@ Theorem simplify_apply_cont_down_correct : simplify_apply_cont_down_correct_stat
 Proof.
   unfold simplify_apply_cont_down_correct_statement, correct_down_case,
     down_case, down_at.
-  intros starts R X S Gs Us Ws Is Iu good name_of T C Ap Sd Acc Sim L Ev Sw Hsv
+  intros starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
+    L Ev Sw Hsv
     Hkept f _ w dacc expr k n s out s' Hok Hpre Hrun.
   pose proof (ac_Lr starts) as Lr.
   unfold down_pre in Hpre.

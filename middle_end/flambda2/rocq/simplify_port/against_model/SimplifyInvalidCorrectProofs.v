@@ -141,9 +141,11 @@ Section Down.
   Qed.
 End Down.
 
-(* What the text of [notify_removed] keeps of the accumulator: under
-   every reading, the text answered is the text before with other cost
-   metrics. *)
+(* What the text of [notify_removed] keeps of the accumulator: at every
+   reading [X] with [invalid_up_texts] (its field
+   [text_ua_notify_removed]), where [notify_removed] returns, the text of
+   the accumulator that it answers is that of the accumulator given
+   with, for some cost metrics, its cost metrics updated to them. *)
 Lemma notify_removed_text :
   forall (X : expr_readings) (op : SimplifyPort.decl.Removed_operations.t)
     (uacc uacc1 : SimplifyPort.decl.Upwards_acc.t) (n : nat)
@@ -171,7 +173,8 @@ Theorem simplify_invalid_up_correct : simplify_invalid_up_correct_statement.
 Proof.
   unfold simplify_invalid_up_correct_statement, correct_up_case, up_case,
     up_at.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good HE HI HT HP HF f _ w se uacc ar n s
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HE HI HT HP HF f _ w
+    se uacc ar n s
     out s' Hok Hpre Hrun.
   unfold up_pre in Hpre.
   destruct Hpre as (Hh & [_ Hinv] & Hdata & _ & Hacc & _ & _ & Hnames).
@@ -272,7 +275,8 @@ Theorem simplify_invalid_down_correct : simplify_invalid_down_correct_statement.
 Proof.
   unfold simplify_invalid_down_correct_statement, correct_down_case,
     down_case, down_at.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu good HL Hfol f _ w dacc expr k n s out
+  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HL Hfol f _ w dacc
+    expr k n s out
     s'
     Hok Hpre Hrun.
   unfold down_pre in Hpre.
