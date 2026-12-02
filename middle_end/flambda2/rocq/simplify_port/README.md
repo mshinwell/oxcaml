@@ -186,34 +186,104 @@ that can be assigned, or is an application that answers a function
 (`tools/portgen/MATCHED-TUPLES.tsv`, whose head says why). A new such
 place stops `make`.
 
-WHICH FILES ARE ON THE LIST, AND WHY ONLY THEY. A file is put on the list
-only if Rocq holds the same term for every definition of the tool's file
-as for the hand port's file that it replaces, so that no proof of
-`proofs/` and `against_model/` sees a difference. (A name that is reached
-through an abbreviation of a module, `DA.t`, is the same term to Rocq as
-the name itself, `Downwards_acc.t`, and is no difference.) For most files
-that is not so yet: the tool writes another term than the hand port for a
-little under half of the definitions (`ret` around a whole `match` where
-the hand port has it in each branch, a type that a definition stands for,
-a type parameter or fuel that the hand port has not, another name of a
-bound variable), and proofs that unfold the hand port's text do not go
-through on the tool's.
+WHICH FILES ARE ON THE LIST, AND WHAT EACH STANDS ON. A file is put on
+the list when four things hold. The tool writes it whole: a `Parameter`
+with an OCaml text stands in the tool's file only where the hand port's
+file has the same `Parameter` with the same text (white space at the two
+ends of a quoted OCaml text apart: ten texts of `unboxing/Unboxers.v`).
+`make` and the gate pass with it. Every file of `against_model/` compiles
+with it, and the print of the theorems is the same bytes. And each
+definition of the file is of one of three kinds:
+
+1. Rocq holds the same term for it in the tool's file as in the hand
+   port's file that it replaces. What was compared is Rocq's `Print` of
+   the definition in the two builds, every implicit argument written: it
+   is the same text once each name is written as Rocq holds it (a name
+   that is reached through an abbreviation of a module, `DA.t`, is to
+   Rocq the name itself, `Downwards_acc.t`), white space apart. An item
+   of a module type, which Rocq does not print from outside, is held by
+   its sentence, the same in the two texts; a short name for a module, by
+   the module that it names. It is a comparison of prints, not a check of
+   conversion by the kernel.
+2. Rocq holds another term for it, and the extracted file of the tool's
+   file has the same bytecode instructions as that of the hand port's
+   (`tools/samecode.sh`). The extracted file is that of the identity
+   build, the one that `make` extracts; the comparison is of that file,
+   before and after the swap, and says nothing more. No file of the
+   compiler is on either side.
+3. Rocq holds another term for it, and the bytecode instructions of the
+   extracted file differ too.
+
+ONLY OF A FILE WHOSE DEFINITIONS ARE ALL OF KIND 1 is it so that no proof
+of `proofs/` and `against_model/` can see a difference. The same
+instructions (kind 2) say that the instructions that `ocamlc` prints for
+the two extracted texts are the same text. Both sides are compiled now,
+against the same compiled interfaces (`CMI_ROOT`) and the same `.mli`
+files of this tree: not against the compiler as it was at the other
+commit. The places of failed assertions and the texts of `__LOC__`,
+which change when lines move, are made blank before the comparison, and
+nothing else. The same instructions do not say that a constructor
+written without its module is the constructor of the same type as
+before; they say nothing of native code; and they are not a proof about
+the program (the head of `tools/samecode.sh`). So a file with a
+definition of kind 2 or 3 was also read against the compiler's lines by
+two sessions of another model than the one that wrote the tool. One read
+the tool's text whole and reported no discrepancy. The other read a copy
+with one fault planted, whole, reported that fault and nothing else, and
+then read the true text at that place only. A file with a definition of
+kind 3 stands on those two readings alone.
+
+The nineteen files of the list, and what each stands on:
+
+- every definition of kind 1 (the prints of the terms that Rocq holds):
+  `Loopify_state.v`, `Named_rewrite.v`, `Non_recursive_handler.v`,
+  `One_recursive_handler.v`, `Simplify_coercion.v`, `Simplify_import.v`,
+  `Simplify_nullary_primitive.v`, `env/Continuation_uses_env_intf.v`,
+  `flow/Flow.v`, `lifting/Reification.v`, `unboxing/Unboxers.v`;
+- with definitions of kind 2 and none of kind 3 (the same bytecode
+  instructions of the extracted file, and the two readings):
+  `Non_constructed_code.v`,
+  `Simplify_quaternary_primitive.v`, `Simplify_ternary_primitive.v`,
+  `Simplify_variadic_primitive.v`, `flow/Flow_acc.v`,
+  `inlining/Inlining_transforms.v`, `unboxing/Is_unboxing_beneficial.v`;
+- with a definition of kind 3 (the two readings alone):
+  `unboxing/Build_unboxing_denv.v`.
+
+No file of `against_model/` requires one of the eight files of the last
+two groups, directly or through other files. One file of `proofs/`
+requires one of them (`proofs/unboxing/Is_unboxing_beneficial_recursion.v`
+requires `unboxing/Is_unboxing_beneficial.v`): it compiles against the
+tool's text with its statement unchanged.
+
+WHAT BARS THE OTHER FILES. For a file that a proof of `proofs/` or
+`against_model/` reaches and in which Rocq holds another term for some
+definition, the proofs that unfold the hand port's text must compile
+against the tool's text first: they are repaired, or the tool comes to
+write the hand port's term. A file that no proof reaches needs the
+comparison of the bytecode instructions of its extracted file and its two
+readings.
+(Measured on the port at 93e3a0163d, with the tool of the commit
+"port.ml: ret at the end of each branch": Rocq holds another term for
+510 of the 1224 definitions of the 74 files that the tool writes; a type
+that a definition stands for, a type parameter or fuel that the hand
+port has not, another name of a bound variable.)
 
 Its state: of the 78 files it writes 74 and refuses 4, which need the
 module language (a functor defined in the file, or a module type with more
-than values and abstract types). Thirteen reviews have read it, and none
-has answered "no fault found": from the fourth on, each ran what the tool
-writes on small files of its own and found functions that ran otherwise
-than their source. None of those forms is in the 78 files. The twelfth
+than values and abstract types). Fourteen reviews have read it, and none
+has answered "no fault found": from the fourth to the thirteenth, each
+ran what the tool writes on small files of its own and found functions
+that ran otherwise than their source. None of those forms is in the 78
+files. The twelfth
 review found one such function (`lazy` of a coerced name, for which the
 compiler makes no suspension), and that the check of the matched tuples
 left out a part that is an application answering a function. The
 thirteenth review checked the two changes that mend them (in `port.ml`,
 `lazy` of a coerced name is not ported; in `run.sh`, every matched tuple
 of which two parts are not at rest is held against the list) and found
-them right, and it read the seven files of the list whole against the
-compiler's files: no discrepancy. It found three small things, which are
-mended; the mends have no reviewer's verdict:
+them right, and it read the seven files that the list then had whole
+against the compiler's files: no discrepancy. It found three small things,
+which are mended (the fourteenth review read the mends: below):
 
 - the first comment of a file said how many comments PORT-GAP the file has
   by counting the word, and a definition that is not ported has the word
@@ -231,9 +301,40 @@ value that is built and bound with it, and used once inside a local
 function, is built again at each call of the function, and `==` tells
 apart two values that are one value in the compiler.
 
+The fourteenth review read the tool as it is here but for one rule: the
+tool then had a rule for an exception that a file writes bare, and has
+none now, because `decl/Stdlib_.v` writes its exception with `Stdlib.`.
+Its verdict: faults found. It found no function that ran otherwise than
+its source in the 54 runs of each build that completed; its test held
+the order of the steps, a result that is an integer and a raised
+exception against the source, not a result that is a boxed value. Of the
+three mends above it found the first and the third right, and the second
+not whole: `order.ml` still takes a pipe for a call where the comment
+before the operator holds a quoted string (`{|...|}`) with a comment end
+or a comment start in it. It found two faults more, both loud. The rule
+for a bare exception missed an exception of an enclosing module, and the
+extracted file did not compile: that rule is gone, and the reviewer's
+small file and two more of the kind now run as their source in both
+builds. And a variable of a pattern that has the name of a constructor
+of Rocq's own library (`left`, `right`) is written bare, so Rocq refuses
+the file. THE FAULT OF `order.ml` AND THE FAULT OF THE PATTERN'S NAME ARE
+NOT MENDED. A search finds neither form in the nineteen files of the
+list: no quoted string in the compiler's files that they follow; and of
+nineteen names of constructors of Rocq's library that begin with a small
+letter (`left`, `right`, `inl`, `inr`, `pair`, `nil`, `cons`, `tt`,
+`exist` and others) the tool's texts have only `true`, `false` and `tt`,
+which no variable of those compiler's files is named. The review read
+six of the twelve files
+that came on the list after the first seven whole against the compiler's
+files (the four of kind 1, `Non_constructed_code.v` and
+`unboxing/Build_unboxing_denv.v`): no discrepancy. It made the twelve
+again with the tool: the bytes of the files.
+
 What stands for a file of the list is not the reviews of the tool but the
-checks of that file: the terms that Rocq holds, `make`, the gate, and the
-proofs that require it.
+checks of that file: what the paragraph on the list says of its kind (the
+prints of the terms that Rocq holds; the bytecode instructions of its
+extracted file and its two readings; its two readings alone), `make`, the
+gate, and the proofs that require it.
 
 `tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
 of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove
