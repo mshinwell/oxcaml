@@ -170,7 +170,9 @@ first comment of a file of the tool says that `tools/portgen` wrote it. A
 file of the tool is not edited by hand. `make portgen` (a part of `make`)
 writes the files of the list again from the typed trees under `CMI_ROOT`,
 under `_build/`, and stops if one is not, byte for byte, the file of the
-folder; the gate asks the same of its build root. To change such a file,
+folder, or if `PROVENANCE.md` has not the row of one (a row a file, with
+the donor and the donor's text that the file's first comment names); the
+gate asks the same of its build root. To change such a file,
 change the tool, or take the file off the list and write it by hand; after
 a change of the compiler or of the tool,
 

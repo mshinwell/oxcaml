@@ -8496,6 +8496,105 @@ let read_file path =
   close_in ic;
   s
 
+(* What of the compiler's file a text has, for its first comment: the kinds of
+   the items at the top of the file, with their names where they are three or
+   fewer. *)
+let scope_of (items : item list) : string =
+  let listed names =
+    let names = List.map (fun n -> "[" ^ n ^ "]") names in
+    match List.rev names with
+    | [] -> ""
+    | [n] -> n
+    | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
+  in
+  let pick f = List.concat_map (fun (i : item) -> f i.i_desc) items in
+  let aliases =
+    pick (function Module (name, _, Alias _) -> [name] | _ -> [])
+  in
+  let modules =
+    pick (function
+      | Module (name, _, (Structure _ | Functor_application | Other_module _))
+        ->
+        [name]
+      | _ -> [])
+  in
+  let module_types =
+    pick (function Module_type (name, _, _) -> [name] | _ -> [])
+  in
+  let types =
+    pick (function
+      | Type tds -> List.map (fun (td : type_declaration) -> td.td_name) tds
+      | _ -> [])
+  in
+  let exceptions =
+    pick (function Exception (name, _, _) -> [name] | _ -> [])
+  in
+  let values =
+    pick (function
+      | Value (_, bindings) ->
+        List.map
+          (fun (b : binding) ->
+            match b.b_pattern.p_desc with
+            | Pvar (name, _) | Palias (_, name, _) -> Some name
+            | _ -> None)
+          bindings
+      | _ -> [])
+  in
+  let few names = List.length names <= 3 in
+  let s names = if List.length names = 1 then "" else "s" in
+  let part names ~named ~many =
+    if names = [] then [] else if few names then [named ()] else [many]
+  in
+  let parts =
+    part aliases
+      ~named:(fun () ->
+        Printf.sprintf "the short name%s %s that it gives to %s" (s aliases)
+          (listed aliases)
+          (if List.length aliases = 1 then "a module" else "modules"))
+      ~many:"the short names that it gives to modules"
+    @ part module_types
+        ~named:(fun () ->
+          Printf.sprintf "the module type%s %s, item by item" (s module_types)
+            (listed module_types))
+        ~many:"its module types, item by item"
+    @ part modules
+        ~named:(fun () ->
+          Printf.sprintf "its module%s %s" (s modules) (listed modules))
+        ~many:"its modules"
+    @ part types
+        ~named:(fun () ->
+          Printf.sprintf "its type%s %s" (s types) (listed types))
+        ~many:"its types"
+    @ part exceptions
+        ~named:(fun () ->
+          Printf.sprintf "its exception%s %s" (s exceptions) (listed exceptions))
+        ~many:"its exceptions"
+    @
+    if values = []
+    then []
+    else if few values && List.for_all Option.is_some values
+    then
+      [ Printf.sprintf "its definition%s %s" (s values)
+          (listed (List.filter_map Fun.id values)) ]
+    else ["its definitions"]
+  in
+  match List.rev parts with
+  | [] -> "its items"
+  | [p] -> p
+  | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
+
+(* How many times a text has another. *)
+let occurrences (sub : string) (text : string) : int =
+  let n = String.length sub and m = String.length text in
+  let rec go i count =
+    if i + n > m
+    then count
+    else if String.sub text i n = sub
+    then go (i + n) (count + 1)
+    else go (i + 1) count
+  in
+  go 0 0
+
 let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     (file : file) : written =
   let source_text =
@@ -9919,19 +10018,45 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
                (List.exists (fun c -> Tables.type_has_constructor t c) not_bare))
         types
   in
+  (* what the text says of its own departures from the file, counted in the text
+     itself *)
+  let gaps =
+    let body = R.file_text [] items in
+    let all = occurrences "PORT-GAP(" body in
+    let unported = occurrences "PORT-GAP(unported)" body in
+    if all = 0
+    then ""
+    else if all = 1
+    then
+      if unported = 1
+      then " It has one comment PORT-GAP, at an item that is not ported."
+      else
+        " It has one comment PORT-GAP, at the place where the text departs \
+         from that file."
+    else
+      Printf.sprintf
+        " It has %d comments PORT-GAP, each at a place where the text departs \
+         from that file%s."
+        all
+        (if unported = 0
+         then ""
+         else
+           Printf.sprintf " (%d of them at an item that is not ported)" unported)
+  in
   let head =
     header
     @ [ "";
         comment_fill
           (Printf.sprintf
-             "(* This file follows %s (Git blob %s), definition by definition \
-              under the compiler's names; the numbers in the comments are the \
-              lines of that file. tools/portgen wrote it from the compiler's \
-              typed tree of that file, by the rules of GUIDE.md: the form (the \
-              monad, the temporaries [tmpN] and their order, the arguments by \
-              place, the fuel of the recursive functions) is not from that \
-              file. No proof. *)"
-             file.source blob);
+             "(* This file follows %s (Git blob %s): %s, under the compiler's \
+              names; the numbers in the comments are the lines of that file. \
+              tools/portgen wrote it from the compiler's typed tree of that \
+              file. The Rocq-specific forms (the monad, introduced temporaries \
+              [tmpN], positional application and explicit fuel) are \
+              translation conventions specified by GUIDE.md; the translated \
+              definitions and their control flow still follow that file.%s No \
+              proof. *)"
+             file.source blob (scope_of file.items) gaps);
         "";
         "From SimplifyPort Require Import Port_monad." ]
     @ (if s.imports_simplify_import
