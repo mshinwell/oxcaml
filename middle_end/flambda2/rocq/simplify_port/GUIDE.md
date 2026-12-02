@@ -121,8 +121,10 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   definitions have no labels.
 - A LABEL FOR THE READER may stand before an argument of a call:
   `~body:expr`. The kit's notation `~l:x` is `x`: Rocq throws the label
-  away, and the extracted text is the same bytes. A PILOT: only
-  `inlining/Inlining_transforms.v` has them. NOTHING CHECKS A LABEL: a
+  away, and the extracted text is the same bytes. A PILOT:
+  `inlining/Inlining_transforms.v` had them while it was written by hand;
+  since `tools/portgen` writes that file, no ported file has them (the
+  tool writes none). NOTHING CHECKS A LABEL: a
   wrong one, or one before the wrong argument, passes Rocq and every
   tool here. The lint and `make papp` read a call as if its labels were
   not there (`tools/papp.py`, LABELS). The rule:

@@ -27,12 +27,11 @@ module FT = Flambda2_types.Function_type
 module VB = Bound_var
 open Port_monad
 
-(** val make_inlined_body : Simple.t option -> Code_id.t -> int option ->
-    Bound_parameter.t list -> Simple.List.t -> Variable.t ->
-    Alloc_mode.For_applications.t -> Variable.t -> Rec_info_expr.t -> Expr.t ->
-    Continuation.t -> Continuation.t -> Continuation.t ->
-    Apply.Result_continuation.t -> Alloc_mode.For_applications.t -> Expr.t coq_M
-    **)
+(** val make_inlined_body : Simple.t option -> Code_id.t -> int option -> BP.t
+    list -> Simple.List.t -> Variable.t -> Alloc_mode.For_applications.t ->
+    Rec_info_expr.variable -> Rec_info_expr.t -> Expr.t -> Continuation.t ->
+    Continuation.t -> Continuation.t -> Flambda.Apply.Result_continuation.t ->
+    Alloc_mode.For_applications.t -> Expr.t coq_M **)
 
 let make_inlined_body callee called_code_id unroll_to params args my_closure
     my_alloc_mode my_depth rec_info body exn_continuation return_continuation
@@ -97,9 +96,9 @@ let make_inlined_body callee called_code_id unroll_to params args my_closure
 
 (** val wrap_inlined_body_for_exn_extra_args : (Simple.t *
     Flambda_kind.With_subkind.t) list -> Exn_continuation.t ->
-    Apply.Result_continuation.t -> (_) Flambda_arity.t -> (unit ->
-    Continuation.t -> Apply.Result_continuation.t -> Expr.t coq_M) -> Expr.t
-    coq_M **)
+    Flambda.Apply.Result_continuation.t -> (_) Flambda_arity.t -> (unit ->
+    Continuation.t -> Flambda.Apply.Result_continuation.t -> Expr.t coq_M) ->
+    Expr.t coq_M **)
 
 let wrap_inlined_body_for_exn_extra_args extra_args apply_exn_continuation
     apply_return_continuation result_arity make_inlined_body0 =
@@ -181,7 +180,8 @@ let inline dacc apply unroll_to was_inline_always function_decl =
       (fun _ -> Rec_info_expr.do_not_inline)
       (T.meet_rec_info (DE.typing_env denv) (FT.rec_info function_decl))
   in
-  let result_mode = Code.result_mode code in
+  let matched2 = Code.result_mode code in
+  let m, m0 = region_inlined_into, matched2 in
   (fun f__1 f__2 x__0 ->
     match (x__0 : Alloc_mode.For_applications.t) with
     | Alloc_mode.For_applications.Not_alloc_stack { alloc_region = x__1 } ->
@@ -190,7 +190,7 @@ let inline dacc apply unroll_to was_inline_always function_decl =
         { alloc_region = x__1; region = x__2; ghost_region = x__3 } ->
       f__2 x__1 x__2 x__3)
     (fun _ ->
-      match result_mode with
+      match m0 with
       | Maybe_alloc_stack ->
         ( dacc,
           Expr.create_invalid
@@ -212,30 +212,28 @@ let inline dacc apply unroll_to was_inline_always function_decl =
             _
           ->
             let make_inlined_body0 =
-             fun _ apply_exn_continuation0 apply_return_continuation0 ->
+             fun _ apply_exn_continuation1 apply_return_continuation1 ->
               make_inlined_body callee (Code.code_id code) unroll_to
                 (Bound_parameters.to_list params)
                 args my_closure my_alloc_mode my_depth rec_info body
-                exn_continuation return_continuation apply_exn_continuation0
-                apply_return_continuation0 region_inlined_into
+                exn_continuation return_continuation apply_exn_continuation1
+                apply_return_continuation1 region_inlined_into
             in
             let expr =
-              let extra_args =
-                Exn_continuation.extra_args apply_exn_continuation
-              in
-              match extra_args with
+              let tmp3 = Exn_continuation.extra_args apply_exn_continuation in
+              match tmp3 with
               | [] ->
                 make_inlined_body0 ()
                   (Exn_continuation.exn_handler apply_exn_continuation)
                   apply_return_continuation
               | _ :: _ ->
-                wrap_inlined_body_for_exn_extra_args extra_args
-                  apply_exn_continuation apply_return_continuation
-                  (Code.result_arity code) make_inlined_body0
+                wrap_inlined_body_for_exn_extra_args tmp3 apply_exn_continuation
+                  apply_return_continuation (Code.result_arity code)
+                  make_inlined_body0
             in
             DA.with_denv dacc denv0, expr))
     (fun _ _ _ ->
-      match result_mode with
+      match m0 with
       | Maybe_alloc_stack ->
         let denv0 = DE.enter_inlined_apply code apply was_inline_always denv in
         let params_and_body = Code.params_and_body code in
@@ -252,26 +250,24 @@ let inline dacc apply unroll_to was_inline_always function_decl =
             _
           ->
             let make_inlined_body0 =
-             fun _ apply_exn_continuation0 apply_return_continuation0 ->
+             fun _ apply_exn_continuation1 apply_return_continuation1 ->
               make_inlined_body callee (Code.code_id code) unroll_to
                 (Bound_parameters.to_list params)
                 args my_closure my_alloc_mode my_depth rec_info body
-                exn_continuation return_continuation apply_exn_continuation0
-                apply_return_continuation0 region_inlined_into
+                exn_continuation return_continuation apply_exn_continuation1
+                apply_return_continuation1 region_inlined_into
             in
             let expr =
-              let extra_args =
-                Exn_continuation.extra_args apply_exn_continuation
-              in
-              match extra_args with
+              let tmp3 = Exn_continuation.extra_args apply_exn_continuation in
+              match tmp3 with
               | [] ->
                 make_inlined_body0 ()
                   (Exn_continuation.exn_handler apply_exn_continuation)
                   apply_return_continuation
               | _ :: _ ->
-                wrap_inlined_body_for_exn_extra_args extra_args
-                  apply_exn_continuation apply_return_continuation
-                  (Code.result_arity code) make_inlined_body0
+                wrap_inlined_body_for_exn_extra_args tmp3 apply_exn_continuation
+                  apply_return_continuation (Code.result_arity code)
+                  make_inlined_body0
             in
             DA.with_denv dacc denv0, expr)
       | Not_alloc_stack ->
@@ -290,26 +286,24 @@ let inline dacc apply unroll_to was_inline_always function_decl =
             _
           ->
             let make_inlined_body0 =
-             fun _ apply_exn_continuation0 apply_return_continuation0 ->
+             fun _ apply_exn_continuation1 apply_return_continuation1 ->
               make_inlined_body callee (Code.code_id code) unroll_to
                 (Bound_parameters.to_list params)
                 args my_closure my_alloc_mode my_depth rec_info body
-                exn_continuation return_continuation apply_exn_continuation0
-                apply_return_continuation0 region_inlined_into
+                exn_continuation return_continuation apply_exn_continuation1
+                apply_return_continuation1 region_inlined_into
             in
             let expr =
-              let extra_args =
-                Exn_continuation.extra_args apply_exn_continuation
-              in
-              match extra_args with
+              let tmp3 = Exn_continuation.extra_args apply_exn_continuation in
+              match tmp3 with
               | [] ->
                 make_inlined_body0 ()
                   (Exn_continuation.exn_handler apply_exn_continuation)
                   apply_return_continuation
               | _ :: _ ->
-                wrap_inlined_body_for_exn_extra_args extra_args
-                  apply_exn_continuation apply_return_continuation
-                  (Code.result_arity code) make_inlined_body0
+                wrap_inlined_body_for_exn_extra_args tmp3 apply_exn_continuation
+                  apply_return_continuation (Code.result_arity code)
+                  make_inlined_body0
             in
             DA.with_denv dacc denv0, expr))
-    region_inlined_into
+    m

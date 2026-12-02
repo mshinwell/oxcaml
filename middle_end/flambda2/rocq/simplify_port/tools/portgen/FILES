@@ -24,4 +24,5 @@ Simplify_variadic_primitive.v -not-bare Values -not-bare Mutable -not-bare Unkno
 env/Continuation_uses_env_intf.v
 flow/Flow.v
 flow/Flow_acc.v
+inlining/Inlining_transforms.v
 unboxing/Unboxers.v

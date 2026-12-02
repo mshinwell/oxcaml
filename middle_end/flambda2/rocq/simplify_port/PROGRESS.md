@@ -38,7 +38,7 @@ compiler's own definitions; alone: no interface).
 | `flow/flow_types.ml` | 363 | 0 | 0 | loose:8 | hand | yes | strict |
 | `flow/mutable_unboxing.ml` | 716 | 21 | 21 | loose:1 record-order:2 | hand | yes | strict |
 | `inlining/call_site_inlining_decision.ml` | 464 | 7 | 7 | loose:4 type:1 init:1 | hand | yes | strict |
-| `inlining/inlining_transforms.ml` | 181 | 3 | 3 | loose:3 | hand | yes | strict |
+| `inlining/inlining_transforms.ml` | 181 | 3 | 3 | loose:2 | tool | yes | strict |
 | `join_points.ml` | 442 | 7 | 7 | loose:4 verbatim:1 | hand | yes | strict |
 | `lifted_cont_params.ml` | 88 | 11 | 11 | loose:1 | hand | yes | strict |
 | `lifting/lifted_constant.ml` | 324 | 17 | 17 | loose:7 type:1 verbatim:2 record-order:4 | hand | yes | strict |
@@ -89,13 +89,13 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:11 init:10 record-order:1 | tool | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 291 marks | 15 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 16 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
 - unported: 0
 - partial: 0
-- loose: 204
+- loose: 203
 - type: 18
 - verbatim: 14
 - init: 22
