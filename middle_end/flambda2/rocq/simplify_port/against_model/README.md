@@ -852,7 +852,10 @@ supply.
 
 THE COUNT, OF THE FILES ABOUT SIMPLIFY'S FUNCTIONS. 222 statements of
 these files were read for this section. A statement of these files that
-was added after that reading is not classified here. Of the 222, 18 take
+was added after that reading is in none of the numbers of this
+paragraph and is not classified here; eleven such statements are named
+in the entry THE EQUALITY OF SIMPLES THAT READ AS POISON, below, apart
+from its three statements of the 222. Of the 222, 18 take
 claims that cannot all hold of the compiler, with no condition on the
 reading (the entries below that say so); 103 take claims that fail,
 separately or together, under the coverage and conditions of their
@@ -1014,8 +1017,9 @@ reading must cover these two whole types and the empty environment; the
 guards of the field on them hold. This is not said of every two boxed
 types.
 
-THE EQUALITY OF SIMPLES THAT READ AS POISON (under a coverage; 3
-statements). The fields `simple_equal` of `inline_terms` and
+THE EQUALITY OF SIMPLES THAT READ AS POISON (under a coverage; 14
+statements, 3 of them among the 222 of the count). The fields
+`simple_equal` of `inline_terms` and
 `simples_equal` of `reification` compare every pair of simples that
 read. At 64 bits, from a valid initialized constant table with fewer
 than 2^30 entries, the compiler's own calls can make two poisons of kind
@@ -1027,11 +1031,27 @@ descriptors but omitting the diagnostic strings, as the model does. Both
 fields then assert that false is true, since the two readings are equal.
 A reading that refuses either poison is outside this coverage. No
 variable-only, type or environment guard in these fields excludes the
-pair. The affected statements are `rebuild_ac_dropped_inlined`,
-`rebuild_apply_cont_inlined` and `try_to_reify_binds`. The last is
+pair. Of the 222 statements of the count, the affected statements are
+`rebuild_ac_dropped_inlined`, `rebuild_apply_cont_inlined` and
+`try_to_reify_binds`. The last is
 already counted under other entries. The first two now count here, not
 among those listed apart. The proof's use of equality only against a
-variable does not weaken the whole field taken by its statement. On 28
+variable does not weaken the whole field taken by its statement.
+ELEVEN STATEMENTS MORE TAKE ONE OF THE TWO FIELDS. They were added
+after the reading of the count, so they are not among the 222 and are
+in none of its numbers. Ten take `simple_equal`, each because its
+statement takes the group `inline_terms` whole; none of the ten has a
+row in the table of "What is here": `simplify_apply_cont_up_correct`,
+`simplify_invalid_up_correct`, `simplify_switch_up_correct`,
+`simplify_let_up_correct`, `simplify_let_static_up_correct`,
+`rebuild_let_one_binding`, `rebuild_let_one_binding_flow`,
+`let_static_rebuild`, `rebuild_apply_cont_extra_lets` and
+`rebuild_apply_cont_extra_lets_acc`. The five that the list starts with
+conclude premises of `simplify_expr_correct` (the ways up of five
+constructors of the induction over a term); that statement does not
+take the group itself. One takes `simples_equal`, because its statement
+takes the group `reification` whole: `reification_gives_text_claims`.
+On 28
 November 2026, reading the compiler's poison interning and identifier
 equality with the model's omission of the diagnostic string showed this
 failure under the stated two-poison coverage; neither the compiler nor
@@ -13926,6 +13946,62 @@ What each statement asks and assumes is in its Spec file:
   `rebuild_let_cont`; theorem `let_cont_three_up`.
 - `SimplifyLetContThreeUpSpec.v`: `rebuild_expr` and `rebuild_let_cont`;
   the statements of the theorems of `SimplifyLetContThreeUpProofs.v`.
+
+THE FUNCTIONS OF THE FILES OF THE NEXT LIST, each with its file (here
+under `middle_end/flambda2/`) and a line of that file that names it:
+`join` (`simplify/join_points.ml`, 132), `compute_handler_env`
+(`simplify/join_points.ml`, 317), `T.cut_and_n_way_join`
+(`types/join_levels.ml`, 60), and `unboxed_prover` of the modules of
+the naked integers of `Number_adjuncts` (`simplify/number_adjuncts.ml`:
+`For_naked_immediates`, 376; `For_int8s`, 624; `For_int16s`, 754;
+`For_int32s`, 839; `For_int64s`, 930; `For_nativeints`, 1021).
+
+THE JOIN AT A JOIN POINT AND THE MEET UNDER IT, OF SIMPLIFY RUN WITH THE
+N-WAY JOIN. What each statement asks and assumes is in its Spec file:
+
+- `SimplifyJoinHandlerJoinNWayProofs.v`: `compute_handler_env`; theorem
+  `compute_handler_env_at_fork_n_way_correct`.
+- `SimplifyJoinHandlerJoinNWaySpec.v`: `compute_handler_env`; the
+  statements of the theorems of `SimplifyJoinHandlerJoinNWayProofs.v`.
+- `SimplifyJoinPointsJoinNWayProofs.v`: `join` (of Join_points.v);
+  theorem `join_points_join_n_way_correct`.
+- `SimplifyJoinPointsJoinNWaySpec.v`: `join` (of Join_points.v); the
+  statements of the theorems of `SimplifyJoinPointsJoinNWayProofs.v`.
+- `SimplifyProverThroughMeetSoundProofs.v`: the prover of a kind of
+  naked numbers, through the meet (`unboxed_prover` of
+  `number_adjuncts.ml`); theorems `through_meet_claim_monotone`,
+  `numbers_agree_covers`, `binary_int_arith_kind_prover_sound`.
+- `SimplifyProverThroughMeetSoundSpec.v`: the prover of a kind of naked
+  numbers, through the meet (`unboxed_prover` of `number_adjuncts.ml`);
+  the statements of the theorems of
+  `SimplifyProverThroughMeetSoundProofs.v`.
+- `SimplifyTypesJoinAnalysisSoundProofs.v`: `T.cut_and_n_way_join`;
+  theorem `types_join_analysis_sound`.
+- `SimplifyTypesJoinAnalysisSoundSpec.v`: `T.cut_and_n_way_join`; the
+  statements of the theorems of
+  `SimplifyTypesJoinAnalysisSoundProofs.v`.
+- `SimplifyTypesJoinContractProofs.v`: `T.cut_and_n_way_join`; theorems
+  `types_join_contract_sound`,
+  `types_join_contract_without_analysis_sound`.
+- `SimplifyTypesJoinContractSpec.v`: `T.cut_and_n_way_join`; the
+  statements of the theorems of `SimplifyTypesJoinContractProofs.v`.
+- `SimplifyTypesJoinGuaranteesOnProofs.v`: `T.cut_and_n_way_join`;
+  theorem `types_join_guarantees_on_sound`.
+- `SimplifyTypesJoinGuaranteesOnSpec.v`: `T.cut_and_n_way_join`; the
+  statements of the theorems of `SimplifyTypesJoinGuaranteesOnProofs.v`.
+
+THE CONTRACT ON RUNS OF THE TRANSCRIBED JOIN, WHERE THE JOIN ADDS
+EQUATIONS ONLY ON NAMES THAT HAVE VALUES. What each statement asks and
+assumes is in its Spec file:
+
+- `FlambdaModelJoinValuedRunsProofs.v`: the model only (the contract on
+  runs of the transcribed join, where the join adds equations only on
+  names that have values); theorem
+  `model_join_with_guarantees_on_valued`.
+- `FlambdaModelJoinValuedRunsSpec.v`: the model only (the contract on
+  runs of the transcribed join, where the join adds equations only on
+  names that have values); the statements of the theorems of
+  `FlambdaModelJoinValuedRunsProofs.v`.
 
 ## How it is checked
 
