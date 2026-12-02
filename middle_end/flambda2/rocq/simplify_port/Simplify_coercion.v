@@ -14,21 +14,23 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file follows middle_end/flambda2/simplify/simplify_coercion.ml
-   (Git blob a73ed3e2dd806d1c9ff46852450581879a21d834), function by function
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. What is not from that file: the form (the monad, the
-   temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
+(* This file follows middle_end/flambda2/simplify/simplify_coercion.ml (Git
+   blob a73ed3e2dd806d1c9ff46852450581879a21d834): its definition
+   [simplify_coercion], under the compiler's names; the numbers in the comments
+   are the lines of that file. tools/portgen wrote it from the compiler's typed
+   tree of that file. The Rocq-specific forms (the monad, introduced
+   temporaries [tmpN], positional application and explicit fuel) are
+   translation conventions specified by GUIDE.md; the translated definitions
+   and their control flow still follow that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Coercion Int_ids Simplify_rec_info_expr.
-(* CONSTRUCTORS-WITHOUT-MODULE: Int_ids.Coercion.t *)
+From SimplifyPort.decl Require Coercion Downwards_acc Int_ids
+  Simplify_rec_info_expr.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 17-25 *)
-Definition simplify_coercion (dacc : DA.t) (coercion : Coercion.t)
+Definition simplify_coercion (dacc : Downwards_acc.t) (coercion : Coercion.t)
     : M Coercion.t :=
   match coercion with
   | Int_ids.Coercion.Id => ret coercion
