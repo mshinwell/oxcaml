@@ -13,11 +13,15 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file follows middle_end/flambda2/simplify/one_recursive_handler.ml
-   (Git blob 71298230d5840a66f42bdf5b895986427efd6f12), function by function
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. What is not from that file: the form (the monad, the arguments
-   by place) is that of GUIDE.md. No proof. *)
+(* This file follows middle_end/flambda2/simplify/one_recursive_handler.ml (Git
+   blob 71298230d5840a66f42bdf5b895986427efd6f12): its type [t] and its
+   definitions [create], [print] and [with_handler], under the compiler's
+   names; the numbers in the comments are the lines of that file. tools/portgen
+   wrote it from the compiler's typed tree of that file. The Rocq-specific
+   forms (the monad, introduced temporaries [tmpN], positional application and
+   explicit fuel) are translation conventions specified by GUIDE.md; the
+   translated definitions and their control flow still follow that file. No
+   proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Bound_parameters Flambda Format.
