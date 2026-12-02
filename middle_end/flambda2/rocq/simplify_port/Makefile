@@ -42,12 +42,14 @@
 #   make extract    extracted/DIR/foo.ml for every ported file
 #   make check      the types of every extracted file, make given, make
 #                   lines, make follows, make exceptions, make portgen,
-#                   make papp, make names and make named
+#                   make letorder, make papp, make names and make named
 #   make given      the OCaml text that the ported files give, against the
 #                   compiler's files
 #   make lines      the notes of lines of the ported files, against the
 #                   compiler's files
 #   make exceptions what a declared exception may carry
+#   make letorder   no known form in which a call that let! binds runs in
+#                   two orders in the two builds
 #   make papp       the partial applications of functions of the ported
 #                   files, against the definitions in extracted/
 #   make names      no extracted file binds a name that a text of the kit
@@ -155,13 +157,13 @@ ID_V := $(B)/id/Port_monad.v $(addprefix $(B)/id/,$(SRC))
 EXTRACTED := $(foreach p,$(PORTED),$(call extracted,$(p)))
 CHECKED := $(foreach p,$(PORTED),$(call checked,$(p)))
 
-.PHONY: all real id extract check given lines follows shells exceptions portgen papp names named table comments list clean against-model list-of-record
+.PHONY: all real id extract check given lines follows shells exceptions portgen letorder papp names named table comments list clean against-model list-of-record
 all: shells real id extract check table comments
 
 real: $(REAL_V:.v=.vo)
 id: $(ID_V:.v=.vo)
 extract: $(EXTRACTED)
-check: shells given lines follows exceptions portgen $(CHECKED) papp names named
+check: shells given lines follows exceptions portgen letorder $(CHECKED) papp names named
 
 list:
 	@$(foreach p,$(PORTED),echo '$(p).v	$(call donor,$(p))	$(call extracted,$(p))';)
@@ -193,9 +195,9 @@ $(B)/id/%.v: %.v
 # not); the list has the name depend only when it is whole (until then it
 # is depend.rocq and depend.tmp); and the lists are taken by [include],
 # not [-include] (with [-include] make goes on without a list that could
-# not be made, and says nothing). The seven targets that need no list
-# (clean, list, given, lines, shells, exceptions, follows), each asked
-# alone, do not ask for one.
+# not be made, and says nothing). The nine targets that need no list
+# (clean, list, given, lines, shells, exceptions, follows, portgen,
+# letorder), each asked alone, do not ask for one.
 $(B)/real/depend: $(REAL_V)
 	@cd $(B)/real && $(ROCQ) dep -Q . SimplifyPort $(patsubst $(B)/real/%,%,$(REAL_V)) > depend.rocq \
 	  && sed -E 's#(^| )([^ /][^ ]*)#\1$(B)/real/\2#g' depend.rocq > depend.tmp \
@@ -213,8 +215,10 @@ ifneq ($(MAKECMDGOALS),shells)
 ifneq ($(MAKECMDGOALS),exceptions)
 ifneq ($(MAKECMDGOALS),follows)
 ifneq ($(MAKECMDGOALS),portgen)
+ifneq ($(MAKECMDGOALS),letorder)
 include $(B)/real/depend
 include $(B)/id/depend
+endif
 endif
 endif
 endif
@@ -377,6 +381,22 @@ shells:
 exceptions:
 	$(PYTHON) tools/exceptions.py --self-test
 	$(PYTHON) tools/exceptions.py monad/real/Port_monad.v $(addsuffix .v,$(DECL) $(PORTED))
+
+# The call that a [let!] binds runs, in the real build, where the [let!]
+# is written, and in the extracted OCaml where its temporary is used: the
+# extraction writes the call there. tools/letorder.py refuses, as words,
+# the forms that it knows in which the two orders differ: something that
+# runs between a [let!] and the use of its temporary, [let!]s that are not
+# in the order in which OCaml evaluates their uses, a temporary in a place
+# that OCaml evaluates late or in no fixed order. It does not show that the
+# two orders are one. It first tries itself on made-up texts. Its head
+# says each form and what it does not see (a use that the extraction
+# erases, a function that it does not know to evaluate an argument late). It
+# reads the .v files and nothing that Rocq or OCaml makes: [make letorder]
+# alone does not ask Rocq for the dependencies of the files.
+letorder:
+	$(PYTHON) tools/letorder.py --self-test
+	$(PYTHON) tools/letorder.py $(addsuffix .v,$(PORTED))
 
 # A function that is given its first arguments only (pappN) runs nothing
 # if its definition has more parameters. tools/lint.py checks that against

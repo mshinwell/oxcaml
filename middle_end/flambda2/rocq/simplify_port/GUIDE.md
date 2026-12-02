@@ -177,9 +177,28 @@ the order of the Rocq arguments), inside each argument the same:
 A `tmpN` is used EXACTLY ONCE, by the expression that follows its `let!`
 directly, and not inside a `fun` or a branch of it: Rocq writes the call
 where the `tmpN` is, so an unused one would vanish and one under a `fun`
-would move. `make` only COUNTS WORDS (`tools/lint.py`): after its `let!`,
+would move. `make` COUNTS WORDS (`tools/lint.py`): after its `let!`,
 the word `tmpN` must stand once before the next `let! tmpN`; so do not bind
-a `tmpN` again before it is used, and give no other variable that name. The
+a `tmpN` again before it is used, and give no other variable that name.
+AND THE ORDER OF THE TEXT MUST BE THE ORDER OF THE USES: the real build
+runs the call where the `let!` is written, and the extracted OCaml runs it
+where the `tmpN` is used. So nothing that runs may stand between a `let!`
+and the use of its `tmpN` but other `let!`s (no `let*`, no `;;`, no branch,
+no `fun`: the call would run after it, or not at all), the `let!`s must be
+in the order in which OCaml evaluates their uses, and a `tmpN` must not
+stand where OCaml evaluates late or not at all (after the first argument
+of `and_then`, `or_else`, `andb`, `orb`; to the right of `&&` or `||`)
+when its `let!` is outside that late expression (a `let!` that is written
+inside it, with its use, is late in both builds), nor in the right side
+of Rocq's own `let x := v in` that comes after its `let!` (the extraction
+writes such a `let` that is used once at that use, section 7, problem 2,
+and the call goes with it; a `let&` is a match in the extracted file and
+stays), nor in a proof or a type, which the extraction erases with the
+call.
+`make letorder` (`tools/letorder.py`, a part of `make check`) REFUSES THE
+FORMS OF THIS THAT IT KNOWS; it does not show that the two orders are one.
+It reads words; its head says each form and what it does not see (an
+erased use; a function that it does not know to be late). The
 scrutinee of a `match` or `if` that is a call is a `let!` before it; BUT in
 a match on several values (`match a, f x with`) the call is a `let*`: as a
 `let!` Rocq moves it into the cases of `a` and DROPS it in a case that does
@@ -914,8 +933,21 @@ build `M A` is
    look at it); used twice it stays a `let`; used under a `fun` or in a
    branch the call MOVES there
    (`let! tmp1 := f x in g (fun y => h tmp1 y)` gives `g (fun y -> h (f x)
-   y)`). `make` counts the words only: it does not know scopes or
-   shadowing, and it does not look at branches or `fun`s.
+   y)`). TWO MORE FORMS OF THE SAME: a `let*` or a `;;` between the
+   `let!` and the use (the call runs AFTER it in the extracted file, and
+   before it in the real build); and `let!`s that are not written in the
+   order in which OCaml evaluates their uses. `make` counts the words
+   (`tools/lint.py`) and, as words, refuses the forms of this that it
+   knows (`make letorder`, `tools/letorder.py`: a use under a `fun` or in
+   a branch, a binder or a `;;` in between, a use in the right side of a
+   later `let` of Rocq, the order of the `let!`s over each sentence, two
+   temporaries in a record or in records one inside the other, one that
+   is bound outside the late expression and stands after the first
+   argument of `and_then`, `or_else`, `andb` or `orb` or to the right of
+   `&&` or `||`, one in a matched tuple). Neither knows scopes or
+   shadowing; neither sees a use that the extraction erases (problem 5)
+   nor a function of decl/ or of the kit that evaluates an argument late
+   (problem 6).
 2. Rocq's own `let x := f a in k` with `x` used once: the call moves to the
    use; not used: dropped. (Hence `let*`, which is a match and stays.)
    "Once" is once in EACH BRANCH of a match: a `let` whose variable

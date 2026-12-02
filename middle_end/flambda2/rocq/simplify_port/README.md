@@ -61,8 +61,8 @@ OCaml from the identity-monad build. The build against the real monad also
 compiles the laws, the contracts and the first lemmas. OCaml checks each
 extracted file against the compiler's interfaces. The default target also
 runs the text checks (`make shells`, `make given`, `make lines`, `make
-follows`, `make exceptions`, `make portgen`, `make papp`, `make names` and
-`make named`), regenerates
+follows`, `make exceptions`, `make portgen`, `make letorder`, `make papp`,
+`make names` and `make named`), regenerates
 `PROGRESS.md` and
 checks the
 comments. Build copies, compiled Rocq files
