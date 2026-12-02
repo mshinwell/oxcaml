@@ -85,82 +85,120 @@
    WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
    not cover yet:
    - [the_covered]: every term of the model but [Let_set_of_closures]
-     (the landed [term_data] is False there) and a [Let_static] out of
-     the class of its writer ([let_static_class],
-     SimplifyLetStaticCaseSpec.v: one symbol bound to a block, a boxed
+     and a [Let_static] out of [let_static_class]
+     (SimplifyLetStaticCaseSpec.v: one symbol bound to a block, a boxed
      number, an immutable string or an immutable array of values), AT
-     THE ROOT. HEREDITARILY THROUGH THE ASKS: [asks_clause] is False at
-     [Let_set_of_closures], so a case that asks [A] of a term inside
-     (the body of a [Let], say) shuts out such a term inside;
-   - [the_reads]: an expression reads as an [Apply_cont], a [Switch]
-     or [Invalid] of the model where [Expr.descr] answers that
-     constructor and its parts read by the landed readings; as an
-     [Apply] by the clause of its writer ([reads_apply],
-     SimplifyApplyClausesSpec.v: no direct call, no call of known
-     arity with code ids, no method call, no C call, no effect yet);
-     as a [Let] by the clause of its writer ([let_reads_arm],
-     SimplifyLetClausesSpec.v: one bound variable, read at the normal
-     mode, and the body, through the opening); as a [Let_cont] that is
-     not recursive by the clause of its writer
-     ([let_cont_reads_clause], SimplifyLetContClausesSpec.v:
-     [Expr.descr] answers a non-recursive [Let_cont]; its parts are
-     read in its asks); as a recursive [Let_cont] by the clause of its
-     writer ([let_cont_rec_reads_clause],
-     SimplifyLetContRecursiveClausesSpec.v);
+     THE ROOT. HEREDITARILY: [reads_clause], [asks_clause] and
+     [asks_up_clause] are False at [Let_set_of_closures], so a clause
+     that asks [A] of a term inside (the body of a [Let], say) shuts out
+     such a term inside;
+   - [the_reads] ([reads_clause]): an expression reads as an
+     [Apply_cont], a [Switch] or [Invalid] of the model where
+     [Expr.descr] answers that constructor and its parts read by the
+     landed readings ([apply_cont_reads], [switch_reads]; any message
+     of [Invalid]); as an [Apply] by [reads_apply]
+     (SimplifyApplyClausesSpec.v: its call reads, of the kind
+     [Indirect_unknown_arity] or [Indirect_known_arity] of no code id:
+     no direct call, no method call, no C call); as a [Let] by
+     [let_reads_arm] (SimplifyLetClausesSpec.v: one bound variable,
+     read at the normal mode, and the body, through the opening, of a
+     variant of the term); as a [Let_static] by [let_static_reads_arm]
+     (SimplifyLetStaticCaseSpec.v: the pattern [Static] and a group of
+     [Static_consts] that read as the bindings, of the class, and the
+     body); as a [Let_cont] that is not recursive by
+     [let_cont_reads_clause] (SimplifyLetContClausesSpec.v: [Expr.descr]
+     answers a non-recursive [Let_cont]; its parts are read in its
+     asks); as a recursive [Let_cont] by [let_cont_rec_reads_clause]
+     (SimplifyLetContRecursiveClausesSpec.v: [Expr.descr] answers a
+     recursive [Let_cont]);
    - [the_asks] of a recursive [Let_cont] ([let_cont_rec_asks_clause],
-     the same file of its writer, in the form of
-     [let_cont_asks_clause]);
+     SimplifyLetContRecursiveClausesSpec.v): of each continuation held
+     at the state of the outer call, no use is recorded at that call;
+     the replay answers [Still_recording]; and an opening has
+     [rec_body_asks] and [rec_after_body_asks] (the head of that file);
    - [the_asks] of a [Let_cont] that is not recursive
-     ([let_cont_asks_clause], the same file): a nest over the calls of
-     the text from the state of the call to the body, the handler and
-     the end, with the body and the handler asking [A]; it shuts out a
-     use recorded at the call, a Replayed or lifted [Let_cont], no use,
-     two uses or more, or one use not inlinable, a sort other than
-     Normal_or_exn, an exception handler, continuations lifted after
-     the handler, specialisation (the head of that file); THE
+     ([let_cont_asks_clause], SimplifyLetContClausesSpec.v): of each
+     continuation held at the state of the outer call, no use is
+     recorded at that call; the replay answers [Still_recording]; and
+     every first trace of the text, from the call to the body, the
+     handler and the end, has [trace_asks], with the body and the
+     handler asking [A]; it shuts out a use recorded at the call of a
+     continuation held at its state, a Replayed or lifted [Let_cont],
+     no use, two uses or more, or one use not inlinable, a sort other
+     than Normal_or_exn, continuations lifted after the handler,
+     specialisation (the head of that file); it does not ask that the
+     handler be no exception handler (its traces carry the flag), and
+     [to_handler_same_run_statement] (SimplifyLetContToHandlerTraceSpec.v)
+     concludes, under its premises, of a run whose callback of the body
+     returned, that the handler is not one; THE
      ENVIRONMENT OF THE HANDLER IS A CONDITION TO BE DISCHARGED (the
      landed [use_made] of the one use, to be derived from a theorem of
-     [compute_handler_env]); OR the clause of the [Let_cont] kept
-     ([let_cont_kept_asks_clause], SimplifyLetContKeptClausesSpec.v):
-     in the place of the one use, an environment of the handler at
-     which the exits of the body by the continuation are accepted, and
-     the data at the end around that body, ASKED (the head of that
-     file); it shuts out an exception handler kept;
-   - [the_asks] of a [Let] ([let_asks_arm], the same file): what
-     [simplify_named] answers binds as the model's binding, and after
-     a result the accumulator that goes to the body reads as one
-     environment that follows the [Let], and the body asks [A];
-   - [the_asks] of an [Apply] ([asks_apply], the same file): only an
-     indirect call that Simplify keeps as it is where the callee's
-     type gives nothing, whose handlers state nothing beyond the
-     kinds;
-   - TO BE SHUT OUT BY THE CLAUSE OF THE WAY UP OF A [Let], to come:
-     lifted constants placed at the toplevel of the unit; an unboxing
-     rewrite of a [Let] (its let_rewrites); phantom lets; a defining
-     expression that is dropped and changes the heap (a block with
-     identity allocated, say).
+     [compute_handler_env]); OR [let_cont_kept_asks_clause]
+     (SimplifyLetContKeptClausesSpec.v): the same (of each continuation
+     held at the state of the outer call, no use recorded at that
+     call), with [kept_trace_asks] in the place of [trace_asks]: in the
+     place of the one use, an environment of the handler at which the
+     exits of the body by the continuation are accepted, and the data
+     at the end around that body, ASKED (the head of that file); it
+     shuts out an exception handler kept;
+   - [the_asks] of a [Let] ([let_asks_arm], SimplifyLetClausesSpec.v):
+     what [simplify_named] answers binds as the model's binding
+     ([named_binds_as]); after a result, [let_after_result]: the
+     accumulator that goes to the body reads as one environment that
+     follows the [Let], and the body asks [A]; after an Invalid answer,
+     the uses read the same at every later state;
+   - [the_asks] of a [Let_static] ([let_static_asks_arm],
+     SimplifyLetStaticCaseSpec.v): what [simplify_named] answers is a
+     result, and after it [let_static_after_result]: claim (1) of that
+     file (the group rebuilt to one of the same values), the
+     accumulator that goes to the body at the toplevel of the unit and
+     reading as one environment at which claim (2) holds (the
+     environment follows the group), and the body asks [A];
+   - [the_asks] of an [Apply] ([asks_apply], SimplifyApplyClausesSpec.v:
+     [kept_class]): an indirect call, of unknown arity or of a known
+     arity with no code id; the callee and the arguments in the
+     environment; the callee's type gives nothing (its meets need a
+     meet: [callee_type_gives_nothing]); the arities recorded for its
+     return and its exception continuation read as the metadata of
+     their handlers, of the kinds of the call;
    - [the_asks] of a [Switch] ([asks_switch]): what the landed
      [simplify_switch_down_within] takes of its start (the scrutinee
      and the arguments of the arms in the environment, the scrutinee a
      naked immediate, the arity of each arm recorded as its handler's,
      the arms of the run, no extension in the environment);
-   RESTRICTIONS OF THE PROVED CASES: the ways down of an [Apply_cont]
-   and of a [Switch] are proved at READINGS OF NO STATE ([Rs], [Xs],
-   [Ss] the same at every state; SimplifyApplyContCorrectSpec.v,
-   SimplifySwitchCorrectSpec.v), so the theorem as proved is of such
-   readings (COUNT.txt lists the restrictions).
+   RESTRICTIONS OF THE PROVED CASES, as their statements read: the ways
+   down of a [Let] and of a [Let_static] are at readings indexed by the
+   state, as here (SimplifyLetCorrectSpec.v,
+   SimplifyLetStaticCorrectSpec.v); the ways down of an [Apply_cont]
+   and of a [Switch] fix [Rs], [Xs] and [Ss] each to one reading, the
+   same at every state, and keep [Gs], [Us], [Ws], [Is] and [Iu]
+   indexed (SimplifyApplyContCorrectSpec.v,
+   SimplifySwitchCorrectSpec.v); the ways up of a [Let], an [Apply], an
+   [Apply_cont] and a [Switch] fix [Rs], [Xs], [Ss], [Us], [Ws] and
+   [Is] so, and keep [Gs] and [Iu] indexed (SimplifyLetCorrectSpec.v,
+   where the way up of a [Let] is from that of [Invalid] at the same
+   readings, SimplifyApplyUpCorrectSpec.v,
+   SimplifyApplyContUpCorrectSpec.v, SimplifySwitchUpCorrectSpec.v);
+   the way up of a [Let_static] fixes [Gs] also, and keeps [Iu]
+   indexed (SimplifyLetStaticCorrectSpec.v). The other readings that a
+   case takes are as its own statement has them. The statement
+   [simplify_expr_correct_statement] is of every family of readings,
+   from the 16 premises at that family; neither it nor the statements
+   of the cases give one family at which the 16 are all had.
    PROVISIONAL CLAUSES, each to be replaced by the writer of its case
    in this file (and each proved case proved again where it changes):
    - [the_asks]: the [Apply_cont] asks what the landed
      [simplify_apply_cont_within] takes of its start; [Invalid] asks
      nothing;
-   - [the_asks_up] of an [Apply] ([asks_up_apply] of its writer,
-     SimplifyApplyClausesSpec.v): a simplified [Apply] with a use id,
-     its return continuation staying or with a rewrite that does
-     nothing, its exception continuation staying, its use not
-     specialised, terms rebuilt;
-   - [the_asks_up] of an [Apply_cont] ([asks_up_apply_cont]): what the
-     landed [rebuild_apply_cont_up] takes of the run, or the landed
+   - [the_asks_up] of an [Apply] ([asks_up_apply],
+     SimplifyApplyClausesSpec.v): a simplified [Apply] and nothing
+     around it, with a use id, its return continuation staying or with
+     a rewrite that keeps every parameter and adds none
+     ([return_stays]), that use specialised to no continuation, its
+     exception continuation staying, terms rebuilt;
+   - [the_asks_up] of an [Apply_cont] ([asks_up_apply_cont]): no trap
+     action, no use specialised, and what the landed
+     [rebuild_apply_cont_up] takes of the run, or the landed
      [rebuild_ac_dropped_inlined] ([inlined_here]: the handler inlined
      at this use, under a rewrite that reads as a mask, the use linked
      to the entry by its rewrite identifier), or the landed
@@ -172,52 +210,96 @@
      [rebuild_switch_kept] takes of the run; THE [Switch] SIMPLIFIED TO
      THE [Apply_cont] OF ITS ONE ARM IS SHUT OUT (PROVISIONAL, to come
      with the way up of an [Apply_cont]);
-   - [the_asks_up] of a [Let] ([let_asks_up_arm] of its writer,
-     SimplifyLetClausesSpec.v): one binding of one variable kept, read
-     at the normal mode, not among the names after it, no lifted
-     constant, no phantom [Let], terms rebuilt, the kept term read; A
-     [Let] DROPPED WHERE ITS DEFINING EXPRESSION CHANGES THE HEAP IS
-     SHUT OUT; the body asks [A] at every environment that follows the
-     [Let];
-   - [the_asks_up]: nothing yet, of every constructor but the
-     [Apply], the [Apply_cont], the [Switch], the [Let], the recursive
-     [Let_cont] ([let_cont_rec_asks_up_clause] of its writer,
-     SimplifyLetContRecursiveUpClausesSpec.v) and the
-     [Let_cont] that is not recursive (the two clauses of its writer:
-     [let_cont_asks_up_clause], SimplifyLetContUpClausesSpec.v: one
-     handler with the mark "a single inlinable use", a count of zero
-     of the continuation in the rebuilt body; the reading of the
-     accumulator in which the text has entered the rebuilt handler is
-     A CONDITION TO BE DISCHARGED; and [let_cont_kept_asks_up_clause],
-     SimplifyLetContKeptUpClausesSpec.v, of the [Let_cont] kept: its
+   - [the_asks_up] of a [Let] ([let_asks_up_arm],
+     SimplifyLetClausesSpec.v), where the simplified expression has the
+     shape [Simplified_let] (of another shape the arm asks nothing),
+     whatever the bindings to place: the variable is not among the
+     names of the accumulator, no constant is lifted from the defining
+     expression, no phantom [Let] is made, terms are rebuilt, and the
+     body asks [A] at every environment that the [Let] starts
+     ([let_starts]); and, only where the bindings to place are one kept
+     binding of one variable, its variable reads as the [Let]'s at the
+     normal mode and of its kind, and the free names of its term read.
+     Dropping does not free a [Let] of the arm: of that shape, all of it
+     but the reading of the one kept binding is asked, whatever the
+     bindings to place. [rebuild_let_one_binding_statement]
+     (SimplifyLetRebuildSpec.v) is of one kept binding of one variable
+     only: where the run of [rebuild_let] returns, it gives the [Let]
+     rebuilt or its body alone, the latter where the term does not
+     change the heap ([named_changes_heap] false) and the variable is
+     not among the names of the accumulator;
+   - [the_asks_up] of a [Let_static] ([let_static_asks_up_arm],
+     SimplifyLetStaticCaseSpec.v), where the simplified expression has
+     the shape [Simplified_let]: for every reading [bs'] of the
+     constants lifted from the defining expression and every
+     accumulator whose text has the flow result of the accumulator at
+     which the rebuilding starts, the fold of
+     [keep_lifted_constant_only_if_used] at that accumulator, where it
+     returns, returns what reads as [bs'] (THE DROPPED [Let_static] IS
+     SHUT OUT; of a fold that does not return nothing is asked); and,
+     apart from it, terms are rebuilt, and the body asks [A] at every
+     environment at which claim (2) of that file holds
+     ([env_follows_group]);
+   - [the_asks_up] of a recursive [Let_cont]
+     ([let_cont_rec_asks_up_clause],
+     SimplifyLetContRecursiveUpClausesSpec.v; the head of that file
+     says what it asks of a run) and of a [Let_cont] that is not
+     recursive, its two clauses: [let_cont_asks_up_clause]
+     (SimplifyLetContUpClausesSpec.v: code is closed in the body, and
+     [up_handler_asks] of what the first calls return; one handler with
+     the mark "a single inlinable use", a count of zero of the
+     continuation in the rebuilt body; the reading of the accumulator in
+     which the text has entered the rebuilt handler is A CONDITION TO BE
+     DISCHARGED) and [let_cont_kept_asks_up_clause]
+     (SimplifyLetContKeptUpClausesSpec.v, of the [Let_cont] kept: its
      head says what it asks of a run);
+   - [the_asks_up] of [Invalid]: nothing (True); of
+     [Let_set_of_closures]: False;
    - [the_kept]: every two accumulators, True in the post (the landed
      theorems take any [kept] that their calls keep);
-   - [the_answers_of]: [answers_related_unchanged] of the writer of
-     the [Let_cont]s (SimplifyLetContAnswersUnchangedSpec.v): the
-     landed [uacc_relates] with the case of a rewrite that keeps every
-     parameter and adds none ([uacc_relates_unchanged] of the writer of
-     the [Switch]), and of each inlinable entry, for SOME environment
-     of a use and arguments, the application starts the handler and
-     the handler in the entry is rebuilt under it. The link of that use
-     to the [Apply_cont] rebuilt at its own way up is [inlined_here]
-     (the way up of an [Apply_cont]);
+   - [the_answers_of]: [answers_related_at_use]
+     (SimplifyLetContAnswersAtUseSpec.v): [answers_related_unchanged]
+     (SimplifyLetContAnswersUnchangedSpec.v: the landed [uacc_relates]
+     with the case of a rewrite that keeps every parameter and adds
+     none, [uacc_relates_unchanged] of SimplifyExprRewriteUnchangedSpec.v)
+     and, of each inlinable entry, for SOME environment [target] of the
+     handler and SOME environment of a use [tenv_use] and arguments:
+     the application at [tenv_use] and those arguments starts the
+     handler at [target], and the term of the entry is a rebuilding of
+     the handler's body under [target]; where the reading of uses [Iu]
+     names a use of the entry, the application at that use starts the
+     handler at the same [target]; where the rewrite reads as a mask,
+     the parameters and kinds of the entry are those that it keeps,
+     and, for each mask that it reads as, for SOME environment
+     [target_k] of that mask (chosen before the use that [Iu] names),
+     the term of the entry is a rebuilding of the handler's body under
+     [target_k], and the application at the use that [Iu] names, at the
+     arguments that the mask keeps, starts the handler at the
+     parameters kept, at [target_k]. The link of that use to the [Apply_cont]
+     rebuilt at its own way up is [inlined_here];
    NOT PROVISIONAL: [the_answers_ok] (the answers permit every ending
    where the run fails, are stable at every list of variables that the
    term binds and avoid every continuation that it binds);
    [the_uses_of], the landed [uses_read] widened by
-   the use of a call ([uses_read_wide] of the writer of the [Apply]),
+   the use of a call ([uses_read_wide], SimplifyApplyClausesSpec.v),
    at the readings of the state; [the_acc_ok]: the text of the
    accumulator has no lifted constant and the unboxing rewrites no
-   [Let] ([acc_text_ok] of the writer of the [Let]); [the_work] of a
-   [Let_cont] that is not recursive ([let_cont_data_of] or
-   [let_cont_kept_data_of] of its writer) and of a recursive one
-   ([let_cont_rec_data_of] of its writer: the simplified expression
+   [Let] ([acc_text_ok], SimplifyLetRebuildSpec.v); [the_work]: of a
+   [Let], [let_data_at] (SimplifyLetClausesSpec.v); of an [Apply],
+   [apply_kept_data] (SimplifyApplyClausesSpec.v); of a [Let_static],
+   [let_static_data_at] (SimplifyLetStaticCaseSpec.v); of a [Let_cont]
+   that is not recursive, [let_cont_data_of] or [let_cont_kept_data_of]
+   (SimplifyLetContUpClausesSpec.v, SimplifyLetContKeptUpClausesSpec.v);
+   of a recursive one, [let_cont_rec_data_of]
+   (SimplifyLetContRecursiveUpClausesSpec.v: the simplified expression
    reads as one recursive group and the rest, with the data of the
    body).
 
-   THE RECURSION. The clauses of the [Let] use the predicate for the
-   terms inside (its body); the others do not yet. What a term asks and
+   THE RECURSION. In [reads_clause], the arms of a [Let] and of a
+   [Let_static] take the predicate for the terms inside ([A], of the
+   body); in [asks_clause] and [asks_up_clause], so do those of a
+   [Let], a [Let_static], the two [Let_cont]s and the recursive
+   [Let_cont]; the others take none. What a term asks and
    how it reads speak of the terms inside it (the body of a [Let] asks
    what it asks at the state where it is simplified), and a term inside
    is read through an opening:
@@ -370,11 +452,11 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
 (* 4. What a term asks of its run, on the way down                          *)
 (* ======================================================================== *)
 
-(* The data of a [Let], a [Let_cont] and an [Apply], the clause of the
-   writer of each case: of the [Let], [let_data_at]
-   (SimplifyLetClausesSpec.v); of the [Apply], [apply_kept_data]
-   (SimplifyApplyClausesSpec.v); of a [Let_cont] that is not
-   recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v); of
+(* The data of a [Let], a [Let_cont], an [Apply] and a [Let_static]: of
+   the [Let], [let_data_at] (SimplifyLetClausesSpec.v); of the [Apply],
+   [apply_kept_data] (SimplifyApplyClausesSpec.v); of a [Let_cont] that
+   is not recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v)
+   or [let_cont_kept_data_of] (SimplifyLetContKeptUpClausesSpec.v); of
    a recursive [Let_cont], [let_cont_rec_data_of]
    (SimplifyLetContRecursiveUpClausesSpec.v); of a [Let_static],
    [let_static_data_at] (SimplifyLetStaticCaseSpec.v). *)
@@ -692,9 +774,9 @@ Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
                  (fst (fst (ac_parts (Xs s) ac))) args id ac_m).
 
 (* THE CLAUSES; [A] is what the terms inside ask. PROVISIONAL, each but
-   those of the [Let], the two [Let_cont]s, the
-   [Apply], the [Apply_cont] and the [Switch]: the clause of the writer
-   of its case. *)
+   those of the [Let], the [Let_static], the two [Let_cont]s, the
+   [Apply], the [Apply_cont] and the [Switch]: the clause of the case
+   ([Invalid]: True). *)
 Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)

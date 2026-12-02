@@ -182,8 +182,12 @@ Definition unreachable_kept (X : expr_readings)
    in the standard library and the tests; none against it. *)
 Record lists_extra : Prop := {
   (* [List.fold_left2] of two lists that are not empty: the step, then
-     the rest (fold_left2). A fold that answers the accumulator on lists
-     of different lengths would pass: a raise is outside the claim. *)
+     the rest (fold_left2). There is NO GUARD OF EQUAL LENGTHS: where
+     both lists are not empty, of the same length or not, the step and
+     the rest are owed. Of the end where, after the steps, one list is
+     used up and the other is not, nothing is claimed: a fold that
+     answers the accumulator there would pass, and a raise there is
+     outside the claim. *)
   list_fold_left2_cons :
     forall (Acc A B : Type) (f : Acc -> A -> B -> M Acc) (a : Acc) (x : A)
       (l1 : list A) (y : B) (l2 : list B) (Q : Acc -> Prop),

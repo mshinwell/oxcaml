@@ -69,10 +69,13 @@
    for the readings of variables and of [Are_rebuilding_terms]); and,
    its own, the group [extra_let_texts], ASSUMED and tested as facts
    of the compiler's values: [Flambda.Named.create_prim] of a primitive
-   that reads ([PRp]) gives a term that reads ([PRt], which keeps the
-   free names of a term); [Bound_var.create] gives a bound variable of
-   the variable given; [RE.bind_no_simplification] of bindings that
-   read, around a term that reads, reads as the [Let]s in the order above.
+   that reads ([PRp]) gives a term that reads ([PRt]);
+   [Bound_var.create] gives a bound variable of the variable given;
+   [RE.bind_no_simplification] of bindings that read, around a term
+   that reads, reads as the [Let]s in the order above. [PRt] is any
+   relation: no law of [PRt] and free names is assumed; of the free
+   names, the group has only what [re_bind_lets] claims of what
+   [RE.bind_no_simplification] answers, where it returns.
 
    WHICH [New_let_binding]s THIS REACHES. [PRp] (of a primitive) and
    [PRt] (of a term) are arguments. In the compiler, the only maker of
