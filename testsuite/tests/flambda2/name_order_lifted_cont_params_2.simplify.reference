@@ -1,0 +1,33 @@
+let code f_0 deleted in
+let _u1 = %opaque (1) in
+let code loopify(never) size(27) newer_version_of(f_0)
+      f_0_1 (c : imm tagged, y : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  (let untagged = %untag_imm (c) in
+   switch untagged
+     | 0 -> k3
+     | 1 -> k4)
+    where k4 =
+      let a = %opaque (y) in
+      let b = %opaque (c) in
+      cont k2 (y, a, b)
+    where k3 =
+      let a = %opaque (y) in
+      let b = %opaque (c) in
+      cont k2 (a, a, b)
+    where k2 (z : imm tagged, a, b) =
+      ((let untagged = %untag_imm (b) in
+        switch untagged
+          | 0 -> k (z)
+          | 1 -> k2)
+         where k2 =
+           let int_add = %int_barith.add (z, a) in
+           cont k (int_add))
+in
+let $camlName_order_lifted_cont_params_2__f_1 = closure f_0_1 @f &toplevel in
+let $camlName_order_lifted_cont_params_2 =
+  Block 0 (_u1, $camlName_order_lifted_cont_params_2__f_1)
+in
+cont done ($camlName_order_lifted_cont_params_2)

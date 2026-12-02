@@ -17,18 +17,23 @@ module BP = Bound_parameter
 
 type t =
   { len : int;
-    new_params_indexed : BP.t BP.Map.t
+    new_params_indexed : BP.t BP.Map.t;
+    keys_newest_first : BP.t list
+        (* The keys of [new_params_indexed], the last one added first: the
+           parameters are listed in the order in which they were added, not in
+           the order of [BP.compare]. *)
   }
 
-let print ppf { len = _; new_params_indexed } =
+let print ppf { len = _; new_params_indexed; keys_newest_first = _ } =
   Format.fprintf ppf "@[<hov 1>(@[<hov 1>(new_params_indexed@ %a)@])@]"
     (BP.Map.print BP.print) new_params_indexed
 
-let empty = { len = 0; new_params_indexed = BP.Map.empty }
+let empty =
+  { len = 0; new_params_indexed = BP.Map.empty; keys_newest_first = [] }
 
-let is_empty { len; new_params_indexed = _ } = len = 0
+let is_empty { len; _ } = len = 0
 
-let length { len; new_params_indexed = _ } = len
+let length { len; _ } = len
 
 let new_param t ~replay_history bound_param =
   let key =
@@ -39,11 +44,20 @@ let new_param t ~replay_history bound_param =
       let original_var = Variable.Map.find param_var variable_mapping in
       BP.create original_var (BP.kind bound_param) param_duid
   in
+  let keys_newest_first =
+    if BP.Map.mem key t.new_params_indexed
+    then t.keys_newest_first
+    else key :: t.keys_newest_first
+  in
   let new_params_indexed = BP.Map.add key bound_param t.new_params_indexed in
-  { len = t.len + 1; new_params_indexed }
+  { len = t.len + 1; new_params_indexed; keys_newest_first }
 
 let rename t =
-  let bindings = BP.Map.bindings t.new_params_indexed in
+  let bindings =
+    List.rev_map
+      (fun key -> key, BP.Map.find key t.new_params_indexed)
+      t.keys_newest_first
+  in
   let keys, bound_param_list = List.split bindings in
   let bound_params = Bound_parameters.create bound_param_list in
   let new_bound_params = Bound_parameters.rename bound_params in
@@ -56,8 +70,10 @@ let rename t =
   in
   { t with new_params_indexed }, renaming
 
-let fold_aux ~init ~f { len = _; new_params_indexed } =
-  BP.Map.fold f new_params_indexed init
+let fold_aux ~init ~f { len = _; new_params_indexed; keys_newest_first } =
+  List.fold_left
+    (fun acc key -> f key (BP.Map.find key new_params_indexed) acc)
+    init keys_newest_first
 
 let fold ~init ~f t = fold_aux ~init ~f:(fun _ param acc -> f param acc) t
 
@@ -66,7 +82,7 @@ let rec find_arg bp = function
     Misc.fatal_errorf
       "Missing lifted param id: %a not found in lifted_cont_params stack"
       BP.print bp
-  | { len = _; new_params_indexed } :: r -> (
+  | { len = _; new_params_indexed; keys_newest_first = _ } :: r -> (
     match BP.Map.find_opt bp new_params_indexed with
     | Some param -> BP.simple param
     | None -> find_arg bp r)
@@ -76,9 +92,7 @@ let rec find_arg bp = function
    functions return params (or their corresponding arguments) **in the same
    order**.
 
-   The current implementations return the parameters/arguments in the reverse
-   order of the bindings in the Map, but that's fine since it is the case for
-   both functions. *)
+   Both return them in the order in which the parameters were added. *)
 let args ~callee_lifted_params ~caller_stack_lifted_params =
   fold_aux callee_lifted_params ~init:[] ~f:(fun bp_key _callee_param acc ->
       find_arg bp_key caller_stack_lifted_params :: acc)
