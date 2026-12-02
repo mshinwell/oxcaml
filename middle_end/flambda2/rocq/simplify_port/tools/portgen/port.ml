@@ -8488,11 +8488,14 @@ let read_file path =
   close_in ic;
   s
 
-let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
+let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     (file : file) : written =
   let source_text =
     read_file (Filename.concat !Common.source_root file.source)
   in
+  (* the name that Git gives the text that is followed (tools/follows.py reads
+     it in the first comment) *)
+  let blob = Blob.of_text source_text in
   let header = Src.header file.source in
   let header_lines = List.length header in
   let s =
@@ -9913,14 +9916,14 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
     @ [ "";
         comment_fill
           (Printf.sprintf
-             "(* This file follows %s at commit %s, definition by definition \
+             "(* This file follows %s (Git blob %s), definition by definition \
               under the compiler's names; the numbers in the comments are the \
               lines of that file. tools/portgen wrote it from the compiler's \
               typed tree of that file, by the rules of GUIDE.md: the form (the \
               monad, the temporaries [tmpN] and their order, the arguments by \
               place, the fuel of the recursive functions) is not from that \
               file. No proof. *)"
-             file.source commit);
+             file.source blob);
         "";
         "From SimplifyPort Require Import Port_monad." ]
     @ (if s.imports_simplify_import
@@ -9975,7 +9978,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
            @ [ "";
                comment_fill
                  (Printf.sprintf
-                    "(* This file follows %s at commit %s: the abbreviations \
+                    "(* This file follows %s (Git blob %s): the abbreviations \
                      of modules that that file makes itself (lines %s), as \
                      Rocq's [Module A := P.], for %s.v (GUIDE.md, section 7, \
                      ABBREVIATIONS OF MODULES). The OCaml text at the head of \
@@ -9986,7 +9989,7 @@ let translate ~decl_dir ~commit ~bare_constructors ~(not_bare : string list)
                      Port_abbreviations] in an extracted file that needs it, \
                      and runtime/port_abbreviations.ml is that (empty) module. \
                      tools/portgen wrote this file. *)"
-                    file.source commit
+                    file.source blob
                     (lines_of fl.line ll.last_line)
                     own own);
                "";

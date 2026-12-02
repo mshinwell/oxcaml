@@ -28,17 +28,18 @@
 (* portgen : writes the Rocq file that follows one file of the compiler, from
    the compiler's typed tree of that file, by the rules of GUIDE.md.
 
-   portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR COMMIT OUT.v
-   OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors] [-not-bare C] ..
+   portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR OUT.v OUT_ABBREVIATIONS.v
+   KEPT.tsv [-no-bare-constructors] [-not-bare C] ..
 
    FILE.cmt: the typed tree, under BUILD_ROOT (the _build/default of a build of
-   the compiler); SOURCE_ROOT: the root of the sources of the same commit;
-   DECL_DIR: the folder decl/ of the port; COMMIT: the commit that the file says
-   it follows. It writes OUT.v, and OUT_ABBREVIATIONS.v if the compiler's file
-   makes abbreviations of modules (GUIDE.md, section 1). KEPT.tsv says what
-   became of each definition and names each construct that was marked, left or
-   refused. The exit status is 0 if OUT.v was written, 2 if the file was refused
-   (no OUT.v then: KEPT.tsv says why), 1 if the typed tree could not be read.
+   the compiler); SOURCE_ROOT: the root of the sources that the build was made
+   from; DECL_DIR: the folder decl/ of the port. It writes OUT.v, and
+   OUT_ABBREVIATIONS.v if the compiler's file makes abbreviations of modules
+   (GUIDE.md, section 1). The first comment of each names the text that is
+   followed as Git names it (tools/follows.py). KEPT.tsv says what became of
+   each definition and names each construct that was marked, left or refused.
+   The exit status is 0 if OUT.v was written, 2 if the file was refused (no
+   OUT.v then: KEPT.tsv says why), 1 if the typed tree could not be read.
    [-not-bare C]: a type one of whose constructors is C is not put on the file's
    list of the types whose constructors are printed without their module
    (GUIDE.md, section 7: where OCaml cannot find the type of a bare constructor
@@ -70,14 +71,7 @@ let () =
   in
   let args, not_bare = split_not_bare args in
   match args with
-  | [ cmt;
-      build_root;
-      source_root;
-      decl_dir;
-      commit;
-      out;
-      out_abbreviations;
-      kept ] -> (
+  | [cmt; build_root; source_root; decl_dir; out; out_abbreviations; kept] -> (
     Tables.load decl_dir;
     Tables.load_types decl_dir;
     Tables.load_variants decl_dir;
@@ -88,10 +82,7 @@ let () =
       exit 1
     | Ok file -> (
       let result =
-        try
-          Ok
-            (Port.translate ~decl_dir ~commit ~bare_constructors ~not_bare file)
-        with
+        try Ok (Port.translate ~decl_dir ~bare_constructors ~not_bare file) with
         | Port.Refused why -> Error why
         | Port.Unported (what, l) ->
           Error
@@ -122,6 +113,6 @@ let () =
         exit 2))
   | _ ->
     prerr_endline
-      "usage: portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR COMMIT OUT.v \
-       OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors]";
+      "usage: portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR OUT.v \
+       OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors] [-not-bare C] ..";
     exit 1
