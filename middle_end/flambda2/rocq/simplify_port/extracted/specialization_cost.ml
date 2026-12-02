@@ -157,7 +157,8 @@ let add_continuations can_be_lifted0 handlers t0 =
 
 (** val repeat : int -> 'a1 -> ('a1 -> 'a1 coq_M) -> 'a1 coq_M **)
 
-let rec repeat n acc f = if n <= 0 then acc else repeat (n - 1) (f acc) f
+let rec repeat n acc f =
+  if Stdlib.( <= ) n 0 then acc else repeat (Stdlib.( - ) n 1) (f acc) f
 
 (** val cost_metrics : Flambda2_types.Typing_env.t -> Switch_expr.t ->
     Apply_cont_rewrite_id.t Flambda2_types.Join_analysis.t ->
@@ -168,9 +169,11 @@ let cost_metrics typing_env switch join_analysis specialized generic cost0 =
   let machine_width = Flambda2_types.Typing_env.machine_width typing_env in
   let n_specialized = Apply_cont_rewrite_id.Set.cardinal specialized in
   let n_generic = Apply_cont_rewrite_id.Set.cardinal generic in
-  let n_total = n_specialized + if n_generic = 0 then 0 else 1 in
+  let n_total =
+    Stdlib.( + ) n_specialized (if Stdlib.( = ) n_generic 0 then 0 else 1)
+  in
   let metrics =
-    if n_generic = 0
+    if Stdlib.( = ) n_generic 0
     then
       let code_size =
         List.fold_left
@@ -206,9 +209,9 @@ let cost_metrics typing_env switch join_analysis specialized generic cost0 =
                 if Apply_cont_rewrite_id.Set.mem id specialized
                 then
                   match value with
-                  | Known _ -> disappears + 1, stays
-                  | Unknown -> disappears, stays + 1
-                else disappears, stays + 1)
+                  | Known _ -> Stdlib.( + ) disappears 1, stays
+                  | Unknown -> disappears, Stdlib.( + ) stays 1
+                else disappears, Stdlib.( + ) stays 1)
               var_analysis (0, 0)
         in
         let metrics2 =

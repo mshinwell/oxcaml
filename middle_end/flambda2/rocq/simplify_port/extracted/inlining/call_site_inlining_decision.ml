@@ -130,7 +130,7 @@ let argument_types_useful__ =
 
 let argument_types_useful dacc apply code_metadata =
   if
-    not
+    Stdlib.not
       (Flambda_features.Inlining.speculative_inlining_only_if_arguments_useful
          ())
   then true
@@ -143,7 +143,7 @@ let argument_types_useful dacc apply code_metadata =
           Simple.pattern_match simple
             (fun name _ ->
               let ty = TE.find typing_env name None in
-              not (T.is_unknown_maybe_null typing_env ty))
+              Stdlib.not (T.is_unknown_maybe_null typing_env ty))
             (fun _ -> true))
         (Apply.args apply)
     | Fine ->
@@ -155,7 +155,7 @@ let argument_types_useful dacc apply code_metadata =
             (fun const ->
               match Reg_width_const.is_tagged_immediate const with
               | Some const0 ->
-                not
+                Stdlib.not
                   (Flambda_kind.With_subkind.equal full_kind
                      (Flambda_kind.With_subkind.create Flambda_kind.value
                         ((fun (x__1, x__2) ->
@@ -179,7 +179,7 @@ let inlining_does_decrease_code_size code_metadata cost_metrics =
     Cost_metrics.size (Code_metadata.cost_metrics code_metadata)
   in
   let inlined_code_size = Cost_metrics.size cost_metrics in
-  not (Code_size.( <= ) original_code_size inlined_code_size)
+  Stdlib.not (Code_size.( <= ) original_code_size inlined_code_size)
 
 (** val might_inline : DA.t -> Apply.t -> Code_metadata.t -> FT.t -> Expr.t
     Simplify_common.expr_simplifier -> Simplified_expr.t Simplify_common.rebuild
@@ -451,9 +451,9 @@ let might_inline dacc apply code_metadata function_type simplify_expr
           decision0)
       "speculative_inlining"
       (fun _ ->
-        if not (argument_types_useful dacc apply code_metadata)
+        if Stdlib.not (argument_types_useful dacc apply code_metadata)
         then Call_site_inlining_decision_type.Argument_types_not_useful
-        else if not (code_present ())
+        else if Stdlib.not (code_present ())
         then Call_site_inlining_decision_type.Missing_code
         else
           let cost_metrics =
@@ -468,7 +468,7 @@ let might_inline dacc apply code_metadata function_type simplify_expr
           let evaluated_to = Cost_metrics.evaluate inlining_args cost_metrics in
           let threshold = Inlining_arguments.threshold inlining_args in
           let is_under_inline_threshold =
-            Float.compare evaluated_to threshold <= 0
+            Stdlib.( <= ) (Float.compare evaluated_to threshold) 0
           in
           if is_under_inline_threshold
           then
@@ -565,7 +565,7 @@ let make_decision0 dacc simplify_expr rebuild_expr function_type apply
         in
         match unrolling_depth with
         | Some n ->
-          if n = 0
+          if Stdlib.( = ) n 0
           then
             do_not_inline
               Call_site_inlining_decision_type.Unrolling_depth_exceeded
@@ -677,7 +677,7 @@ let make_decision0 dacc simplify_expr rebuild_expr function_type apply
         in
         match unrolling_depth with
         | Some n ->
-          if n = 0
+          if Stdlib.( = ) n 0
           then
             do_not_inline
               Call_site_inlining_decision_type.Unrolling_depth_exceeded
@@ -795,7 +795,7 @@ let make_decision0 dacc simplify_expr rebuild_expr function_type apply
         in
         match unrolling_depth with
         | Some n ->
-          if n = 0
+          if Stdlib.( = ) n 0
           then
             do_not_inline
               Call_site_inlining_decision_type.Unrolling_depth_exceeded
@@ -907,7 +907,7 @@ let make_decision0 dacc simplify_expr rebuild_expr function_type apply
         in
         match unrolling_depth with
         | Some n ->
-          if n = 0
+          if Stdlib.( = ) n 0
           then
             do_not_inline
               Call_site_inlining_decision_type.Unrolling_depth_exceeded

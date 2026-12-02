@@ -113,7 +113,7 @@ let escaping_by_alias dom dom_graph =
         Simple.Set.fold
           (fun flow_from0 escaping1 ->
             let alias_from = find_alias dom flow_from0 in
-            let is_escaping = not (Simple.equal alias_to alias_from) in
+            let is_escaping = Stdlib.not (Simple.equal alias_to alias_from) in
             if is_escaping
             then Simple.Set.add alias_from escaping1
             else escaping1)
@@ -317,8 +317,9 @@ let blocks_to_unbox escaping0 source_info required_names =
             (fun _ _ _ _ -> map1)
             (fun kind mut0 _ fields ->
               if
-                Simple.Set.mem (Simple.var var) escaping0
-                || not (Name.Set.mem (Name.var var) required_names)
+                Stdlib.( || )
+                  (Simple.Set.mem (Simple.var var) escaping0)
+                  (Stdlib.not (Name.Set.mem (Name.var var) required_names))
               then map1
               else
                 let block_to_unbox0 =
@@ -431,7 +432,10 @@ let continuations_using_blocks blocks_to_unbox0 dom source_info =
           elt.Flow_types.Continuation_info.mutable_let_prims_rev
       in
       let () =
-        if (not (Simple.Set.is_empty used)) && Flambda_features.dump_flow ()
+        if
+          Stdlib.( && )
+            (Stdlib.not (Simple.Set.is_empty used))
+            (Flambda_features.dump_flow ())
         then
           Format.printf "Cont using block %a %a@." Continuation.print _cont
             Simple.Set.print used
@@ -463,7 +467,10 @@ let continuations_defining_blocks blocks_to_unbox0 source_info =
           elt.Flow_types.Continuation_info.mutable_let_prims_rev
       in
       let () =
-        if (not (Simple.Set.is_empty defined)) && Flambda_features.dump_flow ()
+        if
+          Stdlib.( && )
+            (Stdlib.not (Simple.Set.is_empty defined))
+            (Flambda_features.dump_flow ())
         then
           Format.printf "Cont defining block %a %a@." Continuation.print _cont
             Simple.Set.print defined
@@ -520,7 +527,7 @@ let list_to_int_map l =
       (fun pat elt ->
         let i, fields = pat in
         let fields0 = Numeric_types.Int.Map.add i elt fields in
-        i + 1, fields0)
+        Stdlib.( + ) i 1, fields0)
       (0, Numeric_types.Int.Map.empty)
       l
   in
@@ -528,7 +535,7 @@ let list_to_int_map l =
 
 (** val int_map_to_list : 'a1 Numeric_types.Int.Map.t -> 'a1 list coq_M **)
 
-let int_map_to_list m = List.map snd (Numeric_types.Int.Map.bindings m)
+let int_map_to_list m = List.map Stdlib.snd (Numeric_types.Int.Map.bindings m)
 
 module Fold_prims = struct
   type env =
@@ -594,7 +601,7 @@ module Fold_prims = struct
         f__5 x__1 x__2 x__3 x__4)
       (fun block ->
         with_unboxed_fields block dom env0 (fun block0 _ ->
-            let () = ignore block0 in
+            let () = Stdlib.ignore block0 in
             let bound_to = Simple.untagged_const_bool machine_width false in
             let rewrite =
               Named_rewrite.prim_rewrite
@@ -606,7 +613,7 @@ module Fold_prims = struct
             }))
       (fun block ->
         with_unboxed_block block dom env0 blocks_to_unbox0 (fun block0 tag0 _ ->
-            let () = ignore block0 in
+            let () = Stdlib.ignore block0 in
             let bound_to =
               Simple.untagged_const_int
                 (Tag.to_targetint_31_63 machine_width tag0)
@@ -621,7 +628,7 @@ module Fold_prims = struct
             }))
       (fun bak _ block field ->
         with_unboxed_fields block dom env0 (fun block0 fields ->
-            let () = ignore block0 in
+            let () = Stdlib.ignore block0 in
             let k =
               Flambda_primitive.Block_access_kind.element_kind_for_load bak
             in
@@ -681,7 +688,7 @@ module Fold_prims = struct
             let bindings0 = Simple.Map.add block0 fields0 env0.bindings in
             { bindings = bindings0; rewrites = rewrites0 }))
       (fun _ _ _ fields ->
-        if not (Simple.Map.mem (Simple.var var) blocks_to_unbox0)
+        if Stdlib.not (Simple.Map.mem (Simple.var var) blocks_to_unbox0)
         then env0
         else
           let () =
@@ -764,7 +771,9 @@ module Fold_prims = struct
     else
       let max, _ = Numeric_types.Int.Map.max_binding i1 in
       let shifted_i2 =
-        Numeric_types.Int.Map.map_keys (fun i -> i + max + 1) i2
+        Numeric_types.Int.Map.map_keys
+          (fun i -> Stdlib.( + ) (Stdlib.( + ) i max) 1)
+          i2
       in
       (fun x__1 x__2 x__3 x__4 ->
         Numeric_types.Int.Map.disjoint_union ?eq:x__1 ?print:x__2 x__3 x__4)
@@ -777,13 +786,13 @@ module Fold_prims = struct
 
   let compute_rewrites machine_width blocks_to_unbox0
       continuations_with_live_block0 dom source_info =
-    let rewrites0 = ref Named_rewrite_id.Map.empty in
+    let rewrites0 = Stdlib.ref Named_rewrite_id.Map.empty in
     let extra_params_and_args0 =
       Continuation.Map.mapi
         (fun cont blocks_needed ->
           let elt = Continuation.Map.find cont source_info.Flow_types.Acc.map in
           let env0, extra_block_params =
-            init_env blocks_to_unbox0 blocks_needed !rewrites0
+            init_env blocks_to_unbox0 blocks_needed (Stdlib.( ! ) rewrites0)
           in
           let env1 =
             List.fold_left
@@ -800,7 +809,7 @@ module Fold_prims = struct
               env0
               (List.rev elt.Flow_types.Continuation_info.mutable_let_prims_rev)
           in
-          let () = rewrites0 := env1.rewrites in
+          let () = Stdlib.( := ) rewrites0 env1.rewrites in
           let blocks_params_to_add =
            fun cont0 rewrites1 ->
             Apply_cont_rewrite_id.Map.map
@@ -828,7 +837,7 @@ module Fold_prims = struct
           extra_block_params, new_apply_cont_args)
         continuations_with_live_block0
     in
-    extra_params_and_args0, !rewrites0
+    extra_params_and_args0, Stdlib.( ! ) rewrites0
 end
 
 (** val create : Dominator_graph.alias_map -> Dominator_graph.t -> T.Acc.t ->
@@ -844,8 +853,9 @@ let create dom dom_graph source_info control_flow_graph required_names
   let blocks_to_unbox0 = blocks_to_unbox escaping0 source_info required_names in
   let () =
     if
-      (not (Simple.Map.is_empty blocks_to_unbox0))
-      && Flambda_features.dump_flow ()
+      Stdlib.( && )
+        (Stdlib.not (Simple.Map.is_empty blocks_to_unbox0))
+        (Flambda_features.dump_flow ())
     then
       Format.printf "Non escaping makeblocks %a@."
         (Simple.Map.print (fun ppf pat ->
@@ -870,7 +880,7 @@ let create dom dom_graph source_info control_flow_graph required_names
       continuations_with_live_block0
   in
   let () =
-    if not (Simple.Set.is_empty toplevel_used)
+    if Stdlib.not (Simple.Set.is_empty toplevel_used)
     then
       Misc.fatal_errorf
         "Toplevel continuation cannot have needed extra argument for block: \

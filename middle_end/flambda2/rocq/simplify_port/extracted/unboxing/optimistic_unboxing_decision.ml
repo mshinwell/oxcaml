@@ -122,7 +122,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
       then decision
       else U.Do_not_unbox Incomplete_parameter_type
     | None -> (
-      if depth >= Flambda_features.Expert.max_unboxing_depth ()
+      if Stdlib.( >= ) depth (Flambda_features.Expert.max_unboxing_depth ())
       then U.Do_not_unbox Max_depth_exceeded
       else
         match T.prove_unique_tag_and_size tenv param_type with
@@ -152,7 +152,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
                   } =
                 v
               in
-              if unbox_variants && not recursive
+              if unbox_variants && Stdlib.not recursive
               then
                 let tag0 =
                   Extra_param_and_args.create "tag" Flambda_debug_uid.none
@@ -241,7 +241,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
                 match T.prove_single_closures_entry tenv param_type with
                 | Proved t1 ->
                   let function_slot, _, closures_entry, _ = t1 in
-                  if unbox_closures && not recursive
+                  if unbox_closures && Stdlib.not recursive
                   then
                     let vars_within_closure =
                       make_optimistic_vars_within_closure depth recursive tenv
@@ -259,7 +259,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
               match T.prove_single_closures_entry tenv param_type with
               | Proved t1 ->
                 let function_slot, _, closures_entry, _ = t1 in
-                if unbox_closures && not recursive
+                if unbox_closures && Stdlib.not recursive
                 then
                   let vars_within_closure =
                     make_optimistic_vars_within_closure depth recursive tenv
@@ -282,7 +282,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
                 } =
               v
             in
-            if unbox_variants && not recursive
+            if unbox_variants && Stdlib.not recursive
             then
               let tag =
                 Extra_param_and_args.create "tag" Flambda_debug_uid.none
@@ -371,7 +371,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
               match T.prove_single_closures_entry tenv param_type with
               | Proved t0 ->
                 let function_slot, _, closures_entry, _ = t0 in
-                if unbox_closures && not recursive
+                if unbox_closures && Stdlib.not recursive
                 then
                   let vars_within_closure =
                     make_optimistic_vars_within_closure depth recursive tenv
@@ -389,7 +389,7 @@ let rec make_optimistic_decision depth recursive tenv param_type =
             match T.prove_single_closures_entry tenv param_type with
             | Proved t0 ->
               let function_slot, _, closures_entry, _ = t0 in
-              if unbox_closures && not recursive
+              if unbox_closures && Stdlib.not recursive
               then
                 let vars_within_closure =
                   make_optimistic_vars_within_closure depth recursive tenv
@@ -470,7 +470,8 @@ and make_optimistic_fields add_tag_to_name depth recursive tenv param_type tag
           List.map2
             (fun epa var_type ->
               let decision =
-                make_optimistic_decision (depth + 1) recursive tenv1 var_type
+                make_optimistic_decision (Stdlib.( + ) depth 1) recursive tenv1
+                  var_type
               in
               (fun x__1 x__2 x__3 ->
                 { U.epa = x__1; decision = x__2; kind = x__3 })
@@ -495,7 +496,7 @@ and make_optimistic_vars_within_closure depth recursive tenv closures_entry =
           (Value_slot.kind value_slot)
       in
       let decision =
-        make_optimistic_decision (depth + 1) recursive tenv var_type
+        make_optimistic_decision (Stdlib.( + ) depth 1) recursive tenv var_type
       in
       let kind0 = K.With_subkind.anything (Flambda2_types.kind var_type) in
       (fun x__1 x__2 x__3 -> { U.epa = x__1; decision = x__2; kind = x__3 })

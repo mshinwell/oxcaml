@@ -33,7 +33,7 @@ open Port_monad
 let compute_succ depth0 unrolling0 =
   let depth1 =
     match depth0 with
-    | Or_infinity.Finite n -> Or_infinity.Finite (n + 1)
+    | Or_infinity.Finite n -> Or_infinity.Finite (Stdlib.( + ) n 1)
     | Or_infinity.Infinity -> Or_infinity.Infinity
   in
   let unrolling1 =
@@ -46,10 +46,10 @@ let compute_succ depth0 unrolling0 =
       | Int_ids.Rec_info_expr.Unrolling_state.Do_not_unroll -> f__3 ())
       (fun _ -> unrolling0)
       (fun remaining_depth ->
-        if remaining_depth <= 0
+        if Stdlib.( <= ) remaining_depth 0
         then unrolling0
         else
-          let remaining_depth0 = remaining_depth - 1 in
+          let remaining_depth0 = Stdlib.( - ) remaining_depth 1 in
           Rec_info_expr.Unrolling_state.unrolling remaining_depth0)
       (fun _ -> unrolling0)
       unrolling0
@@ -70,7 +70,7 @@ let compute_unroll_to depth0 old_unrolling_state unroll_to =
       | Int_ids.Rec_info_expr.Unrolling_state.Do_not_unroll -> f__3 ())
       (fun _ -> Rec_info_expr.Unrolling_state.unrolling unroll_to)
       (fun remaining_depth ->
-        if remaining_depth >= unroll_to
+        if Stdlib.( >= ) remaining_depth unroll_to
         then old_unrolling_state
         else Rec_info_expr.Unrolling_state.unrolling unroll_to)
       (fun _ -> old_unrolling_state)
@@ -137,9 +137,12 @@ let rec simplify_rec_info_expr0 denv orig on_unknown0 =
         | Int_ids.Rec_info_expr.Succ x__1 -> f__3 x__1
         | Int_ids.Rec_info_expr.Unroll_to (x__1, x__2) -> f__4 x__1 x__2)
         (fun depth0 unrolling0 -> compute_succ depth0 unrolling0)
-        (fun _ -> if ri == new_ri then orig else Rec_info_expr.succ new_ri)
-        (fun _ -> if ri == new_ri then orig else Rec_info_expr.succ new_ri)
-        (fun _ _ -> if ri == new_ri then orig else Rec_info_expr.succ new_ri)
+        (fun _ ->
+          if Stdlib.( == ) ri new_ri then orig else Rec_info_expr.succ new_ri)
+        (fun _ ->
+          if Stdlib.( == ) ri new_ri then orig else Rec_info_expr.succ new_ri)
+        (fun _ _ ->
+          if Stdlib.( == ) ri new_ri then orig else Rec_info_expr.succ new_ri)
         new_ri)
     (fun unroll_depth ri ->
       let new_ri = simplify_rec_info_expr0 denv ri on_unknown0 in
@@ -153,15 +156,15 @@ let rec simplify_rec_info_expr0 denv orig on_unknown0 =
         (fun depth0 unrolling0 ->
           compute_unroll_to depth0 unrolling0 unroll_depth)
         (fun _ ->
-          if ri == new_ri
+          if Stdlib.( == ) ri new_ri
           then orig
           else Rec_info_expr.unroll_to unroll_depth new_ri)
         (fun _ ->
-          if ri == new_ri
+          if Stdlib.( == ) ri new_ri
           then orig
           else Rec_info_expr.unroll_to unroll_depth new_ri)
         (fun _ _ ->
-          if ri == new_ri
+          if Stdlib.( == ) ri new_ri
           then orig
           else Rec_info_expr.unroll_to unroll_depth new_ri)
         new_ri)
@@ -232,7 +235,9 @@ let depth_may_exceed dacc rec_info_expr bound =
       } =
     evaluate_rec_info_expr dacc rec_info_expr
   in
-  Or_infinity.compare Int.compare depth0 (Or_infinity.Finite bound) > 0
+  Stdlib.( > )
+    (Or_infinity.compare Int.compare depth0 (Or_infinity.Finite bound))
+    0
 
 (** val known_remaining_unrolling_depth : DA.t -> Rec_info_expr.t -> int option
     coq_M **)

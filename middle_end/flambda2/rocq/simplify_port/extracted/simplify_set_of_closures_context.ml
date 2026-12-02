@@ -106,15 +106,18 @@ let closure_bound_names_inside_functions_exactly_one_set t0 =
 (** val stub_can_be_simplified : DE.t -> bool coq_M **)
 
 let stub_can_be_simplified denv =
-  Flambda_features.simplify_stubs ()
-  && Inlining_state.stub_depth (DE.get_inlining_state denv) = 0
+  Stdlib.( && )
+    (Flambda_features.simplify_stubs ())
+    (Stdlib.( = ) (Inlining_state.stub_depth (DE.get_inlining_state denv)) 0)
 
 (** val function_can_be_simplified : DE.t -> Code_or_metadata.t -> bool coq_M **)
 
 let function_can_be_simplified denv code =
-  Code_or_metadata.code_present code
-  && ((not (Code_metadata.stub (Code_or_metadata.code_metadata code)))
-     || stub_can_be_simplified denv)
+  Stdlib.( && )
+    (Code_or_metadata.code_present code)
+    (Stdlib.( || )
+       (Stdlib.not (Code_metadata.stub (Code_or_metadata.code_metadata code)))
+       (stub_can_be_simplified denv))
 
 (** val compute_closure_types_inside_functions : DE.t -> (Set_of_closures.t *
     Alloc_mode.For_types.t) list -> Bound_name.t Function_slot.Map.t list -> T.t
@@ -216,7 +219,7 @@ let bind_closure_types_inside_functions denv_inside_functions
         Function_slot.Map.fold
           (fun _ bound_name denv0 ->
             let name = Bound_name.name bound_name in
-            let in_types = not (Bound_name.is_symbol bound_name) in
+            let in_types = Stdlib.not (Bound_name.is_symbol bound_name) in
             let bound_name0 =
               Bound_name.create name
                 (if in_types then NM.in_types else NM.normal)

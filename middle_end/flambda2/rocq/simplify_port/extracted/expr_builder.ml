@@ -76,7 +76,7 @@ let create_let uacc bound_vars defining_expr free_names_of_defining_expr body
   let is_phantom = Name_mode.is_phantom name_mode in
   let free_names_of_body = UA.name_occurrences uacc in
   let free_names_of_defining_expr0 =
-    if not is_phantom
+    if Stdlib.not is_phantom
     then free_names_of_defining_expr
     else
       Name_occurrences.downgrade_occurrences_at_strictly_greater_name_mode
@@ -142,7 +142,9 @@ let create_coerced_singleton_let uacc var defining_expr
         cost_metrics_of_defining_expr
     | Flambda.Prim (_, _) ->
       let uncoerced_var =
-        let name = "uncoerced_" ^ Variable.canonical_name (VB.var var) in
+        let name =
+          Stdlib.( ^ ) "uncoerced_" (Variable.canonical_name (VB.var var))
+        in
         (fun x__1 x__2 x__3 -> Variable.create ?user_visible:x__1 x__2 x__3)
           None name
           (Variable.kind (VB.var var))
@@ -178,7 +180,9 @@ let create_coerced_singleton_let uacc var defining_expr
       generate_outer_binding (Bound_var.name_mode var)
     | Flambda.Set_of_closures (_, _) ->
       let uncoerced_var =
-        let name = "uncoerced_" ^ Variable.canonical_name (VB.var var) in
+        let name =
+          Stdlib.( ^ ) "uncoerced_" (Variable.canonical_name (VB.var var))
+        in
         (fun x__1 x__2 x__3 -> Variable.create ?user_visible:x__1 x__2 x__3)
           None name
           (Variable.kind (VB.var var))
@@ -214,7 +218,9 @@ let create_coerced_singleton_let uacc var defining_expr
       generate_outer_binding (Bound_var.name_mode var)
     | Flambda.Static_consts _ ->
       let uncoerced_var =
-        let name = "uncoerced_" ^ Variable.canonical_name (VB.var var) in
+        let name =
+          Stdlib.( ^ ) "uncoerced_" (Variable.canonical_name (VB.var var))
+        in
         (fun x__1 x__2 x__3 -> Variable.create ?user_visible:x__1 x__2 x__3)
           None name
           (Variable.kind (VB.var var))
@@ -250,7 +256,9 @@ let create_coerced_singleton_let uacc var defining_expr
       generate_outer_binding (Bound_var.name_mode var)
     | Flambda.Rec_info _ ->
       let uncoerced_var =
-        let name = "uncoerced_" ^ Variable.canonical_name (VB.var var) in
+        let name =
+          Stdlib.( ^ ) "uncoerced_" (Variable.canonical_name (VB.var var))
+        in
         (fun x__1 x__2 x__3 -> Variable.create ?user_visible:x__1 x__2 x__3)
           None name
           (Variable.kind (VB.var var))
@@ -390,7 +398,7 @@ let create_raw_let_symbol uacc bound_static static_consts body =
 let create_let_symbol0 uacc bound_static static_consts body =
   let will_bind_code = Bound_static.binds_code bound_static in
   let code_ids_to_make_deleted =
-    if not will_bind_code
+    if Stdlib.not will_bind_code
     then Code_id.Set.empty
     else
       let all_code_ids_bound_names =
@@ -418,7 +426,7 @@ let create_let_symbol0 uacc bound_static static_consts body =
     create_raw_let_symbol uacc bound_static static_consts0 body
   in
   let uacc1 =
-    if not will_bind_code
+    if Stdlib.not will_bind_code
     then uacc0
     else
       UA.remember_code_for_cmx uacc0
@@ -559,7 +567,7 @@ let create_let_symbols uacc lifted_constant body =
 let place_lifted_constants uacc lifted_constants_from_defining_expr
     lifted_constants_from_body put_bindings_around_body body =
   let () =
-    if not (UA.no_lifted_constants uacc)
+    if Stdlib.not (UA.no_lifted_constants uacc)
     then
       Misc.fatal_errorf
         "All lifted constants of the body should have been\n\
@@ -583,7 +591,7 @@ let place_lifted_constants uacc lifted_constants_from_defining_expr
     Target_ocaml_int.Map.t -> (RE.t * UA.t) coq_M **)
 
 let create_switch uacc condition_dbg scrutinee arms =
-  if Target_ocaml_int.Map.cardinal arms < 1
+  if Stdlib.( < ) (Target_ocaml_int.Map.cardinal arms) 1
   then
     RE.create_invalid Zero_switch_arms, UA.notify_added Code_size.invalid uacc
   else
@@ -843,7 +851,9 @@ let rewrite_fixed_arity_continuation0 uacc cont_or_apply_cont0 use_id arity =
     then
       let arity_in_rewrite = Apply_cont_rewrite.original_params_arity rewrite in
       let () =
-        if not (Flambda_arity.equal_ignoring_subkinds arity arity_in_rewrite)
+        if
+          Stdlib.not
+            (Flambda_arity.equal_ignoring_subkinds arity arity_in_rewrite)
         then
           Misc.fatal_errorf
             "Arity %a provided to fixed-arity-wrapper addition function does \

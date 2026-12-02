@@ -53,9 +53,9 @@ open Port_monad
 let print_graph print print_name lazy_ppf graph =
   match print_name with
   | Some print_name0 ->
-    let () = incr dot_count in
-    let ppf = Lazy.force lazy_ppf in
-    print !dot_count print_name0 ppf graph
+    let () = Stdlib.incr dot_count in
+    let ppf = Stdlib.Lazy.force lazy_ppf in
+    print (Stdlib.( ! ) dot_count) print_name0 ppf graph
   | None -> ()
 
 (** val analyze : bool option -> string option -> Target_system.Machine_width.t
@@ -91,7 +91,7 @@ let analyze speculative print_name machine_width return_continuation
       let () = assert (match stack0 with [] -> true | _ :: _ -> false) in
       let () =
         assert (
-          not
+          Stdlib.not
             (String.equal
                (Continuation.name dummy_toplevel_cont0)
                Flow_acc.wrong_dummy_toplevel_cont_name))
@@ -192,9 +192,10 @@ let analyze speculative print_name machine_width return_continuation
 (** val did_perform_mutable_unboxing : T.Flow_result.t -> bool coq_M **)
 
 let did_perform_mutable_unboxing result =
-  result.Flow_types.Flow_result.mutable_unboxing_result
-    .Flow_types.Mutable_unboxing_result.did_unbox_a_mutable_block
-  || Named_rewrite_id.Map.exists
+  Stdlib.( || )
+    result.Flow_types.Flow_result.mutable_unboxing_result
+      .Flow_types.Mutable_unboxing_result.did_unbox_a_mutable_block
+    (Named_rewrite_id.Map.exists
        (fun _ named_rewrite ->
          let (Named_rewrite.Prim_rewrite t0) = named_rewrite in
          (fun f__1 f__2 f__3 x__0 ->
@@ -209,7 +210,7 @@ let did_perform_mutable_unboxing result =
            (fun _ _ -> true)
            t0)
        result.Flow_types.Flow_result.mutable_unboxing_result
-         .Flow_types.Mutable_unboxing_result.let_rewrites
+         .Flow_types.Mutable_unboxing_result.let_rewrites)
 
 (** val added_useful_alias_in_loop : Flambda2_types.Typing_env.t -> T.Acc.t ->
     T.Flow_result.t -> bool coq_M **)
@@ -220,15 +221,15 @@ let added_useful_alias_in_loop typing_env acc result =
       let k, continuation_info = pat in
       let k', continuation_param_aliases = pat' in
       let () =
-        if not (Continuation.equal k k')
+        if Stdlib.not (Continuation.equal k k')
         then
           Misc.fatal_errorf
             "[Flow Analysis]: Mismatch beetween continuation maps for source \
              info and continuation params alias result"
         else ()
       in
-      continuation_info.Flow_types.Continuation_info.recursive
-      && Variable.Lmap.exists
+      Stdlib.( && ) continuation_info.Flow_types.Continuation_info.recursive
+        (Variable.Lmap.exists
            (fun _ bound_to ->
              Simple.pattern_match' bound_to
                (fun _ _ -> false)
@@ -237,10 +238,10 @@ let added_useful_alias_in_loop typing_env acc result =
                    Flambda2_types.Typing_env.find typing_env (Name.symbol sym)
                      (Some Flambda_kind.value)
                  in
-                 not (Flambda2_types.is_unknown typing_env ty))
+                 Stdlib.not (Flambda2_types.is_unknown typing_env ty))
                (fun _ -> true))
            continuation_param_aliases
-             .Flow_types.Continuation_param_aliases.lets_to_introduce)
+             .Flow_types.Continuation_param_aliases.lets_to_introduce))
     (Continuation.Map.to_seq acc.Flow_types.Acc.map)
     (Continuation.Map.to_seq
        result.Flow_types.Flow_result.aliases_result

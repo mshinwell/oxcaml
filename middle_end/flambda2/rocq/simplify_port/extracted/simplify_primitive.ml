@@ -52,7 +52,7 @@ let apply_cse dacc original_prim =
     cse_result coq_M **)
 
 let try_cse dacc dbg original_prim min_name_mode result_var =
-  if not (Name_mode.equal min_name_mode Name_mode.normal)
+  if Stdlib.not (Name_mode.equal min_name_mode Name_mode.normal)
   then Not_applied dacc
   else
     let result_var' = VB.var result_var in
@@ -93,13 +93,13 @@ let try_cse dacc dbg original_prim min_name_mode result_var =
 (** val arg_kind_mismatch : P.t -> (T.t * K.t) list -> bool coq_M **)
 
 let arg_kind_mismatch prim arg_tys_with_expected_kinds =
-  let found_mismatch = ref false in
+  let found_mismatch = Stdlib.ref false in
   let () =
     List.iter
       (fun pat ->
         let arg_ty, expected_kind = pat in
         let arg_kind = T.kind arg_ty in
-        if not (K.equal arg_kind expected_kind)
+        if Stdlib.not (K.equal arg_kind expected_kind)
         then
           if Flambda_features.kind_checks ()
           then
@@ -107,11 +107,11 @@ let arg_kind_mismatch prim arg_tys_with_expected_kinds =
               "Argument type %a has wrong kind (%a), expected kind %a for \
                primitive: %a"
               T.print arg_ty K.print arg_kind K.print expected_kind P.print prim
-          else found_mismatch := true
+          else Stdlib.( := ) found_mismatch true
         else ())
       arg_tys_with_expected_kinds
   in
-  !found_mismatch
+  Stdlib.( ! ) found_mismatch
 
 (** val simplify_primitive : DA.t -> P.t -> Debuginfo.t -> Bound_var.t ->
     Simplify_primitive_result.t coq_M **)
@@ -129,7 +129,7 @@ let simplify_primitive dacc prim dbg result_var =
     then SPR.create_invalid dacc
     else
       let original_prim =
-        if orig_arg == arg then prim else P.Unary (unary_prim, arg)
+        if Stdlib.( == ) orig_arg arg then prim else P.Unary (unary_prim, arg)
       in
       match try_cse dacc dbg original_prim min_name_mode result_var with
       | Applied result -> result
@@ -144,7 +144,10 @@ let simplify_primitive dacc prim dbg result_var =
     then SPR.create_invalid dacc
     else
       let original_prim =
-        if orig_arg1 == arg1 && orig_arg2 == arg2
+        if
+          Stdlib.( && )
+            (Stdlib.( == ) orig_arg1 arg1)
+            (Stdlib.( == ) orig_arg2 arg2)
         then prim
         else P.Binary (binary_prim, arg1, arg2)
       in
@@ -166,7 +169,12 @@ let simplify_primitive dacc prim dbg result_var =
     then SPR.create_invalid dacc
     else
       let original_prim =
-        if orig_arg1 == arg1 && orig_arg2 == arg2 && orig_arg3 == arg3
+        if
+          Stdlib.( && )
+            (Stdlib.( == ) orig_arg1 arg1)
+            (Stdlib.( && )
+               (Stdlib.( == ) orig_arg2 arg2)
+               (Stdlib.( == ) orig_arg3 arg3))
         then prim
         else P.Ternary (ternary_prim, arg1, arg2, arg3)
       in
@@ -195,8 +203,13 @@ let simplify_primitive dacc prim dbg result_var =
     else
       let original_prim =
         if
-          orig_arg1 == arg1 && orig_arg2 == arg2 && orig_arg3 == arg3
-          && orig_arg4 == arg4
+          Stdlib.( && )
+            (Stdlib.( == ) orig_arg1 arg1)
+            (Stdlib.( && )
+               (Stdlib.( == ) orig_arg2 arg2)
+               (Stdlib.( && )
+                  (Stdlib.( == ) orig_arg3 arg3)
+                  (Stdlib.( == ) orig_arg4 arg4)))
         then prim
         else P.Quaternary (quaternary_prim, arg1, arg2, arg3, arg4)
       in
@@ -214,7 +227,7 @@ let simplify_primitive dacc prim dbg result_var =
           (arg0, arg_ty) :: args_rev)
         orig_args []
     in
-    let arg_tys = List.map snd args_with_tys in
+    let arg_tys = List.map Stdlib.snd args_with_tys in
     let arg_tys_and_expected_kinds =
       match P.args_kind_of_variadic_primitive variadic_prim with
       | Variadic_mixed arg_kinds ->
@@ -238,7 +251,7 @@ let simplify_primitive dacc prim dbg result_var =
         let num_arg_tys = List.length arg_tys in
         let num_kinds = List.length kinds in
         let () =
-          if num_arg_tys mod num_kinds <> 0
+          if Stdlib.( <> ) (Stdlib.( mod ) num_arg_tys num_kinds) 0
           then
             Misc.fatal_errorf
               "Number of arguments %d is not a multiple of the number of kinds \
@@ -246,7 +259,7 @@ let simplify_primitive dacc prim dbg result_var =
               num_arg_tys num_kinds P.print prim
           else ()
         in
-        let num_repeats = num_arg_tys / num_kinds in
+        let num_repeats = Stdlib.( / ) num_arg_tys num_kinds in
         let kinds0 = List.concat (List.init num_repeats (fun _ -> kinds)) in
         List.combine arg_tys kinds0
     in
@@ -254,7 +267,7 @@ let simplify_primitive dacc prim dbg result_var =
     then SPR.create_invalid dacc
     else
       let original_prim =
-        P.Variadic (variadic_prim, List.map fst args_with_tys)
+        P.Variadic (variadic_prim, List.map Stdlib.fst args_with_tys)
       in
       match try_cse dacc dbg original_prim min_name_mode result_var with
       | Applied result -> result

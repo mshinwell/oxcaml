@@ -373,7 +373,7 @@ let simplify_comparison dbg dacc cont tagged_prim float_prim boxed_int_prim a b
 let simplify_caml_array_make dacc len_ty init_value_ty =
   let typing_env = DA.typing_env dacc in
   let element_kind =
-    if not (Flambda_features.flat_float_array ())
+    if Stdlib.not (Flambda_features.flat_float_array ())
     then
       Or_unknown_or_bottom.Ok
         (Flambda_kind.With_subkind.anything (T.kind init_value_ty))
@@ -414,7 +414,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
           | b_ty :: l2 -> (
             match l2 with
             | [] ->
-              if String.equal fun_name "caml_compare"
+              if Stdlib.String.equal fun_name "caml_compare"
               then
                 simplify_comparison dbg dacc cont
                   (Int_comp
@@ -425,7 +425,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun kind ->
                     Int_comp (kind, Yielding_int_like_compare_functions Signed))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_equal"
+              else if Stdlib.String.equal fun_name "caml_equal"
               then
                 simplify_comparison dbg dacc cont (Phys_equal Eq)
                   (fun width ->
@@ -433,7 +433,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun kind ->
                     Int_comp (kind, Yielding_bool (P.Eq : _ P.comparison)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_notequal"
+              else if Stdlib.String.equal fun_name "caml_notequal"
               then
                 simplify_comparison dbg dacc cont (Phys_equal Neq)
                   (fun width ->
@@ -441,7 +441,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun kind ->
                     Int_comp (kind, Yielding_bool (P.Neq : _ P.comparison)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_lessequal"
+              else if Stdlib.String.equal fun_name "caml_lessequal"
               then
                 simplify_comparison dbg dacc cont
                   (Int_comp
@@ -449,7 +449,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun width -> Float_comp (width, Yielding_bool (Le ())))
                   (fun kind -> Int_comp (kind, Yielding_bool (Le Signed)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_lessthan"
+              else if Stdlib.String.equal fun_name "caml_lessthan"
               then
                 simplify_comparison dbg dacc cont
                   (Int_comp
@@ -457,7 +457,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun width -> Float_comp (width, Yielding_bool (Lt ())))
                   (fun kind -> Int_comp (kind, Yielding_bool (Lt Signed)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_greaterequal"
+              else if Stdlib.String.equal fun_name "caml_greaterequal"
               then
                 simplify_comparison dbg dacc cont
                   (Int_comp
@@ -465,7 +465,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun width -> Float_comp (width, Yielding_bool (Ge ())))
                   (fun kind -> Int_comp (kind, Yielding_bool (Ge Signed)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_greaterthan"
+              else if Stdlib.String.equal fun_name "caml_greaterthan"
               then
                 simplify_comparison dbg dacc cont
                   (Int_comp
@@ -473,7 +473,7 @@ let simplify_returning_extcall dbg cont _ dacc fun_name args arg_types =
                   (fun width -> Float_comp (width, Yielding_bool (Gt ())))
                   (fun kind -> Int_comp (kind, Yielding_bool (Gt Signed)))
                   a b a_ty b_ty
-              else if String.equal fun_name "caml_array_make"
+              else if Stdlib.String.equal fun_name "caml_array_make"
               then simplify_caml_array_make dacc a_ty b_ty
               else
                 (fun x__1 -> Unchanged { return_types = x__1 })

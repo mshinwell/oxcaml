@@ -51,7 +51,7 @@ let empty = { len = 0; new_params_indexed = BP.Map.empty }
 
 let is_empty t0 =
   let { len = len0; new_params_indexed = _ } = t0 in
-  len0 = 0
+  Stdlib.( = ) len0 0
 
 (** val length : t -> int coq_M **)
 
@@ -69,7 +69,7 @@ let new_param t0 replay_history bound_param =
       BP.create original_var (BP.kind bound_param) param_duid
   in
   let new_params_indexed0 = BP.Map.add key bound_param t0.new_params_indexed in
-  { len = t0.len + 1; new_params_indexed = new_params_indexed0 }
+  { len = Stdlib.( + ) t0.len 1; new_params_indexed = new_params_indexed0 }
 
 (** val rename : t -> (t * Renaming.t) coq_M **)
 

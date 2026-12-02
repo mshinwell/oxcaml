@@ -177,7 +177,7 @@ let split_recursive_let_cont handlers =
         invariant_params, body, rec_handlers)
   in
   let () =
-    assert (not (Continuation_handlers.contains_exn_handler rec_handlers))
+    assert (Stdlib.not (Continuation_handlers.contains_exn_handler rec_handlers))
   in
   let handlers0 = Continuation_handlers.to_map rec_handlers in
   let continuation_handlers =
@@ -266,7 +266,9 @@ let decide_param_usage_non_recursive free_names required_names removed_aliased
     | More_than_one -> true
   in
   let () =
-    if is_used && not (Name.Set.mem (Name.var param_var) required_names)
+    if
+      Stdlib.( && ) is_used
+        (Stdlib.not (Name.Set.mem (Name.var param_var) required_names))
     then
       Misc.fatal_errorf
         "The data_flow analysis marked the param %a@ as not required, but the \
@@ -276,7 +278,7 @@ let decide_param_usage_non_recursive free_names required_names removed_aliased
     else ()
   in
   let () =
-    if is_used && Variable.Set.mem param_var removed_aliased
+    if Stdlib.( && ) is_used (Variable.Set.mem param_var removed_aliased)
     then
       Misc.fatal_errorf
         "The alias analysis marked the param %a@ as removed, but the \
@@ -293,8 +295,9 @@ let decide_param_usage_non_recursive free_names required_names removed_aliased
 let decide_param_usage_recursive required_names invariant_set removed_aliased
     param =
   if
-    Name.Set.mem (BP.name param) required_names
-    && not (Variable.Set.mem (BP.var param) removed_aliased)
+    Stdlib.( && )
+      (Name.Set.mem (BP.name param) required_names)
+      (Stdlib.not (Variable.Set.mem (BP.var param) removed_aliased))
   then
     if Bound_parameter.Set.mem param invariant_set
     then Apply_cont_rewrite.Used_as_invariant
@@ -520,7 +523,7 @@ let rebuild_let_cont_ data after_rebuild body uacc =
                 match RE.to_apply_cont body0 with
                 | Some apply_cont -> (
                   if
-                    not
+                    Stdlib.not
                       (Continuation.equal cont0
                          (Apply_cont.continuation apply_cont))
                   then false
@@ -617,7 +620,7 @@ let add_lets_around_handler cont0 at_unit_toplevel uacc handler0 =
           Continuation.print cont0)
   in
   let handler1, uacc0 =
-    if not at_unit_toplevel
+    if Stdlib.not at_unit_toplevel
     then handler0, uacc
     else
       let uacc0, lifted_constants_from_body =
@@ -755,7 +758,7 @@ let rebuild_single_non_recursive_handler rebuild_expr at_unit_toplevel
             Apply_cont_rewrite.get_used_params rewrite
           in
           let () =
-            if not (Bound_parameters.is_empty invariant_params)
+            if Stdlib.not (Bound_parameters.is_empty invariant_params)
             then
               Misc.fatal_errorf
                 "Non-recursive continuation has invariant params: %a"
@@ -791,7 +794,7 @@ let rebuild_single_non_recursive_handler rebuild_expr at_unit_toplevel
           let uenv0 =
             if is_single_inlinable_use0
             then
-              let () = assert (not is_exn_handler0) in
+              let () = assert (Stdlib.not is_exn_handler0) in
               UE.add_linearly_used_inlinable_continuation uenv cont0 params2
                 handler3 free_names_of_handler cost_metrics
             else
@@ -994,7 +997,7 @@ let rec rebuild_continuation_handlers_loop rebuild_body rebuild_expr
                   match invariant_params with
                   | Some invariant_params0 ->
                     if
-                      not
+                      Stdlib.not
                         (Bound_parameters.equal invariant_params0
                            cont_invariant_params)
                     then
@@ -1164,12 +1167,12 @@ let create_handler_to_rebuild data cont0 handler0 =
         handler0.extra_params_and_args
     | Non_rec _ ->
       let arg_types_by_use_id1 =
-        arg_types_by_use_id0
-        @ arg_types_by_use_id_for_lifting
-            ((fun (x__0 : after_downwards_traversal_of_body_and_handlers_data)
-             -> x__0.lifted_params)
-               data)
-            (Continuation_uses.get_uses uses)
+        Stdlib.( @ ) arg_types_by_use_id0
+          (arg_types_by_use_id_for_lifting
+             ((fun (x__0 : after_downwards_traversal_of_body_and_handlers_data)
+              -> x__0.lifted_params)
+                data)
+             (Continuation_uses.get_uses uses))
       in
       Unbox_continuation_params.compute_extra_params_and_args machine_width
         handler0.unbox_decisions arg_types_by_use_id1
@@ -1654,8 +1657,8 @@ and prepare_dacc_for_handlers dacc replay env_at_fork params0 is_recursive
         then handler_env0, do_not_unbox (), true, dacc0
         else
           let arg_types_by_use_id0 =
-            arg_types_by_use_id
-            @ arg_types_by_use_id_for_lifting lifted_params0 uses
+            Stdlib.( @ ) arg_types_by_use_id
+              (arg_types_by_use_id_for_lifting lifted_params0 uses)
           in
           let param_types_including_lifted =
             TE.find_params
@@ -1689,8 +1692,8 @@ and prepare_dacc_for_handlers dacc replay env_at_fork params0 is_recursive
       then handler_env0, do_not_unbox (), true, dacc0
       else
         let arg_types_by_use_id0 =
-          arg_types_by_use_id
-          @ arg_types_by_use_id_for_lifting lifted_params0 uses
+          Stdlib.( @ ) arg_types_by_use_id
+            (arg_types_by_use_id_for_lifting lifted_params0 uses)
         in
         let param_types_including_lifted =
           TE.find_params
@@ -1760,7 +1763,7 @@ and simplify_single_recursive_handler simplify_expr cont_uses_env_so_far
     original0
   in
   let handler_env0 =
-    let () = assert (not (DE.at_unit_toplevel denv_to_reset)) in
+    let () = assert (Stdlib.not (DE.at_unit_toplevel denv_to_reset)) in
     (fun x__1 x__2 x__3 x__4 x__5 ->
       DE.add_parameters_with_unknown_types x__1 ?alloc_modes:x__2
         ?name_mode:x__3 x__4 x__5)
@@ -1956,8 +1959,8 @@ and simplify_handlers simplify_expr down_to_up0 denv_for_join simplified_body
           arg_types_by_use_id
       in
       let arg_types_by_use_id_including_lifted =
-        arg_types_by_use_id
-        @ arg_types_by_use_id_for_lifting lifted_params0 uses
+        Stdlib.( @ ) arg_types_by_use_id
+          (arg_types_by_use_id_for_lifting lifted_params0 uses)
       in
       let machine_width = DE.machine_width denv0 in
       let invariant_epa =
@@ -1966,7 +1969,7 @@ and simplify_handlers simplify_expr down_to_up0 denv_for_join simplified_body
           extra_params_and_args0
       in
       let common_denv = DA.denv dacc2 in
-      let () = assert (not is_exn_handler0) in
+      let () = assert (Stdlib.not is_exn_handler0) in
       simplify_recursive_handlers down_to_up0 data simplified_body
         dacc_after_body denv_for_join previous_are_lifting_conts
         body_continuation_uses_env lifted_params0 invariant_params invariant_epa
@@ -1996,11 +1999,13 @@ and simplify_handlers simplify_expr down_to_up0 denv_for_join simplified_body
                uses)
         in
         let at_unit_toplevel =
-          DE.at_unit_toplevel denv && (not is_exn_handler0)
-          && Continuation.Set.subset
-               (CUE.all_continuations_used body_continuation_uses_env)
-               (Continuation.Set.of_list
-                  [cont0; DE.unit_toplevel_exn_continuation denv])
+          Stdlib.( && ) (DE.at_unit_toplevel denv)
+            (Stdlib.( && )
+               (Stdlib.not is_exn_handler0)
+               (Continuation.Set.subset
+                  (CUE.all_continuations_used body_continuation_uses_env)
+                  (Continuation.Set.of_list
+                     [cont0; DE.unit_toplevel_exn_continuation denv])))
         in
         let denv0 = DE.set_at_unit_toplevel_state denv at_unit_toplevel in
         let denv1 = if is_cold0 then DE.mark_as_cold denv0 else denv0 in
@@ -2156,7 +2161,7 @@ and after_downwards_traversal_of_body simplify_expr down_to_up0 data dacc
         data dacc)
     (fun _ ->
       if
-        not
+        Stdlib.not
           (Original_handlers.can_be_lifted
              ((fun (x__0 : after_downwards_traversal_of_body_data) ->
                 x__0.handlers)
@@ -2227,9 +2232,10 @@ let simplify_let_cont0 simplify_expr dacc data down_to_up0 =
   let dacc0, prior_lifted_constants = DA.get_and_clear_lifted_constants dacc in
   let denv_before_body = DA.denv dacc0 in
   let can_be_lifted0 =
-    Original_handlers.can_be_lifted
-      ((fun (x__0 : simplify_let_cont_data) -> x__0.handlers) data)
-    && not (DE.has_seen_a_non_liftable_continuation denv_before_body)
+    Stdlib.( && )
+      (Original_handlers.can_be_lifted
+         ((fun (x__0 : simplify_let_cont_data) -> x__0.handlers) data))
+      (Stdlib.not (DE.has_seen_a_non_liftable_continuation denv_before_body))
   in
   let denv_for_join = DE.increment_continuation_scope denv_before_body in
   let denv_for_body = DE.increment_continuation_scope denv_for_join in
@@ -2271,7 +2277,7 @@ let simplify_let_cont0 simplify_expr dacc data down_to_up0 =
         | Original_handlers.Non_recursive x__1 -> f__2 x__1)
         (fun invariant_params lifted_params0 continuation_handlers _ ->
           let () = assert (Lifted_cont_params.is_empty lifted_params0) in
-          if not can_be_lifted0
+          if Stdlib.not can_be_lifted0
           then (fun (x__0 : simplify_let_cont_data) -> x__0.handlers) data
           else
             let continuation_handlers0 =
@@ -2284,9 +2290,10 @@ let simplify_let_cont0 simplify_expr dacc data down_to_up0 =
                     let args =
                       List.map
                         (fun bp -> Simple.var (Bound_parameter.var bp))
-                        (Bound_parameters.to_list invariant_params
-                        @ Bound_parameters.to_list
-                            one_recursive_handler.One_recursive_handler.params)
+                        (Stdlib.( @ )
+                           (Bound_parameters.to_list invariant_params)
+                           (Bound_parameters.to_list
+                              one_recursive_handler.One_recursive_handler.params))
                     in
                     let apply_cont =
                       (fun x__1 x__2 x__3 x__4 ->
@@ -2305,7 +2312,7 @@ let simplify_let_cont0 simplify_expr dacc data down_to_up0 =
             in
             ret_)
         (fun non_rec_handler ->
-          if not can_be_lifted0
+          if Stdlib.not can_be_lifted0
           then (fun (x__0 : simplify_let_cont_data) -> x__0.handlers) data
           else
             let lifted_cont =

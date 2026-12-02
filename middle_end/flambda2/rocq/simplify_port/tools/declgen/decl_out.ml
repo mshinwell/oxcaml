@@ -249,6 +249,7 @@ let max_format_args = 16
 let emit_value modc name =
   let comps = modc @ [name] in
   let ocaml = Print.ocaml_name comps in
+  let ocaml_text = Print.ocaml_text comps in
   if List.mem (key comps) in_kit
   then line "(* %s: in the kit (Port_monad.v). *)" ocaml
   else if (not (Sigs.is_identifier name)) && List.hd comps = "Stdlib"
@@ -276,7 +277,7 @@ let emit_value modc name =
               comment vd.val_loc ("val " ^ name ^ " : " ^ type_text vd.val_type)
             in
             line "Parameter %s : %s%s." rname (Print.quantifier ()) text;
-            extract rname (realisation ocaml labels);
+            extract rname (realisation ocaml_text labels);
             add_value comps ocaml rname (wrapper_parameters labels);
             add_index ocaml rname "value" (List.length labels) place)
           else
@@ -328,7 +329,7 @@ let emit_value modc name =
                   claim (Printf.sprintf "%s%d" (Sigs.value_rocq name) n)
                 in
                 line "Parameter %s : %s%s." rname q (Print.pp ty');
-                extract rname ocaml;
+                extract rname ocaml_text;
                 add_value comps ocaml rname 0;
                 add_index ocaml rname "value" (List.length before + n) place)
               numbers
@@ -340,7 +341,7 @@ let emit_value modc name =
             comment vd.val_loc ("val " ^ name ^ " : " ^ type_text vd.val_type)
           in
           line "Parameter %s : %s%s." rname (Print.quantifier ()) text;
-          extract rname ocaml;
+          extract rname ocaml_text;
           add_value comps ocaml rname 0;
           add_index ocaml rname "value" 0 place
       with Tr.Unsupported why -> not_declared comps why)

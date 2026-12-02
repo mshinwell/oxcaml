@@ -171,7 +171,7 @@ Extract Inlined Constant exn_make => "Port_monad.exn_make".
 Parameter raise_ : forall {P A : Type}, exception P -> P -> M A.
 Extract Inlined Constant raise_ => "Port_monad.raise_".
 Parameter raise_exn : forall {A : Type}, exn -> M A.
-Extract Inlined Constant raise_exn => "raise".
+Extract Inlined Constant raise_exn => "Stdlib.raise".
 Parameter try_with :
   forall {P A : Type}, (unit -> M A) -> exception P -> (P -> M A) -> M A.
 Extract Inlined Constant try_with => "Port_monad.try_with".
@@ -209,18 +209,18 @@ Extract Inlined Constant while_ => "Port_monad.while_".
 Parameter ref : Type -> Type.
 Extract Constant ref "'a" => "'a Stdlib.ref".
 Parameter mk_ref : forall {A : Type}, A -> M (ref A).
-Extract Inlined Constant mk_ref => "ref".
+Extract Inlined Constant mk_ref => "Stdlib.ref".
 Parameter get : forall {A : Type}, ref A -> M A.
-Extract Inlined Constant get => "!".
+Extract Inlined Constant get => "Stdlib.( ! )".
 Parameter set : forall {A : Type}, ref A -> A -> M unit.
-Extract Inlined Constant set => "(:=)".
+Extract Inlined Constant set => "Stdlib.( := )".
 
 Parameter lazy_t : Type -> Type.
-Extract Constant lazy_t "'a" => "'a Lazy.t".
+Extract Constant lazy_t "'a" => "'a Stdlib.Lazy.t".
 Parameter lazy_ : forall {A : Type}, (unit -> M A) -> M (lazy_t A).
-Extract Inlined Constant lazy_ => "Lazy.from_fun".
+Extract Inlined Constant lazy_ => "Stdlib.Lazy.from_fun".
 Parameter force : forall {A : Type}, lazy_t A -> M A.
-Extract Inlined Constant force => "Lazy.force".
+Extract Inlined Constant force => "Stdlib.Lazy.force".
 
 Parameter array : Type -> Type.
 Extract Constant array "'a" => "'a array".
@@ -255,25 +255,25 @@ Definition i10 : int := 10%Z.
 Extract Inlined Constant i10 => "10".
 Definition i16 : int := 16%Z.
 Extract Inlined Constant i16 => "16".
-Extract Inlined Constant Z.add => "(+)".
-Extract Inlined Constant Z.sub => "(-)".
-Extract Inlined Constant Z.mul => "( * )".
-Extract Inlined Constant Z.opp => "(~-)".
-Extract Inlined Constant Z.succ => "succ".
-Extract Inlined Constant Z.pred => "pred".
-Extract Inlined Constant Z.max => "max".
-Extract Inlined Constant Z.min => "min".
-Extract Inlined Constant Z.eqb => "(=)".
-Extract Inlined Constant Z.ltb => "(<)".
-Extract Inlined Constant Z.leb => "(<=)".
-Extract Inlined Constant Z.gtb => "(>)".
-Extract Inlined Constant Z.geb => "(>=)".
-Extract Inlined Constant negb => "not".
-Extract Inlined Constant fst => "fst".
-Extract Inlined Constant snd => "snd".
-Extract Inlined Constant String.eqb => "String.equal".
-Extract Inlined Constant String.append => "(^)".
-Extract Inlined Constant List.app => "(@)".
+Extract Inlined Constant Z.add => "Stdlib.( + )".
+Extract Inlined Constant Z.sub => "Stdlib.( - )".
+Extract Inlined Constant Z.mul => "Stdlib.( * )".
+Extract Inlined Constant Z.opp => "Stdlib.( ~- )".
+Extract Inlined Constant Z.succ => "Stdlib.succ".
+Extract Inlined Constant Z.pred => "Stdlib.pred".
+Extract Inlined Constant Z.max => "Stdlib.max".
+Extract Inlined Constant Z.min => "Stdlib.min".
+Extract Inlined Constant Z.eqb => "Stdlib.( = )".
+Extract Inlined Constant Z.ltb => "Stdlib.( < )".
+Extract Inlined Constant Z.leb => "Stdlib.( <= )".
+Extract Inlined Constant Z.gtb => "Stdlib.( > )".
+Extract Inlined Constant Z.geb => "Stdlib.( >= )".
+Extract Inlined Constant negb => "Stdlib.not".
+Extract Inlined Constant fst => "Stdlib.fst".
+Extract Inlined Constant snd => "Stdlib.snd".
+Extract Inlined Constant String.eqb => "Stdlib.String.equal".
+Extract Inlined Constant String.append => "Stdlib.( ^ )".
+Extract Inlined Constant List.app => "Stdlib.( @ )".
 
 Inductive tuple3 (A B C : Type) : Type := T3 (a : A) (b : B) (c : C).
 Inductive tuple4 (A B C D : Type) : Type := T4 (a : A) (b : B) (c : C) (d : D).
@@ -291,34 +291,34 @@ Extract Inductive tuple5 => "Port_monad.tuple5" [ "" ].
 Extract Inductive tuple6 => "Port_monad.tuple6" [ "" ].
 
 Definition int_neq (a b : int) : bool := negb (Z.eqb a b).
-Extract Inlined Constant int_neq => "(<>)".
+Extract Inlined Constant int_neq => "Stdlib.( <> )".
 Notation "a <>? b" := (int_neq a b) (at level 70, no associativity).
 
 Parameter Division_by_zero : exception unit.
 Extract Inlined Constant Division_by_zero => "Port_monad.division_by_zero".
 Parameter int_div : int -> int -> M int.
-Extract Inlined Constant int_div => "(/)".
+Extract Inlined Constant int_div => "Stdlib.( / )".
 Parameter int_mod : int -> int -> M int.
-Extract Inlined Constant int_mod => "(mod)".
+Extract Inlined Constant int_mod => "Stdlib.( mod )".
 
 (* Printed [a || b] and [a && b]: OCaml does not evaluate [b] when [a]
    decides. *)
 Definition or_else (a : bool) (b : M bool) : M bool := if a then true else b.
-Extract Inlined Constant or_else => "(||)".
+Extract Inlined Constant or_else => "Stdlib.( || )".
 Definition and_then (a : bool) (b : M bool) : M bool :=
   if a then b else false.
-Extract Inlined Constant and_then => "(&&)".
+Extract Inlined Constant and_then => "Stdlib.( && )".
 
 Parameter poly_equal : forall {A : Type}, A -> A -> M bool.
-Extract Inlined Constant poly_equal => "(=)".
+Extract Inlined Constant poly_equal => "Stdlib.( = )".
 Parameter poly_not_equal : forall {A : Type}, A -> A -> M bool.
-Extract Inlined Constant poly_not_equal => "(<>)".
+Extract Inlined Constant poly_not_equal => "Stdlib.( <> )".
 Parameter poly_compare : forall {A : Type}, A -> A -> M int.
-Extract Inlined Constant poly_compare => "compare".
+Extract Inlined Constant poly_compare => "Stdlib.compare".
 Parameter phys_equal : forall {A : Type}, A -> A -> M bool.
-Extract Inlined Constant phys_equal => "(==)".
+Extract Inlined Constant phys_equal => "Stdlib.( == )".
 Parameter phys_not_equal : forall {A : Type}, A -> A -> M bool.
-Extract Inlined Constant phys_not_equal => "(!=)".
+Extract Inlined Constant phys_not_equal => "Stdlib.( != )".
 
 Definition papp1 {A B C : Type} (f : A -> B -> C) (a : A) : M (B -> C) := f a.
 Definition papp2 {A1 A2 B C : Type} (f : A1 -> A2 -> B -> C) (a1 : A1)
@@ -331,6 +331,6 @@ Definition papp4 {A1 A2 A3 A4 B C : Type}
 Extraction Inline papp1 papp2 papp3 papp4.
 
 Parameter ignore : forall {A : Type}, A -> M unit.
-Extract Inlined Constant ignore => "ignore".
+Extract Inlined Constant ignore => "Stdlib.ignore".
 
 Unset Implicit Arguments.

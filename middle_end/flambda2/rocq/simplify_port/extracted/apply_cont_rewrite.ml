@@ -108,17 +108,21 @@ let print ppf pat =
 (** val does_nothing : t -> bool coq_M **)
 
 let does_nothing t0 =
-  List.for_all
-    (fun x ->
-      match x with Unused -> false | Used -> true | Used_as_invariant -> false)
-    t0.original_params_usage
-  && List.for_all
+  Stdlib.( && )
+    (List.for_all
+       (fun x ->
+         match x with
+         | Unused -> false
+         | Used -> true
+         | Used_as_invariant -> false)
+       t0.original_params_usage)
+    (List.for_all
        (fun x ->
          match x with
          | Unused -> true
          | Used -> false
          | Used_as_invariant -> false)
-       t0.extra_params_usage
+       t0.extra_params_usage)
 
 (** val create : Bound_parameters.t -> EPA.t -> (Bound_parameter.t -> used
     coq_M) -> t coq_M **)
@@ -208,8 +212,9 @@ let get_used_params rewrite =
       (Bound_parameters.to_list rewrite.extra_params)
       rewrite.extra_params_usage
   in
-  ( Bound_parameters.create (invariant_params @ invariant_extra_params),
-    Bound_parameters.create (variant_params @ variant_extra_params) )
+  ( Bound_parameters.create
+      (Stdlib.( @ ) invariant_params invariant_extra_params),
+    Bound_parameters.create (Stdlib.( @ ) variant_params variant_extra_params) )
 
 (** val get_unused_params : t -> Bound_parameters.t coq_M **)
 
@@ -224,7 +229,7 @@ let get_unused_params rewrite =
       (Bound_parameters.to_list rewrite.extra_params)
       rewrite.extra_params_usage
   in
-  Bound_parameters.create (unused_params @ unused_extra_params)
+  Bound_parameters.create (Stdlib.( @ ) unused_params unused_extra_params)
 
 type rewrite_apply_cont_ctx =
   | Apply_cont
@@ -318,7 +323,7 @@ let make_rewrite rewrite machine_width ctx id args =
             then
               ( extra_invariant_args_rev0,
                 extra_args_rev0,
-                extra_let @ extra_lets,
+                Stdlib.( @ ) extra_let extra_lets,
                 Name_occurrences.union free_names required_by_other_extra_args )
             else
               ( extra_invariant_args_rev0,
@@ -330,9 +335,10 @@ let make_rewrite rewrite machine_width ctx id args =
     in
     Or_invalid.Ok
       ( extra_lets,
-        invariant_args
-        @ List.rev_append extra_invariant_args_rev args0
-        @ List.rev extra_args_rev )
+        Stdlib.( @ ) invariant_args
+          (Stdlib.( @ )
+             (List.rev_append extra_invariant_args_rev args0)
+             (List.rev extra_args_rev)) )
   | Or_invalid.Invalid -> Or_invalid.Invalid
 
 (** val rewrite_exn_continuation : t -> Id.t -> Exn_continuation.t ->
@@ -342,7 +348,7 @@ let rewrite_exn_continuation rewrite id exn_cont =
   let exn_cont_arity = Exn_continuation.arity exn_cont in
   let () =
     if
-      not
+      Stdlib.not
         (Flambda_arity.equal_ignoring_subkinds exn_cont_arity
            (original_params_arity rewrite))
     then
@@ -353,7 +359,9 @@ let rewrite_exn_continuation rewrite id exn_cont =
         rewrite.original_params
     else ()
   in
-  let () = assert (Flambda_arity.cardinal_unarized exn_cont_arity >= 1) in
+  let () =
+    assert (Stdlib.( >= ) (Flambda_arity.cardinal_unarized exn_cont_arity) 1)
+  in
   let () =
     match List.hd rewrite.original_params_usage with
     | Unused ->
@@ -376,7 +384,7 @@ let rewrite_exn_continuation rewrite id exn_cont =
           | Unused -> false
           | Used -> false
           | Used_as_invariant -> true)
-        (rewrite.original_params_usage @ rewrite.extra_params_usage)
+        (Stdlib.( @ ) rewrite.original_params_usage rewrite.extra_params_usage)
     then
       Misc.fatal_errorf
         "An exception continuation should never have invariant parameters: %a"
@@ -414,5 +422,5 @@ let rewrite_exn_continuation rewrite id exn_cont =
     in
     partition_used extra_args_list0 rewrite.extra_params_usage
   in
-  let extra_args2 = extra_args0 @ extra_args1 in
+  let extra_args2 = Stdlib.( @ ) extra_args0 extra_args1 in
   Exn_continuation.create (Exn_continuation.exn_handler exn_cont) extra_args2

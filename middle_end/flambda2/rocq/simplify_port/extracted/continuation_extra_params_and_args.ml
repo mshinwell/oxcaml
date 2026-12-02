@@ -225,7 +225,8 @@ let concat outer inner =
                     | Some y0 -> (
                       match y0 with
                       | Or_invalid.Ok extra_args4 ->
-                        Some (Or_invalid.Ok (extra_args3 @ extra_args4))
+                        Some
+                          (Or_invalid.Ok (Stdlib.( @ ) extra_args3 extra_args4))
                       | Or_invalid.Invalid -> Some Or_invalid.Invalid)
                     | None ->
                       Misc.fatal_errorf
@@ -298,10 +299,11 @@ let add_args_for_all_params t0 apply_cont_rewrite_id new_args =
     (fun _ -> match new_args with [] -> t0 | _ :: _ -> error ())
     (fun extra_params0 extra_args0 ->
       if
-        not
-          (List.compare_lengths new_args
-             (Bound_parameters.to_list extra_params0)
-          = 0)
+        Stdlib.not
+          (Stdlib.( = )
+             (List.compare_lengths new_args
+                (Bound_parameters.to_list extra_params0))
+             0)
       then error ()
       else
         let extra_args1 =

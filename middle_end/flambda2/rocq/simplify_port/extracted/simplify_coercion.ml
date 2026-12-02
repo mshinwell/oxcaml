@@ -34,7 +34,7 @@ let simplify_coercion dacc coercion =
     (fun from to_ ->
       let from' = Simplify_rec_info_expr.simplify_rec_info_expr dacc from in
       let to_' = Simplify_rec_info_expr.simplify_rec_info_expr dacc to_ in
-      if from' == from && to_' == to_
+      if Stdlib.( && ) (Stdlib.( == ) from' from) (Stdlib.( == ) to_' to_)
       then coercion
       else Coercion.change_depth from' to_')
     coercion

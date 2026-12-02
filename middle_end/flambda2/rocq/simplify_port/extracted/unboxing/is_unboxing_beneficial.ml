@@ -66,7 +66,8 @@ let rec filter_non_beneficial_decisions decision =
                 let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
                 f__1 x__1 x__2 x__3) field_decision (fun epa decision0 kind ->
                   let is_unboxing_beneficial0 =
-                    is_unboxing_beneficial || is_unboxing_beneficial_for_epa epa
+                    Stdlib.( || ) is_unboxing_beneficial
+                      (is_unboxing_beneficial_for_epa epa)
                   in
                   let decision1 = filter_non_beneficial_decisions decision0 in
                   ( is_unboxing_beneficial0,
@@ -85,7 +86,7 @@ let rec filter_non_beneficial_decisions decision =
                (tag, shape, fields0))
         else U.Do_not_unbox Not_beneficial)
       (fun tag const_ctors fields_by_tag ->
-        let is_unboxing_beneficial = ref false in
+        let is_unboxing_beneficial = Stdlib.ref false in
         let fields_by_tag0 =
           Tag.Scannable.Map.map
             (fun pat ->
@@ -100,9 +101,10 @@ let rec filter_non_beneficial_decisions decision =
                       f__1 x__1 x__2 x__3) field_decision
                       (fun epa decision0 kind ->
                         let () =
-                          is_unboxing_beneficial
-                            := !is_unboxing_beneficial
-                               || is_unboxing_beneficial_for_epa epa
+                          Stdlib.( := ) is_unboxing_beneficial
+                            (Stdlib.( || )
+                               (Stdlib.( ! ) is_unboxing_beneficial)
+                               (is_unboxing_beneficial_for_epa epa))
                         in
                         let decision1 =
                           filter_non_beneficial_decisions decision0
@@ -113,7 +115,7 @@ let rec filter_non_beneficial_decisions decision =
                   fields ))
             fields_by_tag
         in
-        if !is_unboxing_beneficial
+        if Stdlib.( ! ) is_unboxing_beneficial
         then
           U.Unbox
             ((fun (x__1, x__2, x__3) ->
@@ -123,7 +125,7 @@ let rec filter_non_beneficial_decisions decision =
                (tag, const_ctors, fields_by_tag0))
         else U.Do_not_unbox Not_beneficial)
       (fun function_slot vars_within_closure ->
-        let is_unboxing_beneficial = ref false in
+        let is_unboxing_beneficial = Stdlib.ref false in
         let vars_within_closure0 =
           Value_slot.Map.map
             (fun field_decision ->
@@ -131,9 +133,10 @@ let rec filter_non_beneficial_decisions decision =
                 let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
                 f__1 x__1 x__2 x__3) field_decision (fun epa decision0 kind ->
                   let () =
-                    is_unboxing_beneficial
-                      := !is_unboxing_beneficial
-                         || is_unboxing_beneficial_for_epa epa
+                    Stdlib.( := ) is_unboxing_beneficial
+                      (Stdlib.( || )
+                         (Stdlib.( ! ) is_unboxing_beneficial)
+                         (is_unboxing_beneficial_for_epa epa))
                   in
                   let decision1 = filter_non_beneficial_decisions decision0 in
                   (fun x__1 x__2 x__3 ->
@@ -141,7 +144,7 @@ let rec filter_non_beneficial_decisions decision =
                     epa decision1 kind))
             vars_within_closure
         in
-        if !is_unboxing_beneficial
+        if Stdlib.( ! ) is_unboxing_beneficial
         then
           U.Unbox
             ((fun (x__1, x__2) ->

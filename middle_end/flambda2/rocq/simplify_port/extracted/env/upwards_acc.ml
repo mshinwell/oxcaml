@@ -177,7 +177,7 @@ let remember_code_for_cmx t0 code =
 (** val with_name_occurrences : t -> Name_occurrences.t -> t coq_M **)
 
 let with_name_occurrences t0 name_occurrences0 =
-  if name_occurrences0 == t0.name_occurrences
+  if Stdlib.( == ) name_occurrences0 t0.name_occurrences
   then t0
   else
     (fun t name_occurrences -> { t with name_occurrences }) t0 name_occurrences0

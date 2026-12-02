@@ -166,7 +166,7 @@ open Port_monad
 let with_shift shift if_undefined f integer_bit_width0 =
   match Target_ocaml_int.to_int_option shift with
   | Some shift0 ->
-    if shift0 < 0 || shift0 >= integer_bit_width0
+    if Stdlib.( < ) shift0 0 || Stdlib.( >= ) shift0 integer_bit_width0
     then if_undefined
     else f shift0
   | None -> if_undefined
@@ -837,7 +837,7 @@ module For_int8s = struct
 
     (** val strictly_negative : Int8.t -> bool coq_M **)
 
-    let strictly_negative t = Int8.compare t Int8.zero < 0
+    let strictly_negative t = Stdlib.( < ) (Int8.compare t Int8.zero) 0
 
     (** val compare_unsigned : Int8.t -> Int8.t -> int coq_M **)
 
@@ -913,7 +913,8 @@ module For_int8s = struct
     (** val shift_right_logical_0 : Int8.t -> int -> Int8.t coq_M **)
 
     let shift_right_logical_0 x y =
-      Int8.of_int (Int.shift_right_logical (Int8.to_int x land 0xff) y)
+      Int8.of_int
+        (Int.shift_right_logical (Stdlib.( land ) (Int8.to_int x) 0xff) y)
 
     (** val xor : Int8.t -> Int8.t -> Int8.t coq_M **)
 
@@ -1068,7 +1069,7 @@ module For_int16s = struct
 
     (** val strictly_negative : Int16.t -> bool coq_M **)
 
-    let strictly_negative t = Int16.compare t Int16.zero < 0
+    let strictly_negative t = Stdlib.( < ) (Int16.compare t Int16.zero) 0
 
     (** val compare_unsigned : Int16.t -> Int16.t -> int coq_M **)
 
@@ -1144,7 +1145,8 @@ module For_int16s = struct
     (** val shift_right_logical_0 : Int16.t -> int -> Int16.t coq_M **)
 
     let shift_right_logical_0 x y =
-      Int16.of_int (Int.shift_right_logical (Int16.to_int x land 0xffff) y)
+      Int16.of_int
+        (Int.shift_right_logical (Stdlib.( land ) (Int16.to_int x) 0xffff) y)
 
     (** val xor : Int16.t -> Int16.t -> Int16.t coq_M **)
 
@@ -1262,9 +1264,9 @@ module For_int16s = struct
 
     let swap_byte_endianness t =
       let i = Int16.to_int t in
-      let lo = i land 0xff in
-      let hi = (i lsr 8) land 0xff in
-      Int16.of_int (hi lor (lo lsl 8))
+      let lo = Stdlib.( land ) i 0xff in
+      let hi = Stdlib.( land ) (Stdlib.( lsr ) i 8) 0xff in
+      Int16.of_int (Stdlib.( lor ) hi (Stdlib.( lsl ) lo 8))
   end
 
   (** val standard_int_or_float_kind : K.Standard_int_or_float.t **)
@@ -1304,7 +1306,7 @@ module For_int32s = struct
 
     (** val strictly_negative : Int32.t -> bool coq_M **)
 
-    let strictly_negative t = Int32.compare t Int32.zero < 0
+    let strictly_negative t = Stdlib.( < ) (Int32.compare t Int32.zero) 0
 
     (** val compare_unsigned : Int32.t -> Int32.t -> int coq_M **)
 
@@ -1477,7 +1479,7 @@ module For_int64s = struct
 
     (** val strictly_negative : Int64.t -> bool coq_M **)
 
-    let strictly_negative t = Int64.compare t Int64.zero < 0
+    let strictly_negative t = Stdlib.( < ) (Int64.compare t Int64.zero) 0
 
     (** val compare_unsigned : Int64.t -> Int64.t -> int coq_M **)
 
@@ -1648,7 +1650,7 @@ module For_nativeints = struct
 
     let strictly_negative t =
       let zero_val = Targetint_32_64.zero_like t in
-      Targetint_32_64.compare t zero_val < 0
+      Stdlib.( < ) (Targetint_32_64.compare t zero_val) 0
 
     (** val compare_unsigned : Targetint_32_64.t -> Targetint_32_64.t -> int
         coq_M **)

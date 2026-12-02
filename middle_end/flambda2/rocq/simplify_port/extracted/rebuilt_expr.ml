@@ -71,7 +71,7 @@ let create contents_hash0 is_cold0 expr0 =
     match contents_hash0 with
     | Some c ->
       let { depth = depth0; structural_hash = _ } = c in
-      if depth0 >= max_hash_depth
+      if Stdlib.( >= ) depth0 max_hash_depth
       then Or_null.null
       else Or_null.of_option contents_hash0
     | None -> Or_null.of_option contents_hash0
@@ -152,10 +152,10 @@ let term_not_rebuilt = create None false (Expr.create_invalid Code_not_rebuilt)
 let contents_hash_simple simple =
   Simple.pattern_match' simple
     (fun _ coercion ->
-      let has_coercion = not (Coercion.is_id coercion) in
+      let has_coercion = Stdlib.not (Coercion.is_id coercion) in
       Hashtbl.hash (2, has_coercion))
     (fun symbol coercion ->
-      let has_coercion = not (Coercion.is_id coercion) in
+      let has_coercion = Stdlib.not (Coercion.is_id coercion) in
       Hashtbl.hash (1, Symbol.hash symbol, has_coercion))
     (fun const -> Hashtbl.hash (0, Reg_width_const.hash const))
 
@@ -174,7 +174,7 @@ let create_let are_rebuilding bound_vars defining_expr body free_names_of_body =
         let simple_expr =
          fun named_hash ->
           Some
-            { depth = depth0 + 1;
+            { depth = Stdlib.( + ) depth0 1;
               structural_hash = Hashtbl.hash (1, named_hash, body_hash)
             }
         in
@@ -284,7 +284,7 @@ module Continuation_handler = struct
         f__1 x__1 x__2 x__3 x__4 x__5
       | Continuation_handler_not_rebuilt -> f__2 ())
       (fun params0 handler0 free_names_of_handler is_exn_handler0 is_cold0 ->
-        let is_cold1 = is_cold0 && not body_is_cold in
+        let is_cold1 = is_cold0 && Stdlib.not body_is_cold in
         Flambda.Import.Continuation_handler.create params0 handler0
           (Known free_names_of_handler) is_exn_handler0 is_cold1)
       (fun _ -> dummy)
@@ -435,7 +435,7 @@ module Matching_for_unique_handler = struct
   (** val fail_if_not : bool -> unit coq_M **)
 
   let fail_if_not b =
-    if not b
+    if Stdlib.not b
     then
       Port_monad.raise_
         ( (fun () -> Match_failure),
@@ -509,7 +509,7 @@ module Matching_for_unique_handler = struct
 
     let create params3 params4 =
       let () =
-        if not (Bound_parameters.same_number params3 params4)
+        if Stdlib.not (Bound_parameters.same_number params3 params4)
         then fail ()
         else ()
       in

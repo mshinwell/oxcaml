@@ -82,7 +82,7 @@ let add_node t0 simple =
 (** val add_root : Variable.t -> t -> t coq_M **)
 
 let add_root var t0 =
-  if not (Name.Set.mem (Name.var var) t0.required_names)
+  if Stdlib.not (Name.Set.mem (Name.var var) t0.required_names)
   then t0
   else
     (fun t dominator_roots -> { t with dominator_roots })
@@ -92,7 +92,7 @@ let add_root var t0 =
 (** val add_edge : Variable.t -> Simple.t -> t -> t coq_M **)
 
 let add_edge src dst t0 =
-  if not (Name.Set.mem (Name.var src) t0.required_names)
+  if Stdlib.not (Name.Set.mem (Name.var src) t0.required_names)
   then t0
   else
     let graph0 =
@@ -129,8 +129,9 @@ let add_continuation_info map _ elt t0 return_continuation exn_continuation =
   Continuation.Map.fold
     (fun k rewrite_ids t3 ->
       if
-        Continuation.equal return_continuation k
-        || Continuation.equal exn_continuation k
+        Stdlib.( || )
+          (Continuation.equal return_continuation k)
+          (Continuation.equal exn_continuation k)
       then t3
       else
         let params0 =
@@ -323,8 +324,10 @@ let extract_doms doms fixpoint_result simples =
       let fixpoint_doms = Simple.Map.find simple fixpoint_result in
       let var_doms = Simple.Set.diff fixpoint_doms simple_set in
       let cardinal = Simple.Set.cardinal var_doms in
-      let () = assert (cardinal <= 1) in
-      let dom = if cardinal = 1 then Simple.Set.choose var_doms else simple in
+      let () = assert (Stdlib.( <= ) cardinal 1) in
+      let dom =
+        if Stdlib.( = ) cardinal 1 then Simple.Set.choose var_doms else simple
+      in
       Variable.Map.add var dom doms0)
     doms simples
 
@@ -369,7 +372,7 @@ let aliases_kind t0 aliases =
   in
   Variable.Map.fold
     (fun param kind acc ->
-      if not (Name.Set.mem (Name.var param) required_names0)
+      if Stdlib.not (Name.Set.mem (Name.var param) required_names0)
       then acc
       else
         let alias = Variable.Map.find param aliases in
@@ -380,7 +383,7 @@ let aliases_kind t0 aliases =
               match Variable.Map.find_or_null v acc with
               | Null -> ()
               | This alias_kind ->
-                if not (Flambda_kind.equal kind0 alias_kind)
+                if Stdlib.not (Flambda_kind.equal kind0 alias_kind)
                 then Misc.fatal_errorf "Incoherent kinds for aliases !"
                 else ()
             in

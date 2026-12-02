@@ -37,14 +37,14 @@ let keep_lifted_constant_only_if_used uacc acc lifted_constant =
           } =
         t
       in
-      not
+      Stdlib.not
         (Code_id.Set.disjoint
            (Bound_static.code_being_defined bound)
            ancestors_of_live_code_ids0)
     | Unknown -> Bound_static.binds_code bound
   in
   let symbols_live =
-    not
+    Stdlib.not
       (Name.Set.disjoint
          (Name.set_of_symbol_set (Bound_static.symbols_being_defined bound))
          (UA.required_names uacc))
@@ -77,7 +77,7 @@ let rebuild_let arg uacc after_rebuild =
     LCS.is_empty lifted_constants_from_defining_expr1
   in
   let no_constants_to_place =
-    no_constants_from_defining_expr && UA.no_lifted_constants uacc
+    Stdlib.( && ) no_constants_from_defining_expr (UA.no_lifted_constants uacc)
   in
   let put_bindings_around_body =
    fun uacc0 body0 ->
@@ -165,7 +165,7 @@ let rebuild_let arg uacc after_rebuild =
                   Name_mode.Or_absent.compare_partial_order greatest_name_mode
                     (Name_mode.Or_absent.present declared_name_mode)
                 with
-                | Some c -> c > 0
+                | Some c -> Stdlib.( > ) c 0
                 | None -> true
               in
               let defining_expr =
@@ -203,18 +203,20 @@ let rebuild_let arg uacc after_rebuild =
                   let is_used =
                     Name.Set.mem (Name.var region) (UA.required_names uacc1)
                   in
-                  not is_used, is_used
+                  Stdlib.not is_used, is_used
                 | None -> false, false
               in
               let must_be_kept_for_its_effects =
-                is_end_region_for_used_region
-                || (not is_end_region_for_unused_region)
-                   && not (Named.at_most_generative_effects defining_expr)
+                Stdlib.( || ) is_end_region_for_used_region
+                  (Stdlib.( && )
+                     (Stdlib.not is_end_region_for_unused_region)
+                     (Stdlib.not
+                        (Named.at_most_generative_effects defining_expr)))
               in
               if must_be_kept_for_its_effects
               then
                 let () =
-                  if not (Name_mode.is_normal declared_name_mode)
+                  if Stdlib.not (Name_mode.is_normal declared_name_mode)
                   then
                     Misc.fatal_errorf
                       "Cannot [Let]-bind non-normal variable(s) to a [Named] \
@@ -236,16 +238,17 @@ let rebuild_let arg uacc after_rebuild =
                   Name_mode.Or_absent.is_present greatest_name_mode
                 in
                 let can_phantomise =
-                  (not is_depth)
-                  && Bound_pattern.exists_all_bound_vars bound_vars
+                  Stdlib.( && ) (Stdlib.not is_depth)
+                    (Bound_pattern.exists_all_bound_vars bound_vars
                        (fun bound_var ->
-                         Variable.user_visible (VB.var bound_var))
+                         Variable.user_visible (VB.var bound_var)))
                 in
                 let will_delete_binding =
                   if is_end_region_for_unused_region
                   then true
                   else
-                    not (has_uses || (generate_phantom_lets && can_phantomise))
+                    Stdlib.not
+                      (has_uses || (generate_phantom_lets && can_phantomise))
                 in
                 if will_delete_binding
                 then
@@ -425,7 +428,7 @@ let rebuild_let arg uacc after_rebuild =
     in
     EB.make_new_let_bindings uacc2 bindings1 body0
   in
-  if no_constants_to_place || not at_unit_toplevel0
+  if no_constants_to_place || Stdlib.not at_unit_toplevel0
   then
     let uacc0 =
       if no_constants_from_defining_expr

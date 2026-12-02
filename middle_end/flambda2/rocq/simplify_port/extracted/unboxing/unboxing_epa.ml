@@ -340,16 +340,16 @@ let access_kind_and_poison_const machine_width tag shape fields index =
         Const.const_poison K.value "variant_unboxing_field" )
     | Mixed_record shape0 ->
       let field_kind, const =
-        if index < K.Mixed_block_shape.value_prefix_size shape0
+        if Stdlib.( < ) index (K.Mixed_block_shape.value_prefix_size shape0)
         then
           ( P.Mixed_block_access_field_kind.Value_prefix Any_value,
             Const.const_zero machine_width )
         else
           let field_kind =
             let flat_suffix_index =
-              index - K.Mixed_block_shape.value_prefix_size shape0
+              Stdlib.( - ) index (K.Mixed_block_shape.value_prefix_size shape0)
             in
-            let () = assert (flat_suffix_index >= 0) in
+            let () = assert (Stdlib.( >= ) flat_suffix_index 0) in
             Array.get (K.Mixed_block_shape.flat_suffix shape0) flat_suffix_index
           in
           ( P.Mixed_block_access_field_kind.Flat_suffix field_kind,
@@ -572,18 +572,18 @@ and compute_extra_args_for_variant pass rewrite_id typing_env_at_use
     non_const_ctors_with_sizes_at_use =
   let are_there_const_ctors_at_use =
     match const_ctors_at_use with
-    | Or_unknown.Known set -> not (Target_ocaml_int.Set.is_empty set)
+    | Or_unknown.Known set -> Stdlib.not (Target_ocaml_int.Set.is_empty set)
     | Or_unknown.Unknown -> true
   in
   let are_there_non_const_ctors_at_use =
-    not (Tag.Scannable.Map.is_empty non_const_ctors_with_sizes_at_use)
+    Stdlib.not (Tag.Scannable.Map.is_empty non_const_ctors_with_sizes_at_use)
   in
   let const_ctors0 =
-    if not are_there_const_ctors_at_use
+    if Stdlib.not are_there_const_ctors_at_use
     then
       extra_args_for_const_ctor_of_variant const_ctors_from_decision
         typing_env_at_use rewrite_id Not_a_constant_constructor
-    else if not are_there_non_const_ctors_at_use
+    else if Stdlib.not are_there_non_const_ctors_at_use
     then
       extra_args_for_const_ctor_of_variant const_ctors_from_decision
         typing_env_at_use rewrite_id
@@ -595,7 +595,7 @@ and compute_extra_args_for_variant pass rewrite_id typing_env_at_use
     else prevent_current_unboxing ()
   in
   let tag_at_use_site =
-    if not are_there_non_const_ctors_at_use
+    if Stdlib.not are_there_non_const_ctors_at_use
     then Tag.Scannable.zero
     else
       match
@@ -636,8 +636,8 @@ and compute_extra_args_for_variant pass rewrite_id typing_env_at_use
                   in
                   let new_extra_arg, new_arg_being_unboxed =
                     if
-                      are_there_non_const_ctors_at_use
-                      && Tag.Scannable.equal tag_at_use_site tag_decision
+                      Stdlib.( && ) are_there_non_const_ctors_at_use
+                        (Tag.Scannable.equal tag_at_use_site tag_decision)
                     then
                       let unboxer0 =
                         Unboxers.Field.unboxer poison_const0 bak field_nth

@@ -42,9 +42,10 @@ let refine_decision_based_on_arg_types_at_uses pass rewrite_ids_seen0
       (fun rewrite_id arg_at_use0 pat ->
         let decision0, invalids = pat in
         if
-          Apply_cont_rewrite_id.Set.mem rewrite_id rewrite_ids_seen0
-          || Apply_cont_rewrite_id.Set.mem rewrite_id
-               rewrites_ids_known_as_invalid0
+          Stdlib.( || )
+            (Apply_cont_rewrite_id.Set.mem rewrite_id rewrite_ids_seen0)
+            (Apply_cont_rewrite_id.Set.mem rewrite_id
+               rewrites_ids_known_as_invalid0)
         then decision0, invalids
         else
           let typing_env_at_use = arg_at_use0.Continuation_uses.typing_env in
@@ -90,14 +91,16 @@ module List_ = struct
     | [] -> (
       match l2 with
       | [] -> (
-        match l3 with [] -> accu | _ :: _ -> invalid_arg "List.fold_left3")
-      | _ :: _ -> invalid_arg "List.fold_left3")
+        match l3 with
+        | [] -> accu
+        | _ :: _ -> Stdlib.invalid_arg "List.fold_left3")
+      | _ :: _ -> Stdlib.invalid_arg "List.fold_left3")
     | a1 :: l4 -> (
       match l2 with
-      | [] -> invalid_arg "List.fold_left3"
+      | [] -> Stdlib.invalid_arg "List.fold_left3"
       | a2 :: l5 -> (
         match l3 with
-        | [] -> invalid_arg "List.fold_left3"
+        | [] -> Stdlib.invalid_arg "List.fold_left3"
         | a3 :: l6 -> fold_left3 f (f accu a1 a2 a3) l4 l5 l6))
 end
 
@@ -171,7 +174,11 @@ let make_decisions_ continuation_arg_types0 denv params params_types =
                 (fun id _ acc -> Apply_cont_rewrite_id.Set.add id acc)
                 arg_type_by_use_id empty
           in
-          nth + 1, denv1, decision0 :: rev_decisions, Some seen0, invalids0)
+          ( Stdlib.( + ) nth 1,
+            denv1,
+            decision0 :: rev_decisions,
+            Some seen0,
+            invalids0 ))
       (0, denv, [], None, Apply_cont_rewrite_id.Set.empty)
       params0 params_types arg_types_by_use_id
   in
@@ -248,7 +255,7 @@ let compute_extra_params_and_args machine_width pat =
               Unboxing_epa.add_extra_params_and_args extra_params_and_args
                 invalids0 decision0
             in
-            nth + 1, extra_params_and_args0, invalids0)
+            Stdlib.( + ) nth 1, extra_params_and_args0, invalids0)
         (0, existing_extra_params_and_args, rewrites_ids_known_as_invalid0)
         arg_types_by_use_id decisions0
     in

@@ -170,7 +170,7 @@ let define_variable var replay0 =
       | prev_bound :: previous_history -> (
         match prev_bound with
         | Action.Bound_variable prev_var ->
-          if not (Variable.is_renamed_version_of prev_var var)
+          if Stdlib.not (Variable.is_renamed_version_of prev_var var)
           then error_not_renamed_version_of replay0 prev_bound action
           else
             let variables0 = Variable.Map.add var prev_var variables in
@@ -213,11 +213,12 @@ let define_continuations can_be_lifted conts replay0 =
           error_mismatched_action replay0 prev_bound action
         | Action.Bound_continuations prev_conts ->
           if
-            can_be_lifted
-            && not
-                 (List.compare_lengths prev_conts conts = 0
-                 && Misc.Stdlib.List.equal Continuation.is_renamed_version_of
-                      prev_conts conts)
+            Stdlib.( && ) can_be_lifted
+              (Stdlib.not
+                 (Stdlib.( && )
+                    (Stdlib.( = ) (List.compare_lengths prev_conts conts) 0)
+                    (Misc.Stdlib.List.equal Continuation.is_renamed_version_of
+                       prev_conts conts)))
           then error_not_renamed_version_of replay0 prev_bound action
           else
             let continuations0 =

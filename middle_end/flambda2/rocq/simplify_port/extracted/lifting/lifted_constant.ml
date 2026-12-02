@@ -143,7 +143,8 @@ module Definition_ = struct
       (fun code_id -> Code_id.print ppf code_id)
       (fun _ closure_symbols_with_types _ ->
         let symbols =
-          List.map fst (Function_slot.Lmap.data closure_symbols_with_types)
+          List.map Stdlib.fst
+            (Function_slot.Lmap.data closure_symbols_with_types)
         in
         Format.fprintf ppf "@[<hov 1>(%a)@]"
           ((fun x__1 x__2 x__3 x__4 ->
@@ -270,7 +271,7 @@ module Definition_ = struct
       (fun code_id -> Bound_static.Pattern.code code_id)
       (fun _ closure_symbols_with_types _ ->
         Bound_static.Pattern.set_of_closures
-          (Function_slot.Lmap.map fst closure_symbols_with_types))
+          (Function_slot.Lmap.map Stdlib.fst closure_symbols_with_types))
       (fun symbol _ _ _ -> Bound_static.Pattern.block_like symbol)
       t0.descr
 
@@ -374,7 +375,7 @@ let compute_defining_exprs definitions0 =
 
 let create_block_like symbol symbol_projections0 defining_expr0 denv ty =
   let () =
-    if not (Rebuilt_static_const.is_block defining_expr0)
+    if Stdlib.not (Rebuilt_static_const.is_block defining_expr0)
     then
       Misc.fatal_errorf "Defining expression must be a block:@ %a"
         Rebuilt_static_const.print defining_expr0
@@ -402,7 +403,7 @@ let create_block_like symbol symbol_projections0 defining_expr0 denv ty =
 let create_set_of_closures denv closure_symbols_with_types symbol_projections0
     defining_expr0 =
   let () =
-    if not (Rebuilt_static_const.is_set_of_closures defining_expr0)
+    if Stdlib.not (Rebuilt_static_const.is_set_of_closures defining_expr0)
     then
       Misc.fatal_errorf "Defining expression must be a set of closures:@ %a"
         Rebuilt_static_const.print defining_expr0
@@ -428,7 +429,7 @@ let create_set_of_closures denv closure_symbols_with_types symbol_projections0
 
 let create_code code_id defining_expr0 =
   let () =
-    if not (Rebuilt_static_const.is_code defining_expr0)
+    if Stdlib.not (Rebuilt_static_const.is_code defining_expr0)
     then
       Misc.fatal_errorf "Defining expression must be code:@ %a"
         Rebuilt_static_const.print defining_expr0
@@ -468,7 +469,9 @@ let create_definition definition =
 
 let concat ts =
   let definitions0 =
-    List.fold_left (fun definitions0 t0 -> t0.definitions @ definitions0) [] ts
+    List.fold_left
+      (fun definitions0 t0 -> Stdlib.( @ ) t0.definitions definitions0)
+      [] ts
   in
   let bound_static0 =
     List.fold_left

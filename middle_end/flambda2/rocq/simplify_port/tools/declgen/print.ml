@@ -133,6 +133,14 @@ let ocaml_name comps =
   | u :: rest -> String.concat "." (short_unit u :: rest)
   | [] -> ""
 
+(* The OCaml text of a directive Extract: the name in OCaml, with [Stdlib.]
+   before a thing of the module [Stdlib], so that a name of the extracted file
+   cannot take its place. *)
+let ocaml_text comps =
+  match comps with
+  | "Stdlib" :: _ :: _ -> "Stdlib." ^ ocaml_name comps
+  | _ -> ocaml_name comps
+
 let rec pp (ty : Tr.ty) =
   match ty with
   | Var v -> v

@@ -182,9 +182,10 @@ let simplify_toplevel_common dacc simplify params implicit_params
     let uacc = UA.create flow_result true uenv0 dacc4 in
     let uacc0 =
       if
-        Flow.Analysis.did_perform_mutable_unboxing flow_result
-        || Flow.Analysis.added_useful_alias_in_loop (DA.typing_env dacc4)
-             data_flow flow_result
+        Stdlib.( || )
+          (Flow.Analysis.did_perform_mutable_unboxing flow_result)
+          (Flow.Analysis.added_useful_alias_in_loop (DA.typing_env dacc4)
+             data_flow flow_result)
       then UA.set_resimplify uacc
       else uacc
     in
@@ -194,8 +195,9 @@ let simplify_toplevel_common dacc simplify params implicit_params
     NO.fold_continuations_including_in_trap_actions (UA.name_occurrences uacc)
       () (fun _ cont ->
         if
-          (not (Continuation.equal cont return_continuation))
-          && not (Continuation.equal cont exn_continuation)
+          Stdlib.( && )
+            (Stdlib.not (Continuation.equal cont return_continuation))
+            (Stdlib.not (Continuation.equal cont exn_continuation))
         then
           Misc.fatal_errorf
             "Continuation %a should not be free in toplevel expression after \

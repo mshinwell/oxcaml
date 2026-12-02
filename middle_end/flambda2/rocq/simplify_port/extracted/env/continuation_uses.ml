@@ -68,7 +68,7 @@ let add_use t0 use =
     (fun _ ->
       let arity0 = T.arity_of_list (U.arg_types use) in
       let () =
-        if not (Flambda_arity.equal_ignoring_subkinds arity0 t0.arity)
+        if Stdlib.not (Flambda_arity.equal_ignoring_subkinds arity0 t0.arity)
         then
           Misc.fatal_errorf
             "Arity of use (%a) doesn't match continuation's arity (%a)"
@@ -99,7 +99,7 @@ let add_use t0 use =
 
 let union t1 t2 =
   let () =
-    if not (Continuation.equal t1.continuation t2.continuation)
+    if Stdlib.not (Continuation.equal t1.continuation t2.continuation)
     then
       Misc.fatal_errorf
         "Cannot union continuation uses for different continuations %a and \
@@ -110,8 +110,9 @@ let union t1 t2 =
   in
   let () =
     if
-      Flambda_features.kind_checks ()
-      && not (Flambda_arity.equal_ignoring_subkinds t1.arity t2.arity)
+      Stdlib.( && )
+        (Flambda_features.kind_checks ())
+        (Stdlib.not (Flambda_arity.equal_ignoring_subkinds t1.arity t2.arity))
     then
       Misc.fatal_errorf
         "Arity of continuation uses (%a) doesn't match arity of continuation \
@@ -120,7 +121,10 @@ let union t1 t2 =
         t2
     else ()
   in
-  { continuation = t1.continuation; arity = t1.arity; uses = t1.uses @ t2.uses }
+  { continuation = t1.continuation;
+    arity = t1.arity;
+    uses = Stdlib.( @ ) t1.uses t2.uses
+  }
 
 (** val number_of_uses : t -> int coq_M **)
 
@@ -167,7 +171,7 @@ let add_uses_to_arg_maps arg_maps uses0 =
   List.fold_left
     (fun arg_maps0 use ->
       let arg_types = U.arg_types use in
-      fst
+      Stdlib.fst
         (Misc.Stdlib.List.map2_prefix
            (fun arg_map arg_type0 -> add_value_to_arg_map arg_map arg_type0 use)
            arg_maps0 arg_types))
@@ -194,7 +198,7 @@ let get_arg_types_by_use_id_for_invariant_params arity0 l =
     (fun arg_maps t0 ->
       let () =
         if
-          not
+          Stdlib.not
             (Misc.Stdlib.List.is_prefix Flambda_kind.equal
                (List.map Flambda_kind.With_subkind.kind
                   (Flambda_arity.unarized_components arity0))

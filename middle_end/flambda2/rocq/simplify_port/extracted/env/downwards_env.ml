@@ -358,7 +358,7 @@ let define_variable0 extra t0 var kind =
     else Replay_history.define_variable (Bound_var.var var) t0.replay_history
   in
   let defined_variables_by_scope0 =
-    if extra || Variable.Set.mem (Bound_var.var var) t0.lifted
+    if Stdlib.( || ) extra (Variable.Set.mem (Bound_var.var var) t0.lifted)
     then t0.defined_variables_by_scope
     else
       match t0.defined_variables_by_scope with
@@ -724,7 +724,7 @@ let add_parameters extra name_mode t0 params param_types =
   let params' = params in
   let params0 = Bound_parameters.to_list params in
   let () =
-    if List.compare_lengths params0 param_types <> 0
+    if Stdlib.( <> ) (List.compare_lengths params0 param_types) 0
     then
       Misc.fatal_errorf
         "Mismatch between number of [params] and [param_types]:@ (%a)@ and@ %a"
@@ -752,7 +752,7 @@ let add_parameters_with_unknown_types extra alloc_modes name_mode t0 params =
     match alloc_modes with
     | Some alloc_modes0 ->
       let () =
-        if List.compare_lengths alloc_modes0 params0 <> 0
+        if Stdlib.( <> ) (List.compare_lengths alloc_modes0 params0) 0
         then
           Misc.fatal_errorf "Params and alloc modes do not match up:@ %a"
             Bound_parameters.print params'
@@ -803,7 +803,7 @@ let map_typing_env t0 f = with_typing_env t0 (f t0.typing_env)
 
 let check_name_is_bound t0 name =
   if
-    not
+    Stdlib.not
       ((fun x__1 x__2 x__3 -> TE.mem ?min_name_mode:x__1 x__2 x__3)
          None t0.typing_env name)
   then
@@ -821,8 +821,9 @@ let check_simple_is_bound t0 simple =
 (** val mem_code : t -> Code_id.t -> bool coq_M **)
 
 let mem_code t0 id =
-  Code_id.Map.mem id t0.all_code
-  || Exported_code.mem id (t0.get_imported_code ())
+  Stdlib.( || )
+    (Code_id.Map.mem id t0.all_code)
+    (Exported_code.mem id (t0.get_imported_code ()))
 
 (** val find_code_metadata_exn : t -> Code_id.t -> Code_metadata.t coq_M **)
 
@@ -854,7 +855,9 @@ let find_code_exn t0 id =
 
 let define_code t0 code_id code =
   let () =
-    if not (Code_id.in_compilation_unit code_id (Current_unit.get_cu_exn ()))
+    if
+      Stdlib.not
+        (Code_id.in_compilation_unit code_id (Current_unit.get_cu_exn ()))
     then
       Misc.fatal_errorf
         "Cannot define code ID %a as it is from another unit:@ %a" Code_id.print
@@ -862,7 +865,7 @@ let define_code t0 code_id code =
     else ()
   in
   let () =
-    if not (Code_id.equal code_id (Code.code_id code))
+    if Stdlib.not (Code_id.equal code_id (Code.code_id code))
     then
       Misc.fatal_errorf "Code ID %a does not match code ID in@ %a" Code_id.print
         code_id Code.print code
@@ -880,7 +883,7 @@ let define_code t0 code_id code =
     Name_mode.t -> t coq_M **)
 
 let add_cse t0 prim bound_to name_mode =
-  if not (Name_mode.is_normal name_mode)
+  if Stdlib.not (Name_mode.is_normal name_mode)
   then t0
   else
     let scope = get_continuation_scope t0 in
@@ -1078,9 +1081,11 @@ let enter_inlined_apply called_code apply was_inline_always t0 =
 (** val generate_phantom_lets : t -> bool coq_M **)
 
 let generate_phantom_lets t0 =
-  Flambda_features.debug ()
-  && Flambda_features.Expert.phantom_lets ()
-  && Are_rebuilding_terms.do_rebuild_terms t0.are_rebuilding_terms
+  Stdlib.( && )
+    (Flambda_features.debug ())
+    (Stdlib.( && )
+       (Flambda_features.Expert.phantom_lets ())
+       (Are_rebuilding_terms.do_rebuild_terms t0.are_rebuilding_terms))
 
 (** val set_loopify_state : Loopify_state.t -> t -> t coq_M **)
 
@@ -1156,7 +1161,7 @@ let add_lifted_constant_state maybe_already_defined denv lifted0 =
         Symbol.Map.fold
           (fun sym pat denv1 ->
             let _, typ = pat in
-            if maybe_already_defined0 && mem_symbol denv1 sym
+            if Stdlib.( && ) maybe_already_defined0 (mem_symbol denv1 sym)
             then denv1
             else define_symbol denv1 sym (T.kind typ))
           types_of_symbols denv0)
@@ -1168,7 +1173,8 @@ let add_lifted_constant_state maybe_already_defined denv lifted0 =
         Symbol.Map.fold
           (fun sym pat typing_env2 ->
             let typing_env_at_definition, typ = pat in
-            if maybe_already_defined0 && mem_symbol initial_denv sym
+            if
+              Stdlib.( && ) maybe_already_defined0 (mem_symbol initial_denv sym)
             then typing_env2
             else
               let sym0 = Name.symbol sym in
@@ -1188,7 +1194,7 @@ let add_lifted_constant_state maybe_already_defined denv lifted0 =
       in
       Code_id.Map.fold
         (fun code_id code denv2 ->
-          if maybe_already_defined0 && mem_code denv2 code_id
+          if Stdlib.( && ) maybe_already_defined0 (mem_code denv2 code_id)
           then denv2
           else define_code denv2 code_id code)
         pieces_of_code denv1)
@@ -1204,13 +1210,13 @@ let variables_defined_in_current_continuation t0 =
 (** val add_lifting_cost : int -> t -> t coq_M **)
 
 let add_lifting_cost cost t0 =
-  if cost < 0
+  if Stdlib.( < ) cost 0
   then Misc.fatal_errorf "Negative cost of lifting continuation"
   else
     (fun t cost_of_lifting_continuations_out_of_current_one ->
       { t with cost_of_lifting_continuations_out_of_current_one })
       t0
-      (t0.cost_of_lifting_continuations_out_of_current_one + cost)
+      (Stdlib.( + ) t0.cost_of_lifting_continuations_out_of_current_one cost)
 
 (** val set_has_seen_a_non_liftable_continuation : t -> t coq_M **)
 

@@ -202,7 +202,7 @@ let declare_abstract comps (decl : Types.type_declaration) params rname place =
   line "Parameter %s : %s." rname sort;
   extract_type
     ~kept:(List.mapi (fun i _ -> not (Tr.is_dropped k i)) decl.type_params)
-    rname (Print.ocaml_name comps) (List.length params);
+    rname (Print.ocaml_text comps) (List.length params);
   add_index (Print.ocaml_name comps) rname "type" (List.length params) place;
   emit_instances comps params rname place
 
@@ -302,7 +302,7 @@ let emit_type ?gap ~canon modc name =
             (List.map (fun p -> Printf.sprintf "(%s : Type) " p) params)
         in
         line "Definition %s %s: Type := %s." rname binders body;
-        extract_type rname ocaml (List.length params);
+        extract_type rname (Print.ocaml_text comps) (List.length params);
         add_index ocaml rname "type" (List.length params) place;
         emit_instances comps params rname place;
         emit_coercions comps place

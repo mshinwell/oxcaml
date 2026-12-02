@@ -49,7 +49,7 @@ let print ppf t0 =
         | Union { t1 = x__1; t2 = x__2 } -> f__4 x__1 x__2)
         (fun _ -> acc)
         (fun const -> const :: acc)
-        (fun ts -> List.rev (Array.to_list ts) @ acc)
+        (fun ts -> Stdlib.( @ ) (List.rev (Array.to_list ts)) acc)
         (fun t3 t4 -> to_list t3 (to_list t4 acc))
         t2
     in

@@ -343,7 +343,7 @@ module Unary_int_arith = struct
       | T.Need_meet -> f__2 ()
       | T.Invalid -> f__3 ())
       (fun ints ->
-        let () = assert (not (i_Num_Set_is_empty ints)) in
+        let () = assert (Stdlib.not (i_Num_Set_is_empty ints)) in
         let f =
           match op with
           | P.Swap_byte_endianness -> i_Num_swap_byte_endianness
@@ -503,7 +503,7 @@ module Make_simplify_int_conv = struct
         | T.Need_meet -> f__2 ()
         | T.Invalid -> f__3 ())
         (fun is_ ->
-          let () = assert (n_Num_Set_cardinal is_ > 0) in
+          let () = assert (Stdlib.( > ) (n_Num_Set_cardinal is_) 0) in
           let machine_width = DE.machine_width (DA.denv dacc) in
           match dst with
           | Tagged_immediate ->
@@ -881,7 +881,7 @@ module Make_simplify_float_arith_op = struct
       (fun fs ->
         if DE.propagating_float_consts denv
         then
-          let () = assert (not (fP_F_Set_is_empty fs)) in
+          let () = assert (Stdlib.not (fP_F_Set_is_empty fs)) in
           let f =
             match op with
             | P.Abs -> fP_F_IEEE_semantics_abs

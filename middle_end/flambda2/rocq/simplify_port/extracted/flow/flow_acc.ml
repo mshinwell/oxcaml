@@ -76,7 +76,7 @@ let enter_continuation continuation0 recursive0 is_exn_handler0 params0 t0 =
     | parent :: _ -> Some parent.Flow_types.Continuation_info.continuation
   in
   let used_in_handler0 =
-    if not is_exn_handler0
+    if Stdlib.not is_exn_handler0
     then Name_occurrences.empty
     else
       let first_param =
@@ -371,7 +371,7 @@ let add_apply_conts result_cont exn_cont result_arity t0 =
                             Numeric_types.Int.Map.add i
                               (T.Cont_arg.Simple extra_arg) map1
                           in
-                          i + 1, map2)
+                          Stdlib.( + ) i 1, map2)
                         (1, map0) extra_args
                     in
                     Some map1)
@@ -427,7 +427,7 @@ let add_apply_cont_args rewrite_id cont arg_name_simples t0 =
                             Numeric_types.Int.Map.add i
                               (T.Cont_arg.Simple arg_simple) map0
                           in
-                          map1, i + 1)
+                          map1, Stdlib.( + ) i 1)
                         (Numeric_types.Int.Map.empty, 0)
                         arg_name_simples
                     in
@@ -1096,7 +1096,7 @@ let add_extra_args_to_call extra_args rewrite_id original_args =
         then 0, Numeric_types.Int.Map.empty
         else
           let max_arg, _ = Numeric_types.Int.Map.max_binding original_args in
-          max_arg + 1, original_args
+          Stdlib.( + ) max_arg 1, original_args
       in
       let extra_args1 =
         List.map
@@ -1113,7 +1113,7 @@ let add_extra_args_to_call extra_args rewrite_id original_args =
         List.fold_left
           (fun pat extra_arg ->
             let i, args = pat in
-            i + 1, Numeric_types.Int.Map.add i extra_arg args)
+            Stdlib.( + ) i 1, Numeric_types.Int.Map.add i extra_arg args)
           args_acc extra_args1
       in
       Some args

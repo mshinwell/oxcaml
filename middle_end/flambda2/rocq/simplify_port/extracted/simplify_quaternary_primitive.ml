@@ -35,7 +35,10 @@ let simplify_atomic_compare_and_set_or_exchange_args args_kind dacc
       | Proved b -> if b then true else false
       | Unknown -> false
     in
-    if is_immediate comparison_value_ty && is_immediate new_value_ty
+    if
+      Stdlib.( && )
+        (is_immediate comparison_value_ty)
+        (is_immediate new_value_ty)
     then P.Block_access_field_kind.Immediate
     else P.Block_access_field_kind.Any_value
   | P.Block_access_field_kind.Immediate -> P.Block_access_field_kind.Immediate

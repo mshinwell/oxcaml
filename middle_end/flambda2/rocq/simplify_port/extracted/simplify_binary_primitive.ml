@@ -352,9 +352,9 @@ functor
           | [] -> elt0 :: []
           | elt' :: rest ->
             let c = compare elt0 elt' in
-            if c < 0
+            if Stdlib.( < ) c 0
             then elt0 :: s
-            else if c = 0
+            else if Stdlib.( = ) c 0
             then s
             else
               let rest0 = add elt0 rest in
@@ -429,7 +429,9 @@ functor
                 | Possible_result.Exactly i -> Some i)
               (Possible_result.Set_.elements possible_results)
           in
-          if List.length is_ = Possible_result.Set_.cardinal possible_results
+          if
+            Stdlib.( = ) (List.length is_)
+              (Possible_result.Set_.cardinal possible_results)
           then N.these (N.Result.Set_.of_list is_)
           else
             match Possible_result.Set_.get_singleton possible_results with
@@ -585,11 +587,16 @@ functor
             (fun nums2 ->
               if N.ok_to_evaluate denv
               then
-                let () = assert (not (N.Lhs.Set_.is_empty nums1)) in
-                let () = assert (not (N.Rhs.Set_.is_empty nums2)) in
+                let () = assert (Stdlib.not (N.Lhs.Set_.is_empty nums1)) in
+                let () = assert (Stdlib.not (N.Rhs.Set_.is_empty nums2)) in
                 if
-                  N.Lhs.Set_.cardinal nums1 > max_num_possible_results
-                  || N.Rhs.Set_.cardinal nums2 > max_num_possible_results
+                  Stdlib.( || )
+                    (Stdlib.( > )
+                       (N.Lhs.Set_.cardinal nums1)
+                       max_num_possible_results)
+                    (Stdlib.( > )
+                       (N.Rhs.Set_.cardinal nums2)
+                       max_num_possible_results)
                 then result_unknown ()
                 else
                   let all_pairs = N.cross_product nums1 nums2 in
@@ -611,7 +618,7 @@ functor
             (fun _ ->
               if N.ok_to_evaluate denv
               then
-                let () = assert (not (N.Lhs.Set_.is_empty nums1)) in
+                let () = assert (Stdlib.not (N.Lhs.Set_.is_empty nums1)) in
                 let machine_width = DE.machine_width denv in
                 simplify_only_one_side_known denv result_unknown
                   check_possible_results
@@ -629,7 +636,7 @@ functor
             (fun nums2 ->
               if N.ok_to_evaluate denv
               then
-                let () = assert (not (N.Rhs.Set_.is_empty nums2)) in
+                let () = assert (Stdlib.not (N.Rhs.Set_.is_empty nums2)) in
                 let machine_width = DE.machine_width denv in
                 simplify_only_one_side_known denv result_unknown
                   check_possible_results
@@ -1153,41 +1160,45 @@ functor
           | P.Gt x__1 -> f__4 x__1
           | P.Le x__1 -> f__5 x__1
           | P.Ge x__1 -> f__6 x__1)
-          (fun _ -> Some (bool (Num.compare n1 n2 = 0)))
-          (fun _ -> Some (bool (Num.compare n1 n2 <> 0)))
+          (fun _ -> Some (bool (Stdlib.( = ) (Num.compare n1 n2) 0)))
+          (fun _ -> Some (bool (Stdlib.( <> ) (Num.compare n1 n2) 0)))
           (fun s ->
             match s with
-            | P.Signed -> Some (bool (Num.compare n1 n2 < 0))
-            | P.Unsigned -> Some (bool (Num.compare_unsigned n1 n2 < 0)))
+            | P.Signed -> Some (bool (Stdlib.( < ) (Num.compare n1 n2) 0))
+            | P.Unsigned ->
+              Some (bool (Stdlib.( < ) (Num.compare_unsigned n1 n2) 0)))
           (fun s ->
             match s with
-            | P.Signed -> Some (bool (Num.compare n1 n2 > 0))
-            | P.Unsigned -> Some (bool (Num.compare_unsigned n1 n2 > 0)))
+            | P.Signed -> Some (bool (Stdlib.( > ) (Num.compare n1 n2) 0))
+            | P.Unsigned ->
+              Some (bool (Stdlib.( > ) (Num.compare_unsigned n1 n2) 0)))
           (fun s ->
             match s with
-            | P.Signed -> Some (bool (Num.compare n1 n2 <= 0))
-            | P.Unsigned -> Some (bool (Num.compare_unsigned n1 n2 <= 0)))
+            | P.Signed -> Some (bool (Stdlib.( <= ) (Num.compare n1 n2) 0))
+            | P.Unsigned ->
+              Some (bool (Stdlib.( <= ) (Num.compare_unsigned n1 n2) 0)))
           (fun s ->
             match s with
-            | P.Signed -> Some (bool (Num.compare n1 n2 >= 0))
-            | P.Unsigned -> Some (bool (Num.compare_unsigned n1 n2 >= 0)))
+            | P.Signed -> Some (bool (Stdlib.( >= ) (Num.compare n1 n2) 0))
+            | P.Unsigned ->
+              Some (bool (Stdlib.( >= ) (Num.compare_unsigned n1 n2) 0)))
           op1
       | P.Yielding_int_like_compare_functions signed_or_unsigned -> (
         match signed_or_unsigned with
         | P.Signed ->
           let int = fun i -> Target_ocaml_int.of_int machine_width i in
           let c = Num.compare n1 n2 in
-          if c < 0
+          if Stdlib.( < ) c 0
           then Some (int (-1))
-          else if c = 0
+          else if Stdlib.( = ) c 0
           then Some (int 0)
           else Some (int 1)
         | P.Unsigned ->
           let int = fun i -> Target_ocaml_int.of_int machine_width i in
           let c = Num.compare_unsigned n1 n2 in
-          if c < 0
+          if Stdlib.( < ) c 0
           then Some (int (-1))
-          else if c = 0
+          else if Stdlib.( = ) c 0
           then Some (int 0)
           else Some (int 1))
 
@@ -1526,7 +1537,7 @@ functor
     let op machine_width op0 n1 n2 =
       match op0 with
       | P.Yielding_bool op1 ->
-        let has_nan = F.is_any_nan n1 || F.is_any_nan n2 in
+        let has_nan = Stdlib.( || ) (F.is_any_nan n1) (F.is_any_nan n2) in
         let bool = fun b -> Target_ocaml_int.bool machine_width b in
         (fun f__1 f__2 f__3 f__4 f__5 f__6 x__0 ->
           match (x__0 : _ P.comparison) with
@@ -1537,35 +1548,35 @@ functor
           | P.Le x__1 -> f__5 x__1
           | P.Ge x__1 -> f__6 x__1)
           (fun _ -> Some (bool (F.IEEE_semantics.equal n1 n2)))
-          (fun _ -> Some (bool (not (F.IEEE_semantics.equal n1 n2))))
+          (fun _ -> Some (bool (Stdlib.not (F.IEEE_semantics.equal n1 n2))))
           (fun u ->
             let () = u in
             if has_nan
             then Some (bool false)
-            else Some (bool (F.IEEE_semantics.compare n1 n2 < 0)))
+            else Some (bool (Stdlib.( < ) (F.IEEE_semantics.compare n1 n2) 0)))
           (fun u ->
             let () = u in
             if has_nan
             then Some (bool false)
-            else Some (bool (F.IEEE_semantics.compare n1 n2 > 0)))
+            else Some (bool (Stdlib.( > ) (F.IEEE_semantics.compare n1 n2) 0)))
           (fun u ->
             let () = u in
             if has_nan
             then Some (bool false)
-            else Some (bool (F.IEEE_semantics.compare n1 n2 <= 0)))
+            else Some (bool (Stdlib.( <= ) (F.IEEE_semantics.compare n1 n2) 0)))
           (fun u ->
             let () = u in
             if has_nan
             then Some (bool false)
-            else Some (bool (F.IEEE_semantics.compare n1 n2 >= 0)))
+            else Some (bool (Stdlib.( >= ) (F.IEEE_semantics.compare n1 n2) 0)))
           op1
       | P.Yielding_int_like_compare_functions u ->
         let () = u in
         let int = fun i -> Target_ocaml_int.of_int machine_width i in
         let c = F.IEEE_semantics.compare n1 n2 in
-        if c < 0
+        if Stdlib.( < ) c 0
         then Some (int (-1))
-        else if c = 0
+        else if Stdlib.( = ) c 0
         then Some (int 0)
         else Some (int 1)
 
@@ -1669,7 +1680,7 @@ let simplify_phys_equal op0 dacc original_term _ _ arg1_ty _ arg2_ty result_var
   let machine_width = DE.machine_width (DA.denv dacc) in
   match T.prove_physical_equality typing_env arg1_ty arg2_ty with
   | Proved bool ->
-    let result = match op0 with P.Eq -> bool | P.Neq -> not bool in
+    let result = match op0 with P.Eq -> bool | P.Neq -> Stdlib.not bool in
     let dacc0 =
       DA.add_variable dacc result_var
         (T.this_naked_immediate (Target_ocaml_int.bool machine_width result))
@@ -1732,7 +1743,7 @@ let simplify_array_load array_kind array_load_kind mutability dacc _ dbg array
       match elt_kind with
       | Unknown -> contents_unknown ()
       | Ok elt_kind0 -> (
-        if not (K.equal (K.With_subkind.kind elt_kind0) result_kind0)
+        if Stdlib.not (K.equal (K.With_subkind.kind elt_kind0) result_kind0)
         then contents_unknown ()
         else
           match
@@ -1743,10 +1754,12 @@ let simplify_array_load array_kind array_load_kind mutability dacc _ dbg array
             | Some imm ->
               let machine_width = DE.machine_width (DA.denv dacc) in
               if
-                Target_ocaml_int.( < ) imm (Target_ocaml_int.zero machine_width)
-                || Target_ocaml_int.( >= ) imm
+                Stdlib.( || )
+                  (Target_ocaml_int.( < ) imm
+                     (Target_ocaml_int.zero machine_width))
+                  (Target_ocaml_int.( >= ) imm
                      (Target_ocaml_int.of_int machine_width
-                        (Array.length fields))
+                        (Array.length fields)))
               then SPR.create_invalid dacc
               else
                 return_given_type

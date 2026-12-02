@@ -33,13 +33,13 @@ let create_static_const dacc dbg to_lift =
         let () =
           Simple.pattern_match' field
             (fun _ coercion ->
-              if not (Coercion.is_id coercion)
+              if Stdlib.not (Coercion.is_id coercion)
               then
                 Misc.fatal_errorf "Expected identity coercion on variable:@ %a"
                   Simple.print field
               else ())
             (fun _ coercion ->
-              if not (Coercion.is_id coercion)
+              if Stdlib.not (Coercion.is_id coercion)
               then
                 Misc.fatal_errorf "Expected identity coercion on symbol:@ %a"
                   Simple.print field
@@ -180,8 +180,9 @@ let lift dacc ty bound_to static_const =
     | Some symbol ->
       let () =
         if
-          Flambda_features.check_invariants ()
-          && not (DE.mem_symbol (DA.denv dacc) symbol)
+          Stdlib.( && )
+            (Flambda_features.check_invariants ())
+            (Stdlib.not (DE.mem_symbol (DA.denv dacc) symbol))
         then
           Misc.fatal_errorf
             "Constant with symbol %a is shareable but not in the environment:@ \
@@ -197,7 +198,7 @@ let lift dacc ty bound_to static_const =
           (Variable.canonical_name bound_to)
       in
       let () =
-        if not (K.equal (T.kind ty) K.value)
+        if Stdlib.not (K.equal (T.kind ty) K.value)
         then
           Misc.fatal_errorf "Cannot lift non-[Value] variable: %a"
             Variable.print bound_to

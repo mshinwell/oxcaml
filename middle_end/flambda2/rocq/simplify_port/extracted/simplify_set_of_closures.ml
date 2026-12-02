@@ -275,13 +275,13 @@ let simplify_function_body context outer_dacc0 function_slot_opt
   in
   let dacc0 = dacc_at_function_entry0 in
   let () =
-    if not (DA.no_lifted_constants dacc0)
+    if Stdlib.not (DA.no_lifted_constants dacc0)
     then
       Misc.fatal_errorf "Did not expect lifted constants in [dacc]:@ %a"
         DA.print dacc0
     else ()
   in
-  let () = assert (not (DE.at_unit_toplevel (DA.denv dacc0))) in
+  let () = assert (Stdlib.not (DE.at_unit_toplevel (DA.denv dacc0))) in
   let my_alloc_region_duid = Flambda_debug_uid.none in
   let my_region_duid = Flambda_debug_uid.none in
   let my_ghost_region_duid = Flambda_debug_uid.none in
@@ -313,11 +313,12 @@ let simplify_function_body context outer_dacc0 function_slot_opt
       C.simplify_function_body context dacc0 body return_continuation
         (Code.result_arity code0) exn_continuation loopify_state params0
         (Bound_parameters.create
-           ([ Bound_parameter.create my_closure
-                Flambda_kind.With_subkind.any_value my_closure_duid;
-              Bound_parameter.create my_depth Flambda_kind.With_subkind.rec_info
-                my_depth_duid ]
-           @ region_params)))
+           (Stdlib.( @ )
+              [ Bound_parameter.create my_closure
+                  Flambda_kind.With_subkind.any_value my_closure_duid;
+                Bound_parameter.create my_depth
+                  Flambda_kind.With_subkind.rec_info my_depth_duid ]
+              region_params)))
     Port_monad.fatal_error_exception
     (fun _ ->
       let bt = Printexc.get_raw_backtrace () in
@@ -381,9 +382,10 @@ let simplify_function_body context outer_dacc0 function_slot_opt
       in
       let () =
         if
-          not
-            (NO.no_variables free_names_of_code0
-            && NO.no_continuations free_names_of_code0)
+          Stdlib.not
+            (Stdlib.( && )
+               (NO.no_variables free_names_of_code0)
+               (NO.no_continuations free_names_of_code0))
         then
           Misc.fatal_errorf
             "Unexpected free name(s):@ %a@ in:@ \n\
@@ -527,7 +529,7 @@ let simplify_function0 context outer_dacc0 function_slot_opt code_id0 code0
              (fun x__1 x__2 x__3 ->
                Variable.create ?user_visible:x__1 x__2 x__3)
                None
-               ("result" ^ string_of_int i)
+               (Stdlib.( ^ ) "result" (Stdlib.string_of_int i))
                (KS.kind kind_with_subkind)
            in
            let result_var_duid = Flambda_debug_uid.none in
@@ -639,16 +641,18 @@ let simplify_function0 context outer_dacc0 function_slot_opt code_id0 code0
       Not_rebuilding
   in
   let old_code_was_simplified =
-    not (Code_id.Set.mem old_code_id (DA.code_ids_never_simplified outer_dacc2))
+    Stdlib.not
+      (Code_id.Set.mem old_code_id (DA.code_ids_never_simplified outer_dacc2))
   in
   let zero_improvements =
     let removed_ops = Cost_metrics.removed cost_metrics0 in
     Removed_operations.equal Removed_operations.zero removed_ops
   in
   if
-    old_code_was_simplified && (not should_resimplify0)
-    && C.single_set_of_size_one context
-    && zero_improvements
+    Stdlib.( && ) old_code_was_simplified
+      (Stdlib.( && )
+         (Stdlib.not should_resimplify0)
+         (C.single_set_of_size_one context && zero_improvements))
   then
     { code_id = old_code_id;
       code = None;
@@ -690,8 +694,9 @@ let simplify_function context outer_dacc0 function_slot code_id0
     match Code_or_metadata.view code_or_metadata with
     | Code_present code0 ->
       if
-        (not (Code.stub code0))
-        || C.stub_can_be_simplified (DA.denv outer_dacc0)
+        Stdlib.( || )
+          (Stdlib.not (Code.stub code0))
+          (C.stub_can_be_simplified (DA.denv outer_dacc0))
       then
         let rec run outer_dacc1 code1 count =
           let { code_id = code_id1;
@@ -712,9 +717,10 @@ let simplify_function context outer_dacc0 function_slot code_id0
               in
               let () =
                 if
-                  should_resimplify0
-                  && Flambda_features.dump_flambda ()
-                  && Simplify_import.debug ()
+                  Stdlib.( && ) should_resimplify0
+                    (Stdlib.( && )
+                       (Flambda_features.dump_flambda ())
+                       (Simplify_import.debug ()))
                 then
                   Format.eprintf
                     "@\n\
@@ -726,8 +732,10 @@ let simplify_function context outer_dacc0 function_slot code_id0
                     code_id1 Code.print new_code0
                 else ()
               in
-              if should_resimplify0 && count < max_function_simplify_run
-              then run outer_dacc2 new_code0 (count + 1)
+              if
+                should_resimplify0
+                && Stdlib.( < ) count max_function_simplify_run
+              then run outer_dacc2 new_code0 (Stdlib.( + ) count 1)
               else
                 let outer_dacc3 =
                   introduce_code outer_dacc2 code_id1 new_code_const
@@ -805,7 +813,7 @@ let simplify_set_of_closures0 outer_dacc0 context set_of_closures0 alloc_mode
     Function_declarations.funs_in_order function_decls
   in
   let () =
-    if not (DA.no_lifted_constants dacc0)
+    if Stdlib.not (DA.no_lifted_constants dacc0)
     then
       Misc.fatal_errorf "Did not expect lifted constants in [dacc]:@ %a"
         DA.print dacc0
@@ -1002,8 +1010,9 @@ let simplify_and_lift_set_of_closures dacc0 closure_bound_vars_inverse
   in
   let () =
     assert (
-      Symbol.Set.cardinal closure_symbols_set
-      = Function_slot.Map.cardinal closure_symbols_map)
+      Stdlib.( = )
+        (Symbol.Set.cardinal closure_symbols_set)
+        (Function_slot.Map.cardinal closure_symbols_map))
   in
   let denv = DA.denv dacc1 in
   let closure_symbols_with_types =
@@ -1108,7 +1117,7 @@ let simplify_non_lifted_set_of_closures0 dacc0 bound_vars closure_bound_vars
         let value_slots1 =
           Value_slot.Map.map
             (fun simple ->
-              snd
+              Stdlib.snd
                 (Simplify_simple.simplify_simple dacc1 simple
                    (Bound_pattern.name_mode bound_vars)))
             (Set_of_closures.value_slots set_of_closures0)
@@ -1265,39 +1274,42 @@ let type_value_slots_and_make_lifting_decision_for_one_set dacc0
   in
   let variable_permits_lifting =
    fun var ->
-    Variable.Map.mem var symbol_projections0
-    || DE.is_defined_at_toplevel (DA.denv dacc0) var
-       &&
-       match alloc_mode with
-       | Alloc_mode.For_types.Heap -> true
-       | Alloc_mode.For_types.Local -> (
-         match
-           T.never_holds_locally_allocated_values (DA.typing_env dacc0) var
-         with
-         | Proved u ->
-           let () = u in
-           true
-         | Unknown -> false)
-       | Alloc_mode.For_types.Heap_or_local -> (
-         match
-           T.never_holds_locally_allocated_values (DA.typing_env dacc0) var
-         with
-         | Proved u ->
-           let () = u in
-           true
-         | Unknown -> false)
+    Stdlib.( || )
+      (Variable.Map.mem var symbol_projections0)
+      (Stdlib.( && )
+         (DE.is_defined_at_toplevel (DA.denv dacc0) var)
+         (match alloc_mode with
+         | Alloc_mode.For_types.Heap -> true
+         | Alloc_mode.For_types.Local -> (
+           match
+             T.never_holds_locally_allocated_values (DA.typing_env dacc0) var
+           with
+           | Proved u ->
+             let () = u in
+             true
+           | Unknown -> false)
+         | Alloc_mode.For_types.Heap_or_local -> (
+           match
+             T.never_holds_locally_allocated_values (DA.typing_env dacc0) var
+           with
+           | Proved u ->
+             let () = u in
+             true
+           | Unknown -> false)))
   in
   let value_slot_permits_lifting =
    fun _ simple ->
-    can_lift_coercion (Simple.coercion simple)
-    && Simple.pattern_match' simple
+    Stdlib.( && )
+      (can_lift_coercion (Simple.coercion simple))
+      (Simple.pattern_match' simple
          (fun var _ -> variable_permits_lifting var)
          (fun _ _ -> true)
-         (fun _ -> true)
+         (fun _ -> true))
   in
   let can_lift0 =
-    Name_mode.is_normal name_mode_of_bound_vars
-    && Value_slot.Map.for_all value_slot_permits_lifting value_slots0
+    Stdlib.( && )
+      (Name_mode.is_normal name_mode_of_bound_vars)
+      (Value_slot.Map.for_all value_slot_permits_lifting value_slots0)
   in
   { can_lift = can_lift0;
     value_slots = value_slots0;
@@ -1398,14 +1410,16 @@ module List_ = struct
     | [] -> (
       match l2 with
       | [] -> (
-        match l3 with [] -> accu | _ :: _ -> invalid_arg "List.fold_left3")
-      | _ :: _ -> invalid_arg "List.fold_left3")
+        match l3 with
+        | [] -> accu
+        | _ :: _ -> Stdlib.invalid_arg "List.fold_left3")
+      | _ :: _ -> Stdlib.invalid_arg "List.fold_left3")
     | a1 :: l4 -> (
       match l2 with
-      | [] -> invalid_arg "List.fold_left3"
+      | [] -> Stdlib.invalid_arg "List.fold_left3"
       | a2 :: l5 -> (
         match l3 with
-        | [] -> invalid_arg "List.fold_left3"
+        | [] -> Stdlib.invalid_arg "List.fold_left3"
         | a3 :: l6 -> fold_left3 f (f accu a1 a2 a3) l4 l5 l6))
 end
 
@@ -1439,7 +1453,9 @@ let simplify_lifted_sets_of_closures dacc0 all_sets_of_closures_and_symbols
         value_slots0, value_slot_types0)
       all_sets_of_closures
   in
-  let value_slot_types_all_sets = List.map snd value_slots_and_types_all_sets in
+  let value_slot_types_all_sets =
+    List.map Stdlib.snd value_slots_and_types_all_sets
+  in
   let context =
     C.create dacc0 simplify_function_body0 all_sets_of_closures
       closure_bound_names_all_sets value_slot_types_all_sets

@@ -125,8 +125,9 @@ let is_cold_continuation t0 cont =
 
 let check_shortcut_transitivity t0 cont shortcut_to =
   if
-    Flambda_features.check_invariants ()
-    && Continuation.Map.mem shortcut_to t0.continuation_shortcuts
+    Stdlib.( && )
+      (Flambda_features.check_invariants ())
+      (Continuation.Map.mem shortcut_to t0.continuation_shortcuts)
   then
     Misc.fatal_errorf
       "@[<hov 2>The continuation shortcut map does not represent the \
@@ -171,7 +172,7 @@ let add_continuation0 t0 cont cont_in_env =
 
 let add_unique_continuation_handler are_rebuilding_terms0 t0 cont params handler
     is_exn_handler free_names_without_params =
-  if !Dwarf_flags.gdwarf_may_alter_codegen
+  if Stdlib.( ! ) Dwarf_flags.gdwarf_may_alter_codegen
   then t0
   else
     let unique_handlers_map0 =
@@ -205,7 +206,7 @@ let add_non_inlinable_continuation are_rebuilding_terms0 t0 cont is_cold params
         | x__1, ~is_exn_handler:x__2, ~free_names_without_params:x__3 ->
           f__1 x__1 x__2 x__3)
         (fun handler0 is_exn_handler free_names_without_params ->
-          if not is_cold
+          if Stdlib.not is_cold
           then
             ( add_unique_continuation_handler are_rebuilding_terms0 t1 cont
                 params handler0 is_exn_handler free_names_without_params,
@@ -265,7 +266,9 @@ let add_continuation_shortcut t0 cont params shortcut_to args =
       | Some alias_for ->
         let arity = Bound_parameters.arity params in
         let alias_for_arity = continuation_arity t0 alias_for in
-        if not (Flambda_arity.equal_ignoring_subkinds arity alias_for_arity)
+        if
+          Stdlib.not
+            (Flambda_arity.equal_ignoring_subkinds arity alias_for_arity)
         then
           Misc.fatal_errorf
             "%a (arity %a) cannot be an alias for %a (arity %a) since the two \
@@ -338,7 +341,7 @@ let add_apply_cont_rewrite t0 cont rewrite =
 
 let replace_apply_cont_rewrite t0 cont rewrite =
   let () =
-    if not (Continuation.Map.mem cont t0.apply_cont_rewrites)
+    if Stdlib.not (Continuation.Map.mem cont t0.apply_cont_rewrites)
     then
       Misc.fatal_errorf "Must redefine [Apply_cont_rewrite] for %a"
         Continuation.print cont

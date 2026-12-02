@@ -62,7 +62,7 @@ let make_inlined_body callee called_code_id unroll_to params args my_closure
   let bind_params =
    fun params0 args0 body0 ->
     let () =
-      if List.compare_lengths params0 args0 <> 0
+      if Stdlib.( <> ) (List.compare_lengths params0 args0) 0
       then
         Misc.fatal_errorf "Mismatching parameters and arguments: %a and %a"
           Bound_parameters.print

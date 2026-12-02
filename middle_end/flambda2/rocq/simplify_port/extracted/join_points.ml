@@ -171,7 +171,7 @@ let add_extra_params_from_join_analysis denv analysis use_envs_with_ids' =
                   Apply_cont_rewrite_id.Map.mem use_id extra_args)
                 use_envs_with_ids'
             in
-            if not has_extra_arg_in_all_uses
+            if Stdlib.not has_extra_arg_in_all_uses
             then extra_params_and_args0, env_extension0
             else
               add_one_extra_param None name kind extra_args
@@ -294,9 +294,9 @@ let add_equations_on_params typing_env is_recursive params' param_types =
     | [] ->
       let () =
         if
-          (Flambda_features.check_invariants () && not is_recursive)
+          (Flambda_features.check_invariants () && Stdlib.not is_recursive)
           && match param_types0 with [] -> false | _ :: _ -> true
-        then ignore (number_of_parameters_mismatch ())
+        then Stdlib.ignore (number_of_parameters_mismatch ())
         else ()
       in
       typing_env0
@@ -430,15 +430,15 @@ let compute_handler_env replay cut_after uses is_recursive env_at_fork
     match l with
     | [] ->
       if
-        (not is_recursive)
-        && (fun f__1 f__2 x__0 ->
+        Stdlib.( && ) (Stdlib.not is_recursive)
+          ((fun f__1 f__2 x__0 ->
              match (x__0 : Continuation_use_kind.t) with
              | Continuation_use_kind.Inlinable -> f__1 ()
              | Continuation_use_kind.Non_inlinable { escaping = x__1 } ->
                f__2 x__1)
              (fun _ -> true)
              (fun _ -> false)
-             (U.use_kind use)
+             (U.use_kind use))
       then
         let use0 = compute_use_env_with_ids replay is_recursive params use in
         let use_env, _, _ = use0 in

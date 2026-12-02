@@ -34,7 +34,7 @@ let simplify_make_block original_prim block_kind mutable_or_immutable alloc_mode
     match block_kind with
     | P.Block_kind.Values (_, field_kinds) ->
       let () =
-        if List.compare_lengths args_with_tys field_kinds <> 0
+        if Stdlib.( <> ) (List.compare_lengths args_with_tys field_kinds) 0
         then
           Misc.fatal_errorf
             "Shape in [Make_block] of different length from argument list:@ %a"
@@ -70,7 +70,7 @@ let simplify_make_block original_prim block_kind mutable_or_immutable alloc_mode
       DA.map_denv dacc (fun denv -> DE.with_typing_env denv typing_env1)
     in
     let ty =
-      let fields = List.map snd args_with_tys in
+      let fields = List.map Stdlib.snd args_with_tys in
       let alloc_mode0 = Alloc_mode.For_allocations.as_type alloc_mode in
       let tag, shape = P.Block_kind.to_shape block_kind in
       match mutable_or_immutable with
@@ -125,7 +125,7 @@ let simplify_make_array array_kind mutable_or_immutable alloc_mode dacc
   in
   let num_element_kinds = List.length element_kinds in
   let () =
-    if List.length args mod num_element_kinds <> 0
+    if Stdlib.( <> ) (Stdlib.( mod ) (List.length args) num_element_kinds) 0
     then
       Misc.fatal_errorf
         "Array length not a multiple of the length of the unboxed product kind \

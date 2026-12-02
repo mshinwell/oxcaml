@@ -38,7 +38,7 @@ let simplify_field_of_block dacc = function
       Simple.With_debuginfo.create simple (Simple.With_debuginfo.dbg field)
     in
     let () =
-      if not (K.equal (T.kind ty) expected_kind)
+      if Stdlib.not (K.equal (T.kind ty) expected_kind)
       then
         Misc.fatal_errorf
           "Kind %a specified for a field of a static block, but the field has \
@@ -335,7 +335,10 @@ let simplify_static_consts dacc bound_static static_consts
   let bound_static_list = Bound_static.to_list bound_static in
   let static_consts_list = Static_const_group.to_list static_consts in
   let () =
-    if List.compare_lengths bound_static_list static_consts_list <> 0
+    if
+      Stdlib.( <> )
+        (List.compare_lengths bound_static_list static_consts_list)
+        0
     then
       Misc.fatal_errorf "Bound symbols don't match static constants:@ %a@ =@ %a"
         Bound_static.print bound_static Static_const_group.print static_consts
@@ -359,7 +362,9 @@ let simplify_static_consts dacc bound_static static_consts
     let old_code_ids =
       Code_id.Map.fold
         (fun code_id code old_code_ids ->
-          if Code.stub code && not (Flambda_features.simplify_stubs ())
+          if
+            Stdlib.( && ) (Code.stub code)
+              (Stdlib.not (Flambda_features.simplify_stubs ()))
           then old_code_ids
           else
             match Code.newer_version_of code with
@@ -379,7 +384,9 @@ let simplify_static_consts dacc bound_static static_consts
         let bound_static0, static_consts0, dacc2 = pat in
         fun code_id code ->
           let code0, static_const, dacc3 =
-            if Code.stub code && not (Flambda_features.simplify_stubs ())
+            if
+              Stdlib.( && ) (Code.stub code)
+                (Stdlib.not (Flambda_features.simplify_stubs ()))
             then
               let dacc3, prior_lifted_constants =
                 DA.get_and_clear_lifted_constants dacc2

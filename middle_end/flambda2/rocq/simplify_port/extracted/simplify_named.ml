@@ -82,7 +82,7 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
     let ty, new_simple = S.simplify_simple dacc0 simple min_name_mode in
     let dacc1 = DA.add_variable dacc0 bound_var ty in
     let defining_expr =
-      if simple == new_simple
+      if Stdlib.( == ) simple new_simple
       then Simplified_named.create machine_width named0
       else
         Simplified_named.create machine_width (Named.create_simple new_simple)
@@ -98,13 +98,14 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
               : Simplified_named.binding_to_place))
             (bound_pattern, defining_expr, Some named0)))
   | Flambda.Prim (prim, dbg) -> (
-    if not (Name_mode.is_normal (Bound_pattern.name_mode bound_pattern))
+    if Stdlib.not (Name_mode.is_normal (Bound_pattern.name_mode bound_pattern))
     then
       let min_name_mode = Bound_pattern.name_mode bound_pattern in
       let defining_expr =
         Named.create_prim
           (P.map_args
-             (fun simple -> snd (S.simplify_simple dacc0 simple min_name_mode))
+             (fun simple ->
+               Stdlib.snd (S.simplify_simple dacc0 simple min_name_mode))
              prim)
           dbg
       in
@@ -145,17 +146,18 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
         | Or_invalid.Ok simplified_named1 ->
           let () =
             if
-              Flambda_features.check_invariants ()
-              && not
+              Stdlib.( && )
+                (Flambda_features.check_invariants ())
+                (Stdlib.not
                    ((fun x__1 x__2 x__3 -> TE.mem ?min_name_mode:x__1 x__2 x__3)
                       None (DA.typing_env dacc2)
-                      (Name.var (Bound_var.var bound_var)))
+                      (Name.var (Bound_var.var bound_var))))
             then
               Misc.fatal_errorf "Primitive %a = %a did not yield a result var"
                 Bound_var.print bound_var P.print prim
             else ()
           in
-          if not try_reify0
+          if Stdlib.not try_reify0
           then
             ok
               (Simplify_named_result.create dacc2
@@ -169,8 +171,9 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
                     (bound_pattern, simplified_named1, Some named0)))
           else
             let allow_lifting =
-              P.only_generative_effects prim
-              && Name_mode.is_normal (Bound_var.name_mode bound_var)
+              Stdlib.( && )
+                (P.only_generative_effects prim)
+                (Name_mode.is_normal (Bound_var.name_mode bound_var))
             in
             let defining_expr, dacc3 =
               Reification.try_to_reify dacc2 dbg0 simplified_named1 bound_var
@@ -199,7 +202,9 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
     let bound_static = Bound_pattern.must_be_static bound_pattern in
     let binds_symbols = Bound_static.binds_symbols bound_static in
     let () =
-      if binds_symbols && not (DE.at_unit_toplevel (DA.denv dacc0))
+      if
+        Stdlib.( && ) binds_symbols
+          (Stdlib.not (DE.at_unit_toplevel (DA.denv dacc0)))
       then
         Misc.fatal_errorf
           "[Let] binding symbols is only allowed at the toplevel of \
@@ -249,7 +254,7 @@ let simplify_named0 dacc0 bound_pattern named0 simplify_function_body =
     let dacc1 = DA.add_variable dacc0 bound_var ty in
     let machine_width0 = DE.machine_width (DA.denv dacc1) in
     let defining_expr =
-      if rec_info_expr == new_rec_info_expr
+      if Stdlib.( == ) rec_info_expr new_rec_info_expr
       then Simplified_named.create machine_width0 named0
       else
         Simplified_named.create machine_width0
@@ -312,7 +317,7 @@ let removed_operations min_name_mode original dacc0 result =
                         Simple.compare original_simple0 rewritten_simple0)
                       original_prim rewritten_prim
                   in
-                  c = 0
+                  Stdlib.( = ) c 0
                 | Set_of_closures (_, _) -> false
                 | Rec_info _ -> false)
               (fun _ -> false)
@@ -322,8 +327,9 @@ let removed_operations min_name_mode original dacc0 result =
       else Removed_operations.prim original_prim
     | Flambda.Set_of_closures (_, _) ->
       if
-        Simplify_named_result.was_lifted_set_of_closures result0
-        || Simplify_named_result.no_bindings result0
+        Stdlib.( || )
+          (Simplify_named_result.was_lifted_set_of_closures result0)
+          (Simplify_named_result.no_bindings result0)
       then Removed_operations.alloc
       else zero
     | Flambda.Static_consts _ -> zero

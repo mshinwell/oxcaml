@@ -140,7 +140,7 @@ let rebuild_arm uacc arm pat pat0 =
                 f__4 x__1
               | Continuation_in_env.Invalid { arity = x__1 } -> f__5 x__1)
               (fun _ _ _ _ ->
-                if not (Apply_cont.is_goto action1)
+                if Stdlib.not (Apply_cont.is_goto action1)
                 then Some action1
                 else
                   let check_handler =
@@ -185,7 +185,7 @@ let rebuild_arm uacc arm pat pat0 =
                     (fun _ -> None)
                     cont_info_from_uenv)
               (fun _ ->
-                if not (Apply_cont.is_goto action1)
+                if Stdlib.not (Apply_cont.is_goto action1)
                 then Some action1
                 else
                   let check_handler =
@@ -230,7 +230,7 @@ let rebuild_arm uacc arm pat pat0 =
                     (fun _ -> None)
                     cont_info_from_uenv)
               (fun _ ->
-                if not (Apply_cont.is_goto action1)
+                if Stdlib.not (Apply_cont.is_goto action1)
                 then Some action1
                 else
                   let check_handler =
@@ -275,7 +275,7 @@ let rebuild_arm uacc arm pat pat0 =
                     (fun _ -> None)
                     cont_info_from_uenv)
               (fun _ ->
-                if not (Apply_cont.is_goto action1)
+                if Stdlib.not (Apply_cont.is_goto action1)
                 then Some action1
                 else
                   let check_handler =
@@ -347,7 +347,7 @@ let rebuild_arm uacc arm pat pat0 =
                       (cont0, args) ))
                 (fun cont0 args ->
                   if
-                    not
+                    Stdlib.not
                       (Continuation.equal cont0
                          (Apply_cont.continuation action3))
                   then new_let_conts, arms1, Not_mergeable
@@ -758,7 +758,7 @@ let recognize_affine_argument machine_width affine_argument discr const =
     | Some p ->
       let imm_kind, imm = p in
       let () =
-        if not (equal_affine_immediate_kind kind imm_kind)
+        if Stdlib.not (equal_affine_immediate_kind kind imm_kind)
         then Misc.fatal_error "Inconsistent kinds for mergeable switch argument"
         else ()
       in
@@ -776,7 +776,7 @@ let recognize_affine_argument machine_width affine_argument discr const =
     | Some p ->
       let imm_kind, imm = p in
       let () =
-        if not (equal_affine_immediate_kind imm_kind kind)
+        if Stdlib.not (equal_affine_immediate_kind imm_kind kind)
         then Misc.fatal_error "Inconsistent kinds for mergeable switch argument"
         else ()
       in
@@ -821,8 +821,8 @@ let enough_arms num_arms x =
     (fun _ -> true)
     (fun _ -> true)
     (fun _ -> true)
-    (fun _ _ _ -> num_arms >= 3)
-    (fun _ _ _ _ -> num_arms >= 3)
+    (fun _ _ _ -> Stdlib.( >= ) num_arms 3)
+    (fun _ _ _ _ -> Stdlib.( >= ) num_arms 3)
     x
 
 (** val bound_tagged_scrutinee : Simple.t -> Debuginfo.t -> named coq_M **)
@@ -885,7 +885,9 @@ let rebuild_mergeable_argument machine_width scrutinee0 mergeable_argument0 k =
                dbg)
           (fun scaled_arg ->
             let_op_dollar
-              (if TI.equal offset (TI.zero machine_width) && not must_negate
+              (if
+                 TI.equal offset (TI.zero machine_width)
+                 && Stdlib.not must_negate
                then bound_simple scaled_arg
                else
                  bound_prim "final_arg" kind0
@@ -980,7 +982,7 @@ let recognize_mergeable_argument machine_width scrutinee0 required_names dbg arg
       match args_rev_and_expected_discr with
       | Some p ->
         let args_rev, expected_discr = p in
-        if not (TI.equal discr expected_discr)
+        if Stdlib.not (TI.equal discr expected_discr)
         then constant_arg, None
         else
           let expected_discr0 = TI.add (TI.one machine_width) expected_discr in
@@ -1009,7 +1011,7 @@ let recognize_mergeable_argument machine_width scrutinee0 required_names dbg arg
                 ())
             (fun _ coercion ->
               let () =
-                if not (NO.no_variables (Coercion.free_names coercion))
+                if Stdlib.not (NO.no_variables (Coercion.free_names coercion))
                 then
                   Port_monad.raise_
                     ( (fun () -> Argument_cannot_be_used_in_lookup_table),
@@ -1034,21 +1036,24 @@ let recognize_mergeable_argument machine_width scrutinee0 required_names dbg arg
   | None ->
     let first_discr =
       Port_monad.try_with
-        (fun _ -> fst (TI.Map.min_binding arg))
+        (fun _ -> Stdlib.fst (TI.Map.min_binding arg))
         Port_monad.not_found
         (fun _ -> TI.zero machine_width)
     in
     let affine_is_identity =
      fun offset slope ->
-      TI.equal offset (TI.zero machine_width)
-      && TI.equal slope (TI.one machine_width)
+      Stdlib.( && )
+        (TI.equal offset (TI.zero machine_width))
+        (TI.equal slope (TI.one machine_width))
     in
     let affine_is_boolean_not =
      fun offset slope ->
-      TI.equal offset (TI.one machine_width)
-      && TI.equal slope (TI.minus_one machine_width)
-      && TI.Map.subset_domain arg
-           (TI.Map.of_set (fun _ -> ()) (TI.all_bools machine_width))
+      Stdlib.( && )
+        (TI.equal offset (TI.one machine_width))
+        (Stdlib.( && )
+           (TI.equal slope (TI.minus_one machine_width))
+           (TI.Map.subset_domain arg
+              (TI.Map.of_set (fun _ -> ()) (TI.all_bools machine_width))))
     in
     Port_monad.match_exn
       (fun _ ->
@@ -1069,7 +1074,9 @@ let recognize_mergeable_argument machine_width scrutinee0 required_names dbg arg
             | [] -> None
             | _ :: _ -> (
               let args = List.rev args_rev in
-              let () = assert (List.compare_length_with args 1 >= 0) in
+              let () =
+                assert (Stdlib.( >= ) (List.compare_length_with args 1) 0)
+              in
               let kind_of =
                fun simple ->
                 Simple.pattern_match' simple
@@ -1081,7 +1088,7 @@ let recognize_mergeable_argument machine_width scrutinee0 required_names dbg arg
               in
               let first_kind = kind_of (List.hd args) in
               if
-                not
+                Stdlib.not
                   (List.for_all
                      (fun arg0 -> K.equal (kind_of arg0) first_kind)
                      args)
@@ -1200,15 +1207,16 @@ let rebuild_switch pat uacc after_rebuild =
             args
         in
         if
-          List.compare_length_with mergeable_args num_args = 0
-          && List.for_all (enough_arms num_arms) mergeable_args
+          Stdlib.( && )
+            (Stdlib.( = ) (List.compare_length_with mergeable_args num_args) 0)
+            (List.for_all (enough_arms num_arms) mergeable_args)
         then Some (cont0, mergeable_args)
         else None)
       (fun _ -> None)
       mergeable_arms0
   in
   let body, uacc0 =
-    if num_arms < 1
+    if Stdlib.( < ) num_arms 1
     then
       let uacc0 = UA.notify_removed Removed_operations.branch uacc in
       RE.create_invalid Zero_switch_arms, uacc0
@@ -1221,8 +1229,9 @@ let rebuild_switch pat uacc after_rebuild =
         in
         let () =
           if
-            Flambda_features.check_invariants ()
-            && Simple.is_const scrutinee0 && num_arms > 1
+            Stdlib.( && )
+              (Flambda_features.check_invariants ())
+              (Simple.is_const scrutinee0 && Stdlib.( > ) num_arms 1)
           then
             Misc.fatal_errorf
               "[Switch] with constant scrutinee (type: %a) should have been \
@@ -1335,7 +1344,7 @@ let decide_continuation_specialization0 dacc switch scrutinee0 =
     (fun _ -> `Not_lifting)
     (fun continuation is_exn_handler uses ->
       let n_uses = Continuation_uses.number_of_uses uses in
-      if n_uses <= 1
+      if Stdlib.( <= ) n_uses 1
       then `Single_use
       else if is_exn_handler
       then `Exn_handler
@@ -1349,7 +1358,7 @@ let decide_continuation_specialization0 dacc switch scrutinee0 =
           | Specialization_cost.Cannot_specialize { reason = x__1 } -> f__2 x__1)
           (fun spec_cost ->
             let () =
-              if not (Flambda_features.match_in_match ())
+              if Stdlib.not (Flambda_features.match_in_match ())
               then
                 Misc.fatal_errorf
                   "Cannot specialize continuations (due to command line \
@@ -1360,7 +1369,10 @@ let decide_continuation_specialization0 dacc switch scrutinee0 =
             let lifting_cost =
               DE.cost_of_lifting_continuations_out_of_current_one denv
             in
-            if not (lifting_budget > 0 && lifting_cost <= lifting_budget)
+            if
+              Stdlib.not
+                (Stdlib.( > ) lifting_budget 0
+                && Stdlib.( <= ) lifting_cost lifting_budget)
             then `Insufficient_lifting_budget
             else
               let join_analysis_result0 =
@@ -1390,7 +1402,7 @@ let decide_continuation_specialization0 dacc switch scrutinee0 =
                           Apply_cont_rewrite_id.Set.empty )
                     in
                     let n = Apply_cont_rewrite_id.Set.cardinal generic in
-                    if n = 0 || n = 1
+                    if Stdlib.( = ) n 0 || Stdlib.( = ) n 1
                     then `Spec (join_analysis, specialized, generic)
                     else if Apply_cont_rewrite_id.Set.is_empty specialized
                     then `All_unknown
@@ -1414,8 +1426,9 @@ let decide_continuation_specialization0 dacc switch scrutinee0 =
                   Flambda_features.Expert.cont_spec_threshold ()
                 in
                 if
-                  Float.compare threshold 0. < 0
-                  || Float.compare final_cost threshold > 0
+                  Stdlib.( || )
+                    (Stdlib.( < ) (Float.compare threshold 0.) 0)
+                    (Stdlib.( > ) (Float.compare final_cost threshold) 0)
                 then `Too_costly
                 else `Specialized (continuation, lifting_cost)
               | `All_unknown -> `All_unknown
@@ -1499,7 +1512,7 @@ let simplify_switch dacc switch down_to_up0 =
   | None ->
     let arms1, dacc0 = TI.Map.fold simplify_arm arms0 (TI.Map.empty, dacc) in
     let dacc1 =
-      if TI.Map.cardinal arms1 <= 1
+      if Stdlib.( <= ) (TI.Map.cardinal arms1) 1
       then dacc0
       else
         DA.map_flow_acc dacc0

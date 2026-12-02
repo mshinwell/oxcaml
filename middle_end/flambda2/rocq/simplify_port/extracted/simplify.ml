@@ -58,7 +58,7 @@ let run cmx_loader machine_width round code_slot_offsets unit0 =
     NO.fold_names name_occurrences () (fun _ name ->
         Name.pattern_match name
           (fun var ->
-            if not (Variable.equal var toplevel_my_alloc_region)
+            if Stdlib.not (Variable.equal var toplevel_my_alloc_region)
             then
               Misc.fatal_errorf
                 "Variable %a not expected to be free in whole-compilation-unit \
@@ -68,7 +68,7 @@ let run cmx_loader machine_width round code_slot_offsets unit0 =
           (fun _ -> ()))
   in
   let () =
-    if not (LCS.is_empty (UA.lifted_constants uacc))
+    if Stdlib.not (LCS.is_empty (UA.lifted_constants uacc))
     then
       Misc.fatal_errorf "Lifted constants accumulator should be empty:@ %a"
         UA.print uacc

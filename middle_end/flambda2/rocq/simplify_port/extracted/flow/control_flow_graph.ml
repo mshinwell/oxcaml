@@ -187,15 +187,20 @@ let fixpoint t0 init eq f =
         | G.Has_loop conts ->
           let q = Queue.create () in
           let () = List.iter (fun k -> Queue.add k q) conts in
-          let q_s = ref Continuation.Set.empty in
-          let cur = ref res in
+          let q_s = Stdlib.ref Continuation.Set.empty in
+          let cur = Stdlib.ref res in
           let () =
             Port_monad.while_
-              (fun _ -> not (Queue.is_empty q))
+              (fun _ -> Stdlib.not (Queue.is_empty q))
               (fun _ ->
                 let callee = Queue.pop q in
-                let () = q_s := Continuation.Set.add callee !q_s in
-                let callee_set = Continuation.Map.find callee !cur in
+                let () =
+                  Stdlib.( := ) q_s
+                    (Continuation.Set.add callee (Stdlib.( ! ) q_s))
+                in
+                let callee_set =
+                  Continuation.Map.find callee (Stdlib.( ! ) cur)
+                in
                 let callers0 =
                   Port_monad.match_exn
                     (fun _ -> Continuation.Map.find callee t0.callers)
@@ -207,24 +212,29 @@ let fixpoint t0 init eq f =
                 in
                 Continuation.Set.iter
                   (fun caller ->
-                    let caller_set = Continuation.Map.find caller !cur in
+                    let caller_set =
+                      Continuation.Map.find caller (Stdlib.( ! ) cur)
+                    in
                     let caller_new_set =
                       f caller caller_set callee callee_set
                     in
-                    if not (eq caller_set caller_new_set)
+                    if Stdlib.not (eq caller_set caller_new_set)
                     then
                       let () =
-                        cur := Continuation.Map.add caller caller_new_set !cur
+                        Stdlib.( := ) cur
+                          (Continuation.Map.add caller caller_new_set
+                             (Stdlib.( ! ) cur))
                       in
-                      if Continuation.Set.mem caller !q_s
+                      if Continuation.Set.mem caller (Stdlib.( ! ) q_s)
                       then
                         let () = Queue.add caller q in
-                        q_s := Continuation.Set.remove caller !q_s
+                        Stdlib.( := ) q_s
+                          (Continuation.Set.remove caller (Stdlib.( ! ) q_s))
                       else ()
                     else ())
                   callers0)
           in
-          !cur
+          Stdlib.( ! ) cur
         | G.No_loop callee -> (
           match Continuation.Map.find_or_null callee res with
           | Null -> res
@@ -272,8 +282,9 @@ let extra_args_for_aliases_overapproximation required_names source_info
                 Simple.pattern_match' dom
                   (fun dom_var _ ->
                     if
-                      Variable.equal param dom_var
-                      || Simple.Set.mem dom unboxed_blocks
+                      Stdlib.( || )
+                        (Variable.equal param dom_var)
+                        (Simple.Set.mem dom unboxed_blocks)
                     then acc
                     else Variable.Set.add dom_var acc)
                   (fun _ _ -> acc)
@@ -393,8 +404,8 @@ let minimize_extra_args_for_one_continuation source_info unboxed_blocks
   in
   let recursive_continuation_wrapper0 =
     if
-      elt.Flow_types.Continuation_info.recursive
-      && not (Variable.Set.is_empty extra_args_for_aliases1)
+      Stdlib.( && ) elt.Flow_types.Continuation_info.recursive
+        (Stdlib.not (Variable.Set.is_empty extra_args_for_aliases1))
     then T.Continuation_param_aliases.Wrapper_needed
     else T.Continuation_param_aliases.No_wrapper
   in
@@ -439,8 +450,8 @@ let compute_continuation_extra_args_for_aliases speculative required_names
   in
   let () =
     if
-      (not speculative)
-      && not (Variable.Set.is_empty extra_args_for_toplevel_cont)
+      Stdlib.( && ) (Stdlib.not speculative)
+        (Stdlib.not (Variable.Set.is_empty extra_args_for_toplevel_cont))
     then
       Misc.fatal_errorf
         "ERROR:@\n\

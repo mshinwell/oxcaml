@@ -448,7 +448,7 @@ let add_continuation_info map return_continuation exn_continuation
   let t2 =
     Value_slot.Map.fold
       (fun value_slot map0 t2 ->
-        if not (is_value_slot_used value_slot)
+        if Stdlib.not (is_value_slot_used value_slot)
         then t2
         else
           Name.Map.fold
@@ -535,8 +535,9 @@ let add_continuation_info map return_continuation exn_continuation
   Continuation.Map.fold
     (fun k rewrite_ids t7 ->
       if
-        Continuation.equal return_continuation k
-        || Continuation.equal exn_continuation k
+        Stdlib.( || )
+          (Continuation.equal return_continuation k)
+          (Continuation.equal exn_continuation k)
       then
         Apply_cont_rewrite_id.Map.fold
           (fun _ args t8 ->
@@ -571,13 +572,13 @@ let add_continuation_info map return_continuation exn_continuation
               Port_monad.match_exn
                 (fun _ -> Numeric_types.Int.Map.max_binding args)
                 Port_monad.not_found
-                (fun _ -> Array.length params0 = 0)
+                (fun _ -> Stdlib.( = ) (Array.length params0) 0)
                 (fun pat ->
                   let max_arg, _ = pat in
-                  max_arg = Array.length params0 - 1)
+                  Stdlib.( = ) max_arg (Stdlib.( - ) (Array.length params0) 1))
             in
             let () =
-              if not correct_number_of_arguments
+              if Stdlib.not correct_number_of_arguments
               then
                 Misc.fatal_errorf
                   "Mismatched number of argument and params for %a at \

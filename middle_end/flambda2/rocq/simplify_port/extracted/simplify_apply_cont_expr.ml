@@ -33,7 +33,7 @@ let inline_linearly_used_continuation uacc params' handler free_names_of_handler
   let () = assert (Option.is_none (AC.trap_action apply_cont)) in
   let args = AC.args apply_cont in
   let () =
-    if List.compare_lengths params args <> 0
+    if Stdlib.( <> ) (List.compare_lengths params args) 0
     then
       Misc.fatal_errorf
         "Parameter list@ [%a]@ does not match argument list@ [%a]@ when \
@@ -157,27 +157,27 @@ let rebuild_apply_cont args rewrite_id apply_cont uacc after_rebuild =
           free_names_of_handler cost_metrics_of_handler apply_cont2)
       (fun _ ->
         let is_cold0 =
-          is_cold
-          || UE.is_cold_continuation (UA.uenv uacc)
-               (Apply_cont.continuation apply_cont2)
+          Stdlib.( || ) is_cold
+            (UE.is_cold_continuation (UA.uenv uacc)
+               (Apply_cont.continuation apply_cont2))
         in
         ( RE.create_apply_cont is_cold0 apply_cont2,
           Cost_metrics.from_size (Code_size.apply_cont apply_cont2),
           Apply_cont.free_names apply_cont2 ))
       (fun _ ->
         let is_cold0 =
-          is_cold
-          || UE.is_cold_continuation (UA.uenv uacc)
-               (Apply_cont.continuation apply_cont2)
+          Stdlib.( || ) is_cold
+            (UE.is_cold_continuation (UA.uenv uacc)
+               (Apply_cont.continuation apply_cont2))
         in
         ( RE.create_apply_cont is_cold0 apply_cont2,
           Cost_metrics.from_size (Code_size.apply_cont apply_cont2),
           Apply_cont.free_names apply_cont2 ))
       (fun _ ->
         let is_cold0 =
-          is_cold
-          || UE.is_cold_continuation (UA.uenv uacc)
-               (Apply_cont.continuation apply_cont2)
+          Stdlib.( || ) is_cold
+            (UE.is_cold_continuation (UA.uenv uacc)
+               (Apply_cont.continuation apply_cont2))
         in
         ( RE.create_apply_cont is_cold0 apply_cont2,
           Cost_metrics.from_size (Code_size.apply_cont apply_cont2),

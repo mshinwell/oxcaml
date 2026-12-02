@@ -342,7 +342,7 @@ let find_shareable_constant t0 static_const =
     coq_M **)
 
 let consider_constant_for_sharing t0 symbol static_const =
-  if not (Static_const.can_share static_const)
+  if Stdlib.not (Static_const.can_share static_const)
   then t0
   else
     (fun t shareable_constants -> { t with shareable_constants })
@@ -466,7 +466,7 @@ let add_lifted_continuation denv0 original_handlers t0 =
 
 let get_continuation_lifting_budget t0 =
   let budget = t0.continuation_lifting_budget in
-  if budget < 0 then max_int else budget
+  if Stdlib.( < ) budget 0 then Stdlib.max_int else budget
 
 (** val with_continuation_lifting_budget : t -> int -> t coq_M **)
 
@@ -482,11 +482,11 @@ let reset_continuation_lifting_budget t0 =
 (** val decrease_continuation_lifting_budget : t -> int -> t coq_M **)
 
 let decrease_continuation_lifting_budget t0 cost =
-  if t0.continuation_lifting_budget < 0
+  if Stdlib.( < ) t0.continuation_lifting_budget 0
   then t0
   else
     with_continuation_lifting_budget t0
-      (max 0 (t0.continuation_lifting_budget - cost))
+      (Stdlib.max 0 (Stdlib.( - ) t0.continuation_lifting_budget cost))
 
 (** val prepare_for_speculative_inlining : t -> t coq_M **)
 

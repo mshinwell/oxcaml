@@ -103,15 +103,18 @@ let loopify_decision_for_call dacc apply0 =
         match Apply.callee apply0 with
         | Some callee ->
           if
-            Simple.equal (canon (Simple.var my_closure)) (canon callee)
-            && (match Apply.continuation apply0 with
-              | Apply_expr.Result_continuation.Return apply_return_continuation
-                ->
-                Continuation.equal apply_return_continuation return_continuation
-              | Apply_expr.Result_continuation.Never_returns -> true)
-            && Exn_continuation.equal
-                 (Apply.exn_continuation apply0)
-                 (Exn_continuation.create exn_continuation [])
+            Stdlib.( && )
+              (Simple.equal (canon (Simple.var my_closure)) (canon callee))
+              (Stdlib.( && )
+                 (match Apply.continuation apply0 with
+                 | Apply_expr.Result_continuation.Return
+                     apply_return_continuation ->
+                   Continuation.equal apply_return_continuation
+                     return_continuation
+                 | Apply_expr.Result_continuation.Never_returns -> true)
+                 (Exn_continuation.equal
+                    (Apply.exn_continuation apply0)
+                    (Exn_continuation.create exn_continuation [])))
           then DE.loopify_state denv
           else Loopify_state.do_not_loopify
         | None -> Loopify_state.do_not_loopify)
@@ -166,12 +169,13 @@ let simplify_direct_tuple_application simplify_expr dacc apply0 callee's_code_id
   in
   let apply1 =
     Apply.with_args apply0
-      (List.map
-         (fun pat ->
-           let v, _, _ = pat in
-           Simple.var v)
-         vars_and_fields
-      @ over_application_args)
+      (Stdlib.( @ )
+         (List.map
+            (fun pat ->
+              let v, _, _ = pat in
+              Simple.var v)
+            vars_and_fields)
+         over_application_args)
       args_arity
   in
   let apply_expr =
@@ -345,8 +349,9 @@ let simplify_direct_full_application simplify_expr rebuild_expr dacc apply0
                 (fun params results env_extension ->
                   let () =
                     if
-                      Flambda_arity.cardinal_unarized params_arity
-                      <> Bound_parameters.cardinal params
+                      Stdlib.( <> )
+                        (Flambda_arity.cardinal_unarized params_arity)
+                        (Bound_parameters.cardinal params)
                     then
                       Misc.fatal_errorf
                         "Params arity %a does not match up with params in the \
@@ -357,8 +362,9 @@ let simplify_direct_full_application simplify_expr rebuild_expr dacc apply0
                   in
                   let () =
                     if
-                      Flambda_arity.cardinal_unarized result_arity0
-                      <> Bound_parameters.cardinal results
+                      Stdlib.( <> )
+                        (Flambda_arity.cardinal_unarized result_arity0)
+                        (Bound_parameters.cardinal results)
                     then
                       Misc.fatal_errorf
                         "Result arity %a does not match up with the result \
@@ -378,7 +384,9 @@ let simplify_direct_full_application simplify_expr rebuild_expr dacc apply0
                   let results0 = Bound_parameters.to_list results in
                   let denv1 =
                     let args = Apply.args apply1 in
-                    let () = assert (List.compare_lengths params0 args = 0) in
+                    let () =
+                      assert (Stdlib.( = ) (List.compare_lengths params0 args) 0)
+                    in
                     List.fold_left2
                       (fun denv1 param arg ->
                         DE.add_equation_on_variable denv1 (BP.var param)
@@ -553,7 +561,9 @@ let simplify_direct_partial_application simplify_expr dacc apply0
   in
   let num_non_unarized_params = Flambda_arity.num_params param_arity in
   let num_non_unarized_args = Flambda_arity.num_params args_arity in
-  let () = assert (num_non_unarized_params > num_non_unarized_args) in
+  let () =
+    assert (Stdlib.( > ) num_non_unarized_params num_non_unarized_args)
+  in
   let remaining_param_arity =
     Flambda_arity.partially_apply param_arity num_non_unarized_args
   in
@@ -572,13 +582,13 @@ let simplify_direct_partial_application simplify_expr dacc apply0
   let wrapper_function_slot =
     Function_slot.create compilation_unit "partial_app_closure"
       (Function_slot.size_from_arity
-         (num_non_unarized_params - num_non_unarized_args)
+         (Stdlib.( - ) num_non_unarized_params num_non_unarized_args)
          false)
   in
   let new_closure_alloc_mode_and_first_complex_local_param =
     match first_complex_local_param with
     | First_complex_local_param.Index index ->
-      if num_non_unarized_args <= index
+      if Stdlib.( <= ) num_non_unarized_args index
       then
         let alloc_region =
           (fun f__1 f__2 x__0 ->
@@ -595,7 +605,8 @@ let simplify_direct_partial_application simplify_expr dacc apply0
         in
         Or_bottom.Ok
           ( Alloc_mode.For_allocations.heap alloc_region,
-            First_complex_local_param.Index (index - num_non_unarized_args) )
+            First_complex_local_param.Index
+              (Stdlib.( - ) index num_non_unarized_args) )
       else
         (fun f__1 f__2 x__0 ->
           match (x__0 : Alloc_mode.For_applications.t) with
@@ -802,7 +813,7 @@ let simplify_direct_partial_application simplify_expr dacc apply0
                     None "symbol" K.value
                 in
                 let () =
-                  if not (K.equal (K.With_subkind.kind kind) K.value)
+                  if Stdlib.not (K.equal (K.With_subkind.kind kind) K.value)
                   then
                     Misc.fatal_errorf
                       "Simple %a which is a symbol should be of kind Value"
@@ -880,8 +891,9 @@ let simplify_direct_partial_application simplify_expr dacc apply0
           in
           let callee = Option.map arg applied_callee in
           let args0 =
-            List.map arg applied_unarized_args0
-            @ Bound_parameters.simples remaining_params
+            Stdlib.( @ )
+              (List.map arg applied_unarized_args0)
+              (Bound_parameters.simples remaining_params)
           in
           let inlined = Inlined_attribute.forward_inlined () in
           let full_application =
@@ -953,7 +965,9 @@ let simplify_direct_partial_application simplify_expr dacc apply0
             my_depth
         in
         let name =
-          Function_slot.to_string callee's_function_slot ^ "_partial"
+          Stdlib.( ^ )
+            (Function_slot.to_string callee's_function_slot)
+            "_partial"
         in
         let absolute_history, relative_history =
           Inlining_history.Tracker.fundecl dbg Inlining_history.Relative.empty
@@ -1107,13 +1121,15 @@ let arity_mismatch params_arity args_arity =
       | [] -> false
       | arg :: args1 ->
         let c = List.compare_lengths param arg in
-        if c = 0
+        if Stdlib.( = ) c 0
         then
-          List.exists2
-            (fun param_component arg_component ->
-              not (K.equal (KS.kind param_component) (KS.kind arg_component)))
-            param arg
-          || has_mismatch params1 args1
+          Stdlib.( || )
+            (List.exists2
+               (fun param_component arg_component ->
+                 Stdlib.not
+                   (K.equal (KS.kind param_component) (KS.kind arg_component)))
+               param arg)
+            (has_mismatch params1 args1)
         else true)
   in
   has_mismatch params args
@@ -1306,10 +1322,10 @@ let simplify_direct_function_call simplify_expr rebuild_expr dacc apply0
       let provided_num_args = Flambda_arity.num_params args_arity0 in
       let num_params = Flambda_arity.num_params params_arity in
       let result_arity_of_application = Apply.return_arity apply1 in
-      if provided_num_args = num_params
+      if Stdlib.( = ) provided_num_args num_params
       then
         if
-          not
+          Stdlib.not
             (Flambda_arity.equal_ignoring_subkinds result_arity0
                result_arity_of_application)
         then
@@ -1328,9 +1344,9 @@ let simplify_direct_function_call simplify_expr rebuild_expr dacc apply0
             apply1 (Some function_decl) params_arity result_arity0 result_types0
             down_to_up0 original_call callee's_code_metadata
             inlined_forwarded_from
-      else if provided_num_args > num_params
+      else if Stdlib.( > ) provided_num_args num_params
       then
-        if not (Flambda_arity.is_one_param_of_kind_value result_arity0)
+        if Stdlib.not (Flambda_arity.is_one_param_of_kind_value result_arity0)
         then
           if Flambda_features.kind_checks ()
           then
@@ -1344,10 +1360,12 @@ let simplify_direct_function_call simplify_expr rebuild_expr dacc apply0
         else
           simplify_direct_over_application simplify_expr dacc apply1 down_to_up0
             original_call callee's_code_id callee's_code_metadata
-      else if provided_num_args > 0 && provided_num_args < num_params
+      else if
+        Stdlib.( > ) provided_num_args 0
+        && Stdlib.( < ) provided_num_args num_params
       then
         if
-          not
+          Stdlib.not
             (Flambda_arity.is_one_param_of_kind_value
                result_arity_of_application)
         then
@@ -1471,9 +1489,9 @@ let simplify_function_call simplify_expr rebuild_expr dacc apply0 callee_ty call
                           Code_metadata.params_arity code_metadata
                         in
                         let is_tupled = Code_metadata.is_tupled code_metadata in
-                        (not is_tupled)
-                        && Flambda_arity.equal_ignoring_subkinds args_arity
-                             params_arity))
+                        Stdlib.( && ) (Stdlib.not is_tupled)
+                          (Flambda_arity.equal_ignoring_subkinds args_arity
+                             params_arity)))
                   code_ids
               then
                 type_unavailable
@@ -1532,15 +1550,15 @@ let simplify_apply_shared dacc apply0 =
       =
     Simplify_simple.simplify_simples dacc (Apply.args apply0)
   in
-  let kind_mismatch = ref false in
+  let kind_mismatch = Stdlib.ref false in
   let () =
     List.iter2
       (fun kind_with_subkind arg_type ->
         let kind = K.With_subkind.kind kind_with_subkind in
-        if not (K.equal kind (T.kind arg_type))
+        if Stdlib.not (K.equal kind (T.kind arg_type))
         then
-          if not (Flambda_features.kind_checks ())
-          then kind_mismatch := true
+          if Stdlib.not (Flambda_features.kind_checks ())
+          then Stdlib.( := ) kind_mismatch true
           else
             Misc.fatal_errorf
               "Argument kind %a from arity does not match kind from type %a \
@@ -1550,7 +1568,7 @@ let simplify_apply_shared dacc apply0 =
       (Flambda_arity.unarize (Apply.args_arity apply0))
       arg_types
   in
-  if !kind_mismatch
+  if Stdlib.( ! ) kind_mismatch
   then
     Invalid
       (Flambda_arity.create_singletons
@@ -1602,7 +1620,7 @@ let simplify_method_call dacc apply0 callee_ty _ obj down_to_up0 =
   let () = fail_if_probe apply0 in
   let callee_kind = T.kind callee_ty in
   let () =
-    if not (K.is_value callee_kind)
+    if Stdlib.not (K.is_value callee_kind)
     then
       Misc.fatal_errorf "Method call with callee of wrong kind %a: %a" K.print
         callee_kind T.print callee_ty
@@ -1661,7 +1679,7 @@ let simplify_c_call simplify_expr dacc apply0 callee_ty arg_types down_to_up0 =
   let return_arity = Apply.return_arity apply0 in
   let callee_kind = T.kind callee_ty in
   let () =
-    if not (K.is_value callee_kind)
+    if Stdlib.not (K.is_value callee_kind)
     then
       Misc.fatal_errorf "C callees must be of kind [Value], not %a: %a" K.print
         callee_kind T.print callee_ty
@@ -1692,7 +1710,8 @@ let simplify_c_call simplify_expr dacc apply0 callee_ty arg_types down_to_up0 =
             match return_types with
             | Or_unknown.Known return_types0 ->
               let () =
-                assert (List.compare_lengths return_types0 from_arity = 0)
+                assert (
+                  Stdlib.( = ) (List.compare_lengths return_types0 from_arity) 0)
               in
               return_types0
             | Or_unknown.Unknown -> from_arity

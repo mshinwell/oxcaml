@@ -270,13 +270,13 @@ let cse_with_eligible_lhs typing_env_at_fork cse_at_each_use params prev_cse
                 (fun _ -> eligible0)
                 (fun bound_to0 ->
                   let bound_to1 =
-                    if not (is_param bound_to0)
+                    if Stdlib.not (is_param bound_to0)
                     then Some bound_to0
                     else
                       let aliases =
                         TE.Alias_set.filter
                           (TE.aliases_of_simple env_at_use NM.normal bound_to0)
-                          (fun simple -> not (is_param simple))
+                          (fun simple -> Stdlib.not (is_param simple))
                       in
                       TE.Alias_set.get_singleton aliases
                   in
@@ -342,7 +342,7 @@ let join_one_cse_equation machine_width cse_at_each_use prim bound_to_map =
           RI.Map.mem id bound_to_map)
         cse_at_each_use
     in
-    if not has_value_on_all_paths
+    if Stdlib.not has_value_on_all_paths
     then cse, extra_bindings, env_extension0, allowed
     else
       let bound_to_set = Rhs_kind.Set.of_list (RI.Map.data bound_to_map) in
@@ -770,7 +770,7 @@ let join0 typing_env_at_fork cse_at_fork cse_at_each_use params scope_at_fork =
         (EPA.empty, typing_env_with_extra_params)
         sorted_extra_bindings
     in
-    let need_other_round = not (EPA.is_empty extra_params') in
+    let need_other_round = Stdlib.not (EPA.is_empty extra_params') in
     let cse =
       (fun x__1 x__2 x__3 x__4 ->
         EP.Map.disjoint_union ?eq:x__1 ?print:x__2 x__3 x__4)
@@ -797,16 +797,20 @@ let join0 typing_env_at_fork cse_at_fork cse_at_each_use params scope_at_fork =
         compute_cse_one_round cse extra_params0 typing_env_with_extra_params
           env_extension0 allowed
       in
-      if need_other_round && current_round < Flambda_features.cse_depth ()
+      if
+        Stdlib.( && ) need_other_round
+          (Stdlib.( < ) current_round (Flambda_features.cse_depth ()))
       then
-        do_rounds (succ current_round) cse0 extra_params1
-          typing_env_with_extra_params0 env_extension1 allowed0
+        do_rounds
+          (Stdlib.succ current_round)
+          cse0 extra_params1 typing_env_with_extra_params0 env_extension1
+          allowed0
       else cse0, extra_params1, env_extension1, allowed0
     in
     do_rounds 1 EP.Map.empty EPA.empty typing_env_at_fork TEE.empty
       Name_occurrences.empty
   in
-  let have_propagated_something = ref false in
+  let have_propagated_something = Stdlib.ref false in
   let cse_at_join_point0 =
     EP.Map.fold
       (fun prim bound_to cse0 ->
@@ -815,14 +819,14 @@ let join0 typing_env_at_fork cse_at_fork cse_at_each_use params scope_at_fork =
             (fun name _ -> Name_occurrences.mem_name allowed name)
             (fun _ -> true)
         in
-        if not propagate
+        if Stdlib.not propagate
         then cse0
         else
-          let () = have_propagated_something := true in
+          let () = Stdlib.( := ) have_propagated_something true in
           add cse0 prim bound_to (Scope.next scope_at_fork))
       cse cse_at_fork
   in
-  if not !have_propagated_something
+  if Stdlib.not (Stdlib.( ! ) have_propagated_something)
   then None
   else
     Some
@@ -839,7 +843,7 @@ let join0 typing_env_at_fork cse_at_fork cse_at_each_use params scope_at_fork =
 let join typing_env_at_fork cse_at_fork use_info get_typing_env get_rewrite_id
     get_cse params =
   let scope_at_fork = TE.current_scope typing_env_at_fork in
-  let no_equations = ref false in
+  let no_equations = Stdlib.ref false in
   let cse_at_each_use =
     List.map
       (fun use ->
@@ -847,12 +851,12 @@ let join typing_env_at_fork cse_at_fork use_info get_typing_env get_rewrite_id
         let cse_between_fork_and_use = cut_cse_environment t0 scope_at_fork in
         let () =
           if EP.Map.is_empty cse_between_fork_and_use
-          then no_equations := true
+          then Stdlib.( := ) no_equations true
           else ()
         in
         get_typing_env use, get_rewrite_id use, cse_between_fork_and_use)
       use_info
   in
-  if !no_equations
+  if Stdlib.( ! ) no_equations
   then None
   else join0 typing_env_at_fork cse_at_fork cse_at_each_use params scope_at_fork

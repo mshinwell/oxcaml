@@ -134,7 +134,9 @@ let split_direct_over_application apply callee's_code_id callee's_code_metadata
   in
   let args_arity = Apply.args_arity apply in
   let num_non_unarized_args = Flambda_arity.num_params args_arity in
-  let () = assert (num_non_unarized_params < num_non_unarized_args) in
+  let () =
+    assert (Stdlib.( < ) num_non_unarized_params num_non_unarized_args)
+  in
   let args = Apply.args apply in
   let first_args, remaining_args =
     Misc.Stdlib.List.split_at
@@ -146,9 +148,10 @@ let split_direct_over_application apply callee's_code_id callee's_code_metadata
   in
   let () =
     assert (
-      List.compare_length_with remaining_args
-        (Flambda_arity.cardinal_unarized remaining_arity)
-      = 0)
+      Stdlib.( = )
+        (List.compare_length_with remaining_args
+           (Flambda_arity.cardinal_unarized remaining_arity))
+        0)
   in
   let func_var =
     (fun x__1 x__2 x__3 -> Variable.create ?user_visible:x__1 x__2 x__3)
@@ -234,7 +237,7 @@ let split_direct_over_application apply callee's_code_id callee's_code_metadata
               (fun x__1 x__2 x__3 ->
                 Variable.create ?user_visible:x__1 x__2 x__3)
                 None
-                ("result" ^ string_of_int i)
+                (Stdlib.( ^ ) "result" (Stdlib.string_of_int i))
                 (KS.kind kind)
             in
             let result_var_duid = Flambda_debug_uid.none in
@@ -313,7 +316,9 @@ let split_direct_over_application apply callee's_code_id callee's_code_metadata
     Code_metadata.result_arity callee's_code_metadata
   in
   let after_full_application_handler =
-    if not (Flambda_arity.is_one_param_of_kind_value full_apply_result_arity)
+    if
+      Stdlib.not
+        (Flambda_arity.is_one_param_of_kind_value full_apply_result_arity)
     then
       let params =
         Bound_parameters.create
@@ -496,14 +501,16 @@ let clear_demoted_trap_action uacc apply_cont =
         f__2 x__1 x__2)
       (fun exn_handler ->
         if
-          UE.mem_continuation (UA.uenv uacc) exn_handler
-          && not (UA.is_demoted_exn_handler uacc exn_handler)
+          Stdlib.( && )
+            (UE.mem_continuation (UA.uenv uacc) exn_handler)
+            (Stdlib.not (UA.is_demoted_exn_handler uacc exn_handler))
         then apply_cont
         else AC.clear_trap_action apply_cont)
       (fun exn_handler _ ->
         if
-          UE.mem_continuation (UA.uenv uacc) exn_handler
-          && not (UA.is_demoted_exn_handler uacc exn_handler)
+          Stdlib.( && )
+            (UE.mem_continuation (UA.uenv uacc) exn_handler)
+            (Stdlib.not (UA.is_demoted_exn_handler uacc exn_handler))
         then apply_cont
         else AC.clear_trap_action apply_cont)
       t

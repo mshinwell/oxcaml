@@ -82,7 +82,7 @@ let create_have_lifted_set_of_closures dacc0 bound_vars_to_symbols
               : Simplified_named.binding_to_place))
             ( let_bound,
               simplified_defining_expr,
-              if i = 0 then Some original_defining_expr else None ))
+              if Stdlib.( = ) i 0 then Some original_defining_expr else None ))
         bound_vars_to_symbols;
     was_lifted_set_of_closures = true
   }

@@ -203,7 +203,7 @@ let union t1 t2 =
   let continuation_arities0 =
     Continuation.Map.union_total_shared
       (fun cont0 arity1 arity2 ->
-        if arity1 == arity2
+        if Stdlib.( == ) arity1 arity2
         then arity1
         else
           Misc.fatal_errorf "Continuation %a was declared several times"

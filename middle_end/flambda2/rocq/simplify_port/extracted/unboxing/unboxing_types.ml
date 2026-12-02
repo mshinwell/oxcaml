@@ -65,7 +65,9 @@ module Extra_param_and_args = struct
       t coq_M **)
 
   let update_param_args t0 rewrite_id extra_arg =
-    let () = assert (not (Apply_cont_rewrite_id.Map.mem rewrite_id t0.args)) in
+    let () =
+      assert (Stdlib.not (Apply_cont_rewrite_id.Map.mem rewrite_id t0.args))
+    in
     let args0 = Apply_cont_rewrite_id.Map.add rewrite_id extra_arg t0.args in
     (fun t args -> { t with args }) t0 args0
 

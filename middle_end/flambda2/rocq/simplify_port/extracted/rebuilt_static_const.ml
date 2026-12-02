@@ -869,7 +869,8 @@ module Group = struct
                 (fun _ _ -> None)
                 (fun code ->
                   let params_and_body =
-                    Lazy.force function_params_and_body_for_code_not_rebuilt
+                    Stdlib.Lazy.force
+                      function_params_and_body_for_code_not_rebuilt
                   in
                   Some
                     (Code.create_with_metadata params_and_body
@@ -882,16 +883,22 @@ module Group = struct
       coq_M **)
 
   let map t0 f =
-    let changed = ref false in
+    let changed = Stdlib.ref false in
     let consts0 =
       ListLabels.map
         (fun const ->
           let const' = f const in
-          let () = if const != const' then changed := true else () in
+          let () =
+            if Stdlib.( != ) const const'
+            then Stdlib.( := ) changed true
+            else ()
+          in
           const')
         (consts t0)
     in
-    if not !changed then t0 else mk_t consts0 Or_unknown.Unknown
+    if Stdlib.not (Stdlib.( ! ) changed)
+    then t0
+    else mk_t consts0 Or_unknown.Unknown
 
   (** val fold_left : t -> 'a1 -> ('a1 -> rebuilt_static_const -> 'a1 coq_M) ->
       'a1 coq_M **)
@@ -919,7 +926,7 @@ module Group = struct
         | Or_unknown.Known _ -> Or_unknown.Unknown
         | Or_unknown.Unknown -> Or_unknown.Unknown)
     in
-    mk_t (consts t1 @ consts t2) free_names0
+    mk_t (Stdlib.( @ ) (consts t1) (consts t2)) free_names0
 
   (** val to_list : t -> rebuilt_static_const list coq_M **)
 
