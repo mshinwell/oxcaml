@@ -379,7 +379,10 @@ has one name space where OCaml has several: a constructor or a field of a
 mirrored type always keeps its name (Rocq prints it); a value or a type of the
 same name in the module gets `_` (`descr_`), wherever it is declared, and so
 does a second declaration of a name. Type variables are capitals (`'a` is
-`A`). `INDEX.tsv` has every name.
+`A`). `INDEX.tsv` has every name. The OCaml text of the `Extract`
+directive of a value or a type of the unit `Stdlib` has `Stdlib.` before it
+(`Stdlib.incr`, `Stdlib.( mod )`, `Stdlib.out_channel`), so that a name of
+the extracted file cannot take its place.
 
 ## What the generator cannot translate, and what it does instead
 

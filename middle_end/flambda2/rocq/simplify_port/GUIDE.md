@@ -834,7 +834,11 @@ no labels; `let () = e in` for `e;`; a variable that is bound again gets a
 number (`dacc0`, `dacc1`), also one with the name of a field of a record
 that the file defines; a name that a text of `decl/` holds besides its own
 has the whole module name; the cases of a match are in the order of the type;
-`a :: []` for `[a]`; an optional argument is the applied text `(fun x__1
+`a :: []` for `[a]`; a function or an operator of the standard library
+that the kit or `decl/Stdlib_.v` gives is applied with its path
+(`Stdlib.not b`, `Stdlib.( + ) a b`, `Stdlib.( && ) a b`): the kit's texts
+are written with `Stdlib.` so that a name of the file cannot take their
+place (problem 11); an optional argument is the applied text `(fun x__1
 x__2 -> F.f ?l:x__1 x__2) None a`; a match on a variant with an inline
 record, and the building of such a constructor, are applied functions (`(fun
 f__1 f__2 x__0 -> match x__0 with ...) (fun a -> ...) (fun b -> ...) x`);
@@ -843,9 +847,9 @@ written once for each constructor that it stands for (a `_` over a type of
 30 constructors is 30 cases); a record that the file defines brings one
 function for each field (`let name i = i.name`);
 `try`, `match .. with exception`, `while` are calls of `Port_monad`
-(`runtime/port_monad.ml`), `lazy e` is `Lazy.from_fun` (a suspension, also
-where OCaml would make none: `lazy` of a value has no form, section 2); a
-local function is
+(`runtime/port_monad.ml`), `lazy e` is `Stdlib.Lazy.from_fun` (a
+suspension, also where OCaml would make none: `lazy` of a value has no
+form, section 2); a local function is
 `let f = fun x -> ...`; each definition has a comment `(** val f : ... **)`
 with its Rocq type. The only `open` lines that Rocq writes are `open
 Port_monad` and, in some files, `open Port_abbreviations` (an empty module:
@@ -1007,27 +1011,32 @@ build `M A` is
    of that record. No statement of Rocq speaks of a backtrace.
 11. A TEXT IS READ WHERE IT STANDS. The OCaml text of a name of the kit or
    of `decl/` is put at each use as it is, and OCaml reads its names
-   there. A text that is ONE NAME WITHOUT A MODULE (`not`, `max`,
-   `compare`, `ref`, `fst`, `incr`: Rocq's `negb`, `Z.max`,
-   `poly_compare`, `mk_ref`, `fst`, `Stdlib_.incr`) is the file's own
-   variable or function if the file binds that name around the use, and
-   the compiler's files do bind such names (a variable `max`, a parameter
-   `compare`, a function `compare` of a module of the file). A text that
+   there. A text that is ONE NAME WITHOUT A MODULE would be the file's
+   own variable or function if the file binds that name around the use,
+   and the compiler's files do bind such names (a variable `max`, a
+   parameter `compare`, a function `compare` of a module of the file).
+   SO THE TEXTS OF THE KIT AND OF `decl/Stdlib_.v` ARE WRITTEN WITH
+   `Stdlib.`: `Stdlib.not`, `Stdlib.max`, `Stdlib.compare`, `Stdlib.ref`,
+   `Stdlib.fst`, `Stdlib.incr`, `Stdlib.( + )`, `Stdlib.Lazy.force` (Rocq's
+   `negb`, `Z.max`, `poly_compare`, `mk_ref`, `fst`, `Stdlib_.incr`,
+   `Z.add`, `force`). The names that stay without a module are the types
+   that OCaml defines before any module (`int`, `exn`, `char`), which
+   `Stdlib.` does not reach, and the keyword `assert`. A text that
    is A PATH (`List.rev`, `Int32.add`) is read in a module of the file
    if the file has one with the path's first name, and the compiler's
    files have such modules too (`module List = ListLabels`, `module
    Int32 = Numeric_types.Int32`). OCaml says nothing when the types
    agree. Rocq does not see it: there the names differ.
-   The texts keep their bare names. Written `Stdlib.max` they could not
-   be reached by a binding of the file; but each `not` of the extracted
-   files would be `Stdlib.not`, and the paths cannot be written so.
-   Instead `make names` (`tools/names.py`, a part of `make check`) reads
+   The paths of the other files of `decl/` (`List.rev`) keep their
+   names; Rocq's own texts of `andb` and `orb` are `(&&)` and `(||)`.
+   `make names` (`tools/names.py`, a part of `make check`) reads
    each extracted file AS WORDS, with the files of the folder that it
    opens. (1) A file whose OCaml text may bind such a name does not use,
-   anywhere, the Rocq name that is printed so: a file with a variable
-   `max` has no `Z.max`. (2) A module of the file that has the first name
-   of a path of a text is one that the Rocq file has too (`Module U`:
-   Rocq then reads `U.x` in the file's module, as OCaml does), or is
+   anywhere, the Rocq name that is printed so: a file with a type `int`
+   of its own has no `int` of the kit. (2) A module of the file that has
+   the first name of a path of a text is one that the Rocq file has too
+   (`Module U`: Rocq then reads `U.x` in the file's module, as OCaml
+   does), or is
    `module U = struct include U ..`, or is inside another module in which
    no path begins with its name. Where the Rocq file has `Module U`, the
    whole path `decl.U.x` still reaches the unit in Rocq, and OCaml would
@@ -1062,7 +1071,8 @@ build `M A` is
    modules of the compiler bring that a file opens or includes (`open!
    Flambda.Import`, an `include` of a functor's result inside a module:
    the tool's last line names them); the texts that are operators
-   (`(+)`, `(=)`, `!`), which a file could define; a name of Rocq that is
+   and have no path (`(&&)` and `(||)` of Rocq's `andb` and `orb`), which
+   a file could define; a name of Rocq that is
    reached under another name. For these, OCaml's check of the types is
    the only guard, and it is not a proof: it passes when a name is read
    in another place with types that agree.
