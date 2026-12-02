@@ -317,6 +317,11 @@ type file =
             top bring into scope *)
     opened_constructors : string list;
         (** and the names of their constructors and exceptions *)
+    opened_modules : string list;
+        (** and the names of the modules that they have *)
+    opened_unreadable : bool;
+        (** one of those modules is not a name, or its signature cannot be read:
+            the three lists above do not have its names *)
     exported_modules : string list;
         (** the modules that the interface of the file has *)
     exported_values : string list list

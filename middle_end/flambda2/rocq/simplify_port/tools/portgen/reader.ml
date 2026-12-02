@@ -947,10 +947,11 @@ let abbreviations_of env (p : Path.t) =
       | _ -> None)
     (signature p 0)
 
-(* The names of the values that a module has (one that the file opens), and
-   those of its constructors and exceptions: [*] where its signature cannot be
-   read. *)
-let names_of_module env (p : Path.t) : string list * string list =
+(* The names of the values that a module has (one that the file opens), those of
+   its constructors and exceptions, and those of its modules: nothing where its
+   signature cannot be read. *)
+let names_of_module env (p : Path.t) :
+    (string list * string list * string list) option =
   let rec signature (p : Path.t) depth =
     if depth > 20
     then None
@@ -964,25 +965,32 @@ let names_of_module env (p : Path.t) : string list * string list =
       | exception _ -> None
   in
   match signature p 0 with
-  | None -> ["*"], []
+  | None -> None
   | Some items ->
-    ( List.filter_map
-        (fun (i : Types.signature_item) ->
-          match i with
-          | Sig_value (id, _, _) -> Some (Ident.name id)
-          | _ -> None)
-        items,
-      List.concat_map
-        (fun (i : Types.signature_item) ->
-          match i with
-          | Sig_type (_, { type_kind = Type_variant (constructors, _); _ }, _, _)
-            ->
-            List.map
-              (fun (c : Types.constructor_declaration) -> Ident.name c.cd_id)
-              constructors
-          | Sig_typext (id, _, _, _) -> [Ident.name id]
-          | _ -> [])
-        items )
+    Some
+      ( List.filter_map
+          (fun (i : Types.signature_item) ->
+            match i with
+            | Sig_value (id, _, _) -> Some (Ident.name id)
+            | _ -> None)
+          items,
+        List.concat_map
+          (fun (i : Types.signature_item) ->
+            match i with
+            | Sig_type
+                (_, { type_kind = Type_variant (constructors, _); _ }, _, _) ->
+              List.map
+                (fun (c : Types.constructor_declaration) -> Ident.name c.cd_id)
+                constructors
+            | Sig_typext (id, _, _, _) -> [Ident.name id]
+            | _ -> [])
+          items,
+        List.filter_map
+          (fun (i : Types.signature_item) ->
+            match i with
+            | Sig_module (id, _, _, _, _) -> Some (Ident.name id)
+            | _ -> None)
+          items )
 
 (* The modules that the interface of the file has: those of the compiled
    interface that stands beside the typed tree. *)
@@ -1172,18 +1180,21 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             str.str_items
         in
         let opened =
-          List.map
+          List.filter_map
             (fun (si : structure_item) ->
               match si.str_desc with
               | Tstr_open { open_expr = { mod_desc = Tmod_ident (p, _); _ }; _ }
                 ->
-                names_of_module (env_of si.str_env) p
-              | Tstr_open _ -> ["*"], []
-              | _ -> [], [])
+                Some (names_of_module (env_of si.str_env) p)
+              | Tstr_open _ -> Some None
+              | _ -> None)
             str.str_items
         in
-        let opened_values = List.concat_map fst opened in
-        let opened_constructors = List.concat_map snd opened in
+        let opened_unreadable = List.exists Option.is_none opened in
+        let opened = List.filter_map Fun.id opened in
+        let opened_values = List.concat_map (fun (v, _, _) -> v) opened in
+        let opened_constructors = List.concat_map (fun (_, c, _) -> c) opened in
+        let opened_modules = List.concat_map (fun (_, _, m) -> m) opened in
         Ok
           { source;
             unit_name = Common.short_unit cmt.cmt_modname;
@@ -1193,6 +1204,8 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             imported_abbreviations = imported;
             opened_values;
             opened_constructors;
+            opened_modules;
+            opened_unreadable;
             exported_modules = exported_modules cmt_file;
             exported_values = exported_values cmt_file
           })

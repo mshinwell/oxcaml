@@ -1156,54 +1156,29 @@ let global name =
     globals_written := own :: !globals_written;
     own
 
-(* THE NAMES OF OCAML BY WHICH THE EXTRACTED TEXT WRITES A FUNCTION OF THE KIT
-   that has another name in Rocq ([Z.succ] is [succ] there). A binder of the
-   definition, or a definition of the file, with that name of OCaml would be
-   taken for the function in the extracted text (not in Rocq). *)
-let realized =
-  [ "Z.succ", "succ";
-    "Z.pred", "pred";
-    "Z.max", "max";
-    "Z.min", "min";
-    "negb", "not";
-    "poly_compare", "compare";
-    "raise_exn", "raise";
-    "mk_ref", "ref";
-    "fst", "fst";
-    "snd", "snd";
-    "ignore", "ignore" ]
+(* THE OCAML TEXTS OF THE KIT AND OF decl/Stdlib_.v ARE WRITTEN WITH [Stdlib.]
+   ([Z.succ] is [Stdlib.succ] in the extracted text, [Z.add] is [Stdlib.( + )]:
+   GUIDE.md, section 7, problem 11). So a binder of the definition, a definition
+   of the file or a value of a module that the file opens cannot take the place
+   of such a function there, whatever its name. What can: a module of the name
+   [Stdlib] (or [Misc], [Port_monad], which the texts of the kit name too). A
+   module of the file with such a name is refused where its name is taken; so is
+   a file that opens a module which has a module of such a name ([translate]).
+   The exceptions of decl/Stdlib_.v have [Stdlib.] in their texts too. (The
+   types that OCaml defines before any module keep their bare names in the
+   texts: a type of the file with such a name is refused where it is
+   defined.) *)
+let text_modules = ["Stdlib"; "Misc"; "Port_monad"]
 
-(* The operators of OCaml under which the extracted text writes the operations
-   of the kit. A module that the file opens at its top and that has a value of
-   such a name would be taken for it there: such a file is refused. *)
-let realized_operators =
-  [ "+";
-    "-";
-    "*";
-    "~-";
-    "=";
-    "<";
-    "<=";
-    ">";
-    ">=";
-    "<>";
-    "==";
-    "!=";
-    "^";
-    "@";
-    "/";
-    "mod";
-    "||";
-    "&&";
-    "!";
-    ":=" ]
-
-let realization_hidden : (string * string) option ref = ref None
+(* The two operators that are left without a path in the extracted text: Rocq's
+   own [andb] and [orb] are [(&&)] and [(||)] there. A module that the file
+   opens at its top and that has a value of such a name would be taken for it:
+   such a file is refused. *)
+let realized_operators = ["||"; "&&"]
 
 let captured_global ?(type_variables = []) (parameters : string list)
     (t : R.term) : string option =
   let found = ref None in
-  realization_hidden := None;
   (* a constructor in a pattern that has the name of a type variable of the
      definition *)
   let rec pattern_constructors (p : R.pattern) =
@@ -1294,47 +1269,6 @@ let captured_global ?(type_variables = []) (parameters : string list)
       (* a type variable of the definition has this name: Rocq would take the
          type for it (a constructor of another unit that is written bare) *)
       if List.mem x type_variables then found := Some x;
-      (* the name of OCaml under which the extracted text writes it: of the kit;
-         or a thing of the standard library that needs no module there
-         ([Stdlib_.incr] is [incr]) *)
-      (let realization =
-         match List.assoc_opt x realized with
-         | Some r -> Some r
-         | None ->
-           let x =
-             (* ([decl.Stdlib_.incr], in a module of that name) *)
-             if String.length x > 5 && String.sub x 0 5 = "decl."
-             then String.sub x 5 (String.length x - 5)
-             else x
-           in
-           let prefix = "Stdlib_." in
-           let n = String.length prefix in
-           if String.length x > n && String.sub x 0 n = prefix
-           then
-             let rec strip r =
-               let k = String.length r in
-               if k > 1 && r.[k - 1] = '_'
-               then strip (String.sub r 0 (k - 1))
-               else r
-             in
-             Some (strip (String.sub x n (String.length x - n)))
-           else None
-       in
-       match realization with
-       | Some r
-         when List.mem r scope
-              || List.exists
-                   (fun ((_, b) : string * bound) -> b.rocq = r)
-                   !bound_at_the_top
-              (* a field or another thing of the top of the file *)
-              || SS.mem r (st ()).top_names
-              || List.exists (fun (_, f) -> f = r) (st ()).fields
-              (* a module that the file opens at its top has a value of that
-                 name: the open is in the extracted file too *)
-              || List.mem r (st ()).file.opened_values
-              || List.mem "*" (st ()).file.opened_values ->
-         realization_hidden := Some (x, r)
-       | _ -> ());
       match List.find_opt (fun b -> String.equal b x) scope with
       | Some b ->
         if List.memq x !globals_written || (b != x && List.memq x !binders)
@@ -6208,14 +6142,6 @@ let whole_term_checks ?(type_variables = []) ~(binders : R.binder list)
           that name is another"
          x)
   | None -> ());
-  (match !realization_hidden with
-  | Some (x, r) ->
-    unported l
-      (Printf.sprintf
-         "%s is %s in the extracted text, where a thing of the file has that \
-          name"
-         x r)
-  | None -> ());
   match field_binder_misused !field_binders body with
   | Some f ->
     unported l
@@ -8805,11 +8731,13 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     }
   in
   state := Some s;
+  if file.opened_unreadable
+  then
+    raise (Refused "the file opens a module whose values the tool cannot read");
   (match
      List.find_opt
        (fun v ->
-         v = "*"
-         || List.mem v realized_operators
+         List.mem v realized_operators
          || List.mem v kit_names || List.mem v kit_capitals)
        (file.opened_values @ file.opened_constructors)
    with
@@ -8817,10 +8745,21 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     raise
       (Refused
          (Printf.sprintf
-            "the file opens a module that has ( %s ): a name of the kit, or \
-             one under which the extracted text writes an operation of the kit \
-             ( * : a module whose values the tool cannot read)"
+            "the file opens a module that has ( %s ): a name of the kit, or an \
+             operator that the extracted text writes with no path"
             v))
+  | None -> ());
+  (match
+     List.find_opt (fun m -> List.mem m text_modules) file.opened_modules
+   with
+  | Some m ->
+    raise
+      (Refused
+         (Printf.sprintf
+            "the file opens a module that has a module %s: the OCaml texts of \
+             the kit name the standard library, Misc and Port_monad by their \
+             first names"
+            m))
   | None -> ());
   kept := [];
   definitions := [];
