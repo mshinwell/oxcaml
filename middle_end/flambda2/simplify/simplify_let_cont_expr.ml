@@ -1767,7 +1767,7 @@ and simplify_handlers ~simplify_expr ~down_to_up ~denv_for_join ~simplified_body
     let all_uses =
       List.filter_map
         (CUE.get_continuation_uses body_continuation_uses_env)
-        (Continuation.Set.elements all_conts_set)
+        (Continuation.Lmap.keys continuation_handlers)
     in
     let arity = Bound_parameters.arity invariant_params in
     let arg_types_by_use_id =
