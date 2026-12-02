@@ -12,6 +12,7 @@
 # written by hand (GUIDE.md).
 Loopify_state.v
 Named_rewrite.v
+Non_recursive_handler.v
 Simplify_import.v
 env/Continuation_uses_env_intf.v
 flow/Flow.v

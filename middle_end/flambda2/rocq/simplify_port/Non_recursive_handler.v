@@ -13,11 +13,15 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file follows middle_end/flambda2/simplify/non_recursive_handler.ml
-   (Git blob 890db3fdb61c24a824f0ce3f70689537871db05a), function by function
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. What is not from that file: the form (the monad, the arguments
-   by place) is that of GUIDE.md. No proof. *)
+(* This file follows middle_end/flambda2/simplify/non_recursive_handler.ml (Git
+   blob 890db3fdb61c24a824f0ce3f70689537871db05a): its type [t] and its
+   definitions, under the compiler's names; the numbers in the comments are the
+   lines of that file. tools/portgen wrote it from the compiler's typed tree of
+   that file. The Rocq-specific forms (the monad, introduced temporaries
+   [tmpN], positional application and explicit fuel) are translation
+   conventions specified by GUIDE.md; the translated definitions and their
+   control flow still follow that file. It has one comment PORT-GAP, at the
+   place where the text departs from that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Bound_parameters Continuation Flambda Format
@@ -39,7 +43,7 @@ Record t : Type :=
 (* 26-35 *)
 Definition create (cont : Continuation.t) (params : Bound_parameters.t)
     (lifted_params : Lifted_cont_params.t) (handler : Flambda.Expr.t)
-    (is_exn_handler can_be_lifted is_cold : bool) : M t :=
+    (is_exn_handler : bool) (can_be_lifted : bool) (is_cold : bool) : M t :=
   ret
     {| cont := cont;
        params := params;
@@ -70,21 +74,15 @@ Definition with_can_be_lifted (can_be_lifted : bool)
   ret (update_can_be_lifted t can_be_lifted).
 
 (* 39-57 *)
-(* PORT-GAP(loose): 39, the attribute [@ocamlformat "disable"] is not kept. *)
+(* PORT-GAP(loose): line 39, the attribute [@ocamlformat] is not kept. *)
 Definition print (ppf : Format.formatter)
-    '({| cont := cont;
-         params := params;
-         lifted_params := lifted_params;
-         handler := handler;
-         is_exn_handler := is_exn_handler;
-         can_be_lifted := can_be_lifted;
-         is_cold := is_cold
-      |} : t) : M unit :=
+    '({| cont := cont; params := params; lifted_params := lifted_params; handler := handler; is_exn_handler := is_exn_handler; can_be_lifted := can_be_lifted; is_cold := is_cold |} : t)
+    : M unit :=
   Format.fprintf11 ppf
     "@[<hov 1>(@[<hv 1>(cont@ %a)@]@ @[<hv 1>(params@ %a)@]@ @[<hv 1>(lifted_params@ %a)@]@ @[<hv 1>(is_exn_handler@ %b)@]@ @[<hv 1>(can_be_lifted@ %b)@]@ @[<hv 1>(is_cold@ %b)@]@ @[<hv 1>(handler@ %a)@]@ )@]"
     Continuation.print cont Bound_parameters.print params
-    Lifted_cont_params.print lifted_params is_exn_handler can_be_lifted
-    is_cold Flambda.Expr.print handler.
+    Lifted_cont_params.print lifted_params is_exn_handler can_be_lifted is_cold
+    Flambda.Expr.print handler.
 
 (* 59. [{ t with handler }]. *)
 Definition update_handler (t : Non_recursive_handler.t)
@@ -106,10 +104,9 @@ Definition with_handler (handler : Flambda.Expr.t)
   ret (update_handler t handler).
 
 (* 75. [{ t with params; lifted_params; handler }]. *)
-Definition update_params_lifted_params_handler
-    (t : Non_recursive_handler.t) (params : Bound_parameters.t)
-    (lifted_params : Lifted_cont_params.t) (handler : Flambda.Expr.t)
-    : Non_recursive_handler.t :=
+Definition update_params_lifted_params_handler (t : Non_recursive_handler.t)
+    (params : Bound_parameters.t) (lifted_params : Lifted_cont_params.t)
+    (handler : Flambda.Expr.t) : Non_recursive_handler.t :=
   {| cont := t.(cont);
      params := params;
      lifted_params := lifted_params;
@@ -119,29 +116,20 @@ Definition update_params_lifted_params_handler
      is_cold := t.(is_cold)
   |}.
 Extract Inlined Constant update_params_lifted_params_handler =>
-  "(fun t params lifted_params handler -> { t with params = params;
-   lifted_params = lifted_params; handler = handler })".
+  "(fun t params lifted_params handler -> { t with params = params; lifted_params = lifted_params; handler = handler })".
 
 (* 61-75 *)
 Definition rename_params (t : Non_recursive_handler.t)
     : M Non_recursive_handler.t :=
-  let* params := Bound_parameters.rename t.(Non_recursive_handler.params) in
-  (* 63-65: [Bound_parameters.renaming t.params ~guaranteed_fresh:params] *)
+  let* params := Bound_parameters.rename t.(params) in
   let* params_renaming :=
     Bound_parameters.renaming t.(Non_recursive_handler.params) params
   in
   let* '(lifted_params, lifted_params_renaming) :=
-    Lifted_cont_params.rename t.(Non_recursive_handler.lifted_params)
+    Lifted_cont_params.rename t.(lifted_params)
   in
   (* The order of composition of renamings should not matter, since we expect
      the params and lifted params to be distinct. *)
-  (* 71-73: [Renaming.compose ~first:params_renaming
-     ~second:lifted_params_renaming]: the arguments are in the order of the
-     interface, [second] then [first]. *)
-  let* renaming :=
-    Renaming.compose lifted_params_renaming params_renaming
-  in
-  let* handler :=
-    Flambda.Expr.apply_renaming t.(Non_recursive_handler.handler) renaming
-  in
+  let* renaming := Renaming.compose lifted_params_renaming params_renaming in
+  let* handler := Flambda.Expr.apply_renaming t.(handler) renaming in
   ret (update_params_lifted_params_handler t params lifted_params handler).
