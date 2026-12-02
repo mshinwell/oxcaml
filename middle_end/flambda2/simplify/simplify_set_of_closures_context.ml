@@ -220,7 +220,9 @@ let compute_old_to_new_code_ids_all_sets denv ~all_sets_of_closures =
   List.fold_left
     (fun old_to_new_code_ids_all_sets (set_of_closures, _alloc_mode) ->
       let function_decls = Set_of_closures.function_decls set_of_closures in
-      Function_slot.Map.fold
+      (* In the order of the set of closures, so that which new code id each
+         function gets does not depend on the order of [Function_slot.t]. *)
+      Function_slot.Lmap.fold
         (fun _
              (old_code_id :
                Function_declarations.code_id_in_function_declaration)
@@ -239,7 +241,7 @@ let compute_old_to_new_code_ids_all_sets denv ~all_sets_of_closures =
               let new_code_id = Code_id.rename old_code_id in
               Code_id.Map.add old_code_id new_code_id old_to_new_code_ids
             else old_to_new_code_ids)
-        (Function_declarations.funs function_decls)
+        (Function_declarations.funs_in_order function_decls)
         old_to_new_code_ids_all_sets)
     Code_id.Map.empty all_sets_of_closures
 
