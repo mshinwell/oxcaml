@@ -27,7 +27,7 @@ type t = T.Acc.t
 
 type cont_info = T.Continuation_info.t
 
-(** val print : Format.formatter -> t -> unit coq_M **)
+(** val print : Format.formatter -> Flow_types.Acc.t -> unit coq_M **)
 
 let print = T.Acc.print
 
@@ -52,8 +52,8 @@ let empty _ =
   in
   res
 
-(** val add_extra_params_and_args : Continuation.t ->
-    Continuation_extra_params_and_args.t -> t -> t coq_M **)
+(** val add_extra_params_and_args : Continuation.Map.key -> EPA.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let add_extra_params_and_args cont extra0 t0 =
   let extra1 =
@@ -64,10 +64,10 @@ let add_extra_params_and_args cont extra0 t0 =
         | None -> Some extra0)
       t0.Flow_types.Acc.extra
   in
-  (fun t extra -> { t with T.Acc.extra }) t0 extra1
+  (fun t extra -> { t with Flow_types.Acc.extra }) t0 extra1
 
 (** val enter_continuation : Continuation.t -> bool -> bool ->
-    Bound_parameters.t -> t -> t coq_M **)
+    Bound_parameters.t -> t -> Flow_types.Acc.t coq_M **)
 
 let enter_continuation continuation0 recursive0 is_exn_handler0 params0 t0 =
   let parent_continuation0 =
@@ -100,18 +100,20 @@ let enter_continuation continuation0 recursive0 is_exn_handler0 params0 t0 =
       T.Continuation_info.apply_cont_args = Continuation.Map.empty
     }
   in
-  (fun t stack -> { t with T.Acc.stack })
+  (fun t stack -> { t with Flow_types.Acc.stack })
     t0
     (cont_info0 :: t0.Flow_types.Acc.stack)
 
-(** val init_toplevel : Continuation.t -> Bound_parameters.t -> t coq_M **)
+(** val init_toplevel : Continuation.t -> Bound_parameters.t -> Flow_types.Acc.t
+    coq_M **)
 
 let init_toplevel dummy_toplevel_cont0 params0 =
   enter_continuation dummy_toplevel_cont0 false false params0
-    ((fun t dummy_toplevel_cont -> { t with T.Acc.dummy_toplevel_cont })
+    ((fun t dummy_toplevel_cont ->
+       { t with Flow_types.Acc.dummy_toplevel_cont })
        (empty ()) dummy_toplevel_cont0)
 
-(** val exit_continuation : Continuation.t -> t -> t coq_M **)
+(** val exit_continuation : Continuation.T.t -> t -> Flow_types.Acc.t coq_M **)
 
 let exit_continuation cont t0 =
   match t0.Flow_types.Acc.stack with
@@ -135,26 +137,29 @@ let exit_continuation cont t0 =
     in
     let () = assert (Continuation.equal cont continuation0) in
     let map0 = Continuation.Map.add cont elt t0.Flow_types.Acc.map in
-    (fun t stack map -> { t with T.Acc.stack; map }) t0 stack0 map0
+    (fun t stack map -> { t with Flow_types.Acc.stack; map }) t0 stack0 map0
 
-(** val update_top_of_stack : t -> (cont_info -> cont_info coq_M) -> t coq_M **)
+(** val update_top_of_stack : t -> (Flow_types.Continuation_info.t ->
+    Flow_types.Continuation_info.t coq_M) -> Flow_types.Acc.t coq_M **)
 
 let update_top_of_stack t0 f =
   match t0.Flow_types.Acc.stack with
   | [] -> Misc.fatal_errorf "Empty stack of variable uses"
-  | elt :: stack0 -> (fun t stack -> { t with T.Acc.stack }) t0 (f elt :: stack0)
+  | elt :: stack0 ->
+    (fun t stack -> { t with Flow_types.Acc.stack }) t0 (f elt :: stack0)
 
-(** val record_defined_var : Variable.t -> t -> t coq_M **)
+(** val record_defined_var : Variable.Set.elt -> t -> Flow_types.Acc.t coq_M **)
 
 let record_defined_var var t0 =
   update_top_of_stack t0 (fun elt ->
       let defined0 =
         Variable.Set.add var elt.Flow_types.Continuation_info.defined
       in
-      (fun t defined -> { t with T.Continuation_info.defined }) elt defined0)
+      (fun t defined -> { t with Flow_types.Continuation_info.defined })
+        elt defined0)
 
-(** val record_var_binding : Variable.t -> Name_occurrences.t -> bool -> t -> t
-    coq_M **)
+(** val record_var_binding : Variable.T.t -> Name_occurrences.t -> bool -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let record_var_binding var name_occurrences generate_phantom_lets t0 =
   update_top_of_stack t0 (fun elt ->
@@ -181,10 +186,15 @@ let record_var_binding var name_occurrences generate_phantom_lets t0 =
         Variable.Set.add var elt.Flow_types.Continuation_info.defined
       in
       (fun t bindings used_in_handler defined ->
-        { t with T.Continuation_info.bindings; used_in_handler; defined })
+        { t with
+          Flow_types.Continuation_info.bindings;
+          used_in_handler;
+          defined
+        })
         elt bindings0 used_in_handler0 defined0)
 
-(** val record_var_alias : Variable.t -> Simple.t -> t -> t coq_M **)
+(** val record_var_alias : Variable.Map.key -> Simple.t -> t -> Flow_types.Acc.t
+    coq_M **)
 
 let record_var_alias var definition t0 =
   update_top_of_stack t0 (fun elt ->
@@ -203,11 +213,12 @@ let record_var_alias var definition t0 =
         Variable.Set.add var elt.Flow_types.Continuation_info.defined
       in
       (fun t direct_aliases defined ->
-        { t with T.Continuation_info.direct_aliases; defined })
+        { t with Flow_types.Continuation_info.direct_aliases; defined })
         elt direct_aliases0 defined0)
 
 (** val record_ref_named : Named_rewrite_id.t -> Variable.t ->
-    Flambda_primitive.t -> T.Mutable_prim.t -> t -> t coq_M **)
+    Flambda_primitive.t -> Flow_types.Mutable_prim.t -> t -> Flow_types.Acc.t
+    coq_M **)
 
 let record_ref_named named_rewrite_id0 bound_to original_prim0 prim0 t0 =
   update_top_of_stack t0 (fun cont_info0 ->
@@ -223,18 +234,19 @@ let record_ref_named named_rewrite_id0 bound_to original_prim0 prim0 t0 =
         :: cont_info0.Flow_types.Continuation_info.mutable_let_prims_rev
       in
       (fun t mutable_let_prims_rev ->
-        { t with T.Continuation_info.mutable_let_prims_rev })
+        { t with Flow_types.Continuation_info.mutable_let_prims_rev })
         cont_info0 mutable_let_prims_rev0)
 
-(** val record_symbol_projection_aux : Variable.t -> Name_occurrences.t ->
-    cont_info -> cont_info coq_M **)
+(** val record_symbol_projection_aux : Variable.T.t -> Name_occurrences.t ->
+    cont_info -> Flow_types.Continuation_info.t coq_M **)
 
 let record_symbol_projection_aux var name_occurrences elt =
   let bindings0 =
     Name.Map.update (Name.var var)
-      (fun original ->
-        match original with
+      (fun x ->
+        match x with
         | Some prior_occurences ->
+          let original = x in
           if Name_occurrences.equal prior_occurences name_occurrences
           then original
           else
@@ -246,16 +258,17 @@ let record_symbol_projection_aux var name_occurrences elt =
         | None -> Some name_occurrences)
       elt.Flow_types.Continuation_info.bindings
   in
-  (fun t bindings -> { t with T.Continuation_info.bindings }) elt bindings0
+  (fun t bindings -> { t with Flow_types.Continuation_info.bindings })
+    elt bindings0
 
-(** val record_symbol_projection : Variable.t -> Name_occurrences.t -> t -> t
-    coq_M **)
+(** val record_symbol_projection : Variable.T.t -> Name_occurrences.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let record_symbol_projection var name_occurrences t0 =
   update_top_of_stack t0 (record_symbol_projection_aux var name_occurrences)
 
-(** val record_symbol_binding_aux : Symbol.t -> Name_occurrences.t -> cont_info
-    -> cont_info coq_M **)
+(** val record_symbol_binding_aux : Symbol.T.t -> Name_occurrences.t ->
+    cont_info -> Flow_types.Continuation_info.t coq_M **)
 
 let record_symbol_binding_aux symbol name_occurrences elt =
   let bindings0 =
@@ -268,15 +281,17 @@ let record_symbol_binding_aux symbol name_occurrences elt =
         | None -> Some name_occurrences)
       elt.Flow_types.Continuation_info.bindings
   in
-  (fun t bindings -> { t with T.Continuation_info.bindings }) elt bindings0
+  (fun t bindings -> { t with Flow_types.Continuation_info.bindings })
+    elt bindings0
 
-(** val record_symbol_binding : Symbol.t -> Name_occurrences.t -> t -> t coq_M **)
+(** val record_symbol_binding : Symbol.T.t -> Name_occurrences.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let record_symbol_binding symbol name_occurrences t0 =
   update_top_of_stack t0 (record_symbol_binding_aux symbol name_occurrences)
 
-(** val record_code_id_binding_aux : Code_id.t -> Name_occurrences.t ->
-    cont_info -> cont_info coq_M **)
+(** val record_code_id_binding_aux : Code_id.Map.key -> Name_occurrences.t ->
+    cont_info -> Flow_types.Continuation_info.t coq_M **)
 
 let record_code_id_binding_aux code_id name_occurrences elt =
   let code_ids0 =
@@ -289,16 +304,17 @@ let record_code_id_binding_aux code_id name_occurrences elt =
         | None -> Some name_occurrences)
       elt.Flow_types.Continuation_info.code_ids
   in
-  (fun t code_ids -> { t with T.Continuation_info.code_ids }) elt code_ids0
+  (fun t code_ids -> { t with Flow_types.Continuation_info.code_ids })
+    elt code_ids0
 
-(** val record_code_id_binding : Code_id.t -> Name_occurrences.t -> t -> t coq_M
-    **)
+(** val record_code_id_binding : Code_id.Map.key -> Name_occurrences.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let record_code_id_binding code_id name_occurrences t0 =
   update_top_of_stack t0 (record_code_id_binding_aux code_id name_occurrences)
 
-(** val record_value_slot_aux : Name.t -> Value_slot.t -> Name_occurrences.t ->
-    cont_info -> cont_info coq_M **)
+(** val record_value_slot_aux : Name.Map.key -> Value_slot.Map.key ->
+    Name_occurrences.t -> cont_info -> Flow_types.Continuation_info.t coq_M **)
 
 let record_value_slot_aux src value_slot dst elt =
   let value_slots0 =
@@ -308,24 +324,25 @@ let record_value_slot_aux src value_slot dst elt =
         | Some map0 ->
           Some
             (Name.Map.update src
-               (fun x0 ->
-                 match x0 with
+               (fun x1 ->
+                 match x1 with
                  | Some dst' -> Some (Name_occurrences.union dst dst')
                  | None -> Some dst)
                map0)
         | None -> Some (Name.Map.singleton src dst))
       elt.Flow_types.Continuation_info.value_slots
   in
-  (fun t value_slots -> { t with T.Continuation_info.value_slots })
+  (fun t value_slots -> { t with Flow_types.Continuation_info.value_slots })
     elt value_slots0
 
-(** val record_value_slot : Name.t -> Value_slot.t -> Name_occurrences.t -> t ->
-    t coq_M **)
+(** val record_value_slot : Name.Map.key -> Value_slot.Map.key ->
+    Name_occurrences.t -> t -> Flow_types.Acc.t coq_M **)
 
 let record_value_slot src value_slot dst t0 =
   update_top_of_stack t0 (record_value_slot_aux src value_slot dst)
 
-(** val add_used_in_current_handler : Name_occurrences.t -> t -> t coq_M **)
+(** val add_used_in_current_handler : Name_occurrences.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let add_used_in_current_handler name_occurrences t0 =
   update_top_of_stack t0 (fun elt ->
@@ -333,12 +350,13 @@ let add_used_in_current_handler name_occurrences t0 =
         Name_occurrences.union elt.Flow_types.Continuation_info.used_in_handler
           name_occurrences
       in
-      (fun t used_in_handler -> { t with T.Continuation_info.used_in_handler })
+      (fun t used_in_handler ->
+        { t with Flow_types.Continuation_info.used_in_handler })
         elt used_in_handler0)
 
-(** val add_apply_conts : (Apply_cont_rewrite_id.t * Continuation.t) option ->
-    (Apply_cont_rewrite_id.t * Exn_continuation.t) -> (_) Flambda_arity.t -> t
-    -> t coq_M **)
+(** val add_apply_conts : (Apply_cont_rewrite_id.Map.key * Continuation.Map.key)
+    option -> (Apply_cont_rewrite_id.Map.key * Exn_continuation.t) -> (_)
+    Flambda_arity.t -> t -> Flow_types.Acc.t coq_M **)
 
 let add_apply_conts result_cont exn_cont result_arity t0 =
   update_top_of_stack t0 (fun elt ->
@@ -364,9 +382,9 @@ let add_apply_conts result_cont exn_cont result_arity t0 =
                     in
                     let _, map1 =
                       List.fold_left
-                        (fun pat pat' ->
-                          let i, map1 = pat in
-                          let extra_arg, _ = pat' in
+                        (fun x1 pat ->
+                          let extra_arg, _ = pat in
+                          let i, map1 = x1 in
                           let map2 =
                             Numeric_types.Int.Map.add i
                               (T.Cont_arg.Simple extra_arg) map1
@@ -397,11 +415,12 @@ let add_apply_conts result_cont exn_cont result_arity t0 =
             [] apply_cont_args0
         | None -> apply_cont_args0
       in
-      (fun t apply_cont_args -> { t with T.Continuation_info.apply_cont_args })
+      (fun t apply_cont_args ->
+        { t with Flow_types.Continuation_info.apply_cont_args })
         elt apply_cont_args1)
 
-(** val add_apply_cont_args : Apply_cont_rewrite_id.t -> Continuation.t ->
-    Simple.t list -> t -> t coq_M **)
+(** val add_apply_cont_args : Apply_cont_rewrite_id.Map.key ->
+    Continuation.Map.key -> Simple.t list -> t -> Flow_types.Acc.t coq_M **)
 
 let add_apply_cont_args rewrite_id cont arg_name_simples t0 =
   update_top_of_stack t0 (fun elt ->
@@ -421,8 +440,8 @@ let add_apply_cont_args rewrite_id cont arg_name_simples t0 =
                   | None ->
                     let map0, _ =
                       List.fold_left
-                        (fun pat arg_simple ->
-                          let map0, i = pat in
+                        (fun x1 arg_simple ->
+                          let map0, i = x1 in
                           let map1 =
                             Numeric_types.Int.Map.add i
                               (T.Cont_arg.Simple arg_simple) map0
@@ -437,7 +456,8 @@ let add_apply_cont_args rewrite_id cont arg_name_simples t0 =
             Some rewrite_map0)
           elt.Flow_types.Continuation_info.apply_cont_args
       in
-      (fun t apply_cont_args -> { t with T.Continuation_info.apply_cont_args })
+      (fun t apply_cont_args ->
+        { t with Flow_types.Continuation_info.apply_cont_args })
         elt apply_cont_args0)
 
 (** val get_block_and_constant_field : Simple.t -> Target_ocaml_int.t ->
@@ -452,7 +472,7 @@ let get_block_and_constant_field block field =
     (fun _ -> None)
 
 (** val record_let_binding : Named_rewrite_id.t -> bool -> Bound_pattern.t ->
-    Simplified_named.t -> t -> t coq_M **)
+    Simplified_named.t -> t -> Flow_types.Acc.t coq_M **)
 
 let record_let_binding rewrite_id generate_phantom_lets let_bound
     simplified_defining_expr t0 =
@@ -575,9 +595,9 @@ let record_let_binding rewrite_id generate_phantom_lets let_bound
             record_var_bindings
               (record_ref_named rewrite_id var original_prim0
                  ((fun (x__1, x__2, x__3, x__4) ->
-                    (T.Mutable_prim.Block_load
+                    (Flow_types.Mutable_prim.Block_load
                        { bak = x__1; mut = x__2; block = x__3; field = x__4 }
-                      : T.Mutable_prim.t))
+                      : Flow_types.Mutable_prim.t))
                     (bak, mut, block0, field0))
                  t0)
               Name_occurrences.empty
@@ -804,9 +824,9 @@ let record_let_binding rewrite_id generate_phantom_lets let_bound
             let block0, field0 = p in
             record_ref_named rewrite_id var original_prim0
               ((fun (x__1, x__2, x__3, x__4) ->
-                 (T.Mutable_prim.Block_set
+                 (Flow_types.Mutable_prim.Block_set
                     { bak = x__1; block = x__2; field = x__3; value = x__4 }
-                   : T.Mutable_prim.t))
+                   : Flow_types.Mutable_prim.t))
                  (bak, block0, field0, value))
               t0
           | None -> add_used_in_current_handler free_names0 t0)
@@ -924,13 +944,13 @@ let record_let_binding rewrite_id generate_phantom_lets let_bound
           record_var_bindings
             (record_ref_named rewrite_id var original_prim0
                ((fun (x__1, x__2, x__3, x__4) ->
-                  (T.Mutable_prim.Make_block
+                  (Flow_types.Mutable_prim.Make_block
                      { kind = x__1;
                        mut = x__2;
                        alloc_mode = x__3;
                        fields = x__4
                      }
-                    : T.Mutable_prim.t))
+                    : Flow_types.Mutable_prim.t))
                   (kind, mut, alloc_mode, fields))
                t0)
             Name_occurrences.empty)
@@ -945,11 +965,11 @@ let record_let_binding rewrite_id generate_phantom_lets let_bound
   | Rec_info _ -> record_var_bindings t0 free_names0
 
 (** val record_lifted_function_slot_aux : Name_occurrences.t -> Simple.t
-    Value_slot.Map.t -> 'a1 -> (Symbol.t * 'a2) -> cont_info -> cont_info coq_M
-    **)
+    Value_slot.Map.t -> 'a1 -> (Symbol.T.t * 'a2) -> cont_info -> cont_info
+    coq_M **)
 
-let record_lifted_function_slot_aux free_names0 value_slots0 _ pat elt =
-  let symbol, _ = pat in
+let record_lifted_function_slot_aux free_names0 value_slots0 _ x elt =
+  let symbol, _ = x in
   let elt0 = record_symbol_binding_aux symbol free_names0 elt in
   Value_slot.Map.fold
     (fun value_slot simple elt1 ->
@@ -958,7 +978,7 @@ let record_lifted_function_slot_aux free_names0 value_slots0 _ pat elt =
     value_slots0 elt0
 
 (** val record_lifted_constant_definition_aux : Name_occurrences.t -> cont_info
-    -> Lifted_constant.Definition.t -> cont_info coq_M **)
+    -> Lifted_constant.Definition.t -> Flow_types.Continuation_info.t coq_M **)
 
 let record_lifted_constant_definition_aux being_defined elt definition =
   (fun f__1 f__2 f__3 x__0 ->
@@ -993,8 +1013,8 @@ let record_lifted_constant_definition_aux being_defined elt definition =
               (Lifted_constant.Definition.free_names definition)
           in
           Function_slot.Lmap.fold
-            (fun _ pat elt0 ->
-              let symbol, _ = pat in
+            (fun _ x elt0 ->
+              let symbol, _ = x in
               record_symbol_binding_aux symbol free_names0 elt0)
             closure_symbols_with_types elt
         | Deleted_code ->
@@ -1003,8 +1023,8 @@ let record_lifted_constant_definition_aux being_defined elt definition =
               (Lifted_constant.Definition.free_names definition)
           in
           Function_slot.Lmap.fold
-            (fun _ pat elt0 ->
-              let symbol, _ = pat in
+            (fun _ x elt0 ->
+              let symbol, _ = x in
               record_symbol_binding_aux symbol free_names0 elt0)
             closure_symbols_with_types elt
         | Static_const const ->
@@ -1024,8 +1044,8 @@ let record_lifted_constant_definition_aux being_defined elt definition =
             (Lifted_constant.Definition.free_names definition)
         in
         Function_slot.Lmap.fold
-          (fun _ pat elt0 ->
-            let symbol, _ = pat in
+          (fun _ x elt0 ->
+            let symbol, _ = x in
             record_symbol_binding_aux symbol free_names0 elt0)
           closure_symbols_with_types elt)
     (fun symbol _ _ _ ->
@@ -1072,18 +1092,20 @@ let normalize_lifted_constants_aux lifted_constants0 elt =
   Lifted_constant_state.fold lifted_constants0 elt (fun elt0 lifted_constant ->
       normalize_lifted_constant_aux lifted_constant elt0)
 
-(** val record_lifted_constants : Lifted_constant_state.t -> t -> t coq_M **)
+(** val record_lifted_constants : Lifted_constant_state.t -> t ->
+    Flow_types.Acc.t coq_M **)
 
 let record_lifted_constants lifted_constants0 t0 =
-  (fun t lifted_constants -> { t with T.Acc.lifted_constants })
+  (fun t lifted_constants -> { t with Flow_types.Acc.lifted_constants })
     t0
     (Lifted_constant_state.union lifted_constants0
        t0.Flow_types.Acc.lifted_constants)
 
-(** val add_extra_args_to_call : EPA.Extra_arg.t list Or_invalid.t
-    Apply_cont_rewrite_id.Map.t -> Apply_cont_rewrite_id.t -> T.Cont_arg.t
-    Numeric_types.Int.Map.t -> T.Cont_arg.t Numeric_types.Int.Map.t option coq_M
-    **)
+(** val add_extra_args_to_call : Continuation_extra_params_and_args.Extra_arg.t
+    list Or_invalid.t Apply_cont_rewrite_id.Map.t ->
+    Apply_cont_rewrite_id.Map.key -> Flow_types.Cont_arg.t
+    Numeric_types.Int.Map.t -> Flow_types.Cont_arg.t Numeric_types.Int.Map.t
+    option coq_M **)
 
 let add_extra_args_to_call extra_args rewrite_id original_args =
   match Apply_cont_rewrite_id.Map.find_or_null rewrite_id extra_args with
@@ -1100,19 +1122,23 @@ let add_extra_args_to_call extra_args rewrite_id original_args =
       in
       let extra_args1 =
         List.map
-          (fun x ->
-            match x with
-            | EPA.Extra_arg.Already_in_scope s -> T.Cont_arg.Simple s
-            | EPA.Extra_arg.New_let_binding (v, prim0) ->
+          (fun t1 ->
+            match t1 with
+            | Continuation_extra_params_and_args.Extra_arg.Already_in_scope s ->
+              T.Cont_arg.Simple s
+            | Continuation_extra_params_and_args.Extra_arg.New_let_binding
+                (v, prim0) ->
               T.Cont_arg.New_let_binding (v, Flambda_primitive.free_names prim0)
-            | EPA.Extra_arg.New_let_binding_with_named_args (v, _) ->
+            | Continuation_extra_params_and_args.Extra_arg
+              .New_let_binding_with_named_args
+                (v, _) ->
               T.Cont_arg.New_let_binding (v, Name_occurrences.empty))
           extra_args0
       in
       let _, args =
         List.fold_left
-          (fun pat extra_arg ->
-            let i, args = pat in
+          (fun x extra_arg ->
+            let i, args = x in
             Stdlib.( + ) i 1, Numeric_types.Int.Map.add i extra_arg args)
           args_acc extra_args1
       in
@@ -1120,7 +1146,7 @@ let add_extra_args_to_call extra_args rewrite_id original_args =
     | Or_invalid.Invalid -> None)
 
 (** val normalize_acc : Continuation.t Apply_cont_rewrite_id.Map.t
-    Continuation.Map.t -> T.Acc.t -> T.Acc.t coq_M **)
+    Continuation.Map.t -> T.Acc.t -> Flow_types.Acc.t coq_M **)
 
 let normalize_acc specialization_map t0 =
   let map0 =
@@ -1164,7 +1190,7 @@ let normalize_acc specialization_map t0 =
             apply_cont_args0
         in
         (fun t apply_cont_args ->
-          { t with T.Continuation_info.apply_cont_args })
+          { t with Flow_types.Continuation_info.apply_cont_args })
           elt apply_cont_args1)
       t0.Flow_types.Acc.map
   in
@@ -1192,12 +1218,18 @@ let normalize_acc specialization_map t0 =
                       | Or_invalid.Ok extra_args ->
                         let defined2 =
                           List.fold_left
-                            (fun defined2 x ->
-                              match x with
-                              | EPA.Extra_arg.Already_in_scope _ -> defined2
-                              | EPA.Extra_arg.New_let_binding (v, _) ->
+                            (fun defined2 t2 ->
+                              match t2 with
+                              | Continuation_extra_params_and_args.Extra_arg
+                                .Already_in_scope
+                                  _ ->
+                                defined2
+                              | Continuation_extra_params_and_args.Extra_arg
+                                .New_let_binding
+                                  (v, _) ->
                                 Variable.Set.add v defined2
-                              | EPA.Extra_arg.New_let_binding_with_named_args
+                              | Continuation_extra_params_and_args.Extra_arg
+                                .New_let_binding_with_named_args
                                   (v, _) ->
                                 Variable.Set.add v defined2)
                             defined1 extra_args
@@ -1208,7 +1240,8 @@ let normalize_acc specialization_map t0 =
             elt.Flow_types.Continuation_info.apply_cont_args
             elt.Flow_types.Continuation_info.defined
         in
-        (fun t defined -> { t with T.Continuation_info.defined }) elt defined0)
+        (fun t defined -> { t with Flow_types.Continuation_info.defined })
+          elt defined0)
       map0
   in
   let map2 =
@@ -1220,7 +1253,8 @@ let normalize_acc specialization_map t0 =
             Bound_parameters.append elt.Flow_types.Continuation_info.params
               (EPA.extra_params epa)
           in
-          (fun t params -> { t with T.Continuation_info.params }) elt params0
+          (fun t params -> { t with Flow_types.Continuation_info.params })
+            elt params0
         in
         Continuation.Map.add cont elt0 map2)
       t0.Flow_types.Acc.extra map1
@@ -1238,5 +1272,5 @@ let normalize_acc specialization_map t0 =
             "Data_flow: missing continuation info for top-level expression")
       map2
   in
-  (fun t map extra -> { t with T.Acc.map; extra })
+  (fun t map extra -> { t with Flow_types.Acc.map; extra })
     t0 map3 Continuation.Map.empty

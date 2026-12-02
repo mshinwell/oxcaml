@@ -33,7 +33,7 @@ compiler's own definitions; alone: no interface).
 | `flow/data_flow_graph.ml` | 451 | 11 | 11 | loose:5 | hand | yes | strict |
 | `flow/dominator_graph.ml` | 359 | 14 | 14 | none | hand | yes | strict |
 | `flow/flow.ml` | 16 | 0 | 0 | none | tool | yes | strict |
-| `flow/flow_acc.ml` | 638 | 32 | 32 | loose:2 | hand | yes | strict |
+| `flow/flow_acc.ml` | 638 | 32 | 32 | loose:3 | tool | yes | strict |
 | `flow/flow_analysis.ml` | 211 | 7 | 4 | verbatim:1 init:3 papp:1 | hand | yes | strict |
 | `flow/flow_types.ml` | 363 | 0 | 0 | loose:8 | hand | yes | strict |
 | `flow/mutable_unboxing.ml` | 716 | 21 | 21 | loose:1 record-order:2 | hand | yes | strict |
@@ -89,13 +89,13 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:11 init:10 record-order:1 | tool | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 14 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 291 marks | 15 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
 - unported: 0
 - partial: 0
-- loose: 203
+- loose: 204
 - type: 18
 - verbatim: 14
 - init: 22
