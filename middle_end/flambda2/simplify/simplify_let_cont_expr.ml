@@ -1544,12 +1544,14 @@ and simplify_recursive_handlers ~down_to_up ~data ~simplified_body
     (* This is the core loop to simplify all handlers defined by a recursive let
        cont. We loop over all handlers, each time taking the first handler that
        we have not yet processed and that has at least one use, until we have
-       seen every handler that is reachable. *)
-    (* CR-someday ncourant: this makes the order in which continuations are
-       processed dependant on things like the name of the compilation unit
-       (because it affects the order on [Continuation.t], and thus the element
-       returned by [min_elt_opt]). *)
-    match Continuation.Set.min_elt_opt reachable_handlers_to_simplify with
+       seen every handler that is reachable. "First" is in the order in which
+       the let cont binds the handlers, so that the order in which they are
+       processed does not depend on the names of the continuations. *)
+    match
+      List.find_opt
+        (fun cont -> Continuation.Set.mem cont reachable_handlers_to_simplify)
+        (Continuation.Lmap.keys continuation_handlers)
+    with
     | None ->
       (* all remaining_handlers are unreachable *)
       let data : after_downwards_traversal_of_body_and_handlers_data =
