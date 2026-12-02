@@ -12,16 +12,20 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file follows middle_end/flambda2/simplify/flow/flow.ml
-   (Git blob 56d65386a97cccaba95b8a259b87756fc3290dc6): its two modules under
-   the compiler's names; the numbers in the comments are the lines of that file.
-   What is not from that file: the form is that of GUIDE.md. No proof. *)
+(* This file follows middle_end/flambda2/simplify/flow/flow.ml (Git blob
+   56d65386a97cccaba95b8a259b87756fc3290dc6): the short names [Acc] and
+   [Analysis] that it gives to modules, under the compiler's names; the numbers
+   in the comments are the lines of that file. tools/portgen wrote it from the
+   compiler's typed tree of that file. The Rocq-specific forms (the monad,
+   introduced temporaries [tmpN], positional application and explicit fuel) are
+   translation conventions specified by GUIDE.md; the translated definitions
+   and their control flow still follow that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Flow_acc Flow_analysis.
+Local Open Scope string_scope.
+Local Open Scope Z_scope.
 
-(* 15 *)
+(* 15-16 *)
 Module Acc := Flow_acc.
-
-(* 16 *)
 Module Analysis := Flow_analysis.
