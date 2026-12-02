@@ -30,6 +30,12 @@ module Symbol_inits = struct
 
   let merge t t' = Backend_var.Map.union_merge List.append t t'
 
+  let vars (t : t) =
+    Backend_var.Map.fold
+      (fun v inits acc ->
+        match inits with [] -> acc | _ :: _ -> Backend_var.Set.add v acc)
+      t Backend_var.Set.empty
+
   let print ppf t =
     let pp = Format.pp_print_list Printcmm.expression in
     Backend_var.Map.print pp ppf t
@@ -1172,7 +1178,32 @@ let flush_bindings order_map flushed_symbol_inits e free_vars symbol_inits =
     order_map
     (e, free_vars, symbol_inits)
 
-let flush_delayed_lets ~mode env res =
+(* The environment in which the handler of a continuation that is not inlined is
+   translated: nothing that is held can be substituted into it. Such a handler
+   runs only when it is jumped to, so a binding substituted into it would be
+   computed after everything done before the jump: a store, a call, the end of
+   the region of a block that the binding reads. Only the bindings that are
+   duplicated at each use and are trivial (a variable, a constant, a symbol)
+   stay. The bindings that the handler uses are then flushed before the
+   continuation ([flush_delayed_lets ~used_by_handler]). *)
+let for_handler_of_continuation_not_inlined env =
+  let keep (type a) (b : a binding) =
+    match b.inline with
+    | Must_inline_and_duplicate -> (
+      match b.bound_expr with
+      | Split { cmm_expr; free_vars = _ } -> is_cmm_simple cmm_expr
+      | Splittable_prim _ -> false)
+    | Do_not_inline | May_inline_once | Must_inline_once -> false
+  in
+  { env with
+    bindings = Variable.Map.filter (fun _ (Binding b) -> keep b) env.bindings;
+    effect_stages = [];
+    validity_stages = [];
+    symbol_inits = Backend_var.Map.empty
+  }
+
+let flush_delayed_lets ?(used_by_handler = Backend_var.Set.empty) ~mode env res
+    =
   (* CR-someday mshinwell: work out a criterion for allowing substitutions into
      loops. CR gbury: this is now done by creating a binding with the inline
      status `Must_inline_and_duplicate`, so the caller of `to_cmm_env` has to
@@ -1190,6 +1221,14 @@ let flush_delayed_lets ~mode env res =
   let bindings_to_keep =
     Variable.Map.filter_map_sharing
       (fun _ (Binding b as binding) ->
+        let mode =
+          if
+            Backend_var.Set.mem
+              (Backend_var.With_provenance.var b.cmm_var)
+              used_by_handler
+          then Flush_everything
+          else mode
+        in
         match b.inline with
         | Do_not_inline ->
           flush binding;

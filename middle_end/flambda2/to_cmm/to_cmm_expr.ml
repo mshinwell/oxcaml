@@ -766,11 +766,28 @@ and let_cont_not_inlined env res k handler body =
   (* CR gbury: "split" the environment according to which variables the handler
      and the body uses, to allow for inlining to proceed within each
      expression. *)
-  let wrap, env, res = Env.flush_delayed_lets ~mode:Branching_point env res in
   let is_exn_handler = Continuation_handler.is_exn_handler handler in
   let is_cold = Continuation_handler.is_cold handler in
+  (* The handler is translated first, in an environment from which nothing is
+     substituted into it: it runs only when it is jumped to, and a binding moved
+     into it would be computed after the stores, the calls and the ends of
+     regions done before the jump. What the handler uses is then bound here,
+     before the continuation. *)
   let vars, arity, handler, free_vars_of_handler, handler_symbol_inits, res =
-    continuation_handler env res handler
+    continuation_handler
+      (Env.for_handler_of_continuation_not_inlined env)
+      res handler
+  in
+  (* A static update that the handler leaves to be placed where a variable is
+     bound (the keys of [handler_symbol_inits]) names a variable that is not
+     among the free variables of the handler's expression: its binding is
+     flushed here too, so that the update is placed with it below. *)
+  let used_by_handler =
+    Backend_var.Set.union free_vars_of_handler
+      (Env.Symbol_inits.vars handler_symbol_inits)
+  in
+  let wrap, env, res =
+    Env.flush_delayed_lets ~used_by_handler ~mode:Branching_point env res
   in
   let catch_id, env =
     Env.add_jump_cont env k ~param_types:(List.map snd vars)
