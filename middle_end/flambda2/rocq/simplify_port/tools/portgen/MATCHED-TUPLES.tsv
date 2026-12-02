@@ -1,0 +1,20 @@
+# THE MATCHED TUPLES OF SIMPLIFY OF WHICH TWO PARTS OR MORE RUN SOMETHING.
+# [match e1, e2 with ..], the tuple written in place and no exception case, is
+# the one construct whose parts the compilers evaluate in the order of the
+# text; of every other construct they evaluate the last part first.
+# tools/portgen/run.sh lists such places from the typed trees
+# (tools/portgen/order.ml) and stops if the list is not this one: a new place
+# is either bound with [let] in the compiler's file, so that the source says
+# the order itself, or added here by someone who has read what the ported
+# file does there. A row: the compiler's file; the definition that holds the
+# place, with its modules; one letter a part (C: it may run a call; M: a read
+# of a field that can be assigned; order.ml has the others). Separated by
+# tabs; a line that begins with # says nothing.
+middle_end/flambda2/simplify/env/downwards_env.ml	add_cse	CC
+middle_end/flambda2/simplify/number_adjuncts.ml	compare_unsigned_generic	CC
+middle_end/flambda2/simplify/rebuilt_expr.ml	Matching_for_unique_handler.match_apply_cont	CC
+middle_end/flambda2/simplify/rebuilt_expr.ml	Matching_for_unique_handler.match_expr	CC
+middle_end/flambda2/simplify/rebuilt_expr.ml	Matching_for_unique_handler.match_non_recursive_continuation_handler	CC
+middle_end/flambda2/simplify/rebuilt_static_const.ml	Group.concat	MM
+middle_end/flambda2/simplify/simplify_apply_expr.ml	simplify_direct_function_call	CC
+middle_end/flambda2/simplify/simplify_extcall.ml	simplify_comparison	CC

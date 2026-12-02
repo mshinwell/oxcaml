@@ -27,6 +27,16 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   short module names: `DA`, `UA`, `T`, ...) and `From SimplifyPort.decl
   Require` (without `Import`) of each other module that the file names;
   never of the file's own module.
+- A FILE THAT `tools/portgen/FILES` NAMES IS NOT WRITTEN BY HAND.
+  `tools/portgen` writes it from the compiler's typed tree of its donor, by
+  the rules of this guide, with its file of abbreviations; its first
+  comment says that the tool wrote it. `make portgen` and the gate hold the
+  file of the folder against what the tool writes, byte for byte. To change
+  such a file, change the tool, or take the file off the list and write it
+  by hand. When its donor changes, `tools/portgen/run.sh ROOT` writes it
+  again, with the new name of the donor's text. The rest of this guide is
+  written for the files that a person writes; it is also what the tool is
+  held to.
 - NAMES OF OTHER MODULES: write each as the compiler's file writes it at
   that place, with the short module name (`DA.denv`, `T.meet`, `AC.args`)
   or whole (`Downwards_acc.denv`). The extracted file prints it as you

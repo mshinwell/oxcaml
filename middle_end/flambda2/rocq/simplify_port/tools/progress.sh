@@ -42,6 +42,10 @@
 # the kit (monad/). There a mark is counted wherever it stands in a
 # comment, as "PORT-GAP(kind):" with its colon (the kit has one that does
 # not begin its comment); "PORT-GAP(kind)" without a colon is a mention.
+#   text     who writes the .v file: tool, if tools/portgen/FILES names it
+#            (tools/portgen writes it from the compiler's typed tree, and
+#            the gate holds the file against what the tool writes); hand,
+#            if not
 #   Rocq     whether the .v file is compiled against both implementations
 #            of the monad
 #   OCaml    how the extracted file type-checks (tools/check.sh)
@@ -97,13 +101,23 @@ echo
 echo "Made by \`make table\` (tools/progress.sh); do not edit. One line for each"
 echo "file of \`middle_end/flambda2/simplify/\`. \`defs\`: the compiler's definitions"
 echo "at the left margin; \`ported\`: those that the Rocq file defines; \`gaps\`:"
-echo "the marks PORT-GAP by kind; \`OCaml\`: how the extracted file type-checks"
+echo "the marks PORT-GAP by kind; \`text\`: who writes the Rocq file (tool:"
+echo "\`tools/portgen\`, from the compiler's typed tree; hand: a person, by"
+echo "\`GUIDE.md\`); \`OCaml\`: how the extracted file type-checks"
 echo "(strict: against the whole interface; overlay: in the place of the"
 echo "compiler's own definitions; alone: no interface)."
 echo
-echo "| file | lines | defs | ported | gaps | Rocq | OCaml |"
-echo "|---|---:|---:|---:|---|---|---|"
-tl=0; td=0; tp=0; tf=0; tr=0; to=0; tg=0
+echo "| file | lines | defs | ported | gaps | text | Rocq | OCaml |"
+echo "|---|---:|---:|---:|---|---|---|---|"
+tl=0; td=0; tp=0; tf=0; tr=0; to=0; tg=0; tt=0
+# the files that tools/portgen writes: the lines of its list that are no
+# comment, the name alone (grep exits 1 for a list with no such line: only a
+# status above 1 is a failure)
+rc=0
+grep -v -E '^(#|[[:space:]]*$)' tools/portgen/FILES > "$work/tool.lines" || rc=$?
+if [ $rc -gt 1 ]; then echo "progress.sh: grep exits $rc on tools/portgen/FILES" >&2; exit 2; fi
+awk '{ print $1 }' "$work/tool.lines" > "$work/tool.names"
+tool_files=" $(tr '\n' ' ' < "$work/tool.names")"
 declare -A by_kind
 ported_files=" "
 # three assignments: if SIMPLIFY_DIR is not there, or find fails, the
@@ -119,9 +133,10 @@ for ml in $files; do
   lines=$(wc -l < "$simplify/$ml")
   names_ml "$simplify/$ml" "$work/ml.sorted"
   defs=$(wc -l < "$work/ml.sorted")
-  ported=0; gaps="-"; rocq="-"; ocaml="-"
+  ported=0; gaps="-"; rocq="-"; ocaml="-"; text="-"
   if [ -e "$v" ]; then
     tf=$((tf+1))
+    case "$tool_files" in *" $v "*) text=tool; tt=$((tt+1));; *) text=hand;; esac
     ported_files="$ported_files$v "
     names_v "$v" "$work/v.sorted"
     LC_ALL=C comm -12 "$work/ml.sorted" "$work/v.sorted" > "$work/both"
@@ -145,9 +160,9 @@ for ml in $files; do
     case "$ocaml" in strict|overlay|alone) to=$((to+1));; esac
   fi
   tl=$((tl+lines)); td=$((td+defs)); tp=$((tp+ported))
-  echo "| \`$ml\` | $lines | $defs | $ported | ${gaps# } | $rocq | $ocaml |"
+  echo "| \`$ml\` | $lines | $defs | $ported | ${gaps# } | $text | $rocq | $ocaml |"
 done
-echo "| **total: $tf files of 78** | $tl | $td | $tp | $tg marks | $tr | $to |"
+echo "| **total: $tf files of 78** | $tl | $td | $tp | $tg marks | $tt tool | $tr | $to |"
 echo
 echo "Gaps by kind, the ported files:"
 echo

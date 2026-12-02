@@ -4,7 +4,9 @@ This folder holds a port to Rocq of the compiler's Simplify
 (`middle_end/flambda2/simplify/`, 78 files). Each file `DIR/foo.ml` of the
 compiler has here a Rocq file `DIR/Foo.v` that follows it definition by
 definition, and the OCaml file that Rocq's extraction makes of that Rocq
-file, `extracted/DIR/foo.ml`. Where to read on:
+file, `extracted/DIR/foo.ml`. Most of the Rocq files are written by hand;
+the ones that `tools/portgen/FILES` names are written by a program from the
+compiler's typed tree (the last section). Where to read on:
 
 - `GUIDE.md`: how a file is ported and what the folder's checks ask;
 - `PROGRESS.md`: where each of the 78 files stands (made by `make`);
@@ -51,14 +53,16 @@ where `ROOT` is the `_build/default` of a dune build of this repository
 reads). `tools/typedtrees.sh` makes the part of such a build that the
 tools of this folder read, without building the compiler.
 It needs Rocq, OCaml, ocamlformat and Python on the path (`ROCQ`,
-`OCAMLC`, `OCAMLFMT` and `PYTHON` name other programs). Use one
+`OCAMLC`, `OCAMLFMT` and `PYTHON` name other programs), and `ocamlfind`
+with the compiler's library (`compiler-libs`) of that OCaml, for the files
+that `tools/portgen` writes (the last section). Use one
 build job. It builds the port against both monads of `monad/` and extracts
 OCaml from the identity-monad build. The build against the real monad also
 compiles the laws, the contracts and the first lemmas. OCaml checks each
 extracted file against the compiler's interfaces. The default target also
 runs the text checks (`make shells`, `make given`, `make lines`, `make
-follows`, `make exceptions`, `make papp`, `make names` and `make
-named`), regenerates
+follows`, `make exceptions`, `make portgen`, `make papp`, `make names` and
+`make named`), regenerates
 `PROGRESS.md` and
 checks the
 comments. Build copies, compiled Rocq files
@@ -136,7 +140,9 @@ directory:
 
 `ROOT` is as for `make`, and must be a build of the compiler from the
 sources of that tree. The command makes `decl/` again from `ROOT` and
-compares it with the tree's; asks that the files under `extracted/` and
+compares it with the tree's; makes again the ported files that
+`tools/portgen` writes and compares them with the tree's; asks that the
+files under `extracted/` and
 `runtime/` are the ones that `make` makes and the kit, and no other; that
 the folder's `dune` file is the one stanza that the section above names,
 and the only file of dune in the folder; that the names of the tracked
@@ -156,9 +162,34 @@ not ask; `GUIDE.md`, section 6, says when it is run.
 
 `tools/portgen/` holds a tool that, from the typed tree of one file of the
 compiler, writes the Rocq file that follows it, by the rules of `GUIDE.md`.
-`make` and the gate do not use it, and no file of this folder is made by
-it: the 78 files of the Rocq text here are the hand port's, not the
-tool's output.
+
+WHICH FILES ARE THE TOOL'S. `tools/portgen/FILES` names the ported files
+that the tool writes; every other ported file is written by hand.
+`PROGRESS.md` says of each file which it is (the column `text`), and the
+first comment of a file of the tool says that `tools/portgen` wrote it. A
+file of the tool is not edited by hand. `make portgen` (a part of `make`)
+writes the files of the list again from the typed trees under `CMI_ROOT`,
+under `_build/`, and stops if one is not, byte for byte, the file of the
+folder; the gate asks the same of its build root. To change such a file,
+change the tool, or take the file off the list and write it by hand; after
+a change of the compiler or of the tool,
+
+    tools/portgen/run.sh ROOT
+
+writes the files of the list again in the folder (`ROOT` as for `make`).
+The same command holds one more thing against a list: the places of
+Simplify where a `match` takes apart a tuple that is written in place and
+two parts of the tuple run something (`tools/portgen/MATCHED-TUPLES.tsv`,
+whose head says why). A new such place stops `make`.
+
+WHICH FILES ARE ON THE LIST, AND WHY ONLY THEY. A file is put on the list
+only if Rocq holds the same term for every definition of the tool's file
+as for the hand port's file that it replaces, so that no proof of
+`proofs/` and `against_model/` sees a difference. For most files that is
+not so yet: the tool writes another term than the hand port for about half
+of the definitions (another name of a bound variable, a type by another
+path, another form), and proofs that unfold the hand port's text do not
+go through on the tool's.
 
 Its state: of the 78 files it writes 74 and refuses 4, which need the
 module language (a functor defined in the file, or a module type with more
@@ -170,9 +201,8 @@ commits of the tool mend what the eleventh review found and have no
 reviewer's verdict.
 
 `tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
-of this folder (remove `_build/` before the gate). It needs `ocamlfind`
+of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove
+`_build/` before the gate). It needs `ocamlfind`
 with the compiler's library (`compiler-libs`) and `str` of the OCaml on
 the path, which must be the OCaml that made the build whose typed trees
-are read: OCaml 5.4.1, which compiles the first stage of the build. It
-builds at this commit, and from the same typed trees it writes for the 78
-files the same bytes as it wrote before it came into this tree.
+are read: OCaml 5.4.1, which compiles the first stage of the build.

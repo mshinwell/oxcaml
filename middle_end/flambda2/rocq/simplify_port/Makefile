@@ -41,8 +41,8 @@
 #   make id         Rocq compiles everything against monad/id
 #   make extract    extracted/DIR/foo.ml for every ported file
 #   make check      the types of every extracted file, make given, make
-#                   lines, make follows, make exceptions, make papp, make
-#                   names and make named
+#                   lines, make follows, make exceptions, make portgen,
+#                   make papp, make names and make named
 #   make given      the OCaml text that the ported files give, against the
 #                   compiler's files
 #   make lines      the notes of lines of the ported files, against the
@@ -56,6 +56,10 @@
 #   make named      the local functions of the compiler that are
 #                   definitions of a module here: their marks, their
 #                   names, and the table of README.md
+#   make portgen    the ported files that tools/portgen writes (the list
+#                   tools/portgen/FILES) are what the tool writes from the
+#                   typed trees under CMI_ROOT; and the matched tuples of
+#                   Simplify are those of tools/portgen/MATCHED-TUPLES.tsv
 #   make shells     every shell script of the folder has `set -eu` before
 #                   its first command
 #   make follows    the first comment of each ported file names its donor
@@ -151,13 +155,13 @@ ID_V := $(B)/id/Port_monad.v $(addprefix $(B)/id/,$(SRC))
 EXTRACTED := $(foreach p,$(PORTED),$(call extracted,$(p)))
 CHECKED := $(foreach p,$(PORTED),$(call checked,$(p)))
 
-.PHONY: all real id extract check given lines follows shells exceptions papp names named table comments list clean against-model list-of-record
+.PHONY: all real id extract check given lines follows shells exceptions portgen papp names named table comments list clean against-model list-of-record
 all: shells real id extract check table comments
 
 real: $(REAL_V:.v=.vo)
 id: $(ID_V:.v=.vo)
 extract: $(EXTRACTED)
-check: shells given lines follows exceptions $(CHECKED) papp names named
+check: shells given lines follows exceptions portgen $(CHECKED) papp names named
 
 list:
 	@$(foreach p,$(PORTED),echo '$(p).v	$(call donor,$(p))	$(call extracted,$(p))';)
@@ -208,8 +212,10 @@ ifneq ($(MAKECMDGOALS),lines)
 ifneq ($(MAKECMDGOALS),shells)
 ifneq ($(MAKECMDGOALS),exceptions)
 ifneq ($(MAKECMDGOALS),follows)
+ifneq ($(MAKECMDGOALS),portgen)
 include $(B)/real/depend
 include $(B)/id/depend
+endif
 endif
 endif
 endif
@@ -405,10 +411,33 @@ named: $(EXTRACTED)
 	$(PYTHON) tools/named.py --self-test
 	$(PYTHON) tools/named.py $(addsuffix .v,$(PORTED))
 
+# ---- the files that tools/portgen writes ------------------------------
+
+# Some ported files are written by a program, tools/portgen, from the
+# compiler's typed tree of their donor: tools/portgen/FILES lists them, and
+# they are not edited by hand. tools/portgen/run.sh makes them again from
+# the typed trees under CMI_ROOT, here into $(B)/portgen-out, and
+# tools/portgen/compare.sh holds each against the file of the folder, by
+# bytes; run.sh also holds the matched tuples of Simplify of which two parts
+# run something against their list (tools/portgen/MATCHED-TUPLES.tsv, which
+# says why). Without typed trees under CMI_ROOT the rule says so and does
+# nothing, as the check of the types does. tools/gate.sh asks the same of
+# its build root (its answer 16). TO WRITE THE FILES OF THE LIST AGAIN IN
+# THE FOLDER, after a change of the compiler or of the tool:
+# tools/portgen/run.sh BUILD_ROOT.
+portgen:
+	@if [ ! -d '$(CMI_ROOT)/middle_end/flambda2/simplify/.flambda2_simplify.objs/byte' ]; then \
+	  echo "portgen: no typed trees under CMI_ROOT=$(CMI_ROOT): the files of tools/portgen/FILES are not made again"; \
+	else \
+	  rm -rf $(B)/portgen-out && \
+	  PORTGEN_OUT=$(B)/portgen-out tools/portgen/run.sh '$(CMI_ROOT)' && \
+	  tools/portgen/compare.sh $(B)/portgen-out; \
+	fi
+
 # ---- the table --------------------------------------------------------
 
 table: PROGRESS.md
-PROGRESS.md: real id $(EXTRACTED) $(CHECKED) tools/progress.sh
+PROGRESS.md: real id $(EXTRACTED) $(CHECKED) tools/progress.sh tools/portgen/FILES
 	tools/progress.sh $(SIMPLIFY) $(B) > $@
 
 # What each ported file carries over as text from the file that it follows:

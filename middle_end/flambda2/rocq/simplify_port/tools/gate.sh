@@ -108,6 +108,16 @@
 #      tools/listgen/left_out_*.txt, and the two check files ask Rocq of each
 #      entry ("Check" of each one kept, "Fail Check" of each one left out)
 #      when make against-model compiles them.
+# (16) the ported files that tools/portgen writes (the list
+#      tools/portgen/FILES), made again from BUILD_ROOT by
+#      tools/portgen/run.sh under LOG_DIR/portgen, with their files of
+#      abbreviations, have the bytes of the files of the tree; a listed file
+#      has no file of abbreviations in the tree that the tool does not
+#      write; and the matched tuples of Simplify of which two parts run
+#      something are those of tools/portgen/MATCHED-TUPLES.tsv (run.sh says
+#      why they are listed). IT IS ASKED AFTER (3), before the make: like
+#      (2), it makes nothing in the folder (the tool is compiled under
+#      LOG_DIR/portgen-build).
 # The make is the long part (about 25 minutes). It is NOT RUN if an answer
 # before it is NO, and the gate has then failed: (10) to (13) and (15) say
 # "not asked".
@@ -222,8 +232,8 @@ if [ -n "$why" ]; then
   exit 2
 fi
 if [ $given = yes ]; then mkdir -p "$logs"; else logs=$(mktemp -d "$logs/tmp.XXXXXXXXXX"); fi
-rm -rf "$logs/decl" "$logs/declgen" "$logs/lists" "$logs/listgen"
-rm -f "$logs/decl.log" "$logs/decl.made" "$logs/decl.tracked" "$logs/tracked.z" "$logs/list.log" "$logs/shells.log" "$logs/make.log" "$logs/listgen.log"
+rm -rf "$logs/decl" "$logs/declgen" "$logs/lists" "$logs/listgen" "$logs/portgen" "$logs/portgen-build"
+rm -f "$logs/portgen.log" "$logs/decl.log" "$logs/decl.made" "$logs/decl.tracked" "$logs/tracked.z" "$logs/list.log" "$logs/shells.log" "$logs/make.log" "$logs/listgen.log"
 mkdir "$logs/lists"
 lists=$logs/lists
 no=0
@@ -373,6 +383,36 @@ else
   if [ $failed != 0 ]; then found="$found; for $failed of them git rev-parse failed (a status above 1)"; fi
 fi
 answer 3 "each file that a file of decl/ says it follows has, in the commit, the text (Git blob) that the file of decl/ names" $a "$found"
+
+# (16): the files of tools/portgen/FILES, made again under the logs. The
+# names are read from the list by a command that stands alone; each made
+# file is compared with the file of the tree by cmp.
+rc=0
+PORTGEN_OUT="$logs/portgen" PORTGEN_BUILD="$logs/portgen-build" tools/portgen/run.sh "$build" > "$logs/portgen.log" 2>&1 || rc=$?
+# (grep exits 1 for a list that names no file: only a status above 1 is a
+# failure of grep)
+list_rc=0
+grep -v -E '^(#|[[:space:]]*$)' tools/portgen/FILES > "$lists/portgen.lines" || list_rc=$?
+if [ $list_rc = 1 ]; then list_rc=0; fi
+n=0; differ=0; differing=""
+while read -r f options; do
+  n=$((n+1))
+  unit=$(basename "$f" .v); base=$(tr A-Z a-z <<< "${unit:0:1}")${unit:1}
+  c=0; cmp -s "$logs/portgen/$f" "$f" || c=$?
+  a_made="$logs/portgen/abbrev/$base/Port_abbreviations.v"; a_tree="abbrev/$base/Port_abbreviations.v"
+  if [ -e "$a_made" ] || [ -e "$a_tree" ]; then cmp -s "$a_made" "$a_tree" || c=$?; fi
+  if [ $c != 0 ]; then
+    differ=$((differ+1))
+    if [ $differ -le 6 ]; then differing="$differing $f"; fi
+  fi
+done < "$lists/portgen.lines"
+said=$(grep '^portgen: ' "$logs/portgen.log" | tail -2 | one_line) || true
+found="$n files of the list; $differ are not the tool's bytes (the file or its abbreviations); ${said:-$(tail -1 "$logs/portgen.log" | cut -c1-200)}"
+if [ $rc != 0 ]; then found="tools/portgen/run.sh exits $rc; $found"; fi
+if [ $list_rc != 0 ]; then found="grep exits $list_rc on tools/portgen/FILES; $found"; fi
+if [ $differ != 0 ]; then found="$found; the first that differ:$differing"; fi
+if [ $rc = 0 ] && [ $list_rc = 0 ] && [ $differ = 0 ]; then a=yes; else a=NO; fi
+answer 16 "the files that tools/portgen writes, made again from the build root, are the files of the tree, and the matched tuples are those of the list" $a "$found"
 
 # run_make ARGUMENT... : make, without what the environment says to every
 # make

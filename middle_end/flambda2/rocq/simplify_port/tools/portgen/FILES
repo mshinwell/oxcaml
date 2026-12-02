@@ -1,0 +1,12 @@
+# THE PORTED FILES THAT tools/portgen WRITES. One line a file: its name from
+# the folder of the port, then the options that portgen is given for it
+# (-not-bare C: GUIDE.md, section 7). A line that begins with # and a blank
+# line say nothing.
+#
+# A file that is named here is not edited by hand: tools/portgen/run.sh
+# writes it from the compiler's typed tree, with its file of abbreviations
+# (abbrev/foo/Port_abbreviations.v) if the compiler's file makes
+# abbreviations of modules, and `make` and tools/gate.sh ask that the file of
+# the folder is, byte for byte, what the tool writes. To change such a file,
+# change the tool, or take the file off this list. Every other ported file is
+# written by hand (GUIDE.md).
