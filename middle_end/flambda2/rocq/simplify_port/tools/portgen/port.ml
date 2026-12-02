@@ -10080,10 +10080,72 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
                (List.exists (fun c -> Tables.type_has_constructor t c) not_bare))
         types
   in
+  let body = R.file_text [] items in
+  (* the types of the text whose OCaml form a directive [Extract Inductive]
+     gives (a type that Rocq cannot print as OCaml: GUIDE.md, section 4): the
+     names that the compiler's file has for them, with their modules, read in
+     the text itself *)
+  let directive_types =
+    let module_ = Str.regexp "^Module \\([A-Za-z_0-9']+\\)\\.$" in
+    let end_ = Str.regexp "^End \\([A-Za-z_0-9']+\\)\\.$" in
+    let directive =
+      Str.regexp "^Extract Inductive [A-Za-z_0-9']+ => \"\\([^\"]*\\)\""
+    in
+    let modules = ref [] in
+    List.filter_map
+      (fun line ->
+        let line = String.trim line in
+        if Str.string_match module_ line 0
+        then (
+          modules := Str.matched_group 1 line :: !modules;
+          None)
+        else if Str.string_match end_ line 0
+        then (
+          (match !modules with _ :: rest -> modules := rest | [] -> ());
+          None)
+        else if Str.string_match directive line 0
+        then
+          Some
+            (String.concat "."
+               (List.rev (Str.matched_group 1 line :: !modules)))
+        else None)
+      (String.split_on_char '\n' body)
+  in
+  let forms =
+    let listed names =
+      let names = List.map (fun n -> "[" ^ n ^ "]") names in
+      match List.rev names with
+      | [] -> ""
+      | [n] -> n
+      | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
+    in
+    let rest =
+      "whose OCaml text an [Extract Inductive] gives, is the form of decl/ for \
+       such a type (GUIDE.md, section 4)."
+    in
+    (* (a type that the compiler does not name, a tuple with labels, has no name
+       to say) *)
+    let named =
+      List.for_all
+        (fun n ->
+          Str.string_match (Str.regexp "^[A-Za-z_][A-Za-z_0-9'.]*$") n 0)
+        directive_types
+    in
+    match directive_types with
+    | [] -> ""
+    | ([_] | [_; _] | [_; _; _]) when named ->
+      Printf.sprintf " The Rocq form of its type%s %s, %s"
+        (if List.length directive_types = 1 then "" else "s")
+        (listed directive_types) rest
+    | [_] -> Printf.sprintf " The Rocq form of one of its types, %s" rest
+    | _ ->
+      Printf.sprintf " The Rocq form of %d of its types, %s"
+        (List.length directive_types)
+        rest
+  in
   (* what the text says of its own departures from the file, counted in the text
      itself *)
   let gaps =
-    let body = R.file_text [] items in
     let all = occurrences "PORT-GAP(" body in
     let unported = occurrences "PORT-GAP(unported)" body in
     if all = 0
@@ -10116,9 +10178,9 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
               file. The Rocq-specific forms (the monad, introduced temporaries \
               [tmpN], positional application and explicit fuel) are \
               translation conventions specified by GUIDE.md; the translated \
-              definitions and their control flow still follow that file.%s No \
-              proof. *)"
-             file.source blob (scope_of file.items) gaps);
+              definitions and their control flow still follow that file.%s%s \
+              No proof. *)"
+             file.source blob (scope_of file.items) forms gaps);
         "";
         "From SimplifyPort Require Import Port_monad." ]
     @ (if s.imports_simplify_import
