@@ -14,11 +14,14 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file follows middle_end/flambda2/simplify/simplify_import.ml
-   (Git blob d521d4294f3c059a862aab45133b1c300c170002), line by line: the short
-   names that the files of Simplify give to the compiler's modules. The
-   numbers in the comments are the lines of that file. Every ported file
-   imports it, as every file of Simplify opens the compiler's. No proof. *)
+(* This file follows middle_end/flambda2/simplify/simplify_import.ml (Git blob
+   d521d4294f3c059a862aab45133b1c300c170002): the short names that it gives to
+   modules and its definition [debug], under the compiler's names; the numbers
+   in the comments are the lines of that file. tools/portgen wrote it from the
+   compiler's typed tree of that file. The Rocq-specific forms (the monad,
+   introduced temporaries [tmpN], positional application and explicit fuel) are
+   translation conventions specified by GUIDE.md; the translated definitions
+   and their control flow still follow that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
@@ -30,14 +33,16 @@ From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
   Rebuilt_static_const Reg_width_const Simplified_expr
   Simplify_primitive_result Simplify_simple Static_const Upwards_acc
   Upwards_env.
+Local Open Scope string_scope.
+Local Open Scope Z_scope.
 
 (* 17 *)
-Definition debug := Flambda_features.debug_flambda2.
+Definition debug : unit -> M bool := Flambda_features.debug_flambda2.
 
-(* 19-34 *)
+(* 19-67 *)
 Module Apply := Flambda.Apply.
 Module Apply_cont := Flambda.Apply_cont.
-Module Code := Code.
+Module Code := decl.Code.
 Module Const := Reg_width_const.
 Module Continuation_handler := Flambda.Continuation_handler.
 Module Continuation_handlers := Flambda.Continuation_handlers.
@@ -51,12 +56,11 @@ Module Non_recursive_let_cont_handler := Flambda.Non_recursive_let_cont_handler.
 Module Recursive_let_cont_handlers := Flambda.Recursive_let_cont_handlers.
 Module Set_of_closures := Flambda.Set_of_closures.
 Module Switch := Flambda.Switch.
-(* 35-67 *)
-Module AC := Apply_cont.
+Module AC := Flambda.Apply_cont.
 Module BP := Bound_parameter.
 Module BPt := Bound_pattern.
 Module BV := Bound_var.
-Module CH := Continuation_handler.
+Module CH := Flambda.Continuation_handler.
 Module CIS := Code_id_or_symbol.
 Module CUE := Continuation_uses_env.
 Module DA := Downwards_acc.
