@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* CR mshinwell: reify_with_tests writes out the call of T.reify with the
-   two functions that lifting/Reification.v gives it (lines 258 to 261),
+   two functions that lifting/Reification.v gives it (lines 297 to 300),
    which that file has from
    middle_end/flambda2/simplify/lifting/reification.ml, lines 165 to 172.
    This original file has the MIT header of the files written for these
@@ -42,7 +42,7 @@
    OVER CODES: the statement of [try_to_reify_binds]
    (SimplifyReifyBindsSpec.v) STATED AGAIN UNDER A NEW NAME,
    [try_to_reify_binds_states], of the function [try_to_reify] of the
-   Rocq text of Simplify (lifting/Reification.v 241 to 306), at the
+   Rocq text of Simplify (lifting/Reification.v 282 to 342), at the
    states of record. The first theorem keeps its name and its place.
    This one is proved (SimplifyReifyBindsStatesProofs.v).
 
@@ -587,7 +587,7 @@
    This file follows no file of the compiler: it names the functions
    of the Rocq text of Simplify and of its declarations. It writes
    out two lines of that text, in [reify_with_tests]
-   (lifting/Reification.v 258 to 261; the OCaml original:
+   (lifting/Reification.v 297 to 300; the OCaml original:
    simplify/lifting/reification.ml 165 to 172), and no other. *)
 
 From Stdlib Require Import ZArith Bool List.

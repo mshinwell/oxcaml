@@ -25,6 +25,7 @@ env/Continuation_uses_env_intf.v
 flow/Flow.v
 flow/Flow_acc.v
 inlining/Inlining_transforms.v
+lifting/Reification.v -not-bare Immutable_unique -not-bare Invalid
 unboxing/Build_unboxing_denv.v -not-bare Unbox
 unboxing/Is_unboxing_beneficial.v -not-bare Already_in_scope -not-bare Unbox
 unboxing/Unboxers.v

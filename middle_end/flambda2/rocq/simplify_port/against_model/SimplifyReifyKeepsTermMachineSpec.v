@@ -26,8 +26,8 @@
  ******************************************************************************)
 
 (* REIFICATION KEEPS THE TERM AND THE ACCUMULATOR, IN THREE CASES
-   ([try_to_reify] of Simplify's Rocq text, lifting/Reification.v 241
-   to 306): THE NEST OF PREMISES ON THE CALLS OF THE TEXT, OVER A
+   ([try_to_reify] of Simplify's Rocq text, lifting/Reification.v 282
+   to 342): THE NEST OF PREMISES ON THE CALLS OF THE TEXT, OVER A
    MACHINE AND OVER CODES ([greify_keeps_term_calls]), AND THE WHOLE
    PREMISE OF THE STATEMENT AS ONE CONJUNCTION
    ([greify_keeps_term_premise]). NOTHING IS PROVED HERE, AND NO
@@ -102,7 +102,7 @@
 
    This file follows no file of the compiler. THE NEST FOLLOWS THE
    BODY OF [try_to_reify] IN THE ROCQ TEXT OF SIMPLIFY
-   (lifting/Reification.v 241 to 306): its declared calls down to
+   (lifting/Reification.v 282 to 342): its declared calls down to
    the reification, in their order, as the functions of the
    section; the four cases of the answer; the test of the name
    mode and of the permission to lift; the two calls of the case

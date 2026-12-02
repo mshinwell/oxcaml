@@ -28,7 +28,7 @@
 (* CR mshinwell: two entries of this file write out functions that a file
    of the Rocq text of Simplify passes to a declared function: the entry
    of text_calls_lifting, the two functions that lifting/Reification.v
-   gives to T.reify (lines 258 to 261); the entry of text_calls_binary,
+   gives to T.reify (lines 297 to 300); the entry of text_calls_binary,
    the function that Simplify_binary_primitive.v gives to the fold of a
    set of pairs (lines 708 to 716). Those files of the text follow files
    of middle_end/flambda2/simplify/ and carry their headers. This
@@ -119,7 +119,7 @@ From SimplifyPortAgainstModel Require SimplifyCallSites.
 
 (* THE CALL SITES OF THE LIFTING. *)
 Definition text_calls_lifting (c : call) : Prop :=
-  (* T.reify in [try_to_reify], lifting/Reification.v 257 to 262 of
+  (* T.reify in [try_to_reify], lifting/Reification.v 296 to 301 of
     Simplify's Rocq text: the two functions of [denv] that the text gives it; on
      ((denv, typing_env), ty). *)
   c = mk_call _ _

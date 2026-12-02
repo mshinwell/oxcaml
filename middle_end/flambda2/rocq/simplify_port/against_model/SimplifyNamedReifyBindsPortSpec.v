@@ -71,7 +71,7 @@
    functions of the text by name, in the order of
    [port_reify_binds_premise] (SimplifyReifyBindsStatesSpec.v),
    which is the order of the calls of [try_to_reify]
-   (lifting/Reification.v 241 to 306), and takes [reify_with_tests]
+   (lifting/Reification.v 282 to 342), and takes [reify_with_tests]
    by name. It writes out the body of no function of the text. *)
 
 From SimplifyPort Require Import Port_monad Kit_laws.

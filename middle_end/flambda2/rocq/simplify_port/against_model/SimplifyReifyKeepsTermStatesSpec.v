@@ -27,7 +27,7 @@
 
 (* REIFICATION KEEPS THE TERM AND THE ACCUMULATOR, IN THREE CASES: THE
    STATEMENT OF THE FUNCTION [try_to_reify] OF SIMPLIFY'S ROCQ TEXT
-   (lifting/Reification.v 241 to 306) AT THE STATES OF RECORD, UNDER
+   (lifting/Reification.v 282 to 342) AT THE STATES OF RECORD, UNDER
    A NEST OF PREMISES ON THE CALLS OF THE TEXT IN THE FORM OF A CALL
    AFTER ANOTHER. It states again, at those states, the conclusion
    of [try_to_reify_keeps] (SimplifyReifyKeepsProofs.v 46; its
@@ -209,7 +209,7 @@
 
    This file follows no file of the compiler. THE NEST AND THE
    STATEMENT FOLLOW THE BODY OF [try_to_reify] IN THE ROCQ TEXT OF
-   SIMPLIFY (lifting/Reification.v 241 to 306; that text says of
+   SIMPLIFY (lifting/Reification.v 282 to 342; that text says of
    itself that it is lines 156 to 199 of its OCaml original, which
    was not read for the definitions and the proofs of these files).
    The nest names its declared calls down to [T.reify] in their
