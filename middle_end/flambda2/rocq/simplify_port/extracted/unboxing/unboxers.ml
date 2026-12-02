@@ -237,7 +237,7 @@ module Vec128 = struct
   let decider =
     { param_name = "unboxed_vec128";
       kind = K.Naked_number_kind.Naked_vec128;
-      prove_is_a_boxed_number = T.prove_is_a_boxed_vec128
+      prove_is_a_boxed_number = Flambda2_types.prove_is_a_boxed_vec128
     }
 
   (** val unboxing_prim : Simple.t -> P.t coq_M **)
@@ -328,7 +328,7 @@ module Mask = struct
 end
 
 module Field = struct
-  (** val unboxing_prim : P.Block_access_kind.t -> Simple.t ->
+  (** val unboxing_prim : Flambda_primitive.Block_access_kind.t -> Simple.t ->
       Target_ocaml_int.t -> P.t coq_M **)
 
   let unboxing_prim bak block index =
@@ -339,8 +339,8 @@ module Field = struct
           (bak, Immutable, index),
         block )
 
-  (** val unboxer : Const.t -> P.Block_access_kind.t -> Target_ocaml_int.t ->
-      unboxer coq_M **)
+  (** val unboxer : Const.t -> Flambda_primitive.Block_access_kind.t ->
+      Target_ocaml_int.t -> unboxer coq_M **)
 
   let unboxer poison_const0 bak index =
     { var_name = "field_at_use";
