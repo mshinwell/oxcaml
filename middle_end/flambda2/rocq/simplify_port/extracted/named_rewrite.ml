@@ -34,7 +34,7 @@ module Prim_rewrite = struct
 
   let print ppf t0 =
     (fun f__1 f__2 f__3 x__0 ->
-      match x__0 with
+      match (x__0 : t) with
       | Remove_prim -> f__1 ()
       | Invalid x__1 -> f__2 x__1
       | Replace_by_binding { var = x__1; bound_to = x__2 } -> f__3 x__1 x__2)
@@ -56,7 +56,8 @@ module Prim_rewrite = struct
   (** val replace_by_binding : Variable.t -> Simple.t -> t coq_M **)
 
   let replace_by_binding var bound_to =
-    (fun (x__1, x__2) -> Replace_by_binding { var = x__1; bound_to = x__2 })
+    (fun (x__1, x__2) ->
+      (Replace_by_binding { var = x__1; bound_to = x__2 } : t))
       (var, bound_to)
 end
 
