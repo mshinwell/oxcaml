@@ -23,9 +23,9 @@
 open! Simplify_import
 open Port_monad
 
-(** val simplify_make_block : P.t -> P.Block_kind.t -> Mutability.t ->
-    Alloc_mode.For_allocations.t -> DA.t -> Named.t -> Debuginfo.t -> (Simple.t
-    * T.t) list -> Bound_var.t -> SPR.t coq_M **)
+(** val simplify_make_block : P.primitive_application -> P.Block_kind.t ->
+    Mutability.t -> Alloc_mode.For_allocations.t -> DA.t -> Named.t -> 'a1 ->
+    (Simple.t * T.t) list -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_make_block original_prim block_kind mutable_or_immutable alloc_mode
     dacc original_term _ args_with_tys result_var =
@@ -188,8 +188,8 @@ let simplify_make_array array_kind mutable_or_immutable alloc_mode dacc
     SPR.create named true dacc0
   | Or_bottom.Bottom -> SPR.create_invalid dacc
 
-(** val simplify_begin_region : DA.t -> Named.t -> Debuginfo.t -> (Simple.t *
-    T.t) list -> Bound_var.t -> SPR.t coq_M **)
+(** val simplify_begin_region : DA.t -> Named.t -> 'a1 -> 'a2 -> Bound_var.t ->
+    SPR.t coq_M **)
 
 let simplify_begin_region dacc original_term _ _ result_var =
   let ty = T.any_region in
