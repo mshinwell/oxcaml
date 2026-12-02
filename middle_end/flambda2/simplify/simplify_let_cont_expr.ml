@@ -866,7 +866,7 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
     (* Common setup for recursive handlers: add rewrites; for now: always add
        params (ignore alias analysis) *)
     let uacc =
-      Continuation.Map.fold
+      Continuation.Lmap.fold
         (fun cont (handler : Simplified_expr.simplified_handler) uacc ->
           make_rewrite_for_recursive_continuation uacc ~cont
             ~is_cold:handler.is_cold ~original_invariant_params
@@ -879,12 +879,13 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
     in
     (* Rebuild all the handlers *)
     let rec loop uacc invariant_params remaining_handlers rebuilt_handlers k =
-      match Continuation.Map.min_binding_opt remaining_handlers with
-      | None -> k (Option.get invariant_params) rebuilt_handlers uacc
-      | Some (cont, handler) ->
-        let remaining_handlers =
-          Continuation.Map.remove cont remaining_handlers
-        in
+      match remaining_handlers with
+      | [] ->
+        k
+          (Option.get invariant_params)
+          (Continuation.Lmap.of_list (List.rev rebuilt_handlers))
+          uacc
+      | (cont, handler) :: remaining_handlers ->
         rebuild_single_recursive_handler ~rebuild_expr cont handler uacc
           (fun cont_invariant_params rebuilt_handler uacc ->
             let invariant_params =
@@ -904,11 +905,11 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
                 else Some invariant_params
             in
             loop uacc invariant_params remaining_handlers
-              (Continuation.Lmap.add cont rebuilt_handler rebuilt_handlers)
+              ((cont, rebuilt_handler) :: rebuilt_handlers)
               k)
     in
-    loop uacc None simplified_continuation_handlers Continuation.Lmap.empty
-      (fun invariant_params rebuilt_handlers uacc ->
+    loop uacc None (Continuation.Lmap.bindings simplified_continuation_handlers)
+      [] (fun invariant_params rebuilt_handlers uacc ->
         (* Add all rewrites and continue rebuilding *)
         rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
           ~simplified_body ~name_occurrences_of_subsequent_exprs
@@ -1061,13 +1062,27 @@ let sort_handlers data handlers =
       let group : Simplified_expr.simplified_handlers_group =
         match (group : SCC.component) with
         | Has_loop conts ->
+          (* The handlers of the group are kept in the order in which the
+             original term binds them, so that neither the order in which they
+             are rebuilt nor their order in the result depends on the names of
+             the continuations. *)
           let simplified_continuation_handlers =
-            List.fold_left
-              (fun group cont ->
-                Continuation.Map.add cont
-                  (Continuation.Map.find cont handlers)
-                  group)
-              Continuation.Map.empty conts
+            List.filter_map
+              (fun cont ->
+                if List.exists (Continuation.equal cont) conts
+                then Some (cont, Continuation.Map.find cont handlers)
+                else None)
+              (Original_handlers.bound_continuations
+                 data.after_downwards_traversal_of_body.handlers)
+          in
+          if List.compare_lengths simplified_continuation_handlers conts <> 0
+          then
+            Misc.fatal_errorf
+              "Recursive group not among the original handlers: %a"
+              (Format.pp_print_list Continuation.print)
+              conts;
+          let simplified_continuation_handlers =
+            Continuation.Lmap.of_list simplified_continuation_handlers
           in
           Recursive { simplified_continuation_handlers }
         | No_loop cont ->
