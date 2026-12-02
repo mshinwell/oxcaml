@@ -15,15 +15,21 @@
 (**************************************************************************)
 
 (* This file follows
-   middle_end/flambda2/simplify/env/continuation_uses_env_intf.ml
-   (Git blob 14eef8f328b17ff1c160631182a30e735cdd87f1): the module type [S],
-   item by item under the compiler's names; the numbers in the comments are the
-   lines of that file. What is not from that file: the form (the monad, the
-   arguments by place) is that of GUIDE.md. No proof. *)
+   middle_end/flambda2/simplify/env/continuation_uses_env_intf.ml (Git blob
+   14eef8f328b17ff1c160631182a30e735cdd87f1): the module type [S], item by
+   item, under the compiler's names; the numbers in the comments are the lines
+   of that file. tools/portgen wrote it from the compiler's typed tree of that
+   file. The Rocq-specific forms (the monad, introduced temporaries [tmpN],
+   positional application and explicit fuel) are translation conventions
+   specified by GUIDE.md; the translated definitions and their control flow
+   still follow that file. It has one comment PORT-GAP, at the place where the
+   text departs from that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
   Continuation_use_kind Downwards_env Flambda2_types Flambda_arity.
+Local Open Scope string_scope.
+Local Open Scope Z_scope.
 
 (* 17-39 *)
 Module Type S.
@@ -31,26 +37,22 @@ Module Type S.
   Parameter t : Type.
 
   (* 20-21 *)
-  Parameter record_continuation :
-    t -> Continuation.t -> Flambda_arity.t_Unarized -> M t.
+  Parameter record_continuation : t -> Continuation.t ->
+    Flambda_arity.t_Unarized -> M t.
 
   (* 23-29 *)
-  (* PORT-GAP(loose): the labels [~env_at_use] and [~arg_types] are not
-     kept. *)
-  Parameter record_continuation_use :
-    t ->
-    Continuation.t ->
-    Continuation_use_kind.t ->
-    Downwards_env.t ->
-    list Flambda2_types.t ->
+  (* PORT-GAP(loose): the labels [~env_at_use] and [~arg_types] are not kept.
+     *)
+  Parameter record_continuation_use : t -> Continuation.t ->
+    Continuation_use_kind.t -> Downwards_env.t -> list Flambda2_types.t ->
     M (t * Apply_cont_rewrite_id.t).
 
   (* 31 *)
   Parameter delete_continuation_uses : t -> Continuation.t -> M t.
 
   (* 33-34 *)
-  Parameter get_typing_env_no_more_than_one_use :
-    t -> Continuation.t -> M (option Flambda2_types.Typing_env.t).
+  Parameter get_typing_env_no_more_than_one_use : t -> Continuation.t ->
+    M (option Flambda2_types.Typing_env.t).
 
   (* 36 *)
   Parameter num_continuation_uses : t -> Continuation.t -> M int.

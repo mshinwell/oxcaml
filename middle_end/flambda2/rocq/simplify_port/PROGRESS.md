@@ -21,7 +21,7 @@ compiler's own definitions; alone: no interface).
 | `env/closure_info.ml` | 76 | 5 | 5 | loose:1 | hand | yes | strict |
 | `env/continuation_uses.ml` | 158 | 17 | 17 | loose:3 | hand | yes | strict |
 | `env/continuation_uses_env.ml` | 167 | 16 | 16 | loose:2 record-order:1 | hand | yes | strict |
-| `env/continuation_uses_env_intf.ml` | 39 | 0 | 0 | loose:1 | hand | yes | alone |
+| `env/continuation_uses_env_intf.ml` | 39 | 0 | 0 | loose:1 | tool | yes | alone |
 | `env/downwards_acc.ml` | 342 | 63 | 63 | loose:4 verbatim:1 record-order:1 | hand | yes | strict |
 | `env/downwards_env.ml` | 945 | 102 | 102 | loose:9 type:1 verbatim:3 papp:1 record-order:2 | hand | yes | strict |
 | `env/one_continuation_use.ml` | 49 | 7 | 7 | loose:3 | hand | yes | strict |
@@ -89,7 +89,7 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:1 init:10 record-order:1 | hand | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 280 marks | 1 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 280 marks | 2 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
