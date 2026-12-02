@@ -8644,17 +8644,49 @@ let scope_of (items : item list) : string =
   | [p] -> p
   | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
 
-(* How many times a text has another. *)
-let occurrences (sub : string) (text : string) : int =
-  let n = String.length sub and m = String.length text in
-  let rec go i count =
-    if i + n > m
-    then count
-    else if String.sub text i n = sub
-    then go (i + n) (count + 1)
-    else go (i + 1) count
+(* The comments of a Rocq text that begin with a mark of the guide, [PORT-GAP(]:
+   how many there are, and how many of them begin with [PORT-GAP(unported)]. A
+   comment is counted, not the word: the word also stands in the OCaml text that
+   the extraction gets for a definition that is not ported, and it could stand
+   in a string of the compiler's file. (Rocq reads a string inside a comment, as
+   OCaml does.) *)
+let gap_comments (text : string) : int * int =
+  let n = String.length text in
+  let begins_with i word =
+    let m = String.length word in
+    i + m <= n && String.sub text i m = word
   in
-  go 0 0
+  (* the place after a string of Rocq that begins at [i] *)
+  let rec after_string i =
+    if i >= n
+    then n
+    else if text.[i] = '"'
+    then if i + 1 < n && text.[i + 1] = '"' then after_string (i + 2) else i + 1
+    else after_string (i + 1)
+  in
+  let rec skip_blank i =
+    if i < n && (text.[i] = ' ' || text.[i] = '\n')
+    then skip_blank (i + 1)
+    else i
+  in
+  let rec go i depth all unported =
+    if i >= n
+    then all, unported
+    else if text.[i] = '"'
+    then go (after_string (i + 1)) depth all unported
+    else if begins_with i "(*"
+    then
+      let j = skip_blank (i + 2) in
+      if depth = 0 && begins_with j "PORT-GAP("
+      then
+        go (i + 2) (depth + 1) (all + 1)
+          (if begins_with j "PORT-GAP(unported)" then unported + 1 else unported)
+      else go (i + 2) (depth + 1) all unported
+    else if depth > 0 && begins_with i "*)"
+    then go (i + 2) (depth - 1) all unported
+    else go (i + 1) depth all unported
+  in
+  go 0 0 0 0
 
 let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     (file : file) : written =
@@ -10146,8 +10178,7 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
   (* what the text says of its own departures from the file, counted in the text
      itself *)
   let gaps =
-    let all = occurrences "PORT-GAP(" body in
-    let unported = occurrences "PORT-GAP(unported)" body in
+    let all, unported = gap_comments body in
     if all = 0
     then ""
     else if all = 1

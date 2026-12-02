@@ -31,14 +31,17 @@
    one construct are evaluated is fixed by no [let] and no sequence of the
    source, and two or more of the parts are not at rest: from the typed trees.
    OCaml's manual leaves that order unsaid. The compiler of this tree and OCaml
-   5.4.1 evaluate the last part first in a call, a tuple that is built, a
-   constructor, a record, an array, a field write and a matched tuple with an
-   exception case; and they evaluate in the order of the text the parts of a
-   tuple that is written in place as what a [match] takes apart (no exception
-   case), the values of [let .. and ..], the two bounds of [for] and the values
-   of binding operators. So a place of this list is a place where the meaning of
-   the source hangs on what the compiler does. This file follows no file of the
-   compiler. Its way of reading a typed tree is that of calls.ml.
+   5.4.1 evaluate the last part first in a call (the argument of the last
+   PARAMETER of the function first, whatever the order in which arguments with
+   labels are written), a tuple that is built, a constructor, a record (the last
+   field OF THE TYPE first, whatever the order in which the fields are written),
+   an array, a field write and a matched tuple with an exception case; and they
+   evaluate in the order of the text the parts of a tuple that is written in
+   place as what a [match] takes apart (no exception case), the values of [let
+   .. and ..], the two bounds of [for] and the values of binding operators. So a
+   place of this list is a place where the meaning of the source hangs on what
+   the compiler does. This file follows no file of the compiler. Its way of
+   reading a typed tree is that of calls.ml.
 
    A typed tree is read only if the digest that it holds of its source is that
    of the file of the same name under SOURCE_ROOT. Nothing is written under
@@ -130,6 +133,18 @@ let text_of (l : Location.t) =
 let without_comments s =
   let n = String.length s in
   let b = Buffer.create n in
+  (* the place after a string that begins at [i] (the place of its first quote):
+     OCaml reads a string inside a comment too, so that a comment end in a
+     string does not end the comment *)
+  let rec after_string i =
+    if i >= n
+    then n
+    else if s.[i] = '\\'
+    then after_string (i + 2)
+    else if s.[i] = '"'
+    then i + 1
+    else after_string (i + 1)
+  in
   let rec go i depth =
     if i < n
     then
@@ -139,6 +154,11 @@ let without_comments s =
       then (
         Buffer.add_char b ' ';
         go (i + 2) (depth - 1))
+      else if s.[i] = '"'
+      then (
+        let j = after_string (i + 1) in
+        if depth = 0 then Buffer.add_string b (String.sub s i (min j n - i));
+        go j depth)
       else (
         if depth = 0 then Buffer.add_char b s.[i];
         go (i + 1) depth)

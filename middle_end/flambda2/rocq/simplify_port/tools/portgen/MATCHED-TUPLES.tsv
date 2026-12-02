@@ -3,8 +3,9 @@
 # the one construct of the files of Simplify whose parts the compilers
 # evaluate in the order of the text where no [let] fixes an order; of the
 # others that these files have at such places (calls, pipes, tuples that are
-# built, constructors, records) they evaluate the last part first, but for
-# the pipes of tests/order/README.md. (The values of [let .. and ..], the
+# built, constructors, records) they evaluate the last part first (of a call
+# with labels and of a record: the last of the declaration, not of the
+# text), but for the pipes of tests/order/README.md. (The values of [let .. and ..], the
 # bounds of [for] and the values of binding operators are evaluated in the
 # order of the text too; the files of Simplify have no such place.)
 # tools/portgen/run.sh lists such places from the typed trees
