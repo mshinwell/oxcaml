@@ -263,10 +263,21 @@ compiler runs them; so too the reads of a mutable field, which are calls
 in the port. The compiler's 78 files have 38 such matches, none with an
 exception case or an effect case; in 7 of them two parts are calls, and in
 one two parts read a mutable field.
-BY THE HUMAN'S SENTENCE ABOVE THIS FORM IS AN OCCURRENCE OTHERWISE; it is
-reported to him. Of the forms that the files of Simplify have with more
-than one call, it is the one found where the compiled compiler does not go
-from the last to the first. (A sequence, `&&`, `||`, `if` and the guards of
+THIS FORM, by the human's later word (2 December 2026): "Hmm maybe I was
+wrong about "match e1, e2 with...". If that is left-to-right we should
+follow that." So the parts of a matched tuple go from the first to the
+last, and the port follows that. He asks too that nothing depend on this
+order: the port binds each part that runs by a `let*` before the match, so
+no text of the port has a matched tuple whose order matters (`make
+letorder` refuses a temporary in a matched tuple but as its first part
+alone); the eight places of the compiler's files where two parts run are
+`number_adjuncts.ml` 191, `simplify_extcall.ml` 100,
+`simplify_apply_expr.ml` 975, `env/downwards_env.ml` 618, `rebuilt_expr.ml`
+576, 600 and 643, and `rebuilt_static_const.ml` 514, and a change of the
+compiler's own files at those places is his to make: no file of the
+compiler is changed in this tree. Of the forms that the files of Simplify
+have with more than one call, the matched tuple is the one found where the
+compiled compiler does not go from the last to the first. (A sequence, `&&`, `||`, `if` and the guards of
 a match go in the order of the text by their meaning. Three more forms were
 seen to go from the first to the last with both compilers, and no file of
 Simplify has one of them with two calls: `let x = e1 and y = e2`, the two
