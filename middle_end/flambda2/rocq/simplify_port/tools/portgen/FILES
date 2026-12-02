@@ -12,6 +12,7 @@
 # written by hand (GUIDE.md).
 Loopify_state.v
 Named_rewrite.v
+Non_constructed_code.v
 Non_recursive_handler.v
 One_recursive_handler.v
 Simplify_coercion.v

@@ -24,28 +24,29 @@ open Port_monad
 
 type t = unit Code0.t
 
-(** val code_metadata : t -> Code_metadata.t coq_M **)
+(** val code_metadata : 'a1 Code0.t -> Code_metadata.t coq_M **)
 
 let code_metadata = Code0.code_metadata
 
-(** val create_with_metadata : Name_occurrences.t -> Code_metadata.t -> t coq_M
-    **)
+(** val create_with_metadata : Name_occurrences.t -> Code_metadata.t -> Unit.T.t
+    Code0.t coq_M **)
 
 let create_with_metadata = Code0.create_with_metadata Unit.print ()
 
-(** val create : Name_occurrences.t -> t Code_metadata.create_type **)
+(** val create : Name_occurrences.t -> Unit.T.t Code0.t
+    Code_metadata.create_type **)
 
 let create = Code0.create Unit.print ()
 
-(** val print : Format.formatter -> t -> unit coq_M **)
+(** val print : Format.formatter -> Unit.T.t Code0.t -> unit coq_M **)
 
 let print = Code0.print Unit.print
 
-(** val free_names : t -> Name_occurrences.t coq_M **)
+(** val free_names : 'a1 Code0.t -> Name_occurrences.t coq_M **)
 
 let free_names = Code0.free_names
 
-(** val apply_renaming : t -> Renaming.t -> t coq_M **)
+(** val apply_renaming : unit Code0.t -> Renaming.t -> unit Code0.t coq_M **)
 
 let apply_renaming = Code0.apply_renaming (fun _ _ -> ())
 
