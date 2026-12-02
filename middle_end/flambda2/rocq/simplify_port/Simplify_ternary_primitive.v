@@ -15,20 +15,19 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/simplify_ternary_primitive.ml
-   (Git blob 397a8bc3878483f88ea4b894842d2f6ce4556d86), function by function
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. What is not from that file: the form (the monad, the
-   temporaries [tmpN] and their order) is that of GUIDE.md. The functions
-   that the interface does not export have their arguments in the order of
-   each definition, and an argument that the compiler does not use
-   ([~arg2_ty:_]) has here the type of the one call. No proof. *)
+   (Git blob 397a8bc3878483f88ea4b894842d2f6ce4556d86): its definitions, under
+   the compiler's names; the numbers in the comments are the lines of that
+   file. tools/portgen wrote it from the compiler's typed tree of that file.
+   The Rocq-specific forms (the monad, introduced temporaries [tmpN],
+   positional application and explicit fuel) are translation conventions
+   specified by GUIDE.md; the translated definitions and their control flow
+   still follow that file. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Bound_var Debuginfo Or_bottom Simple
-  Simplify_common Target_ocaml_int.
-(* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.Array_kind.t
-   Flambda_primitive.t Or_bottom.t *)
+From SimplifyPort.decl Require Bound_var Debuginfo Flambda2_types
+  Flambda_primitive Or_bottom Simple Simplify_common Target_ocaml_int.
+(* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.t Or_bottom.t *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
@@ -37,14 +36,12 @@ Local Open Scope Z_scope.
 open! Simplify_import
 OCAML*)
 
-(* 19-63. In the compiler: [array_kind array_set_kind dacc ~original_term dbg
-   ~arg1:array ~arg1_ty:array_ty ~arg2:index ~arg2_ty:_ ~arg3:new_value
-   ~arg3_ty:_ ~result_var]. *)
-Definition simplify_array_set (array_kind : P.Array_kind.t)
+(* 19-63 *)
+Definition simplify_array_set {A A1 : Type} (array_kind : P.Array_kind.t)
     (array_set_kind : P.Array_set_kind.t) (dacc : DA.t)
     (original_term : Named.t) (dbg : Debuginfo.t) (array : Simple.t)
-    (array_ty : T.t) (index : Simple.t) (_ : T.t) (new_value : Simple.t)
-    (_ : T.t) (result_var : Bound_var.t) : M SPR.t :=
+    (array_ty : Flambda2_types.t) (index : Simple.t) (_ : A)
+    (new_value : Simple.t) (_ : A1) (result_var : Bound_var.t) : M SPR.t :=
   let& orig_array_kind := array_kind in
   let* array_kind :=
     Simplify_common.specialise_array_kind dacc array_kind array_ty
@@ -52,117 +49,125 @@ Definition simplify_array_set (array_kind : P.Array_kind.t)
   match array_kind with
   | Or_bottom.Bottom => SPR.create_invalid dacc
   | Or_bottom.Ok array_kind =>
-    (* 30-51 *)
-    (match array_kind with
-     | P.Array_kind.Immediates | P.Array_kind.Gc_ignorable_values => ret tt
-     | P.Array_kind.Values =>
-       match array_set_kind with
-       | P.Array_set_kind.Values _ => ret tt
-       | P.Array_set_kind.Immediates | P.Array_set_kind.Gc_ignorable_values
-       (* We don't expect specialisation regressions from Immediates to
-          Values. *)
-       | P.Array_set_kind.Naked_floats | P.Array_set_kind.Naked_float32s
-       | P.Array_set_kind.Naked_ints | P.Array_set_kind.Naked_int8s
-       | P.Array_set_kind.Naked_int16s | P.Array_set_kind.Naked_int32s
-       | P.Array_set_kind.Naked_int64s | P.Array_set_kind.Naked_nativeints
-       | P.Array_set_kind.Naked_vec128s | P.Array_set_kind.Naked_vec256s
-       | P.Array_set_kind.Naked_vec512s | P.Array_set_kind.Naked_masks =>
-         fatal_errorf8
-           "Didn't expect array specialisation to yield array kind %a from array set kind %a (original array kind %a):@ %a"
-           P.Array_kind.print array_kind P.Array_set_kind.print
-           array_set_kind P.Array_kind.print orig_array_kind Named.print
-           original_term
-       end
-     | P.Array_kind.Naked_floats | P.Array_kind.Naked_float32s
-     | P.Array_kind.Naked_ints | P.Array_kind.Naked_int8s
-     | P.Array_kind.Naked_int16s | P.Array_kind.Naked_int32s
-     | P.Array_kind.Naked_int64s | P.Array_kind.Naked_nativeints
-     | P.Array_kind.Naked_vec128s | P.Array_kind.Naked_vec256s
-     | P.Array_kind.Naked_vec512s | P.Array_kind.Naked_masks
-     | P.Array_kind.Unboxed_product _ =>
-       ret tt
-     end) ;;
-    (* 52-63 *)
-    let* named :=
-      Named.create_prim
-        (P.Ternary (P.Array_set array_kind array_set_kind) array index
-           new_value)
-        dbg
+    let! tmp1 :=
+      match array_kind with
+      | Flambda_primitive.Array_kind.Immediates
+      | Flambda_primitive.Array_kind.Gc_ignorable_values =>
+        ret tt
+      | Flambda_primitive.Array_kind.Values =>
+        match array_set_kind with
+        | Flambda_primitive.Array_set_kind.Values _ => ret tt
+        | Flambda_primitive.Array_set_kind.Immediates
+        | Flambda_primitive.Array_set_kind.Gc_ignorable_values
+        | Flambda_primitive.Array_set_kind.Naked_floats
+        | Flambda_primitive.Array_set_kind.Naked_float32s
+        | Flambda_primitive.Array_set_kind.Naked_ints
+        | Flambda_primitive.Array_set_kind.Naked_int8s
+        | Flambda_primitive.Array_set_kind.Naked_int16s
+        | Flambda_primitive.Array_set_kind.Naked_int32s
+        | Flambda_primitive.Array_set_kind.Naked_int64s
+        | Flambda_primitive.Array_set_kind.Naked_nativeints
+        | Flambda_primitive.Array_set_kind.Naked_vec128s
+        | Flambda_primitive.Array_set_kind.Naked_vec256s
+        | Flambda_primitive.Array_set_kind.Naked_vec512s
+        | Flambda_primitive.Array_set_kind.Naked_masks =>
+          (* We don't expect specialisation regressions from Immediates to
+             Values. *)
+          fatal_errorf8
+            "Didn't expect array specialisation to yield array kind %a from array set kind %a (original array kind %a):@ %a"
+            P.Array_kind.print array_kind P.Array_set_kind.print array_set_kind
+            P.Array_kind.print orig_array_kind Named.print original_term
+        end
+      | Flambda_primitive.Array_kind.Naked_floats
+      | Flambda_primitive.Array_kind.Naked_float32s
+      | Flambda_primitive.Array_kind.Naked_ints
+      | Flambda_primitive.Array_kind.Naked_int8s
+      | Flambda_primitive.Array_kind.Naked_int16s
+      | Flambda_primitive.Array_kind.Naked_int32s
+      | Flambda_primitive.Array_kind.Naked_int64s
+      | Flambda_primitive.Array_kind.Naked_nativeints
+      | Flambda_primitive.Array_kind.Naked_vec128s
+      | Flambda_primitive.Array_kind.Naked_vec256s
+      | Flambda_primitive.Array_kind.Naked_vec512s
+      | Flambda_primitive.Array_kind.Naked_masks
+      | Flambda_primitive.Array_kind.Unboxed_product _ =>
+        ret tt
+      end
     in
-    let* machine_width :=
-      let! tmp1 := DA.denv dacc in
-      DE.machine_width tmp1
-    in
-    let* unit_ty :=
-      let! tmp1 := Target_ocaml_int.zero machine_width in
-      Flambda2_types.this_tagged_immediate tmp1
-    in
-    let* dacc := DA.add_variable dacc result_var unit_ty in
-    SPR.create named false dacc
+    match tmp1 with
+    | tt =>
+      let* named :=
+        Named.create_prim
+          (P.Ternary (P.Array_set array_kind array_set_kind) array index
+             new_value)
+          dbg
+      in
+      let* machine_width :=
+        let! tmp2 := DA.denv dacc in
+        DE.machine_width tmp2
+      in
+      let* unit_ty :=
+        let! tmp2 := Target_ocaml_int.zero machine_width in
+        Flambda2_types.this_tagged_immediate tmp2
+      in
+      let* dacc := DA.add_variable dacc result_var unit_ty in
+      SPR.create named false dacc
+    end
   end.
 
-(* 65-68. In the compiler: [_bytes_like_value _string_accessor_width dacc
-   ~original_term _dbg ~arg1:_ ~arg1_ty:_ ~arg2:_ ~arg2_ty:_ ~arg3:_
-   ~arg3_ty:_ ~result_var]. *)
-Definition simplify_bytes_or_bigstring_set
-    (_bytes_like_value : P.bytes_like_value)
-    (_string_accessor_width : P.string_accessor_width) (dacc : DA.t)
-    (original_term : Named.t) (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
-    (result_var : Bound_var.t) : M SPR.t :=
+(* 65-68 *)
+Definition simplify_bytes_or_bigstring_set {A A1 A2 A3 A4 A5 A6 A7 A8 : Type}
+    (_bytes_like_value : A) (_string_accessor_width : A1) (dacc : DA.t)
+    (original_term : Named.t) (_dbg : A2) (_ : A3) (_ : A4) (_ : A5) (_ : A6)
+    (_ : A7) (_ : A8) (result_var : Bound_var.t) : M SPR.t :=
   SPR.create_unit dacc result_var original_term.
 
-(* 70-73. In the compiler: [~num_dimensions:_ _bigarray_kind _bigarray_layout
-   dacc ~original_term _dbg ~arg1:_ ...]. *)
-Definition simplify_bigarray_set (_ : P.num_dimensions)
-    (_bigarray_kind : P.Bigarray_kind.t)
-    (_bigarray_layout : P.Bigarray_layout.t) (dacc : DA.t)
-    (original_term : Named.t) (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
-    (result_var : Bound_var.t) : M SPR.t :=
+(* 70-73 *)
+Definition simplify_bigarray_set {A A1 A2 A3 A4 A5 A6 A7 A8 A9 : Type} (_ : A)
+    (_bigarray_kind : A1) (_bigarray_layout : A2) (dacc : DA.t)
+    (original_term : Named.t) (_dbg : A3) (_ : A4) (_ : A5) (_ : A6) (_ : A7)
+    (_ : A8) (_ : A9) (result_var : Bound_var.t) : M SPR.t :=
   SPR.create_unit dacc result_var original_term.
 
-(* 75-80. In the compiler: [(_op : P.int_atomic_op) ~original_prim dacc
-   ~original_term _dbg ~arg1:_ ...]. *)
-Definition simplify_atomic_int_arith (_op : P.int_atomic_op)
-    (original_prim : P.t) (dacc : DA.t) (original_term : Named.t)
-    (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (result_var : Bound_var.t) : M SPR.t :=
+(* 75-80 *)
+Definition simplify_atomic_int_arith {A A1 A2 A3 A4 A5 A6 : Type}
+    (_op : P.int_atomic_op) (original_prim : P.t) (dacc : DA.t)
+    (original_term : Named.t) (_dbg : A) (_ : A1) (_ : A2) (_ : A3) (_ : A4)
+    (_ : A5) (_ : A6) (result_var : Bound_var.t) : M SPR.t :=
   let! tmp1 := P.result_kind' original_prim in
   SPR.create_unknown dacc result_var tmp1 original_term.
 
 (* 82-86 *)
-Definition simplify_atomic_set (original_prim : P.t) (dacc : DA.t)
-    (original_term : Named.t) (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
+Definition simplify_atomic_set {A A1 A2 A3 A4 A5 A6 : Type}
+    (original_prim : P.t) (dacc : DA.t) (original_term : Named.t) (_dbg : A)
+    (_ : A1) (_ : A2) (_ : A3) (_ : A4) (_ : A5) (_ : A6)
     (result_var : Bound_var.t) : M SPR.t :=
   let! tmp1 := P.result_kind' original_prim in
   SPR.create_unknown dacc result_var tmp1 original_term.
 
 (* 88-92 *)
-Definition simplify_atomic_exchange (original_prim : P.t) (dacc : DA.t)
-    (original_term : Named.t) (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
+Definition simplify_atomic_exchange {A A1 A2 A3 A4 A5 A6 : Type}
+    (original_prim : P.t) (dacc : DA.t) (original_term : Named.t) (_dbg : A)
+    (_ : A1) (_ : A2) (_ : A3) (_ : A4) (_ : A5) (_ : A6)
     (result_var : Bound_var.t) : M SPR.t :=
   let! tmp1 := P.result_kind' original_prim in
   SPR.create_unknown dacc result_var tmp1 original_term.
 
 (* 94-98 *)
-Definition simplify_write_offset (original_prim : P.t) (dacc : DA.t)
-    (original_term : Named.t) (_dbg : Debuginfo.t) (_ : Simple.t) (_ : T.t)
-    (_ : Simple.t) (_ : T.t) (_ : Simple.t) (_ : T.t)
+Definition simplify_write_offset {A A1 A2 A3 A4 A5 A6 : Type}
+    (original_prim : P.t) (dacc : DA.t) (original_term : Named.t) (_dbg : A)
+    (_ : A1) (_ : A2) (_ : A3) (_ : A4) (_ : A5) (_ : A6)
     (result_var : Bound_var.t) : M SPR.t :=
   let! tmp1 := P.result_kind' original_prim in
   SPR.create_unknown dacc result_var tmp1 original_term.
 
-(* 99-116 *)
-Definition simplify_ternary_primitive (dacc : DA.t) (original_prim : P.t)
-    (prim : P.ternary_primitive) (arg1 : Simple.t) (arg1_ty : T.t)
-    (arg2 : Simple.t) (arg2_ty : T.t) (arg3 : Simple.t) (arg3_ty : T.t)
-    (dbg : Debuginfo.t) (result_var : Bound_var.t) : M SPR.t :=
+(* 100-116 *)
+Definition simplify_ternary_primitive {A A1 : Type} (dacc : DA.t)
+    (original_prim : P.t) (prim : P.ternary_primitive) (arg1 : Simple.t)
+    (arg1_ty : Flambda2_types.t) (arg2 : Simple.t) (arg2_ty : A)
+    (arg3 : Simple.t) (arg3_ty : A1) (dbg : Debuginfo.t)
+    (result_var : Bound_var.t) : M SPR.t :=
   let* original_term := Named.create_prim original_prim dbg in
-  (* 103-114: a function of this file with its first arguments is a value
-     (no call is made until [simplifier] has all its arguments). *)
   let& simplifier :=
     match prim with
     | P.Array_set array_kind width => simplify_array_set array_kind width

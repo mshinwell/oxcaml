@@ -19,6 +19,7 @@ Simplify_coercion.v
 Simplify_import.v
 Simplify_nullary_primitive.v
 Simplify_quaternary_primitive.v -not-bare Any_value
+Simplify_ternary_primitive.v -not-bare Immediates -not-bare Array_set
 env/Continuation_uses_env_intf.v
 flow/Flow.v
 unboxing/Unboxers.v

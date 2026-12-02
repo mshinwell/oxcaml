@@ -24,8 +24,8 @@ open! Simplify_import
 open Port_monad
 
 (** val simplify_array_set : P.Array_kind.t -> P.Array_set_kind.t -> DA.t ->
-    Named.t -> Debuginfo.t -> Simple.t -> T.t -> Simple.t -> T.t -> Simple.t ->
-    T.t -> Bound_var.t -> SPR.t coq_M **)
+    Named.t -> Debuginfo.t -> Simple.t -> Flambda2_types.t -> Simple.t -> 'a1 ->
+    Simple.t -> 'a2 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_array_set array_kind array_set_kind dacc original_term dbg array
     array_ty index _ new_value _ result_var =
@@ -37,9 +37,9 @@ let simplify_array_set array_kind array_set_kind dacc original_term dbg array
   | Ok array_kind1 ->
     let () =
       match array_kind1 with
-      | Immediates -> ()
-      | Gc_ignorable_values -> ()
-      | Values -> (
+      | Flambda_primitive.Array_kind.Immediates -> ()
+      | Flambda_primitive.Array_kind.Gc_ignorable_values -> ()
+      | Flambda_primitive.Array_kind.Values -> (
         match array_set_kind with
         | P.Array_set_kind.Immediates ->
           Misc.fatal_errorf
@@ -126,19 +126,19 @@ let simplify_array_set array_kind array_set_kind dacc original_term dbg array
              array set kind %a (original array kind %a):@ %a"
             P.Array_kind.print array_kind1 P.Array_set_kind.print array_set_kind
             P.Array_kind.print orig_array_kind Named.print original_term)
-      | Naked_floats -> ()
-      | Naked_float32s -> ()
-      | Naked_ints -> ()
-      | Naked_int8s -> ()
-      | Naked_int16s -> ()
-      | Naked_int32s -> ()
-      | Naked_int64s -> ()
-      | Naked_nativeints -> ()
-      | Naked_vec128s -> ()
-      | Naked_vec256s -> ()
-      | Naked_vec512s -> ()
-      | Naked_masks -> ()
-      | Unboxed_product _ -> ()
+      | Flambda_primitive.Array_kind.Naked_floats -> ()
+      | Flambda_primitive.Array_kind.Naked_float32s -> ()
+      | Flambda_primitive.Array_kind.Naked_ints -> ()
+      | Flambda_primitive.Array_kind.Naked_int8s -> ()
+      | Flambda_primitive.Array_kind.Naked_int16s -> ()
+      | Flambda_primitive.Array_kind.Naked_int32s -> ()
+      | Flambda_primitive.Array_kind.Naked_int64s -> ()
+      | Flambda_primitive.Array_kind.Naked_nativeints -> ()
+      | Flambda_primitive.Array_kind.Naked_vec128s -> ()
+      | Flambda_primitive.Array_kind.Naked_vec256s -> ()
+      | Flambda_primitive.Array_kind.Naked_vec512s -> ()
+      | Flambda_primitive.Array_kind.Naked_masks -> ()
+      | Flambda_primitive.Array_kind.Unboxed_product _ -> ()
     in
     let named =
       Named.create_prim
@@ -154,24 +154,22 @@ let simplify_array_set array_kind array_set_kind dacc original_term dbg array
     SPR.create named false dacc0
   | Bottom -> SPR.create_invalid dacc
 
-(** val simplify_bytes_or_bigstring_set : P.bytes_like_value ->
-    P.string_accessor_width -> DA.t -> Named.t -> Debuginfo.t -> Simple.t -> T.t
-    -> Simple.t -> T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
+(** val simplify_bytes_or_bigstring_set : 'a1 -> 'a2 -> DA.t -> Named.t -> 'a3
+    -> 'a4 -> 'a5 -> 'a6 -> 'a7 -> 'a8 -> 'a9 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_bytes_or_bigstring_set _ _ dacc original_term _ _ _ _ _ _ _
     result_var =
   SPR.create_unit dacc result_var original_term
 
-(** val simplify_bigarray_set : P.num_dimensions -> P.Bigarray_kind.t ->
-    P.Bigarray_layout.t -> DA.t -> Named.t -> Debuginfo.t -> Simple.t -> T.t ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
+(** val simplify_bigarray_set : 'a1 -> 'a2 -> 'a3 -> DA.t -> Named.t -> 'a4 ->
+    'a5 -> 'a6 -> 'a7 -> 'a8 -> 'a9 -> 'a10 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_bigarray_set _ _ _ dacc original_term _ _ _ _ _ _ _ result_var =
   SPR.create_unit dacc result_var original_term
 
 (** val simplify_atomic_int_arith : P.int_atomic_op -> P.t -> DA.t -> Named.t ->
-    Debuginfo.t -> Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t ->
-    Bound_var.t -> SPR.t coq_M **)
+    'a1 -> 'a2 -> 'a3 -> 'a4 -> 'a5 -> 'a6 -> 'a7 -> Bound_var.t -> SPR.t coq_M
+    **)
 
 let simplify_atomic_int_arith _ original_prim dacc original_term _ _ _ _ _ _ _
     result_var =
@@ -179,8 +177,8 @@ let simplify_atomic_int_arith _ original_prim dacc original_term _ _ _ _ _ _ _
     (P.result_kind' original_prim)
     original_term
 
-(** val simplify_atomic_set : P.t -> DA.t -> Named.t -> Debuginfo.t -> Simple.t
-    -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Bound_var.t -> SPR.t coq_M **)
+(** val simplify_atomic_set : P.t -> DA.t -> Named.t -> 'a1 -> 'a2 -> 'a3 -> 'a4
+    -> 'a5 -> 'a6 -> 'a7 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_atomic_set original_prim dacc original_term _ _ _ _ _ _ _
     result_var =
@@ -188,9 +186,8 @@ let simplify_atomic_set original_prim dacc original_term _ _ _ _ _ _ _
     (P.result_kind' original_prim)
     original_term
 
-(** val simplify_atomic_exchange : P.t -> DA.t -> Named.t -> Debuginfo.t ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Bound_var.t ->
-    SPR.t coq_M **)
+(** val simplify_atomic_exchange : P.t -> DA.t -> Named.t -> 'a1 -> 'a2 -> 'a3
+    -> 'a4 -> 'a5 -> 'a6 -> 'a7 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_atomic_exchange original_prim dacc original_term _ _ _ _ _ _ _
     result_var =
@@ -198,9 +195,8 @@ let simplify_atomic_exchange original_prim dacc original_term _ _ _ _ _ _ _
     (P.result_kind' original_prim)
     original_term
 
-(** val simplify_write_offset : P.t -> DA.t -> Named.t -> Debuginfo.t ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Bound_var.t ->
-    SPR.t coq_M **)
+(** val simplify_write_offset : P.t -> DA.t -> Named.t -> 'a1 -> 'a2 -> 'a3 ->
+    'a4 -> 'a5 -> 'a6 -> 'a7 -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_write_offset original_prim dacc original_term _ _ _ _ _ _ _
     result_var =
@@ -209,8 +205,8 @@ let simplify_write_offset original_prim dacc original_term _ _ _ _ _ _ _
     original_term
 
 (** val simplify_ternary_primitive : DA.t -> P.t -> P.ternary_primitive ->
-    Simple.t -> T.t -> Simple.t -> T.t -> Simple.t -> T.t -> Debuginfo.t ->
-    Bound_var.t -> SPR.t coq_M **)
+    Simple.t -> Flambda2_types.t -> Simple.t -> 'a1 -> Simple.t -> 'a2 ->
+    Debuginfo.t -> Bound_var.t -> SPR.t coq_M **)
 
 let simplify_ternary_primitive dacc original_prim prim arg1 arg1_ty arg2 arg2_ty
     arg3 arg3_ty dbg result_var =

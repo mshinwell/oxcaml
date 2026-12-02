@@ -78,7 +78,7 @@ compiler's own definitions; alone: no interface).
 | `simplify_simple.ml` | 65 | 4 | 4 | none | hand | yes | strict |
 | `simplify_static_const.ml` | 483 | 6 | 6 | loose:1 | hand | yes | strict |
 | `simplify_switch_expr.ml` | 1096 | 26 | 26 | loose:9 type:2 record-order:1 named:2 | hand | yes | strict |
-| `simplify_ternary_primitive.ml` | 116 | 8 | 8 | none | hand | yes | strict |
+| `simplify_ternary_primitive.ml` | 116 | 8 | 8 | none | tool | yes | strict |
 | `simplify_unary_primitive.ml` | 1106 | 35 | 35 | loose:15 named:1 | hand | yes | strict |
 | `simplify_variadic_primitive.ml` | 186 | 4 | 4 | loose:2 | hand | yes | strict |
 | `specialization_cost.ml` | 202 | 12 | 12 | none | hand | yes | strict |
@@ -89,7 +89,7 @@ compiler's own definitions; alone: no interface).
 | `unboxing/unboxers.ml` | 260 | 0 | 0 | loose:11 init:10 record-order:1 | tool | yes | strict |
 | `unboxing/unboxing_epa.ml` | 553 | 15 | 15 | loose:1 | hand | yes | strict |
 | `unboxing/unboxing_types.ml` | 185 | 6 | 6 | type:1 verbatim:2 | hand | yes | strict |
-| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 12 tool | 78 | 78 |
+| **total: 78 files of 78** | 26900 | 930 | 926 | 290 marks | 13 tool | 78 | 78 |
 
 Gaps by kind, the ported files:
 
