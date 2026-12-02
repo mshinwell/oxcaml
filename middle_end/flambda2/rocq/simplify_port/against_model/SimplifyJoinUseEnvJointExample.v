@@ -214,7 +214,11 @@
          [joint_views_follow], [joint_meet_claims],
          [joint_equation_claims], [joint_subkind_claims],
          [joint_parameter_claims] (every field), as in the Example
-         of the equations, at this toy;
+         of the equations, at this toy ([joint_equation_claims] is
+         the claim of an equation with its part of the simples; it
+         gives the claim that the equations take, which is without
+         that part: [gequation_claims_give_sound] of
+         SimplifyTermsCallsProofs.v);
        - what the caller adds: [joint_parts_claims],
          [joint_text_laws], [joint_replay_keeps],
          [joint_define_gives] (every field);
@@ -291,10 +295,19 @@
      second nest is proved of every environment.
    - THE LIMITS OF THE EXAMPLE OF THE EQUATIONS STAND: the reading of
      an environment as the model's does not see the equations, so
-     "the meet keeps", "the equation keeps" and "no new name" ask
+     "the meet keeps", "the equation keeps", "keeps the simples at
+     the normal name mode" and "no new name" ask OF THE ENVIRONMENT
      only that a model's environment is kept by itself and has its
-     own names; THE SECOND NEST ASKS OF A MEET WHAT IS KNOWN FALSE OF
+     own simples and its own names ("the meet keeps" asks ALSO that
+     the type answered fits it and has the kind of the first type
+     given); THE SECOND NEST ASKS OF A MEET WHAT IS KNOWN FALSE OF
      SOME MEETS OF THE COMPILER, and that it holds of the toy's meet
+     says nothing of those; THE FIRST NEST ASKS OF A MEET AND OF AN
+     EQUATION THAT IT KEEPS THE SIMPLES AT THE NORMAL NAME MODE
+     ([j_meet_terms], [j_equation_terms]), WHICH README.md RECORDS
+     AS NOT HOLDING OF AN EQUATION AND OF A MEET OF THE COMPILER
+     AFTER THE CURRENT UNIT CHANGES (the section "Claims that do not
+     hold of the compiler"), and that it holds of the toy's calls
      says nothing of those; the toy's meet is not a meet of the
      model; the nest of the start meets no [Bottom] and no parameter
      whose subkind says nothing; the model's side has one variable,
@@ -326,7 +339,8 @@ From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyEquationClaimsSpec SimplifyEnvironmentsMachineSpec
   SimplifyJoinParametersMachineSpec SimplifyJoinEquationsMachineSpec
   SimplifyJoinEquationsPremiseSpec SimplifyStateLawsMachineSpec
-  SimplifyJoinUseEnvPremiseSpec SimplifyJoinUseEnvPremiseLemmas.
+  SimplifyJoinUseEnvPremiseSpec SimplifyJoinUseEnvPremiseLemmas
+  SimplifyTermsCallsSpec SimplifyTermsCallsProofs.
 Import ListNotations.
 
 #[local] Set Elimination Schemes.
@@ -1168,10 +1182,9 @@ Proof. intros n H. exact H. Qed.
 
 (* THE MODEL'S SIDE OF THE DEFINITION OF A VARIABLE. The definition
    [tag_free] and the seven lemmas from [tag_names_unknown] to
-   [create_fits] ARE THE FIRST WRITER'S, of the Example of the group
-   of a definition on the kit before the codes (simplify-port/writers
-   /unary/kit-laws/k17c2/SimplifyDefinitionsMachineExample.v): their
-   text. *)
+   [create_fits] ARE THE FIRST WRITER'S TEXT, REPEATED HERE:
+   BindingToyModel.v has the same eight (the same text outside
+   comments and blanks). *)
 
 (* No type of the environment has a name under a [Get_tag] relation. *)
 Definition tag_free (tenv : Typing_env.t) : Prop :=
@@ -1452,7 +1465,6 @@ Proof.
     intros (Hte & Ht1 & Ht2 & Hwf) ty te' E.
     destruct (j_meet_ok_is te te' ty1 ty2 ty E) as [-> ->].
     exists tenv, t2. split; [exact Hte | ]. split; [exact Ht2 | ].
-    split; [ | intro sm; reflexivity].
     intros statics valuation v (Hvalid & Hsat & Htags & Htags1 & Htags2)
       Hv1 Hv2.
     exists valuation.
@@ -1547,6 +1559,27 @@ Proof.
   exact (menv_kept (te_defs te)).
 Qed.
 
+(* THE TWO PREMISES OF THE SIMPLES HOLD OF THE TOY'S MEET AND OF ITS
+   EQUATION, of each reading: an environment of the toy and the one
+   that the call answers read as the same environment of the model. *)
+Lemma j_meet_terms (te : jte) (ty1 ty2 : jty) (s0 : jstate) :
+  gmeet_terms_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty jreadings
+    j_meet te ty1 ty2 s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn.
+  intros tenv t1 t2 [[_ ->] _] ty te' tenv' t E [_ ->] _.
+  destruct (j_meet_ok_is te te' ty1 ty2 ty E) as [_ ->].
+  intro x. reflexivity.
+Qed.
+
+Lemma j_equation_terms (te : jte) (nm : jnm) (ty : jty) (s0 : jstate) :
+  gequation_terms_calls jo jEl jo1 jEl1 jmachine jstates c_te c_nm c_ty
+    jreadings j_add te nm ty s0.
+Proof.
+  intros n s _ _ _. unfold gwp. cbn.
+  intros tenv tenv' t [_ ->] _ _ _ [_ ->] x. reflexivity.
+Qed.
+
 Lemma j_meet_adds (te : jte) (ty1 ty2 : jty) (s0 : jstate) :
   gmeet_adds_no_name_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty unit
     unit unit jreadings j_meet te ty1 ty2 s0.
@@ -1586,6 +1619,8 @@ Proof.
         te_defs te1 <> [] ->
         gequation_keeps_calls jo jEl jo1 jEl1 jmachine jstates c_te c_nm c_ty
           jreadings j_add te1 nm ty1 sa
+        /\ gequation_terms_calls jo jEl jo1 jEl1 jmachine jstates c_te c_nm
+             c_ty jreadings j_add te1 nm ty1 sa
         /\ glater_ok jstates sa (te1, nm, ty1) (j_add te1 nm ty1)
              (fun _ te' sb =>
                 gloop_asks_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty
@@ -1594,6 +1629,7 @@ Proof.
                   j_bottom j_add te' params tys sb)).
   { intros te1 nm ty1 sa Hd1.
     split; [exact (j_equation_keeps te1 nm ty1 sa) | ].
+    split; [exact (j_equation_terms te1 nm ty1 sa) | ].
     intros n s _ _ _. unfold gwp. cbn.
     exact (IH tys (Jte (te_defs te1) ((nm, ty1) :: te_eqs te1)) s Hd1). }
   intros n [nv names] _ _ _. unfold gwp. cbn.
@@ -1612,6 +1648,7 @@ Proof.
     unfold gwp. cbn. split; [reflexivity | ].
     intros n5 s5 _ _ _. unfold gwp. cbn.
     split; [exact (j_meet_keeps te TUnknown ty s5 Hd) | ].
+    split; [exact (j_meet_terms te TUnknown ty s5) | ].
     intros n6 s6 _ _ _. unfold gwp. cbn.
     destruct ty as [ | | | nm]; cbn.
     + exact (Hstep te _ TArg s6 Hd).
@@ -1846,7 +1883,10 @@ Proof.
   split; [exact (proj1 joint_views_follow) | ].
   split; [exact (proj2 joint_views_follow) | ].
   split; [exact joint_meet_claims | ].
-  split; [exact joint_equation_claims | ].
+  split.
+  { exact
+      (gequation_claims_give_sound _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+         joint_equation_claims). }
   split; [exact joint_subkind_claims | exact joint_parameter_claims].
 Qed.
 

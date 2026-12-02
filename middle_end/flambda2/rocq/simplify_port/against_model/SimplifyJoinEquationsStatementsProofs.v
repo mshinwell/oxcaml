@@ -36,15 +36,18 @@
    ([record_loop_keeps]).
 
    WHAT THE WALK USES.
-   - Of the groups: the one witness of an equation ([equation_ok]),
+   - Of the groups: the one witness of an equation
+     ([equation_sound], of [equation_sound_claims],
+     SimplifyTermsCallsPortSpec.v),
      the one witness of a meet and what a meet that answers [Bottom]
      says ([meet_witness_ok], [meet_bottom_ok]), the one witness of
      the unknown type of a subkind, and the five claims of the
      parameters: EVERY FIELD OF THE FOUR GROUPS THAT THE STATEMENTS
      TAKE.
-   - Of the nest: at each call, the premise of that call. What a meet
-     and an equation keep is asked of every reading; the walk
-     applies it to the witness of the claim.
+   - Of the nest: at each call, the premises of that call. What a
+     meet and an equation keep, and that each keeps the simples at
+     the normal name mode, is asked of every reading; the walk
+     applies each to the witness of the claim.
    - Of the laws: that [stays] is reflexive and transitive
      ([stays_laws]); that the reading of a type held and the
      readings of an environment held follow the states
@@ -86,7 +89,8 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
   SimplifyEquationClaimsPortSpec SimplifyEnvironmentsPortSpec
   SimplifyJoinParametersPortSpec SimplifyJoinEquationsStatesSpec
-  SimplifyJoinEquationsStatementsSpec.
+  SimplifyJoinEquationsStatementsSpec SimplifyTermsCallsSpec
+  SimplifyTermsCallsPortSpec SimplifyTermsCallsPortProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -214,6 +218,7 @@ Variable tnm : table_view SimplifyPort.decl.Name.t Dn.
 Variable nmr : Dn -> name -> Prop.
 Variable HM : meet_claims St Rs.
 Variable HQ : equation_claims St Rs tnm nmr.
+Variable HQs : equation_sound_claims St Rs tnm nmr.
 
 (* An equation on a variable that holds a value of the type, asked
    after [s0]: the inputs read at the state of the call (the name
@@ -260,16 +265,69 @@ Proof.
   split; [exact Hext | split; [exact Hsat' | split; [exact Htags' | exact I]]].
 Qed.
 
+(* THE SAME FROM THE CLAIM WITHOUT THE SIMPLES ([equation_sound_claims],
+   SimplifyTermsCallsPortSpec.v) AND THE PREMISE OF THE CALL
+   ([equation_terms_calls]): the witness is the one reading of the
+   claim; that it has the simples of the environment given at the
+   normal mode is the premise, which is of each reading
+   ([equation_sound_at_call], SimplifyTermsCallsPortProofs.v). The
+   walk of the equations takes this lemma; the lemma above stays for
+   the walk of the unknown types, which takes the claim of every
+   state. *)
+Lemma equation_sound_shown_later (te : T.Typing_env.t)
+    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
+    (x : variable) (t : flambda_type) (s0 : ocaml_state) :
+  typing_env_fits tenv ->
+  type_fits tenv t ->
+  equation_keeps_calls St Rs te nm ty s0 ->
+  equation_terms_calls St Rs te nm ty s0 ->
+  later_ok St s0 (te, nm, ty) (T.Typing_env.add_equation te nm ty)
+    (fun s te' s' =>
+       env_reads (Rs s) te tenv ->
+       reads_at tnm nmr s nm (Name_var x) ->
+       type_reads (Rs s) ty t ->
+       exists tenv' : Typing_env.t,
+         env_reads (Rs s') te' tenv'
+         /\ shown tenv
+              (fun statics valuation =>
+                 exists v : value,
+                   FlambdaMapSpec.lookup x valuation = Some v
+                   /\ type_satisfied statics valuation v t
+                   /\ type_tags_of_blocks valuation t)
+              tenv' (fun _ _ => True)).
+Proof.
+  intros Hfits Htfits Hkeeps Hterms n s Hoks Hst Hx.
+  pose proof
+    (equation_sound_at_call St Rs Dn tnm nmr HQs te nm ty tenv (Name_var x) t
+       s0 Hterms n s Hoks Hst Hx)
+    as Hok1.
+  pose proof (wp_and _ _ _ n s Hok1 (Hkeeps n s Hoks Hst Hx)) as H.
+  eapply wp_weaken; [exact H | | intros e s' _; exact I].
+  clear H Hok1. intros te' s' [Hok' Hkeeps'] Hte Hnm Hty.
+  destruct (Hok' (conj Hte (conj Hnm (conj Hty (conj Hfits Htfits)))))
+    as (tenv' & Hte' & Hvals & Hsame).
+  exists tenv'. split; [exact Hte' | ].
+  split; [exact (Hkeeps' tenv tenv' Hte Hte') | ].
+  split; [exact Hsame | ].
+  intros statics valuation Hvalid Hsat Htags (v & Hv & Hsatv & Htagsv).
+  destruct (Hvals statics valuation v Hvalid Hsat Htags Htagsv Hv Hsatv)
+    as (valuation' & Hext & Hsat' & Htags').
+  exists valuation'.
+  split; [exact Hext | split; [exact Hsat' | split; [exact Htags' | exact I]]].
+Qed.
+
 (* A meet, of two types that a variable's value has, asked after
    [s0]: the inputs read at the state of the call; THE WITNESS OF THE
    CLAIM is the type and the environment read at the state after,
-   and what the meet keeps (a premise of every reading) is applied
-   to it. *)
+   and what the meet keeps and that it keeps the simples at the
+   normal name mode (premises of every reading) are applied to
+   it. *)
 Lemma meet_shown_later (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (tenv : Typing_env.t) (t1 t2 : flambda_type) (x : variable)
     (s0 : ocaml_state) :
   Typing_env.mem None tenv (Name_var x) = true ->
   meet_keeps_calls St Rs te ty1 ty2 s0 ->
+  meet_terms_calls St Rs te ty1 ty2 s0 ->
   later_ok St s0 (te, ty1, ty2) (T.meet te ty1 ty2)
     (fun s answer s' =>
        meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
@@ -300,27 +358,30 @@ Lemma meet_shown_later (te : T.Typing_env.t) (ty1 ty2 : T.t)
                      /\ type_tags_of_blocks valuation t)
        end).
 Proof.
-  intros Hknown Hkeeps n s Hoks Hst Hx.
+  intros Hknown Hkeeps Hterms n s Hoks Hst Hx.
   pose proof (meet_witness_ok St Rs HM te ty1 ty2 tenv t1 t2 n s Hoks Hx)
     as Hw.
   pose proof (meet_bottom_ok St Rs HM te ty1 ty2 tenv t1 t2 n s Hoks Hx)
     as Hb.
   pose proof
-    (wp_and _ _ _ n s Hw (wp_and _ _ _ n s Hb (Hkeeps n s Hoks Hst Hx)))
+    (wp_and _ _ _ n s Hw
+       (wp_and _ _ _ n s Hb
+          (wp_and _ _ _ n s (Hkeeps n s Hoks Hst Hx)
+             (Hterms n s Hoks Hst Hx))))
     as H.
   eapply wp_weaken; [exact H | | intros e s' _; exact I].
-  clear H Hw Hb. intros answer s' (Hw' & Hb' & Hkeeps') Hasked.
+  clear H Hw Hb. intros answer s' (Hw' & Hb' & Hkeeps' & Hterms') Hasked.
   specialize (Hw' Hasked). specialize (Hb' Hasked).
+  specialize (Hterms' tenv t1 t2 Hasked).
   destruct answer as [[ty te1] | ]; cbv beta iota.
-  - destruct (Hw' ty te1 eq_refl)
-      as (tenv1 & t & Hte1 & Ht & Hvals & Hterms).
+  - destruct (Hw' ty te1 eq_refl) as (tenv1 & t & Hte1 & Ht & Hvals).
     destruct Hasked as (Hte & Hty1 & Hty2 & Hwf).
     destruct (Hkeeps' ty te1 tenv tenv1 t1 t eq_refl Hte Hte1 Hty1 Ht)
       as (Hkept & Hfits & _).
     exists t, tenv1.
     split; [exact Ht | split; [exact Hte1 | split; [exact Hfits | ]]].
     split; [exact Hkept | ].
-    split; [exact Hterms | ].
+    split; [exact (Hterms' ty te1 tenv1 t eq_refl Hte1 Ht) | ].
     intros statics valuation Hvalid Hsat Htags
       (v & Hv & Hv1 & Hv2 & Htags1 & Htags2).
     destruct
@@ -360,6 +421,7 @@ Lemma equation_step_later {B : Type}
          /\ type_satisfied statics valuation v t1
          /\ type_tags_of_blocks valuation t1) ->
   equation_keeps_calls St Rs te1 nm ty1 sa
+  /\ equation_terms_calls St Rs te1 nm ty1 sa
   /\ later_ok St sa (te1, nm, ty1) (T.Typing_env.add_equation te1 nm ty1)
        (fun _ te' sb => loop_asks_calls St Rs te' bps tys sb) ->
   (forall (te' : T.Typing_env.t) (s' : ocaml_state) (tenv' : Typing_env.t),
@@ -371,11 +433,12 @@ Lemma equation_step_later {B : Type}
      wp (k te') Q any_exn n s') ->
   wp (bind (T.Typing_env.add_equation te1 nm ty1) k) Q any_exn n s.
 Proof.
-  intros K Hok Hsa Hx Hte1 Hnm Hty1 Hfits Htfits Hbefore [Hkeeps Hrest] Hk.
+  intros K Hok Hsa Hx Hte1 Hnm Hty1 Hfits Htfits Hbefore
+    [Hkeeps [Hterms Hrest]] Hk.
   apply
     (wp_step2 St (te1, nm, ty1) _ k _ _ Q n s K Hok Hx
-       (equation_shown_later te1 nm ty1 tenv1 (fst (fst i)) t1 sa Hfits
-          Htfits Hkeeps n s Hok Hsa Hx)
+       (equation_sound_shown_later te1 nm ty1 tenv1 (fst (fst i)) t1 sa Hfits
+          Htfits Hkeeps Hterms n s Hok Hsa Hx)
        (Hrest n s Hok Hsa Hx)).
   intros te' s' Hshown Hasks Hok' Hte' Hg Hst.
   destruct (Hshown Hte1 Hnm Hty1) as (tenv' & Hr & Hsh).
@@ -493,7 +556,7 @@ Lemma add_equations_on_params_ok (St : states)
   stays_laws St -> type_env_follow St Rs -> view_follows St tv ->
   view_follows St tnm -> loop_keeps St ->
   meet_claims St Rs ->
-  equation_claims St Rs tnm nmr ->
+  equation_sound_claims St Rs tnm nmr ->
   subkind_claims St Rs (subkind_of X) ->
   parameter_claims St Rs X J tv vr tnm nmr ->
   forall (te : T.Typing_env.t) (is_recursive : bool)
@@ -695,7 +758,7 @@ Proof.
                  Hk)
             and Hasks5 as ty_kind sf Hun Hasks6.
           destruct Hun as (t1 & Ht1 & Hkind1 & _ & Hnames & Hwf1 & Hvalues).
-          destruct Hasks6 as [Hmk Hasks6].
+          destruct Hasks6 as [Hmk [Hmt Hasks6]].
           assert (Hasked : meet_asked (Rs sf) te0 ty_kind ty tenv0 t1 t).
           { split; [carry_te F L Hte0 | ]. split; [exact Ht1 | ].
             split; [carry_te F L Ht | ].
@@ -705,7 +768,7 @@ Proof.
           walk2 L (k_meet St HK te0 ty_kind ty)
             with
               (meet_shown_later St Rs HM te0 ty_kind ty tenv0 t1 t x sf
-                 Hknown Hmk)
+                 Hknown Hmk Hmt)
             and Hasks6 as answer sg Hans Hasks7.
           specialize (Hans Hasked).
           destruct answer as [[meet_ty te1] | ];
@@ -958,7 +1021,7 @@ Import ListNotations.
    the rest are anchored. *)
 Lemma equation_step_names_later (St : states) (Rs : ocaml_state -> readings)
     (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
-    (nmr : Dn -> name -> Prop) (HQ : equation_claims St Rs tnm nmr)
+    (nmr : Dn -> name -> Prop) (HQ : equation_sound_claims St Rs tnm nmr)
     {B : Type} (bps : list SimplifyPort.decl.Bound_parameter.t)
     (tys : list T.t) (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
     (ty1 : T.t) (tenv tenv1 : Typing_env.t) (i : item) (t1 : flambda_type)
@@ -981,6 +1044,7 @@ Lemma equation_step_names_later (St : states) (Rs : ocaml_state -> readings)
          /\ type_tags_of_blocks valuation t1) ->
   no_new_name tenv tenv1 ->
   equation_keeps_calls St Rs te1 nm ty1 sa
+  /\ equation_terms_calls St Rs te1 nm ty1 sa
   /\ later_ok St sa (te1, nm, ty1) (T.Typing_env.add_equation te1 nm ty1)
        (fun _ te' sb => loop_asks_calls St Rs te' bps tys sb) ->
   equation_adds_no_name_calls St Rs te1 nm ty1 sa
@@ -997,13 +1061,13 @@ Lemma equation_step_names_later (St : states) (Rs : ocaml_state -> readings)
      wp (k te') Q any_exn n s') ->
   wp (bind (T.Typing_env.add_equation te1 nm ty1) k) Q any_exn n s.
 Proof.
-  intros K Hok Hsa Hx Hte1 Hnm Hty1 Hfits Htfits Hbefore Hnn [Hkeeps Hrest]
-    [Hno Hrestn] Hk.
+  intros K Hok Hsa Hx Hte1 Hnm Hty1 Hfits Htfits Hbefore Hnn
+    [Hkeeps [Hterms Hrest]] [Hno Hrestn] Hk.
   apply
     (wp_step2 St (te1, nm, ty1) _ k _ _ Q n s K Hok Hx
        (wp_and _ _ _ n s
-          (equation_shown_later St Rs Dn tnm nmr HQ te1 nm ty1 tenv1
-             (fst (fst i)) t1 sa Hfits Htfits Hkeeps n s Hok Hsa Hx)
+          (equation_sound_shown_later St Rs Dn tnm nmr HQ te1 nm ty1 tenv1
+             (fst (fst i)) t1 sa Hfits Htfits Hkeeps Hterms n s Hok Hsa Hx)
           (Hrest n s Hok Hsa Hx))
        (wp_and _ _ _ n s (Hno n s Hok Hsa Hx) (Hrestn n s Hok Hsa Hx))).
   intros te' s' [Hshown Hasks] [Hno' Hnames] Hok' Hte' Hg Hst.
@@ -1028,7 +1092,7 @@ Lemma add_equations_on_params_names_ok (St : states)
   stays_laws St -> type_env_follow St Rs -> view_follows St tv ->
   view_follows St tnm -> loop_keeps St ->
   meet_claims St Rs ->
-  equation_claims St Rs tnm nmr ->
+  equation_sound_claims St Rs tnm nmr ->
   subkind_claims St Rs (subkind_of X) ->
   parameter_claims St Rs X J tv vr tnm nmr ->
   forall (te : T.Typing_env.t) (is_recursive : bool)
@@ -1271,7 +1335,7 @@ Proof.
             and (later_both St se cu _ _ _ _ Hasks5 Hadds5)
             as ty_kind sf Hun Hboth.
           destruct Hun as (t1 & Ht1 & Hkind1 & _ & Hnames & Hwf1 & Hvalues).
-          destruct Hboth as [[Hmk Hasks6] [Hmn Hadds6]].
+          destruct Hboth as [[Hmk [Hmt Hasks6]] [Hmn Hadds6]].
           assert (Hasked : meet_asked (Rs sf) te0 ty_kind ty tenv0 t1 t).
           { split; [carry_te F L Hte0 | ]. split; [exact Ht1 | ].
             split; [carry_te F L Ht | ].
@@ -1281,7 +1345,7 @@ Proof.
           walk2 L (k_meet St HK te0 ty_kind ty)
             with
               (meet_shown_later St Rs HM te0 ty_kind ty tenv0 t1 t x sf
-                 Hknown Hmk)
+                 Hknown Hmk Hmt)
             and
               (later_both St sf cm _ _ _ _ Hasks6
                  (later_both St sf cm _ _ _ _ Hmn Hadds6))
@@ -1482,7 +1546,8 @@ Proof.
   - split; [exact (proj2 (type_env_follow_iff St Rs) H0) | ].
     split; [exact H1 | split; [exact H2 | ]].
     split; [exact (proj1 (port_meet_claims_iff St Rs) H3) | ].
-    split; [exact (proj1 (port_equation_claims_iff St Rs Dn tnm nmr) H4) | ].
+    split.
+    { exact (proj1 (port_equation_sound_claims_iff St Rs Dn tnm nmr) H4). }
     split.
     { exact (proj1 (port_subkind_claims_iff St Rs (subkind_of X)) H5). }
     exact
@@ -1490,7 +1555,8 @@ Proof.
   - split; [exact (proj1 (type_env_follow_iff St Rs) H0) | ].
     split; [exact H1 | split; [exact H2 | ]].
     split; [exact (proj2 (port_meet_claims_iff St Rs) H3) | ].
-    split; [exact (proj2 (port_equation_claims_iff St Rs Dn tnm nmr) H4) | ].
+    split.
+    { exact (proj2 (port_equation_sound_claims_iff St Rs Dn tnm nmr) H4). }
     split.
     { exact (proj2 (port_subkind_claims_iff St Rs (subkind_of X)) H5). }
     exact

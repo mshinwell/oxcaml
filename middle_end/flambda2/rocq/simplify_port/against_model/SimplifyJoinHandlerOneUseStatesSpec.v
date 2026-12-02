@@ -97,7 +97,12 @@
    recorded as false of the compiler in the landed form: the head of
    the landed statement of this case names [equation_terms]; the
    second nest asks of a meet what is known false of some meets.
-   They are premises here as they were there.
+   The second is a premise here as it was there. Of the first, THE
+   GROUPS HERE SAY NOTHING: that an equation and a meet keep the
+   simples at the normal name mode is asked of the calls of the
+   first nest only, of every reading ([equation_terms_calls],
+   [meet_terms_calls], SimplifyTermsCallsPortSpec.v), and nothing
+   shows it of those calls in a run of the compiler.
 
    THE TEXT OF THE FUNCTION THAT THE DECLARED [List.fold_left2] IS
    GIVEN ([extra_arg_step]) is a copy of the function of the text

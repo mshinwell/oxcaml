@@ -34,7 +34,9 @@
    [gsubkind_every_gives_one_statement],
    SimplifyEnvironmentsMachineSpec.v): the reading that the form
    before says to exist is the witness, and what the form before says
-   of every reading it says of that one. No converse is proved.
+   of every reading it says of that one. No converse is proved. THE
+   FIELD [ge_meet_terms] OF THE FORM BEFORE (the simples at the
+   normal name mode) IS NOT USED: the group says nothing of them.
 
    This file follows no file of the compiler. *)
 
@@ -55,7 +57,6 @@ Proof.
   - intros te ty1 ty2 tenv t1 t2 n s Hs Hheld.
     specialize (Hreads te ty1 ty2 tenv t1 t2 n s Hs Hheld).
     specialize (Hok te ty1 ty2 tenv t1 t2 n s Hs Hheld).
-    specialize (Hterms te ty1 ty2 tenv t1 t2 n s Hs Hheld).
     unfold gwp in *.
     destruct (m_run MC _ (meet te ty1 ty2) n s) as [answer s' | e s' | ];
       [ | exact I | exact I].
@@ -64,8 +65,7 @@ Proof.
     exists tenv', t.
     split; [exact Htenv' | ].
     split; [exact Ht | ].
-    split; [exact (Hok Hasked ty te' tenv' t Hanswer Htenv' Ht) | ].
-    exact (Hterms Hasked ty te' tenv' t Hanswer Htenv' Ht).
+    exact (Hok Hasked ty te' tenv' t Hanswer Htenv' Ht).
   - exact Hbottom.
 Qed.
 

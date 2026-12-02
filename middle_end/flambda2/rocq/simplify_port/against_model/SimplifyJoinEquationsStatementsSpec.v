@@ -30,10 +30,9 @@
    OF THE EQUATIONS ON THE PARAMETERS OF A CONTINUATION AT A USE, AT
    THE STATES OF RECORD, AND EACH AGAIN WITH ITS WHOLE PREMISE AS ONE
    DEFINITION OVER A MACHINE. Proved in
-   SimplifyJoinEquationsStatementsProofs.v (the first),
-   SimplifyJoinNamesStatementsProofs.v (the second) and
-   SimplifyJoinEquationsMachineStatementsProofs.v (the forms with
-   the one premise). THE EXAMPLE of the unit is
+   SimplifyJoinEquationsStatementsProofs.v (the first, the second
+   and the forms with the one premise, in three parts of that
+   file). THE EXAMPLE of the unit is
    SimplifyJoinEquationsJointExample.v: the whole premise of each
    statement holds at a toy machine. Nothing there is of the
    compiler, and the statements are not applied there.
@@ -53,7 +52,11 @@
    subkind; the landed group [parameters]
    (SimplifyJoinContractsSpec.v); the landed premises [loop_asks]
    (SimplifyJoinEquationsSpec.v) and [loop_adds_no_name]
-   (SimplifyJoinUseEnvSpec.v), as the two nests.
+   (SimplifyJoinUseEnvSpec.v), as the two nests. ONE PART OF THOSE
+   CLAIMS IS STATED AGAIN AS A PREMISE OF THE FIRST NEST AND AS NO
+   CLAIM: that a meet and an equation keep the simples at the normal
+   name mode (the fields [meet_terms] and [equation_terms] of
+   [environments]).
 
    WHAT THEY ARE: the statements of the same two names of the sealed
    unit equations-states-4 (on the kit before the codes), with these
@@ -65,16 +68,24 @@
      from those that follow the state of the call of the text.
    - THE GROUPS are taken in the form of the states ([meet_claims],
      [subkind_claims], SimplifyEnvironmentsPortSpec.v;
-     [equation_claims], SimplifyEquationClaimsPortSpec.v;
+     [equation_sound_claims], SimplifyTermsCallsPortSpec.v;
      [parameter_claims], SimplifyJoinParametersPortSpec.v). Each is
      its instance of the form over a machine (proved in the files of
      proofs beside those three). The claim of a meet and the claim
      of the unknown type of a subkind are IN THE FORM OF ONE
-     WITNESS. THE GROUP OF A MEET HAS TWO FIELDS: what an answer
-     [Ok] does not lose, and what an answer [Bottom] says. The two
+     WITNESS. THE GROUP OF A MEET HAS TWO FIELDS: of an answer [Ok],
+     that it loses no value AND that in the valuation given back no
+     name under a [Get_tag] relation of what is read holds an
+     immediate; and what an answer [Bottom] says. The two
      other claims of a meet that the group had (the alias on the
      left; what a meet with the type of one constant keeps) are in a
      group apart ([meet_kept_claims]), which no statement takes.
+     NEITHER THE GROUP OF A MEET NOR THAT OF AN EQUATION SAYS
+     ANYTHING OF THE SIMPLES AT THE NORMAL NAME MODE:
+     [meet_witness_ok] had that part and has it no more, and
+     [equation_sound_claims] is [equation_claims]
+     (SimplifyEquationClaimsPortSpec.v) without it. It is asked of
+     the calls of the first nest.
    - THE LAWS. ONE LAW OF THE READINGS IS TAKEN, under the kit's
      name: [type_env_follow] (SimplifyStatesSpec.v), of two parts:
      the reading of a type held, and the readings of an environment
@@ -112,7 +123,8 @@
      returns.
    - The nests are asked from the states with [ok] that follow an
      anchor and hold the inputs. What they ask of a meet and of an
-     equation ("keeps"; in the second nest "no new name") is OF
+     equation ("keeps" and "keeps the simples at the normal name
+     mode"; in the second nest "no new name") is OF
      EVERY READING of the environment given at the state of the call
      and OF EVERY READING of the answer at the state after: at those
      states, and at no other. The anchor of the meet is the state
@@ -136,13 +148,23 @@
    width of an accumulator (the width is a level of the nest), no
    reading of an accumulator and no claim of text.
 
-   THE PREMISES HERE ASK LESS than those of the sealed unit. The
+   THE PREMISES HERE AGAINST THOSE OF THE SEALED UNIT. The
    groups ask for one witness where those asked of every reading of
    an answer: that the forms of every reading give the forms of one
    witness is proved over a machine
    (SimplifyEnvironmentsMachineProofs.v). The nests ask of fewer
    states: that the premises of the sealed unit give these nests is
-   NOT PROVED.
+   NOT PROVED. THE FIRST NEST ASKS ONE THING THAT THE GROUPS HERE DO
+   NOT SAY: of each meet and each equation of the nest, that it
+   keeps the simples at the normal name mode, OF EVERY READING. That
+   the claims of every reading of a meet (the form before,
+   [gmeet_every_claims]) give that premise of a meet at each anchor
+   is proved over a machine ([gmeet_all_give_terms_calls],
+   SimplifyTermsCallsProofs.v); that the claim of an equation with
+   its three parts ([gequation_claims]) gives that premise of an
+   equation is proved under two conditions
+   ([gequation_claims_give_terms_calls], the same file), and
+   without them it is NOT PROVED.
 
    WHAT A STATEMENT SAYS. From every state of record that holds the
    environment, the parameters and the types given, and at which the
@@ -158,7 +180,13 @@
    equation are premises of EVERY reading; the second nest asks of a
    meet what is KNOWN FALSE OF SOME MEETS (the head of
    SimplifyJoinEquationsStatesSpec.v): where a premise is not met,
-   the statement says nothing.
+   the statement says nothing. THE FIRST NEST ASKS OF EACH MEET AND
+   EACH EQUATION OF THE LOOP THAT IT KEEPS THE SIMPLES AT THE NORMAL
+   NAME MODE, which README.md records as not holding of an equation
+   and of a meet after the current unit changes (the section
+   "Claims that do not hold of the compiler"; the head of
+   SimplifyJoinEquationsStatesSpec.v). NOTHING SHOWS IT OF THE
+   CALLS OF THE LOOP IN A RUN OF THE COMPILER. Tested: not yet.
 
    This file follows no file of the compiler. *)
 
@@ -207,7 +235,7 @@ Definition equations_on_params_states_statement : Prop :=
     view_follows (record_states starts) tv ->
     view_follows (record_states starts) tnm ->
     meet_claims (record_states starts) Rs ->
-    equation_claims (record_states starts) Rs tnm nmr ->
+    equation_sound_claims (record_states starts) Rs tnm nmr ->
     subkind_claims (record_states starts) Rs (subkind_of X) ->
     parameter_claims (record_states starts) Rs X J tv vr tnm nmr ->
     forall (te : T.Typing_env.t) (is_recursive : bool)
@@ -236,7 +264,7 @@ Definition equations_names_states_statement : Prop :=
     view_follows (record_states starts) tv ->
     view_follows (record_states starts) tnm ->
     meet_claims (record_states starts) Rs ->
-    equation_claims (record_states starts) Rs tnm nmr ->
+    equation_sound_claims (record_states starts) Rs tnm nmr ->
     subkind_claims (record_states starts) Rs (subkind_of X) ->
     parameter_claims (record_states starts) Rs X J tv vr tnm nmr ->
     forall (te : T.Typing_env.t) (is_recursive : bool)
@@ -300,7 +328,7 @@ Definition port_equations_groups_iff_statement : Prop :=
     port_equations_groups St Rs X J tv vr tnm nmr
     <-> type_env_follow St Rs /\ view_follows St tv
         /\ view_follows St tnm /\ meet_claims St Rs
-        /\ equation_claims St Rs tnm nmr
+        /\ equation_sound_claims St Rs tnm nmr
         /\ subkind_claims St Rs (subkind_of X)
         /\ parameter_claims St Rs X J tv vr tnm nmr.
 

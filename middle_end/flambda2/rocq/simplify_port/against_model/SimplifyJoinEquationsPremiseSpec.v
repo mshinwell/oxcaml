@@ -42,7 +42,10 @@
      of the claims: the law of the readings; that the two views
      follow the states ([gview_follows], of the kit); the claims of
      a meet ([gmeet_claims]), of the adding of an equation
-     ([gequation_claims]), of the unknown type of a subkind
+     ([gequation_sound_claims], SimplifyTermsCallsSpec.v: the claim
+     [gequation_claims] of SimplifyEquationClaimsSpec.v without its
+     part of the simples at the normal name mode, which is asked of
+     the calls of the first nest), of the unknown type of a subkind
      ([gsubkind_claims]) and of the parameters ([gparameter_claims]).
      THE LAW OF THE READINGS IS ITS FIRST PART, in the kit's form over
      a machine ([gtype_env_follow], SimplifyStateLawsMachineSpec.v):
@@ -210,7 +213,7 @@ Section Premise.
     /\ gview_follows St tv
     /\ gview_follows St tn
     /\ gmeet_claims O El_o O1 El_o1 MC St te_c ty_c Rs meet
-    /\ gequation_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tn nr
+    /\ gequation_sound_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tn nr
          add_equation
     /\ gsubkind_claims O El_o O1 El_o1 MC St am_c mw_c ks_c Rs subkind_of
          mw64 unknown_with_subkind

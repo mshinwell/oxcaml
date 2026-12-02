@@ -67,8 +67,14 @@
      premise are recorded as false of the compiler in the landed
      form (the head of the landed statement of this case,
      SimplifyJoinHandlerOneUseSpec.v, names [equation_terms]; the
-     second nest asks of a meet what is known false of some meets),
-     and they are premises here as they were there.
+     second nest asks of a meet what is known false of some meets).
+     The second is a premise here as it was there. Of the first,
+     THE GROUPS HERE SAY NOTHING: that an equation and a meet keep
+     the simples at the normal name mode is asked of the calls of
+     the first nest only, of every reading
+     ([gequation_terms_calls], [gmeet_terms_calls],
+     SimplifyTermsCallsSpec.v), and nothing shows it of those calls
+     in a run of the compiler.
    - EIGHT NEW CLAIMS ([gone_use_claims]), each ASSUMED, each IN THE
      GUARDED FORM: asked from the states with [gok] that hold the
      inputs of the call, and only where the call returns.
@@ -467,15 +473,16 @@ Section HandlerOneUse.
 
   (* WHAT THE ENVIRONMENT OF A USE TAKES HOLDS AT A LATER STATE. Over any
      machine and record of states whose [gstays] is reflexive and
-     transitive, where the environment of the text of a use held
-     follows the states: the premise of the environment of a use up
-     to the equations, with what the definition takes
-     ([guse_env_premise_with_definition]), of some inputs and of a
-     state [s], holds of the same inputs and of every state [s'] that
-     comes after [s], has [gok] and holds the three inputs. (The
-     readings of its start are carried by the laws that the premise
-     has and by that law; its nest is asked from the states after
-     [s'], which are states after [s].) *)
+     transitive ([cstays_laws]), where the environment of the text of
+     a use held follows the states ([creading_follows]): the premise
+     of the environment of a use up to the equations, with what the
+     definition takes ([guse_env_premise_with_definition]), of some
+     inputs and of a state [s], holds of the same inputs and of
+     every state [s'] that comes after [s], has [gok] and holds the
+     three inputs ([gheld]). (The readings of its start are carried
+     by the laws that the premise has and by that law; its nest is
+     asked from the states after [s'], which are states after
+     [s].) *)
   Definition guse_env_premise_later_statement : Prop :=
     cstays_laws St ->
     creading_follows St use_c u_env ->

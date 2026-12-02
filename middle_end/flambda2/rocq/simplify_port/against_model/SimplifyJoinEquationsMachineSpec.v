@@ -47,9 +47,8 @@
    of the sealed unit's file of that name). The two statements are in
    SimplifyJoinEquationsStatementsSpec.v, and they are proved from
    the nests in the form of the states
-   (SimplifyJoinEquationsStatementsProofs.v,
-   SimplifyJoinNamesStatementsProofs.v): that is where it is shown
-   that these forms are enough for them.
+   (SimplifyJoinEquationsStatementsProofs.v): that is where it is
+   shown that these forms are enough for them.
 
    THE FORM OF A NEST. Each call is asked by [glater_ok]
    (SimplifyCodesSpec.v) from the states with [gok] that FOLLOW THE
@@ -75,12 +74,15 @@
      THE EQUATION, on the environment that the equation answered.
    - WHAT IS ASKED AT A CALL. Of the machine width: that it is the
      64-bit one ([mw64]). Of the meet and of the equation: what each
-     keeps ([gmeet_keeps_calls], [gequation_keeps_calls]), or, in
-     the second nest, that it adds no name
-     ([gmeet_adds_no_name_calls], [gequation_adds_no_name_calls]):
+     keeps ([gmeet_keeps_calls], [gequation_keeps_calls]) AND THAT
+     IT KEEPS THE SIMPLES AT THE NORMAL NAME MODE
+     ([gmeet_terms_calls], [gequation_terms_calls],
+     SimplifyTermsCallsSpec.v), or, in the second nest, that it adds
+     no name ([gmeet_adds_no_name_calls],
+     [gequation_adds_no_name_calls]):
      OF EVERY READING OF THE ENVIRONMENT GIVEN AT THE STATE OF THE
      CALL AND OF EVERY READING OF THE ANSWER AT THE STATE AFTER.
-     AT WHICH STATES: NOT AT EVERY STATE. Each of the four is a
+     AT WHICH STATES: NOT AT EVERY STATE. Each of the six is a
      [glater_ok]: asked, where the call returns, from the states
      with [gok] that follow the anchor of its level and hold the
      inputs of the call, of the readings of that state and of the
@@ -98,6 +100,24 @@
      statement that takes the nest says nothing. What the second
      nest asks of a meet is KNOWN FALSE OF SOME MEETS (the head of
      SimplifyTypingEnvContractsSpec.v, 2, (d)).
+     THE TWO PREMISES OF THE SIMPLES, IN THE FIRST NEST. They were a
+     part of what the statements took as claims, at every state
+     with [gok]: [g_meet_ok] (SimplifyEnvironmentsMachineSpec.v) had
+     it of one reading and has it no more; [g_equation_ok]
+     (SimplifyEquationClaimsSpec.v) has it of one reading, and the
+     statements take [gequation_sound_claims]
+     (SimplifyTermsCallsSpec.v), which is without it, in its place.
+     Here they are asked of the calls of this nest only, of every
+     reading. README.md (the section "Claims
+     that do not hold of the compiler", the entry AN EQUATION OR A
+     MEET AFTER THE CURRENT UNIT CHANGES) records an equation and a
+     meet, at a state in which the current unit is not the unit of
+     a variable, that return with that variable at the name mode of
+     types: under a reading of that entry's coverage, which gives
+     the variable its modes, a premise of the simples is not met at
+     such a call. NOTHING SHOWS
+     THEM OF THE CALLS OF THE LOOP IN A RUN OF THE COMPILER.
+     Tested: not yet.
      [gequation_keeps_calls] IS NOT DEFINED HERE: it is the
      definition of SimplifyEquationClaimsSpec.v (the heap owner's
      file, taken by its bytes), THE ONE HOME of the premise, which
@@ -152,7 +172,8 @@ From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Or_bottom.
 From SimplifyPortAgainstModel Require Import SimplifyJoinUseEnvSpec.
 From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
-  SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec.
+  SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
+  SimplifyTermsCallsSpec.
 Import ListNotations.
 
 Section Loop_nests.
@@ -211,7 +232,9 @@ Section Loop_nests.
            /\ FlambdaTypeGrammar.kind t = FlambdaTypeGrammar.kind t1).
 
   (* The same of what an equation answers is [gequation_keeps_calls]
-     of SimplifyEquationClaimsSpec.v. *)
+     of SimplifyEquationClaimsSpec.v. That a meet and an equation
+     keep the simples at the normal name mode: [gmeet_terms_calls]
+     and [gequation_terms_calls] of SimplifyTermsCallsSpec.v. *)
 
   (* ====================================================================== *)
   (* 2. The nest of the first statement                                     *)
@@ -224,8 +247,11 @@ Section Loop_nests.
      the equation on the name of the parameter (of the type answered,
      or of the bottom type where the meet is [Bottom]) keeps. For
      another parameter, the equation of the type of the argument
-     keeps. And so on, from the environment that the equation
-     answers, after the state after the equation. *)
+     keeps. EACH MEET AND EACH EQUATION THAT IS ASKED TO KEEP IS
+     ALSO ASKED TO KEEP THE SIMPLES AT THE NORMAL NAME MODE
+     ([gmeet_terms_calls], [gequation_terms_calls]). And so on, from
+     the environment that the equation answers, after the state
+     after the equation. *)
   Fixpoint gloop_asks_calls (te : El te_c) (params : list (El bp_c))
       (tys : list (El ty_c)) (s0 : m_state MC) {struct params} : Prop :=
     match params, tys with
@@ -235,6 +261,8 @@ Section Loop_nests.
           (sa : m_state MC) =>
           gequation_keeps_calls O El_o O1 El_o1 MC St te_c nm_c ty_c Rs
             add_equation te1 nm ty1 sa
+          /\ gequation_terms_calls O El_o O1 El_o1 MC St te_c nm_c ty_c Rs
+               add_equation te1 nm ty1 sa
           /\ glater_ok St sa (te1, nm, ty1) (add_equation te1 nm ty1)
                (fun _ te' sb => gloop_asks_calls te' params tys sb)
       in
@@ -256,6 +284,9 @@ Section Loop_nests.
                                       (unknown_with_subkind None width ks)
                                       (fun _ ty_kind s6 =>
                                          gmeet_keeps_calls te ty_kind ty s6
+                                         /\ gmeet_terms_calls O El_o O1
+                                              El_o1 MC St te_c ty_c Rs meet
+                                              te ty_kind ty s6
                                          /\ glater_ok St s6 (te, ty_kind, ty)
                                               (meet te ty_kind ty)
                                               (fun _ answer s7 =>

@@ -68,9 +68,35 @@
       ([handler_env_texts], SimplifyJoinHandlerTextSpec.v): the
       typing environment of the text of the environment that the
       join answered reads, at the state after the call, as an
-      environment that has [use_made] of the one use. That the state
-      of the call has [ok] and holds what the call is given is had
-      from the trace.
+      environment that has [use_made] of the one use. TWO PREMISES
+      ARE ON THE TRACE (both of SimplifyLetContToHandlerTraceSpec.v).
+      [handler_trace_holds]: it is a second trace, whole, after the
+      first trace. Where it starts ([head_start]), the state where
+      the callback of the body is called has [ok], comes after the
+      state where the first trace ends and holds what the callback
+      is called on. Its four parts ([head_holds], [mid_holds],
+      [prep_holds], [end_holds]): each of the thirty-four
+      computations of the text returned what the trace has, and of
+      their answers: the test of lifting did not answer "lifting
+      out of", the uses of the continuation were recorded, its sort
+      was [Normal_or_exn], and the answer of the declared call of
+      the join says "a single inlinable use"; and ONE EQUATION ON
+      THE FUEL, the first conjunct of [prep_holds]: the execution
+      fuel of the first trace, as a structural fuel, IS EXACTLY
+      THREE UNITS AROUND THE FUEL THAT THE RECORD OF THE PREPARATION
+      OF THIS SECOND TRACE HAS ([hp_f4]):
+      [fuel_of_nat (th_n (bt_head tr)) = More (More (More (hp_f4 pp)))]
+      where [pp] is [ht_prep ht]. It is no lower bound: what is
+      left after the three units is that field of that record.
+      [handler_end_held]: the state where the trace ends has [ok],
+      comes after the state where it starts and holds the
+      accumulator of the handler and the handler; and the state of
+      the declared call of the join has [ok] and holds what that
+      call is given (the list of the uses, the environment at the
+      fork, the lifted constants, the parameters, and the extra
+      parameters and arguments of the lifting). That the state of
+      the call has [ok] and holds what the call is given is had
+      from this second premise.
    2. [let_cont_one_use_asks_gives_statement]: a clause of [asks] in
       which the conditions on the caller of the landed statement are
       asked at that call ([let_cont_one_use_asks_clause]) GIVES
@@ -78,12 +104,14 @@
    3. [let_cont_one_use_asks_monotone_statement].
 
    REACH IS NOT GAINED HERE. The landed statement says of its own
-   premise (the heads of SimplifyJoinHandlerOneUseStatesSpec.v and
-   of SimplifyJoinHandlerOneUseMadeSpec.v) that parts of it are
-   recorded as false of the compiler in the landed form: the claims
-   of an equation ([equation_terms] of [environments]); and that
-   its second nest asks of a meet what is known false of some
-   meets. That premise is asked here as it is asked there
+   premise (the head of SimplifyJoinHandlerOneUseStatesSpec.v) that
+   its first nest asks of each equation and of each meet of the
+   loop that it keeps the simples at the normal name mode, of which
+   the landed form is recorded as false of the compiler
+   ([equation_terms] of [environments]) and which nothing shows of
+   those calls in a run; and that its second nest asks of a meet
+   what is known false of some meets. That premise is asked here as
+   it is asked there
    ([port_use_env_whole_premise_with_definition], in
    [handler_one_use_asks]). So the clause of this file is not shown
    of a run of the compiler, and nothing here says that it holds of
@@ -251,8 +279,16 @@ Definition handler_one_use_asks (St : states) (Rs : ocaml_state -> readings)
    [compute_handler_env] answers as its text ([handler_env_texts],
    SimplifyJoinHandlerTextSpec.v), the claims and the law of
    [one_use_groups], and the hypothesis of the model alone ([good]
-   gives [use_good]): where the conditions above hold at the call of
-   the join of the trace, the typing environment of the text of the
+   gives [use_good]); OF A SECOND TRACE AFTER A FIRST ONE, TWO
+   PREMISES ([handler_trace_holds]: the trace is whole, with what it
+   has of its start, of its thirty-four computations and of the fuel
+   of the first trace, as the head says, 1;
+   [handler_end_held]: the state where it ends has [ok], comes after
+   the state where it starts and holds the accumulator of the
+   handler and the handler, and the state of the declared call of
+   the join has [ok] and holds what that call is given): where the
+   conditions above ([handler_one_use_asks]) hold at the call of the
+   join of the trace, the typing environment of the text of the
    environment that the join answered reads, at the state after the
    call, as an environment of the model that has [use_made] of the
    use. *)

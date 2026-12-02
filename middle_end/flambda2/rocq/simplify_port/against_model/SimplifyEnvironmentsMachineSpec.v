@@ -39,10 +39,17 @@
    - [gmeet_claims], of a meet: TWO FIELDS, the two that the proofs
      of the unit of the equations use. [g_meet_ok] is IN THE FORM OF
      ONE WITNESS: where the meet answers a type and an environment,
-     ONE reading of the two at the state after exists that has two
-     properties together (the meet loses no value; nothing changes
-     of what may occur in terms). [g_meet_bottom] reads the inputs
-     only and has the text that it had.
+     ONE reading of the two at the state after exists of which the
+     meet loses no value AND UNDER WHICH THE TAGS HOLD: in the
+     valuation that the field gives back, no name under a [Get_tag]
+     relation of the environment read or of the type read holds an
+     immediate ([tags_of_blocks], [type_tags_of_blocks]: the last
+     clause of the field; the landed [meet_ok] records no evidence
+     for that clause). IT SAYS NOTHING OF WHAT MAY OCCUR IN
+     TERMS: that part, which the field had, is a premise on a call
+     ([gmeet_terms_calls], SimplifyTermsCallsSpec.v) and no field of
+     a group. [g_meet_bottom] reads the inputs only and has the
+     text that it had.
    - [gmeet_kept_claims]: THE TWO CLAIMS OF A MEET THAT THE UNIT OF
      THE EQUATIONS DOES NOT USE, A GROUP APART THAT NO UNIT TAKES
      YET. [g_meet_alias_left] (the text that it had) and
@@ -78,10 +85,11 @@
      not so of an environment, whose reading is a relation.)
    - WHAT THE ONE WITNESS OF A GROUP DOES NOT GIVE: the premises of
      what a meet and an equation keep, and of no new name
-     (SimplifyJoinEquationsMachineSpec.v), are of EVERY reading
-     before and of EVERY reading after. They are premises of the
-     statements, not claims of these groups, and no field here
-     gives them.
+     (SimplifyJoinEquationsMachineSpec.v), and of the simples at the
+     normal name mode (SimplifyTermsCallsSpec.v), are of EVERY
+     reading before and of EVERY reading after. They are premises
+     of the statements, not claims of these groups, and no field
+     here gives them.
 
    THE CODES. What is held is asked of a value of a type that has a
    code: [gif_returns_ok St x m Q] finds the code of the type of [x]
@@ -106,37 +114,30 @@
    THE STATES.
 
    WHAT [g_meet_ok] DOES NOT SAY: that EVERY reading of the answer
-   has the properties; that the witness is the same for two calls or
-   for two readings of the inputs; that the meet returns.
-   THE SECOND PROPERTY OF THE WITNESS (nothing changes of what may
-   occur in terms) AND THE NAME MODES. Where a meet replaces the
-   equation of a variable whose unit is not the current unit, the
-   compiler gives that variable the name mode of types
+   has the property; that the witness is the same for two calls or
+   for two readings of the inputs; that the meet returns; anything
+   of what may occur in terms.
+   WHAT MAY OCCUR IN TERMS, AND THE NAME MODES. The field had a
+   second property of the witness: the environment read after has
+   the simples at the normal name mode of the environment read
+   before, and no other. IT HAS IT NO MORE. Where a meet replaces
+   the equation of a variable whose unit is not the current unit,
+   the compiler gives that variable the name mode of types
    (types/env/typing_env.ml 794 to 807). A test observed it: at a
    state that the test made by setting another current unit, a meet
    answered a type and an environment, and a variable that was a
    member at the normal mode before was not one after, under the
-   reading of the test (the tester's runs 1 and 2 of its test 95;
-   the reviewer classes them, this file does not).
-   WHAT THAT SAYS OF THIS FIELD, AND UNDER WHICH CONDITIONS. The field
-   speaks of a call only where its inputs are those that it asks
-   ([gmeet_asked], with the readings of the state of the call), and
-   its second property compares the members at the normal mode of
-   the MODEL environment that the environment given READS AS, under
-   the reading chosen, with those of the witness. So the loss counts
-   against a reading of the answer only where the variable is a
-   member at the normal mode IN THAT CHOSEN READING OF THE INPUT:
-   that the compiler's value has it at the normal mode is not
-   enough. At such a call, with such a reading of the input, a
-   reading of the environment answered that keeps the compiler's
-   name modes is no witness of this field. IF EVERY reading of the
-   answer that the readings allow keeps those modes, the field has
-   no witness there; whether that is so is not shown. THE FAILURES
-   FOUND OF THE FORM BEFORE, which asked of every reading, DO NOT BY
-   THEMSELVES REFUTE THIS FIELD, which asks for one witness. That a
-   state of a record of states holds such inputs is not shown
-   either. The field is meant for the states at which there is a
-   witness.
+   reading of the test (README.md, the section "Claims that do not
+   hold of the compiler", the entry AN EQUATION OR A MEET AFTER THE
+   CURRENT UNIT CHANGES). The property is now [gmeet_terms_calls]
+   of SimplifyTermsCallsSpec.v: A PREMISE ON ONE CALL OF A MEET, of
+   each reading before and of each reading after, asked from the
+   states that stay from an anchor. A statement that needs it takes
+   it of the calls of its own nest
+   (SimplifyJoinEquationsMachineSpec.v). NOTHING IN THIS FILE SHOWS
+   IT OF A CALL OF THE COMPILER. [ge_meet_terms] of the form before
+   says it of every reading at every state with [gok]; the form
+   before is not the group.
 
    NOT IN THIS FILE: the instances at Simplify's Rocq text
    (SimplifyEnvironmentsPortSpec.v); what the group [environments]
@@ -242,39 +243,38 @@ Section Environment_claims.
          m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
       : Prop := {
     (* Where the meet answers a type and an environment, ONE reading
-       of the two at the state after has these two together.
+       of the two at the state after has TWO THINGS.
        THE MEET LOSES NO VALUE: a valuation of which the claims speak
        ([meet_valued]) and a value that has both types under it give a
        valuation that agrees with the first on what the environment
        given knew, satisfies the environment read strictly and gives
-       the value the type read; and in which no name under a
+       the value the type read.
+       AND THE TAGS OF THE ANSWER: in that valuation no name under a
        [Get_tag] relation of the environment read or of the type read
-       holds an immediate. THE MEET CHANGES NOTHING OF WHAT MAY OCCUR
-       IN TERMS. *)
-    (* ASSUMED. The evidence of [meet_answer_reads], [meet_ok] and
-       [meet_terms] of [environments], with their limits.
+       holds an immediate ([tags_of_blocks], [type_tags_of_blocks]:
+       the last clause).
+       NOTHING OF WHAT MAY OCCUR IN TERMS: that is
+       [gmeet_terms_calls] of SimplifyTermsCallsSpec.v, a premise on
+       a call. *)
+    (* ASSUMED. The evidence of [meet_answer_reads] and [meet_ok] of
+       [environments], with their limits: [meet_ok] records NONE for
+       its last clause, of the tags in the answer.
        [meet_answer_reads] says that a reading of the answer EXISTS;
-       [meet_ok] and [meet_terms] are of every reading that is
-       given. This field asks one reading that has the two
-       properties. *)
+       [meet_ok] is of every reading that is given. This field asks
+       one reading that has the two things. *)
     g_meet_ok :
       gok_answers_one St te_c ty_c Rs meet
         (fun tenv t1 t2 tenv' t =>
-           (forall (statics : static_env) (valuation : env) (v : value),
-              meet_valued statics valuation tenv t1 t2 ->
-              type_satisfied statics valuation v t1 ->
-              type_satisfied statics valuation v t2 ->
-              exists valuation' : env,
-                extended_from tenv valuation valuation'
-                /\ typing_env_satisfied_strictly statics valuation' tenv'
-                /\ type_satisfied statics valuation' v t
-                /\ tags_of_blocks valuation' tenv'
-                /\ type_tags_of_blocks valuation' t)
-           /\ forall s : simple,
-                Typing_env.mem_simple
-                  (Some FlambdaBindingTime.Name_mode.normal) tenv' s
-                = Typing_env.mem_simple
-                    (Some FlambdaBindingTime.Name_mode.normal) tenv s);
+           forall (statics : static_env) (valuation : env) (v : value),
+             meet_valued statics valuation tenv t1 t2 ->
+             type_satisfied statics valuation v t1 ->
+             type_satisfied statics valuation v t2 ->
+             exists valuation' : env,
+               extended_from tenv valuation valuation'
+               /\ typing_env_satisfied_strictly statics valuation' tenv'
+               /\ type_satisfied statics valuation' v t
+               /\ tags_of_blocks valuation' tenv'
+               /\ type_tags_of_blocks valuation' t);
     (* Where the meet answers [Bottom]: no value has both types under a
        valuation of which the claims speak. It reads the inputs only. *)
     (* ASSUMED. The evidence of [meet_bottom] of [environments]. *)

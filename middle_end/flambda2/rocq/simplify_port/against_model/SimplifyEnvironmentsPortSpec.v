@@ -56,11 +56,13 @@
    [meet_kept_witness_ok] and [subkind_type_witness_ok] are IN THE
    FORM OF ONE WITNESS: a reading of the answer exists that has the
    properties; they do not say them of every reading. THE WITNESS OF
-   [meet_kept_witness_ok] NEED NOT BE THAT OF [meet_witness_ok]. The
-   head of SimplifyEnvironmentsMachineSpec.v says what the witness
-   of a meet is not known to be where the compiler changes a name
-   mode, and that the premises of what a meet and an equation keep
-   are of every reading and are not given by a witness.
+   [meet_kept_witness_ok] NEED NOT BE THAT OF [meet_witness_ok].
+   [meet_witness_ok] SAYS NOTHING OF WHAT MAY OCCUR IN TERMS. The
+   head of SimplifyEnvironmentsMachineSpec.v says why that part,
+   which the field had, is a premise on a call
+   ([meet_terms_calls], SimplifyTermsCallsPortSpec.v) and no field,
+   and that the premises of what a meet and an equation keep are
+   of every reading and are not given by a witness.
 
    NOT IN THIS FILE: what the landed group [environments] gives; an
    Example (the Example of the unit of the equations,
@@ -98,13 +100,24 @@ Import ListNotations.
    the readings of the state of the call. *)
 Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
   (* Where the meet answers a type and an environment, ONE reading of
-     the two at the state after has these two together: the meet
-     loses no value; it changes nothing of what may occur in terms. *)
-  (* ASSUMED. The evidence of [meet_answer_reads], [meet_ok] and
-     [meet_terms] of [environments], with their limits.
+     the two at the state after has TWO THINGS.
+     THE MEET LOSES NO VALUE: a valuation of which the claims speak
+     ([meet_valued]) and a value that has both types under it give a
+     valuation that agrees with the first on what the environment
+     given knew, satisfies the environment read strictly and gives
+     the value the type read.
+     AND THE TAGS OF THE ANSWER: in that valuation no name under a
+     [Get_tag] relation of the environment read or of the type read
+     holds an immediate ([tags_of_blocks], [type_tags_of_blocks]:
+     the last clause).
+     NOTHING OF WHAT MAY OCCUR IN TERMS: that is [meet_terms_calls]
+     of SimplifyTermsCallsPortSpec.v, a premise on a call. *)
+  (* ASSUMED. The evidence of [meet_answer_reads] and [meet_ok] of
+     [environments], with their limits: [meet_ok] records NONE for
+     its last clause, of the tags in the answer.
      [meet_answer_reads] says that a reading of the answer EXISTS;
-     [meet_ok] and [meet_terms] are of every reading that is given.
-     This field asks one reading that has the two properties. *)
+     [meet_ok] is of every reading that is given. This field asks
+     one reading that has the two things. *)
   meet_witness_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (t1 t2 : flambda_type),
@@ -116,23 +129,18 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
              exists (tenv' : Typing_env.t) (t : flambda_type),
                env_reads (Rs s') te' tenv'
                /\ type_reads (Rs s') ty t
-               /\ (forall (statics : static_env) (valuation : env)
-                     (v : value),
-                     meet_valued statics valuation tenv t1 t2 ->
-                     type_satisfied statics valuation v t1 ->
-                     type_satisfied statics valuation v t2 ->
-                     exists valuation' : env,
-                       extended_from tenv valuation valuation'
-                       /\ typing_env_satisfied_strictly statics valuation'
-                            tenv'
-                       /\ type_satisfied statics valuation' v t
-                       /\ tags_of_blocks valuation' tenv'
-                       /\ type_tags_of_blocks valuation' t)
-               /\ forall s0 : simple,
-                    Typing_env.mem_simple
-                      (Some FlambdaBindingTime.Name_mode.normal) tenv' s0
-                    = Typing_env.mem_simple
-                        (Some FlambdaBindingTime.Name_mode.normal) tenv s0);
+               /\ forall (statics : static_env) (valuation : env)
+                    (v : value),
+                    meet_valued statics valuation tenv t1 t2 ->
+                    type_satisfied statics valuation v t1 ->
+                    type_satisfied statics valuation v t2 ->
+                    exists valuation' : env,
+                      extended_from tenv valuation valuation'
+                      /\ typing_env_satisfied_strictly statics valuation'
+                           tenv'
+                      /\ type_satisfied statics valuation' v t
+                      /\ tags_of_blocks valuation' tenv'
+                      /\ type_tags_of_blocks valuation' t);
   (* Where the meet answers [Bottom]: no value has both types under a
      valuation of which the claims speak. It reads the inputs only. *)
   (* ASSUMED. The evidence of [meet_bottom] of [environments]. *)

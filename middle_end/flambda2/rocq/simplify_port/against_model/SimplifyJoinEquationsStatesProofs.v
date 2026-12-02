@@ -38,8 +38,7 @@
    induction on the list of the parameters.
 
    The two statements of the unit are proved in
-   SimplifyJoinEquationsStatementsProofs.v and
-   SimplifyJoinNamesStatementsProofs.v.
+   SimplifyJoinEquationsStatementsProofs.v.
 
    This file follows no file of the compiler. *)
 
@@ -55,7 +54,8 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyEquationClaimsPortProofs
   SimplifyJoinEquationsMachineSpec SimplifyJoinEquationsPremiseSpec
-  SimplifyJoinEquationsStatesSpec.
+  SimplifyJoinEquationsStatesSpec SimplifyTermsCallsSpec
+  SimplifyTermsCallsPortSpec SimplifyTermsCallsPortProofs.
 Import ListNotations.
 
 (* The codes of the declared types of the inputs of the calls. *)
@@ -108,6 +108,22 @@ Lemma equation_keeps_calls_port (St : states) (Rs : ocaml_state -> readings)
   <-> port_equation_keeps_calls St Rs te nm ty s0.
 Proof. exact (iff_sym (port_equation_keeps_calls_iff St Rs te nm ty s0)). Qed.
 
+(* The two premises on the simples at the normal mode, in the form of
+   the states, are their instances of the form over a machine: the
+   theorems of SimplifyTermsCallsPortProofs.v, the other way round. *)
+Lemma equation_terms_calls_port (St : states) (Rs : ocaml_state -> readings)
+    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (s0 : ocaml_state) :
+  equation_terms_calls St Rs te nm ty s0
+  <-> port_equation_terms_calls St Rs te nm ty s0.
+Proof. exact (iff_sym (port_equation_terms_calls_iff St Rs te nm ty s0)). Qed.
+
+Lemma meet_terms_calls_port (St : states) (Rs : ocaml_state -> readings)
+    (te : T.Typing_env.t) (ty1 ty2 : T.t) (s0 : ocaml_state) :
+  meet_terms_calls St Rs te ty1 ty2 s0
+  <-> port_meet_terms_calls St Rs te ty1 ty2 s0.
+Proof. exact (iff_sym (port_meet_terms_calls_iff St Rs te ty1 ty2 s0)). Qed.
+
 Lemma meet_adds_no_name_calls_iff (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (s0 : ocaml_state) :
@@ -156,8 +172,9 @@ Proof.
   assert
     (Hstep :
       forall (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
-        (ty1 : T.t) (sa : ocaml_state) (G1 G2 : Prop),
+        (ty1 : T.t) (sa : ocaml_state) (G1 G1' G2 : Prop),
         (equation_keeps_calls St Rs te1 nm ty1 sa <-> G1) ->
+        (equation_terms_calls St Rs te1 nm ty1 sa <-> G1') ->
         ((forall (te' : T.Typing_env.t) (sb : ocaml_state),
             loop_asks_calls St Rs te' params tys sb
             <-> port_loop_asks_calls St Rs te' params tys sb) ->
@@ -166,11 +183,13 @@ Proof.
            (fun _ te' sb => loop_asks_calls St Rs te' params tys sb)
          <-> G2) ->
         equation_keeps_calls St Rs te1 nm ty1 sa
+        /\ equation_terms_calls St Rs te1 nm ty1 sa
         /\ later_ok St sa (te1, nm, ty1)
              (T.Typing_env.add_equation te1 nm ty1)
              (fun _ te' sb => loop_asks_calls St Rs te' params tys sb)
-        <-> G1 /\ G2).
-  { intros te1 nm ty1 sa G1 G2 HA HB. apply and_iff2; [exact HA | ].
+        <-> G1 /\ G1' /\ G2).
+  { intros te1 nm ty1 sa G1 G1' G2 HA HA' HB.
+    apply and_iff2; [exact HA | ]. apply and_iff2; [exact HA' | ].
     apply HB. intros te' sb. exact (IH tys te' sb). }
   pose (cp := c_bp). apply (port_later_ok_iff St s0 cp _ param).
   intros _ nm s1.
@@ -193,21 +212,31 @@ Proof.
          (@None SimplifyPort.decl.Alloc_mode.For_types.t, width, ks)).
     intros _ ty_kind s6.
     apply and_iff2; [apply meet_keeps_calls_iff | ].
+    apply and_iff2; [exact (meet_terms_calls_port St Rs _ _ _ _) | ].
     pose (cm := dcode_of (T.Typing_env.t * T.t * T.t)).
     apply (port_later_ok_iff St s6 cm _ (te, ty_kind, ty)).
     intros _ answer s7.
     destruct answer as [[meet_ty te1] | ].
-    + apply Hstep; [exact (equation_keeps_calls_port St Rs _ _ _ _) | ].
+    + apply Hstep;
+        [ exact (equation_keeps_calls_port St Rs _ _ _ _)
+        | exact (equation_terms_calls_port St Rs _ _ _ _)
+        | ].
       intro IH'.
       apply (port_later_ok_iff St s7 ce _ (te1, nm, meet_ty)).
       intros _ te' sb. exact (IH' te' sb).
     + pose (cd := c_kd). apply (port_later_ok_iff St s7 cd _ raw_kind).
       intros _ ty_bottom s8.
-      apply Hstep; [exact (equation_keeps_calls_port St Rs _ _ _ _) | ].
+      apply Hstep;
+        [ exact (equation_keeps_calls_port St Rs _ _ _ _)
+        | exact (equation_terms_calls_port St Rs _ _ _ _)
+        | ].
       intro IH'.
       apply (port_later_ok_iff St s8 ce _ (te, nm, ty_bottom)).
       intros _ te' sb. exact (IH' te' sb).
-  - apply Hstep; [exact (equation_keeps_calls_port St Rs _ _ _ _) | ].
+  - apply Hstep;
+      [ exact (equation_keeps_calls_port St Rs _ _ _ _)
+      | exact (equation_terms_calls_port St Rs _ _ _ _)
+      | ].
     intro IH'.
     apply (port_later_ok_iff St s3 ce _ (te, nm, ty)).
     intros _ te' sb. exact (IH' te' sb).
