@@ -183,7 +183,11 @@ a `tmpN` again before it is used, and give no other variable that name. The
 scrutinee of a `match` or `if` that is a call is a `let!` before it; BUT in
 a match on several values (`match a, f x with`) the call is a `let*`: as a
 `let!` Rocq moves it into the cases of `a` and DROPS it in a case that does
-not look at it. A value at the end is `ret v`. Never: a call as an
+not look at it. Where several of the values are calls (`match f x, g y
+with`), each is a `let*`, in the order of the text, THE FIRST ONE FIRST
+(below: THE MATCHED TUPLE); as two `let!` Rocq prints the tuple as one that
+is BUILT, and OCaml evaluates a built tuple from its last part. A value at
+the end is `ret v`. Never: a call as an
 argument; Rocq's own `let x := f a in`; a `Definition x : M T` without
 arguments; a computation in a pair, a list or a record, or passed as an
 argument (but `or_else`, `and_then`). `a |> f b` is `f b a`.
@@ -199,9 +203,10 @@ t`), THAT ARGUMENT IS EVALUATED BEFORE THE PIPED VALUE; and a chain `x |>
 f ~l:a |> f ~l:b` evaluates `b`, then `a`, then `x`. Upstream OCaml
 evaluates the piped value first in these two cases: the port follows the
 compiler that compiles Simplify, not upstream. `tests/order/` (not part
-of `make`) has two programs that show the order of labelled arguments
-and of pipes, what each of the two compilers prints, and the command
-that runs them with a compiler (`tests/order/README.md`).
+of `make`) has programs that show the order of labelled arguments, of
+pipes and of the parts of a matched tuple (below), what each of the two
+compilers prints, and the command that runs them with a compiler
+(`tests/order/README.md`).
 
 THE ORDER IS A FACT, by the human's word: "evaluation order in an oxcaml
 compiler should always be right-to-left. Any occurrence otherwise in the
@@ -216,6 +221,33 @@ most one field needs no mark. A place of the
 compiler whose result depends on another order than right to left, or on
 the order of the fields of a record: tell the lead (it is a suspected bug
 of the compiler, for the human).
+
+THE MATCHED TUPLE: FROM THE FIRST PART TO THE LAST. A tuple that is written
+in place as the value that a `match` looks at (`match e1, e2 with`; also in
+brackets, with a type, of three parts), where the match has NO exception
+case: its parts are evaluated from the first to the last, by the compiler
+that compiles Simplify and by upstream OCaml. The cause: for such a match
+the compiler builds no tuple, and `Matching.for_multiple_match`
+(`lambda/matching.ml`), which `transl_match` (`lambda/translcore.ml`) calls
+for it, binds each part that is not a variable to a name, one `let` inside
+the other, the first part outermost. `tests/order/match.ml` shows it, and
+the forms beside it that go from the last part to the first: the same match
+with an exception case, `let x, y = e1, e2`, a tuple that is built and then
+matched, a tuple that is an argument. So the port binds the calls of such a
+tuple by `let*` in the order of the text, the first one first, as the
+compiled compiler runs them; so too the reads of a mutable field, which
+are calls in the port. The compiler's 78 files have 38 such matches, none
+with an exception case; in 7 of them two parts are calls, and in one two
+parts read a mutable field.
+BY THE HUMAN'S SENTENCE ABOVE THIS FORM IS AN OCCURRENCE OTHERWISE; it is
+reported to him. Of the forms that the files of Simplify have with more
+than one call, it is the one found where the compiled compiler does not go
+from the last to the first. (A sequence, `&&`, `||`, `if` and the guards of
+a match go in the order of the text by their meaning. Three more forms were
+seen to go from the first to the last with both compilers, and no file of
+Simplify has one of them with two calls: `let x = e1 and y = e2`, the two
+bounds of a `for`, and `let* x = e1 and* y = e2`; no program of
+`tests/order/` shows these.)
 
 Each place marked `PORT-GAP(record-order)` has a VERDICT, from a reading of
 the compiler's code of the functions called, by the one sense of
@@ -909,7 +941,7 @@ build `M A` is
    A` is a parameter, its fuel never ends. Nothing is proved in it;
    statements are about `monad/real`. That the extracted OCaml does what
    `monad/real` says is not established: it needs enough fuel, the order
-   of evaluation that the human states, the assumption on partial
+   of evaluation that section 2 states, the assumption on partial
    application, AND an answer to the problems 1 to 7. Section 8 has the
    sentence that is trusted in its place.
 9. `int` is `Z`: no overflow in Rocq. Physical equality and the contents of
@@ -1084,7 +1116,7 @@ none of it.
    - an assertion that is not compiled (`-noassert`): the model raises
      `Assert_failure` where OCaml would go on;
    - what section 7 lists: one of the problems 1 to 7 of the extraction,
-     an order of evaluation that is not the one the human states, a
+     an order of evaluation that is not the one that section 2 states, a
      partial application that runs something, an integer that overflows.
 2. THE CONTRACTS that the theorem has as premises are true of OCaml's
    functions and exceptions; among them the NAMES of the exceptions, by
