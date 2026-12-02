@@ -111,7 +111,8 @@ For the orchestrator or the human; none blocks anything.
   touch each of them. That is a change of what they say, and a human's
   to design (plan, C4); the record only frees what observes a state.
 - `make -s fmt` fails here in `scripts/80ch.sh`, which wants a branch
-  `main` with an upstream; `SKIP_80CH=1 make -s fmt` is clean.
+  `main` that tracks a branch of a remote; `SKIP_80CH=1 make -s fmt`
+  is clean.
 - `make -C rocq review` stops at LuaLaTeX here (`newunicodechar.sty` is
   not installed); the script gets as far as writing the document.
 - `tests/backend/ssa/loop/bounds_check_elim.ml` fails on the integration

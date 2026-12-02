@@ -650,6 +650,10 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinInTermsSpec.v \
   types/join/FlambdaJoinKindsProofs.v \
   types/join/FlambdaJoinKindsSpec.v \
+  types/join/FlambdaJoinLastPhaseAssignedProofs.v \
+  types/join/FlambdaJoinLastPhaseAssignedSpec.v \
+  types/join/FlambdaJoinLastPhaseCompletedProofs.v \
+  types/join/FlambdaJoinLastPhaseCompletedSpec.v \
   types/join/FlambdaJoinMeet.v \
   types/join/FlambdaJoinMeetCarriedProofs.v \
   types/join/FlambdaJoinMeetCarriedSpec.v \

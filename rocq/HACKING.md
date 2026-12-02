@@ -1950,6 +1950,9 @@ which the file takes and which proofs do not.
   needs the regenerated extracted files is in the last commit, and no
   document or comment cites a commit that is not on the integration
   branch or a file that is not in the tree.
+- In a document, a comment or the message of a commit, "upstream" is
+  said of OCaml only (the repository `ocaml/ocaml`); the main branch
+  of the repository of OxCaml is called `main`.
 - The account of provenance of the series says, for each new source or
   test file, whether anything in it is copied or adapted from a file of
   the repository, and from which.

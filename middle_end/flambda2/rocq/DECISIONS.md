@@ -58,8 +58,15 @@ a `CR` at the place in the `Spec` file.
   `Immediate` has no value. Open.
 - **D16.** A primitive given an argument of another kind has no value.
   Ruled, with D10.
-- **D17.** The target has 64 bits. Open.
-- **D18.** A shift by an amount outside `[0, width)` has no value. Open.
+- **D17.** The word size of the target. Ruled: the proof is to take
+  the word size as a parameter that has two values, 32 and 64, and 64
+  is the more important to start with. Not yet so in the tree, where
+  the widths are those of a target of 64 bits (`int_width` and
+  `shift_bound`, `FlambdaPrimitiveSpec.v`); a new statement does not
+  fix 64 where a width as a parameter is as cheap.
+- **D18.** A shift by an amount outside `[0, width)` has no value.
+  Ruled, for now: such a shift is undefined, with a `CR` kept at
+  `eval_int_shift`; it may be given a meaning later.
 - **D19.** `Phys_equal` has no value on two allocated values. Open;
   goes with the heap.
 - **D20.** Closures that no compiler term makes (a closure at a

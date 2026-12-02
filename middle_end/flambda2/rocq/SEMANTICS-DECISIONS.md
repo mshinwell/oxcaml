@@ -52,11 +52,17 @@ does what the line says). Dates are of 2026.
 
 ## 2. Numbers
 
-- **D17.** The target has 64 bits (open).
+- **D17.** The proof is to take the word size as a parameter that has
+  two values, 32 and 64; 64 is the more important to start with (ruled
+  2 Dec). Not yet so in the tree: the widths are those of a target of
+  64 bits.
 - **D14.** Division and modulo by zero are undefined; the least integer
   divided by -1 wraps (provisional: taken from the compiler).
-- **D18.** A shift by an amount outside [0, bound) is undefined: the
-  bound is the width of the kind, and 64 for tagged immediates (open).
+- **D18.** A shift by an amount outside [0, bound) is undefined (ruled
+  1 Dec, for now: it may be given a meaning later, and a `CR` stays at
+  the definition). The bound is the width of the kind; for tagged
+  immediates it is one more than their width, which is the word size,
+  64 (what it is where the word size is 32 awaits the human's answer).
 - **D66.** The bit pattern of a NaN is not guaranteed to be preserved
   (ruled 18 Nov; not yet in the tree, where the floats of two exits are
   compared by their bits). Whether a run that observes those bits is

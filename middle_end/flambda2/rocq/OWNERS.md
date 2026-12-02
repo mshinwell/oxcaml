@@ -1110,6 +1110,23 @@ Owner: N3, on `flambda2-rocq/N3-equivariance` for the validator and on
   counts, is in the directory of the controls of the check of
   regions, with its owner's word
 
+## The Simplify proofs: the model's join at the compiler's uses
+
+Owner: the stream of the Simplify proofs that proves the model's n-way
+join at the uses that the compiler makes. That work is in
+`middle_end/flambda2/rocq/simplify_port/`, which has its own rules;
+the files below are of the model: they name the model only, are
+compiled with it, and are read by the model's reviewer.
+
+- `middle_end/flambda2/rocq/types/join/FlambdaJoinLastPhase*` (the
+  last phase of the join where the valuation of the target is
+  completed: by a valuation at which the equations added are true; by
+  itself, where every name of an equation added has a value; by
+  values given to the names without one). The names follow the
+  pattern of `types/join/` and match the pattern of T5's files of the
+  join: the files are this stream's and not T5's, and a change to
+  them is asked of this stream.
+
 ## R1, R2: reviewers
 
 Owner: R1, on `flambda2-rocq/R1-review`. R2 is unassigned. They write
