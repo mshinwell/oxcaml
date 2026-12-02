@@ -573,7 +573,9 @@ module Matching_for_unique_handler = struct
        switches, and maybe let conts -- [Match_permutable_parameters] should
        allow to do this up to permutation of their parameters, but make sure
        it's not too expensive. *)
-    match Expr.descr t1, Expr.descr t2 with
+    let descr1 = Expr.descr t1 in
+    let descr2 = Expr.descr t2 in
+    match descr1, descr2 with
     | Let let_expr1, Let let_expr2 -> match_let_expr env let_expr1 let_expr2
     | Apply_cont apply_cont1, Apply_cont apply_cont2 ->
       match_apply_cont env apply_cont1 apply_cont2
@@ -597,9 +599,9 @@ module Matching_for_unique_handler = struct
             | (Singleton _ | Set_of_closures _ | Static _), _ -> fail ()))
 
   and match_apply_cont env apply_cont1 apply_cont2 =
-    match
-      Apply_cont.trap_action apply_cont1, Apply_cont.trap_action apply_cont2
-    with
+    let trap_action1 = Apply_cont.trap_action apply_cont1 in
+    let trap_action2 = Apply_cont.trap_action apply_cont2 in
+    match trap_action1, trap_action2 with
     | None, None ->
       fail_if_not_equal Continuation.equal
         (Apply_cont.continuation apply_cont1)
@@ -640,9 +642,9 @@ module Matching_for_unique_handler = struct
     then (
       (* If we are trying to share exception handlers, their first (exception)
          argument must match. *)
-      match
-        Bound_parameters.to_list params1, Bound_parameters.to_list params2
-      with
+      let params1_list = Bound_parameters.to_list params1 in
+      let params2_list = Bound_parameters.to_list params2 in
+      match params1_list, params2_list with
       | [], _ | _, [] -> fail ()
       | exn1 :: params1, exn2 :: params2 ->
         fail_if_not_equal Flambda_kind.With_subkind.equal

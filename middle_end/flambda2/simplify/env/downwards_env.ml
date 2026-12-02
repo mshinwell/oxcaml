@@ -615,10 +615,11 @@ let add_cse t prim ~bound_to ~name_mode =
     let cse = CSE.add t.cse prim ~bound_to scope in
     let comparison_results =
       let prim = Flambda_primitive.Eligible_for_cse.to_primitive prim in
-      match
-        ( Comparison_result.create ~prim ~comparison_results:t.comparison_results,
-          Simple.must_be_var bound_to )
-      with
+      let comparison_result =
+        Comparison_result.create ~prim ~comparison_results:t.comparison_results
+      in
+      let bound_to_var = Simple.must_be_var bound_to in
+      match comparison_result, bound_to_var with
       | None, _ | _, None -> t.comparison_results
       | Some comp, Some (var, _) ->
         Variable.Map.add var comp t.comparison_results

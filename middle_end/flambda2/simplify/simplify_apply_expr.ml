@@ -972,7 +972,9 @@ let simplify_direct_function_call ~simplify_expr ~rebuild_expr dacc apply
     ~closure_alloc_mode_from_type function_decl ~down_to_up ~call
     ~inlined_forwarded_from =
   let result_types : _ Or_unknown_or_bottom.t =
-    match Apply.probe apply, Apply.inlined apply with
+    let probe = Apply.probe apply in
+    let inlined = Apply.inlined apply in
+    match probe, inlined with
     | None, _ -> result_types
     | Some _, Never_inlined ->
       (* The handler of a disabled probe is not called, so nothing can be
