@@ -15,7 +15,9 @@
 (**************************************************************************)
 
 let hash_seed =
-  let seed = Random.bits () in
+  (* The value that [Random.bits ()] gave here from the default state of
+     [Random], as a constant, so that it does not depend on other draws. *)
+  let seed = 691769754 in
   if seed mod 2 = 0 then seed + 1 else seed
 
 (* Fast integer hashing algorithm for sdolan. With the stdlib Hashtbl
