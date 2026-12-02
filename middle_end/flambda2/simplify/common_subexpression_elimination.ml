@@ -244,9 +244,9 @@ let cse_with_eligible_lhs ~typing_env_at_fork ~cse_at_each_use ~params prev_cse
                     (* Two equations of this use can become one primitive once
                        their arguments are canonical. The right-hand side that
                        comes first in [TE.stable_compare_simples] (a constant,
-                       then a symbol, then the variable bound earliest) is
-                       kept, so that the choice does not depend on the order
-                       of [EP.Map]. *)
+                       then a symbol, then the variable bound earliest) is kept,
+                       so that the choice does not depend on the order of
+                       [EP.Map]. *)
                     match RI.Map.find_opt id from_prev_levels with
                     | None -> bound_to
                     | Some previous ->

@@ -321,11 +321,11 @@ let create_let_symbols uacc lifted_constant ~body =
       ~f:(remove_unused_value_slots uacc)
   in
   let expr, uacc = create_let_symbol0 uacc bound_static static_consts ~body in
-  (* The lets are made in the order of the projections (a symbol, then a
-     field or slot), not in the order of the variables, which follows their
-     numbers. No defining expression below names a variable bound by another
-     of these lets ([apply_projection] follows such a variable to its own
-     projection), so any order of them is correct. *)
+  (* The lets are made in the order of the projections (a symbol, then a field
+     or slot), not in the order of the variables, which follows their numbers.
+     No defining expression below names a variable bound by another of these
+     lets ([apply_projection] follows such a variable to its own projection), so
+     any order of them is correct. *)
   let projections_in_order =
     List.stable_sort
       (fun (_, proj1) (_, proj2) -> Symbol_projection.compare proj1 proj2)
