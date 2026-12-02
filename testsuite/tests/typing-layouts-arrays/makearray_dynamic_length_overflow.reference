@@ -1,0 +1,11 @@
+5 x int64#, 3: no exception, length 3
+5 with pointers, 3: no exception, length 3
+4 x int64#, -1: Invalid_argument
+5 x int64#, max_int: Invalid_argument
+4 x int64#, min_int + 1: Invalid_argument
+4 with pointers, min_int + 1: Invalid_argument
+5 with pointers, 2^64 / 5: Invalid_argument
+5 x float#, uninitialized, 2^64 / 5: Invalid_argument
+5 x int64#, 2^64 / 5: Invalid_argument
+5 x int64#, local, 2^64 / 5: Invalid_argument
+8 x float#, 2^61: Invalid_argument
