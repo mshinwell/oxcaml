@@ -74,7 +74,9 @@
      the first nest only, of every reading
      ([gequation_terms_calls], [gmeet_terms_calls],
      SimplifyTermsCallsSpec.v), and nothing shows it of those calls
-     in a run of the compiler.
+     in a run of the compiler (a count on runs was made, and is not
+     the premise: the head of SimplifyJoinEquationsMachineSpec.v, at
+     the words WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP).
    - EIGHT NEW CLAIMS ([gone_use_claims]), each ASSUMED, each IN THE
      GUARDED FORM: asked from the states with [gok] that hold the
      inputs of the call, and only where the call returns.

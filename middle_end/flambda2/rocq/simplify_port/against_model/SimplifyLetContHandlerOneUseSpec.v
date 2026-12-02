@@ -109,8 +109,11 @@
    loop that it keeps the simples at the normal name mode, of which
    the landed form is recorded as false of the compiler
    ([equation_terms] of [environments]) and which nothing shows of
-   those calls in a run; and that its second nest asks of a meet
-   what is known false of some meets. That premise is asked here as
+   those calls in a run (a count on runs was made, and is not the
+   premise: the head of SimplifyJoinEquationsMachineSpec.v, at the
+   words WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP); and
+   that its second nest asks of a meet what is known false of some
+   meets. That premise is asked here as
    it is asked there
    ([port_use_env_whole_premise_with_definition], in
    [handler_one_use_asks]). So the clause of this file is not shown

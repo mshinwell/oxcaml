@@ -102,7 +102,10 @@
    simples at the normal name mode is asked of the calls of the
    first nest only, of every reading ([equation_terms_calls],
    [meet_terms_calls], SimplifyTermsCallsPortSpec.v), and nothing
-   shows it of those calls in a run of the compiler.
+   shows it of those calls in a run of the compiler (a count on
+   runs was made, and is not the premise: the head of
+   SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT ON
+   RUNS FOUND AT THE CALLS OF THE LOOP).
 
    THE TEXT OF THE FUNCTION THAT THE DECLARED [List.fold_left2] IS
    GIVEN ([extra_arg_step]) is a copy of the function of the text

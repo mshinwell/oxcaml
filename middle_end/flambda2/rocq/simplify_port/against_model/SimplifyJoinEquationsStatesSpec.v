@@ -96,7 +96,14 @@
      the variable its modes, a premise of the simples is not met at
      such a call. NOTHING
      SHOWS THEM OF THE CALLS OF THE LOOP IN A RUN OF THE COMPILER.
-     Tested: not yet.
+     Tested: by a count on runs, which found no call against them
+     where it asked them and which is not the premise: the head of
+     SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT
+     ON RUNS FOUND AT THE CALLS OF THE LOOP, has the counts and what
+     they do not show. OF THE SECOND NEST THE SAME ITEM HAS A SECOND
+     COUNT: under the reading of that count a name is added at some
+     calls of the equations, and by the compiler's own membership
+     at no call.
    - WHAT A NEST DOES NOT SAY: that the state after a call follows
      the state of the call. Of an arbitrary record of states the
      bare nest does not give it. AT THE STATES OF RECORD THE KEEPING

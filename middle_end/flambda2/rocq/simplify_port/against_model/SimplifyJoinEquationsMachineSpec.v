@@ -117,11 +117,278 @@
      the variable its modes, a premise of the simples is not met at
      such a call. NOTHING SHOWS
      THEM OF THE CALLS OF THE LOOP IN A RUN OF THE COMPILER.
-     Tested: not yet.
+     Tested: by a count on runs, which found no call against them
+     where it asked them and which is not the premise: the item
+     WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP, below.
      [gequation_keeps_calls] IS NOT DEFINED HERE: it is the
      definition of SimplifyEquationClaimsSpec.v (the heap owner's
      file, taken by its bytes), THE ONE HOME of the premise, which
      the unit of the reification that binds takes too.
+   - WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP, of the two
+     premises of the simples; and, after it, what a second count
+     found of the premise of the second nest. A COUNT IS NOT THE
+     PREMISE: what the first one does not show is under the words
+     WHAT THE COUNT DOES NOT SHOW, below. The first was made by a
+     test outside this tree (no file of this tree records it), on 2
+     December 2026, on the compiler of this tree with probes before
+     and after the four calls of the loop
+     (middle_end/flambda2/simplify/join_points.ml): line 291, the
+     meet; 296, the equation of the bottom type, where the meet
+     answers [Bottom]; 298, the equation of the type that the meet
+     answers; 299, the equation of the type of the argument, where
+     the subkind says nothing.
+     THE PROGRAMS, eight sets: four that run the n-way join and its
+     meet, which are what the model has, and four that run the
+     compiler's default. IN THE FOUR N-WAY SETS
+     [Flambda_features.join_algorithm ()] answered N_way at the end
+     of each process; IN THE FOUR DEFAULT SETS it answered Binary.
+     Where it answers Binary, by the compiler's text, [T.meet] is
+     the other meet (types/meet_and_join.ml; types/meet.ml chooses
+     at each call) and a join of environments is the binary one: THE
+     MODEL HAS NO TEXT OF EITHER. EACH ROW BELOW HAS THE FOUR N-WAY
+     SETS FIRST AND, AFTER "||", THE FOUR DEFAULT SETS; each four in
+     this order: the 1021 .fl units of the tests of this tree (975
+     of them are simplified) with no level given, and at -O3; the 79
+     implementations of the standard library with no level given,
+     and at -O3.
+     THE FLAGS. The standard library is compiled by the compiler's
+     own driver with the arguments of this tree's rules (none is of
+     the join, of the meet, of match-in-match or of a level), and
+     before them -flambda2-join-algorithm n-way in the n-way sets
+     and -O3 in the sets at -O3. The tests are simplified by a
+     driver of the test, which does not parse the compiler's flags:
+     for the n-way sets it sets the reference that the flag sets
+     ([Oxcaml_flags.Flambda2.join_algorithm]) to N_way, and for -O3
+     it calls [Clflags.set_o3 ()]. NOT RECORDED: which of the two
+     meets ran at a call (the choice is read at each call; what is
+     recorded is the answer at the end of each process); whether
+     match-in-match, which also makes the answer N_way, was on in
+     the n-way sets (no argument of the runs sets it); the
+     parameters of the environment at the time of the runs (the
+     answer Binary of the default sets shows that nothing there
+     made it N_way).
+     WHAT WAS COMPARED, at each call that answered an environment:
+     the names that are members, at the normal name mode, of the
+     environment given and of the environment answered (the
+     compiler's membership of a simple is that of its name; THE
+     COERCION OF A SIMPLE IS NOT READ). IN THREE WAYS. (1) By the
+     compiler's own membership. (2) BY THE READING OF THE COUNT, which
+     is one reading and not each: the two environments are replayed
+     in the model and the model's membership is asked; the guards
+     of the premise are tested on that reading, in this order: the
+     environment given reads; each type given reads; the
+     environment given passes the count's test of
+     [typing_env_fits]; each type given passes the count's test of
+     [type_fits]; for a meet, the two types are of one kind; the
+     environment answered reads; for a meet, the type answered
+     reads. (3) BY A SECOND FORM OF THAT READING, which counts as
+     known a name of another compilation unit of which the
+     compiler's membership answers true.
+     THE COUNTS. Calls that answered an environment:
+       291: 3537 | 3735 | 17911 | 19315 || 3537 | 3735 | 17911 | 19315
+       296: 0 | 0 | 0 | 40 || 0 | 0 | 0 | 40
+       298: 3537 | 3735 | 17911 | 19315 || 3537 | 3735 | 17911 | 19315
+       299: 1007 | 1074 | 7124 | 8094 || 1007 | 1074 | 7099 | 8069
+     (At 291 the meet answered [Bottom], and nothing is asked, at
+     0 | 0 | 0 | 40 || 0 | 0 | 0 | 40 more calls.)
+     A NAME LOST OR ADDED BY THE COMPILER'S OWN MEMBERSHIP: at no
+     call of the four, in every set.
+     A NAME LOST OR ADDED BY THE READING OR BY ITS SECOND FORM, AT A
+     CALL WHERE EVERY GUARD HOLDS AS THE TEST TESTS THEM: at no call
+     of the four, in every set, by either.
+     WHERE THE TEST ASKED THE PREMISE (every guard tested and held,
+     the test of [typing_env_fits] among them) and no name
+     differed, by the reading:
+       291: 2728 | 2884 | 310 | 315 || 2728 | 2884 | 306 | 311
+       298: 2728 | 2884 | 310 | 315 || 2728 | 2884 | 306 | 311
+       299: 883 | 916 | 167 | 167 || 883 | 916 | 165 | 165
+     and by its second form:
+       291: 2762 | 2919 | 317 | 322 || 2762 | 2919 | 313 | 318
+       298: 2762 | 2919 | 317 | 322 || 2762 | 2919 | 313 | 318
+       299: 883 | 916 | 167 | 167 || 883 | 916 | 165 | 165
+     AT NO CALL OF 296 DID THE TEST ASK THE PREMISE: at each of its
+     calls the environment given does not read (it has a type of
+     arrays, which the model has not), so the readings compare
+     nothing there; the compiler's own membership is all that was
+     compared.
+     THE NUMBER OF THE CALLS AT WHICH THE PREMISE IS ASKED IS NOT
+     KNOWN BEYOND THOSE ROWS. The test of [typing_env_fits] is slow:
+     it is made at a sample of the calls (in each process, the calls
+     of the first 30 runs of calls at one environment given, then of
+     one run in a hundred, 60 runs at most) and at every call where
+     a name differs. The rows that follow are of the reading (2);
+     those of its second form are not written here. Outside the
+     sample, every guard that was tested held and no name differed
+     at
+       291: 0 | 0 | 10 | 10 || 0 | 0 | 10 | 10
+       298: 653 | 688 | 7102 | 7409 || 653 | 688 | 7106 | 7413
+       299: 80 | 114 | 3178 | 3343 || 80 | 114 | 3180 | 3345
+     calls, where the test of [typing_env_fits] was not made; and at
+       291: 653 | 688 | 17481 | 18875 || 653 | 688 | 17485 | 18879
+       299: 0 | 0 | 116 | 132 || 0 | 0 | 116 | 132
+     calls THE ENVIRONMENT ANSWERED WAS THE VERY VALUE GIVEN AND
+     NOTHING WAS READ, no guard tested (at 298, at no call). The
+     calls of these two kinds are an upper bound of the calls asked
+     outside the sample. At the other calls a guard that is tested
+     fails: the environment given or a type given does not read (it
+     has a type of arrays, or a coercion, which the model has not),
+     or a type given is not kinded in the reading of the
+     environment given:
+       291: 156 | 163 | 110 | 115 || 156 | 163 | 110 | 115
+       296: 0 | 0 | 0 | 40 || 0 | 0 | 0 | 40
+       298: 156 | 163 | 10499 | 11591 || 156 | 163 | 10499 | 11591
+       299: 44 | 44 | 3663 | 4452 || 44 | 44 | 3638 | 4427
+     AT 298 AND AT 299 THE READING SEES A SYMBOL OF ANOTHER
+     COMPILATION UNIT ADDED, at calls where the premise is not asked
+     under it (they are among the calls of the last four rows):
+       298: 34 | 35 | 40 | 44 || 34 | 35 | 40 | 44
+       299: 0 | 0 | 4 | 4 || 0 | 0 | 4 | 4
+     At each of those calls no name is lost. The type of the
+     equation is an alias of a symbol of another compilation unit;
+     the reading of the environment given has no entry for that
+     symbol and the reading of the environment answered has one;
+     the compiler's own membership answers true of it in both. So
+     [type_kinded], a part of [type_fits], does not hold of that
+     type in the reading of the environment given, and THE PREMISE
+     IS NOT ASKED AT THOSE CALLS UNDER THAT READING: of them the
+     count says nothing under it. Under the second form, which
+     knows such a symbol in both environments, no name differs at
+     them and no guard that was tested fails. WHAT FOLLOWS FOR A
+     STATEMENT THAT TAKES THIS NEST, which is of the readings that
+     it is given: at a reading that does not know, in the
+     environment given, a symbol of another unit that the type
+     names, the premise of the simples asks nothing of that
+     equation; and the start of the statements of the equations
+     ([gequations_inputs_fit], SimplifyJoinEquationsPremiseSpec.v:
+     each type of an argument, as read, fits the environment of the
+     start, as read; [type_kinded] is a part of [type_fits]) is not
+     met where the type of an argument is not kinded in that
+     environment. SO, OF A CALL OF THE LOOP WITH SUCH AN ARGUMENT,
+     THOSE STATEMENTS SAY NOTHING AT A READING THAT DOES NOT KNOW
+     THE SYMBOL IN THE ENVIRONMENT OF THE START: WHAT THEY SAY OF
+     IT, THEY SAY AT A READING THAT KNOWS SUCH SYMBOLS.
+     WHAT THE COUNT DOES NOT SHOW.
+     (a) The premises are of EACH state with [gok] that follows the
+     anchor and holds the inputs, and of EACH reading of the
+     environment given and of the answer. The count is of the
+     states at which those runs made the calls; and of the
+     compiler's own membership, of ONE reading, and of a second
+     form of it.
+     (b) The premises read what is given at the state of the call
+     and what is answered at the state after. The test read both
+     after the call, in one process.
+     (c) The count's test of [typing_env_fits] is made of tests
+     that are not shown to decide its five parts whole: a call
+     counted as asked may fail a part of a guard that the test does
+     not decide.
+     (d) Outside the sample the number of the calls asked is not
+     known, and where the environment answered was the very value
+     given nothing was read (above).
+     (e) At a call where the environment given or the environment
+     answered does not read, the readings compare nothing; the
+     compiler's own membership is still compared.
+     (f) THE CASE OF THE ENTRY OF README.md (AN EQUATION OR A MEET
+     AFTER THE CURRENT UNIT CHANGES) WAS NOT MET: at no call of the
+     four, in any set, did the environment given have a variable of
+     another compilation unit at the normal name mode. The count
+     says nothing of that case.
+     (g) Where a row says 0, none was found in those runs; no more
+     is said.
+     THE SECOND NEST (no name is added: [gmeet_adds_no_name_calls],
+     [gequation_adds_no_name_calls], below) HAS A SECOND COUNT, made
+     the same day by a test outside this tree (no file of this tree
+     records it), at the same four calls and on the same eight sets,
+     AT EVERY CALL THAT ANSWERED AN ENVIRONMENT (no sample; they are
+     as many at each line as in the first count). A COUNT IS NOT THE
+     PREMISE: what this one does not show is at its end.
+     WHAT WAS COMPARED: whether a name is a member, with no minimum
+     name mode, of the environment answered and not of the
+     environment given. IN THE SAME THREE WAYS. Under the two
+     readings THE PREMISE IS ASKED WHERE THE TWO ENVIRONMENTS READ:
+     it has no guard on the types and none of [typing_env_fits].
+     (1) BY THE COMPILER'S OWN MEMBERSHIP A NAME IS ADDED AT NO CALL
+     of the four, in every set. (With no minimum name mode that
+     membership answers true of every variable and every symbol of
+     another compilation unit, in every environment:
+     middle_end/flambda2/types/env/typing_env.ml, [mem].)
+     (2) BY THE READING OF THE COUNT THE PREMISE IS ASKED AND DOES NOT
+     HOLD, a name is added, at
+       298: 34 | 35 | 40 | 44 || 34 | 35 | 40 | 44
+       299: 0 | 0 | 4 | 4 || 0 | 0 | 4 | 4
+     calls of the equations (in the n-way sets 153 and 8 calls,
+     161 in all; in the default sets 153 and 8, 161 in all);
+     at 291 and at 296, at no call. These two rows have the numbers
+     of the two rows of the first count where the reading sees a
+     symbol added. EVERY NAME ADDED IS A NAME OF ANOTHER COMPILATION
+     UNIT of which the compiler's own membership answers true before
+     and after the call; counted one by one they are
+       298: 34 | 35 | 361 | 369 || 34 | 35 | 361 | 369
+       299: 0 | 0 | 9 | 9 || 0 | 0 | 9 | 9
+     names: symbols, and at 298, in each of the four sets of the
+     standard library, 2 variables, which the environment answered
+     knows at the mode of types. At
+       298: 34 | 35 | 22 | 22 || 34 | 35 | 22 | 22
+     of those calls every name added is a symbol that a value given
+     to the call names; at the others, and at each of those of 299,
+     a name is added that no value given to the call names. By the
+     text of that reading, the reading of an environment has a name
+     of another unit where a type of a name that it has names it,
+     or where it is an alias of such a name, and nowhere else; so
+     an equation whose type is the first to name such a symbol
+     makes it a member of the reading of the environment answered,
+     and with it the names that the type of that symbol names. No
+     name was followed to the type that brought it.
+     (3) BY THE SECOND FORM, which counts such a name as known, A
+     NAME IS ADDED AT NO CALL of the four, in every set.
+     WHERE THE PREMISE WAS ASKED AND NO NAME IS ADDED, by the reading:
+       291: 3433 | 3625 | 7457 | 7774 || 3433 | 3625 | 7457 | 7774
+       298: 3381 | 3572 | 7412 | 7724 || 3381 | 3572 | 7412 | 7724
+       299: 963 | 1030 | 3441 | 3607 || 963 | 1030 | 3441 | 3607
+     and by its second form:
+       291: 3433 | 3625 | 7457 | 7774 || 3433 | 3625 | 7457 | 7774
+       298: 3415 | 3607 | 7452 | 7768 || 3415 | 3607 | 7452 | 7768
+       299: 963 | 1030 | 3445 | 3611 || 963 | 1030 | 3445 | 3611
+     AT THE OTHER CALLS THE PREMISE IS NOT ASKED UNDER THE TWO
+     READINGS: the environment given or the environment answered
+     does not read (it has a type of arrays, or the coercion of a
+     simple, which the model has not):
+       291: 104 | 110 | 10454 | 11541 || 104 | 110 | 10454 | 11541
+       296: 0 | 0 | 0 | 40 || 0 | 0 | 0 | 40
+       298: 122 | 128 | 10459 | 11547 || 122 | 128 | 10459 | 11547
+       299: 44 | 44 | 3679 | 4483 || 44 | 44 | 3654 | 4458
+     SO THE WORDS "KNOWN FALSE OF SOME MEETS", which the comments have
+     at the second nest for a meet of several cases under the n-way
+     join, HAVE A SECOND CAUSE, AND IT IS AT THE EQUATIONS AND OF A
+     READING: under the reading of the count, an equation whose
+     type is the first to name a symbol of another compilation unit
+     adds that symbol, and the premise does not hold of that reading
+     at that equation. The premise is of each reading of the
+     environment given and of the answer, at the readings that a
+     statement is given. NOT SHOWN:
+     that the reading of the count has the other premises that the
+     statements put on their readings; that the states of those
+     calls have [gok] and follow the anchor.
+     THE CASE THAT THE COMMENTS NAME WAS NOT MET IN THESE RUNS: by the
+     compiler's own membership no name is added at 291 at any call,
+     with the n-way join or without it, so no meet of the loop was
+     seen to define a variable; the instance of that case is not in
+     this tree and was not run.
+     WHAT THE SECOND COUNT DOES NOT SHOW.
+     (a) As (a) above. Where the reading finds no name added,
+     nothing is shown of another reading.
+     (b) The test read the environment given and the answer both
+     after the call.
+     (c) Where an environment does not read, the readings compare
+     nothing; the compiler's own membership is still compared.
+     (d) The compiler's own membership was asked of the names that
+     the test takes from the two environments: the variables that
+     their levels define, the names that have an equation, their
+     defined symbols. Of another name it was not asked.
+     (e) Where the environment answered was the very value given,
+     the reading read that value once; that no name is added there
+     rests on the reading being a function of the value.
+     (f) Where a row says 0, none was found in those runs; no more
+     is said.
    - WHAT THE FORM BEFORE THE CODES ASKED AND THIS ONE DOES NOT. There
      every call but the first was asked from EVERY state with [ok]
      that holds its inputs: also from a state that has nothing to do

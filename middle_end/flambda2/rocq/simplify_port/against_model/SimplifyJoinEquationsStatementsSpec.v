@@ -186,7 +186,15 @@
    and of a meet after the current unit changes (the section
    "Claims that do not hold of the compiler"; the head of
    SimplifyJoinEquationsStatesSpec.v). NOTHING SHOWS IT OF THE
-   CALLS OF THE LOOP IN A RUN OF THE COMPILER. Tested: not yet.
+   CALLS OF THE LOOP IN A RUN OF THE COMPILER. Tested: by a count
+   on runs, which found no call against it where it asked it and
+   which is not the premise: the head of
+   SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT ON
+   RUNS FOUND AT THE CALLS OF THE LOOP, has the counts and what
+   they do not show. OF THE SECOND NEST THE SAME ITEM HAS A SECOND
+   COUNT: under the reading of that count a name is added at some
+   calls of the equations, and by the compiler's own membership at
+   no call.
 
    This file follows no file of the compiler. *)
 
