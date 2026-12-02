@@ -263,10 +263,11 @@ compiler runs them; so too the reads of a mutable field, which are calls
 in the port. The compiler's 78 files have 38 such matches, none with an
 exception case or an effect case; in 7 of them two parts are calls, and in
 one two parts read a mutable field.
-THIS FORM, by the human's later word (2 December 2026): "Hmm maybe I was
-wrong about "match e1, e2 with...". If that is left-to-right we should
-follow that." So the parts of a matched tuple go from the first to the
-last, and the port follows that. He asks too that nothing depend on this
+THIS FORM, by the later word of the owner of the compiler's files (2
+December 2026): "Hmm maybe I was wrong about "match e1, e2 with...". If
+that is left-to-right we should follow that." So the parts of a matched
+tuple go from the first to the last, and the port follows that. He asks
+too that nothing depend on this
 order: the port binds each part that runs by a `let*` before the match, so
 no text of the port has a matched tuple whose order matters (`make
 letorder` refuses a temporary in a matched tuple but as its first part
