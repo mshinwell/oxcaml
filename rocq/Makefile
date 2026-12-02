@@ -183,6 +183,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaCseSpec.v \
   rewrites/params/FlambdaDeadParamsProofs.v \
   rewrites/params/FlambdaDeadParamsSpec.v \
+  rewrites/continuations/FlambdaDemoteDemandsSpec.v \
   rewrites/continuations/FlambdaDemoteProofs.v \
   rewrites/continuations/FlambdaDemoteScopeProofs.v \
   rewrites/continuations/FlambdaDemoteScopeSpec.v \

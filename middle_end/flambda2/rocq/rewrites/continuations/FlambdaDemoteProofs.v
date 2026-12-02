@@ -35,7 +35,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsProofs FlambdaNormaliseProofs FlambdaContextSpec
   FlambdaContextProofs FlambdaContAlikeProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaWellFormedSpec FlambdaTrapSpec
-  FlambdaTrapProofs FlambdaEquivarianceTactic FlambdaDemoteSpec.
+  FlambdaTrapProofs FlambdaEquivarianceTactic FlambdaDemoteSpec
+  FlambdaDemoteDemandsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1466,11 +1467,8 @@ Variable m : trap_stack -> trap_stack.
 Hypothesis m_shrinks :
   ∀ (k : continuation) (ts : trap_stack), In k (m ts) -> In k ts.
 
-Definition sub (ds ds' : demands) : Prop :=
-  ∀ d' : continuation * trap_stack,
-    In d' ds' ->
-    ∃ d : continuation * trap_stack,
-      In d ds ∧ fst d' = fst d ∧ snd d' = m (snd d).
+(* In this section [sub] is [demands_below] under [m]. *)
+Local Abbreviation sub := (demands_below m).
 
 Lemma sub_nil (ds : demands) : sub ds [].
 Proof. intros d' []. Qed.
@@ -1597,6 +1595,11 @@ Proof.
 Qed.
 
 End Sub.
+
+(* The names of this file for the two definitions of
+   FlambdaDemoteDemandsSpec.v. *)
+Local Abbreviation sub := demands_below.
+Local Abbreviation erase := trap_stack_without.
 
 (* ======================================================================== *)
 (* The passes over the handlers of a recursive group                        *)
@@ -2082,10 +2085,6 @@ Qed.
 (* ======================================================================== *)
 (* The trap actions that name a handler removed                             *)
 (* ======================================================================== *)
-
-(* A stack without [k]. *)
-Definition erase (k : continuation) (ts : trap_stack) : trap_stack :=
-  filter (fun k' => negb (Pos.eqb k' k)) ts.
 
 Lemma erase_shrinks (k k' : continuation) (ts : trap_stack) :
   In k' (erase k ts) -> In k' ts.
