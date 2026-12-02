@@ -30,6 +30,12 @@
    environment of a handler is made by joining the environments of
    the uses of its continuation.
 
+   THIS STATEMENT IS OF A RETURN OF THE JOIN WITH NO ANALYSIS, WHICH
+   THE N-WAY JOIN DOES NOT GIVE (it answers an analysis at each
+   return): under the join that the model has, it says nothing of a
+   return of [join]. The statement for that join is not in this
+   folder yet.
+
    IN ONE SENTENCE: [join] passes to the handler what is shown of the
    answer of the join of typing environments, under the reading: the
    typing environment of the environment that it returns reads as an

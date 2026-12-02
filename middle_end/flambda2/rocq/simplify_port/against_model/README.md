@@ -10,6 +10,25 @@ its `*Spec.v` files, what Simplify may do. The port is the compiler's
 Simplify itself, function by function (`../README.md`). A statement here
 joins the two.
 
+WHICH JOIN AND WHICH MEET. The model has the n-way join and the meet of
+`types/meet_and_n_way_join.ml` only. So every statement here about a
+join or a meet of types, or about an equation added to a typing
+environment, is about Simplify as it runs them, which it does together
+where `Flambda_features.join_algorithm ()` answers `N_way`: for example
+with `-flambda2-join-algorithm n-way`, or with
+`-flambda2-match-in-match`. THE DEFAULT FLAGS, at every optimisation
+level, run instead the binary join (`types/join_levels_old.ml`) and the
+meet of `types/meet_and_join.ml`; the model has neither, and these
+statements are not about the compiler run that way. NO STATEMENT HAS THE
+CHOICE OF THE JOIN ALGORITHM AS A PREMISE: the statements take premises
+on the calls of `T.meet`, `T.Typing_env.add_equation` and
+`T.cut_and_n_way_join`, and what can give those premises is the model's
+meet and join. TWO STATEMENTS ARE, WHERE A JOIN IS MADE, OF A RETURN OF
+THE JOIN WITH NO ANALYSIS, WHICH THE N-WAY JOIN DOES NOT GIVE:
+`join_points_join` and `compute_handler_env_at_fork`; under the join
+that the model has they say nothing of such a return (the heads of
+`SimplifyJoinPointsJoinSpec.v` and `SimplifyJoinHandlerJoinSpec.v`).
+
 ONE PAIR OF FILES HERE IS NOT ABOUT THE MODEL:
 `FlambdaPortListClaimsSpec.v` and `FlambdaPortListClaimsProofs.v` say
 that two claims of this folder about OCaml's `List` follow from two
@@ -13080,8 +13099,9 @@ rebuild_let_cont_data; rebuild_let_cont_ of the Rocq text)
 
 MORE CASES OF THE INDUCTION OVER A TERM (a `Let`, a `Let_cont` that is
 not recursive and a recursive `Let_cont`, each on both ways; an `Apply`
-that is kept, on the way up), with the clauses and the calls that they
-take, at the states that listed calls reach:
+that is kept, on the way up, at its class (`asks_up_apply`)), with the
+clauses and the calls that they take, at the states that listed calls
+reach:
 
 - `SimplifyApplyUpCorrectProofs.v`: `rebuild_expr` and `rebuild_apply`;
   theorems `apply_up_general`, `simplify_apply_up_correct`.
@@ -13345,10 +13365,10 @@ line of its definition as above: `simplify_expr` (`simplify_expr.ml`,
 THE INDUCTION OVER A TERM WITH THE CASE OF A `Let_static` THAT BINDS NO
 CODE (its two ways, at the class of constants of its file; the walk of
 `rebuild_let` at one binding with the flow result), WITH THE WAY DOWN OF
-AN `Apply` THAT IS KEPT, with two parts of the relation of an
-accumulator and the answers (a rewrite that changes nothing; what an
-inlinable entry owes at its one use), the reading of the one use of a
-continuation whose handler
+AN `Apply` THAT IS KEPT, AT ITS CLASS (`kept_class`), with two parts of
+the relation of an accumulator and the answers (a rewrite that changes
+nothing; what an inlinable entry owes at its one use), the reading of
+the one use of a continuation whose handler
 is to be inlined, and the way down of a recursive `Let_cont` on a
 made-up machine, at the states that listed calls reach. THE WAY UP NOW
 ALSO KEEPS THE FLOW RESULT OF THE ACCUMULATOR (`up_post`): the cases of

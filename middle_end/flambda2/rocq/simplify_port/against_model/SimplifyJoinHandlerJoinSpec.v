@@ -32,6 +32,16 @@
    simplified, from the environment of the [Let_cont] (the fork) and
    the uses of the continuation in the body.
 
+   WHERE A JOIN IS MADE, THIS STATEMENT IS OF A RETURN OF THE JOIN
+   WITH NO ANALYSIS, WHICH THE N-WAY JOIN DOES NOT GIVE (it answers
+   an analysis at each return): under the join that the model has,
+   it says nothing of a call in which the join returns. WITH TWO USES
+   OR MORE THE PREMISES OF THE JOIN ARE ASKED WHEREVER THE FLAG OF
+   THE JOIN AT JOIN POINTS READS AS SET, from whatever state (BY
+   CASES ON THE FLAG, below): so under that join it may say nothing
+   also of a call in which no join is made. The statement for that
+   join is not in this folder yet.
+
    WHICH CASE ([not_one_inlinable]): EVERY CASE BUT THE ONE INLINABLE
    USE OF A CONTINUATION THAT IS NOT RECURSIVE (that one is
    SimplifyJoinHandlerOneUseSpec.v). In this case the compiler starts

@@ -43,6 +43,25 @@
    arguments: a case takes the groups of claims on them that its
    landed theorem takes.
 
+   WHICH JOIN AND WHICH MEET. The model has the n-way join and the meet of
+   types/meet_and_n_way_join.ml only. So this file's statements and the cases
+   they are made of, where they are about a join or a meet of types, or about an
+   equation added to a typing environment, are about Simplify as it runs them,
+   which it does together where Flambda_features.join_algorithm () answers
+   N_way: for example with -flambda2-join-algorithm n-way, or with
+   -flambda2-match-in-match. THE DEFAULT FLAGS, at every optimisation level, run
+   instead the binary join (types/join_levels_old.ml) and the meet of
+   types/meet_and_join.ml; the model has neither, and these statements are not
+   about the compiler run that way. NO STATEMENT HAS THE CHOICE OF THE JOIN
+   ALGORITHM AS A PREMISE: the statements take premises on the calls of
+   [T.meet], [T.Typing_env.add_equation] and [T.cut_and_n_way_join], and what
+   can give those premises is the model's meet and join. TWO STATEMENTS OF THIS
+   FOLDER, NOT CASES OF THIS FILE, ARE, WHERE A JOIN IS MADE, OF A RETURN OF THE
+   JOIN WITH NO ANALYSIS, WHICH THE N-WAY JOIN DOES NOT GIVE: [join_points_join]
+   and [compute_handler_env_at_fork]; under the join that the model has they say
+   nothing of such a return (the heads of SimplifyJoinPointsJoinSpec.v and
+   SimplifyJoinHandlerJoinSpec.v).
+
    HOW THIS HEAD SPEAKS OF WHAT A NAMED PREDICATE, CLAUSE OR CLAIM ASKS
    OR GIVES: it names SOME OF WHAT IT ASKS OR GIVES, NOT ALL, unless it
    says that it names all; the whole is the definition. Where a comment
