@@ -59,7 +59,7 @@ Import ListNotations.
 
 Theorem rebuild_ac_dropped_inlined : rebuild_ac_dropped_inlined_statement.
 Proof.
-  intros R X U I W C A T TM IT IM CS RW good good' tenv target_env after
+  intros R X U I W C A T TM IT IM CS SE RW good good' tenv target_env after
     mask0 params metadata handler handler' names ac_m ac args id uacc
     after_rebuild Q Hdesc Htrap Hspec Hsc Hrw0 Hinl Hreb Hdist Hcap Hstarts
     Hstable Hhandler Hnames Hafter.
@@ -148,8 +148,9 @@ Proof.
       - m_ret. exact Hhre. }
     intros hre' Hhre'.
     eapply if_returns_weaken.
-    { exact (inline_core R X U I A T TM IT IM CS uacc bp hre' fno hcm t cont
-               (keep mask0 args) params handler' (keep mask0 args_m') Hac3
+    { exact (inline_core R X U I A T TM IT IM CS SE uacc bp hre' fno hcm t
+               cont (keep mask0 args) params handler' (keep mask0 args_m')
+               Hac3
                Hargs' Hpar Hhre' Hfno Hreb). }
     intros [e1 cm1 no1] (Hlen & He1 & Hn1).
     rewrite Hkinds in He1, Hn1. fold mask in He1, Hn1. fold e0 in He1, Hn1.

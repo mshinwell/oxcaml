@@ -100,16 +100,20 @@
    captured, [application_starts], [answers_stable], that the handler
    is rebuilt under [after] ([rebuilt_under]), what is asked of
    [after_rebuild] and of [Q] for every state, and the claims of the
-   groups of contracts and [create_simple_is_simple] are decided by no
-   run.
+   groups of contracts (among them [inline_terms] of
+   SimplifyExprInlineContractsSpec.v, on the functions of the
+   compiler's terms, names and lists; no field of it is on
+   [Simple.equal]), [create_simple_is_simple] and
+   [simple_equal_is_equality] are decided by no run.
 
    REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [simple_equal] of
-   [inline_terms] for every pair of simples. At 64 bits, two poisons of
-   kind Value made with different strings in one ordinary returning
-   public-call history have distinct identifiers. If the fixed reading
-   covers both at the comparison state as [Const (Poison Value)], the
-   field fails. The history starts at a valid initialized constant table
+   STATED COVERAGE AND CONDITIONS: it assumes
+   [simple_equal_is_equality] (SimplifyExprInlineContractsSpec.v) for
+   every pair of simples. At 64 bits, two poisons of kind Value made
+   with different strings in one ordinary returning public-call
+   history have distinct identifiers. If the fixed reading covers both
+   at the comparison state as [Const (Poison Value)], the claim fails.
+   The history starts at a valid initialized constant table
    with fewer than 2^30 entries (an empty table suffices). A reading
    outside this coverage is not classified by this entry. The
    conditional theorem remains proved; this is not a demonstrated
@@ -158,6 +162,7 @@ Definition rebuild_ac_dropped_inlined_statement : Prop :=
     (I : inline_readings) (W : rewrite_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     inline_texts X -> inline_terms R X U I -> create_simple_is_simple ->
+    simple_equal_is_equality R ->
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->

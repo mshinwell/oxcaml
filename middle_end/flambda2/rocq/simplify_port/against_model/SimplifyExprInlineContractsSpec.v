@@ -34,7 +34,7 @@
    (declared functions of Simplify that run as their Rocq texts) and
    [inline_terms] (the functions of the compiler's terms, names and
    lists that those texts and [inline_linearly_used_continuation]
-   call), 7 and 21 fields. They change no other group.
+   call), 7 and 20 fields. They change no other group.
 
    TWO CLAIMS ARE THOSE OF OTHER FILES. [Named.create_simple] is not a
    field here: the theorem takes the proposition
@@ -48,13 +48,25 @@
    theorem of this unit does not use; one claim, written in two
    records.
 
-   WHAT WAS TESTED: 26 of the 28 fields were run by tests outside this
+   ONE CLAIM IS BESIDE THE GROUPS, UNDER ITS OWN NAME:
+   [simple_equal_is_equality] (section 3: [Simple.equal] of two simples
+   that read is the equality of what they read as). It was the field
+   [simple_equal] of [inline_terms]. A CASE IS KNOWN in which it does
+   not hold (said at it). One lemma uses it; the statements over that
+   lemma take it by its name, as they take [create_simple_is_simple],
+   and a statement that takes [inline_terms] does not take it with
+   that group.
+
+   WHAT WAS TESTED: 25 of the 27 fields, and the claim
+   [simple_equal_is_equality], were run by tests outside this
    tree (the compiler's functions against the extracted texts, word for
    word, on a 64-bit target; the claims on terms and names on the
    compiler's side, and those on simples and names also under the
    converter of the tests), and none fails; [bps_to_list] and
    [bound_var_var] are true by the reading of the test and were not
-   run. Each field says what was run. THREE THINGS FOUND, each said at
+   run. Each field says what was run. (The case that is known against
+   [simple_equal_is_equality] is from a reading of the compiler's
+   text, not from these tests.) THREE THINGS FOUND, each said at
    its field: [re_create_let] holds where the reading takes the binder
    of a [Let] as it is stored, and is false of a reading that opens it
    with a fresh name; [listlabels_map2] says what an answer of the
@@ -217,29 +229,6 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
       var_of I v = Some x ->
       if_returns (SimplifyPort.decl.Simple.var v)
         (fun s => simple_reads R s (FlambdaModel.Var x));
-  (* [Simple.equal] of two simples that read is the equality of what
-     they read as. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml (Simple.equal). MAY FAIL IF two
-     simples that differ read as one simple of the model (a reading that
-     forgets a coercion, or two variables that read as one). Tested outside
-     this tree: 81 pairs on the compiler's side, none against it; under the
-     converter of the tests, 144 pairs, none against it (52 outside the
-     premise: the converter refuses a simple with a coercion); a control, a
-     reading that forgets the coercion, fails in 4 of 196. A CASE IS KNOWN,
-     under a coverage (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
-     COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS POISON): at 64
-     bits, from a valid initialized constant table with fewer than 2^30
-     entries, the compiler's own calls make two poisons of kind Value with
-     different strings; on the ordinary returning paths their simples have
-     different identifiers, and [Simple.equal] returns false. A fixed
-     reading that covers both at that same state as [Const (Poison Value)]
-     makes this field assert that false is true. The tests above did not
-     establish the field for every pair, and are not contradicted. *)
-  simple_equal :
-    forall (s t : SimplifyPort.decl.Simple.t) (a b : FlambdaModel.simple),
-      simple_reads R s a -> simple_reads R t b ->
-      if_returns (SimplifyPort.decl.Simple.equal s t)
-        (fun e => e = true <-> a = b);
   (* [Bound_var.create] has the variable and the name mode given. *)
   (* ASSUMED. Read: nominal/bound_var.ml (create). Tested outside this tree:
      90 inputs, none against it. *)
@@ -429,3 +418,44 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
       if_returns (SimplifyPort.decl.List.compare_lengths l1 l2)
         (fun c => c = 0%Z <-> length l1 = length l2)
 }.
+
+(* ======================================================================== *)
+(* 3. The equality of two simples: a claim under its own name               *)
+(* ======================================================================== *)
+
+(* [Simple.equal] of two simples that read is the equality of what
+   they read as. IT IS NOT A FIELD OF A GROUP: a statement that takes
+   it names it. It was the field [simple_equal] of [inline_terms], of
+   each pair of simples as it is here; it is out of that group so that
+   a statement that takes the group does not take it with the group.
+   TAKEN BY the three statements whose proofs call the one lemma that
+   uses it ([inline_core], SimplifyApplyContInlineProofs.v):
+   [rebuild_apply_cont_inlined_statement] (SimplifyApplyContInlineSpec.v),
+   [rebuild_ac_dropped_inlined_statement]
+   (SimplifyApplyContDropInlineSpec.v) and
+   [simplify_apply_cont_up_correct_statement]
+   (SimplifyApplyContUpCorrectSpec.v). The same sentence is also,
+   word for word, the field [simples_equal] of the group [reification]
+   (SimplifyReifyContractsSpec.v), at the reading [R] of that group;
+   the statements that take that group take it with the group. *)
+(* ASSUMED. Read: identifiers/int_ids.ml (Simple.equal). MAY FAIL IF two
+   simples that differ read as one simple of the model (a reading that
+   forgets a coercion, or two variables that read as one). Tested outside
+   this tree: 81 pairs on the compiler's side, none against it; under the
+   converter of the tests, 144 pairs, none against it (52 outside the
+   premise: the converter refuses a simple with a coercion); a control, a
+   reading that forgets the coercion, fails in 4 of 196. A CASE IS KNOWN,
+   under a coverage (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
+   COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS POISON): at 64
+   bits, from a valid initialized constant table with fewer than 2^30
+   entries, the compiler's own calls make two poisons of kind Value with
+   different strings; on the ordinary returning paths their simples have
+   different identifiers, and [Simple.equal] returns false. A fixed
+   reading that covers both at that same state as [Const (Poison Value)]
+   makes this claim assert that false is true. The tests above did not
+   establish the claim for every pair, and are not contradicted. *)
+Definition simple_equal_is_equality (R : readings) : Prop :=
+  forall (s t : SimplifyPort.decl.Simple.t) (a b : FlambdaModel.simple),
+    simple_reads R s a -> simple_reads R t b ->
+    if_returns (SimplifyPort.decl.Simple.equal s t)
+      (fun e => e = true <-> a = b).

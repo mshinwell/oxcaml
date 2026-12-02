@@ -38,8 +38,12 @@
    parameter.
 
    Under the readings (SimplifyExprInlineReadingsSpec.v and the files
-   that it continues), the groups of contracts, the claim
+   that it continues), the groups of contracts (among them
+   [inline_terms] of SimplifyExprInlineContractsSpec.v, on the
+   functions of the compiler's terms, names and lists; no field of it
+   is on [Simple.equal]), the claims
    [create_simple_is_simple] (FlambdaPortIntArithOtherSideResultSpec.v)
+   and [simple_equal_is_equality] (SimplifyExprInlineContractsSpec.v)
    and ALL the premises that the statement shows: let Simplify's data
    describe the model's [ac_m] under [tenv] (SimplifyExprReadingsSpec.v,
    [apply_cont_described]); let the upwards environment hold for its
@@ -104,12 +108,13 @@
    functions.)
 
    REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [simple_equal] of
-   [inline_terms] for every pair of simples. At 64 bits, two poisons of
-   kind Value made with different strings in one ordinary returning
-   public-call history have distinct identifiers. If the fixed reading
-   covers both at the comparison state as [Const (Poison Value)], the
-   field fails. The history starts at a valid initialized constant table
+   STATED COVERAGE AND CONDITIONS: it assumes
+   [simple_equal_is_equality] (SimplifyExprInlineContractsSpec.v) for
+   every pair of simples. At 64 bits, two poisons of kind Value made
+   with different strings in one ordinary returning public-call
+   history have distinct identifiers. If the fixed reading covers both
+   at the comparison state as [Const (Poison Value)], the claim fails.
+   The history starts at a valid initialized constant table
    with fewer than 2^30 entries (an empty table suffices). A reading
    outside this coverage is not classified by this entry. The
    conditional theorem remains proved; this is not a demonstrated
@@ -154,6 +159,7 @@ Definition rebuild_apply_cont_inlined_statement : Prop :=
     (I : inline_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     inline_texts X -> inline_terms R X U I -> create_simple_is_simple ->
+    simple_equal_is_equality R ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
                          FlambdaSemanticsSpec.env -> Prop)

@@ -416,7 +416,7 @@ Qed.
 Lemma inline_core (R : readings) (X : expr_readings) (U : up_readings)
     (I : inline_readings) (A : apply_conts X) (T : up_texts X)
     (TM : up_terms R X U) (IT : inline_texts X) (IM : inline_terms R X U I)
-    (CS : create_simple_is_simple)
+    (CS : create_simple_is_simple) (SE : simple_equal_is_equality R)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (bp : SimplifyPort.decl.Bound_parameters.t)
     (re : SimplifyPort.decl.Rebuilt_expr.t)
@@ -494,7 +494,7 @@ Proof.
     eapply if_returns_bind; [exact (simple_var R X U I IM _ x Ex) | ].
     intros t1 Ht1.
     eapply if_returns_bind;
-      [exact (simple_equal R X U I IM s t1 a (Var x) Ea Ht1) | ].
+      [exact (SE s t1 a (Var x) Ea Ht1) | ].
     intros e He. unfold binding_ok.
     destruct e.
     - m_ret. assert (Hown : is_own x a = true).
@@ -589,8 +589,9 @@ Qed.
 
 Theorem rebuild_apply_cont_inlined : rebuild_apply_cont_inlined_statement.
 Proof.
-  intros R X U I C A T TM IT IM CS good good' tenv target_env after params
-    metadata handler handler' names ac_m ac args id uacc after_rebuild Q
+  intros R X U I C A T TM IT IM CS SE good good' tenv target_env after
+    params metadata handler handler' names ac_m ac args id uacc
+    after_rebuild Q
     Hdesc Htrap Hspec Hsc Hrw Hinl Hreb Hdist Hcap Hstarts Hstable Hhandler
     Hnames Hafter.
   destruct Hdesc as [Hac (args_m' & Hargs & Hcan)].
@@ -698,8 +699,9 @@ Proof.
       - m_ret. exact Hhre. }
     intros hre' Hhre'.
     eapply if_returns_weaken.
-    { exact (inline_core R X U I A T TM IT IM CS uacc bp hre' fno hcm t cont
-               args params handler' args_m' Hac2 Hargs Hpar Hhre' Hfno Hreb). }
+    { exact (inline_core R X U I A T TM IT IM CS SE uacc bp hre' fno hcm t
+               cont args params handler' args_m' Hac2 Hargs Hpar Hhre' Hfno
+               Hreb). }
     intros [e1 cm1 no1] (Hlen & He1 & Hn1).
     rewrite Hkinds in He1, Hn1. fold mask in He1, Hn1. fold e0 in He1, Hn1.
     split; [exact He1 | split; [ | exact Hn1]].

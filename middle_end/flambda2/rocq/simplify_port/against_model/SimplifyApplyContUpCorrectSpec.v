@@ -84,8 +84,14 @@
    THE PREMISES: the landed groups ([cmaps], [apply_conts], [up_texts],
    [up_terms], [switches_up] for [UA.notify_removed]),
    [simplified_eliminator], [inline_terms], [rewrites] (for a rewrite
-   that reads as a mask), and, for the inlined handler, [inline_texts]
-   and [create_simple_is_simple]; for a rewrite that adds extra
+   that reads as a mask), and, for the inlined handler, [inline_texts],
+   [create_simple_is_simple] and [simple_equal_is_equality]
+   (SimplifyExprInlineContractsSpec.v: [Simple.equal] of two simples
+   that read is the equality of what they read as, of each pair of
+   simples; A CASE IS KNOWN in which that claim does not hold, under a
+   coverage: it is said at the claim and in README.md, the section
+   CLAIMS THAT DO NOT HOLD OF THE COMPILER, the entry THE EQUALITY OF
+   SIMPLES THAT READ AS POISON); for a rewrite that adds extra
    arguments, [lists_extra] (SimplifyApplyContExtraSpec.v: three claims
    on the standard library, its three fields: [List.fold_left2] of two
    lists that are not empty is the step then the rest, with no guard of
@@ -258,6 +264,7 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
     SimplifyExprInlineContractsSpec.inline_texts X ->
     FlambdaPortIntArithOtherSideResultSpec.create_simple_is_simple ->
+    SimplifyExprInlineContractsSpec.simple_equal_is_equality R ->
     SimplifyExprRewriteContractsSpec.rewrites R X W ->
     SimplifyApplyContExtraSpec.lists_extra ->
     (forall s : ocaml_state,

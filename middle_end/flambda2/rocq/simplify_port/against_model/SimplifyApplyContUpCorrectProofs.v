@@ -556,6 +556,7 @@ Lemma rebuild_ac_dropped_inlined_acc :
     (I : inline_readings) (W : rewrite_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     inline_texts X -> inline_terms R X U I -> create_simple_is_simple ->
+    simple_equal_is_equality R ->
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
@@ -631,7 +632,7 @@ Lemma rebuild_ac_dropped_inlined_acc :
            uacc after_rebuild)
         Q.
 Proof.
-  intros R X U I W C A T TM IT IM CS RW good good' tenv target_env after
+  intros R X U I W C A T TM IT IM CS SE RW good good' tenv target_env after
     mask0 params metadata handler handler' names ac_m ac args id uacc
     after_rebuild Q Hdesc Htrap Hspec Hsc Hrw0 Hinl Hreb Hdist Hcap Hstarts
     Hstable Hhandler Hnames Hafter.
@@ -720,8 +721,9 @@ Proof.
       - m_ret. exact Hhre. }
     intros hre' Hhre'.
     eapply if_returns_weaken.
-    { exact (inline_core R X U I A T TM IT IM CS uacc bp hre' fno hcm t cont
-               (keep mask0 args) params handler' (keep mask0 args_m') Hac3
+    { exact (inline_core R X U I A T TM IT IM CS SE uacc bp hre' fno hcm t
+               cont (keep mask0 args) params handler' (keep mask0 args_m')
+               Hac3
                Hargs' Hpar Hhre' Hfno Hreb). }
     intros [e1 cm1 no1] (Hlen & He1 & Hn1).
     rewrite Hkinds in He1, Hn1. fold mask in He1, Hn1. fold e0 in He1, Hn1.
@@ -904,7 +906,7 @@ Proof.
   unfold simplify_apply_cont_up_correct_statement, correct_up_case, up_case,
     up_at.
   intros starts R X S U W I SU Gs Iu Ps PRp PRt good C A T TM SWU HE HI IT CS
-    RW LX LT HT HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
+    SE RW LX LT HT HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
   destruct Hpre as (Hh & [_ Hac] & Hdata & Hasks & Hacc & Hans & _ & Hnames).
@@ -1067,8 +1069,8 @@ Proof.
                 (FlambdaModel.hm_params_kinds md_k) handler')
       by (rewrite Hkinds; exact Hin).
     pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc) as Hcont.
-    apply (rebuild_ac_dropped_inlined_acc R X U I W C A T TM IT HI CS RW good
-             good (uw_tenv w) target_k (uw_after w) mask params md_k
+    apply (rebuild_ac_dropped_inlined_acc R X U I W C A T TM IT HI CS SE RW
+             good good (uw_tenv w) target_k (uw_after w) mask params md_k
              (SimplifyExprUpRelationSpec.handler_body
                 (handler_of' (fst (fst (ac_parts X ac)))))
              handler' (uw_names w) ac_m ac args id uacc rebuilt_pair _ Hdesc

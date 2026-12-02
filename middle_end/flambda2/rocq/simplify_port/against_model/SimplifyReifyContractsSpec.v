@@ -30,10 +30,11 @@
    theorem of SimplifyReifyBindsSpec.v takes, beside three shared
    groups. ONE GROUP, [reification], of twelve fields. SEVEN ARE NEW
    (one of them, [alias_type_reads], is a landed field said AT EVERY
-   KIND). FIVE REPEAT a field of the group of another unit, word for
-   word or, for [simple_of_variable], with the reading of a variable
-   changed, so that this unit imports no large group of another
-   (each says which).
+   KIND). FIVE REPEAT a claim of another unit (four a field of a
+   group; one, [simples_equal], a claim that is stated under its own
+   name), word for word or, for [simple_of_variable], with the reading
+   of a variable changed, so that this unit imports no large group of
+   another (each says which).
 
    TWO FIELDS OF THE GROUP ARE NOT BOTH TRUE OF THE COMPILER, under a
    reading satisfying the coverage and conditions of the two ground
@@ -344,7 +345,7 @@ Record reification (R : readings) (X : expr_readings)
         (fun s => simple_reads R s (Var (var_of v)));
   (* REPEATED: [Simple.equal] of two simples that read is the equality
      of what they read as. *)
-  (* ASSUMED. It is [simple_equal] of
+  (* ASSUMED. It is the claim [simple_equal_is_equality] of
      SimplifyExprInlineContractsSpec.v, word for word; what was read
      and tested is said there (MAY FAIL IF two simples that differ read
      as one simple of the model). Compared here too in note M4 of
