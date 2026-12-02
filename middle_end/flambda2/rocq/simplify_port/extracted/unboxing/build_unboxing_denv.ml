@@ -25,7 +25,7 @@ module U = Unboxing_types
 open Port_abbreviations
 open Port_monad
 
-(** val add_equation_on_var : DE.t -> Variable.t -> T.t -> DE.t coq_M **)
+(** val add_equation_on_var : DE.t -> Int_ids.Variable.t -> T.t -> DE.t coq_M **)
 
 let add_equation_on_var denv var shape =
   let kind = T.kind shape in
@@ -37,7 +37,7 @@ let add_equation_on_var denv var shape =
   | Bottom ->
     Misc.fatal_errorf "Meet failed whereas prove and meet previously succeeded"
 
-(** val denv_of_number_decision : K.t -> T.t -> Variable.t ->
+(** val denv_of_number_decision : K.t -> T.t -> Int_ids.Variable.t ->
     Flambda_debug_uid.t -> Variable.t -> DE.t -> DE.t coq_M **)
 
 let denv_of_number_decision naked_kind shape param_var param_var_debug_uid
@@ -63,14 +63,17 @@ let rec denv_of_decision denv param_var = function
       (fun tag shape fields ->
         let denv0 =
           Misc.Stdlib.List.fold_lefti
-            (fun index denv0 field ->
+            (fun index denv0 field_decision ->
               (fun x__0 f__1 ->
-                let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-                f__1 x__1 x__2 x__3) field (fun pat ->
-                  let { U.Extra_param_and_args.param = var;
-                        U.Extra_param_and_args.param_debug_uid =
+                let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                    =
+                  x__0
+                in
+                f__1 x__1 x__2 x__3) field_decision (fun pat ->
+                  let { Unboxing_types.Extra_param_and_args.param = var;
+                        Unboxing_types.Extra_param_and_args.param_debug_uid =
                           param_debug_uid0;
-                        U.Extra_param_and_args.args = _
+                        Unboxing_types.Extra_param_and_args.args = _
                       } =
                     pat
                   in
@@ -82,12 +85,18 @@ let rec denv_of_decision denv param_var = function
         in
         let type_of_var =
          fun index field ->
-          (fun x__0 f__1 ->
-            let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-            f__1 x__1 x__2 x__3) field (fun epa _ _ ->
-              T.alias_type_of
-                (K.Block_shape.element_kind shape index)
-                (Simple.var epa.Unboxing_types.Extra_param_and_args.param))
+          T.alias_type_of
+            (K.Block_shape.element_kind shape index)
+            (Simple.var
+               ((fun x__0 f__1 ->
+                  let { Unboxing_types.epa = x__1;
+                        decision = x__2;
+                        kind = x__3
+                      } =
+                    x__0
+                  in
+                  f__1 x__1 x__2 x__3) field (fun epa _ _ -> epa))
+                 .Unboxing_types.Extra_param_and_args.param)
         in
         let field_types = List.mapi type_of_var fields in
         let shape0 =
@@ -98,11 +107,20 @@ let rec denv_of_decision denv param_var = function
         let denv1 = add_equation_on_var denv0 param_var shape0 in
         List.fold_left
           (fun denv2 field ->
-            (fun x__0 f__1 ->
-              let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-              f__1 x__1 x__2 x__3) field (fun epa decision0 _ ->
-                denv_of_decision denv2
-                  epa.Unboxing_types.Extra_param_and_args.param decision0))
+            denv_of_decision denv2
+              ((fun x__0 f__1 ->
+                 let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                     =
+                   x__0
+                 in
+                 f__1 x__1 x__2 x__3) field (fun epa _ _ -> epa))
+                .Unboxing_types.Extra_param_and_args.param
+              ((fun x__0 f__1 ->
+                 let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                     =
+                   x__0
+                 in
+                 f__1 x__1 x__2 x__3) field (fun _ decision1 _ -> decision1)))
           denv1 fields)
       (fun tag const_ctors fields_by_tag ->
         let tag_v =
@@ -260,30 +278,32 @@ let rec denv_of_decision denv param_var = function
         in
         let denv5 =
           Tag.Scannable.Map.fold
-            (fun _ pat ->
-              let shape, block_fields = pat in
-              fun denv5 ->
-                Misc.Stdlib.List.fold_lefti
-                  (fun index denv6 field ->
-                    (fun x__0 f__1 ->
-                      let { U.epa = x__1; decision = x__2; kind = x__3 } =
-                        x__0
+            (fun _ x denv5 ->
+              let shape, block_fields = x in
+              Misc.Stdlib.List.fold_lefti
+                (fun index denv6 field_decision ->
+                  (fun x__0 f__1 ->
+                    let { Unboxing_types.epa = x__1;
+                          decision = x__2;
+                          kind = x__3
+                        } =
+                      x__0
+                    in
+                    f__1 x__1 x__2 x__3) field_decision (fun pat ->
+                      let { Unboxing_types.Extra_param_and_args.param = var;
+                            Unboxing_types.Extra_param_and_args.param_debug_uid =
+                              param_debug_uid0;
+                            Unboxing_types.Extra_param_and_args.args = _
+                          } =
+                        pat
                       in
-                      f__1 x__1 x__2 x__3) field (fun pat0 ->
-                        let { U.Extra_param_and_args.param = var;
-                              U.Extra_param_and_args.param_debug_uid =
-                                param_debug_uid0;
-                              U.Extra_param_and_args.args = _
-                            } =
-                          pat0
+                      fun _ _ ->
+                        let v =
+                          VB.create var param_debug_uid0 Name_mode.normal
                         in
-                        fun _ _ ->
-                          let v =
-                            VB.create var param_debug_uid0 Name_mode.normal
-                          in
-                          DE.define_extra_variable denv6 v
-                            (K.Block_shape.element_kind shape index)))
-                  denv5 block_fields)
+                        DE.define_extra_variable denv6 v
+                          (K.Block_shape.element_kind shape index)))
+                denv5 block_fields)
             fields_by_tag denv4
         in
         let non_const_ctors =
@@ -293,15 +313,18 @@ let rec denv_of_decision denv param_var = function
               ( shape,
                 List.mapi
                   (fun i field ->
-                    (fun x__0 f__1 ->
-                      let { U.epa = x__1; decision = x__2; kind = x__3 } =
-                        x__0
-                      in
-                      f__1 x__1 x__2 x__3) field (fun epa _ _ ->
-                        T.alias_type_of
-                          (K.Block_shape.element_kind shape i)
-                          (Simple.var
-                             epa.Unboxing_types.Extra_param_and_args.param)))
+                    T.alias_type_of
+                      (K.Block_shape.element_kind shape i)
+                      (Simple.var
+                         ((fun x__0 f__1 ->
+                            let { Unboxing_types.epa = x__1;
+                                  decision = x__2;
+                                  kind = x__3
+                                } =
+                              x__0
+                            in
+                            f__1 x__1 x__2 x__3) field (fun epa _ _ -> epa))
+                           .Unboxing_types.Extra_param_and_args.param))
                   block_fields ))
             fields_by_tag
         in
@@ -311,29 +334,44 @@ let rec denv_of_decision denv param_var = function
         in
         let denv6 = add_equation_on_var denv5 param_var shape in
         Tag.Scannable.Map.fold
-          (fun _ pat ->
-            let _, block_fields = pat in
-            fun denv7 ->
-              List.fold_left
-                (fun denv8 field ->
-                  (fun x__0 f__1 ->
-                    let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-                    f__1 x__1 x__2 x__3) field (fun epa decision0 _ ->
-                      denv_of_decision denv8
-                        epa.Unboxing_types.Extra_param_and_args.param decision0))
-                denv7 block_fields)
+          (fun _ x denv7 ->
+            let _, block_fields = x in
+            List.fold_left
+              (fun denv8 field ->
+                denv_of_decision denv8
+                  ((fun x__0 f__1 ->
+                     let { Unboxing_types.epa = x__1;
+                           decision = x__2;
+                           kind = x__3
+                         } =
+                       x__0
+                     in
+                     f__1 x__1 x__2 x__3) field (fun epa _ _ -> epa))
+                    .Unboxing_types.Extra_param_and_args.param
+                  ((fun x__0 f__1 ->
+                     let { Unboxing_types.epa = x__1;
+                           decision = x__2;
+                           kind = x__3
+                         } =
+                       x__0
+                     in
+                     f__1 x__1 x__2 x__3) field (fun _ decision1 _ -> decision1)))
+              denv7 block_fields)
           fields_by_tag denv6)
       (fun function_slot vars_within_closure ->
         let denv0 =
           Value_slot.Map.fold
-            (fun _ field denv0 ->
+            (fun _ field_decision denv0 ->
               (fun x__0 f__1 ->
-                let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-                f__1 x__1 x__2 x__3) field (fun pat ->
-                  let { U.Extra_param_and_args.param = var;
-                        U.Extra_param_and_args.param_debug_uid =
+                let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                    =
+                  x__0
+                in
+                f__1 x__1 x__2 x__3) field_decision (fun pat ->
+                  let { Unboxing_types.Extra_param_and_args.param = var;
+                        Unboxing_types.Extra_param_and_args.param_debug_uid =
                           param_debug_uid0;
-                        U.Extra_param_and_args.args = _
+                        Unboxing_types.Extra_param_and_args.args = _
                       } =
                     pat
                   in
@@ -344,13 +382,16 @@ let rec denv_of_decision denv param_var = function
         in
         let map =
           Value_slot.Map.map
-            (fun field ->
+            (fun field_decision ->
               (fun x__0 f__1 ->
-                let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-                f__1 x__1 x__2 x__3) field (fun pat ->
-                  let { U.Extra_param_and_args.param = var;
-                        U.Extra_param_and_args.param_debug_uid = _;
-                        U.Extra_param_and_args.args = _
+                let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                    =
+                  x__0
+                in
+                f__1 x__1 x__2 x__3) field_decision (fun pat ->
+                  let { Unboxing_types.Extra_param_and_args.param = var;
+                        Unboxing_types.Extra_param_and_args.param_debug_uid = _;
+                        Unboxing_types.Extra_param_and_args.args = _
                       } =
                     pat
                   in
@@ -363,11 +404,20 @@ let rec denv_of_decision denv param_var = function
         let denv1 = add_equation_on_var denv0 param_var shape in
         Value_slot.Map.fold
           (fun _ field denv2 ->
-            (fun x__0 f__1 ->
-              let { U.epa = x__1; decision = x__2; kind = x__3 } = x__0 in
-              f__1 x__1 x__2 x__3) field (fun epa decision0 _ ->
-                denv_of_decision denv2
-                  epa.Unboxing_types.Extra_param_and_args.param decision0))
+            denv_of_decision denv2
+              ((fun x__0 f__1 ->
+                 let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                     =
+                   x__0
+                 in
+                 f__1 x__1 x__2 x__3) field (fun epa _ _ -> epa))
+                .Unboxing_types.Extra_param_and_args.param
+              ((fun x__0 f__1 ->
+                 let { Unboxing_types.epa = x__1; decision = x__2; kind = x__3 }
+                     =
+                   x__0
+                 in
+                 f__1 x__1 x__2 x__3) field (fun _ decision1 _ -> decision1)))
           vars_within_closure denv1)
       (fun t t0 ->
         match t with
