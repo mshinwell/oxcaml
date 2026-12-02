@@ -665,9 +665,8 @@ and let_expr0 env res let_expr (bound_pattern : Bound_pattern.t)
        moved past an end_region. Here we also need to flush everything,
        including must_inline bindings, particularly projections that may project
        from locally allocated closures (and that must not be moved past an
-       end_region).
-
-       The same holds of [End_try_region], which frees what the body of a
+       end_region). *)
+    (* The same holds of [End_try_region], which frees what the body of a
        try-with allocated on the stack: where the handler has become an ordinary
        continuation with one use, it is inlined after the read of such a block,
        with that read still held. *)
