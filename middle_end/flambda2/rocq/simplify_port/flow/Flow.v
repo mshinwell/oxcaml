@@ -20,7 +20,7 @@
    fuel) are translation conventions specified by GUIDE.md; the translated
    definitions and their control flow still follow that file. A comment
    PORT-GAP stands at each place where the text departs from that file. No
-   comment of that file is copied. No proof. *)
+   comment of that file is copied but the notice above. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Flow_acc Flow_analysis.

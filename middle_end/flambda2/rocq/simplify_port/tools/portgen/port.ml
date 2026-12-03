@@ -25,9 +25,10 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* It takes from tools/declgen, among them: reserved and module_rocq word for
-   word, is_prefix, and the names of the signs in operator_name, from sigs.ml;
-   split_last from print.ml; components, adapted, from walk.ml. *)
+(* It takes from tools/declgen, among them: reserved from sigs.ml with "is"
+   added; module_rocq word for word, is_prefix, and the names of the signs in
+   operator_name, from sigs.ml; split_last from print.ml; components, adapted,
+   from walk.ml. *)
 
 (* From the tree of the donor (donor.ml) to the port tree (rocq.ml), by the
    rules of GUIDE.md. A construct that has no rule here raises [Unported] (its
@@ -9917,8 +9918,10 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
               translation conventions specified by GUIDE.md; the translated \
               definitions and their control flow still follow that file. A \
               comment PORT-GAP stands at each place where the text departs \
-              from that file. No comment of that file is copied. No proof. *)"
-             file.source blob);
+              from that file. No comment of that file is copied%s. No proof. \
+              *)"
+             file.source blob
+             (if header = [] then "" else " but the notice above"));
         "";
         "From SimplifyPort Require Import Port_monad." ]
     @ (if s.imports_simplify_import

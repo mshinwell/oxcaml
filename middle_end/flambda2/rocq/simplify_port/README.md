@@ -279,8 +279,9 @@ of the file, and the tool copies such a text as it is or not at all.
 
 THE TOOL IS KEPT SMALL. What it writes is to be trusted, and one day
 proved about, so it writes the translation and little else. A FILE THAT
-THE TOOL WRITES CARRIES NO COMMENT OF THE COMPILER: the reader has the
-compiler's file, and the note before each definition names its lines.
+THE TOOL WRITES CARRIES NO COMMENT OF THE COMPILER BUT THE NOTICE AT ITS
+HEAD, and its first comment says so: the reader has the compiler's file,
+and the note before each definition names its lines.
 The first comment of such a file is fixed words, with the path of the
 compiler's file and the name that Git gives its text. A note quotes
 nothing of the compiler's lines. Where the tool must give a text of the
