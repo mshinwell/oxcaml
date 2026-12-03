@@ -16,14 +16,14 @@
 
 (* This file follows
    middle_end/flambda2/simplify/simplify_variadic_primitive.ml (Git blob
-   de793d133ba7036f6ec4eb6a0c73ddbb20304d65): its definitions, under the
-   compiler's names; the numbers in the comments are the lines of that file.
-   tools/portgen wrote it from the compiler's typed tree of that file. The
-   Rocq-specific forms (the monad, introduced temporaries [tmpN], positional
-   application and explicit fuel) are translation conventions specified by
-   GUIDE.md; the translated definitions and their control flow still follow
-   that file. It has 2 comments PORT-GAP, each at a place where the text
-   departs from that file. No proof. *)
+   de793d133ba7036f6ec4eb6a0c73ddbb20304d65), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
@@ -55,7 +55,6 @@ Definition simplify_make_block {A : Type}
     match block_kind with
     | Flambda_primitive.Block_kind.Naked_floats
     | Flambda_primitive.Block_kind.Mixed _ _ =>
-      (* No useful subkind information *)
       ret (Or_bottom.Ok typing_env)
     | Flambda_primitive.Block_kind.Values _tag field_kinds =>
       (let! tmp1 := List.compare_lengths args_with_tys field_kinds in
@@ -159,11 +158,7 @@ Definition simplify_make_array (array_kind : P.Array_kind.t)
   let* element_kind :=
     let! tmp1 := P.Array_kind.element_kinds array_kind in
     match tmp1 with
-    | kind :: [] =>
-      (* Remember that the element subkinds cannot in general be deduced from the
-         types of the array members, it must be obtained from the array kind
-         annotations that came via [Lambda]. *)
-      ret (Some kind)
+    | kind :: [] => ret (Some kind)
     | _ :: _ => ret None
     | [] =>
       fatal_errorf4 "Empty list of element kinds given for array kind:@ %a@ %a"
@@ -207,12 +202,10 @@ Definition simplify_make_array (array_kind : P.Array_kind.t)
   | Or_bottom.Ok typing_env =>
     let* ty :=
       let* alloc_mode := Alloc_mode.For_allocations.as_type alloc_mode in
-      let* element_kind :=
+      let& element_kind :=
         match element_kind with
-        | None =>
-          (* Array of unboxed products *)
-          ret Or_unknown_or_bottom.Unknown
-        | Some element_kind => ret (Or_unknown_or_bottom.Ok element_kind)
+        | None => Or_unknown_or_bottom.Unknown
+        | Some element_kind => Or_unknown_or_bottom.Ok element_kind
         end
       in
       match mutable_or_immutable with

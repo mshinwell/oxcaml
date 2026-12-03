@@ -15,15 +15,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/unboxing/unboxers.ml (Git
-   blob 9cd1249b6fa48a2a892f590ca1034457a27c8680): the module type [Number_S],
-   item by item, its modules and its types [number_decider] and [unboxer],
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. tools/portgen wrote it from the compiler's typed tree of that
-   file. The Rocq-specific forms (the monad, introduced temporaries [tmpN],
-   positional application and explicit fuel) are translation conventions
-   specified by GUIDE.md; the translated definitions and their control flow
-   still follow that file. It has 22 comments PORT-GAP, each at a place where
-   the text departs from that file. No proof. *)
+   blob 9cd1249b6fa48a2a892f590ca1034457a27c8680), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.

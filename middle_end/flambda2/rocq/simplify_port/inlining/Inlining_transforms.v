@@ -16,16 +16,14 @@
 
 (* This file follows
    middle_end/flambda2/simplify/inlining/inlining_transforms.ml (Git blob
-   e5caa4eaf80f6a0159795c782a62befdab67400c): the short names that it gives to
-   modules and its definitions [make_inlined_body],
-   [wrap_inlined_body_for_exn_extra_args] and [inline], under the compiler's
-   names; the numbers in the comments are the lines of that file. tools/portgen
-   wrote it from the compiler's typed tree of that file. The Rocq-specific
-   forms (the monad, introduced temporaries [tmpN], positional application and
-   explicit fuel) are translation conventions specified by GUIDE.md; the
-   translated definitions and their control flow still follow that file. It has
-   2 comments PORT-GAP, each at a place where the text departs from that file.
-   No proof. *)
+   e5caa4eaf80f6a0159795c782a62befdab67400c), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
@@ -212,9 +210,6 @@ Definition inline (dacc : DA.t) (apply : Apply.t) (unroll_to : option int)
     let* matched2 := Code.result_mode code in
     match (region_inlined_into, matched2) with
     | (Alloc_mode.For_applications.Not_alloc_stack _, Lambda.Maybe_alloc_stack) =>
-      (* The alloc_mode of the application and of the code are incompatible. This
-         should have been prevented by the typer; therefore we are in GADT-caused
-         unreachable code; we replace the inlined body by [Invalid]. *)
       let! tmp3 :=
         Expr.create_invalid
           (Flambda.Invalid.Calling_local_returning_closure_with_normal_apply
@@ -224,7 +219,6 @@ Definition inline (dacc : DA.t) (apply : Apply.t) (unroll_to : option int)
     | (Alloc_mode.For_applications.Maybe_alloc_stack _ _ _, Lambda.Not_alloc_stack)
     | (Alloc_mode.For_applications.Maybe_alloc_stack _ _ _, Lambda.Maybe_alloc_stack)
     | (Alloc_mode.For_applications.Not_alloc_stack _, Lambda.Not_alloc_stack) =>
-      (* This is allowed by subtyping *)
       let* denv := DE.enter_inlined_apply code apply was_inline_always denv in
       let* params_and_body := Code.params_and_body code in
       Function_params_and_body.pattern_match params_and_body

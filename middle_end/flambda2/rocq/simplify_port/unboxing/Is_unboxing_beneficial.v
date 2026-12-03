@@ -16,16 +16,14 @@
 
 (* This file follows
    middle_end/flambda2/simplify/unboxing/is_unboxing_beneficial.ml (Git blob
-   9b9a8b2168a343a0a913fbf5df9ba6c201be9957): the short names [U] and
-   [Extra_param_and_args] that it gives to modules and its definitions
-   [is_unboxing_beneficial_for_epa] and [filter_non_beneficial_decisions],
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. tools/portgen wrote it from the compiler's typed tree of that
-   file. The Rocq-specific forms (the monad, introduced temporaries [tmpN],
-   positional application and explicit fuel) are translation conventions
-   specified by GUIDE.md; the translated definitions and their control flow
-   still follow that file. It has one comment PORT-GAP, at the place where the
-   text departs from that file. No proof. *)
+   9b9a8b2168a343a0a913fbf5df9ba6c201be9957), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
@@ -156,7 +154,6 @@ Fixpoint filter_non_beneficial_decisions (fuel : fuel) (decision : U.decision_)
     else ret (U.Do_not_unbox U.Not_beneficial)
   | U.Unbox (U.Number Flambda_kind.Naked_number_kind.Naked_immediate _) =>
     let& decision := matched in
-    (* At worst, this unboxing untags an integer *)
     ret decision
   | U.Unbox (U.Number (Flambda_kind.Naked_number_kind.Naked_float | Flambda_kind.Naked_number_kind.Naked_float32 | Flambda_kind.Naked_number_kind.Naked_int8 | Flambda_kind.Naked_number_kind.Naked_int16 | Flambda_kind.Naked_number_kind.Naked_int32 | Flambda_kind.Naked_number_kind.Naked_int64 | Flambda_kind.Naked_number_kind.Naked_nativeint | Flambda_kind.Naked_number_kind.Naked_vec128 | Flambda_kind.Naked_number_kind.Naked_vec256 | Flambda_kind.Naked_number_kind.Naked_vec512 | Flambda_kind.Naked_number_kind.Naked_mask) epa) =>
     let& decision := matched in

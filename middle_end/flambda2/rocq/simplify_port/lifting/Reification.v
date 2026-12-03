@@ -15,15 +15,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/lifting/reification.ml (Git
-   blob 2733c40a67ca0fa4a8245cd3521aa1afe28eaf3a): its definitions
-   [create_static_const], [lift] and [try_to_reify], under the compiler's
-   names; the numbers in the comments are the lines of that file. tools/portgen
-   wrote it from the compiler's typed tree of that file. The Rocq-specific
-   forms (the monad, introduced temporaries [tmpN], positional application and
-   explicit fuel) are translation conventions specified by GUIDE.md; the
-   translated definitions and their control flow still follow that file. It has
-   one comment PORT-GAP, at the place where the text departs from that file. No
-   proof. *)
+   blob 2733c40a67ca0fa4a8245cd3521aa1afe28eaf3a), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
@@ -312,15 +311,7 @@ Definition try_to_reify (dacc : DA.t) (dbg : Debuginfo.t)
     let! tmp1 := Simple.var bound_to in
     let! tmp2 := Simple.equal simple tmp1 in
     if tmp2
-    then
-      (* This could happen if [ty] is an alias type to a canonical that has
-         [In_types], meaning that it cannot be returned when reifying at mode
-         [Normal] as we are here. However, since the equations arising from
-         simplification of the primitive (in our caller) have already been added
-         to the environment, [bound_to] can in fact be returned by
-         [get_canonical_simple] during [T.reify]. As such we need to catch this
-         case here to avoid creating circular let-bindings. *)
-      ret (Or_invalid.Ok term, dacc)
+    then ret (Or_invalid.Ok term, dacc)
     else
       let* dacc :=
         let* ty :=

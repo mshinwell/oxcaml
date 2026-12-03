@@ -457,9 +457,6 @@ type state =
         (** the tuples with labels that the file has a type for: the types *)
     mutable opens : string list list;
         (** the modules that the file opens, and that Rocq imports *)
-    mutable comments : (string * loc) list;
-        (** the comments of the donor that are not written yet, in the order of
-            the text *)
     mutable abbreviations : (string * string list) list;
         (** the abbreviations of modules that Rocq has for this file: the name,
             and the module that it names *)
@@ -515,11 +512,6 @@ type state =
     mutable setters : (string * string list * string) list;
         (** the setters of record updates that are written: the key of the type,
             the fields in the order of the text, the name *)
-    mutable type_texts : (string * (int * int) option * string) list;
-        (** the types whose definition in the compiler's file is the text of a
-            directive [Extract Constant], in the order of the file: the name of
-            the constant, the lines of that text in the compiler's file (if the
-            type is defined alone), and what the text is *)
     mutable pending : R.item list;
         (** what must stand before the definition that is being written *)
     mutable abstract_types : (string * string) list;
@@ -1823,7 +1815,8 @@ and patterns ctx l =
     (ctx, []) l
 
 (* Words as a comment of several lines, 79 columns wide, where the comment will
-   stand [indent] columns from the margin. *)
+   stand [indent] columns from the margin. The comment is given to the guard
+   ([Rocq.checked_comments]), which checks it and marks it as checked. *)
 let comment_fill_at (indent : int) (words : string) : string =
   let b = Buffer.create 256 in
   let column = ref indent in
@@ -1843,7 +1836,7 @@ let comment_fill_at (indent : int) (words : string) : string =
         Buffer.add_string b w;
         column := indent + 3 + String.length w))
     (List.filter (fun w -> w <> "") (String.split_on_char ' ' words));
-  Buffer.contents b
+  R.checked_comments (Buffer.contents b)
 
 let comment_fill = comment_fill_at 0
 
@@ -2081,41 +2074,120 @@ let rec rename_name (x : string) (id : int) (t : R.term) : R.term =
 (* The names that [held] has given in the definition that is being written. *)
 let held_names : string list ref = ref []
 
-(* The words of the file's source that can be names. A name that the tool makes
-   up and that is none of them cannot hide a name of the file (a variable, a
-   value of the top of the file, a name of another file that it uses), nor be
-   hidden by one. *)
-let source_words_of : (string * SS.t) option ref = ref None
+(* THE TOKENS OF THE SOURCE. Where the tool must read the text of the source
+   (the typed tree does not have what it needs: an operator that the type
+   checker has taken away, the brace and the [with] of a record update, the [=]
+   of a type's definition), it reads it through the compiler's own lexer, the
+   lexer of the OCaml whose typed tree it reads: the whole file once, from its
+   first byte, and then the tokens by the places of their bytes. No comment is a
+   token. The tool has no reading of OCaml's text of its own: a comment, a
+   string, a character or a quoted string is what the lexer says it is. A file
+   that the lexer refuses is refused. *)
+type token =
+  { t_start : int;  (** the place of its first byte *)
+    t_end : int;  (** the place after its last byte *)
+    t_token : Parser.token
+  }
 
-(* The words of a text that can be names. *)
-let words_of (text : string) : SS.t =
-  let words = ref SS.empty in
-  let n = String.length text in
-  let is_word c =
-    match c with
-    | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
-    | _ -> false
+let lex_source (text : string) : token array =
+  let lexbuf = Lexing.from_string text in
+  let warnings = !Lexer.print_warnings in
+  Lexer.print_warnings := false;
+  Lexer.init ();
+  let rec go acc =
+    match Lexer.token_with_comments lexbuf with
+    | Parser.EOF -> List.rev acc
+    (* a comment is no token here, nor is the end of a line *)
+    | Parser.COMMENT _ | Parser.DOCSTRING _ | Parser.EOL -> go acc
+    | t ->
+      go
+        ({ t_start = lexbuf.Lexing.lex_start_p.Lexing.pos_cnum;
+           t_end = lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum;
+           t_token = t
+         }
+        :: acc)
   in
-  let i = ref 0 in
-  while !i < n do
-    if is_word text.[!i]
-    then (
-      let j = ref !i in
-      while !j < n && is_word text.[!j] do
-        incr j
-      done;
-      words := SS.add (String.sub text !i (!j - !i)) !words;
-      i := !j)
-    else incr i
-  done;
-  !words
+  match go [] with
+  | l ->
+    Lexer.print_warnings := warnings;
+    let tokens = Array.of_list l in
+    (* the tokens are in the order of the file and none is inside another *)
+    Array.iteri
+      (fun i t ->
+        if
+          t.t_start < 0
+          || t.t_end > String.length text
+          || t.t_start >= t.t_end
+          || (i > 0 && tokens.(i - 1).t_end > t.t_start)
+        then
+          raise
+            (Refused
+               "the compiler's lexer gives tokens of the file that are not in \
+                the order of its bytes"))
+      tokens;
+    tokens
+  | exception _ ->
+    Lexer.print_warnings := warnings;
+    raise (Refused "the compiler's lexer does not read the file")
+
+let source_tokens_of : (string * token array) option ref = ref None
+
+let source_tokens () : token array =
+  let text = (st ()).source_text in
+  match !source_tokens_of with
+  | Some (t, tokens) when t == text -> tokens
+  | _ ->
+    let tokens = lex_source text in
+    source_tokens_of := Some (text, tokens);
+    tokens
+
+(* The tokens that stand, whole, between two places of the source. *)
+let tokens_between (first : int) (second : int) : token list =
+  let tokens = source_tokens () in
+  let n = Array.length tokens in
+  (* the first token that begins at [first] or after it *)
+  let rec search a b =
+    if a >= b
+    then a
+    else
+      let m = (a + b) / 2 in
+      if tokens.(m).t_start < first then search (m + 1) b else search a m
+  in
+  let rec take i acc =
+    if i < n && tokens.(i).t_end <= second
+    then take (i + 1) (tokens.(i) :: acc)
+    else List.rev acc
+  in
+  take (search 0 n) []
+
+let token_text (t : token) : string =
+  String.sub (st ()).source_text t.t_start (t.t_end - t.t_start)
+
+(* The words between two places of the file's source that can be names: the
+   tokens of the compiler's lexer that are words (a name, a keyword, a number)
+   and the labels. A word of a comment or of a string is none. *)
+let names_between (first : int) (second : int) : SS.t =
+  List.fold_left
+    (fun acc t ->
+      match t.t_token with
+      | Parser.LABEL x | Parser.OPTLABEL x -> SS.add x acc
+      | _ ->
+        let w = token_text t in
+        if Tables.is_identifier w then SS.add w acc else acc)
+    SS.empty
+    (tokens_between first second)
+
+(* The words of the whole file. A name that the tool makes up and that is none
+   of them cannot hide a name of the file (a variable, a value of the top of the
+   file, a name of another file that it uses), nor be hidden by one. *)
+let source_words_of : (string * SS.t) option ref = ref None
 
 let source_words () : SS.t =
   let text = (st ()).source_text in
   match !source_words_of with
   | Some (t, words) when t == text -> words
   | _ ->
-    let words = words_of text in
+    let words = names_between 0 (String.length text) in
     source_words_of := Some (text, words);
     words
 
@@ -2475,161 +2547,6 @@ let source_text (l : loc) =
     && l.start_char <= l.end_char
   then String.sub s l.start_char (l.end_char - l.start_char)
   else ""
-
-(* THE TOKENS OF THE SOURCE. Where the tool must read the text of the source
-   (the typed tree does not have what it needs: an operator that the type
-   checker has taken away, the brace and the [with] of a record update, the [=]
-   of a type's definition), it reads it through the compiler's own lexer, the
-   lexer of the OCaml whose typed tree it reads: the whole file once, from its
-   first byte, and then the tokens by the places of their bytes. No comment is a
-   token. The tool has no reading of OCaml's text of its own: a comment, a
-   string, a character or a quoted string is what the lexer says it is. A file
-   that the lexer refuses is refused. *)
-type token =
-  { t_start : int;  (** the place of its first byte *)
-    t_end : int;  (** the place after its last byte *)
-    t_token : Parser.token
-  }
-
-let lex_source (text : string) : token array =
-  let lexbuf = Lexing.from_string text in
-  let warnings = !Lexer.print_warnings in
-  Lexer.print_warnings := false;
-  Lexer.init ();
-  let rec go acc =
-    match Lexer.token_with_comments lexbuf with
-    | Parser.EOF -> List.rev acc
-    (* a comment is no token here, nor is the end of a line *)
-    | Parser.COMMENT _ | Parser.DOCSTRING _ | Parser.EOL -> go acc
-    | t ->
-      go
-        ({ t_start = lexbuf.Lexing.lex_start_p.Lexing.pos_cnum;
-           t_end = lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum;
-           t_token = t
-         }
-        :: acc)
-  in
-  match go [] with
-  | l ->
-    Lexer.print_warnings := warnings;
-    let tokens = Array.of_list l in
-    (* the tokens are in the order of the file and none is inside another *)
-    Array.iteri
-      (fun i t ->
-        if
-          t.t_start < 0
-          || t.t_end > String.length text
-          || t.t_start >= t.t_end
-          || (i > 0 && tokens.(i - 1).t_end > t.t_start)
-        then
-          raise
-            (Refused
-               "the compiler's lexer gives tokens of the file that are not in \
-                the order of its bytes"))
-      tokens;
-    tokens
-  | exception _ ->
-    Lexer.print_warnings := warnings;
-    raise (Refused "the compiler's lexer does not read the file")
-
-let source_tokens_of : (string * token array) option ref = ref None
-
-let source_tokens () : token array =
-  let text = (st ()).source_text in
-  match !source_tokens_of with
-  | Some (t, tokens) when t == text -> tokens
-  | _ ->
-    let tokens = lex_source text in
-    source_tokens_of := Some (text, tokens);
-    tokens
-
-(* The tokens that stand, whole, between two places of the source. *)
-let tokens_between (first : int) (second : int) : token list =
-  let tokens = source_tokens () in
-  let n = Array.length tokens in
-  (* the first token that begins at [first] or after it *)
-  let rec search a b =
-    if a >= b
-    then a
-    else
-      let m = (a + b) / 2 in
-      if tokens.(m).t_start < first then search (m + 1) b else search a m
-  in
-  let rec take i acc =
-    if i < n && tokens.(i).t_end <= second
-    then take (i + 1) (tokens.(i) :: acc)
-    else List.rev acc
-  in
-  take (search 0 n) []
-
-let token_text (t : token) : string =
-  String.sub (st ()).source_text t.t_start (t.t_end - t.t_start)
-
-(* A comment of the donor as it stands in the Rocq file: the donor's characters;
-   the lines after the first lose the indentation that the comment has in the
-   donor. A comment that begins CR is left out (GUIDE.md, section 1). *)
-let comment_rocq (l : loc) : string option =
-  let text = source_text l in
-  let n = String.length text in
-  if n < 4
-  then None
-  else
-    let inner = String.trim (String.sub text 2 (n - 4)) in
-    let rec skip i =
-      if i < String.length inner && (inner.[i] = '*' || inner.[i] = ' ')
-      then skip (i + 1)
-      else i
-    in
-    let i = skip 0 in
-    let begins w =
-      let k = String.length w in
-      String.length inner >= i + k
-      && String.sub inner i k = w
-      && (String.length inner = i + k
-         ||
-         match inner.[i + k] with
-         | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> false
-         | _ -> true)
-    in
-    if begins "CR" || begins "XCR"
-    then None
-    else
-      let source = (st ()).source_text in
-      let column =
-        match String.rindex_from_opt source (max 0 (l.start_char - 1)) '\n' with
-        | Some i when l.start_char > 0 -> l.start_char - i - 1
-        | _ -> l.start_char
-      in
-      let lines = String.split_on_char '\n' text in
-      let strip line =
-        let rec go i =
-          if i < column && i < String.length line && line.[i] = ' '
-          then go (i + 1)
-          else i
-        in
-        let i = go 0 in
-        String.sub line i (String.length line - i)
-      in
-      match lines with
-      | [] -> None
-      | first :: rest ->
-        Some (String.concat "\n" (first :: List.map strip rest))
-
-(* The comments of the donor that end before the character [upto] and are not
-   written yet: they are taken off the list. *)
-let take_comments (upto : int) : string list =
-  let s = st () in
-  let taken, rest =
-    List.partition (fun (_, (l : loc)) -> l.end_char <= upto) s.comments
-  in
-  s.comments <- rest;
-  List.filter_map (fun (_, l) -> comment_rocq l) taken
-
-let marks_before (l : loc) : before list =
-  List.map (fun c -> Mark c) (take_comments l.start_char)
-
-let with_marks (marks : before list) (r : result) : result =
-  if marks = [] then r else { r with before = marks @ r.before }
 
 (* An integer literal: 0 and 1 as they are, the kit's [i2] .. [i16], else a
    named constant of the file with the compiler's own text (GUIDE.md, section
@@ -3161,7 +3078,7 @@ let rec expression (ctx : context) (e : expression) : result =
   | Constant (Other_number k) -> unported l ("a constant of type " ^ k)
   | Format_string _ ->
     unported l "a format that is not given to a function of formats"
-  | Let (false, [b], body) -> let_ ctx l b body
+  | Let (false, [b], body) -> let_ ctx b body
   | Let (false, _, _) -> unported l "let .. and .. in"
   | Let (true, [b], body) -> let_rec ctx l b body
   | Let (true, _, _) ->
@@ -3265,29 +3182,23 @@ let rec expression (ctx : context) (e : expression) : result =
   | Array _ -> unported l "an array literal of more than one element"
   | Ifthenelse (c, a, b) ->
     let before, vc = as_value (expression ctx c) in
-    let marks = marks_before a.e_loc in
-    let ra = with_marks marks (expression ctx a) in
+    let ra = expression ctx a in
     let rb =
       match b with
-      | Some b ->
-        let marks = marks_before b.e_loc in
-        with_marks marks (expression ctx b)
+      | Some b -> expression ctx b
       | None -> computation (R.Ret (R.Literal "tt"))
     in
     if is_plain_value ra && is_plain_value rb
     then { before; body = Value (R.If (vc, plain_value ra, plain_value rb)) }
     else { before; body = Computation (R.If (vc, finish ra, finish rb)) }
   | Sequence (a, b) ->
-    let marks = marks_before l in
     (* [a; b] where the type of [a] is a variable (OCaml wants [unit] only where
        it knows the type): the kit's sequence is for [unit], so the result of
        [a] is bound and not looked at, which is the same thing *)
     let any = match a.e_type with Tvar _ -> true | _ -> false in
     let a = finish (expression ctx a) in
-    let marks_b = marks_before b.e_loc in
-    let b = finish (with_marks marks_b (expression ctx b)) in
-    with_marks marks
-      (computation (if any then R.Let_star (R.Pany, a, b) else R.Seq (a, b)))
+    let b = finish (expression ctx b) in
+    computation (if any then R.Let_star (R.Pany, a, b) else R.Seq (a, b))
   | While (c, b) ->
     computation
       (call "while_"
@@ -3482,15 +3393,8 @@ and ident (ctx : context) l (n : name) : result =
 
 (* [let p = e in k]: [let&] for a value form, [let*] for a computation or a
    pattern. *)
-and let_ (ctx : context) l (b : binding) (k : expression) : result =
-  let marks = marks_before l in
-  with_marks marks (let_after_marks ctx b k)
-
-and let_after_marks (ctx : context) (b : binding) (k : expression) : result =
-  let continuation ctx =
-    let marks = marks_before k.e_loc in
-    finish (with_marks marks (expression ctx k))
-  in
+and let_ (ctx : context) (b : binding) (k : expression) : result =
+  let continuation ctx = finish (expression ctx k) in
   List.iter
     (fun a ->
       loose ctx b.b_loc (Printf.sprintf "the attribute [@%s] is not kept" a))
@@ -3880,11 +3784,7 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
       let ctx, more, body = function_parts_as_written ctx ~annotate inner in
       ctx, binders @ more, with_defaults body
     | Body body ->
-      ( ctx,
-        binders,
-        with_defaults (fun ctx ->
-            let marks = marks_before body.e_loc in
-            finish (with_marks marks (expression ctx body))) )
+      ctx, binders, with_defaults (fun ctx -> finish (expression ctx body))
     | Cases (cases, _, l) ->
       (* [function ..]: one more parameter, named after its type *)
       let matched =
@@ -4033,11 +3933,8 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
         let taken =
           ref
             (SS.union ctx.names
-               (words_of
-                  (source_text
-                     { c.c_pattern.p_loc with
-                       end_char = c.c_body.e_loc.end_char
-                     })))
+               (names_between c.c_pattern.p_loc.start_char
+                  c.c_body.e_loc.end_char))
         in
         let rec rewrite (p : pattern) : pattern =
           match eliminated p with
@@ -4405,8 +4302,7 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
           | Some _ ->
             unported l "a string in a pattern with a guard that is a call")
       in
-      let marks = marks_before c.c_body.e_loc in
-      let body = with_marks marks (expression ctx' c.c_body) in
+      let body = expression ctx' c.c_body in
       let body =
         if wrappers = []
         then body
@@ -4539,7 +4435,6 @@ and cases_ (ctx : context) l (scrutinee : result) (several : R.term list option)
 (* [let rec f x = .. in k]: Rocq's own [let] of a [fix] on the fuel (GUIDE.md,
    section 3). *)
 and let_rec (ctx : context) l (b : binding) (k : expression) : result =
-  let marks = marks_before l in
   match b.b_pattern.p_desc, b.b_expression.e_desc with
   | Pvar (name, key), Function _ ->
     let parameters = count_parameters b.b_expression in
@@ -4552,9 +4447,8 @@ and let_rec (ctx : context) l (b : binding) (k : expression) : result =
       m (rocq_type inside l (peel parameters b.b_expression.e_type l))
     in
     let body = body inside in
-    let marks_k = marks_before k.e_loc in
-    let k = finish (with_marks marks_k (expression ctx k)) in
-    with_marks marks (computation (R.Let_fix (rocq, binders, result, body, k)))
+    let k = finish (expression ctx k) in
+    computation (R.Let_fix (rocq, binders, result, body, k))
   | _ -> unported l "a local recursive definition that is no one function"
 
 (* [f ~b:v], where the type of [f] has an argument before [b]: OCaml evaluates
@@ -4617,7 +4511,11 @@ and extended (ctx : context) (d : int) (n : int) (e : expression) :
          of the words of the function that is written (its own parameters, the
          names that its body uses), and not the name of another parameter that
          is added *)
-      let taken = ref (SS.union ctx.names (words_of (source_text e.e_loc))) in
+      let taken =
+        ref
+          (SS.union ctx.names
+             (names_between e.e_loc.start_char e.e_loc.end_char))
+      in
       let new_name base =
         let rec free i =
           let x = if i = 0 then base else Printf.sprintf "%s%d" base i in
@@ -4914,7 +4812,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
   match exceptions, others with
   | [], [{ c_pattern = p; c_guard = None; c_body }] when eliminated p <> None ->
     (* one case, a record pattern of a type that is abstract in decl/ *)
-    let_ ctx l
+    let_ ctx
       { b_pattern = p; b_expression = s; b_loc = l; b_attributes = [] }
       c_body
   | ( [],
@@ -4923,7 +4821,7 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
           c_body
         } ] ) ->
     (* one case that takes every value: a [let] *)
-    let_ ctx l
+    let_ ctx
       { b_pattern = p; b_expression = s; b_loc = l; b_attributes = [] }
       c_body
   | [], _ -> (
@@ -5426,9 +5324,11 @@ and setter_for (ctx : context) l (fields : (field * expression option) list)
       | [a; b] -> a ^ " and " ^ b
       | a :: rest -> a ^ ", " ^ english rest
     in
+    (* the note names the lines of the compiler's file where a record of the
+       type is updated in exactly these fields, and quotes nothing of them *)
     let note =
-      Printf.sprintf "(* %s. [{ t with %s }]. *)" (english places)
-        (String.concat "; " names)
+      R.checked_comments
+        (Printf.sprintf "(* %s. A record update. *)" (english places))
     in
     let directive =
       R.fill ~ind:2 ~col:0
@@ -6105,7 +6005,8 @@ let lines_of (first : int) (last : int) =
   then string_of_int first
   else Printf.sprintf "%d-%d" first last
 
-let note_of (first : int) (last : int) = "(* " ^ lines_of first last ^ " *)"
+let note_of (first : int) (last : int) =
+  R.checked_comments ("(* " ^ lines_of first last ^ " *)")
 
 (* The attributes in the lines of an item of the file that are in none of the
    items under it: a mark for each. For the items that have no rule for their
@@ -6283,9 +6184,8 @@ let whole_term_checks ?(type_variables = []) ~(binders : R.binder list)
   | None -> ()
 
 (* One function of the top of the file as a clause of Rocq. *)
-let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
-    ?(attributes = []) ~(binding : loc) (e : expression) : R.clause * int * bool
-    =
+let function_clause (top : context) ~has_fuel ~rocq ~note ?(attributes = [])
+    ~(binding : loc) (e : expression) : R.clause * int * bool =
   let ctx = fresh_context top ~has_fuel in
   List.iter
     (fun a ->
@@ -6347,7 +6247,6 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
   let body = if !(ctx.uses_fuel) then R.Let_fuel body else body in
   account_for_attributes ctx binding;
   let marks = loose_mark ctx in
-  let comments = take_comments upto in
   ( { R.name = rocq;
       type_variables;
       binders;
@@ -6355,7 +6254,7 @@ let function_clause (top : context) ~has_fuel ~rocq ~note ~(upto : int)
       structural = None;
       result;
       body;
-      note = String.concat "\n" ((note :: marks) @ comments)
+      note = String.concat "\n" (note :: marks)
     },
     parameters,
     marks <> [] )
@@ -6383,8 +6282,8 @@ let parameter_type (top : context) (e : expression) : string * int =
 
 (* The guide's form for a function that is not ported: the mark, a parameter,
    and a text that fails if it is ever called. *)
-let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
-    what (where : loc) : R.item list * int =
+let unported_function (top : context) ~rocq ~note (b : binding) what
+    (where : loc) : R.item list * int =
   let ty, arguments =
     try parameter_type top b.b_expression
     with Unported _ -> (
@@ -6412,8 +6311,8 @@ let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
                                    what name);
                               Printf.sprintf "Parameter %s : Type." name;
                               Printf.sprintf
-                                "Extract Inlined Constant %s => \"Obj.t\"." name
-                            ]) ])
+                                "Extract Inlined Constant %s => %s." name
+                                (R.quote "Obj.t") ]) ])
           (List.rev s.abstract_types)
       in
       unwritable_is_abstract := true;
@@ -6440,142 +6339,27 @@ let unported_function (top : context) ~rocq ~note ?(comments = []) (b : binding)
                    "(* PORT-GAP(unported): the tool has no form for %s (line \
                     %d). *)"
                    what where.line) ]
-           @ comments
            @ [ R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
-               Printf.sprintf
-                 "Extract Constant %s =>\n\
-                 \  \"fun _ -> Misc.fatal_error \"\"PORT-GAP(unported): \
-                  %s\"\"\"."
-                 rocq rocq ])) ],
+               Printf.sprintf "Extract Constant %s =>\n  %s." rocq
+                 (R.quote
+                    (Printf.sprintf
+                       "fun _ -> Misc.fatal_error \"PORT-GAP(unported): %s\""
+                       rocq)) ])) ],
     arguments )
 
 (* The guide's form for a value that the compiler computes when the module
    starts: a parameter, and the compiler's text. *)
-(* The compiler's text of an expression, with each call of a function of the
-   file BY PLACE: the ported function has no label, an optional argument is an
-   option, and the compiler's text of such a call would not be taken (the hand
-   port's form, Rebuilt_expr.v, [term_not_rebuilt]). The second part of the
-   result: was a call written so? If a call leaves an argument out, the text is
-   the compiler's as it stands. *)
-let by_place_text (top : context) (e : expression) : string * bool =
-  let changed = ref false in
-  let file_function (x : expression) : string option =
-    match x.e_desc with
-    | Apply
-        ( { e_desc = Ident ({ resolved = (Local _ | In_file _) as r; _ }, _); _ },
-          _ ) -> (
-      match lookup_bound top r with
-      | Some { rocq; kind = Function _ } -> Some rocq
-      | _ -> None)
-    | _ -> None
-  in
-  let inside (y : expression) (z : expression) =
-    z.e_loc.start_char <= y.e_loc.start_char
-    && y.e_loc.end_char <= z.e_loc.end_char
-    && (z.e_loc.start_char < y.e_loc.start_char
-       || y.e_loc.end_char < z.e_loc.end_char)
-  in
-  (* a text as an argument: in brackets unless it is one word or has them *)
-  let bracketed t =
-    let t = String.trim t in
-    let word =
-      String.for_all
-        (fun c ->
-          (c >= 'a' && c <= 'z')
-          || (c >= 'A' && c <= 'Z')
-          || (c >= '0' && c <= '9')
-          || c = '_' || c = '.' || c = '\'')
-        t
-    in
-    let whole =
-      (* one pair of brackets holds it all *)
-      String.length t >= 2
-      && t.[0] = '('
-      &&
-      let depth = ref 0 in
-      let closes_at_end = ref true in
-      String.iteri
-        (fun i c ->
-          if c = '(' then incr depth;
-          if c = ')' then decr depth;
-          if !depth = 0 && i < String.length t - 1 then closes_at_end := false)
-        t;
-      !closes_at_end
-    in
-    if word || whole then t else "(" ^ t ^ ")"
-  in
-  let rec text (x : expression) : string =
-    match x.e_desc, file_function x with
-    | Apply (_, args), Some rocq ->
-      changed := true;
-      String.concat " "
-        (rocq
-        :: List.map
-             (fun (_, a) ->
-               match a with None -> raise Exit | Some a -> argument a)
-             args)
-    | _ -> spliced x
-  and argument (a : expression) : string =
-    match a.e_desc with
-    | Construct ({ c_name = "None"; _ }, []) when a.e_loc.ghost ->
-      (* an optional argument that the call does not give *)
-      "None"
-    | Construct ({ c_name = "Some"; _ }, [v])
-      when v.e_loc.start_char = a.e_loc.start_char
-           && v.e_loc.end_char = a.e_loc.end_char ->
-      (* an optional argument that the call gives with [~x:v] *)
-      "(Some " ^ argument v ^ ")"
-    | _ -> bracketed (text a)
-  and spliced (x : expression) : string =
-    (* the text of [x]; inside it, each outermost call of a function of the file
-       by place *)
-    let calls = ref [] in
-    iter_expression ~pat:ignore
-      ~exp:(fun (y : expression) ->
-        if
-          y != x && file_function y <> None && (not y.e_loc.ghost) && inside y x
-        then calls := y :: !calls)
-      x;
-    let outer =
-      List.sort
-        (fun (a : expression) (b : expression) ->
-          compare a.e_loc.start_char b.e_loc.start_char)
-        (List.filter
-           (fun (y : expression) ->
-             not (List.exists (fun z -> z != y && inside y z) !calls))
-           !calls)
-    in
-    let source = source_text x.e_loc in
-    let base = x.e_loc.start_char in
-    let b = Buffer.create 256 in
-    let position = ref 0 in
-    List.iter
-      (fun (y : expression) ->
-        let first = y.e_loc.start_char - base in
-        if first >= !position
-        then (
-          Buffer.add_string b (String.sub source !position (first - !position));
-          Buffer.add_string b ("(" ^ text y ^ ")");
-          position := y.e_loc.end_char - base))
-      outer;
-    Buffer.add_string b
-      (String.sub source !position (String.length source - !position));
-    Buffer.contents b
-  in
-  match text e with
-  | t -> t, !changed
-  | exception Exit -> source_text e.e_loc, false
-
-let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
-    R.item list =
+let init_value (top : context) ~rocq ~note (b : binding) why : R.item list =
   let ctx = fresh_context top ~has_fuel:false in
-  let text, by_place = by_place_text top b.b_expression in
+  let text = source_text b.b_expression.e_loc in
   (* A NAME OF THE FILE IN THE COPIED TEXT THAT HAS ANOTHER NAME IN THE ROCQ
      FILE, and so in the extracted file (a value that is defined again later, a
      name that Rocq or the kit has, an operator): the copied text would name
      another thing there, or nothing ([max_int] of the standard library for a
-     [max_int] of the file). The calls that [by_place_text] has written again
-     have the name of Rocq. *)
+     [max_int] of the file). A CALL OF A FUNCTION OF THE FILE in the copied
+     text: in the extracted file that function takes its arguments by place (no
+     label, an optional argument as an option), and the tool does not write the
+     compiler's text again: the file is refused. *)
   (let bound_name (r : resolved) : (string * bound) option =
      match r with
      | Local (name, key) ->
@@ -6610,21 +6394,26 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
                  b.b_loc.line rocq name))
        | _ -> ())
      b.b_expression;
-   let heads = ref [] in
    iter_expression ~pat:ignore
      ~exp:(fun (y : expression) ->
        match y.e_desc with
-       | Apply (({ e_desc = Ident ({ resolved; _ }, _); _ } as head), _) -> (
+       | Apply ({ e_desc = Ident ({ resolved; _ }, _); _ }, _) -> (
          match bound_name resolved with
-         | Some (_, { kind = Function _; _ }) -> heads := head :: !heads
+         | Some (name, { kind = Function _; _ }) ->
+           raise
+             (Refused
+                (Printf.sprintf
+                   "line %d: the value %s is copied as the compiler's text, \
+                    which calls %s, a function of the file (line %d): in the \
+                    Rocq file that function takes its arguments by place"
+                   b.b_loc.line rocq name y.e_loc.line))
          | _ -> ())
        | _ -> ())
      b.b_expression;
    iter_expression ~pat:ignore
      ~exp:(fun (y : expression) ->
        match y.e_desc with
-       | Ident ({ resolved; _ }, _) when not (by_place && List.memq y !heads)
-         -> (
+       | Ident ({ resolved; _ }, _) -> (
          match bound_name resolved with
          | Some (name, { rocq = written; _ }) when written <> name ->
            raise
@@ -6677,9 +6466,6 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
            | Ident ({ resolved; _ }, _)
              when bound_name resolved <> None && not (List.memq z !in_functions)
              ->
-             (* (also the head of a call that is written again by place: a call
-                that leaves labelled arguments out answers a function that takes
-                them by place) *)
              found := true
            | _ -> ())
          y;
@@ -6687,10 +6473,7 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
    in
    iter_expression ~pat:ignore
      ~exp:(fun (y : expression) ->
-       if
-         has_label y.e_type
-         && (not (by_place && List.memq y !heads))
-         && names_the_file y
+       if has_label y.e_type && names_the_file y
        then
          raise
            (Refused
@@ -6720,14 +6503,8 @@ let init_value (top : context) ~rocq ~note ?(comments = []) (b : binding) why :
       (String.concat "\n"
          ([ note;
             comment_fill
-              ("(* PORT-GAP(init): " ^ why
-              ^
-              if by_place
-              then
-                "; its text is the compiler's, with the arguments of the \
-                 functions of this file by place. *)"
-              else "; its text is the compiler's. *)") ]
-         @ comments
+              ("(* PORT-GAP(init): " ^ why ^ "; its text is the compiler's. *)")
+          ]
          @ [ R.fill ~ind:2 ~col:0 ["Parameter"; rocq; ": " ^ ty ^ "."];
              Printf.sprintf "Extract Constant %s =>\n  %s." rocq (R.quote text)
            ])) ]
@@ -6778,23 +6555,20 @@ let is_projection name (e : expression) : bool =
 
 (* What the tool has written for the file so far, to take back what a definition
    added when the definition turns out to have no form: the sentences that wait
-   for their place (a setter, a number, a tuple with labels), their names, and
-   the comments that are not written yet. *)
+   for their place (a setter, a number, a tuple with labels) and their names. *)
 let save_state () : unit -> unit =
   let s = st () in
   let pending = s.pending
   and setters = s.setters
   and constants = s.constants
   and own_tuples = s.own_tuples
-  and top_names = s.top_names
-  and comments = s.comments in
+  and top_names = s.top_names in
   fun () ->
     s.pending <- pending;
     s.setters <- setters;
     s.constants <- constants;
     s.own_tuples <- own_tuples;
-    s.top_names <- top_names;
-    s.comments <- comments
+    s.top_names <- top_names
 
 let pending () =
   let s = st () in
@@ -6966,17 +6740,15 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
     (* Rocq has the projection under this name from the record *)
     bind_top name Projection;
     record_definition name l "projection" "";
-    let comments = List.map (fun c -> R.Comment c) (take_comments l.end_char) in
-    comments
-    @ [ R.Comment
-          (comment_fill
-             (Printf.sprintf
-                "(* PORT-GAP(loose): %s: the compiler's function [%s] reads \
-                 the field of its name: it is the projection of the record, \
-                 which Rocq prints after the type and not at this line; and in \
-                 Rocq its result is not in [M]. *)"
-                (lines_of item.i_loc.line l.last_line)
-                name)) ])
+    [ R.Comment
+        (comment_fill
+           (Printf.sprintf
+              "(* PORT-GAP(loose): %s: the compiler's function [%s] reads the \
+               field of its name: it is the projection of the record, which \
+               Rocq prints after the type and not at this line; and in Rocq \
+               its result is not in [M]. *)"
+              (lines_of item.i_loc.line l.last_line)
+              name)) ])
   else
     let here_before = SS.mem (sanitize name) (st ()).top_names in
     let rocq = top_name l name in
@@ -7021,7 +6793,7 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
       in
       let take_back = save_state () in
       match
-        function_clause !top ~has_fuel:false ~rocq ~note ~upto:l.end_char
+        function_clause !top ~has_fuel:false ~rocq ~note
           ~attributes:b.b_attributes ~binding:b.b_loc e
       with
       | clause, parameters, marked ->
@@ -7030,9 +6802,8 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
         [R.Definition clause] @ wrapper ()
       | exception Unported (what, where) ->
         take_back ();
-        let comments = take_comments l.end_char in
         let items, parameters =
-          unported_function !top ~rocq ~note ~comments b what where
+          unported_function !top ~rocq ~note b what where
         in
         bind_top rocq (Function { parameters; fuel = false });
         record_definition name l "unported" what;
@@ -7082,7 +6853,6 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
       | Ok (v, ty) ->
         account_for_attributes ctx b.b_loc;
         let marks = loose_mark ctx in
-        let comments = take_comments l.end_char in
         bind_top rocq Pure_value;
         record_definition name l (if marks <> [] then "marked" else "ported") "";
         [ R.Definition
@@ -7093,12 +6863,11 @@ let value_binding (top : context ref) (item : item) (b : binding) : R.item list
               structural = None;
               result = ty;
               body = v;
-              note = String.concat "\n" ((note :: marks) @ comments)
+              note = String.concat "\n" (note :: marks)
             } ]
       | Error why ->
         take_back ();
-        let comments = take_comments l.end_char in
-        let items = init_value !top ~rocq ~note ~comments b why in
+        let items = init_value !top ~rocq ~note b why in
         if has_label e.e_type then labelled_inits := (key, l) :: !labelled_inits;
         bind_top rocq Pure_value;
         keep why l ("init: " ^ rocq);
@@ -7172,22 +6941,18 @@ let recursive_group (top : context ref) (item : item) (bindings : binding list)
           let rocq = List.assoc name names in
           match List.find_opt (fun (n, _, _) -> n = name) left with
           | Some (_, what, where) ->
-            (* the parameter, with the comments of the definition *)
-            let comments = take_comments b.b_loc.end_char in
+            (* the parameter *)
             left_items
               := !left_items
-                 @ fst
-                     (unported_function !top ~rocq ~note ~comments b what where);
+                 @ fst (unported_function !top ~rocq ~note b what where);
             None
           | None -> (
             match
               function_clause inside ~has_fuel:true ~rocq ~note
-                ~upto:b.b_loc.end_char ~attributes:b.b_attributes
-                ~binding:b.b_loc b.b_expression
+                ~attributes:b.b_attributes ~binding:b.b_loc b.b_expression
             with
             | clause, _, marked -> Some (name, b, Ok (clause, marked))
             | exception Unported (what, where) ->
-              ignore (take_comments b.b_loc.end_char);
               Some (name, b, Error (what, where))))
         members
     in
@@ -7332,36 +7097,6 @@ let definition_text (d : type_declaration) : string =
   match definition_equal d with
   | Some i -> String.trim (String.sub text (i + 1) (String.length text - i - 1))
   | None -> refuse d.td_loc ("the type " ^ d.td_name ^ " has no definition")
-
-(* The line of the compiler's file where that text begins. *)
-let definition_first_line (d : type_declaration) : int =
-  let text = source_text d.td_loc in
-  match definition_equal d with
-  | Some i ->
-    let rec go j line =
-      if j >= String.length text
-      then line
-      else
-        match text.[j] with
-        | '\n' -> go (j + 1) (line + 1)
-        | ' ' | '\t' | '\r' -> go (j + 1) line
-        | _ -> line
-    in
-    go (i + 1) d.td_loc.line
-  | None -> d.td_loc.line
-
-(* What that text is, in the words of the first comment of the file. *)
-let definition_words (d : type_declaration) : string =
-  match d.td_kind with
-  | Record _ -> "record"
-  | Variant constructors ->
-    if
-      List.exists
-        (fun (c : constructor_declaration) -> c.cd_inline <> None)
-        constructors
-    then "variant-and-record"
-    else "variant"
-  | Abstract | Open_type -> "type"
 
 let x__ n = List.init n (fun i -> Printf.sprintf "x__%d" (i + 1))
 
@@ -7597,7 +7332,6 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     set_home d.td_key;
     s.types <- (d.td_key, name) :: List.remove_assoc d.td_key s.types
   in
-  let comments = List.map (fun c -> R.Comment c) (take_comments l.end_char) in
   (* a label in the type of a function: the type that Rocq prints has none (the
      hand port's mark, unboxing/Unboxers.v) *)
   let label_marks ~plain =
@@ -7658,12 +7392,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         constructors
     | Abstract | Open_type -> []
   in
-  (* The marks of the labels stand after the comments. Their words say whether
-     Rocq prints the definition, which is known where the definition is written:
-     [label_place] stands for them until then. *)
+  (* The marks of the labels. Their words say whether Rocq prints the
+     definition, which is known where the definition is written: [label_place]
+     stands for them until then. *)
   let was_plain = ref (not (in_place || facts.head || facts.group <> Alone)) in
   let label_place = R.Comment "(* the marks of the labels *)" in
-  let comments = comments @ [label_place] in
+  let marks_place = [label_place] in
   (* An attribute of the definition ([@@unboxed]), of a field, of a constructor
      or of a type that it names. Where Rocq prints the definition it is not
      kept; where the definition is the compiler's text, that text has it. *)
@@ -7696,9 +7430,10 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     then (* one note stands before all the types of the group *) ""
     else if facts.head
     then
-      Printf.sprintf
-        "(* %s. The type stands at the head of the extracted file. *)" lines
-    else "(* " ^ lines ^ " *)"
+      R.checked_comments
+        (Printf.sprintf
+           "(* %s. The type stands at the head of the extracted file. *)" lines)
+    else R.checked_comments ("(* " ^ lines ^ " *)")
   in
   (* the compiler's text of the definition, for the head of the extracted
      file *)
@@ -7725,13 +7460,6 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       d.td_parameters
   in
   let alias inner =
-    s.type_texts
-      <- s.type_texts
-         @ [ ( rocq,
-               (match facts.group with
-               | Alone -> Some (definition_first_line d, d.td_loc.last_line)
-               | Carrier _ | Member -> None),
-               definition_words d ) ];
     match parameters with
     | [] ->
       [ R.Sentence (Printf.sprintf "Definition %s : Type := %s." rocq inner);
@@ -7822,7 +7550,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       s.top_names <- SS.add rocq s.top_names;
       if in_place
       then
-        comments
+        marks_place
         @ [ R.Together
               ([ R.Type_abbreviation
                    { a_name = rocq;
@@ -7836,7 +7564,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
               @ definition_in_place ()) ]
       else if facts.head
       then
-        comments
+        marks_place
         @ [ R.Together
               [ block ();
                 R.Type_abbreviation
@@ -7849,7 +7577,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                   (Printf.sprintf "Extract Inlined Constant %s => %s." rocq
                      (R.quote d.td_name)) ] ]
       else
-        comments
+        marks_place
         @ [ R.Type_abbreviation
               { a_name = rocq;
                 a_parameters = parameters;
@@ -7870,7 +7598,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       register rocq;
       s.top_names <- SS.add rocq s.top_names;
       was_plain := false;
-      comments
+      marks_place
       @ [ R.Together
             [ R.Type_abbreviation
                 { a_name = rocq;
@@ -7967,7 +7695,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
           }
       in
       if plain
-      then comments @ [inductive_item note]
+      then marks_place @ [inductive_item note]
       else
         let t = annotation in
         if facts.hidden_later && told
@@ -8049,16 +7777,16 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         in
         if in_place
         then
-          comments
+          marks_place
           @ [ R.Together
                 ([inductive_item (in_place_note ()); directive]
                 @ definition_in_place ()) ]
         else if facts.head
-        then comments @ [R.Together [block (); inductive_item ""; directive]]
+        then marks_place @ [R.Together [block (); inductive_item ""; directive]]
         else if member
-        then comments @ [R.Together [inductive_item note; directive]]
+        then marks_place @ [R.Together [inductive_item note; directive]]
         else
-          comments
+          marks_place
           @ [R.Together ([inductive_item note; directive] @ alias inductive)]
     | Record fields_, None
       when List.exists (fun (f : field_declaration) -> f.fd_mutable) fields_ ->
@@ -8121,7 +7849,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
         ("the record " ^ d.td_name
        ^ " has a mutable field: the type is abstract in Rocq")
         l "type";
-      comments
+      marks_place
       @ [ R.Sentence
             (String.concat "\n"
                ([ note;
@@ -8253,7 +7981,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
           }
       in
       if plain
-      then comments @ [record_item note]
+      then marks_place @ [record_item note]
       else
         let t = annotation in
         if facts.hidden_later
@@ -8285,24 +8013,24 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
           :: List.map
                (fun (f, r) ->
                  R.Sentence
-                   (Printf.sprintf
-                      "Extract Inlined Constant %s =>\n\
-                      \  \"(fun (x__0 : %s) -> x__0.%s)\"."
-                      r t f))
+                   (Printf.sprintf "Extract Inlined Constant %s =>\n  %s." r
+                      (R.quote
+                         (Printf.sprintf "(fun (x__0 : %s) -> x__0.%s)" t f))))
                names
         in
         if in_place
         then
-          comments
+          marks_place
           @ [ R.Together
                 ((record_item (in_place_note ()) :: directives)
                 @ definition_in_place ()) ]
         else if facts.head
-        then comments @ [R.Together (block () :: record_item "" :: directives)]
+        then
+          marks_place @ [R.Together (block () :: record_item "" :: directives)]
         else if member
-        then comments @ [R.Together (record_item note :: directives)]
+        then marks_place @ [R.Together (record_item note :: directives)]
         else
-          comments
+          marks_place
           @ [R.Together ((record_item note :: directives) @ alias record)]
   in
   List.concat_map
@@ -8337,10 +8065,12 @@ let exception_ (item : item) name key (arguments : ty list) : R.item list =
       };
     R.Sentence
       (Printf.sprintf
-         "Parameter %s : exception unit.\n\
-          Extract Inlined Constant %s =>\n\
-         \  \"((fun () -> %s), (function %s -> Some () | _ -> None))\"."
-         name name name name) ]
+         "Parameter %s : exception unit.\nExtract Inlined Constant %s =>\n  %s."
+         name name
+         (R.quote
+            (Printf.sprintf
+               "((fun () -> %s), (function %s -> Some () | _ -> None))" name
+               name))) ]
 
 (* The abbreviations of modules that decl/Simplify_import.v has. *)
 let simplify_import_modules (decl_dir : string) : SS.t =
@@ -8699,149 +8429,32 @@ let read_file path =
   close_in ic;
   s
 
-(* What of the compiler's file a text has, for its first comment: the kinds of
-   the items at the top of the file, with their names where they are three or
-   fewer. *)
-let scope_of (items : item list) : string =
-  let listed names =
-    let names = List.map (fun n -> "[" ^ n ^ "]") names in
-    match List.rev names with
-    | [] -> ""
-    | [n] -> n
-    | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
-  in
-  let pick f = List.concat_map (fun (i : item) -> f i.i_desc) items in
-  let aliases =
-    pick (function Module (name, _, Alias _) -> [name] | _ -> [])
-  in
-  let modules =
-    pick (function
-      | Module (name, _, (Structure _ | Functor_application | Other_module _))
-        ->
-        [name]
-      | _ -> [])
-  in
-  let module_types =
-    pick (function Module_type (name, _, _) -> [name] | _ -> [])
-  in
-  let types =
-    pick (function
-      | Type tds -> List.map (fun (td : type_declaration) -> td.td_name) tds
-      | _ -> [])
-  in
-  let exceptions =
-    pick (function Exception (name, _, _) -> [name] | _ -> [])
-  in
-  let values =
-    pick (function
-      | Value (_, bindings) ->
-        List.map
-          (fun (b : binding) ->
-            match b.b_pattern.p_desc with
-            | Pvar (name, _) | Palias (_, name, _) -> Some name
-            | _ -> None)
-          bindings
-      | _ -> [])
-  in
-  let few names = List.length names <= 3 in
-  let s names = if List.length names = 1 then "" else "s" in
-  let part names ~named ~many =
-    if names = [] then [] else if few names then [named ()] else [many]
-  in
-  let parts =
-    part aliases
-      ~named:(fun () ->
-        Printf.sprintf "the short name%s %s that it gives to %s" (s aliases)
-          (listed aliases)
-          (if List.length aliases = 1 then "a module" else "modules"))
-      ~many:"the short names that it gives to modules"
-    @ part module_types
-        ~named:(fun () ->
-          Printf.sprintf "the module type%s %s, item by item" (s module_types)
-            (listed module_types))
-        ~many:"its module types, item by item"
-    @ part modules
-        ~named:(fun () ->
-          Printf.sprintf "its module%s %s" (s modules) (listed modules))
-        ~many:"its modules"
-    @ part types
-        ~named:(fun () ->
-          Printf.sprintf "its type%s %s" (s types) (listed types))
-        ~many:"its types"
-    @ part exceptions
-        ~named:(fun () ->
-          Printf.sprintf "its exception%s %s" (s exceptions) (listed exceptions))
-        ~many:"its exceptions"
-    @
-    if values = []
-    then []
-    else if few values && List.for_all Option.is_some values
-    then
-      [ Printf.sprintf "its definition%s %s" (s values)
-          (listed (List.filter_map Fun.id values)) ]
-    else ["its definitions"]
-  in
-  match List.rev parts with
-  | [] -> "its items"
-  | [p] -> p
-  | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
-
-(* The comments of a Rocq text that begin with a mark of the guide, [PORT-GAP(]:
-   how many there are, and how many of them begin with [PORT-GAP(unported)]. A
-   comment is counted, not the word: the word also stands in the OCaml text that
-   the extraction gets for a definition that is not ported, and it could stand
-   in a string of the compiler's file. (Rocq reads a string inside a comment, as
-   OCaml does.) *)
-let gap_comments (text : string) : int * int =
-  let n = String.length text in
-  let begins_with i word =
-    let m = String.length word in
-    i + m <= n && String.sub text i m = word
-  in
-  (* the place after a string of Rocq that begins at [i] *)
-  let rec after_string i =
-    if i >= n
-    then n
-    else if text.[i] = '"'
-    then if i + 1 < n && text.[i + 1] = '"' then after_string (i + 2) else i + 1
-    else after_string (i + 1)
-  in
-  let rec skip_blank i =
-    if i < n && (text.[i] = ' ' || text.[i] = '\n')
-    then skip_blank (i + 1)
-    else i
-  in
-  let rec go i depth all unported =
-    if i >= n
-    then all, unported
-    else if text.[i] = '"'
-    then go (after_string (i + 1)) depth all unported
-    else if begins_with i "(*"
-    then
-      let j = skip_blank (i + 2) in
-      if depth = 0 && begins_with j "PORT-GAP("
-      then
-        go (i + 2) (depth + 1) (all + 1)
-          (if begins_with j "PORT-GAP(unported)" then unported + 1 else unported)
-      else go (i + 2) (depth + 1) all unported
-    else if depth > 0 && begins_with i "*)"
-    then go (i + 2) (depth - 1) all unported
-    else go (i + 1) depth all unported
-  in
-  go 0 0 0 0
-
-let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
-    (file : file) : written =
+let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
+  (* the path of the compiler's file stands in the first comment *)
+  if not (R.path_ok file.source)
+  then
+    raise
+      (Refused
+         "the path of the file has a character that is not a letter, a digit, \
+          [_], [.], [/] or [-]");
   let source_text =
     read_file (Filename.concat !Common.source_root file.source)
   in
+  (* the four characters that mark what the guard has checked ([Rocq], THE
+     MARKS) are in no text of the source *)
+  if String.exists R.is_mark source_text
+  then
+    raise
+      (Refused "the file has one of the characters 1 to 4, which the tool uses");
   (* the name that Git gives the text that is followed (tools/follows.py reads
      it in the first comment) *)
   let blob = Blob.of_text source_text in
   let header = Src.header file.source in
-  (* the notice at the head must be what the compiler's lexer reads there: the
-     first comments of the file, from its first byte, each on the line after the
-     one before ([Src.header] finds the notice by its lines) *)
+  (* the notice at the head of the donor is copied as it stands (each of its
+     comments goes through [Rocq.checked_comments] where the head is written).
+     It must be what the compiler's lexer reads there: the first comments of the
+     file, from its first byte, each on the line after the one before
+     ([Src.header] finds the notice by its lines) *)
   (if header <> []
    then
      let text = String.concat "\n" header in
@@ -8868,7 +8481,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
          (Refused
             "the notice at the head of the file is not the first comments of \
              the file as the compiler's lexer reads them"));
-  let header_lines = List.length header in
   let s =
     { file;
       source_text;
@@ -8884,13 +8496,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
       to_come = [];
       own_tuples = [];
       opens = [];
-      comments =
-        List.sort
-          (fun (_, (a : loc)) (_, (b : loc)) ->
-            compare a.start_char b.start_char)
-          (List.filter
-             (fun (_, (l : loc)) -> l.line > header_lines)
-             file.comments);
       abbreviations = [];
       own_abbreviations = [];
       library_abbreviations = [];
@@ -8910,7 +8515,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
       exceptions = [];
       records = [];
       setters = [];
-      type_texts = [];
       mutable_records = [];
       abstract_records = [];
       pending = [];
@@ -9355,9 +8959,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
             (String.sub (st ()).source_text t.t_end (l.end_char - t.t_end))
         | None -> no carrier "has no definition"
       in
-      let comments =
-        List.map (fun c -> R.Comment c) (take_comments i.i_loc.end_char)
-      in
       let all_fields =
         List.concat_map
           (fun (d : type_declaration) ->
@@ -9583,17 +9184,13 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
               (String.concat ", " l))
       in
       keep "types that are defined together" i.i_loc "type";
-      comments
-      @ [ R.Together
-            ([ R.Comment (note_of i.i_loc.line i.i_loc.last_line);
-               R.Comment (comment_fill words) ]
-            @ abstract_types @ written @ makers) ]
+      [ R.Together
+          ([ R.Comment (note_of i.i_loc.line i.i_loc.last_line);
+             R.Comment (comment_fill words) ]
+          @ abstract_types @ written @ makers) ]
     in
     let one (group : item list) : R.item list =
       let i = List.hd group in
-      let before =
-        List.map (fun c -> R.Comment c) (take_comments i.i_loc.start_char)
-      in
       let items =
         match i.i_desc with
         | Value (false, bindings) ->
@@ -10105,19 +9702,14 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
           [ R.Comment
               (comment_fill
                  (Printf.sprintf
-                    "(* PORT-GAP(loose): %s, the attribute %s is not kept. *)"
-                    (lines_of_loc i.i_loc)
-                    (String.concat " "
-                       (List.map String.trim (source_lines i.i_loc))))) ]
+                    "(* PORT-GAP(loose): %s, an attribute that stands alone is \
+                     not kept. *)"
+                    (lines_of_loc i.i_loc))) ]
         | Other_item what -> refuse i.i_loc what
-      in
-      let last = List.nth group (List.length group - 1) in
-      let inside =
-        List.map (fun c -> R.Comment c) (take_comments last.i_loc.end_char)
       in
       (* what the definition needs before it (a setter, a number) stands
          first *)
-      pending () @ before @ inside @ items
+      pending () @ items
     in
     let written = List.concat_map one (groups items) in
     s.to_come <- outer_to_come;
@@ -10173,9 +9765,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
     s.module_path <- s.module_path @ [name];
     s.rocq_module_path <- s.rocq_module_path @ [rocq_module];
     let inner = items_of sub in
-    let inner =
-      inner @ List.map (fun c -> R.Comment c) (take_comments i.i_loc.end_char)
-    in
     s.module_path
       <- List.filteri
            (fun k _ -> k < List.length s.module_path - 1)
@@ -10272,8 +9861,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
          ]))
   in
   let items = items_of file.items in
-  let trailing = List.map (fun c -> R.Comment c) (take_comments max_int) in
-  let items = items @ trailing in
   (* the head *)
   let own = Common.short_unit file.unit_name in
   let requires =
@@ -10286,212 +9873,33 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
          s.requires)
   in
   let bare =
-    if not bare_constructors
-    then []
-    else
-      let types =
-        List.sort_uniq compare
-          (List.map (fun (t, _, _) -> t) s.constructor_uses)
-      in
-      List.filter
-        (fun t ->
-          List.for_all
-            (fun (t', bare, c) ->
-              t' <> t || (bare && not (List.mem c not_bare)))
-            s.constructor_uses
-          && not
-               (List.exists (fun c -> Tables.type_has_constructor t c) not_bare))
-        types
-  in
-  let body = R.file_text [] items in
-  (* the types of the text that have the form of decl/ for a type that Rocq
-     cannot print as OCaml (GUIDE.md, section 4): each has a directive [Extract
-     Inductive], which gives the OCaml terms of its constructors and of its
-     match. Read in the text itself: the name that the compiler's file has for
-     the type, with its modules; whether the directive has a term for the match;
-     and the directive [Extract Constant] that gives the compiler's text of the
-     definition, if the type has one of its own after the directive ([Definition
-     t : Type := t_.] and [Extract Constant t]) *)
-  let directive_types =
-    let module_ = Str.regexp "^Module \\([A-Za-z_0-9']+\\)\\.$" in
-    let end_ = Str.regexp "^End \\([A-Za-z_0-9']+\\)\\.$" in
-    let directive =
-      Str.regexp "^Extract Inductive \\([A-Za-z_0-9']+\\) => \"\\([^\"]*\\)\""
+    let types =
+      List.sort_uniq compare (List.map (fun (t, _, _) -> t) s.constructor_uses)
     in
-    let lines = Array.of_list (String.split_on_char '\n' body) in
-    let n = Array.length lines in
-    let ends_sentence line =
-      let k = String.length line in
-      k > 0 && line.[k - 1] = '.'
-    in
-    (* the sentence that begins at the line [i], and the line after it *)
-    let sentence i =
-      let rec go j acc =
-        if j >= n
-        then String.concat "\n" (List.rev acc), j
-        else
-          let line = String.trim lines.(j) in
-          if ends_sentence line
-          then String.concat "\n" (List.rev (line :: acc)), j + 1
-          else go (j + 1) (line :: acc)
-      in
-      go i []
-    in
-    let texts = ref s.type_texts in
-    (* the first text that is left for the constant [name] *)
-    let take name =
-      let rec go before = function
-        | ((c, _, _) as t) :: rest when c = name ->
-          texts := List.rev_append before rest;
-          Some t
-        | t :: rest -> go (t :: before) rest
-        | [] -> None
-      in
-      go [] !texts
-    in
-    let modules = ref [] in
-    let found = ref [] in
-    Array.iteri
-      (fun i line ->
-        let line = String.trim line in
-        if Str.string_match module_ line 0
-        then modules := Str.matched_group 1 line :: !modules
-        else if Str.string_match end_ line 0
-        then match !modules with _ :: rest -> modules := rest | [] -> ()
-        else if Str.string_match directive line 0
-        then
-          let inductive = Str.matched_group 1 line in
-          let name =
-            String.concat "." (List.rev (Str.matched_group 2 line :: !modules))
-          in
-          let text, after = sentence i in
-          (* after the constructors, the term of the match *)
-          let has_match =
-            match String.rindex_opt text ']' with
-            | Some k -> String.contains_from text k '"'
-            | None -> false
-          in
-          (* [Definition t : Type := t_.] then [Extract Constant t], among the
-             sentences that stand with the directive (no blank line) *)
-          let definition =
-            Str.regexp
-              ("^Definition \\([A-Za-z_0-9']+\\) .*:= " ^ Str.quote inductive
-             ^ "\\b")
-          in
-          let rec constant j =
-            if j >= n || String.trim lines.(j) = ""
-            then None
-            else
-              let t, after = sentence j in
-              if Str.string_match definition t 0
-              then
-                let c = Str.matched_group 1 t in
-                if
-                  after < n
-                  && Str.string_match
-                       (Str.regexp ("^Extract Constant " ^ Str.quote c ^ "\\b"))
-                       (String.trim lines.(after))
-                       0
-                then take c
-                else None
-              else constant after
-          in
-          found := (name, has_match, constant after) :: !found)
-      lines;
-    List.rev !found
-  in
-  let forms =
-    let listed names =
-      let names = List.map (fun n -> "[" ^ n ^ "]") names in
-      match List.rev names with
-      | [] -> ""
-      | [n] -> n
-      | last :: before -> String.concat ", " (List.rev before) ^ " and " ^ last
-    in
-    let names = List.map (fun (n, _, _) -> n) directive_types in
-    (* (a type that the compiler does not name, a tuple with labels, has no name
-       to say) *)
-    let named =
-      List.for_all
-        (fun n ->
-          Str.string_match (Str.regexp "^[A-Za-z_][A-Za-z_0-9'.]*$") n 0)
-        names
-    in
-    let which =
-      match names with
-      | [] -> ""
-      | ([_] | [_; _] | [_; _; _]) when named ->
-        Printf.sprintf "its type%s %s"
-          (if List.length names = 1 then "" else "s")
-          (listed names)
-      | [_] -> "one of its types"
-      | _ -> Printf.sprintf "%d of its types" (List.length names)
-    in
-    let form =
-      Printf.sprintf
-        " The Rocq form of %s is the form of decl/ for such a type (GUIDE.md, \
-         section 4)"
-        which
-    in
-    match directive_types with
-    | [] -> ""
-    | [(_, has_match, Some (_, Some (first, last), words))] ->
-      (* one type, whose text is a directive of its own *)
-      Printf.sprintf
-        "%s. An [Extract Constant] gives the donor's %s text (lines %d to %d); \
-         an [Extract Inductive] gives the %s."
-        form words first last
-        (if has_match
-         then "constructor and match terms"
-         else "constructor terms")
-    | types ->
-      (* (which of them: the text says it at each type) *)
-      Printf.sprintf
-        "%s: %san [Extract Inductive] gives the OCaml terms of the \
-         constructors and, where one of them is a function, of the match; the \
-         donor's text of the type is in an [Extract Constant] or in a block of \
-         OCaml text (a tuple with labels, which the donor does not define, has \
-         its type in the [Extract Inductive] itself)."
-        form
-        (if List.length types = 1 then "" else "for each, ")
-  in
-  (* what the text says of its own departures from the file, counted in the text
-     itself *)
-  let gaps =
-    let all, unported = gap_comments body in
-    if all = 0
-    then ""
-    else if all = 1
-    then
-      if unported = 1
-      then " It has one comment PORT-GAP, at an item that is not ported."
-      else
-        " It has one comment PORT-GAP, at the place where the text departs \
-         from that file."
-    else
-      Printf.sprintf
-        " It has %d comments PORT-GAP, each at a place where the text departs \
-         from that file%s."
-        all
-        (if unported = 0
-         then ""
-         else
-           Printf.sprintf " (%d of them at an item that is not ported)" unported)
+    List.filter
+      (fun t ->
+        List.for_all
+          (fun (t', bare, c) -> t' <> t || (bare && not (List.mem c not_bare)))
+          s.constructor_uses
+        && not (List.exists (fun c -> Tables.type_has_constructor t c) not_bare))
+      types
   in
   let head =
-    header
+    (* the notice, checked above, as one comment text *)
+    (if header = [] then [] else [R.checked_comments (String.concat "\n" header)])
     @ [ "";
         comment_fill
           (Printf.sprintf
-             "(* This file follows %s (Git blob %s): %s, under the compiler's \
+             "(* This file follows %s (Git blob %s), under the compiler's \
               names; the numbers in the comments are the lines of that file. \
               tools/portgen wrote it from the compiler's typed tree of that \
               file. The Rocq-specific forms (the monad, introduced temporaries \
               [tmpN], positional application and explicit fuel) are \
               translation conventions specified by GUIDE.md; the translated \
-              definitions and their control flow still follow that file.%s%s \
-              No proof. *)"
-             file.source blob (scope_of file.items) forms gaps);
+              definitions and their control flow still follow that file. A \
+              comment PORT-GAP stands at each place where the text departs \
+              from that file. No comment of that file is copied. No proof. *)"
+             file.source blob);
         "";
         "From SimplifyPort Require Import Port_monad." ]
     @ (if s.imports_simplify_import
@@ -10541,8 +9949,10 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
              targets)
       in
       Some
-        (String.concat "\n"
-           (header
+        (R.lines_text
+           ((if header = []
+             then []
+             else [R.checked_comments (String.concat "\n" header)])
            @ [ "";
                comment_fill
                  (Printf.sprintf
@@ -10566,7 +9976,6 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
                "" ]
            @ List.map
                (fun (name, rocq) -> Printf.sprintf "Module %s := %s." name rocq)
-               targets)
-        ^ "\n")
+               targets))
   in
   { text = R.file_text head items; abbreviations }

@@ -15,13 +15,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/non_constructed_code.ml (Git
-   blob 52ddae3e96fe3dda99cd5564a5ee34386e8f1cf0): its module [Metadata_view],
-   its type [t] and its definitions, under the compiler's names; the numbers in
-   the comments are the lines of that file. tools/portgen wrote it from the
-   compiler's typed tree of that file. The Rocq-specific forms (the monad,
-   introduced temporaries [tmpN], positional application and explicit fuel) are
-   translation conventions specified by GUIDE.md; the translated definitions
-   and their control flow still follow that file. No proof. *)
+   blob 52ddae3e96fe3dda99cd5564a5ee34386e8f1cf0), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Code0 Code_metadata Format Name_occurrences

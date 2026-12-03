@@ -14,14 +14,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/one_recursive_handler.ml (Git
-   blob 71298230d5840a66f42bdf5b895986427efd6f12): its type [t] and its
-   definitions [create], [print] and [with_handler], under the compiler's
-   names; the numbers in the comments are the lines of that file. tools/portgen
-   wrote it from the compiler's typed tree of that file. The Rocq-specific
-   forms (the monad, introduced temporaries [tmpN], positional application and
-   explicit fuel) are translation conventions specified by GUIDE.md; the
-   translated definitions and their control flow still follow that file. No
-   proof. *)
+   blob 71298230d5840a66f42bdf5b895986427efd6f12), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Bound_parameters Flambda Format.
@@ -48,7 +48,7 @@ Definition print (ppf : Format.formatter)
     "@[<hov 1>(@[<hv 1>(params@ %a)@]@ @[<hv 1>(is_cold@ %b)@]@ @[<hv 1>(handler@ %a)@])@]"
     Bound_parameters.print params is_cold Flambda.Expr.print handler.
 
-(* 30. [{ t with handler }]. *)
+(* 30. A record update. *)
 Definition update_handler (t : One_recursive_handler.t)
     (handler : Flambda.Expr.t) : One_recursive_handler.t :=
   {| params := t.(params); handler := handler; is_cold := t.(is_cold) |}.

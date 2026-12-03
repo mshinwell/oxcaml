@@ -16,14 +16,14 @@
 
 (* This file follows
    middle_end/flambda2/simplify/env/continuation_uses_env_intf.ml (Git blob
-   14eef8f328b17ff1c160631182a30e735cdd87f1): the module type [S], item by
-   item, under the compiler's names; the numbers in the comments are the lines
-   of that file. tools/portgen wrote it from the compiler's typed tree of that
-   file. The Rocq-specific forms (the monad, introduced temporaries [tmpN],
-   positional application and explicit fuel) are translation conventions
-   specified by GUIDE.md; the translated definitions and their control flow
-   still follow that file. It has one comment PORT-GAP, at the place where the
-   text departs from that file. No proof. *)
+   14eef8f328b17ff1c160631182a30e735cdd87f1), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation

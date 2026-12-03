@@ -29,14 +29,15 @@
    the compiler's typed tree of that file, by the rules of GUIDE.md.
 
    portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR OUT.v OUT_ABBREVIATIONS.v
-   KEPT.tsv [-no-bare-constructors] [-not-bare C] ..
+   KEPT.tsv [-not-bare C] ..
 
    FILE.cmt: the typed tree, under BUILD_ROOT (the _build/default of a build of
    the compiler); SOURCE_ROOT: the root of the sources that the build was made
-   from; DECL_DIR: the folder decl/ of the port. It writes OUT.v, and
-   OUT_ABBREVIATIONS.v if the compiler's file makes abbreviations of modules
-   (GUIDE.md, section 1). The first comment of each names the text that is
-   followed as Git names it (tools/follows.py). KEPT.tsv says what became of
+   from; DECL_DIR: the folder decl/ of the port (the tool reads its tables, and
+   tools/portgen/LIBRARY.tsv beside it: DECL_DIR/../tools/portgen/). It writes
+   OUT.v, and OUT_ABBREVIATIONS.v if the compiler's file makes abbreviations of
+   modules (GUIDE.md, section 1). The first comment of each names the text that
+   is followed as Git names it (tools/follows.py). KEPT.tsv says what became of
    each definition and names each construct that was marked, left or refused.
    The exit status is 0 if OUT.v was written, 2 if the file was refused (no
    OUT.v then: KEPT.tsv says why), 1 if the typed tree could not be read.
@@ -57,8 +58,6 @@ let one_line s = String.concat " " (String.split_on_char '\n' s)
 
 let () =
   let args = List.tl (Array.to_list Sys.argv) in
-  let bare_constructors = not (List.mem "-no-bare-constructors" args) in
-  let args = List.filter (fun a -> a <> "-no-bare-constructors") args in
   (* [-not-bare C]: a type that has the constructor C is not listed *)
   let rec split_not_bare = function
     | "-not-bare" :: c :: rest ->
@@ -73,6 +72,12 @@ let () =
   match args with
   | [cmt; build_root; source_root; decl_dir; out; out_abbreviations; kept] -> (
     Tables.load decl_dir;
+    (* the table of the standard library is the tool's own, beside its sources:
+       DECL_DIR/../tools/portgen/LIBRARY.tsv *)
+    Tables.load_library
+      (List.fold_left Filename.concat
+         (Filename.dirname decl_dir)
+         ["tools"; "portgen"; "LIBRARY.tsv"]);
     Tables.load_types decl_dir;
     Tables.load_variants decl_dir;
     match Reader.read ~build_root ~source_root cmt with
@@ -82,8 +87,10 @@ let () =
       exit 1
     | Ok file -> (
       let result =
-        try Ok (Port.translate ~decl_dir ~bare_constructors ~not_bare file) with
+        try Ok (Port.translate ~decl_dir ~not_bare file) with
         | Port.Refused why -> Error why
+        | Rocq.Unsafe why -> Error why
+        | Failure why -> Error why
         | Port.Unported (what, l) ->
           Error
             (Printf.sprintf "line %d: outside any definition: %s" l.line what)
@@ -114,5 +121,5 @@ let () =
   | _ ->
     prerr_endline
       "usage: portgen FILE.cmt BUILD_ROOT SOURCE_ROOT DECL_DIR OUT.v \
-       OUT_ABBREVIATIONS.v KEPT.tsv [-no-bare-constructors] [-not-bare C] ..";
+       OUT_ABBREVIATIONS.v KEPT.tsv [-not-bare C] ..";
     exit 1

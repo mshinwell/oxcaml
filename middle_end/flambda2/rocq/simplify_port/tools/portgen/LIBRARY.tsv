@@ -1,0 +1,59 @@
+# THE FUNCTIONS OF THE STANDARD LIBRARY OF WHICH A PARTIAL APPLICATION RUNS
+# NOTHING: the name in OCaml, the number of arguments below which it runs
+# nothing, the file of the tree that defines it, and the name that Git gives
+# the bytes of that file. tools/portgen/library.ml writes this table from
+# decl/INDEX.tsv and the tree's stdlib/, read by the compiler's own parser,
+# and says what the number is; tools/portgen/run.sh makes it again and stops
+# if it is not this one. tools/portgen reads it (tables.ml) and does not read
+# the library. Not edited by hand.
+Array.fold_left	3	stdlib/array.ml	f9c49fdaa2629e1dba26a46c646fc83b0a080b99
+Array.fold_right	3	stdlib/array.ml	f9c49fdaa2629e1dba26a46c646fc83b0a080b99
+Array.of_list	1	stdlib/array.ml	f9c49fdaa2629e1dba26a46c646fc83b0a080b99
+Array.to_list	1	stdlib/array.ml	f9c49fdaa2629e1dba26a46c646fc83b0a080b99
+Bool.hash	1	stdlib/bool.ml	d494c80717808a54db4c31e8849a9eed8a95993c
+Format.asprintf	1	stdlib/format.ml	b2526e154b9ef8f86d68e1a515244aabbe1bfc03
+Format.formatter_of_out_channel	1	stdlib/format.ml	b2526e154b9ef8f86d68e1a515244aabbe1bfc03
+Format.fprintf	1	stdlib/format.ml	b2526e154b9ef8f86d68e1a515244aabbe1bfc03
+Format.pp_print_space	2	stdlib/format.ml	b2526e154b9ef8f86d68e1a515244aabbe1bfc03
+Hashtbl.hash	1	stdlib/hashtbl.ml	f6e273580b6d7035a7561ed8563b597a569fb6a2
+Int.lognot	1	stdlib/int.ml	8ae8bc1e3c2066bb04fc1f3b1f322d75e57d1463
+List.combine	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.compare_length_with	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.compare_lengths	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.concat_map	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.exists	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.exists2	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.filter_map	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.find_map	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.fold_left	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.fold_left2	4	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.fold_left_map	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.fold_right	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.for_all	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.hd	1	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.init	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.iter	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.iter2	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.length	1	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.map	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.map2	3	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.mapi	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.nth	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.rev	1	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.rev_append	2	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.split	1	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+List.tl	1	stdlib/list.ml	f99dc3f8e3b8374c6376efb1ca2031565b1d1a06
+Option.bind	2	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Option.equal	3	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Option.get	1	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Option.is_none	1	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Option.is_some	1	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Option.map	2	stdlib/option.ml	cb8987524fc2cc9f2550af7c97f905b220b4640a
+Printf.sprintf	1	stdlib/printf.ml	f7ef37f1e4d3be31540fc5e7fd3474c3b10005d9
+Queue.add	2	stdlib/queue.ml	8f40220ef51c608d30f0480b08fb5c2d84864f2f
+Queue.create	1	stdlib/queue.ml	8f40220ef51c608d30f0480b08fb5c2d84864f2f
+Queue.is_empty	1	stdlib/queue.ml	8f40220ef51c608d30f0480b08fb5c2d84864f2f
+Queue.take	1	stdlib/queue.ml	8f40220ef51c608d30f0480b08fb5c2d84864f2f
+Seq.exists2	3	stdlib/seq.ml	db30cc403f8a3d41636076d43ef3a67fcb7c79a5
+String.hash	1	stdlib/string.ml	1340e5af03113edefbd15b63125ac6867d8f0a1e
+String.map	2	stdlib/string.ml	1340e5af03113edefbd15b63125ac6867d8f0a1e

@@ -13,15 +13,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/flow/flow_acc.ml (Git blob
-   03509120f0fcc215afe1b6763c9eb4fff68dcfb0): the short names [T] and [EPA]
-   that it gives to modules, its types [t] and [cont_info] and its definitions,
-   under the compiler's names; the numbers in the comments are the lines of
-   that file. tools/portgen wrote it from the compiler's typed tree of that
-   file. The Rocq-specific forms (the monad, introduced temporaries [tmpN],
-   positional application and explicit fuel) are translation conventions
-   specified by GUIDE.md; the translated definitions and their control flow
-   still follow that file. It has 3 comments PORT-GAP, each at a place where
-   the text departs from that file. No proof. *)
+   03509120f0fcc215afe1b6763c9eb4fff68dcfb0), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
@@ -59,10 +58,6 @@ Definition cont_info : Type := T.Continuation_info.t.
 Definition print : Format.formatter -> Flow_types.Acc.t -> M unit :=
   T.Acc.print.
 
-(* Creation *)
-
-(* ******** *)
-
 (* 27 *)
 Definition wrong_dummy_toplevel_cont_name : string := "wrong toplevel cont".
 
@@ -81,7 +76,7 @@ Definition empty (_ : unit) : M t :=
   in
   ret res.
 
-(* 54. [{ t with extra }]. *)
+(* 54. A record update. *)
 Definition update_extra (t : Flow_types.Acc.t)
     (extra : Continuation.Map.t EPA.t) : Flow_types.Acc.t :=
   {| Flow_types.Acc.stack := t.(Flow_types.Acc.stack);
@@ -92,10 +87,6 @@ Definition update_extra (t : Flow_types.Acc.t)
   |}.
 Extract Inlined Constant update_extra =>
   "(fun t extra -> { t with Flow_types.Acc.extra = extra })".
-
-(* Updates *)
-
-(* ******* *)
 
 (* 46-54 *)
 Definition add_extra_params_and_args (cont : Continuation.Map.key)
@@ -111,7 +102,7 @@ Definition add_extra_params_and_args (cont : Continuation.Map.key)
   in
   ret (update_extra t extra).
 
-(* 86 and 104. [{ t with stack }]. *)
+(* 86 and 104. A record update. *)
 Definition update_stack (t : Flow_types.Acc.t) (stack : list cont_info)
     : Flow_types.Acc.t :=
   {| Flow_types.Acc.stack := stack;
@@ -137,7 +128,6 @@ Definition enter_continuation (continuation : Continuation.t)
     if negb is_exn_handler
     then ret Name_occurrences.empty
     else
-      (* The first param of an exn_handler is unconditionally used *)
       let* first_param :=
         let! tmp1 := Bound_parameters.to_list params in
         let! tmp2 := List.hd tmp1 in
@@ -163,7 +153,7 @@ Definition enter_continuation (continuation : Continuation.t)
   in
   ret (update_stack t (cont_info :: t.(Flow_types.Acc.stack))).
 
-(* 91. [{ t with dummy_toplevel_cont }]. *)
+(* 91. A record update. *)
 Definition update_dummy_toplevel_cont (t : Flow_types.Acc.t)
     (dummy_toplevel_cont : Continuation.t) : Flow_types.Acc.t :=
   {| Flow_types.Acc.stack := t.(Flow_types.Acc.stack);
@@ -182,7 +172,7 @@ Definition init_toplevel (dummy_toplevel_cont : Continuation.t)
   enter_continuation dummy_toplevel_cont false false params
     (update_dummy_toplevel_cont tmp1 dummy_toplevel_cont).
 
-(* 99. [{ t with stack; map }]. *)
+(* 99. A record update. *)
 Definition update_stack_map (t : Flow_types.Acc.t)
     (stack : list Flow_types.Continuation_info.t)
     (map : Continuation.Map.t Flow_types.Continuation_info.t)
@@ -221,7 +211,7 @@ Definition update_top_of_stack (t : Flow_acc.t)
     ret (update_stack t (tmp1 :: stack))
   end.
 
-(* 109 and 612. [{ t with defined }]. *)
+(* 109 and 612. A record update. *)
 Definition update_defined (t : Flow_types.Continuation_info.t)
     (defined : Variable_.Set_.t) : Flow_types.Continuation_info.t :=
   {| Flow_types.Continuation_info.continuation := t.(Flow_types.Continuation_info.continuation);
@@ -251,7 +241,7 @@ Definition record_defined_var (var : Variable_.Set_.elt) (t : Flow_acc.t)
      in
      ret (update_defined elt defined)).
 
-(* 131. [{ t with bindings; used_in_handler; defined }]. *)
+(* 131. A record update. *)
 Definition update_bindings_used_in_handler_defined
     (t : Flow_types.Continuation_info.t)
     (bindings : Name.Map.t Name_occurrences.t)
@@ -308,7 +298,7 @@ Definition record_var_binding (var : Variable_.T.t)
        (update_bindings_used_in_handler_defined elt bindings used_in_handler
           defined)).
 
-(* 146. [{ t with direct_aliases; defined }]. *)
+(* 146. A record update. *)
 Definition update_direct_aliases_defined (t : Flow_types.Continuation_info.t)
     (direct_aliases : Variable_.Map.t Simple.t) (defined : Variable_.Set_.t)
     : Flow_types.Continuation_info.t :=
@@ -350,7 +340,7 @@ Definition record_var_alias (var : Variable_.Map.key) (definition : Simple.t)
      in
      ret (update_direct_aliases_defined elt direct_aliases defined)).
 
-(* 156. [{ t with mutable_let_prims_rev }]. *)
+(* 156. A record update. *)
 Definition update_mutable_let_prims_rev (t : Flow_types.Continuation_info.t)
     (mutable_let_prims_rev : Flow_types.Mutable_let_prim.List.t)
     : Flow_types.Continuation_info.t :=
@@ -390,7 +380,7 @@ Definition record_ref_named (named_rewrite_id : Named_rewrite_id.t)
      in
      ret (update_mutable_let_prims_rev cont_info mutable_let_prims_rev)).
 
-(* 174 and 189. [{ t with bindings }]. *)
+(* 174 and 189. A record update. *)
 Definition update_bindings (t : Flow_types.Continuation_info.t)
     (bindings : Name.Map.t Name_occurrences.t)
     : Flow_types.Continuation_info.t :=
@@ -468,7 +458,7 @@ Definition record_symbol_binding (symbol : Symbol.T.t)
     : M Flow_types.Acc.t :=
   update_top_of_stack t (record_symbol_binding_aux symbol name_occurrences).
 
-(* 204. [{ t with code_ids }]. *)
+(* 204. A record update. *)
 Definition update_code_ids (t : Flow_types.Continuation_info.t)
     (code_ids : Code_id.Map.t Name_occurrences.t)
     : Flow_types.Continuation_info.t :=
@@ -512,7 +502,7 @@ Definition record_code_id_binding (code_id : Code_id.Map.key)
     : M Flow_types.Acc.t :=
   update_top_of_stack t (record_code_id_binding_aux code_id name_occurrences).
 
-(* 224. [{ t with value_slots }]. *)
+(* 224. A record update. *)
 Definition update_value_slots (t : Flow_types.Continuation_info.t)
     (value_slots : Value_slot.Map.t (Name.Map.t Name_occurrences.t))
     : Flow_types.Continuation_info.t :=
@@ -568,7 +558,7 @@ Definition record_value_slot (src : Name.Map.key)
     (t : Flow_acc.t) : M Flow_types.Acc.t :=
   update_top_of_stack t (record_value_slot_aux src value_slot dst).
 
-(* 234. [{ t with used_in_handler }]. *)
+(* 234. A record update. *)
 Definition update_used_in_handler (t : Flow_types.Continuation_info.t)
     (used_in_handler : Name_occurrences.t) : Flow_types.Continuation_info.t :=
   {| Flow_types.Continuation_info.continuation := t.(Flow_types.Continuation_info.continuation);
@@ -599,7 +589,7 @@ Definition add_used_in_current_handler (name_occurrences : Name_occurrences.t)
      in
      ret (update_used_in_handler elt used_in_handler)).
 
-(* 293, 331 and 577. [{ t with apply_cont_args }]. *)
+(* 293, 331 and 577. A record update. *)
 Definition update_apply_cont_args (t : Flow_types.Continuation_info.t)
     (apply_cont_args : Continuation.Map.t (Apply_cont_rewrite_id.Map.t (Numeric_types.Int.Map.t Flow_types.Cont_arg.t)))
     : Flow_types.Continuation_info.t :=
@@ -775,9 +765,7 @@ Definition record_let_binding (rewrite_id : Named_rewrite_id.t)
       let* bound_var := Bound_pattern.must_be_singleton let_bound in
       let* var := Bound_var.var bound_var in
       match original_prim with
-      | Flambda_primitive.Unary (Flambda_primitive.End_region _) _region =>
-        (* Uses of region variables in [End_region] don't count as uses. *)
-        ret t
+      | Flambda_primitive.Unary (Flambda_primitive.End_region _) _region => ret t
       | Flambda_primitive.Unary (Flambda_primitive.Is_int _) simple =>
         let! tmp1 := Simple.must_be_var simple in
         match tmp1 with
@@ -830,17 +818,13 @@ Definition record_let_binding (rewrite_id : Named_rewrite_id.t)
           Flambda_primitive.at_most_generative_effects original_prim
         in
         if tmp1
-        then
-          (* the primitive can be removed *)
-          record_var_bindings t free_names
+        then record_var_bindings t free_names
         else
           let* t := record_defined_var var t in
           add_used_in_current_handler free_names t
       end
     end
   end.
-
-(* Lifted symbols *)
 
 (* 411-417 *)
 Definition record_lifted_function_slot_aux {A A1 : Type}
@@ -909,17 +893,12 @@ Definition normalize_lifted_constant_aux (lifted_constant : Lifted_constant.t)
     (elt : cont_info) : M cont_info :=
   let* being_defined :=
     let* bound_static := Lifted_constant.bound_static lifted_constant in
-    (* Note: We're not registering code IDs in the set, because we can actually
-       delete code bindings individually. In particular, code IDs that are only
-       used in the newer_version_of field of another binding will be deleted as
-       expected. *)
     let* symbols := Bound_static.symbols_being_defined bound_static in
     Symbol.Set_.fold
       (fun (symbol : Symbol.Set_.elt) (acc : Name_occurrences.t) =>
        Name_occurrences.add_symbol acc symbol Name_mode.normal)
       symbols Name_occurrences.empty
   in
-  (* Record all projections as potential dependencies. *)
   let* elt :=
     let! tmp1 := Lifted_constant.symbol_projections lifted_constant in
     Variable_.Map.fold
@@ -944,7 +923,7 @@ Definition normalize_lifted_constants_aux
     (fun (elt : cont_info) (lifted_constant : Lifted_constant.t) =>
      normalize_lifted_constant_aux lifted_constant elt).
 
-(* 489-492. [{ t with lifted_constants }]. *)
+(* 489-492. A record update. *)
 Definition update_lifted_constants (t : Flow_types.Acc.t)
     (lifted_constants : Lifted_constant_state.t) : Flow_types.Acc.t :=
   {| Flow_types.Acc.stack := t.(Flow_types.Acc.stack);
@@ -964,10 +943,6 @@ Definition record_lifted_constants (lifted_constants : Lifted_constant_state.t)
       t.(Flow_types.Acc.lifted_constants)
   in
   ret (update_lifted_constants t tmp1).
-
-(* Normalisation *)
-
-(* ************* *)
 
 (* 497-525 *)
 Definition add_extra_args_to_call
@@ -1016,7 +991,7 @@ Definition add_extra_args_to_call
     ret (Some args)
   end.
 
-(* 623. [{ t with params }]. *)
+(* 623. A record update. *)
 Definition update_params (t : Flow_types.Continuation_info.t)
     (params : Bound_parameters.t) : Flow_types.Continuation_info.t :=
   {| Flow_types.Continuation_info.continuation := t.(Flow_types.Continuation_info.continuation);
@@ -1036,7 +1011,7 @@ Definition update_params (t : Flow_types.Continuation_info.t)
 Extract Inlined Constant update_params =>
   "(fun t params -> { t with Flow_types.Continuation_info.params = params })".
 
-(* 638. [{ t with map; extra }]. *)
+(* 638. A record update. *)
 Definition update_map_extra (t : Flow_types.Acc.t)
     (map : Continuation.Map.t cont_info) (extra : Continuation.Map.t EPA.t)
     : Flow_types.Acc.t :=
@@ -1056,8 +1031,6 @@ Definition normalize_acc
   let* map :=
     Continuation.Map.map
       (fun (elt : T.Continuation_info.t) =>
-       (* Note: [cont=elt.continuation] *)
-       (* Rewrite continuations calls to the specialized ones *)
        let* apply_cont_args :=
          Continuation.Map.fold
            (fun (cont : Continuation.Map.key)
@@ -1088,7 +1061,6 @@ Definition normalize_acc
            elt.(Flow_types.Continuation_info.apply_cont_args)
            Continuation.Map.empty
        in
-       (* Add extra args to the continuation call sites *)
        let* apply_cont_args :=
          Continuation.Map.filter_map
            (fun (cont : Continuation.Map.key)
@@ -1106,15 +1078,6 @@ Definition normalize_acc
                   (add_extra_args_to_call extra_args) rewrite_ids
               end
             in
-            (* We must not leave an empty [Apply_cont_rewrite_id] map here.
-               Indeed, not having any actual continuation arguments will let
-               flow analysis find a dominator for parameters of [cont] that we
-               do not have access to. Since we then only look at which
-               continuation can call which to know which arguments to add,
-               this causes the adding of the extra parameters to assume we
-               need access to that dominator since it looks like we can call
-               [cont], but since neither we nor any of our callers have access
-               to it, trying to add the dominator crashes the compiler. *)
             let! tmp1 := Apply_cont_rewrite_id.Map.is_empty rewrite_ids in
             if tmp1 then ret None else ret (Some rewrite_ids))
            apply_cont_args

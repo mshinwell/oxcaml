@@ -27,65 +27,21 @@
 
 (* order BUILD_ROOT SOURCE_ROOT OUT.tsv FILE.cmt ..
 
-   The places of the files that are named where the ORDER in which the parts of
-   one construct are evaluated is fixed by no [let] and no sequence of the
-   source, and two or more of the parts are not at rest: from the typed trees.
-   OCaml's manual leaves that order unsaid. The compiler of this tree and OCaml
-   5.4.1 evaluate the last part first in a call (the argument of the last
-   PARAMETER of the function first, whatever the order in which arguments with
-   labels are written), a tuple that is built, a constructor, a record (the last
-   field OF THE TYPE first, whatever the order in which the fields are written),
-   an array, a field write and a matched tuple with an exception case; and they
-   evaluate in the order of the text the parts of a tuple that is written in
-   place as what a [match] takes apart (no exception case), the values of [let
-   .. and ..], the two bounds of [for] and the values of binding operators. So a
-   place of this list is a place where the meaning of the source hangs on what
-   the compiler does. This file follows no file of the compiler. Its way of
-   reading a typed tree is that of calls.ml.
+   The places of the files that are named where a [match] takes apart a tuple
+   that is written in place, [match e1, e2 with ..], with no exception case, and
+   two or more of the parts of the tuple are not at rest: from the typed trees.
+   The compiler of this tree and OCaml 5.4.1 evaluate the parts of such a tuple
+   in the order of the text, and no [let] of the source says that order; so each
+   such place is one where the meaning of the source hangs on what the compiler
+   does, and tools/portgen/run.sh holds this list against
+   tools/portgen/MATCHED-TUPLES.tsv. This file follows no file of the compiler.
+   It reads the typed trees only, and no text of the source.
 
    A typed tree is read only if the digest that it holds of its source is that
    of the file of the same name under SOURCE_ROOT. Nothing is written under
    either root.
 
-   THE CONSTRUCTS (column 4), each with its parts, one paragraph each.
-
-   [matched tuple]: [match e1, e2 with ..], the tuple written in place, no
-   exception case: the parts of the tuple, evaluated in the order of the text.
-
-   [matched tuple, exception case]: the same with an exception case: the last
-   part first.
-
-   [tuple]: any other tuple that is built.
-
-   [call]: the function and the arguments that the call gives. Not [&&] and
-   [||], which say their own order.
-
-   [pipe]: [x |> f] and [f @@ x]: the two sides. (The two compilers of this tree
-   do not evaluate them in the same order when [f] is itself a call with a
-   labelled argument: tests/order/README.md.) The typed tree that is read has a
-   pipe as the call [f x]: it is told from a call by the text between the two
-   sides, which is the operator (comments apart).
-
-   [constructor]: the arguments of a constructor (a list that is written with
-   brackets is constructors, one in the other).
-
-   [record]: the fields that are written, and the record after [with].
-
-   [array]: the elements.
-
-   [field write]: [e1.f <- e2].
-
-   [let and]: the values of [let x = e1 and y = e2], not recursive, evaluated in
-   the order of the text.
-
-   [for]: the two bounds, evaluated in the order of the text.
-
-   [binding operators]: the values of [let* x = e1 and* y = e2], evaluated in
-   the order of the text.
-
-   WHAT A PART IS (column 5, one letter a part, in the order of the text: the
-   parts of a call or of a record are put in that order here, the typed tree has
-   them in the order of the declaration).
+   WHAT A PART IS (column 4, one letter a part, in the order of the text).
 
    V: at rest: a name, a constant, a function, [lazy e], or a constructor, a
    tuple, a record or an array whose parts are at rest.
@@ -104,74 +60,13 @@
    A row is written for a place with two parts or more among M, P and C.
 
    The columns, separated by tabs: 1 the source file, from the root; 2 the line;
-   3 the column (the first is 0); 4 the construct; 5 the letters; 6 how many of
-   the parts are M or C; 7 the definition of the top of the file (or of a module
-   of the file) that holds the place, with its modules; 8 for a constructor its
-   name, for a call or a pipe the function as the source writes it; 9 the first
-   100 characters of the text of the place. *)
+   3 the column (the first is 0); 4 the letters; 5 the definition of the top of
+   the file (or of a module of the file) that holds the place, with its
+   modules. *)
 
 open Typedtree
 
-let source_text = ref ""
-
 let rows : string list ref = ref []
-
-let clean s =
-  String.concat " "
-    (List.filter
-       (fun w -> w <> "")
-       (String.split_on_char ' '
-          (String.map (function '\n' | '\t' | '\r' -> ' ' | c -> c) s)))
-
-let text_of (l : Location.t) =
-  let a = l.loc_start.pos_cnum and b = l.loc_end.pos_cnum in
-  if a >= 0 && b >= a && b <= String.length !source_text
-  then String.sub !source_text a (b - a)
-  else ""
-
-(* THE TOKENS OF THE SOURCE, by the compiler's own lexer (the lexer of the OCaml
-   whose typed tree is read): the whole file once, from its first byte; for each
-   token that is not a comment the places of its first byte and after its last,
-   and whether it is a bracket. This program has no reading of OCaml's text of
-   its own: what is a comment, a string, a character or a quoted string is what
-   the lexer says. *)
-let tokens : (int * int * bool) array ref = ref [||]
-
-let lex_source () =
-  let lexbuf = Lexing.from_string !source_text in
-  Lexer.print_warnings := false;
-  Lexer.init ();
-  let rec go acc =
-    match Lexer.token_with_comments lexbuf with
-    | Parser.EOF -> List.rev acc
-    (* a comment is no token here, nor is the end of a line *)
-    | Parser.COMMENT _ | Parser.DOCSTRING _ | Parser.EOL -> go acc
-    | t ->
-      let bracket =
-        match t with Parser.LPAREN | Parser.RPAREN -> true | _ -> false
-      in
-      go
-        (( lexbuf.Lexing.lex_start_p.Lexing.pos_cnum,
-           lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum,
-           bracket )
-        :: acc)
-  in
-  tokens := Array.of_list (go [])
-
-(* The text between two places of the source, without comments, white space and
-   brackets: the tokens that stand whole between the two places, but for the
-   brackets, with nothing between them. *)
-let between a b =
-  if a >= 0 && b >= a && b <= String.length !source_text
-  then
-    String.concat ""
-      (List.filter_map
-         (fun (first, last, bracket) ->
-           if first >= a && last <= b && not bracket
-           then Some (String.sub !source_text first (last - first))
-           else None)
-         (Array.to_list !tokens))
-  else ""
 
 let is_function_type (e : expression) =
   let ty =
@@ -224,7 +119,7 @@ let rec letter (e : expression) : char =
 
 let definition : string list ref = ref []
 
-let report (e : expression) construct name (parts : expression list) =
+let report (e : expression) (parts : expression list) =
   let parts =
     List.stable_sort
       (fun (a : expression) (b : expression) ->
@@ -232,21 +127,16 @@ let report (e : expression) construct name (parts : expression list) =
       parts
   in
   let letters = List.map letter parts in
-  let count p = List.length (List.filter p letters) in
-  if count (fun c -> c = 'M' || c = 'P' || c = 'C') >= 2
+  if
+    List.length (List.filter (fun c -> c = 'M' || c = 'P' || c = 'C') letters)
+    >= 2
   then
     let l = e.exp_loc.loc_start in
-    let text = clean (text_of e.exp_loc) in
-    let text =
-      if String.length text > 100 then String.sub text 0 100 else text
-    in
     rows
-      := Printf.sprintf "%s\t%d\t%d\t%s\t%s\t%d\t%s\t%s\t%s" l.pos_fname
-           l.pos_lnum (l.pos_cnum - l.pos_bol) construct
+      := Printf.sprintf "%s\t%d\t%d\t%s\t%s" l.pos_fname l.pos_lnum
+           (l.pos_cnum - l.pos_bol)
            (String.of_seq (List.to_seq letters))
-           (count (fun c -> c = 'M' || c = 'C'))
            (String.concat "." (List.rev !definition))
-           name text
          :: !rows
 
 let rec has_exception : type k. k general_pattern -> bool =
@@ -256,56 +146,14 @@ let rec has_exception : type k. k general_pattern -> bool =
   | Tpat_or (a, b, _) -> has_exception a || has_exception b
   | _ -> false
 
-(* The tuples that a [match] takes apart in place: they are reported with the
-   match, not as tuples that are built. *)
-let matched : expression list ref = ref []
-
 let expression (e : expression) =
   match e.exp_desc with
-  | Texp_match
-      (({ exp_desc = Texp_tuple parts; _ } as scrutinee), cases, effects, _) ->
-    matched := scrutinee :: !matched;
+  | Texp_match ({ exp_desc = Texp_tuple parts; _ }, cases, effects, _) ->
     let exn =
       List.exists (fun (c : computation case) -> has_exception c.c_lhs) cases
       || effects <> []
     in
-    report e
-      (if exn then "matched tuple, exception case" else "matched tuple")
-      "" (List.map snd parts)
-  | Texp_tuple parts ->
-    if not (List.memq e !matched) then report e "tuple" "" (List.map snd parts)
-  | Texp_apply (f, args) -> (
-    let name = clean (text_of f.exp_loc) in
-    match f.exp_desc with
-    | Texp_ident (p, _, _) when List.mem (Path.name p) ["Stdlib.&&"; "Stdlib.||"]
-      ->
-      ()
-    | _ -> (
-      let fl = f.exp_loc in
-      match given args with
-      | [a] when between a.exp_loc.loc_end.pos_cnum fl.loc_start.pos_cnum = "|>"
-        ->
-        report e "pipe" name [a; f]
-      | [a] when between fl.loc_end.pos_cnum a.exp_loc.loc_start.pos_cnum = "@@"
-        ->
-        report e "pipe" name [f; a]
-      | parts -> report e "call" name (f :: parts)))
-  | Texp_construct (_, c, args) -> report e "constructor" c.cstr_name args
-  | Texp_record { fields; extended_expression; _ } ->
-    report e "record" ""
-      (List.filter_map
-         (fun (_, d) ->
-           match d with Overridden (_, e) -> Some e | Kept _ -> None)
-         (Array.to_list fields)
-      @ Option.to_list extended_expression)
-  | Texp_array (_, parts) -> report e "array" "" parts
-  | Texp_setfield (r, _, _, v) -> report e "field write" "" [r; v]
-  | Texp_let (Nonrecursive, vbs, _) when List.length vbs >= 2 ->
-    report e "let and" "" (List.map (fun vb -> vb.vb_expr) vbs)
-  | Texp_for (_, _, a, b, _, _) -> report e "for" "" [a; b]
-  | Texp_letop { let_; ands; _ } when ands <> [] ->
-    report e "binding operators" ""
-      (List.map (fun (b : binding_op) -> b.bop_exp) (let_ :: ands))
+    if not exn then report e (List.map snd parts)
   | _ -> ()
 
 let rec name_of : type k. k general_pattern -> string =
@@ -340,15 +188,6 @@ let read build_root source_root cmt_file =
       else (
         Common.init_load_path cmt;
         Envaux.reset_cache ();
-        source_text := In_channel.with_open_bin in_tree In_channel.input_all;
-        (match lex_source () with
-        | () -> ()
-        | exception _ ->
-          prerr_endline
-            (cmt_file
-           ^ ": the compiler's lexer does not read the file of the tree");
-          exit 1);
-        matched := [];
         definition := [];
         let d = Tast_iterator.default_iterator in
         let depth = ref 0 in

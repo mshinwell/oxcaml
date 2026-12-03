@@ -14,13 +14,14 @@
 
 (* This file follows
    middle_end/flambda2/simplify/simplify_quaternary_primitive.ml (Git blob
-   afeb4d62a3bb9fc1aad212ee1075edb0bc4b33a8): its definitions, under the
-   compiler's names; the numbers in the comments are the lines of that file.
-   tools/portgen wrote it from the compiler's typed tree of that file. The
-   Rocq-specific forms (the monad, introduced temporaries [tmpN], positional
-   application and explicit fuel) are translation conventions specified by
-   GUIDE.md; the translated definitions and their control flow still follow
-   that file. No proof. *)
+   afeb4d62a3bb9fc1aad212ee1075edb0bc4b33a8), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Import Simplify_import.
@@ -43,20 +44,8 @@ Definition simplify_atomic_compare_and_set_or_exchange_args
     : M Flambda_primitive.Block_access_field_kind.t :=
   match args_kind with
   | Flambda_primitive.Block_access_field_kind.Immediate =>
-    (* No further specialization can be done *)
     ret Flambda_primitive.Block_access_field_kind.Immediate
   | Flambda_primitive.Block_access_field_kind.Any_value =>
-    (* Unlike (for example) a normal write to a block, these primitives can be
-       specialized based on the observed types of the arguments. (In the case of
-       compare-exchange information can also be propagated based on the result
-       type; see below.)
-    
-       For example for [Atomic_compare_and_set], observe that if both the second
-       and third arguments (value with which to compare, and new value,
-       respectively) are immediate, then there is no need to generate a GC
-       barrier -- not only because the new value is immediate, but crucially
-       also because the old value cannot be a pointer if the operation is to
-       perform a write. *)
     let& is_immediate :=
       fun (ty : T.t) =>
       let! tmp1 := DA.typing_env dacc in

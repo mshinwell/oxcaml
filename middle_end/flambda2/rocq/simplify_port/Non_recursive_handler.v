@@ -14,14 +14,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/non_recursive_handler.ml (Git
-   blob 890db3fdb61c24a824f0ce3f70689537871db05a): its type [t] and its
-   definitions, under the compiler's names; the numbers in the comments are the
-   lines of that file. tools/portgen wrote it from the compiler's typed tree of
-   that file. The Rocq-specific forms (the monad, introduced temporaries
-   [tmpN], positional application and explicit fuel) are translation
-   conventions specified by GUIDE.md; the translated definitions and their
-   control flow still follow that file. It has one comment PORT-GAP, at the
-   place where the text departs from that file. No proof. *)
+   blob 890db3fdb61c24a824f0ce3f70689537871db05a), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Bound_parameters Continuation Flambda Format
@@ -54,7 +54,7 @@ Definition create (cont : Continuation.t) (params : Bound_parameters.t)
        is_cold := is_cold
     |}.
 
-(* 37. [{ t with can_be_lifted }]. *)
+(* 37. A record update. *)
 Definition update_can_be_lifted (t : Non_recursive_handler.t)
     (can_be_lifted : bool) : Non_recursive_handler.t :=
   {| cont := t.(cont);
@@ -84,7 +84,7 @@ Definition print (ppf : Format.formatter)
     Lifted_cont_params.print lifted_params is_exn_handler can_be_lifted is_cold
     Flambda.Expr.print handler.
 
-(* 59. [{ t with handler }]. *)
+(* 59. A record update. *)
 Definition update_handler (t : Non_recursive_handler.t)
     (handler : Flambda.Expr.t) : Non_recursive_handler.t :=
   {| cont := t.(cont);
@@ -103,7 +103,7 @@ Definition with_handler (handler : Flambda.Expr.t)
     (t : Non_recursive_handler.t) : M Non_recursive_handler.t :=
   ret (update_handler t handler).
 
-(* 75. [{ t with params; lifted_params; handler }]. *)
+(* 75. A record update. *)
 Definition update_params_lifted_params_handler (t : Non_recursive_handler.t)
     (params : Bound_parameters.t) (lifted_params : Lifted_cont_params.t)
     (handler : Flambda.Expr.t) : Non_recursive_handler.t :=
@@ -128,8 +128,6 @@ Definition rename_params (t : Non_recursive_handler.t)
   let* '(lifted_params, lifted_params_renaming) :=
     Lifted_cont_params.rename t.(lifted_params)
   in
-  (* The order of composition of renamings should not matter, since we expect
-     the params and lifted params to be distinct. *)
   let* renaming := Renaming.compose lifted_params_renaming params_renaming in
   let* handler := Flambda.Expr.apply_renaming t.(handler) renaming in
   ret (update_params_lifted_params_handler t params lifted_params handler).

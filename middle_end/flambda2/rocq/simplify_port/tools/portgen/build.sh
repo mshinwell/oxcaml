@@ -41,19 +41,21 @@ set -eu
 H=$(cd $(dirname $0) && pwd)
 D=${PORTGEN_BUILD:-$H/../../_build/portgen}
 mkdir -p $D
-for f in census.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
-  calls.ml order.ml; do
+for f in donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml order.ml \
+  guard_test.ml; do
   cp $H/$f $D/
 done
 # what the generator of decl/ shares: how a name of a typed tree is resolved,
 # and the header of a file
 cp $H/../declgen/common.ml $H/../declgen/blob.ml $H/../declgen/src.ml $D/
 cd $D && rm -f *.cm* *.o
-ocamlfind ocamlopt -package compiler-libs.common -linkpkg census.ml -o census
+# (str: tools/declgen/src.ml needs it)
 ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
   common.ml blob.ml src.ml donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml \
   -o portgen
-ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
-  common.ml blob.ml src.ml donor.ml reader.ml calls.ml -o calls
-ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
+ocamlfind ocamlopt -package compiler-libs.common -linkpkg \
   common.ml order.ml -o order
+# the small tests of the guard of comments and strings (rocq.ml)
+ocamlfind ocamlopt -package compiler-libs.common -linkpkg \
+  donor.ml rocq.ml guard_test.ml -o guard_test
+./guard_test

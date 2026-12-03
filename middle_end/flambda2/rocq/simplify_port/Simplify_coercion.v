@@ -15,13 +15,14 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/simplify_coercion.ml (Git
-   blob a73ed3e2dd806d1c9ff46852450581879a21d834): its definition
-   [simplify_coercion], under the compiler's names; the numbers in the comments
-   are the lines of that file. tools/portgen wrote it from the compiler's typed
-   tree of that file. The Rocq-specific forms (the monad, introduced
-   temporaries [tmpN], positional application and explicit fuel) are
-   translation conventions specified by GUIDE.md; the translated definitions
-   and their control flow still follow that file. No proof. *)
+   blob a73ed3e2dd806d1c9ff46852450581879a21d834), under the compiler's names;
+   the numbers in the comments are the lines of that file. tools/portgen wrote
+   it from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Coercion Downwards_acc Int_ids

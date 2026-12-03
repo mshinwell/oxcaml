@@ -161,134 +161,57 @@ let runs_nothing_by_the_table rocq ~given =
     | Some d -> a.realisation = 0 && given < d
     | None -> false)
 
-(* A function of the standard library: ARITIES.tsv has no number for it. The
-   rule of tools/papp.py (THE STANDARD LIBRARY, and its count of parameters):
-   the name is [Unit.f], INDEX.tsv says that it is declared after
-   stdlib/unit.mli, and each line [let f ..] or [and f ..] at the margin of
-   stdlib/unit.ml of the tree has more parameters than [given]: the plain names,
-   [_] and [()] before its [=], one more for the cases of a [function] at the
-   head of its body, and those of a [fun] there if every parameter before is a
-   plain name. Any other reading says nothing. (The comments of the file are not
-   made blank, as that tool does: a comment among the parameters says nothing
-   here.) *)
-let is_name w =
-  w <> ""
-  && ((w.[0] >= 'a' && w.[0] <= 'z') || w.[0] = '_')
-  && String.for_all
-       (fun c ->
-         (c >= 'a' && c <= 'z')
-         || (c >= 'A' && c <= 'Z')
-         || (c >= '0' && c <= '9')
-         || c = '_' || c = '\'')
-       w
+(* A function of the standard library: ARITIES.tsv has no number for it, and the
+   tool does not read the library. tools/portgen/LIBRARY.tsv has, for a value
+   [Unit.f] of a unit of the library itself, the number of arguments below which
+   a partial application of it runs nothing, the file stdlib/unit.ml of the tree
+   that defines it, and the name that Git gives the bytes of that file
+   (tools/portgen/library.ml makes the table with the compiler's own parser and
+   says what the number is; run.sh makes it again and compares). The answer is
+   yes when INDEX.tsv says that the value is declared after stdlib/unit.mli, the
+   table has a row for its name, and it is given fewer arguments than the number
+   of the row. The row must be of the file that is there: a file of other bytes
+   refuses the run. *)
+let library : (string, int * string * string) Hashtbl.t = Hashtbl.create 97
 
-let words s =
-  List.filter
-    (fun w -> w <> "")
-    (String.split_on_char ' '
-       (String.map (function '\n' | '\t' | '\r' -> ' ' | c -> c) s))
+let load_library path =
+  List.iter
+    (fun l ->
+      if l.[0] <> '#'
+      then
+        match String.split_on_char '\t' l with
+        | [ocaml; number; file; blob] ->
+          Hashtbl.replace library ocaml (int_of_string number, file, blob)
+        | _ -> failwith ("LIBRARY.tsv: a row of another width: " ^ l))
+    (lines path)
 
-(* The parameters of [p1 .. pk = BODY] that are taken before anything runs. *)
-let count_parameters (rest : string) : int option =
-  match String.index_opt rest '=' with
-  | None -> None
-  | Some i ->
-    let group = words (String.sub rest 0 i) in
-    if not (List.for_all (fun w -> is_name w || w = "()") group)
-    then None
-    else
-      let starts_with_word word s =
-        let n = String.length word in
-        String.length s >= n
-        && String.sub s 0 n = word
-        && (String.length s = n
-           ||
-           match s.[n] with
-           | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> false
-           | _ -> true)
-      in
-      let rec more n (group : string list) (body : string) =
-        let body = String.trim body in
-        if starts_with_word "function" body
-        then n + 1
-        else if not (starts_with_word "fun" body && List.for_all is_name group)
-        then n
-        else
-          (* [fun q1 .. ->]: the text up to the first [-], which must begin the
-             arrow *)
-          match String.index_opt body '-' with
-          | Some j when j + 1 < String.length body && body.[j + 1] = '>' -> (
-            let group = words (String.sub body 3 (j - 3)) in
-            let rec plain n = function
-              | [] -> Some n
-              | w :: rest ->
-                if is_name w || w = "()" then plain (n + 1) rest else None
-            in
-            match plain n group with
-            | None ->
-              (* the parameters before the one that is not plain are counted *)
-              let rec upto n = function
-                | w :: rest when is_name w || w = "()" -> upto (n + 1) rest
-                | _ -> n
-              in
-              upto n group
-            | Some n' ->
-              more n' group
-                (String.sub body (j + 2) (String.length body - j - 2)))
-          | _ -> n
-      in
-      Some
-        (more (List.length group) group
-           (String.sub rest (i + 1) (String.length rest - i - 1)))
+let library_blobs : (string, string) Hashtbl.t = Hashtbl.create 17
 
 let runs_nothing_by_the_library rocq ~given =
   match Hashtbl.find_opt by_rocq rocq with
   | None -> false
   | Some r -> (
-    match String.split_on_char '.' r.ocaml with
-    | [unit; name]
-      when unit <> "" && unit.[0] >= 'A' && unit.[0] <= 'Z' && is_name name -> (
-      let source = String.uncapitalize_ascii unit ^ ".ml" in
-      if r.place <> "stdlib/" ^ source ^ "i"
-      then false
-      else
-        let path =
-          Filename.concat (Filename.concat !Common.source_root "stdlib") source
-        in
-        match
-          let ic = open_in_bin path in
-          let n = in_channel_length ic in
-          let s = really_input_string ic n in
+    match Hashtbl.find_opt library r.ocaml with
+    | Some (number, file, blob) when r.place = file ^ "i" && given < number ->
+      let there =
+        match Hashtbl.find_opt library_blobs file with
+        | Some b -> b
+        | None ->
+          let ic = open_in_bin (Filename.concat !Common.source_root file) in
+          let text = really_input_string ic (in_channel_length ic) in
           close_in ic;
-          Array.of_list (String.split_on_char '\n' s)
-        with
-        | exception _ -> false
-        | ls ->
-          let definition =
-            Str.regexp
-              ("^\\(let\\|and\\)\\([ \t]*\\[@[^]]*\\]\\)*\\([ \t]+rec\\)?\\([ \
-                \t]*\\[@[^]]*\\]\\)*[ \t]+" ^ Str.quote name
-             ^ "\\([^A-Za-z0-9_'].*\\)?$")
-          in
-          let found = ref [] in
-          Array.iteri
-            (fun k l ->
-              if Str.string_match definition l 0
-              then
-                let rest = try Str.matched_group 5 l with Not_found -> "" in
-                let following =
-                  List.init
-                    (min 7 (Array.length ls - k - 1))
-                    (fun i -> ls.(k + 1 + i))
-                in
-                found
-                  := count_parameters (String.concat " " (rest :: following))
-                     :: !found)
-            ls;
-          !found <> []
-          && List.for_all
-               (fun c -> match c with Some n -> n > given | None -> false)
-               !found)
+          let b = Blob.of_text text in
+          Hashtbl.replace library_blobs file b;
+          b
+      in
+      if there <> blob
+      then
+        failwith
+          (Printf.sprintf
+             "tools/portgen/LIBRARY.tsv is not of the %s of this tree (its row \
+              for %s): tools/portgen/run.sh makes the table again"
+             file r.ocaml);
+      true
     | _ -> false)
 
 let partial_application_runs_nothing rocq ~given =

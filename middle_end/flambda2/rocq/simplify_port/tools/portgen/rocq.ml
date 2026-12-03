@@ -182,22 +182,214 @@ let width = 79
 
 let spaces n = String.make (max n 0) ' '
 
+(* The marks of the guard (below, ROCQ'S READING OF COMMENTS AND STRINGS): a
+   character before and one after each comment and each string that the guard
+   has checked. They are in the text while it is laid out and are not
+   written. *)
+let comment_open = '\001'
+
+let comment_close = '\002'
+
+let string_open = '\003'
+
+let string_close = '\004'
+
+let is_mark c =
+  c = comment_open || c = comment_close || c = string_open || c = string_close
+
+(* A text without the marks of the guard: to look at it, not to write it. *)
+let plain (s : string) : string =
+  if String.exists is_mark s
+  then String.of_seq (Seq.filter (fun c -> not (is_mark c)) (String.to_seq s))
+  else s
+
+(* The length of a text as it will be written: a mark is not written. *)
+let len (s : string) : int =
+  String.fold_left (fun n c -> if is_mark c then n else n + 1) 0 s
+
 (* The column after the text [s] is written from the column [col]. *)
 let column_after col s =
   match String.rindex_opt s '\n' with
-  | Some i -> String.length s - i - 1
-  | None -> col + String.length s
+  | Some i -> len (String.sub s (i + 1) (String.length s - i - 1))
+  | None -> col + len s
 
 let one_line s = not (String.contains s '\n')
 
+(* THE COMMENTS AND THE STRINGS THAT THE TOOL WRITES. Rocq's lexer reads them,
+   not OCaml's, and the two differ on what a comment may hold (inside a comment
+   Rocq reads strings of its own kind and counts the openings of comments). The
+   tool has no model of that reading. It writes only comments on which the two
+   readings cannot differ.
+
+   THE RULE OF A COMMENT ([one_comment]): its first two characters open it, its
+   last two close it, it has no other opening and no other end of a comment, and
+   the number of its double quotes is even. Then nothing in it closes it early
+   or keeps it open: a string of Rocq in it begins at a quote and ends at the
+   next quote that is not doubled, the quotes are used up in pairs, and no
+   string holds a mark of a comment. A text that is not so is refused
+   ([Unsafe]), whoever wrote it.
+
+   A string is written by [quote] alone, which doubles its quotes: Rocq reads
+   nothing else in a string of a sentence.
+
+   THE MARKS. [checked_comments], [checked_block] and [quote] put a character
+   before and one after what they have made (1 and 2 around comments, 3 and 4
+   around a string). The marks stay in the text while it is laid out (they have
+   no width: [len]). When the file is whole, [seal] takes them out and asks that
+   OUTSIDE them the text has no mark of a comment and no double quote. So every
+   comment of the file was made by the first two and every string by the third;
+   a part of the tool that writes a comment or a string past them refuses the
+   file, whatever it holds. A file whose source has one of the four characters
+   is refused before anything is written ([Port.translate]).
+   tools/portgen/guard_test.ml has the small tests of this part. *)
+exception Unsafe of string
+
+let shown text =
+  let text = plain (String.concat " " (String.split_on_char '\n' text)) in
+  if String.length text > 60 then String.sub text 0 60 ^ " .." else text
+
+let marked first text last = String.make 1 first ^ text ^ String.make 1 last
+
+(* The first place of the two characters [a], [b] in [s] at [from] or after. *)
+let rec place_of (s : string) a b (from : int) : int option =
+  if from + 1 >= String.length s
+  then None
+  else if s.[from] = a && s.[from + 1] = b
+  then Some from
+  else place_of s a b (from + 1)
+
+let one_comment (c : string) : bool =
+  let n = String.length c in
+  n >= 4
+  && place_of c '(' '*' 0 = Some 0
+  && place_of c '(' '*' 1 = None
+  && place_of c '*' ')' 0 = Some (n - 2)
+  && String.fold_left (fun k ch -> if ch = '"' then k + 1 else k) 0 c mod 2 = 0
+
+(* Comments one after the other, with white space between them and around. *)
+let rec comments_from (c : string) (i : int) : bool =
+  if i >= String.length c
+  then true
+  else
+    match c.[i] with
+    | ' ' | '\n' | '\t' | '\r' -> comments_from c (i + 1)
+    | _ -> (
+      match place_of c '*' ')' i with
+      | None -> false
+      | Some j ->
+        one_comment (String.sub c i (j + 2 - i)) && comments_from c (j + 2))
+
+(* A comment, or comments one after the other, that the tool writes. Parts of it
+   may have been checked already (a comment that is laid out again at another
+   column): their marks go, the whole is checked and marked. *)
+let checked_comments (c : string) : string =
+  if c = ""
+  then c
+  else
+    let inner =
+      String.concat ""
+        (List.concat_map
+           (String.split_on_char comment_close)
+           (String.split_on_char comment_open c))
+    in
+    if (not (String.exists is_mark inner)) && comments_from inner 0
+    then marked comment_open inner comment_close
+    else
+      raise
+        (Unsafe
+           ("a comment that is not under the rule of a comment (an opening or \
+             an end of a comment inside it, an odd number of quotes, a string \
+             of a sentence): " ^ shown c))
+
+(* Lines of the donor between [(*OCAML] and [OCAML*)]: one comment. *)
+let checked_block (b : string) : string =
+  if (not (String.exists is_mark b)) && one_comment b
+  then marked comment_open b comment_close
+  else
+    raise
+      (Unsafe
+         ("lines of the donor that are given between (*OCAML and OCAML*) and \
+           are not under the rule of a comment (a comment in them, or an odd \
+           number of quotes): " ^ shown b))
+
+(* The whole file, when it is laid out: the marks go, and outside them the text
+   must have no mark of a comment and no double quote. *)
+let seal (text : string) : string =
+  let n = String.length text in
+  let b = Buffer.create n in
+  let fail what at =
+    let from = max 0 (at - 30) in
+    raise
+      (Unsafe
+         (what ^ ": " ^ shown (String.sub text from (min n (at + 40) - from))))
+  in
+  let rec until close i =
+    if i >= n
+    then fail "a text that was checked has no end" (n - 1)
+    else if text.[i] = close
+    then i
+    else if is_mark text.[i]
+    then fail "a text that was checked, inside another" i
+    else until close (i + 1)
+  in
+  let rec go i =
+    if i < n
+    then
+      let c = text.[i] in
+      if c = comment_open || c = string_open
+      then (
+        let j =
+          until
+            (if c = comment_open then comment_close else string_close)
+            (i + 1)
+        in
+        Buffer.add_string b (String.sub text (i + 1) (j - i - 1));
+        go (j + 1))
+      else if is_mark c
+      then fail "the end of a text that was checked, without its beginning" i
+      else if c = '"'
+      then fail "a string that the quoting function did not write" i
+      else if
+        i + 1 < n
+        && ((c = '(' && text.[i + 1] = '*') || (c = '*' && text.[i + 1] = ')'))
+      then fail "a mark of a comment outside the comments that were checked" i
+      else (
+        Buffer.add_char b c;
+        go (i + 1))
+  in
+  go 0;
+  Buffer.contents b
+
+(* The path of the compiler's file, which the first comment of a file names:
+   letters, digits, [_], [.], [/] and [-]. *)
+let path_ok (p : string) : bool =
+  p <> ""
+  && String.for_all
+       (fun c ->
+         match c with
+         | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '.' | '/' | '-' -> true
+         | _ -> false)
+       p
+
+(* A text of the donor, or of the tool, as a string of Rocq: the one place where
+   a string of Rocq is written. Its quotes are doubled; Rocq reads nothing else
+   in a string of a sentence. *)
 let quote s =
-  let b = Buffer.create (String.length s + 2) in
+  if String.exists is_mark s
+  then
+    raise
+      (Unsafe
+         ("a string that holds a text that the guard has checked, or one of \
+           the characters 1 to 4: " ^ shown s));
+  let b = Buffer.create (String.length s + 4) in
+  Buffer.add_char b string_open;
   Buffer.add_char b '"';
   String.iter
     (fun c ->
       if c = '"' then Buffer.add_string b "\"\"" else Buffer.add_char b c)
     s;
   Buffer.add_char b '"';
+  Buffer.add_char b string_close;
   Buffer.contents b
 
 (* Types. [level]: 0 anywhere, 1 the side of an arrow or of a product, 2 an
@@ -349,7 +541,7 @@ let rec flat level (t : term) : string option =
    Lines after the first are indented from [ind]. *)
 let rec layout ~ind ~col ?(after = 0) level (t : term) : string =
   match flat level t with
-  | Some s when col + String.length s + after <= width -> s
+  | Some s when col + len s + after <= width -> s
   | _ ->
     if needs_parentheses level t
     then "(" ^ broken ~ind:(col + 1) ~col:(col + 1) ~after:(after + 1) t ^ ")"
@@ -362,7 +554,7 @@ and let_text ~ind keyword left rhs k =
   let head = keyword ^ " " ^ left ^ " :=" in
   let first =
     match if is_statement rhs then None else flat 0 rhs with
-    | Some r when ind + String.length head + 1 + String.length r + 3 <= width ->
+    | Some r when ind + len head + 1 + len r + 3 <= width ->
       head ^ " " ^ r ^ " in"
     | _ ->
       head ^ "\n"
@@ -375,8 +567,7 @@ and let_text ~ind keyword left rhs k =
 and branch ~ind keyword (t : term) =
   (* [then a], or [then] and the branch on the lines after it *)
   match if is_statement t then None else flat 0 t with
-  | Some s when ind + String.length keyword + 1 + String.length s <= width ->
-    keyword ^ " " ^ s
+  | Some s when ind + len keyword + 1 + len s <= width -> keyword ^ " " ^ s
   | _ -> keyword ^ "\n" ^ spaces (ind + 2) ^ block ~ind:(ind + 2) t
 
 and comment_text ~ind (c : string) =
@@ -402,7 +593,8 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
       | _ -> "(" ^ block ~ind:(ind + 1) ~after:4 a ^ ")"
     in
     a ^ " ;;\n" ^ spaces ind ^ block ~ind k
-  | Marked (c, k) -> comment_text ~ind c ^ "\n" ^ spaces ind ^ block ~ind k
+  | Marked (c, k) ->
+    checked_comments (comment_text ~ind c) ^ "\n" ^ spaces ind ^ block ~ind k
   | Let_fuel k -> "let_fuel! fuel in\n" ^ spaces ind ^ block ~ind k
   | Recursive k -> "recursive! fuel in\n" ^ spaces ind ^ block ~ind k
   | Let_fix (f, binders, result, body, k) ->
@@ -436,7 +628,7 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
       let p =
         (* each alternative of an or-pattern on its own line, if it is long *)
         match patterns with
-        | [Por l] when ind + 2 + String.length p + 3 > width ->
+        | [Por l] when ind + 2 + len p + 3 > width ->
           String.concat ("\n" ^ spaces ind ^ "| ") (List.map (pattern_text 0) l)
         | _ -> p
       in
@@ -473,10 +665,7 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
         (List.map
            (fun (f, v) ->
              let head = f ^ " := " in
-             head
-             ^ layout ~ind:(col + 3)
-                 ~col:(col + 3 + String.length head)
-                 ~after:1 0 v)
+             head ^ layout ~ind:(col + 3) ~col:(col + 3 + len head) ~after:1 0 v)
            fields)
     ^ "\n" ^ spaces col ^ "|}"
   | List l ->
@@ -492,7 +681,7 @@ and broken ~ind ~col ?(after = 0) (t : term) : string =
     a ^ "\n"
     ^ spaces (ind + 2)
     ^ op ^ " "
-    ^ layout ~ind:(ind + 2) ~col:(ind + 3 + String.length op) ~after 1 b
+    ^ layout ~ind:(ind + 2) ~col:(ind + 3 + len op) ~after 1 b
 
 (* A head and its arguments: as many on each line as fit; a line that is begun
    again is indented by two from [ind]. *)
@@ -510,14 +699,14 @@ and arguments ~ind ~col ~after head (args : term list) =
         then None
         else
           match flat 2 a with
-          | Some s when !column + 1 + String.length s + after <= width -> Some s
+          | Some s when !column + 1 + len s + after <= width -> Some s
           | _ -> None
       in
       match on_this_line with
       | Some s ->
         Buffer.add_char b ' ';
         Buffer.add_string b s;
-        column := !column + 1 + String.length s
+        column := !column + 1 + len s
       | None ->
         let s = layout ~ind:(ind + 2) ~col:(ind + 2) ~after 2 a in
         Buffer.add_char b '\n';
@@ -537,17 +726,17 @@ and fill ~ind ~col (words : string list) =
       if i = 0
       then (
         Buffer.add_string b w;
-        column := col + String.length w)
-      else if !column + 1 + String.length w <= width
+        column := col + len w)
+      else if !column + 1 + len w <= width
       then (
         Buffer.add_char b ' ';
         Buffer.add_string b w;
-        column := !column + 1 + String.length w)
+        column := !column + 1 + len w)
       else (
         Buffer.add_char b '\n';
         Buffer.add_string b (spaces ind);
         Buffer.add_string b w;
-        column := ind + String.length w))
+        column := ind + len w))
     words;
   Buffer.contents b
 
@@ -578,13 +767,11 @@ let clause_text keyword (c : clause) =
   let body = if c.fuel then Recursive body else body in
   (* a body of one line stands after [:=] if the whole sentence fits *)
   match if is_statement body then None else flat 0 body with
-  | Some s
-    when one_line head && String.length head + 1 + String.length s + 1 <= width
-    ->
+  | Some s when one_line head && len head + 1 + len s + 1 <= width ->
     head ^ " " ^ s
   | _ -> head ^ "\n  " ^ block ~ind:2 ~after:1 body
 
-let note_text note = if note = "" then "" else note ^ "\n"
+let note_text note = if note = "" then "" else checked_comments note ^ "\n"
 
 let rec item_text (i : item) : string =
   match i with
@@ -660,10 +847,11 @@ let rec item_text (i : item) : string =
   | Sentence s -> s
   | Ocaml_block { at_end; text; o_note } ->
     note_text o_note
-    ^ (if at_end then "(*OCAML-END\n" else "(*OCAML\n")
-    ^ String.concat "\n" text
-    ^ if at_end then "\nOCAML-END*)" else "\nOCAML*)"
-  | Comment c -> c
+    ^ checked_block
+        ((if at_end then "(*OCAML-END\n" else "(*OCAML\n")
+        ^ String.concat "\n" text
+        ^ if at_end then "\nOCAML-END*)" else "\nOCAML*)")
+  | Comment c -> checked_comments c
   | Together items -> String.concat "\n" (List.map item_text items)
   | Mutual items ->
     String.concat "\n"
@@ -688,7 +876,12 @@ let rec item_text (i : item) : string =
     ^ String.concat "\n\n" (List.map item_text items)
     ^ "\n\nEnd " ^ name ^ "."
 
+(* The whole file: the head (its comments checked by who made them), the items,
+   and then the seal. *)
 let file_text (head : string list) (items : item list) =
-  String.concat "\n" head ^ "\n\n"
-  ^ String.concat "\n\n" (List.map item_text items)
-  ^ "\n"
+  let head = String.concat "\n" head in
+  let body = String.concat "\n\n" (List.map item_text items) in
+  seal (head ^ "\n\n" ^ body ^ "\n")
+
+(* A file that is lines of text (the file of abbreviations): the same seal. *)
+let lines_text (lines : string list) = seal (String.concat "\n" lines ^ "\n")

@@ -14,26 +14,19 @@
 (**************************************************************************)
 
 (* This file follows middle_end/flambda2/simplify/named_rewrite.ml (Git blob
-   5dac36893ac6986009d7dbc1e2c0d331a5b46850): its module [Prim_rewrite], its
-   type [t] and its definitions [print] and [prim_rewrite], under the
-   compiler's names; the numbers in the comments are the lines of that file.
-   tools/portgen wrote it from the compiler's typed tree of that file. The
-   Rocq-specific forms (the monad, introduced temporaries [tmpN], positional
-   application and explicit fuel) are translation conventions specified by
-   GUIDE.md; the translated definitions and their control flow still follow
-   that file. The Rocq form of its type [Prim_rewrite.t] is the form of decl/
-   for such a type (GUIDE.md, section 4). An [Extract Constant] gives the
-   donor's variant-and-record text (lines 21 to 26); an [Extract Inductive]
-   gives the constructor and match terms. No proof. *)
+   5dac36893ac6986009d7dbc1e2c0d331a5b46850), under the compiler's names; the
+   numbers in the comments are the lines of that file. tools/portgen wrote it
+   from the compiler's typed tree of that file. The Rocq-specific forms (the
+   monad, introduced temporaries [tmpN], positional application and explicit
+   fuel) are translation conventions specified by GUIDE.md; the translated
+   definitions and their control flow still follow that file. A comment
+   PORT-GAP stands at each place where the text departs from that file. No
+   comment of that file is copied. No proof. *)
 
 From SimplifyPort Require Import Port_monad.
 From SimplifyPort.decl Require Flambda_kind Format Simple Variable_.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
-
-(* Rewriting of primitives. Currently this is only used by the mutable unboxing
-   (aka ref-to-var) analysis, and these rewrite are applied when going upwards
-   and rebuilding expressions. *)
 
 (* 19-40 *)
 Module Prim_rewrite.
@@ -76,8 +69,6 @@ Definition replace_by_binding (var : Variable_.t) (bound_to : Simple.t)
   ret (Replace_by_binding var bound_to).
 
 End Prim_rewrite.
-
-(* We currently only rewrite primitives *)
 
 (* 43 *)
 Inductive t : Type :=
