@@ -593,7 +593,14 @@ code is NOT established now (section 8).
   and at the end `(*OCAML-END let f ?x a = f x a OCAML-END*)`.
 - One name space: where a type of the file has the name of a function or a
   field, the TYPE gets one `_` after it; a name that is a word of Rocq gets
-  one too (`exists_`). Where a parameter is named `t`, write the type
+  one too (`exists_`). So does a VARIABLE OF A PATTERN whose name Rocq
+  would read as a constructor there (`left`, `right`, `inl`, `conj`, ...:
+  a constructor of Rocq's library that is in scope without a module's name
+  in a file that imports the kit); a parameter that is one name keeps it,
+  since Rocq reads a binder as a variable. The tool has the list of those
+  names, made by asking Rocq; it does not know a constructor with a small
+  first letter that another import brings into scope: there Rocq decides.
+  The word `is` gets one too. Where a parameter is named `t`, write the type
   `Foo.t`; where a variable has the name of a type, give its type by a cast
   after the `fun`, not in the binder.
 - A donor that does not `open! Simplify_import` does not import

@@ -63,6 +63,7 @@ let reserved =
   [ "at";
     "as";
     "by";
+    "is";
     "cofix";
     "else";
     "end";
@@ -267,13 +268,96 @@ let is_source_word : (string -> bool) ref = ref (fun _ -> false)
    the words of the file, so that it is not the name of another variable of the
    file ([get] and [get_]). The name of an operator ([op_plus_bang] for [+!]) is
    made up too, and takes [_] where the file has that word. *)
+(* A NAME THAT IS MADE ANEW IS MADE ONCE FOR EACH STRING OF THE DONOR. The
+   reader gives ONE string to the binders and the uses of one variable (an
+   or-pattern binds it in each alternative), and the tool knows a variable by
+   the identity of its string ([captured_global]): so one string of the donor
+   must give one string here, not a new one at each call. *)
+let renamed : (string * string) list ref = ref []
+
+let once (s : string) (make : unit -> string) : string =
+  match List.find_opt (fun (x, _) -> x == s) !renamed with
+  | Some (_, y) -> y
+  | None ->
+    let y = make () in
+    renamed := (s, y) :: !renamed;
+    y
+
 let sanitize s =
   let name = operator_name s in
   let rec free x = if !is_source_word x then free (x ^ "_") else x in
   if name <> s
-  then free name
+  then once s (fun () -> free name)
   else if List.mem s reserved || List.mem s kit_names || is_temporary_name s
-  then free (s ^ "_")
+  then once s (fun () -> free (s ^ "_"))
+  else s
+
+(* The names that Rocq does not read as a variable IN A PATTERN, in a file that
+   imports the kit, and that are not above: the constructors of Rocq's own
+   library whose name a variable of OCaml can have, and the old names that the
+   library keeps for some ([left] and [right] of [sumbool], [inl], [conj],
+   [eq_refl] ..). In a pattern Rocq reads such a name as the constructor, so a
+   variable of a pattern of the donor that has one of these names takes [_].
+   Where a name is bound otherwise (a parameter, a [let] of one name) Rocq reads
+   a variable, and the name stays. The list was made by asking Rocq of every
+   word with a small first letter of the sources of its library, of the kit, of
+   decl/ and of the ported files (18806 words), in a file with every import that
+   a file of the tool has, whether a pattern of that one word is a variable; the
+   two builds of the port answer the same. An import that is added later can
+   bring another constructor into scope: this list does not know it, and Rocq
+   then decides. *)
+let pattern_constructors =
+  [ "bet_S";
+    "bet_emp";
+    "conj";
+    "eq_refl";
+    "ex_intro";
+    "ex_intro2";
+    "exist";
+    "exist2";
+    "existT";
+    "existT2";
+    "exists_S";
+    "exists_le";
+    "identity_refl";
+    "inhabits";
+    "inl";
+    "inleft";
+    "inr";
+    "inright";
+    "is_eq_true";
+    "le_S";
+    "le_n";
+    "left";
+    "mkRmorph";
+    "mk_art";
+    "mk_reqe";
+    "mk_rt";
+    "mk_seqe";
+    "mk_srt";
+    "mkdiv_th";
+    "mkhypo";
+    "mkmorph";
+    "mkpow_th";
+    "mksign_th";
+    "nth_O";
+    "nth_S";
+    "or_introl";
+    "or_intror";
+    "pairT";
+    "refl_equal";
+    "refl_id";
+    "right";
+    "xH";
+    "xI";
+    "xO" ]
+
+(* The name of the donor for a variable of a pattern, as [sanitize] is to take
+   it. *)
+let pattern_variable s =
+  let rec free x = if !is_source_word x then free (x ^ "_") else x in
+  if List.mem s pattern_constructors
+  then once s (fun () -> free (s ^ "_"))
   else s
 
 (* The functions of the file whose definition in Rocq has type variables: the
@@ -1523,7 +1607,11 @@ let field_variables (ctx : context) name (fields : string list)
         Some (f, x))
     fields
 
-let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
+(* [binder]: the pattern is a parameter of a function. One that is a single name
+   is written as a binder of Rocq, where Rocq reads a variable whatever the name
+   is: the name stays as [sanitize] has it. *)
+let rec pattern ?(binder = false) (ctx : context) (p : pattern) :
+    context * R.pattern =
   let l = p.p_loc in
   List.iter
     (fun a -> loose ctx l (Printf.sprintf "the attribute [@%s] is not kept" a))
@@ -1531,11 +1619,13 @@ let rec pattern (ctx : context) (p : pattern) : context * R.pattern =
   match p.p_desc with
   | Pany -> ctx, R.Pany
   | Pvar (name, key) ->
-    let ctx, rocq = bind ctx key name Variable in
+    let ctx, rocq =
+      bind ctx key (if binder then name else pattern_variable name) Variable
+    in
     ctx, R.Pvar rocq
   | Palias (q, name, key) ->
     let ctx, q = pattern ctx q in
-    let ctx, rocq = bind ctx key name Variable in
+    let ctx, rocq = bind ctx key (pattern_variable name) Variable in
     ctx, R.Palias (q, rocq)
   | Pconstant (Int n) when n >= 0 -> ctx, R.Pliteral (string_of_int n)
   | Pconstant _ ->
@@ -3623,7 +3713,12 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
               in
               let r = expression octx default in
               let ctx, rocq = bind octx key name Variable in
-              let some = R.Pconstr ("Some", [R.Pvar rocq]) in
+              (* the variable of the case [Some x] is a variable of a pattern:
+                 one that Rocq would read as a constructor there takes [_] (it
+                 is bound for the one use of the case only; the parameter and
+                 the binder after the match keep the name) *)
+              let inner = pattern_variable rocq in
+              let some = R.Pconstr ("Some", [R.Pvar inner]) in
               let none = R.Pliteral "None" in
               let wrapper k =
                 if is_plain_value r
@@ -3632,14 +3727,14 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
                     ( rocq,
                       R.Match
                         ( [R.Name option],
-                          [[some], R.Name rocq; [none], plain_value r] ),
+                          [[some], R.Name inner; [none], plain_value r] ),
                       k )
                 else
                   R.Let_star
                     ( R.Pvar rocq,
                       R.Match
                         ( [R.Name option],
-                          [[some], R.Ret (R.Name rocq); [none], finish r] ),
+                          [[some], R.Ret (R.Name inner); [none], finish r] ),
                       k )
               in
               ( ctx,
@@ -3757,7 +3852,7 @@ and function_parts_as_written (ctx : context) ~annotate (e : expression) :
               match p.a_pattern.p_desc with
               | Pconstruct ({ c_name = "()"; _ }, []) -> ctx, R.Pany
               | Pvar _ | Pany | Ptuple _ | Precord _ | Palias _ ->
-                pattern ctx p.a_pattern
+                pattern ~binder:true ctx p.a_pattern
               | _ -> unported p.a_loc "a parameter that is a pattern with cases"
             in
             (* the type is written where the names of the parameter are bound: a
