@@ -418,14 +418,30 @@ Record environments (R : readings)
      The model: [meet_sound] of the n-way meet with three repairs
      (FlambdaMeetClosuresSpec.v, [meet_to_prove_sound_statement]); the
      repair of [Get_tag] is not needed where the name is no immediate
-     ([relation_get_tag_statement]); the two others, which are of what
-     a meet defines, are not known false of this claim and not proved
-     of it. THE JOIN INSIDE THE MEET: the model proves that its text
+     ([relation_get_tag_statement]). The other two repairs concern
+     what a meet defines. No counterexample to this port claim arising
+     from those two choices is established here, and the claim is not
+     proved. THE JOIN INSIDE THE MEET: the model proves that its text
      of the n-way join has NOT the contract that the theorem of the
      meet asks of a join (rocq/types/join/FlambdaJoinRepairSpec.v,
-     [model_join_scoped_envs_not_sound_statement]); no case is known in
-     which a meet then loses a value. NONE for the last clause, of the
-     tags in the answer. *)
+     [model_join_scoped_envs_not_sound_statement]). A CASE IS KNOWN OF
+     [model_meet_expanded_head]: the model's own text of the compiler's
+     meet (the compiler's choices, join depth 5, fuel 20 of each kind)
+     has not [meet_expanded_head_sound]
+     ([model_meet_not_sound_in_range_statement],
+     rocq/types/join/FlambdaJoinMeetCarriedSpec.v 373 to 375). WHICH
+     GUARDS OF THIS CLAIM ITS INPUTS AND ITS VALUATION SATISFY: the two
+     model input triples satisfy [meet_inputs_well_formed]
+     ([carried_inputs_statement]), and the valuation of each has
+     [meet_valued] ([carried_valued_statement],
+     FlambdaModelMeetCarriedValuedSpec.v). This discharges those two
+     guards, not the readings or call-result premises of this claim.
+     NOT SHOWN HERE: that the model's whole [model_meet] returns the
+     offending result on these converted input types; that state
+     readings identify a compiler call and its inputs and valuation
+     with this instance; that that compiler call agrees with the
+     model's text. NONE for the last clause, of the tags in the
+     answer. *)
   meet_ok :
     ok_answers R
       (fun tenv t1 t2 tenv' t =>

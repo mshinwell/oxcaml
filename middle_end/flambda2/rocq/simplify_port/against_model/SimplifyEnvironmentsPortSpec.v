@@ -119,7 +119,23 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
      its last clause, of the tags in the answer.
      [meet_answer_reads] says that a reading of the answer EXISTS;
      [meet_ok] is of every reading that is given. This field asks
-     one reading that has the two things. *)
+     one reading that has the two things.
+     A CASE IS KNOWN OF [model_meet_expanded_head]: the model's own
+     text of the compiler's meet (the compiler's choices, join depth
+     5, fuel 20 of each kind) has not [meet_expanded_head_sound]
+     ([model_meet_not_sound_in_range_statement],
+     rocq/types/join/FlambdaJoinMeetCarriedSpec.v 373 to 375). The
+     two model input triples satisfy [meet_inputs_well_formed]
+     ([carried_inputs_statement]); this discharges that input guard,
+     not the state/readings or call-result premises of
+     [meet_witness_ok]. The valuation of each has [meet_valued]
+     ([carried_valued_statement],
+     FlambdaModelMeetCarriedValuedSpec.v): that guard, and no more.
+     NOT SHOWN HERE: that the model's whole [model_meet] returns the
+     offending result on these converted input types; that state
+     readings identify a compiler call and its inputs and valuation
+     with this instance; that that compiler call agrees with the
+     model's text. *)
   meet_witness_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (t1 t2 : flambda_type),
