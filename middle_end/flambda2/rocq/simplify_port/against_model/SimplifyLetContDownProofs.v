@@ -44,8 +44,9 @@
    called on, from the clause of [asks] and the two lemmas of the
    model.
 
-   Section 2 is the text of the section 2 of a proof of the step in
-   an earlier form, in a file that this tree has not, by its bytes.
+   Section 2 is the text of section 2 of a proof of the step in an
+   earlier form (SimplifyLetContStepStatesProofs.v of 29 November,
+   a file that this tree has not), by its bytes.
 
    This file follows no file of the compiler: it steps through the
    Rocq text of Simplify by the names of that text, and writes out no
