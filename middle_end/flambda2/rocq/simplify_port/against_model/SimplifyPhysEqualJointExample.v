@@ -68,12 +68,12 @@
        is not a call of a nest of the group (the one nest,
        [g_all_bools_ok], is the set of booleans and then its type, and
        makes no constant), nor of the start (which makes no calls);
-   (b) THE CHECK OF NAMES (RULE-JOINT-EXAMPLE-ADDENDUM-4, -5): the
-       premises of the theorem (the seven claims, the start condition,
-       the fifteen laws) name the five readings of [greadings]. Four
-       answer MODEL values: [r_simple] (a model simple), [r_type] (a
-       model type), [r_env] and [r_accumulator] (a proposition of a
-       model environment). ONE ANSWERS A NATIVE VALUE THAT CAN CARRY AN
+   (b) THE CHECK OF NAMES: the premises of the theorem (the seven
+       claims, the start condition, the fifteen laws) name the five
+       readings of [greadings]. Four answer MODEL values: [r_simple] (a
+       model simple), [r_type] (a model type), [r_env] and
+       [r_accumulator] (a proposition of a model environment). ONE
+       ANSWERS A NATIVE VALUE THAT CAN CARRY AN
        IDENTIFIER: [r_type_of_variable] answers an option of a type of
        the machine (at the text, Flambda2_types.t), and it is named by
        [g_make_variable_ok] and by the start condition. The fifteen laws

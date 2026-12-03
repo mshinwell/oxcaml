@@ -40,7 +40,7 @@
    statement over a machine are proved in
    SimplifyBlockSetBoundStatesProofs.v; the bridges, which carry a
    claim from one way of writing it to another, or from a wider claim
-   to a narrower one, in SimplifyBlockSetBoundStatesPremiseProofs.v.
+   to a narrower one, in the first part of that file.
 
    IT STATES AGAIN, in the form of the codes and of the states of
    record, the landed [simplify_block_set_binds_statement]
@@ -64,10 +64,9 @@
    the result reads as [tenv'] at [s'], the variable is in scope in
    terms under [tenv'], that accumulator reads as [tenv'] at every
    state of record that comes after [s'], and the [Let] starts
-   ([let_starts]). IT IS THE FORM OF ANOTHER WRITER'S UNIT
-   ([result_binds_text], SimplifyPhysBoundStatesSpec.v, not among
-   the files of this unit), WITH THE READING OF THE TERM GIVEN, as the
-   landed [result_binds_as] is the landed [result_binds] with the
+   ([let_starts]). IT IS THE FORM OF ANOTHER FILE ([result_binds_text],
+   SimplifyPhysBoundStatesSpec.v), WITH THE READING OF THE TERM GIVEN,
+   as the landed [result_binds_as] is the landed [result_binds] with the
    reading of the term given. THE TERM IS READ BY
    [block_result_term_reads]: a load or a store that reads.
 

@@ -31,7 +31,7 @@
    the statement with the landed [result_binds_as]
    ([mutable_load_binds_scoped]), A COROLLARY; and of the statement
    over a machine ([mutable_load_bound_machine]), by the equivalence
-   of SimplifyMutableLoadBoundStatesPremiseProofs.v.
+   of the first part of this file.
 
    THE WAY. BY A WALK OF THE FUNCTION, call by call, by the tactics of
    SimplifyStatesProofs.v, as the unit before (the store to a field
@@ -121,9 +121,11 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT, SimplifyMutableLoadBoundStatesPremiseProofs.v:
-   its head comment, the files that it requires, and its text. *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [load_machine_iff], WAS WRITTEN AS A FILE OF ITS
+   OWN: it has its head comment, the files that it requires, and its
+   text. Where its head comment says "this file", it speaks of this
+   part. *)
 
 (* A LOAD MARKED MUTABLE WITH ITS
    RESULT BOUND: THE PROOFS OF THE STATEMENTS OF
@@ -154,12 +156,11 @@
      NEITHER IS PROVED HERE.
    One theorem of the unit before is taken here:
    [bs_returns_as_text_iff]
-   (SimplifyBlockSetBoundStatesPremiseProofs.v).
-   NOTHING HERE IS PROVED OF THE COMPILER: each theorem carries a claim
-   from one way of writing it to another, or from a wider claim to a
-   narrower one. NO THEOREM HERE SAYS WHAT THE FUNCTION RETURNS. No
-   additional assumption is made here beyond the premises stated
-   and the imported framework.
+   (SimplifyReturnsAsTextProofs.v). NOTHING HERE IS PROVED OF THE
+   COMPILER: each theorem carries a claim from one way of writing it to
+   another, or from a wider claim to a narrower one. NO THEOREM HERE
+   SAYS WHAT THE FUNCTION RETURNS. No additional assumption is made here
+   beyond the premises stated and the imported framework.
 
    This file follows no file of the compiler. *)
 
@@ -429,7 +430,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

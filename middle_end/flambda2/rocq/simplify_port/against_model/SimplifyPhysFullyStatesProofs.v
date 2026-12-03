@@ -87,9 +87,11 @@
 
    This file follows no file of the compiler. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT, SimplifyPhysFullyStatesPremiseProofs.v:
-   its head comment, the files that it requires, and its text. *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [phys_fully_machine_iff], WAS WRITTEN AS A FILE OF
+   ITS OWN: it has its head comment, the files that it requires, and its
+   text. Where its head comment says "this file", it speaks of this
+   part. *)
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyPhysFullyStatesSpec.v THAT DO
    NOT NEED THE WALK:
@@ -98,7 +100,7 @@
      ([port_phys_bound_premise_iff], a lemma of this file): group by
      group, by the equivalence of each with its instance, as in the
      proof of [phys_bound_machine_iff]
-     (SimplifyPhysBoundStatesPremiseProofs.v);
+     (the first part of SimplifyPhysBoundStatesProofs.v);
    - THE STATEMENT OVER A MACHINE AND THE THEOREM ARE ONE
      ([phys_fully_machine_iff]): premise by premise; the
      three premises that are added, by [port_fully_premises_iff]
@@ -282,7 +284,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
 From SimplifyPort Require Import Port_monad Kit_laws.

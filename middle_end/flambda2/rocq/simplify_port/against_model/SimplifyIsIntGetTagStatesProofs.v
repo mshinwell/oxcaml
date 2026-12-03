@@ -42,12 +42,20 @@
    row). This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE PROOFS OF THE THREE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE PROOFS OF THE THREE STATEMENTS OF
    SimplifyIsIntGetTagStatesSpec.v:
    - [simplify_get_tag_correct_states] (row 170);
    - [simplify_get_tag_cases_states] (row 130);
    - [simplify_is_int_correct_states] (row 169).
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 130 [simplify_get_tag_cases]
+   (SimplifyUnaryBindsProofs.v); 167 [simplify_tag_immediate_correct],
+   168 [simplify_box_number_correct], 169 [simplify_is_int_correct], 170
+   [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v, with no
@@ -111,9 +119,9 @@
    start; that the state of the call has [ok] and holds the five
    inputs. Row 169: the three laws; the six claims; the same
    premises; the parts of [typed_split_start]. The laws of [stays]
-   are a lemma of the first writer at the states of record ([Lb]),
-   not a premise. THIS DESCRIBES THE USES IN THIS PROOF; it does not
-   show that a part is necessary.
+   are a lemma at the states of record ([Lb],
+   SimplifyBindingStatesProofs.v), not a premise. THIS DESCRIBES THE
+   USES IN THIS PROOF; it does not show that a part is necessary.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the claims are
    premises, and each is assumed. NO ADDITIONAL ASSUMPTION IS MADE IN
@@ -123,22 +131,23 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyIsIntGetTagStatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [groups_give_is_int_correct_claims], WAS WRITTEN
+   AS A FILE OF ITS OWN: it has its head comment, the files that it
+   requires, and its text. Where its head comment says "this file", it
+   speaks of this part. *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. SIX BRIDGES OF THE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). SIX BRIDGES OF THE STATEMENTS OF
    SimplifyIsIntGetTagStatesSpec.v ([Is_int] and [Get_tag]; rows 169,
    170 and 130). THE THREE STATEMENTS ARE NOT PROVED IN THIS FILE (they
    are proved in SimplifyIsIntGetTagStatesProofs.v, which uses none
    of the six), and none of the six says what a function returns.
-   1. [prove_is_int_ok_gives_narrow]: THE SEALED CLAIM ON THE PROVER
-      (the text of [prove_is_int_ok] of the unary writer's
-      [unary_provers_ok], written out as a premise) GIVES THE NARROWED
-      CLAIM at every boolean: the guard is one condition more. One
-      way. IT IS NO PROOF OF EITHER CLAIM OF THE COMPILER.
+   1. [prove_is_int_ok_gives_narrow]: THE CLAIM ON THE PROVER
+      (the text of [prove_is_int_ok] of [unary_provers_ok]
+      (SimplifyUnaryGroupsStatesSpec.v), written out as a premise) GIVES
+      THE NARROWED CLAIM at every boolean: the guard is one condition
+      more. One way. IT IS NO PROOF OF EITHER CLAIM OF THE COMPILER.
    2. [row_premises_give_guard]: WHICH PREMISE OF A ROW PAYS WHICH PART
       OF THE GUARD: [argument_type] (rows 169 and 170) or
       [argument_typed] (row 130) pays the first part; the narrowing
@@ -149,24 +158,24 @@
    4. [laws_give_type_reading]: the three laws of row 169 give the
       one law of rows 170 and 130; so do the two laws of the
       binding.
-   5. [groups_give_get_tag_claims]: two sealed groups in the form of
+   5. [groups_give_get_tag_claims]: two groups in the form of
       the states and the claim on [DA.typing_env] give the three
       claims of rows 170 and 130: the claim on the prover by 1. One
       way.
-   6. [groups_give_is_int_correct_claims]: three sealed groups, the
+   6. [groups_give_is_int_correct_claims]: three groups, the
       claim on [DA.typing_env] and the two claims of text of a value
       at the reading of expressions of every state give the six
       claims of row 169: the claim on the prover by 1; [ir_add_alias]
       and [ir_unknown] by the fields of [unary_makers_ok], whose
-      reading of the accumulator is the landed one: the first
-      writer's [text_env_gives_accumulator] gives it from the reading
-      of the text; [ir_unknown] AND the field
+      reading of the accumulator is the landed one:
+      [text_env_gives_accumulator] (SimplifyValueTextsStatesProofs.v)
+      gives it from the reading of the text; [ir_unknown] AND the field
       [naked_immediate_reads_ok]. One way.
    BRIDGES 5 AND 6 TAKE WHOLE GROUPS: [unary_provers_ok], whose one
    field is the claim without the guard, and (6) [unary_makers_ok],
    which has the field [no_singleton_ok]. THE THREE THEOREMS DO NOT
    TAKE THOSE GROUPS. The claim on [DA.typing_env] is a premise of 5
-   and 6: its sealed text is in a unit that is not carried here.
+   and 6: the claim that its text is taken from is not in this tree.
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
 
@@ -261,7 +270,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

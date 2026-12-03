@@ -99,10 +99,11 @@
 
    This file follows no file of the compiler. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyJoinHandlerOneUseTextProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [port_handler_one_use_premise_parts], WAS WRITTEN
+   AS A FILE OF ITS OWN: it has its head comment, the files that it
+   requires, and its text. Where its head comment says "this file", it
+   speaks of this part. *)
 
 (* THE THREE STATEMENTS "THE
    INSTANCE IS THE FORM OF THE STATES" OF
@@ -335,7 +336,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

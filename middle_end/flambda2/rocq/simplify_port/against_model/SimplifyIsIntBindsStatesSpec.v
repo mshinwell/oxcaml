@@ -32,21 +32,34 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. [Is_int] FOR THE [Let] ([simplify_is_int] of
-   Simplify's Rocq text, Simplify_unary_primitive.v 352): THE TWO
-   STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
-   [simplify_is_int_binds] AND [simplify_is_int_cases]
-   (SimplifyUnaryBindsProofs.v 835 and 1204): rows 111 and 129 of the
-   frozen list of the 222. They are proved in
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). [Is_int] FOR THE [Let]
+   ([simplify_is_int] of Simplify's Rocq text,
+   Simplify_unary_primitive.v 352): THE TWO STATEMENTS AT THE STATES OF
+   RECORD THAT STATE AGAIN THE LANDED [simplify_is_int_binds] AND
+   [simplify_is_int_cases] (SimplifyUnaryBindsProofs.v 835 and 1204):
+   rows 111 and 129 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT
+   SIMPLIFY WHICH THIS TREE HAS NOT; a number with no name beside it
+   names nothing in this tree). They are proved in
    SimplifyIsIntBindsStatesProofs.v, and the four bridges of section 3
-   in SimplifyIsIntBindsStatesPremiseProofs.v.
-   EACH OF THE TWO IS NARROWED AGAINST THE LANDED ROW BY ONE PREMISE ON
-   THE MODEL'S TYPE OF THE ARGUMENT ([constant_alias_is_tagged]), as
-   rows 169, 170 and 130 (my unit of the right decision of [Is_int]
-   and of [Get_tag]; its Spec file is carried by bytes and has
-   [is_int_simplify], the narrowed claim on the prover and its
-   guard).
+   in the first part of that file. EACH OF THE TWO IS NARROWED AGAINST
+   THE LANDED ROW BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
+   ([constant_alias_is_tagged]), as rows 169, 170 and 130 (the right
+   decision of [Is_int] and of [Get_tag];
+   SimplifyIsIntGetTagStatesSpec.v has [is_int_simplify], the narrowed
+   claim on the prover and its guard).
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 91 [opaque_identity_binds_statement]
+   (SimplifyUnaryBindsSpec.v); 108 [reinterp_tagged_int64_binds], 109
+   [simplify_tag_immediate_binds], 110 [simplify_box_number_binds], 128
+   [reinterp_tagged_int64_cases], 130 [simplify_get_tag_cases]
+   (SimplifyUnaryBindsProofs.v); 169 [simplify_is_int_correct], 170
+   [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v). For 92
+   to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
 
    THE FUNCTION ([is_int_simplify]). WITH [variant_only]: the
    relational primitive ([DA.map_denv], then [SPR.create] with the
@@ -61,14 +74,14 @@
    THE TWO STATEMENTS. [d] is the landed model's term ([unary_term])
    and the kind is the landed one ([unary_kind]: the kind of the
    naked immediates, [is_int_binds_kinds_statement]). UNDER the eight
-   premises of the first writer's theorem of the binding and the
+   premises of the theorem of the binding and the
    eight claims of [is_int_binds_claims]; where the model's argument
    is typed [ty_m] in [tenv] (the landed [argument_typed]), [ty_m] is
    a well-formed input of the model's prover (the landed premise) and
    has the narrowing premise, and the five conditions of no state on
    the model's values hold ([binds_premises_states]); FROM A STATE WITH
-   [typed_binds_start] (the start of rows 109 and 110; its Spec file
-   is carried by bytes):
+   [typed_binds_start] (the start of rows 109 and 110,
+   SimplifyBoxTagBindsStatesSpec.v):
    - ROW 111 ([variant_only] false), from a state of record with [ok]
      that holds the accumulator, the term, the type of the argument
      and the variable: IF THE FUNCTION RETURNS a result at a state,
@@ -81,8 +94,7 @@
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said at the field of the sealed unit whose text it is, and in
-   the RECORD.
+   is said at the field whose text it is (named below at each claim).
    [is_int_binds_claims], eight:
    - [ib_typing_env], [ib_prove] (the narrowed claim on the prover,
      at the two booleans), [ib_this_bool] (a nest), [ib_make_result]:
@@ -92,9 +104,9 @@
      ([result_flag_is]). The text of [flag_of_create_ok].
    - [ib_type_unknown]: [T.unknown] AT [K.naked_immediate], IF IT
      RETURNS, returns a type that reads, at the state after, as the
-     model's unknown type of the naked immediates. Narrower than the
-     sealed [type_unknown_ok], which gives it WITH the law of the
-     reading of the constant [K.naked_immediate].
+     model's unknown type of the naked immediates. Narrower than
+     [type_unknown_ok] (SimplifyUnaryGroupsStatesSpec.v), which gives it
+     WITH the law of the reading of the constant [K.naked_immediate].
    - [ib_create_unknown_adds]: [SPR.create_unknown] AT
      [K.naked_immediate]: every guarded property of a normal return
      of the composite ([T.unknown] of the kind, then
@@ -106,14 +118,14 @@
    - [ib_unknown_flag]: the flag of that result is false. The text of
      [flag_of_create_unknown_ok] at that one kind.
    NO CLAIM ON [DA.add_variable] IS IN THE RECORD (row 169 has one).
-   Here that call goes by the first writer's theorem of the binding
+   Here that call goes by the theorem of the binding
    ([add_variable_starts_carried]), UNDER ITS EIGHT PREMISES, EACH
    ASSUMED, as rows 108 to 110 and 128.
    THE THEOREM IS USED HERE AT TWO KINDS OF TYPE:
    - IN THE ARM WHERE THE PROVER PROVES A BOOLEAN: THE ALIAS TYPE OF THE
-     NAKED 1 OR 0, which shows one constant AND IS AN ALIAS: the kind
-     (iii) of the addendum to the first writer's note
-     binding-types-note-1. The addendum says that by their texts the
+     NAKED 1 OR 0, which shows one constant AND IS AN ALIAS: a kind of
+     type that an addendum to a note on the theorem, which this tree has
+     not, is about. The addendum says that by their texts the
      claims of the theorem are meant there, and that evidence there
      is not known.
    - IN THE ARM WHERE IT DOES NOT KNOW: the unknown type of the naked
@@ -320,7 +332,7 @@ Definition is_int_binds_types_statement : Prop :=
   (forall b : bool, SimplifyUnaryBindsSpec.is_int_types (bool_type b))
   /\ SimplifyUnaryBindsSpec.is_int_types naked_immediate_unknown.
 
-(* The sealed groups, and the claim on [DA.typing_env], give the eight
+(* The groups, and the claim on [DA.typing_env], give the eight
    claims. One way. *)
 Definition groups_give_is_int_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)

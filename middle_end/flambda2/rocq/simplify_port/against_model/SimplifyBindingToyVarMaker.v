@@ -33,15 +33,13 @@
    original file: are more credits owed? *)
 
 
-(* THE FORK BY THE UNARY WRITER (28 November 2026) OF THE TOY OF THE
-   FIRST WRITER'S binding-codes-5 (SimplifyBindingJointExample.v, sha256
-   3d42df9e8d9c254e7b99a31ffc3e309719b627fcc3a963f91290555f133035c4),
-   for ADDENDUM 7 of the rule of the joint Example. ONE CALL IS ADDED
+(* A FORK OF THE TOY OF THE THEOREM OF THE BINDING
+   (SimplifyBindingJointExample.v). ONE CALL IS ADDED
    TO THE LIST, AND NOTHING ELSE CHANGES but the proof of the invariant
    (one case more) and this paragraph: THE MAKER OF A VARIABLE
    ([jvar_create], below the list's other makers). IT STANDS FOR
    [Variable_.create] (a declared call of the kit's list of record,
-   SimplifyDeclCallsSpec.v of base 5, line 20454), WHICH MAKES AN ENTRY
+   SimplifyDeclCallsSpec.v, line 20456), WHICH MAKES AN ENTRY
    IN THE COMPILER: [Variable.create] calls
    [create_in_compilation_unit], which ends in [Table.add] of
    [grand_table_of_variables] (identifiers/int_ids.ml 508 to 511, 493
@@ -49,8 +47,8 @@
    table the entry of a variable of the model whose index is the length
    of the table and three (so a new variable at each call: the compiler
    draws a new name stamp, 495 to 498), and answers the index of the
-   entry. Every statement below of the first writer is stated and
-   proved as it was, on this list of fifteen calls.
+   entry. Every statement below from SimplifyBindingJointExample.v is
+   stated and proved as it was, on this list of fifteen calls.
 
    THE JOINT EXAMPLE OF THE BINDING OF THE VARIABLE OF A RESULT: A
    CLOSED EXAMPLE, NOT A RESULT ABOUT THE COMPILER. Its machine, calls,

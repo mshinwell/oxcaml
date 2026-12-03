@@ -40,8 +40,11 @@
 
 (* THE CALLS OF [simplify_string_length] ARE CALLS OF THE LIST OF RECORD,
    and so keep its states ([reached_call_keeps]): those that are not
-   already in the proofs of the units beside (binds-3, known-1,
-   invalid-1). Each found in the list in one of two ways, said at each:
+   already in the proofs of the files beside
+   (SimplifyUnaryArithBindsStatesProofs.v,
+   SimplifyUnaryArithKnownStatesProofs.v,
+   SimplifyUnaryArithInvalidStatesProofs.v). Each found in the list in
+   one of two ways, said at each:
    - BY THE PATH TO ITS ENTRY GIVEN EXPLICITLY: the string fold, the
      entry 70 (from 0) of [Unary_sites.text_calls_unary]
      (SimplifyCallSites.v 411 to 416, the 71st entry of the group; the

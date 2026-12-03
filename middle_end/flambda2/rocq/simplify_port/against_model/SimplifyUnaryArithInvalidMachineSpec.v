@@ -32,11 +32,12 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE PREMISES OF THE UNIT unary-arith-invalid THAT ARE NOT GROUPS,
+(* THE PREMISES OF THE BRANCH OF [Invalid] OF THE UNARY ARITHMETIC THAT
+   ARE NOT GROUPS,
    OVER A MACHINE AND OVER CODES, so that its joint Example can give
    them on a toy (SimplifyUnaryArithInvalidJointExample.v):
    - THE NEST OF THE BRANCH OF [Invalid], for the function of any
-     prover: it is the nest of unary-arith-binds
+     prover: it is the nest of the branch of [Need_meet]
      ([gneed_meet_answered] of SimplifyUnaryMachineSpec.v, whose answer
      is an argument) at the answer [Invalid]. No new definition.
    - [gtagged_invalid_start]: THE START CONDITION OF THE TAGGED

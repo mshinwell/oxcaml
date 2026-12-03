@@ -39,27 +39,35 @@
    transcription of that text as a function (PROVENANCE.md has the row).
    This file has the MIT header of an original file: are more credits owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE PROOFS OF THE TWO STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE PROOFS OF THE TWO STATEMENTS OF
    SimplifyBoxTagBindsStatesSpec.v:
    - [simplify_tag_immediate_binds_states] (row 109);
    - [simplify_box_number_binds_states] (row 110).
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 108 [reinterp_tagged_int64_binds],
+   109 [simplify_tag_immediate_binds], 110 [simplify_box_number_binds],
+   128 [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 167
+   [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
+   (SimplifyUnaryPrimitivesProofs.v).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v, as rows 108
    and 128 are proved. THAT EACH CALL KEEPS THE STATES IS NO PREMISE:
    each is an entry of the kit's list of record (the lemmas [k_...]
-   of my unit of rows 167 and 168, whose file of proofs is carried
-   by bytes for them, and the first writer's
-   [keeps_da_add_variable]).
-   THE TWO LAST CALLS ARE ONE LEMMA ([add_then_create_binds]), from a
-   state [s] after the state [s0] of the call of the text that holds
-   a type [ty] that reads there as [ty_m], where [ty_m] has the four
-   properties of the model that the theorem of the binding asks:
+   of SimplifyBoxTagCorrectStatesProofs.v, and [keeps_da_add_variable]
+   of SimplifyBindingStatesProofs.v). THE TWO LAST CALLS ARE ONE LEMMA
+   ([add_then_create_binds]), from a state [s] after the state [s0] of
+   the call of the text that holds a type [ty] that reads there as
+   [ty_m], where [ty_m] has the four properties of the model that the
+   theorem of the binding asks:
    - the typing environment of the text of the accumulator reads at
      [s] as [tenv]: it reads so at [s0] (the start) and the reading
-     is carried (the first writer's [text_env_carried]);
-   - [DA.add_variable] BY THE FIRST WRITER'S THEOREM OF THE BINDING
+     is carried ([text_env_carried], SimplifyBindingStatesProofs.v);
+   - [DA.add_variable] BY THE THEOREM OF THE BINDING
      ([add_variable_starts_carried]) at [ty] and [ty_m]: the
      accumulator answered reads, at the state after and at every
      state that comes after it, as an environment [tenv'] with
@@ -93,16 +101,16 @@
    mode. Then the lemma.
 
    WHAT THE PROOFS USE OF THE PREMISES. The eight premises of the
-   binding, each given to the first writer's two theorems as it is
+   binding, each given to the two theorems of the binding as it is
    (the law of the reading of a type is also used in row 110, across
    [as_type]); of the claims of row 109, both; of those of row 110,
    the maker of the kind of the case and [bb_make_result];
    [argument_typed]; the premise on the kind; the five conditions
    of [binds_premises_states]; the two parts of the start; that the
    state of the call has [ok] and holds the inputs. The laws of
-   [stays] are a lemma of the first writer at the states of record
-   ([Lb]), not a premise. THIS DESCRIBES THE USES IN THIS PROOF; it
-   does not show that a part is necessary.
+   [stays] are a lemma at the states of record ([Lb],
+   SimplifyBindingStatesProofs.v), not a premise. THIS DESCRIBES THE
+   USES IN THIS PROOF; it does not show that a part is necessary.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the claims are
    premises, and each is assumed. NO ADDITIONAL ASSUMPTION IS MADE IN
@@ -112,13 +120,14 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyBoxTagBindsStatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [correct_claims_give_binds_claims], WAS WRITTEN AS
+   A FILE OF ITS OWN: it has its head comment, the files that it
+   requires, and its text. Where its head comment says "this file", it
+   speaks of this part. *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. FIVE BRIDGES OF THE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). FIVE BRIDGES OF THE STATEMENTS OF
    SimplifyBoxTagBindsStatesSpec.v ([Tag_immediate] and [Box_number]
    for the [Let]; rows 109 and 110). THE TWO STATEMENTS ARE NOT PROVED
    IN THIS FILE (they are proved in SimplifyBoxTagBindsStatesProofs.v,
@@ -130,7 +139,7 @@
    2. [box_tag_binds_kinds]: the kind of the two [Let]s (the landed
       [unary_kind]) is the kind of the values, by computation.
    3. [groups_give_tag_binds_claims]: the two claims of row 109 are
-      given by two sealed groups in the form of the states, each by
+      given by two groups in the form of the states, each by
       one field. One way.
    4. [groups_give_box_binds_claims]: the ten claims of row 110, by
       the same two groups, each by one field. One way.
@@ -139,9 +148,9 @@
       claims on the makers and on [SPR.create] are the same texts.
       One way: rows 167 and 168 take claims on [DA.add_variable]
       more.
-   The eight premises of the binding are the first writer's; what
-   gives them is in its unit and is not stated again here.
-   NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
+   The eight premises of the binding are those of
+   SimplifyBindingStatesSpec.v; what gives them is not stated again
+   here. NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
 
    This file follows no file of the compiler. *)
@@ -204,7 +213,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

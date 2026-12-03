@@ -33,8 +33,9 @@
    SimplifyStringLengthStatesProofs.v; the facts of the list of record
    that they use in SimplifyStringLengthListedLemmas.v.
 
-   WHICH LANDED STATEMENTS (rows of theorems-about-simplify.
-   cf6e7e2ca1.tsv; statements at a9a794973a):
+   WHICH LANDED STATEMENTS (the numbers are those of a list of
+   statements about Simplify which this tree has not; a number with no
+   name beside it names nothing in this tree):
    - 100 [string_length_binds] (SimplifyUnaryBindsSpec.v 517)
      -> [string_length_binds_states_statement];
    - 120 [string_length_cases] (SimplifyUnaryBindsSpec.v 1222)
@@ -47,9 +48,14 @@
    after; for 100 and 120, [result_binds] with the accumulator read
    through its text ([result_binds_states]), as rows 92 to 99.
 
+   For 92 to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
+
    THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
-   99 for 100; rows-a-1 for 120, 140, 157:
-   SimplifyUnaryArithSplitStatesSpec.v), NARROWED: no landed group whole;
+   99 for 100; SimplifyUnaryArithSplitStatesSpec.v for 120, 140, 157),
+   NARROWED: no landed group whole;
    LEFT OUT of [unary_makers], [add_variable_no_singleton_answer],
    certified not to hold and not needed (the only type added and read
    is the unknown type of the naked immediates). WHAT DIFFERS from
@@ -69,7 +75,9 @@
      by [invalid_maker]).
    The nests of 100 and 157 are those of the landed (need_meet_answered
    of [T.meet_strings] under [DA.typing_env]), asked from the states
-   after the call as in rows 92 to 99 and binds-3.
+   after the call as in rows 92 to 99 and in
+   [unary_arith_unknown_states_statement]
+   (SimplifyUnaryArithBindsStatesSpec.v).
 
    NOT HERE: the forms over a machine of the starts and their
    equivalences; a joint Example.

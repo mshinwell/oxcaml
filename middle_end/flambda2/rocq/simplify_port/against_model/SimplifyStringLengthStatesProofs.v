@@ -28,7 +28,7 @@
 (* The proofs of SimplifyStringLengthStatesSpec.v. EACH IS A WALK OF THE
    ACTUAL RUN of [simplify_string_length], step by step, each call by
    its keeper (a call of the list: SimplifyStringLengthListedLemmas.v and
-   the units beside).
+   the files that it names).
    - 157 and 100 KEEP THEIR NEST (the landed premise on the prover): its
      two levels give [DA.typing_env] and the answer [Need_meet] of
      [T.meet_strings], each at the state where the call before ended.
@@ -46,6 +46,14 @@
      [uac_unknown] (157, 140) or [nb_type_unknown] and the theorem of the
      binding (100, 120), at the unknown type of [K.naked_immediate],
      which is the landed kind by the field [naked_immediate_kind].
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 100 [string_length_binds], 120
+   [string_length_cases] (SimplifyUnaryBindsProofs.v); 140
+   [string_length_correct], 157 [string_length_unknown]
+   (SimplifyUnaryKindsProofs.v).
 
    This file follows no file of the compiler. *)
 

@@ -34,10 +34,11 @@
    3 and the two statements over a machine are proved in
    SimplifyOpaqueIdentityStatesProofs.v; the bridges of section 6,
    of which none says what the function returns, in
-   SimplifyOpaqueIdentityStatesPremiseProofs.v.
+   the first part of that file.
 
-   WHICH LANDED STATEMENTS (the rows of the frozen list
-   theorems-about-simplify.cf6e7e2ca1.tsv):
+   WHICH LANDED STATEMENTS (the numbers are those of a list of
+   statements about Simplify which this tree has not; a number with no
+   name beside it names nothing in this tree):
    - row 91, [opaque_identity_binds_statement]
      (SimplifyUnaryBindsSpec.v 223; proved at SimplifyUnaryBindsProofs.v
      442 to 451) -> [opaque_identity_binds_states_statement];
@@ -49,8 +50,13 @@
    ([unary_term (Opaque_identity (kind_of_compiler kind)) arg_m]),
    read at the state after; for the [Let], the landed [result_binds]
    with the accumulator read through its text
-   ([result_binds_states], as the unary writer's rows 92 to 99), and
+   ([result_binds_states], as rows 92 to 99), and
    [does_not_reify].
+
+   For 92 to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
 
    THE FUNCTION. Its text is one call: the declared
    [SPR.create_unknown] of the accumulator, the variable of the
@@ -68,17 +74,16 @@
    [environments]. NEITHER FIELD IS TAKEN HERE. No claim taken here
    says that [DA.add_variable] does not return. In the place of the
    fields of [environments], the statement of the [Let] takes the
-   first writer's one claim of the equation ([equation_claims],
-   SimplifyEquationClaimsPortSpec.v, carried), of which its file
+   one claim of the equation ([equation_claims],
+   SimplifyEquationClaimsPortSpec.v), of which its file
    says that three landed fields, [equation_terms] among them, give
    it and that it does not give them.
 
-   THE STATEMENT OF THE [Let] (row 91) TAKES, as the unary writer's
-   rows 92 to 99 less what is of a prover:
+   THE STATEMENT OF THE [Let] (row 91) TAKES, as rows 92 to 99 less what
+   is of a prover:
    - the premises of the theorem of the binding over codes
      ([add_variable_starts_states_statement],
-     SimplifyBindingStatesSpec.v, the first writer's binding-codes-5,
-     carried by bytes in the unary writer's unit): the two laws that
+     SimplifyBindingStatesSpec.v): the two laws that
      follow ([type_env_follow]), the two that a text held is held
      ([reading_held]), the four claims of text ([value_text_claims],
      [binding_text_claims]), [name_kind_claims], [definition_joined],
@@ -90,7 +95,7 @@
      that [SPR.create_unknown] returns; and that the flag of a
      Simplified result of [SPR.create_unknown] is false (of a
      Rewritten result that claim says nothing). Each is
-     the text of a field of the unary writer's [need_meet_binds_claims]
+     the text of a field of [need_meet_binds_claims]
      (SimplifyUnaryArithBindsFullStatesSpec.v), which gives the three
      ([need_meet_binds_claims_give_opaque_binds_claims]); so do the
      two larger groups ([unary_groups_give_opaque_binds_claims]). The
@@ -108,7 +113,7 @@
    - FIVE PREMISES OF THE MODEL'S VALUES ALONE
      ([opaque_model_premises], SimplifyOpaqueIdentityMachineSpec.v):
      the landed [binds_premises] without the reading of the bound
-     variable and without [binding_keeps]. THE UNARY WRITER'S ROWS 92
+     variable and without [binding_keeps]. ROWS 92
      TO 99 ASK NINE ([binding_model_premises]). THE FOUR OTHERS (that
      the type fits; that its free variables are in scope; that [d]
      runs typed at it; [type_tags_hold]) ARE NOT ASKED: at the unknown
@@ -142,8 +147,7 @@
      RETURNS, returns a result of the term given whose accumulator
      has for the variable, at the state after, a type that reads as
      the unknown type of the kind. It is the text of the second field
-     of the unary writer's
-     [unary_arith_claims] (SimplifyUnaryArithPremisesStatesSpec.v),
+     of [unary_arith_claims] (SimplifyUnaryArithPremisesStatesSpec.v),
      which gives it ([unary_arith_claims_give_opaque_correct_claims]);
      so does the larger group, under the two claims of text of a
      value ([unary_makers_give_opaque_correct_claims]). The landed field
@@ -295,8 +299,8 @@ Definition named_is_prim (term : Named.t) : Prop :=
     term = SimplifyPort.decl.Flambda.Prim prim dbg.
 
 (* THE START OF THE STATEMENT OF THE [Let], of the state [s] of the
-   call: the start of the unary writer's rows 92 to 99
-   ([need_meet_binds_start]) LESS THE NEST OF THE PROVER. *)
+   call: the start of rows 92 to 99 ([need_meet_binds_start]) LESS THE
+   NEST OF THE PROVER. *)
 Definition opaque_binds_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
@@ -583,7 +587,7 @@ Definition port_opaque_correct_claims_iff_statement : Prop :=
     (Xs : ocaml_state -> expr_readings),
     port_opaque_correct_claims St Rs Xs <-> opaque_correct_claims St Rs Xs.
 
-(* THE UNARY WRITER'S GROUPS GIVE THE CLAIMS (one way). *)
+(* THE GROUPS OF THE UNARY ARITHMETIC GIVE THE CLAIMS (one way). *)
 Definition need_meet_binds_claims_give_opaque_binds_claims_statement
     : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),

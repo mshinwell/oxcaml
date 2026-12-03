@@ -28,10 +28,10 @@
 (* WHERE A CALL RETURNS, ITS TEXT RETURNS THE READING OF THE ANSWER: THE
    PROOF OF THE STATEMENT OF SimplifyReturnsAsTextSpec.v, that at the
    machine of the text the form over the monad and the form over a
-   machine are one. The text below was a part (its part 2) of the file
-   SimplifyBlockSetBoundStatesPremiseProofs.v of the unit of
-   [simplify_block_set]. It is in a file of this name because its
-   statement is a definition of SimplifyReturnsAsTextSpec.v.
+   machine are one. The text below was written with the proofs of
+   [simplify_block_set] (SimplifyBlockSetBoundStatesProofs.v). It is in
+   a file of this name because its statement is a definition of
+   SimplifyReturnsAsTextSpec.v.
 
    This file follows no file of the compiler. *)
 

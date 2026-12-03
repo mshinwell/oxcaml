@@ -43,7 +43,7 @@
    This file follows no file of the compiler. *)
 
 (* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT, before it was put in this file (its head comment, the
+   OWN before it was put in this file (its head comment, the
    files that it requires, and its text): the equivalences and the
    givings of the premises. *)
 
@@ -165,7 +165,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.

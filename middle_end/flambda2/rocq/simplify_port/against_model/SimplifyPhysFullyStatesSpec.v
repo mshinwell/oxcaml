@@ -28,8 +28,7 @@
 
 (* PHYSICAL EQUALITY WITH ITS RESULT BOUND, IN THE FORM THAT A [Let]
    TAKES, AT THE STATES OF RECORD: THE STATEMENTS. NOTHING IS PROVED
-   HERE; the proofs are in SimplifyPhysFullyStatesPremiseProofs.v and
-   SimplifyPhysFullyStatesProofs.v.
+   HERE; the proofs are in SimplifyPhysFullyStatesProofs.v.
 
    WHAT IS STATED AGAIN. The landed theorem [phys_equal_binds_fully]
    (SimplifyBinaryBindsFullySpec.v), which is about the function of

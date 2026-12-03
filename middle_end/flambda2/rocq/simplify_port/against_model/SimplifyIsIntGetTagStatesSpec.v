@@ -32,20 +32,30 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. [Is_int] AND [Get_tag]: THE RIGHT DECISION OF BOTH,
-   AND [Get_tag] FOR EVERY ANSWER OF THE PROVER ([simplify_is_int] and
-   [simplify_get_tag] of Simplify's Rocq text, Simplify_unary_
-   primitive.v 352 and 379; [simplify_relational_primitive], 334):
-   THE THREE STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE
-   LANDED [simplify_is_int_correct], [simplify_get_tag_correct]
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). [Is_int] AND [Get_tag]: THE RIGHT
+   DECISION OF BOTH, AND [Get_tag] FOR EVERY ANSWER OF THE PROVER
+   ([simplify_is_int] and [simplify_get_tag] of Simplify's Rocq text,
+   Simplify_unary_primitive.v 352 and 379;
+   [simplify_relational_primitive], 334): THE THREE STATEMENTS AT THE
+   STATES OF RECORD THAT STATE AGAIN THE LANDED
+   [simplify_is_int_correct], [simplify_get_tag_correct]
    (SimplifyUnaryPrimitivesProofs.v 253 and 312) AND
    [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v 1229): rows
-   169, 170 and 130 of the frozen list of the 222. They are proved in
+   169, 170 and 130 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT
+   SIMPLIFY WHICH THIS TREE HAS NOT; a number with no name beside it
+   names nothing in this tree). They are proved in
    SimplifyIsIntGetTagStatesProofs.v, and the six bridges of section 5
-   in SimplifyIsIntGetTagStatesPremiseProofs.v.
-   EACH OF THE THREE IS NARROWED AGAINST THE LANDED ROW BY ONE PREMISE ON
-   THE MODEL'S TYPE OF THE ARGUMENT ([constant_alias_is_tagged]).
+   in the first part of that file. EACH OF THE THREE IS NARROWED AGAINST
+   THE LANDED ROW BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
+   ([constant_alias_is_tagged]).
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 111 [simplify_is_int_binds], 129 [simplify_is_int_cases]
+   (SimplifyUnaryBindsProofs.v); 148 [reinterp_tagged_int64_correct],
+   165 [reinterp_tagged_int64_unknown] (SimplifyUnaryKindsProofs.v); 167
+   [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
+   (SimplifyUnaryPrimitivesProofs.v).
 
    THE TWO FUNCTIONS.
    - [is_int_simplify]. WITH [variant_only]: the relational primitive
@@ -101,13 +111,15 @@
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said in the RECORD.
-   [get_tag_claims], three, and the unary writer's [invalid_maker]:
+   is said in a record that this tree has not; where a claim below names
+   the field whose text it is, it is said at that field.
+   [get_tag_claims], three, and [invalid_maker]
+   (SimplifyUnaryArithPremisesStatesSpec.v):
    - [gt_typing_env] ([typing_env_reads_text]): [DA.typing_env], IF IT
      RETURNS, returns an environment that reads, at the state after,
      as the typing environment of the text of the accumulator reads
-     at the state of the call. The text of [ss_typing_env] of the
-     unary writer's unit of row 57.
+     at the state of the call. The text of a claim, [ss_typing_env], of
+     the statement of row 57; this tree has no definition of that name.
    - [gt_prove_true]: THE NARROWED CLAIM ON THE PROVER, AT true ONLY.
    - [gt_make_result]: [SPR.create], IF IT RETURNS, returns a result
      made of the term and of the accumulator given
@@ -121,9 +133,9 @@
    - [ir_this_bool]: [Target_ocaml_int.bool_], and THEN
      [T.this_naked_immediate] ASKED FROM THE STATES AFTER IT: the type
      made reads as the model's alias type of 1 or of 0 ([bool_type]).
-     The text of [this_bool_ok] of the unary writer's
-     [unary_makers_ok]: A NEST IN THE PLACE OF THE LANDED COMPOSITE
-     CLAIM.
+     The text of [this_bool_ok] of [unary_makers_ok]
+     (SimplifyUnaryGroupsStatesSpec.v): A NEST IN THE PLACE OF THE
+     LANDED COMPOSITE CLAIM.
    - [ir_add_alias]: [DA.add_variable] with a type that reads as that
      alias type: the variable has, at the state after, a type that
      reads so ([add_variable_reads]). The text of [alias_variable_ok]
@@ -132,7 +144,8 @@
    - [ir_unknown]: [SPR.create_unknown] AT [K.naked_immediate]: a
      result made of the term and of an accumulator that has for the
      variable a type that reads as the model's unknown type of the
-     naked immediates. Narrower than the sealed [unknown_ok], which
+     naked immediates. Narrower than [unknown_ok]
+     (SimplifyUnaryGroupsStatesSpec.v), which
      gives it WITH the law of the reading of the constant
      [K.naked_immediate] ([naked_immediate_reads_ok]).
 
@@ -159,7 +172,8 @@
      is not bottom and that the variable has no type: the landed
      proof does not use them.
 
-   NOT IN THIS FOLDER: rows 111 and 129 ([Is_int] for the [Let]); the
+   NOT IN THIS FILE: rows 111 and 129 ([Is_int] for the [Let]:
+   SimplifyIsIntBindsStatesSpec.v). NOT IN THIS FOLDER: the
    forms over a machine and their equivalences; an Example.
 
    This file follows no file of the compiler. *)
@@ -260,8 +274,8 @@ Definition naked_immediate_unknown : flambda_type :=
     (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate).
 
 (* THE CLAIMS OF ROWS 170 AND 130 ([Get_tag]). The fourth claim of
-   those rows, on [SPR.create_invalid], is the unary writer's
-   [invalid_maker]. *)
+   those rows, on [SPR.create_invalid], is [invalid_maker]
+   (SimplifyUnaryArithPremisesStatesSpec.v). *)
 Record get_tag_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
   gt_typing_env : typing_env_reads_text St Rs Xs;
@@ -419,10 +433,10 @@ Definition simplify_get_tag_cases_states_statement : Prop :=
 (* 5. Bridges (statements)                                                  *)
 (* ======================================================================== *)
 
-(* THE SEALED CLAIM ON THE PROVER (the text of [prove_is_int_ok] of the
-   unary writer's [unary_provers_ok], written out) GIVES THE NARROWED
-   ONE, at every boolean. One way. IT IS NO PROOF OF EITHER CLAIM OF THE
-   COMPILER. *)
+(* THE CLAIM ON THE PROVER (the text of [prove_is_int_ok] of
+   [unary_provers_ok] (SimplifyUnaryGroupsStatesSpec.v), written out)
+   GIVES THE NARROWED ONE, at every boolean. One way. IT IS NO PROOF OF
+   EITHER CLAIM OF THE COMPILER. *)
 Definition prove_is_int_ok_gives_narrow_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     (forall (te : T.Typing_env.t) (ty : T.t) (tenv : Typing_env.t)
@@ -466,7 +480,7 @@ Definition laws_give_type_reading_statement : Prop :=
     (reinterp_correct_laws St Rs -> type_reading_follows St Rs)
     /\ (type_env_follow St Rs -> type_reading_follows St Rs).
 
-(* The sealed groups, and the claim on [DA.typing_env], give the
+(* The groups, and the claim on [DA.typing_env], give the
    claims of rows 170 and 130. One way. *)
 Definition groups_give_get_tag_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
@@ -474,7 +488,7 @@ Definition groups_give_get_tag_claims_statement : Prop :=
     unary_provers_ok St Rs -> makers_claims St Rs Xs ->
     typing_env_reads_text St Rs Xs -> get_tag_claims St Rs Xs.
 
-(* The sealed groups, the claim on [DA.typing_env] and the two claims
+(* The groups, the claim on [DA.typing_env] and the two claims
    of text of a value (which tie the landed reading of an accumulator
    to the reading of its text) give the claims of row 169. One
    way. *)

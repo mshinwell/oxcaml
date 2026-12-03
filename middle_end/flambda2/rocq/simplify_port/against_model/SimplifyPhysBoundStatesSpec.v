@@ -34,7 +34,6 @@
 
 (* PHYSICAL EQUALITY WITH ITS RESULT BOUND, AT THE STATES OF RECORD: THE
    STATEMENTS. NOTHING IS PROVED HERE; the proofs are in
-   SimplifyPhysBoundStatesPremiseProofs.v and
    SimplifyPhysBoundStatesProofs.v.
 
    WHAT IS STATED AGAIN. The landed theorem [simplify_phys_equal_binds]

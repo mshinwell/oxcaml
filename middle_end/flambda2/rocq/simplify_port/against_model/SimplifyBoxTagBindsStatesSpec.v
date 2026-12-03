@@ -25,20 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. [Tag_immediate] AND [Box_number] FOR THE [Let]
-   ([simplify_tag_immediate] and [simplify_box_number] of Simplify's
-   Rocq text, Simplify_unary_primitive.v 321 and 295): THE TWO
-   STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). [Tag_immediate] AND [Box_number] FOR
+   THE [Let] ([simplify_tag_immediate] and [simplify_box_number] of
+   Simplify's Rocq text, Simplify_unary_primitive.v 321 and 295): THE
+   TWO STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
    [simplify_tag_immediate_binds] AND [simplify_box_number_binds]
-   (SimplifyUnaryBindsProofs.v 734 and 777): rows 109 and 110 of the
-   frozen list of the 222. They are proved in
-   SimplifyBoxTagBindsStatesProofs.v, and the five bridges of section
-   4 in SimplifyBoxTagBindsStatesPremiseProofs.v.
+   (SimplifyUnaryBindsProofs.v 734 and 777): rows 109 and 110 (THE
+   NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY WHICH THIS
+   TREE HAS NOT; a number with no name beside it names nothing in this
+   tree). They are proved in SimplifyBoxTagBindsStatesProofs.v, and the
+   five bridges of section 4 in
+   the first part of that file.
 
-   THE TWO FUNCTIONS are those of rows 167 and 168 (my unit of the
-   right decision; its Spec file is carried by bytes and has
-   [tag_immediate_simplify] and [box_number_simplify]).
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 91 [opaque_identity_binds_statement]
+   (SimplifyUnaryBindsSpec.v); 108 [reinterp_tagged_int64_binds], 128
+   [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 167
+   [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
+   (SimplifyUnaryPrimitivesProofs.v). For 92 to 99 no landed statement
+   is given here; SimplifyOpaqueIdentityStatesProofs.v names beside them
+   the theorem [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
+
+   THE TWO FUNCTIONS are those of rows 167 and 168 (the right decision;
+   SimplifyBoxTagCorrectStatesSpec.v has [tag_immediate_simplify] and
+   [box_number_simplify]).
    - [tag_immediate_simplify]: [T.tag_immediate] of the type of the
      argument; [DA.add_variable] of the variable with the type made;
      [SPR.create] of the term with the flag true.
@@ -55,7 +67,7 @@
    110: those and the mode). [d] is the landed model's term
    ([unary_term]) and the kind is the landed one ([unary_kind]: the
    kind of the values, [box_tag_binds_kinds_statement]). UNDER the
-   eight premises of the first writer's theorem of the binding and
+   eight premises of the theorem of the binding and
    the claims of the row; where the model's argument is typed [ty_m]
    in [tenv] (the landed [argument_typed]), [ty_m] is of the kind of
    the number (the landed premise on the kind) and the five
@@ -67,14 +79,14 @@
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said at the field of the sealed unit whose text it is, and in
-   the RECORD.
+   is said at the field whose text it is (named below at each claim).
    [tag_binds_claims], two:
    - [tb_tag_immediate]: [T.tag_immediate], IF IT RETURNS, returns a
      type that reads, at the state after, as the model's
      [tag_immediate] of what the type given read as. The text of
-     [tag_immediate_ok] of the unary writer's [unary_makers_ok]; it
-     is the claim [tg_tag_immediate] of row 167.
+     [tag_immediate_ok] of [unary_makers_ok]
+     (SimplifyUnaryGroupsStatesSpec.v); it is the claim
+     [tg_tag_immediate] of row 167.
    - [tb_make_result]: [SPR.create], IF IT RETURNS, returns a result
      made of the term and of the accumulator given
      ([result_made_of]). The text of [make_result_ok]. IT IS TAKEN FOR
@@ -86,7 +98,7 @@
    of the model; [box_reads_ok]; the claims [bx_box_...] of row 168),
    and [bb_make_result], as [tb_make_result].
    NO CLAIM ON [DA.add_variable] IS IN THESE TWO RECORDS (rows 167 and
-   168 have three). Here that call goes by the first writer's theorem
+   168 have three). Here that call goes by the theorem
    of the binding ([add_variable_starts_carried]), UNDER ITS EIGHT
    PREMISES: the two laws that the reading of a type and of an
    environment follows the states ([type_env_follow]); the two laws
@@ -97,8 +109,8 @@
    ([name_kind_claims]); the joined field of the definition
    ([definition_joined]); the claim on the adding of an equation
    ([equation_claims]). EACH IS ASSUMED.
-   THE THEOREM IS USED HERE AT THE TWO KINDS OF TYPE THAT THE FIRST
-   WRITER'S NOTE binding-types-note-1 IS ABOUT: a type of tagged
+   THE THEOREM IS USED HERE AT TWO KINDS OF TYPE THAT A NOTE ON IT,
+   WHICH THIS TREE HAS NOT, IS ABOUT: a type of tagged
    immediates, WHICH MAY SHOW ONE CONSTANT, and a type of boxed
    numbers WITH THE TYPE OF THE ARGUMENT INSIDE. The note says, of
    each claim of the theorem, that by its text it is meant at these
@@ -321,14 +333,14 @@ Definition box_tag_binds_kinds_statement : Prop :=
           (FlambdaPrimitiveModel.Box_number k)
         = FlambdaKindModel.Value).
 
-(* The sealed groups give the claims of row 109. One way. *)
+(* The groups give the claims of row 109. One way. *)
 Definition groups_give_tag_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_makers_ok St Rs -> makers_claims St Rs Xs ->
     tag_binds_claims St Rs.
 
-(* The sealed groups give the claims of row 110. One way. *)
+(* The groups give the claims of row 110. One way. *)
 Definition groups_give_box_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

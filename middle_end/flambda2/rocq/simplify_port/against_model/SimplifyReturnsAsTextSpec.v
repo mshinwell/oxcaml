@@ -35,12 +35,14 @@
    ([greturns_as_text]) and over the monad of Simplify's Rocq text
    ([returns_as_text]); at the machine of the text the two are one
    ([port_returns_as_text_iff_statement]; proved in
-   SimplifyJoinDefineTextProofs.v).
+   SimplifyReturnsAsTextProofs.v, [bs_returns_as_text_iff], and in the
+   first part of SimplifyJoinDefineStatesProofs.v,
+   [port_returns_as_text_iff]).
 
-   A LOCAL FORM OF THIS UNIT, NOT THE KIT'S. Base 5 of the kit has one
+   A FORM OF THIS FILE, NOT THE KIT'S. The kit has one
    form of a claim of text, asked at every fuel and from every state
-   ([gruns_as_text], SimplifyMachineSpec.v). A DRAFT of a later base
-   (kitc-draft-fold-3) has a guarded one, [runs_from] with
+   ([gruns_as_text], SimplifyMachineSpec.v). A DRAFT of the kit which
+   this tree has not has a guarded one, [runs_from] with
    [gruns_from]: from a state with [ok] that holds the input, at
    every fuel, THE RUN OF THE CALL IS THE RUN OF THE TEXT that the
    state gives. THIS FORM HAS THE SAME GUARDS AND DIFFERS IN TWO WAYS.
@@ -80,18 +82,13 @@
    function of a fuel and a state) and not characterized, and the
    claim compares it with the run of a text. The form itself is
    generic in the call, the reading and the text; that it can be
-   shown at a toy machine is for the joint Example of the unit that
-   takes it. (IN THE UNIT IN WHICH THIS FILE WAS FIRST SEALED,
-   define-params-codes-1, that Example was not built. IN THE CUTS
-   OF THE UNIT OF ONE INLINABLE USE, handler-one-use-codes-1 to 3,
-   AND IN THOSE ONLY, this file is sealed with one: there the two
-   claims of text of the definition of the parameters, which are
-   of this form, are proved of a toy text and a toy call in
-   SimplifyJoinHandlerOneUseJointExample.v,
-   [joint_define_text_claims]. THAT EXAMPLE IS NOT AMONG THE FILES
-   OF A UNIT THAT CARRIES THIS FILE WITHOUT IT (the units of the
-   unknown types and of the handler with no join), and it shows
-   nothing of the claims of text of those units.)
+   shown at a toy machine is for the joint Example of the theorem that
+   takes it. (The two claims of text of the definition of the
+   parameters, which are of this form, are proved of a toy text and a
+   toy call in SimplifyJoinHandlerOneUseJointExample.v,
+   [joint_define_text_claims]. THAT EXAMPLE SHOWS NOTHING OF THE CLAIMS
+   OF TEXT of the theorems of the unknown types and of the handler with
+   no join.)
 
    This file follows no file of the compiler. *)
 

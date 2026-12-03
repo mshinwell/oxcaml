@@ -31,20 +31,19 @@
    of the statement with the landed [result_binds_as]
    ([block_set_binds_scoped]), A COROLLARY; and of the statement over
    a machine ([block_set_bound_machine]), by the equivalence of
-   SimplifyBlockSetBoundStatesPremiseProofs.v.
+   the first part of this file.
 
    THE WAY. The function is one declared call, [SPR.create_unit]. BY
    THE CLAIM OF TEXT ([bound_create_unit_as_text]), what holds of
    every return of the text of that call, from the state of the
    call, holds of the reading of every return of the call
    ([bs_wp_of_text]). THE TEXT IS WALKED, call by call, by the tactics
-   of SimplifyStatesProofs.v, as the first writer's theorem of
-   physical equality with its result bound is proved
-   (SimplifyPhysBoundStatesProofs.v, not among the files of this
-   unit). Each of the eight calls of the text (six declared
-   functions) is in the list of record and keeps the states: the
-   lemmas [k_...] here, and [keeps_denv] and [keeps_da_add_variable]
-   of SimplifyBindingStatesProofs.v, used as they are.
+   of SimplifyStatesProofs.v, as the theorem of physical equality with
+   its result bound is proved (SimplifyPhysBoundStatesProofs.v). Each of
+   the eight calls of the text (six declared functions) is in the list
+   of record and keeps the states: the lemmas [k_...] here, and
+   [keeps_denv] and [keeps_da_add_variable] of
+   SimplifyBindingStatesProofs.v, used as they are.
     1. The environment of the accumulator and the width of the
        machine: of these two calls only that each keeps the states
        is used.
@@ -103,9 +102,11 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT, SimplifyBlockSetBoundStatesPremiseProofs.v:
-   its head comment, the files that it requires, and its text. *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [block_set_machine_iff], WAS WRITTEN AS A FILE OF
+   ITS OWN: it has its head comment, the files that it requires, and its
+   text. Where its head comment says "this file", it speaks of this
+   part. *)
 
 (* A STORE TO A FIELD OF A BLOCK
    WITH ITS RESULT BOUND: THE PROOFS OF THE STATEMENTS OF
@@ -116,7 +117,9 @@
    takes two of the six theorems of this file: the first below (for
    the corollary) and the last (for the statement over a machine).
 
-   WHAT IS PROVED, six theorems, each with the statement of its name:
+   WHAT IS PROVED, six theorems, each with the statement of its name;
+   five are in this part, and the second is in
+   SimplifyReturnsAsTextProofs.v with its two lemmas of a run:
    - the result bound, read through the text of its accumulator,
      gives the landed [result_binds_as] at the reading of the state
      ([as_text_gives_landed]): by the two claims of
@@ -124,10 +127,9 @@
    - a claim that a call returns as its text, over the monad of the
      text, is the claim over a machine at the machine of the text
      ([bs_returns_as_text_iff]). IT IS THE THEOREM
-     [port_returns_as_text_iff] OF MY UNIT OF THE DEFINITION OF THE
-     PARAMETERS (SimplifyJoinDefineTextProofs.v), PROVED AGAIN, with
-     the two lemmas of a run that it needs: that file is not among
-     the files of this unit;
+     [port_returns_as_text_iff] OF THE DEFINITION OF THE PARAMETERS (the
+     first part of SimplifyJoinDefineStatesProofs.v), PROVED AGAIN, with
+     the two lemmas of a run that it needs;
    - the instance over a machine of the three claims is the three
      claims in the form of the states
      ([port_block_set_claims_iff]);
@@ -358,7 +360,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.
@@ -396,9 +399,7 @@ Local Open Scope Z_scope.
 
 (* What holds of every return of the text, from the state of the
    call, holds of the reading of every return of the call. (It is
-   [wp_of_text] of my unit of the definition of the parameters,
-   SimplifyJoinDefineStatesProofs.v, PROVED AGAIN: that file is not
-   among the files of this unit.) *)
+   [wp_of_text] of SimplifyJoinDefineStatesProofs.v, PROVED AGAIN.) *)
 Lemma bs_wp_of_text (St : states) (cy : dcode) {A C : Type} (y : dEl cy)
     (m : M A) (read : ocaml_state -> A -> C) (text : ocaml_state -> M C)
     (Q : A -> ocaml_state -> Prop) (Qt : C -> ocaml_state -> Prop)
@@ -550,10 +551,8 @@ Section The_bound.
      of [Binary] ([values_Flambda_primitive], 5586 to 5591). What such
      a call answers, from a state with [ok] that holds its input, is
      held at that state ([held_of_inverse], SimplifyHeldLawsProofs.v).
-     NO PREMISE IS ADDED FOR IT. (It is [held_term_simples] of the first
-     writer's unit of physical equality with its result bound,
-     SimplifyPhysBoundStatesProofs.v, PROVED AGAIN: that file is not
-     among the files of this unit.) *)
+     NO PREMISE IS ADDED FOR IT. (It is [held_term_simples] of
+     SimplifyPhysBoundStatesProofs.v, PROVED AGAIN.) *)
   Lemma held_term_simples (prim : P.binary_primitive) (a1 a2 : Simple.t)
       (dbg' : Debuginfo.t) (s : ocaml_state) :
     ok St s ->

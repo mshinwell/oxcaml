@@ -89,8 +89,7 @@ Definition the_kept (s : ocaml_state) (dacc : DA.t) (s1 : ocaml_state)
 (* THE UPWARDS ACCUMULATORS OF THE WAY UP: under the readings of the
    state, the text of the accumulator has no lifted constant and the
    unboxing rewrites no [Let] (the two fields are the empty ones). Word
-   for word the [acc_text_ok] of the writer of the [Let]
-   (SimplifyLetRebuildSpec.v), at [Xs s]. *)
+   for word the [acc_text_ok] of SimplifyLetRebuildSpec.v, at [Xs s]. *)
 Definition the_acc_ok (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
     (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
   SimplifyPort.env.Upwards_acc.lifted_constants (ua_text (Xs s) uacc)
@@ -182,12 +181,12 @@ Definition the_answers_ok (e_m : FlambdaModel.expr)
         binds_cont e_m k -> FlambdaModelExitsSpec.answers_avoid k after).
 
 (* EIGHT LAWS OF THE READINGS, NOT PREMISES OF THE INDUCTION: a case
-   that needs one takes it as its own premise, ASSUMED (the Let writer's
-   page, let-up/readings-page-1). Each is the PLAIN form, the same at
-   every state; the cases of the way up take this form. None for
-   [cont_of]. The last four read the bound variable of a [Let], an
-   entry of the table of variables, which only grows (int_ids.ml 486 to
-   506): true of the compiler IF variables are read by their ids. *)
+   that needs one takes it as its own premise, ASSUMED. Each is the
+   PLAIN form, the same at every state; the cases of the way up take
+   this form. None for [cont_of]. The last four read the bound variable
+   of a [Let], an entry of the table of variables, which only grows
+   (int_ids.ml 486 to 506): true of the compiler IF variables are read
+   by their ids. *)
 
 (* True of the compiler: an accumulator is read with no table. *)
 Definition ua_text_stable (Xs : ocaml_state -> expr_readings) : Prop :=

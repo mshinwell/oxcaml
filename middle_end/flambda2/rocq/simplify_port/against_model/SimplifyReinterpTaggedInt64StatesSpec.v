@@ -31,9 +31,10 @@
    as a function (PROVENANCE.md has the row). This file has the MIT
    header of an original file: are more credits owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE REINTERPRETATION OF A TAGGED INTEGER AS A NAKED
-   [int64] ([Simplify_reinterpret_tagged_int63_as_unboxed_int64
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE REINTERPRETATION OF A TAGGED
+   INTEGER AS A NAKED [int64]
+   ([Simplify_reinterpret_tagged_int63_as_unboxed_int64
    .simplify] of Simplify's Rocq text, Simplify_unary_primitive.v 1038
    to 1049; the function of the functor, 964): THE FOUR STATEMENTS AT
    THE STATES OF RECORD THAT STATE AGAIN THE LANDED
@@ -41,12 +42,23 @@
    (SimplifyUnaryBindsProofs.v 708 and 1172),
    [reinterp_tagged_int64_correct] and [reinterp_tagged_int64_unknown]
    (SimplifyUnaryKindsProofs.v 473 and 705): rows 108, 128, 148 and
-   165 of the frozen list of the 222. THE FOUR ARE PROVED IN
+   165 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY
+   WHICH THIS TREE HAS NOT; a number with no name beside it names
+   nothing in this tree). THE FOUR ARE PROVED IN
    SimplifyReinterpTaggedInt64StatesProofs.v, and the five bridges
-   of section 4 in SimplifyReinterpTaggedInt64StatesPremiseProofs.v.
-   THE STATEMENTS ARE THOSE OF THE CUT OF THE STATEMENTS
-   (reinterp-codes-1), WHICH THE REVIEWER READ: THIS FILE DIFFERS FROM
-   THAT ONE IN COMMENTS ONLY.
+   of section 4 in the first part of that file.
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 112 [unary_int_arith_cases] (SimplifyUnaryBindsProofs.v);
+   131 [opaque_identity_correct_statement] (SimplifyUnaryKindsSpec.v);
+   132 [unary_int_arith_correct], 133 to 139 the seven
+   [int_arith_*_correct], 149 [unary_int_arith_unknown], 150 to 156 the
+   seven [int_arith_*_unknown] (SimplifyUnaryKindsProofs.v). The seven
+   are in the order tagged, naked_imm, int8, int16, int32, int64,
+   nativeint. For 92 to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
 
    THE FUNCTION ([reinterp_simplify]). Its calls, in the order of the
    text: [DA.denv] of the accumulator; [DE.typing_env] and
@@ -63,11 +75,14 @@
    The branch of [Need_meet] is two declared calls. It is not the one
    call [SPR.create_unknown] of the branch of rows 92 to 99.
 
-   THE FORMS are the unary writer's (thirteen Spec files of its unit
-   rows-a-1, carried by bytes): [result_binds_states], [term_reads_as],
-   [cases_answer], [correct_answer], [split_start], [term_is_prim],
-   [invalid_maker], [result_made_of]; [result_flag_is] and
-   [binds_premises_states] are the first writer's.
+   THE FORMS are those of other files: [result_binds_states] and
+   [term_reads_as] (SimplifyUnaryArithBindsFullStatesSpec.v);
+   [cases_answer], [correct_answer], [split_start] and [term_is_prim]
+   (SimplifyUnaryArithSplitStatesSpec.v); [invalid_maker]
+   (SimplifyUnaryArithPremisesStatesSpec.v); [result_made_of]
+   (SimplifyMakersStatesSpec.v); [result_flag_is]
+   (SimplifyDefinitionsStatesSpec.v); [binds_premises_states]
+   (SimplifyBindingStatesSpec.v).
 
    THE FOUR STATEMENTS. Each is of a return of the function from a
    state of record with [ok] that holds the accumulator, the term,
@@ -99,16 +114,16 @@
 
    WHAT IS ASSUMED OF THE COMPILER'S VALUES AND CALLS. EACH IS ASSUMED.
    NOTHING OF THEM IS PROVED OF THE COMPILER. What was read and tested
-   of each is said at the field of the sealed unit whose text it is,
-   and in the RECORD.
+   of each is said at the field whose text it is (named below at each
+   claim).
    [reinterp_binds_claims], three: ONE LAW OF THE READING OF A
    CONSTANT and two claims on the call [SPR.create].
    - [rb_any_naked_int64], A LAW OF THE READING OF A CONSTANT, NOT A
      CLAIM ON A CALL: [T.any_naked_int64] reads, at every state with
      [ok], as the model's unknown type of the naked [int64]s. The
-     text of the field [type_any_naked_int64_ok] of the unary
-     writer's [kind_contracts_ok]. THAT THE CONSTANT IS HELD at a state
-     with [ok] is another fact; the proofs derive it from the list
+     text of the field [type_any_naked_int64_ok] of [kind_contracts_ok]
+     (SimplifyUnaryGroupsStatesSpec.v). THAT THE CONSTANT IS HELD at a
+     state with [ok] is another fact; the proofs derive it from the list
      of record, and it does not show this law.
    - [rb_make_result]: [SPR.create], IF IT RETURNS, returns a result
      made of the term and of the accumulator given
@@ -126,15 +141,17 @@
      not bottom, and that has there no type for the variable, IF IT
      RETURNS, the accumulator returned has for the variable, at the
      state after, a type that reads as the unknown type of the naked
-     [int64]s. IT IS NARROWER THAN THE SEALED [make_variable_ok], which
-     is of every type that is no alias and shows no one constant:
-     the test behind that field did not generate this kind, so the
-     premise says what is assumed and what a test has to cover. THE
-     SEALED TEXT AND [rb_any_naked_int64] TOGETHER give it
+     [int64]s. IT IS NARROWER THAN [make_variable_ok]
+     (SimplifyMakersStatesSpec.v), which is of every type that is no
+     alias and shows no one constant: the test behind that field did not
+     generate this kind, so the premise says what is assumed and what a
+     test has to cover. THE TEXT OF THAT FIELD AND [rb_any_naked_int64]
+     TOGETHER give it
      ([make_variable_gives_add_any_naked_int64_statement], proved):
-     not the sealed text alone.
+     not that text alone.
    - [rr_make_result]: as [rb_make_result].
-   [invalid_maker] (the unary writer's): [SPR.create_invalid], IF IT
+   [invalid_maker] (SimplifyUnaryArithPremisesStatesSpec.v):
+   [SPR.create_invalid], IF IT
    RETURNS, returns an Invalid result. For the arm
    [invalid_not_shown] only.
 
@@ -159,13 +176,13 @@
    THE STARTS. Of the binds and the cases ([reinterp_cases_start]):
    the typing environment of the text of the accumulator reads, AT
    THE STATE OF THE CALL, as [tenv] (rows 92 to 99 ask it at every
-   later state; the first writer's binding-codes-7 carries the
+   later state; the theorem of the binding carries the
    reading); at every later state with [ok] that holds the term, the
    term reads as [d]; the variable of the result reads, from the
-   states after, as [x_m]. Of the right decision: the unary writer's
-   [split_start] (the reading of the accumulator at every later
-   state that holds it; [tenv] is not bottom; the accumulator has no
-   type for the variable at the state of the call).
+   states after, as [x_m]. Of the right decision: [split_start] of
+   SimplifyUnaryArithSplitStatesSpec.v (the reading of the accumulator
+   at every later state that holds it; [tenv] is not bottom; the
+   accumulator has no type for the variable at the state of the call).
 
    LIMITS THAT GO WITH THE STATEMENTS.
    - Rows 148 and 165 ask of the term only that it is a primitive:
@@ -451,16 +468,17 @@ Definition reinterp_kind_statement : Prop :=
   SimplifyUnaryBindsSpec.unary_kind reinterp_u
   = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_int64.
 
-(* THE SEALED GROUPS GIVE THE CLAIMS OF THE BINDING ARM: the field of the
-   unary writer's [kind_contracts_ok], the field of [makers_claims] and
-   the field of the first writer's [result_flags_claims]. One way. *)
+(* THE GROUPS GIVE THE CLAIMS OF THE BINDING ARM: the field of
+   [kind_contracts_ok] (SimplifyUnaryGroupsStatesSpec.v), the field of
+   [makers_claims] and the field of [result_flags_claims]
+   (SimplifyDefinitionsStatesSpec.v). One way. *)
 Definition groups_give_reinterp_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     kind_contracts_ok St Rs -> makers_claims St Rs Xs ->
     result_flags_claims St -> reinterp_binds_claims St Rs.
 
-(* THE CLAIM AT THE ONE TYPE IS GIVEN BY THE SEALED TEXT OF THE GENERAL
+(* THE CLAIM AT THE ONE TYPE IS GIVEN BY THE TEXT OF THE GENERAL
    CLAIM ([make_variable_ok], SimplifyMakersStatesSpec.v) AND THE
    READING OF [T.any_naked_int64], THE TWO TOGETHER: a caller that
    holds the general claim AND that reading loses nothing. One
@@ -486,7 +504,7 @@ Definition make_variable_gives_add_any_naked_int64_statement : Prop :=
               /\ type_reads (Rs s') ty' ty_m)) ->
     add_any_naked_int64_reads St Rs Xs.
 
-(* The sealed groups give the claims of the right decision. *)
+(* The groups give the claims of the right decision. *)
 Definition groups_give_reinterp_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

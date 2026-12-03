@@ -27,9 +27,10 @@
 
 (* The proofs of SimplifyUnaryArithSplitStatesSpec.v.
 
-   THE FUNCTION. Row 149 ([unary_arith_unknown_fixed]): binds-3's
-   [unary_arith_unknown_states] (the walk of the branch of [Need_meet],
-   the readback of the variable's type by [uac_unknown]), then the
+   THE FUNCTION. Row 149 ([unary_arith_unknown_fixed]):
+   [unary_arith_unknown_states] of SimplifyUnaryArithBindsStatesProofs.v
+   (the walk of the branch of [Need_meet], the readback of the
+   variable's type by [uac_unknown]), then the
    reading of the result ([readback_correct], below) at the landed fixed
    kind. Rows 132 and 112 ([unary_arith_correct_fixed],
    [unary_arith_cases_fixed]): ONE WALK of the text, [DA.typing_env] and
@@ -38,10 +39,19 @@
    operation, [these], [DA.add_variable], each by [known_keeps] or the
    list; [SPR.create] by [rm_make_result]: the term kept,
    [computed_type_not_read]); [Need_meet] (of the right decision: as
-   binds-3, the readback; of the cases: the walk of rows 92 to 99,
-   [unary_arith_binds_states] of binds-full-3, its text after the
-   prover's answer copied here, the theorem of the binding at the state
-   of the add); [Invalid] ([SPR.create_invalid] by [im_make_invalid]).
+   [unary_arith_unknown_states], the readback; of the cases: the walk of
+   rows 92 to 99, [unary_arith_binds_states] of
+   SimplifyUnaryArithBindsFullStatesProofs.v, its text
+   after the prover's answer copied here, the theorem of the binding at
+   the state of the add); [Invalid] ([SPR.create_invalid] by
+   [im_make_invalid]).
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 112 [unary_int_arith_cases]
+   (SimplifyUnaryBindsProofs.v); 132 [unary_int_arith_correct], 149
+   [unary_int_arith_unknown] (SimplifyUnaryKindsProofs.v).
 
    THE SEVEN MODULES: each from the statement of the function, at the
    module's operations; the landed field of its kind gives the premise
@@ -195,7 +205,7 @@ Proof.
       walk_end L (keeps_create starts term true dacc')
         with (rm_make_result _ HR term true dacc') as r s7 Hr.
       right; left. exact (made_computed term r dacc' Hprim Hr).
-  - (* Need_meet: the readback, as binds-3. *)
+  - (* Need_meet: the readback, as [unary_arith_unknown_states]. *)
     walk L (keeps_to_kind starts kind) with (uac_to_kind _ _ _ HC kind)
       as rk s3 Hrk.
     assert (Hacc3 : env_reads (Rs s3) (accumulator_typing_env (Xs s3) dacc)

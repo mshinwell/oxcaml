@@ -101,10 +101,10 @@
    REACH: reach not shown. No count of the premises of these on a run
    of the compiler exists.
 
-   The proofs are in SimplifyBindingFullyStatesPremiseProofs.v (the
-   two equivalences) and SimplifyBindingFullyStatesProofs.v. This
-   file follows no file of the compiler: it names the functions of
-   the Rocq text of Simplify, and writes out none of them. *)
+   The proofs are in SimplifyBindingFullyStatesProofs.v (the two
+   equivalences in its first part). This file follows no file of the
+   compiler: it names the functions of the Rocq text of Simplify, and
+   writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

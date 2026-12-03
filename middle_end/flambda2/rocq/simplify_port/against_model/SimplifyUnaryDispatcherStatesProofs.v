@@ -31,21 +31,32 @@
    term made is [Prim original_prim dbg]); then THE PRIMITIVE TAKEN
    APART, at the state [s2] after those two calls:
    - not covered by [unary_answer]: its conclusion is [True];
-   - Int_arith, at each kind: the theorem of rows-a-1 of that module
+   - Int_arith, at each kind: the theorem of
+     SimplifyUnaryArithSplitStatesProofs.v of that module
      ([int_arith_*_correct_fixed], rows 133 to 139), with its field of the
      module's kind from [module_kinds];
-   - String_length: [string_length_correct_states] of rows-b-1 (row 140);
+   - String_length: [string_length_correct_states] of
+     SimplifyStringLengthStatesProofs.v (row 140);
    - Num_conv from an integer kind to an integer kind: the theorem of
-     rows-b-1 of its source ([int_conv_*_correct_states], rows 141 to 147),
+     SimplifyNumConvStatesProofs.v of its source
+     ([int_conv_*_correct_states], rows 141 to 147),
      the destination held at [s2] as a part of the held primitive
      ([held_unary_parts], [held_num_conv_parts]); a float kind at either
      end is not covered;
-   - the six callees not mine: ONLY the hypothesis [others_answer], at
+   - the six other callees: ONLY the hypothesis [others_answer], at
      [start_other] from the dispatcher's start at [s2].
    Each callee is asked from [s2] with [split_start] there: the reading
    of the accumulator's text from the start's later states, [tenv] not
    bottom, and the variable's freedom carried to [s2] by
-   [ual_variable_follows]. No other theorem of rows-b-1 is applied.
+   [ual_variable_follows]. No other theorem of
+   SimplifyStringLengthStatesProofs.v or of
+   SimplifyNumConvStatesProofs.v is applied.
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 140 [string_length_correct]
+   (SimplifyUnaryKindsProofs.v).
 
    This file follows no file of the compiler. *)
 
@@ -108,7 +119,7 @@ Proof.
             | |- context [P.Block_load _ ?m _] =>
                 destruct m; not_covered_case
             end).
-  (* The six callees not mine. *)
+  (* The six other callees. *)
   all: try (exact (Otag dacc _ arg arg_ty x arg_m tenv n s2 Hok2 Ho2
                      ltac:(held_solve L))).
   all: try (exact (Obox _ _ dacc _ arg arg_ty x arg_m tenv n s2 Hok2 Ho2

@@ -25,16 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE RIGHT DECISION OF [Box_number] AND OF
-   [Tag_immediate] ([simplify_box_number] and [simplify_tag_immediate]
-   of Simplify's Rocq text, Simplify_unary_primitive.v 295 and 321):
-   THE TWO STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE RIGHT DECISION OF [Box_number] AND
+   OF [Tag_immediate] ([simplify_box_number] and
+   [simplify_tag_immediate] of Simplify's Rocq text,
+   Simplify_unary_primitive.v 295 and 321): THE TWO STATEMENTS AT THE
+   STATES OF RECORD THAT STATE AGAIN THE LANDED
    [simplify_box_number_correct] AND [simplify_tag_immediate_correct]
-   (SimplifyUnaryPrimitivesProofs.v 202 and 151): rows 168 and 167 of
-   the frozen list of the 222. They are proved in
-   SimplifyBoxTagCorrectStatesProofs.v, and the five bridges of section
-   4 in SimplifyBoxTagCorrectStatesPremiseProofs.v.
+   (SimplifyUnaryPrimitivesProofs.v 202 and 151): rows 168 and 167 (THE
+   NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY WHICH THIS
+   TREE HAS NOT; a number with no name beside it names nothing in this
+   tree). They are proved in SimplifyBoxTagCorrectStatesProofs.v, and
+   the five bridges of section 4 in
+   the first part of that file.
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 112 [unary_int_arith_cases], 113 to 119 the seven
+   [int_arith_*_cases], 120 [string_length_cases], 121 to 127 the seven
+   [int_conv_*_cases], 128 [reinterp_tagged_int64_cases], 129
+   [simplify_is_int_cases], 130 [simplify_get_tag_cases]
+   (SimplifyUnaryBindsProofs.v); 131 [opaque_identity_correct_statement]
+   (SimplifyUnaryKindsSpec.v); 132 [unary_int_arith_correct], 133 to 139
+   the seven [int_arith_*_correct], 148 [reinterp_tagged_int64_correct],
+   149 [unary_int_arith_unknown], 150 to 156 the seven
+   [int_arith_*_unknown], 165 [reinterp_tagged_int64_unknown]
+   (SimplifyUnaryKindsProofs.v). The seven are in the order tagged,
+   naked_imm, int8, int16, int32, int64, nativeint.
 
    THE TWO FUNCTIONS.
    - [box_number_simplify]: [Alloc_mode.For_allocations.as_type] of
@@ -46,10 +62,11 @@
      argument; [DA.add_variable]; [SPR.create] with the flag true.
    Neither looks at the argument.
 
-   THE FORMS are the unary writer's (thirteen Spec files of its unit
-   rows-a-1, carried by bytes: [split_start], [term_is_prim],
-   [result_made_of], [box_reads_ok]) and those of my unit of the
-   rows of [Reinterpret] (its Spec file, carried by bytes: THE THREE
+   THE FORMS are those of other files ([split_start] and [term_is_prim],
+   SimplifyUnaryArithSplitStatesSpec.v; [result_made_of],
+   SimplifyMakersStatesSpec.v; [box_reads_ok],
+   SimplifyUnaryGroupsStatesSpec.v) and those of the rows of
+   [Reinterpret] (SimplifyReinterpTaggedInt64StatesSpec.v: THE THREE
    LAWS [reinterp_correct_laws]).
 
    THE TWO STATEMENTS. Each is of a return of the function from a
@@ -76,25 +93,25 @@
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said at the field of the sealed unit whose text it is, and in
-   the RECORD.
+   is said at the field whose text it is (named below at each claim).
    [box_correct_claims], eleven:
    - [bx_box_float32] ... [bx_box_mask]: each maker, IF IT RETURNS,
      returns a type that reads, at the state after, as the model's
      type of the boxed numbers of that kind whose contents are what
      the type given read as at the state of the call, at some mode
      of the model ([box_reads_ok]). The texts of the nine fields
-     [box_float32_ok] ... [box_mask_ok] of the unary writer's
-     [unary_makers_ok].
+     [box_float32_ok] ... [box_mask_ok] of [unary_makers_ok]
+     (SimplifyUnaryGroupsStatesSpec.v).
    - [bx_add_boxed]: [DA.add_variable] WITH A TYPE THAT READS AS SUCH A
      TYPE OF BOXED NUMBERS ([add_variable_reads]): on an accumulator
      whose typing environment of the text reads, at the state of the
      call, as an environment that is not bottom, and that has there
      no type for the variable, IF IT RETURNS, the accumulator returned
      has for the variable, at the state after, a type that reads as
-     that same type. NARROWER THAN THE SEALED [make_variable_ok], which
-     is of every type that is no alias and shows no one constant;
-     the sealed text gives it ([groups_give_box_correct_claims]).
+     that same type. NARROWER THAN [make_variable_ok]
+     (SimplifyMakersStatesSpec.v), which is of every type that is no
+     alias and shows no one constant; its text gives it
+     ([groups_give_box_correct_claims]).
    - [bx_make_result]: [SPR.create], IF IT RETURNS, returns a result
      made of the term and of the accumulator given
      ([result_made_of]). The text of [make_result_ok]. IT IS TAKEN FOR
@@ -112,16 +129,18 @@
    - [tg_add_one_constant]: [DA.add_variable] with a type that reads
      as a [tag_immediate ty_m] THAT SHOWS THE ONE CONSTANT [c]: the
      variable gets a type that reads as the model's alias type of
-     that constant ([this_const c]). Narrower than the sealed
-     [make_variable_of_one_constant_ok], which gives it.
+     that constant ([this_const c]). Narrower than
+     [make_variable_of_one_constant_ok] (SimplifyMakersStatesSpec.v),
+     which gives it.
    - [tg_make_result]: as [bx_make_result].
 
-   THE START ([typed_split_start]): the unary writer's [split_start]
-   (the typing environment of the text of the accumulator reads as
-   [tenv] at every later state with [ok] that holds the accumulator;
-   [tenv] is not bottom; the accumulator has no type for the
-   variable at the state of the call), AND THE TYPE OF THE ARGUMENT
-   READS AT THE STATE OF THE CALL AS [ty_m].
+   THE START ([typed_split_start]): [split_start] of
+   SimplifyUnaryArithSplitStatesSpec.v (the typing environment of the
+   text of the accumulator reads as [tenv] at every later state with
+   [ok] that holds the accumulator; [tenv] is not bottom; the
+   accumulator has no type for the variable at the state of the call),
+   AND THE TYPE OF THE ARGUMENT READS AT THE STATE OF THE CALL AS
+   [ty_m].
 
    LIMITS THAT GO WITH THE STATEMENTS.
    - Each asks of the term only that it is a primitive: NO READING TIES
@@ -395,14 +414,14 @@ Definition make_variable_gives_add_reads_statement : Prop :=
       FlambdaTypeGrammar.must_be_singleton ty_m = Some None ->
       add_variable_reads St Rs Xs ty_m ty_m.
 
-(* The sealed groups give the claims of row 168. *)
+(* The groups give the claims of row 168. *)
 Definition groups_give_box_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_makers_ok St Rs -> makers_claims St Rs Xs ->
     box_correct_claims St Rs Xs.
 
-(* The sealed groups give the claims of row 167. *)
+(* The groups give the claims of row 167. *)
 Definition groups_give_tag_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

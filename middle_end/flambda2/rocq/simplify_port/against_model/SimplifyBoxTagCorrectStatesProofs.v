@@ -39,17 +39,24 @@
    transcription of that text as a function (PROVENANCE.md has the row).
    This file has the MIT header of an original file: are more credits owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE PROOFS OF THE TWO STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE PROOFS OF THE TWO STATEMENTS OF
    SimplifyBoxTagCorrectStatesSpec.v:
    - [simplify_box_number_correct_states] (row 168);
    - [simplify_tag_immediate_correct_states] (row 167).
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 167
+   [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
+   (SimplifyUnaryPrimitivesProofs.v).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v, as the
    rows of [Reinterpret] are proved. THAT EACH CALL KEEPS THE STATES
    IS NO PREMISE: each is an entry of the kit's list of record
-   (section 1; [keeps_da_add_variable] is the first writer's, of
+   (section 1; [keeps_da_add_variable] is of
    SimplifyBindingStatesProofs.v, used as it is).
    THE TWO LAST CALLS ARE ONE LEMMA ([add_then_create_correct]), from a
    state [s] after the state [s0] of the call of the text that holds
@@ -117,13 +124,14 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyBoxTagCorrectStatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [groups_give_tag_correct_claims], WAS WRITTEN AS A
+   FILE OF ITS OWN: it has its head comment, the files that it requires,
+   and its text. Where its head comment says "this file", it speaks of
+   this part. *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. FIVE BRIDGES OF THE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). FIVE BRIDGES OF THE STATEMENTS OF
    SimplifyBoxTagCorrectStatesSpec.v (the right decision of
    [Box_number] and of [Tag_immediate]; rows 168 and 167). THE TWO
    STATEMENTS ARE NOT PROVED IN THIS FILE (they are proved in
@@ -134,12 +142,12 @@
    2. [tag_immediate_singleton]: the model's [must_be_singleton] of
       [tag_immediate ty_m], by that of [ty_m], by computation: WHICH
       TYPES OF THE ARGUMENT THE NARROWING PREMISE OF ROW 167 SHUTS OUT.
-   3. [make_variable_gives_add_reads]: THE SEALED TEXT OF THE GENERAL
+   3. [make_variable_gives_add_reads]: THE TEXT OF THE GENERAL
       CLAIM ON [DA.add_variable], written out as a premise, gives the
       form [add_variable_reads] at every model's type that is no
       alias and shows no one constant. One way.
    4. [groups_give_box_correct_claims]: the eleven claims of row 168
-      are given by two sealed groups in the form of the states: the
+      are given by two groups in the form of the states: the
       nine makers each by one field; [bx_add_boxed] by 3, the two
       conditions on the model's type by computation; [bx_make_result]
       by one field. One way.
@@ -147,13 +155,15 @@
       the same two groups: [tg_tag_immediate] by one field;
       [tg_add_no_constant] by 3 (the type is no alias by
       computation; that it shows no constant is the premise of the
-      claim); [tg_add_one_constant] by the sealed field of the one
+      claim); [tg_add_one_constant] by the field of the one
       constant; [tg_make_result] by one field. One way.
-   The three laws of the readings are those of my unit of the rows
-   of [Reinterpret], whose bridge from the kit's [readings_follow] is
-   in that unit and is not carried here.
-   NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
-   PREMISES AND THE IMPORTED FRAMEWORK.
+   The three laws of the readings are those of the rows of [Reinterpret]
+   ([reinterp_correct_laws], SimplifyReinterpTaggedInt64StatesSpec.v);
+   their bridge from the kit's [readings_follow] is
+   [readings_follow_give_reinterp_correct_laws], in the first part of
+   SimplifyReinterpTaggedInt64StatesProofs.v. NO ADDITIONAL ASSUMPTION
+   IS MADE IN THIS FILE BEYOND THE STATED PREMISES AND THE IMPORTED
+   FRAMEWORK.
 
    This file follows no file of the compiler. *)
 
@@ -222,7 +232,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

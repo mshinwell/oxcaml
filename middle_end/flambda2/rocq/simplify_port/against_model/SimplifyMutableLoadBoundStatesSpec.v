@@ -34,7 +34,7 @@
    SimplifyMutableLoadBoundStatesProofs.v; four bridges, which carry
    a claim from one way of writing it to another, or from a wider
    claim to a narrower one, in
-   SimplifyMutableLoadBoundStatesPremiseProofs.v.
+   the first part of that file.
 
    IT STATES AGAIN, in the form of the codes and of the states of
    record, the landed [simplify_mutable_load_binds_statement]

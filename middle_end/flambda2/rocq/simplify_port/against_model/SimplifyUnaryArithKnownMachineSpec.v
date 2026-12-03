@@ -32,8 +32,8 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE PREMISES OF THE UNIT unary-arith-known (the branch of
-   [Known_result] of [Unary_int_arith.simplify], at the tagged
+(* THE PREMISES OF THE BRANCH OF [Known_result] OF THE UNARY ARITHMETIC
+   (of [Unary_int_arith.simplify], at the tagged
    immediates) OVER A MACHINE AND OVER CODES, so that its joint Example
    can give them on a toy (SimplifyUnaryArithKnownJointExample.v). The
    instances at the machine of the text and what ties them to the
@@ -42,8 +42,8 @@
      ([known]): the call of the typing environment from the states
      after [s0], the prover from the states after the state at the end
      of that call, and its answer has the property. (The nest of
-     unary-arith-binds is the case of the property of being one given
-     answer.)
+     the branch of [Need_meet] is the case of the property of being one
+     given answer.)
    - [gknown_start]: THE START CONDITION, of the state [s] of the call:
      the environment [tenv] of the model is not bottom; the accumulator
      has no type for the variable at [s]; AT EVERY STATE WITH [gok]

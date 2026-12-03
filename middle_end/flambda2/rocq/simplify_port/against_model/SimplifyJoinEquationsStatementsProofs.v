@@ -963,10 +963,11 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END, OR TO THE NEXT LINE OF EQUALS SIGNS, WAS
-   A FILE OF ITS OWN IN THE UNIT:
-   SimplifyJoinNamesStatementsProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* A LATER PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [equations_names_states], WAS WRITTEN AS A FILE OF
+   ITS OWN: it has its head comment, the files that it requires, and its
+   text. Where its head comment says "this file", it speaks of this
+   part. *)
 
 (* THE SECOND STATEMENT OF THE
    UNIT OF THE EQUATIONS ON THE PARAMETERS OF A CONTINUATION
@@ -1490,10 +1491,10 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END, OR TO THE NEXT LINE OF EQUALS SIGNS, WAS
-   A FILE OF ITS OWN IN THE UNIT:
-   SimplifyJoinEquationsMachineStatementsProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE LAST PART OF THIS FILE, FROM HERE TO THE END, WAS WRITTEN AS A
+   FILE OF ITS OWN: it has its head comment, the files that it requires,
+   and its text. Where its head comment says "this file", it speaks of
+   this part. *)
 
 (* A DRAFT, ON THE KIT OF CODES. THE TWO STATEMENTS OF THE UNIT OF THE
    EQUATIONS ON THE PARAMETERS OF A CONTINUATION, EACH WITH ITS WHOLE

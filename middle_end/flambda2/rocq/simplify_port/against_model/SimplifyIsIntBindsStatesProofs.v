@@ -38,18 +38,29 @@
    transcription of that text as a function (PROVENANCE.md has the row).
    This file has the MIT header of an original file: are more credits owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE PROOFS OF THE TWO STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE PROOFS OF THE TWO STATEMENTS OF
    SimplifyIsIntBindsStatesSpec.v:
    - [simplify_is_int_binds_states] (row 111);
    - [simplify_is_int_cases_states] (row 129).
+
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   file that this file does not name: 91
+   [opaque_identity_binds_statement] (SimplifyUnaryBindsSpec.v); 109
+   [simplify_tag_immediate_binds], 110 [simplify_box_number_binds], 111
+   [simplify_is_int_binds], 129 [simplify_is_int_cases], 130
+   [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v); 169
+   [simplify_is_int_correct], 170 [simplify_get_tag_correct]
+   (SimplifyUnaryPrimitivesProofs.v).
 
    THE WAY. ROW 111, by a walk of the text of the function, call by
    call, at one fuel, with no nest: the answer of the prover in the
    run walked is taken apart. THAT EACH CALL KEEPS THE STATES IS NO
    PREMISE: each is an entry of the kit's list of record (the lemmas
-   of the file of the proofs of rows 169, 170 and 130, carried, and
-   [k_unknown] here).
+   of SimplifyIsIntGetTagStatesProofs.v, the proofs of rows 169, 170 and
+   130, and [k_unknown] here).
    - [DA.typing_env], by its claim at the reading of the start; the
      reading of the type of the argument carried to the state after
      (the law [te_type_follows] of the binding);
@@ -62,7 +73,7 @@
      the type made reads as [bool_type b]. THE TWO LAST CALLS
      ([add_then_create_binds_false]): the reading of the accumulator
      carried to the state of the add ([text_env_carried]);
-     [DA.add_variable] BY THE FIRST WRITER'S THEOREM
+     [DA.add_variable] BY THE THEOREM OF THE BINDING
      ([add_variable_starts_carried]) AT [bool_type b], with the four
      properties of the model at that type ([bool_type_binds_facts]:
      it fits, by the landed [this_const_fits]; it has no free
@@ -78,7 +89,7 @@
      state after the state of the call of the text that holds the
      inputs: [T.unknown] by its claim; the reading of the
      accumulator carried to that state; [DA.add_variable] by the
-     first writer's theorem at the unknown type of the naked
+     theorem of the binding at the unknown type of the naked
      immediates (it fits, it has no free variable, every value of the
      primitive has it, no tag: the landed [unknown_fits],
      [free_variables_unknown], [unknown_kind_correct] and
@@ -91,16 +102,16 @@
    kept. Without: row 111.
 
    WHAT THE PROOFS USE OF THE PREMISES. The eight premises of the
-   binding (handed to the first writer's two theorems; the law of
+   binding (handed to the two theorems of the binding; the law of
    the reading of a type once more, across [DA.typing_env]); the
    eight claims; [argument_typed]; [well_formed_input]; the narrowing
    premise; the five conditions of [binds_premises_states]; the
    parts of the start; that the state of the call has [ok] and holds
    the inputs; row 129: that the term is a primitive and that the
    state holds the argument (the relational arm). The laws of [stays]
-   are a lemma of the first writer at the states of record ([Lb]),
-   not a premise. THIS DESCRIBES THE USES IN THIS PROOF; it does not
-   show that a part is necessary.
+   are a lemma at the states of record ([Lb],
+   SimplifyBindingStatesProofs.v), not a premise. THIS DESCRIBES THE
+   USES IN THIS PROOF; it does not show that a part is necessary.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the claims are
    premises, and each is assumed. NO ADDITIONAL ASSUMPTION IS MADE IN
@@ -110,13 +121,14 @@
    Rocq text of Simplify by the names of that text, and writes out
    no function of it. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyIsIntBindsStatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [correct_claims_give_is_int_binds_claims], WAS
+   WRITTEN AS A FILE OF ITS OWN: it has its head comment, the files that
+   it requires, and its text. Where its head comment says "this file",
+   it speaks of this part. *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. FOUR BRIDGES OF THE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). FOUR BRIDGES OF THE STATEMENTS OF
    SimplifyIsIntBindsStatesSpec.v ([Is_int] for the [Let]; rows 111
    and 129). THE TWO STATEMENTS ARE NOT PROVED IN THIS FILE (they are
    proved in SimplifyIsIntBindsStatesProofs.v, which uses none of the
@@ -130,7 +142,7 @@
       OF THE BINDING ARE THE LANDED [is_int_types]: the alias type of
       1 or of 0, and the unknown type of the naked immediates. By
       computation.
-   3. [groups_give_is_int_binds_claims]: five sealed groups in the
+   3. [groups_give_is_int_binds_claims]: five groups in the
       form of the states and the claim on [DA.typing_env] give the
       eight claims: the claim on the prover by bridge 1 of rows 169,
       170 and 130; [ib_type_unknown] by [nb_type_unknown] AND the
@@ -141,15 +153,15 @@
       GIVE FOUR OF THE EIGHT (those on [DA.typing_env], on the prover,
       on [Target_ocaml_int.bool_] with [T.this_naked_immediate], and
       on [SPR.create]: the result made), each by the field of the
-      same text; the other four from three sealed groups, as in 3.
+      same text; the other four from three groups, as in 3.
       One way.
    BRIDGES 3 AND 4 TAKE WHOLE GROUPS: [unary_makers_ok], which has the
    field [no_singleton_ok]; (3) [unary_provers_ok], whose one field
    is the claim on the prover without the guard;
    [need_meet_binds_claims], which has a fourth field of another
    call; [result_flags_claims]. THE TWO THEOREMS DO NOT TAKE THOSE
-   GROUPS. The claim on [DA.typing_env] is a premise of 3: its sealed
-   text is in a unit that is not carried here.
+   GROUPS. The claim on [DA.typing_env] is a premise of 3: the claim
+   that its text is taken from is not in this tree.
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
 
@@ -182,7 +194,7 @@ Proof.
 Qed.
 
 (* THE CLAIM ON [T.unknown] AT [K.naked_immediate], with the model's
-   kind written out: from the sealed claim at every kind AND the law
+   kind written out: from the claim at every kind AND the law
    of the reading of the constant [K.naked_immediate]. *)
 Lemma type_unknown_at_naked_immediate (St : states)
     (Rs : ocaml_state -> readings) :
@@ -233,7 +245,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.

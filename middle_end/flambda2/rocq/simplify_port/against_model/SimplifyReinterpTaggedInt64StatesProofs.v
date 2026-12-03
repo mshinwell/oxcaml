@@ -41,26 +41,32 @@
    transcription of that text as a function (PROVENANCE.md has the row).
    This file has the MIT header of an original file: are more credits owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. THE PROOFS OF THE FOUR STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). THE PROOFS OF THE FOUR STATEMENTS OF
    SimplifyReinterpTaggedInt64StatesSpec.v: the reinterpretation of a
    tagged integer as a naked [int64]
    ([Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify],
    Simplify_unary_primitive.v 1038 to 1049), rows 108, 128, 148 and
-   165 of the frozen list of the 222.
+   165 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY
+   WHICH THIS TREE HAS NOT; a number with no name beside it names
+   nothing in this tree).
    - [reinterp_tagged_int64_correct_states] (row 148);
    - [reinterp_tagged_int64_unknown_states] (row 165);
    - [reinterp_tagged_int64_binds_states] (row 108);
    - [reinterp_tagged_int64_cases_states] (row 128).
-   THE STATEMENTS ARE THOSE THAT THE REVIEWER READ (reinterp-codes-1):
-   no premise is added to any, and no conclusion is changed.
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 108 [reinterp_tagged_int64_binds], 128
+   [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 148
+   [reinterp_tagged_int64_correct], 165 [reinterp_tagged_int64_unknown]
+   (SimplifyUnaryKindsProofs.v).
 
    THE WAY: EACH BY A WALK OF THE TEXT OF THE FUNCTION, call by call,
    at one fuel, by the tactics of SimplifyStatesProofs.v. THAT EACH
    CALL KEEPS THE STATES IS NO PREMISE: each is an entry of the kit's
    list of record (section 1; [keeps_denv], [keeps_typing_env] and
-   [keeps_da_add_variable] are the first writer's, of
-   SimplifyBindingStatesProofs.v, used as they are).
+   [keeps_da_add_variable] are of SimplifyBindingStatesProofs.v, used as
+   they are).
    THE FIRST FOUR CALLS, in all four: [DA.denv] of the accumulator;
    [DE.typing_env] and [DE.machine_width] of the environment
    answered; the prover on the typing environment answered and the
@@ -119,11 +125,11 @@
      unknown type ([rb_any_naked_int64], at [s]);
    - the typing environment of the text of the accumulator reads at
      [s] as [tenv]: THE START SAYS IT AT THE STATE OF THE CALL ONLY, and
-     the first writer's [text_env_carried] takes it to [s];
+     [text_env_carried] (SimplifyBindingStatesProofs.v) takes it to [s];
    - the variable of the result reads from the states after [s]
      ([later_ok_later]);
-   - THE BINDING at [s] ([add_variable_starts_carried] of the first
-     writer's binding-codes-7), with its eight premises as the
+   - THE BINDING at [s] ([add_variable_starts_carried] of
+     SimplifyBindingStatesProofs.v), with its eight premises as the
      statement has them and NINE CONDITIONS OF THE MODEL: the five of
      [binds_premises_states], and four that are facts of the model at
      the unknown type of the kind of the primitive (the landed
@@ -155,18 +161,16 @@
    parts of the start; the five conditions; the state of the call;
    row 108, the nest; row 128, [im_make_invalid] and that the term
    is a primitive. THE EIGHT PREMISES OF THE BINDING ARE HANDED TO THE
-   FIRST WRITER'S TWO THEOREMS and are used nowhere else here. The
+   TWO THEOREMS OF THE BINDING and are used nowhere else here. The
    laws of [stays] are a lemma of the kit at the states of record
    ([Lb]), not a premise. THIS DESCRIBES THE USES IN THIS PROOF; it
    does not show that a part is necessary, and it says nothing of
    what the proofs of the binding use of what they are handed.
 
    ONE LEMMA IS A COPY ([made_computed], section 2): the bytes of
-   lines 127 to 140 of the unary writer's
-   SimplifyUnaryArithSplitStatesProofs.v (rows-a-1), with the comment
-   that is before it there. That file is not carried: the files
-   that it requires compile in more than an hour.
-   copied-lemmas.sh compares the lines.
+   lines 137 to 150 of SimplifyUnaryArithSplitStatesProofs.v, with the
+   comment that is before it there. This file does not require that
+   file: the files that it requires compile in more than an hour.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the claims are
    premises, and each is assumed. NO ADDITIONAL ASSUMPTION IS MADE IN
@@ -177,33 +181,33 @@
    no function of it but the function of the one call site of the
    fold, which the list of record has. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyReinterpTaggedInt64StatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [readings_follow_give_reinterp_correct_laws], WAS
+   WRITTEN AS A FILE OF ITS OWN: it has its head comment, the files that
+   it requires, and its text. Where its head comment says "this file",
+   it speaks of this part. *)
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5, WITH THE FIRST WRITER'S
-   binding-codes-7. FIVE BRIDGES OF THE STATEMENTS OF
+(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
+   (SimplifyBindingStatesSpec.v). FIVE BRIDGES OF THE STATEMENTS OF
    SimplifyReinterpTaggedInt64StatesSpec.v (the reinterpretation of a
    tagged integer as a naked [int64]; rows 108, 128, 148, 165). THE
    FOUR STATEMENTS ARE NOT PROVED IN THIS FILE (they are proved in
    SimplifyReinterpTaggedInt64StatesProofs.v, which uses none of the
-   five), and none of the five says what the function returns. THIS
-   FILE DIFFERS FROM THAT OF reinterp-codes-1 IN COMMENTS ONLY.
+   five), and none of the five says what the function returns.
    1. [reinterp_kind]: the kind of the model's primitive is the kind
       of the naked [int64]s, by computation.
    2. [groups_give_reinterp_binds_claims]: the three claims of the arm
-      that binds are fields of three sealed groups in the form of the
+      that binds are fields of three groups in the form of the
       states. One way.
    3. [make_variable_gives_add_any_naked_int64]: THE CLAIM ON
-      [DA.add_variable] AT THE ONE TYPE is given by the sealed text of
+      [DA.add_variable] AT THE ONE TYPE is given by the text of
       the general claim and the reading of [T.any_naked_int64]; the
       two conditions of the general claim on the model's type hold
       of the unknown type by computation. One way: a caller that
       holds the general claim AND THE READING OF [T.any_naked_int64]
       loses nothing.
    4. [groups_give_reinterp_correct_claims]: the two claims of the
-      right decision, from two sealed groups, by 3. One way.
+      right decision, from two groups, by 3. One way.
    5. [readings_follow_give_reinterp_correct_laws]: the three laws are
       fields of the kit's [readings_follow]. One way.
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
@@ -264,7 +268,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad Kit_laws.
@@ -326,8 +331,8 @@ Section The_calls.
      ([Unary_sites.text_calls_unary], SimplifyCallSites.v 417 to 431,
      the seventy-second entry of that group), on the pair of the
      width of the machine and the set. The entry is found by its
-     place (seventy-one times the right side, then the left), as the
-     unary writer's [in_unary_sites] finds its own: the search of
+     place (seventy-one times the right side, then the left), as
+     [in_unary_sites] finds its own: the search of
      the group entry by entry is slow. *)
   Lemma k_fold (mw : MW.t) (src : TOI.Set_.t) :
     call_keeps St (mw, src)
@@ -403,9 +408,9 @@ Ltac the_text :=
 (* 2. What a result says                                                    *)
 (* ======================================================================== *)
 
-(* THE LEMMA [made_computed] IS A COPY: the bytes of lines 127 to 140 of
-   SimplifyUnaryArithSplitStatesProofs.v of the unary writer's unit
-   rows-a-1, with the comment that is before it there. THE COPY STARTS
+(* THE LEMMA [made_computed] IS A COPY: the bytes of lines 137 to 150 of
+   SimplifyUnaryArithSplitStatesProofs.v, with the comment that is
+   before it there. THE COPY STARTS
    AFTER THIS COMMENT. *)
 
 (* A RESULT MADE OF THE TERM: the term kept. *)

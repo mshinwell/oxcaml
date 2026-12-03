@@ -34,8 +34,9 @@
    the facts of the list of record that they use in
    SimplifyNumConvListedLemmas.v.
 
-   WHICH LANDED STATEMENTS (rows of theorems-about-simplify.
-   cf6e7e2ca1.tsv; statements at a9a794973a), each module in the order
+   WHICH LANDED STATEMENTS (the numbers are those of a list of
+   statements about Simplify which this tree has not; a number with no
+   name beside it names nothing in this tree), each module in the order
    tagged, naked_imm, int8, int16, int32, int64, nativeint:
    - 101 to 107 [int_conv_*_binds] (SimplifyUnaryBindsSpec.v 542 to 776)
      -> [int_conv_*_binds_states_statement];
@@ -52,8 +53,14 @@
    state after; for the binds and the cases, [result_binds] with the
    accumulator read through its text ([result_binds_states]).
 
+   For 92 to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
+
    THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
-   99 and rows-a-1), NARROWED: no landed group whole; LEFT OUT of
+   99 and SimplifyUnaryArithSplitStatesSpec.v), NARROWED: no landed
+   group whole; LEFT OUT of
    [unary_makers], [add_variable_no_singleton_answer], certified not to
    hold and not needed (the only type added and read is the unknown type
    of the destination's kind). WHAT DIFFERS from Int_arith:

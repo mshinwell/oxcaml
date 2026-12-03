@@ -54,6 +54,13 @@
    arguments; [conv_keeps] DISCHARGED at each module by
    [conv_keeps_*] (SimplifyNumConvListedLemmas.v).
 
+   The numbers of rows are those of a list of statements about Simplify
+   which this tree has not; a number with no name beside it names
+   nothing in this tree. For 92 to 99 no landed statement is given here;
+   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
+   [unary_arith_binds_states]
+   (SimplifyUnaryArithBindsFullStatesProofs.v).
+
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.

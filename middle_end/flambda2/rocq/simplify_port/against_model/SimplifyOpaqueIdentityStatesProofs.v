@@ -31,10 +31,17 @@
    STATES (SimplifyOpaqueIdentityStatesSpec.v), of the corollary with
    the landed [result_binds], and of the two statements over a
    machine. FIVE THEOREMS, each of the statement of its name:
-   - [opaque_identity_correct_states] (row 131 of the frozen list);
+   - [opaque_identity_correct_states] (row 131; the numbers are those of
+     a list of statements about Simplify which this tree has not; a
+     number with no name beside it names nothing in this tree);
    - [opaque_identity_binds_states] (row 91);
    - [opaque_identity_binds_landed] (the corollary);
    - [opaque_identity_binds_machine], [opaque_identity_correct_machine].
+
+   THE LANDED STATEMENTS of the numbers of this file that this file does
+   not name: 91 [opaque_identity_binds_statement]
+   (SimplifyUnaryBindsSpec.v); 131 [opaque_identity_correct_statement]
+   (SimplifyUnaryKindsSpec.v).
 
    THE RIGHT DECISION ([opaque_identity_correct_states]). The text is
    the one call of the declared [SPR.create_unknown]. Its claim
@@ -54,13 +61,13 @@
    state holds are taken apart by the kit's [held_pair_at].
 
    THE [Let] ([opaque_identity_binds_states]). It is the walk of the
-   unary writer's proof of rows 92 to 99 ([unary_arith_binds_states],
-   SimplifyUnaryArithBindsFullStatesProofs.v 267 to 351) from its
+   proof of rows 92 to 99 ([unary_arith_binds_states],
+   SimplifyUnaryArithBindsFullStatesProofs.v 264 to 348) from its
    composite on, with the kind given in the place of the kind that
    [to_kind] answered:
    - the five premises of the model give the nine of the theorem of
      the binding at the unknown type ([opaque_model_premises_give_nine],
-     SimplifyOpaqueIdentityStatesPremiseProofs.v);
+     the first part of this file);
    - THE PROPERTY [Q] OF THE COMPOSITE, of a state [sq] of its call, of
      the accumulator answered and of the state after: IF [sq] COMES
      AFTER THE STATE OF THE CALL OF THE TEXT, the typing environment of
@@ -70,10 +77,9 @@
      ([HQ]): [T.unknown] by its claim ([ob_type_unknown]: the type
      reads, at the state of the add, as the unknown type of the
      kind), then THE THEOREM OF THE BINDING AT THE STATE OF THE ADD
-     ([add_variable_starts_states], the first writer's
-     binding-codes-5, carried), with the start of the unit at that
-     state (the environment by the first part of the start, the bound
-     variable by [later_ok_later]);
+     ([add_variable_starts_states], SimplifyBindingStatesProofs.v), with
+     the start of the unit at that state (the environment by the first
+     part of the start, the bound variable by [later_ok_later]);
    - AT [SPR.create_unknown]: its two claims together
      ([ob_create_unknown_adds] with [Q], and [ob_flag]), at the state
      of the call of the text, which comes after itself;
@@ -83,12 +89,10 @@
      is false.
    WHAT THE PROOF USES OF THE LAWS: the two laws of [stays] at the
    states of record ([Lr] of SimplifyUnaryArithBindsStatesProofs.v, a
-   lemma of the carried unit, not a premise) and the kit's
-   [held_pair_at]; the two laws that follow and the two that a text
-   held is held are passed to the theorem of the binding and are
-   used nowhere else. THIS DESCRIBES THE USES IN THIS PROOF; it does
-   not show that a part is necessary.
-
+   lemma, not a premise) and the kit's [held_pair_at]; the two laws that
+   follow and the two that a text held is held are passed to the theorem
+   of the binding and are used nowhere else. THIS DESCRIBES THE USES IN
+   THIS PROOF; it does not show that a part is necessary.
    THE COROLLARY ([opaque_identity_binds_landed]): the theorem of the
    [Let], then [result_binds_states_gives_landed] at the readings of
    the state after, with the two claims of text of a value there.
@@ -100,20 +104,20 @@
 
    THREE LEMMAS ARE COPIES (section 1): [wp_under],
    [if_returns_ok_and] and [keeps_unknown], each the bytes of the
-   lines of the unary writer's
-   SimplifyUnaryArithBindsFullStatesProofs.v (unary-arith-binds-full-3)
-   that its comment names. That file is not carried: its compile is
-   long. copied-lemmas.sh compares each with its source lines.
+   lines of SimplifyUnaryArithBindsFullStatesProofs.v
+   that its comment names. This file does not require that file: its
+   compile is long.
 
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
 
    This file follows no file of the compiler. *)
 
-(* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyOpaqueIdentityStatesPremiseProofs.v
-   (its head comment, the files that it requires, and its text). *)
+(* THE FIRST PART OF THIS FILE, FROM HERE TO THE LINE OF EQUALS SIGNS
+   AFTER THE PROOF OF [opaque_identity_correct_machine_iff], WAS WRITTEN
+   AS A FILE OF ITS OWN: it has its head comment, the files that it
+   requires, and its text. Where its head comment says "this file", it
+   speaks of this part. *)
 
 (* THE OPAQUE IDENTITY
    ([simplify_opaque_identity] of Simplify): THE PROOFS OF THE BRIDGES
@@ -492,7 +496,8 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS THE UNIT HAD IT. *)
+(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
+   ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith List.
 From SimplifyPort Require Import Port_monad Kit_laws.
@@ -522,10 +527,10 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE THREE LEMMAS OF THIS SECTION ARE COPIES. Each has the bytes of
-   the lines of SimplifyUnaryArithBindsFullStatesProofs.v of the unary
-   writer's unit unary-arith-binds-full-3 that are named here, with
-   the comment that is before it there: [wp_under], 236 to 246;
-   [if_returns_ok_and], 248 to 258; [keeps_unknown], 260 to 265. THE
+   the lines of SimplifyUnaryArithBindsFullStatesProofs.v that are named
+   here, with the comment that is before it there: [wp_under], 233 to
+   243; [if_returns_ok_and], 245 to 255; [keeps_unknown], 257 to 262.
+   THE
    COPIES START AFTER THIS COMMENT. *)
 
 (* A premise of no state may be taken under [wp]: where it holds, the
