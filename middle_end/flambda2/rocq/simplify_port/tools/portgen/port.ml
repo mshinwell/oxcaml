@@ -2386,6 +2386,95 @@ let source_text (l : loc) =
   then String.sub s l.start_char (l.end_char - l.start_char)
   else ""
 
+(* THE TOKENS OF THE SOURCE. Where the tool must read the text of the source
+   (the typed tree does not have what it needs: an operator that the type
+   checker has taken away, the brace and the [with] of a record update, the [=]
+   of a type's definition), it reads it through the compiler's own lexer, the
+   lexer of the OCaml whose typed tree it reads: the whole file once, from its
+   first byte, and then the tokens by the places of their bytes. No comment is a
+   token. The tool has no reading of OCaml's text of its own: a comment, a
+   string, a character or a quoted string is what the lexer says it is. A file
+   that the lexer refuses is refused. *)
+type token =
+  { t_start : int;  (** the place of its first byte *)
+    t_end : int;  (** the place after its last byte *)
+    t_token : Parser.token
+  }
+
+let lex_source (text : string) : token array =
+  let lexbuf = Lexing.from_string text in
+  let warnings = !Lexer.print_warnings in
+  Lexer.print_warnings := false;
+  Lexer.init ();
+  let rec go acc =
+    match Lexer.token_with_comments lexbuf with
+    | Parser.EOF -> List.rev acc
+    (* a comment is no token here, nor is the end of a line *)
+    | Parser.COMMENT _ | Parser.DOCSTRING _ | Parser.EOL -> go acc
+    | t ->
+      go
+        ({ t_start = lexbuf.Lexing.lex_start_p.Lexing.pos_cnum;
+           t_end = lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum;
+           t_token = t
+         }
+        :: acc)
+  in
+  match go [] with
+  | l ->
+    Lexer.print_warnings := warnings;
+    let tokens = Array.of_list l in
+    (* the tokens are in the order of the file and none is inside another *)
+    Array.iteri
+      (fun i t ->
+        if
+          t.t_start < 0
+          || t.t_end > String.length text
+          || t.t_start >= t.t_end
+          || (i > 0 && tokens.(i - 1).t_end > t.t_start)
+        then
+          raise
+            (Refused
+               "the compiler's lexer gives tokens of the file that are not in \
+                the order of its bytes"))
+      tokens;
+    tokens
+  | exception _ ->
+    Lexer.print_warnings := warnings;
+    raise (Refused "the compiler's lexer does not read the file")
+
+let source_tokens_of : (string * token array) option ref = ref None
+
+let source_tokens () : token array =
+  let text = (st ()).source_text in
+  match !source_tokens_of with
+  | Some (t, tokens) when t == text -> tokens
+  | _ ->
+    let tokens = lex_source text in
+    source_tokens_of := Some (text, tokens);
+    tokens
+
+(* The tokens that stand, whole, between two places of the source. *)
+let tokens_between (first : int) (second : int) : token list =
+  let tokens = source_tokens () in
+  let n = Array.length tokens in
+  (* the first token that begins at [first] or after it *)
+  let rec search a b =
+    if a >= b
+    then a
+    else
+      let m = (a + b) / 2 in
+      if tokens.(m).t_start < first then search (m + 1) b else search a m
+  in
+  let rec take i acc =
+    if i < n && tokens.(i).t_end <= second
+    then take (i + 1) (tokens.(i) :: acc)
+    else List.rev acc
+  in
+  take (search 0 n) []
+
+let token_text (t : token) : string =
+  String.sub (st ()).source_text t.t_start (t.t_end - t.t_start)
+
 (* A comment of the donor as it stands in the Rocq file: the donor's characters;
    the lines after the first lose the indentation that the comment has in the
    donor. A comment that begins CR is left out (GUIDE.md, section 1). *)
@@ -5319,68 +5408,15 @@ and apply (ctx : context) (e : expression) (f : expression)
     if first > second
     then ""
     else
-      let text = String.sub (st ()).source_text first (second - first) in
-      (* without comments, spaces and brackets. In a comment OCaml reads a
-         string, a quoted string and a character as such: a comment mark inside
-         one of them is no mark. *)
-      let b = Buffer.create 8 in
-      let depth = ref 0 in
-      let n = String.length text in
-      let i = ref 0 in
-      let starts s =
-        let k = String.length s in
-        !i + k <= n && String.sub text !i k = s
-      in
-      while !i < n do
-        if starts "(*"
-        then (
-          incr depth;
-          i := !i + 2)
-        else if !depth > 0 && starts "*)"
-        then (
-          decr depth;
-          i := !i + 2)
-        else if !depth > 0 && text.[!i] = '"'
-        then (
-          incr i;
-          while !i < n && text.[!i] <> '"' do
-            if text.[!i] = '\\' then i := !i + 2 else incr i
-          done;
-          incr i)
-        else if !depth > 0 && text.[!i] = '\''
-        then
-          if !i + 2 < n && text.[!i + 1] <> '\\' && text.[!i + 2] = '\''
-          then i := !i + 3
-          else if !i + 3 < n && text.[!i + 1] = '\\' && text.[!i + 3] = '\''
-          then i := !i + 4
-          else incr i
-        else if !depth > 0 && text.[!i] = '{'
-        then (
-          let j = ref (!i + 1) in
-          while
-            !j < n
-            && match text.[!j] with 'a' .. 'z' | '_' -> true | _ -> false
-          do
-            incr j
-          done;
-          if !j < n && text.[!j] = '|'
-          then (
-            let close = "|" ^ String.sub text (!i + 1) (!j - !i - 1) ^ "}" in
-            i := !j + 1;
-            while !i < n && not (starts close) do
-              incr i
-            done;
-            i := !i + String.length close)
-          else incr i)
-        else (
-          (if !depth = 0
-           then
-             match text.[!i] with
-             | ' ' | '\n' | '\t' | '\r' | '(' | ')' -> ()
-             | c -> Buffer.add_char b c);
-          incr i)
-      done;
-      Buffer.contents b
+      (* the tokens between the two places, but for the brackets, with nothing
+         between them: no comment is a token *)
+      String.concat ""
+        (List.filter_map
+           (fun t ->
+             match t.t_token with
+             | Parser.LPAREN | Parser.RPAREN -> None
+             | _ -> Some (token_text t))
+           (tokens_between first second))
   in
   let one_application =
     (* the one argument that the source gives: the tree may have with it the
@@ -7184,17 +7220,28 @@ let projection_names (items : item list) : SS.t =
       | _ -> acc)
     SS.empty items
 
+(* The place, in the text of the declaration of a type, after its first [=]: the
+   first token [=] of the compiler's lexer inside the declaration (a [=] in a
+   comment is no token). *)
+let definition_equal (d : type_declaration) : int option =
+  List.find_map
+    (fun t ->
+      match t.t_token with
+      | Parser.EQUAL -> Some (t.t_end - d.td_loc.start_char - 1)
+      | _ -> None)
+    (tokens_between d.td_loc.start_char d.td_loc.end_char)
+
 (* The text of the definition of a type, after its [=]. *)
 let definition_text (d : type_declaration) : string =
   let text = source_text d.td_loc in
-  match String.index_opt text '=' with
+  match definition_equal d with
   | Some i -> String.trim (String.sub text (i + 1) (String.length text - i - 1))
   | None -> refuse d.td_loc ("the type " ^ d.td_name ^ " has no definition")
 
 (* The line of the compiler's file where that text begins. *)
 let definition_first_line (d : type_declaration) : int =
   let text = source_text d.td_loc in
-  match String.index_opt text '=' with
+  match definition_equal d with
   | Some i ->
     let rec go j line =
       if j >= String.length text
@@ -8697,6 +8744,35 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
      it in the first comment) *)
   let blob = Blob.of_text source_text in
   let header = Src.header file.source in
+  (* the notice at the head must be what the compiler's lexer reads there: the
+     first comments of the file, from its first byte, each on the line after the
+     one before ([Src.header] finds the notice by its lines) *)
+  (if header <> []
+   then
+     let text = String.concat "\n" header in
+     let n = String.length text in
+     let rec covers at = function
+       | (_, (l : loc)) :: rest when l.start_char = at ->
+         l.end_char = n
+         || l.end_char < n
+            && source_text.[l.end_char] = '\n'
+            && covers (l.end_char + 1) rest
+       | _ -> false
+     in
+     if
+       not
+         (n <= String.length source_text
+         && String.sub source_text 0 n = text
+         && covers 0
+              (List.sort
+                 (fun (_, (a : loc)) (_, (b : loc)) ->
+                   compare a.start_char b.start_char)
+                 file.comments))
+     then
+       raise
+         (Refused
+            "the notice at the head of the file is not the first comments of \
+             the file as the compiler's lexer reads them"));
   let header_lines = List.length header in
   let s =
     { file;
@@ -9172,10 +9248,16 @@ let translate ~decl_dir ~bare_constructors ~(not_bare : string list)
       let sccs = order () in
       let carrier = List.hd ds in
       let text =
-        let whole = String.concat "\n" (source_lines i.i_loc) in
-        match String.index_opt whole '=' with
-        | Some k ->
-          String.trim (String.sub whole (k + 1) (String.length whole - k - 1))
+        (* after the first token [=] of the item, by the compiler's lexer *)
+        let l = i.i_loc in
+        match
+          List.find_opt
+            (fun t -> match t.t_token with Parser.EQUAL -> true | _ -> false)
+            (tokens_between l.start_char l.end_char)
+        with
+        | Some t ->
+          String.trim
+            (String.sub (st ()).source_text t.t_end (l.end_char - t.t_end))
         | None -> no carrier "has no definition"
       in
       let comments =

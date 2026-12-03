@@ -129,53 +129,48 @@ let text_of (l : Location.t) =
   then String.sub !source_text a (b - a)
   else ""
 
-(* A text without its comments (a comment may hold comments). *)
-let without_comments s =
-  let n = String.length s in
-  let b = Buffer.create n in
-  (* the place after a string that begins at [i] (the place of its first quote):
-     OCaml reads a string inside a comment too, so that a comment end in a
-     string does not end the comment *)
-  let rec after_string i =
-    if i >= n
-    then n
-    else if s.[i] = '\\'
-    then after_string (i + 2)
-    else if s.[i] = '"'
-    then i + 1
-    else after_string (i + 1)
+(* THE TOKENS OF THE SOURCE, by the compiler's own lexer (the lexer of the OCaml
+   whose typed tree is read): the whole file once, from its first byte; for each
+   token that is not a comment the places of its first byte and after its last,
+   and whether it is a bracket. This program has no reading of OCaml's text of
+   its own: what is a comment, a string, a character or a quoted string is what
+   the lexer says. *)
+let tokens : (int * int * bool) array ref = ref [||]
+
+let lex_source () =
+  let lexbuf = Lexing.from_string !source_text in
+  Lexer.print_warnings := false;
+  Lexer.init ();
+  let rec go acc =
+    match Lexer.token_with_comments lexbuf with
+    | Parser.EOF -> List.rev acc
+    (* a comment is no token here, nor is the end of a line *)
+    | Parser.COMMENT _ | Parser.DOCSTRING _ | Parser.EOL -> go acc
+    | t ->
+      let bracket =
+        match t with Parser.LPAREN | Parser.RPAREN -> true | _ -> false
+      in
+      go
+        (( lexbuf.Lexing.lex_start_p.Lexing.pos_cnum,
+           lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum,
+           bracket )
+        :: acc)
   in
-  let rec go i depth =
-    if i < n
-    then
-      if i + 1 < n && s.[i] = '(' && s.[i + 1] = '*'
-      then go (i + 2) (depth + 1)
-      else if depth > 0 && i + 1 < n && s.[i] = '*' && s.[i + 1] = ')'
-      then (
-        Buffer.add_char b ' ';
-        go (i + 2) (depth - 1))
-      else if s.[i] = '"'
-      then (
-        let j = after_string (i + 1) in
-        if depth = 0 then Buffer.add_string b (String.sub s i (min j n - i));
-        go j depth)
-      else (
-        if depth = 0 then Buffer.add_char b s.[i];
-        go (i + 1) depth)
-  in
-  go 0 0;
-  Buffer.contents b
+  tokens := Array.of_list (go [])
 
 (* The text between two places of the source, without comments, white space and
-   brackets. *)
+   brackets: the tokens that stand whole between the two places, but for the
+   brackets, with nothing between them. *)
 let between a b =
   if a >= 0 && b >= a && b <= String.length !source_text
   then
     String.concat ""
-      (String.split_on_char ' '
-         (String.map
-            (function '\n' | '\t' | '\r' | '(' | ')' -> ' ' | c -> c)
-            (without_comments (String.sub !source_text a (b - a)))))
+      (List.filter_map
+         (fun (first, last, bracket) ->
+           if first >= a && last <= b && not bracket
+           then Some (String.sub !source_text first (last - first))
+           else None)
+         (Array.to_list !tokens))
   else ""
 
 let is_function_type (e : expression) =
@@ -346,6 +341,13 @@ let read build_root source_root cmt_file =
         Common.init_load_path cmt;
         Envaux.reset_cache ();
         source_text := In_channel.with_open_bin in_tree In_channel.input_all;
+        (match lex_source () with
+        | () -> ()
+        | exception _ ->
+          prerr_endline
+            (cmt_file
+           ^ ": the compiler's lexer does not read the file of the tree");
+          exit 1);
         matched := [];
         definition := [];
         let d = Tast_iterator.default_iterator in
