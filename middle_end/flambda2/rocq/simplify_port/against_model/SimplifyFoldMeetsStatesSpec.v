@@ -200,12 +200,12 @@
    - [runs_as_meets_fold_step] is of the width of 64 bits. In the
      text the function given to the fold has the width that
      [T.Typing_env.machine_width] answers for the environment at the
-     use; with that width of 64 bits it runs as [meets_fold_step],
-     by a reading of the text (its two calls and its two answers
-     are those of the step); no file of this folder shows it yet.
-     The landed lemma takes the same of the width as a premise
-     ([use_width_is_64], SimplifyApplyContSpec.v). For a target of 32
-     bits nothing is said.
+     use; with that width of 64 bits it runs as [meets_fold_step].
+     The proof of the lemma [add_use_wp]
+     (SimplifyRecordUseStatesProofs.v) shows it, where that call
+     answers 64 bits, as [add_use_calls] of that file asks. The landed
+     lemma takes the same of the width as a premise ([use_width_is_64],
+     SimplifyApplyContSpec.v). For a target of 32 bits nothing is said.
    - The claims of the groups and the two contracts of text: the
      heads of their files say the limits of each.
 
@@ -417,9 +417,22 @@
      [T.meet], [List.rev] and [Stdlib.invalid_arg] keep the states.
    - [fold_meets_keeps_statement] takes the claim of the text of the
      fold and [runs_as_meets_fold_step], and no claim of a group.
-   - NOT YET USED BY A CASE. The way down of an [Apply_cont] in the
-     form of the states is not in this file; the landed way down of
-     an [Apply_cont] takes the landed lemma of the fold.
+   - USED BY ONE CASE, THROUGH TWO WALKS. [record_use_calls]
+     (SimplifyRecordUseStatesSpec.v) asks [fold_meets_calls];
+     [record_use_states_statement] of that file takes [list_rev_claim]
+     and concludes [meets_chain], as [fold_meets_at_calls_statement]
+     (SimplifyFoldMeetsAtCallsSpec.v) does, which takes
+     [fold_meets_calls] too. The walks down of an [Apply_cont] and of
+     a [Switch] in the form of the states
+     ([apply_cont_down_states_statement],
+     SimplifyApplyContDownCallsSpec.v; [switch_down_states_statement],
+     SimplifySwitchDownCallsSpec.v) ask [record_use_calls] and take
+     [list_rev_claim]. THE CASE is the way down of a [Switch] at its
+     calls ([simplify_switch_down_calls_statement],
+     SimplifySwitchDownCallsCaseSpec.v): it takes [list_rev_claim],
+     and its proof is over the two walks. NOT SO: no case of the way
+     down of an [Apply_cont] stands on this file; the walk of
+     SimplifyApplyContDownCallsSpec.v has no layer of a case over it.
    - NO EXAMPLE: no toy machine is shown here at which
      [fold_meets_calls] is met.
 

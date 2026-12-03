@@ -130,8 +130,18 @@
      declared functions are calls of the list of the record (the
      Lemmas [simplify_simples_keeps] and [simplify_simple_keeps] of
      SimplifySimplesReadStatesProofs.v).
-   - NOT YET USED BY A CASE. The ways down of an [Apply_cont] and of
-     a [Switch] in the form of the states are not in this file.
+   - USED BY ONE CASE, THROUGH TWO WALKS. The theorem
+     [simplify_simples_read_states] (SimplifySimplesReadStatesProofs.v)
+     is applied in the proofs of the walks down of an [Apply_cont] and
+     of a [Switch] in the form of the states
+     (SimplifyApplyContDownCallsProofs.v,
+     SimplifySwitchDownCallsProofs.v), and
+     [simplify_simple_declared_states] in the second. THE CASE over
+     the two walks is the way down of a [Switch] at its calls
+     ([simplify_switch_down_calls_statement],
+     SimplifySwitchDownCallsCaseSpec.v). NOT SO: no case of the way
+     down of an [Apply_cont] is over its walk, and no statement of
+     another file takes a definition of this file by its name.
 
    WHERE THE TEXT IS FROM. [simplify_simples_text_claim] repeats the
    field [text_simplify_simples] of [texts]

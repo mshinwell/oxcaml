@@ -98,13 +98,13 @@
       states.
    4. THE STATEMENTS FROM THE CLAIM are of a reading that is the same
       at each state ([forall s, Rs s = R]).
-   5. NOT YET USED BY A CASE. No case of the induction over a term
-      (no way down and no way up of a term) takes a definition of
-      this file yet. The statements that take one are helpers: the
-      four of this file. The premise is what the way up of an
-      [Apply_cont] is to take in the place of the claim at the later
-      stage where the ways up are stated again in the form of the
-      states.
+   5. ONE CASE STANDS ON THIS FILE. The nest [own_arguments_calls]
+      (SimplifyApplyContInlineAtCallsSpec.v) asks [own_argument_calls]
+      of each pair; the two statements of the walk of that file take
+      the nest or the premise [inlined_use_own_calls] over it. A WAY
+      UP TAKES THAT PREMISE: [simplify_apply_cont_up_at_calls_statement]
+      (SimplifyApplyContUpAtCallsSpec.v). No way down, and no other
+      way up, stands on a definition of this file.
 
    WHERE THE TEXT IS FROM. [simple_equal_var_calls] repeats the claim
    [simple_equal_is_equality] of SimplifyExprInlineContractsSpec.v at
