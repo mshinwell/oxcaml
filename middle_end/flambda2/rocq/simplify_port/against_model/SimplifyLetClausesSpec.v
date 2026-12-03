@@ -48,9 +48,10 @@
 
    THE READINGS AT A STATE. What is read of the opening (the bound
    variable, through the reading of simples; the body, by the
-   predicate for the terms inside) is read at every state with [ok]
-   after the opening ([from_on]): the body is simplified at a later
-   state, and its simplified [Let] is described at a later one.
+   predicate for the terms inside) is read at each state with [ok] that
+   the state after the opening stays to ([from_on]): the body is
+   simplified at a later state, and its simplified [Let] is described at
+   a later one.
 
    THE WAY UP ([let_asks_up_arm]). Of a simplified [Let] of one binding
    kept, at the state and the accumulator at which its rebuilding
@@ -85,7 +86,7 @@ Definition open_let (le : SimplifyPort.decl.Flambda.Let.t)
          * SimplifyPort.decl.Flambda.Expr.t) :=
   SimplifyPort.decl.Flambda.Let.pattern_match le (fun p b => ret (p, b)).
 
-(* [P] at every state with [ok] after [s]. *)
+(* [P] at each state with [ok] that [s] stays to. *)
 Definition from_on (St : states) (s : ocaml_state)
     (P : ocaml_state -> Prop) : Prop :=
   forall s' : ocaml_state,
@@ -105,9 +106,9 @@ Definition var_reads_at (R : readings)
 
 (* THE ARM OF A [Let] OF [reads_clause]: [Expr.descr] answers a [Let];
    its opening gives one bound variable [xb] and a body; for some [x']
-   and [b'], the [Let] of [x'] and [b'] is a variant of the term, and
-   at every later state [xb] reads as [x'] and the body reads as [b']
-   ([A]). *)
+   and [b'], the [Let] of [x'] and [b'] is a variant of the term, and at
+   each state with [ok] that the state after the opening stays to, [xb]
+   reads as [x'] and the body reads as [b'] ([A]). *)
 Definition let_reads_arm (St : states) (Rs : ocaml_state -> readings)
     (A : reads_type) (s : ocaml_state)
     (expr : SimplifyPort.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
@@ -132,8 +133,9 @@ Definition let_reads_arm (St : states) (Rs : ocaml_state -> readings)
    the data flow is mapped, WITH EVERY FUNCTION. The accumulator
    [dacc3] that goes to the body: for ONE environment [tenv'] that
    keeps [tenv], with what may occur in terms, and that follows the
-   [Let] with every list of outer places kept, at every later state it
-   reads as [tenv'], its uses of each continuation are those of [dacc]
+   [Let] with every list of outer places kept, at each state with [ok]
+   that the state after the calls that make it stays to, it reads as
+   [tenv'], its uses of each continuation are those of [dacc]
    at [s], and the body asks of its run what [A] says. *)
 Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
@@ -177,10 +179,12 @@ Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
    the [Let] is a variant of the term: from the state after
    [DA.get_and_clear_lifted_constants] and [Let.defining_expr], what
    the declared [simplify_named] answers, with the function for the
-   bodies of functions of the text at every fuel, is, at every later
-   state, [named_binds_as] at the reading of the kept term of that
-   state; and after a result, [let_after_result]; after an Invalid
-   answer, the uses of [dacc] read the same at every later state. *)
+   bodies of functions of the text at every fuel, is, at each state with
+   [ok] that the state after that answer stays to, [named_binds_as] at
+   the reading of the kept term of that state; and after a result,
+   [let_after_result]; after an Invalid answer, the uses of [dacc] read
+   the same at each state with [ok] that the state after that answer
+   stays to. *)
 Definition let_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)

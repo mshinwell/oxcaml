@@ -69,10 +69,11 @@
    what holds there; it does not say that they returned.
    - AT THE CALL ON THE BODY ([rec_body_asks]): the opening reads as
      a variant of the term ([rec_opening]: the group and the body);
-     the continuations of the group are distinct; the state has
-     [ok], comes after and holds what the simplifier is given; the
-     environment is well formed and is still what the accumulator
-     reads as; NO USE IS RECORDED; and the pre-condition of the body.
+     the continuations of the group are distinct; the state has [ok], is
+     one that the state of the outer call stays to, and holds what the
+     simplifier is given; the environment is well formed and is still
+     what the accumulator reads as; NO USE IS RECORDED; and the
+     pre-condition of the body.
    - AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, WITH THE
      VARIANT OF THE BODY THAT IT IS OF NAMED ([rec_after_body_asks],
      by [down_post_at]): the accumulator is not lifting a
@@ -90,22 +91,25 @@
        that a call of the loop out of its fuel does not return;
      . WHERE THE LOOP TAKES A CONTINUATION ([rec_turn_asks]): it reads
        as a continuation of the group; the state of the call on the
-       handler has [ok], comes after and holds what is given; THE
+       handler has [ok], is one that the state of that call of the loop
+       stays to, and holds what is given; THE
        ACCUMULATOR OF THE HANDLER READS AS AN ENVIRONMENT [target],
        which keeps the environment of the [Let_cont]
        ([typing_env_kept]) and under which every simple that may
        occur in terms under that one may occur in terms; no use is
        recorded; the pre-condition of the handler under [target];
-       and at whatever the handler's [down_post] hands, at the state
-       of the next call of the loop: [ok], after, and
-       [rec_loop_asks] one unit of fuel lower, with this turn added;
-     . WHERE NONE IS LEFT ([rec_end_asks]): the state of the call of
-       the [down_to_up] has [ok], comes after and holds what is
-       handed; THE USES of a continuation held at the outer call are
-       those after the body and then those after each handler, in the
-       order of the turns; [kept] holds from the outer call; and, for
-       the group in which the term of each handler simplified is the
-       variant of its turn ([handlers_after]) around THE VARIANT OF
+       and at whatever the handler's [down_post] hands, at the state of
+       the next call of the loop: [ok], a state that the state where it
+       handed stays to, and [rec_loop_asks] one unit of fuel lower, with
+       this turn added;
+     . WHERE NONE IS LEFT ([rec_end_asks]): the state of the call of the
+       [down_to_up] has [ok], is one that the state of the last call of
+       the loop stays to, and holds what is handed; THE USES of a
+       continuation held at the outer call are those after the body and
+       then those after each handler, in the order of the turns; [kept]
+       holds from the outer call; and, for the group in which the term
+       of each handler simplified is the variant of its turn
+       ([handlers_after]) around THE VARIANT OF
        THE BODY THAT ITS [down_post] IS OF: THE DATA of that
        [Let_cont]; its code is closed; and
        EVERY ENTRY INTO A HANDLER THAT WAS SIMPLIFIED STARTS IT UNDER
@@ -486,8 +490,9 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
    call on the body at the state [vb], FOR THE VARIANT [body''] OF THE
    BODY THAT IT IS OF ([down_post_at]): the accumulator is not lifting
    a continuation out; and at the state [w] where the loop is first
-   called, which has [ok] and comes after: [rec_loop_asks] at the
-   loop's fuel, with no turn, for that variant. *)
+   called, which has [ok] and is one that the state where the body
+   handed stays to: [rec_loop_asks] at the loop's fuel, with no turn,
+   for that variant. *)
 Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

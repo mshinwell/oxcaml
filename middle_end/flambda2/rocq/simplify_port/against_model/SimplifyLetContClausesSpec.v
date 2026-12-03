@@ -88,8 +88,9 @@
      ([after_handler_asks]): the two conditions of the third part of
      the walk.
    - AT THE CALL OF THE [down_to_up] ([end_asks]), of every third
-     trace: the state has [ok], comes after and holds what is
-     handed; the uses of a continuation held at the outer call are
+     trace: the state has [ok], is one that the state where the
+     handler's [down_post] handed stays to, and holds what is handed;
+     the uses of a continuation held at the outer call are
      those after the body and then those after the handler; [kept]
      holds from the outer call; and the simplified expression has the
      data of the [Let_cont] of the opening around the variants of
@@ -235,7 +236,8 @@ Definition handler_world (target : Typing_env.t) (o : lc_opening)
 (* AT THE CALL OF THE [down_to_up], of a third trace [et]: after the
    body handed [s0], [dacc0], [se0] and the handler, simplified
    under [target], handed [s3], [dacc3], [se3]. The state where the
-   trace ends has [ok], comes after [s3] and holds what is handed;
+   trace ends has [ok], is one that [s3] stays to, and holds what is
+   handed;
    THE USES of a continuation held at the outer call are those after
    the body and then those after the handler; [kept] holds from the
    outer call; THE DATA of the [Let_cont] of the opening, around the

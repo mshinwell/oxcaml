@@ -300,7 +300,16 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
    opaque code (the state holds every identifier of the value, meant);
    [stays] (the state [s'] comes after [s] in a run: every entry of
    every table of [s] is in [s'], with its description; no counter is
-   lower; the flags are the same, meant). *)
+   lower; the flags are the same, meant). IN THE COMMENTS OF THIS
+   FOLDER, of states, "[s'] comes after [s]", "a later state" and "after
+   [s]" stand for [stays St s s'] (over a machine, [gstays] or
+   [cstays]); they do NOT say that [s'] is strictly later. That a state
+   stays to itself is the law [stays_refl] of [stays_laws], which a
+   statement has only where it takes those laws. At the states of record
+   ([record_states], SimplifyTextCallsSpec.v) [stays] is [cafter]
+   (SimplifyCodesSpec.v), which holds of [s] and [s] by its first case
+   ([cafter_refl]) with no premise; there [reached_stays_laws]
+   (SimplifyReachedSpec.v) gives the laws. *)
 Definition states : Type :=
   @gstates opaque0 El_o0 opaque1 El_o1 port_machine.
 

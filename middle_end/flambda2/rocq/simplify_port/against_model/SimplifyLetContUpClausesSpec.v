@@ -69,9 +69,10 @@
    EVERY values that the calls of a station returned, what holds
    there; it does not say that they returned.
    - Of the term: code is closed in the body.
-   - AT THE REBUILDING OF THE HANDLER ([up_handler_asks]): the state
-     has [ok], comes after and holds what is given; the handler's term
-     is covered and its data are read there; THE ACCUMULATOR, CLEARED,
+   - AT THE REBUILDING OF THE HANDLER ([up_handler_asks]): the state has
+     [ok], is one that the state of the outer call stays to, and holds
+     what is given; the handler's term is covered and its data are read
+     there; THE ACCUMULATOR, CLEARED,
      IS RELATED TO THE ANSWERS THROUGH THE HANDLER and has no name;
      the predicate for the terms inside, [acc_ok] and [answers_ok]
      hold there.
@@ -82,8 +83,9 @@
    - AT THE END, at whatever the body's [up_post] hands
      ([up_end_asks]): the count of the continuation answers zero (A
      CONDITION THAT SELECTS A BRANCH: the text keeps the body and no
-     [Let_cont]); the state has [ok], comes after and holds what is
-     handed; the accumulator handed has the upwards environment, the
+     [Let_cont]); the state has [ok], is one that the state where the
+     body's [up_post] handed stays to, and holds what is handed; the
+     accumulator handed has the upwards environment, the
      creation accumulator and the result of the flow analysis of the
      one given, [acc_ok], and the names given with those of the
      rebuilt body, which reads there as it read.
@@ -189,10 +191,10 @@ Definition inside_world (tenv : Typing_env.t) (after_in : answers)
 
 (* AT THE END, at the state [x] where the calls of the end returned the
    accumulator [uacc_e], after the body's rebuilding handed [re_b] and
-   [uacc_e0] at the state [x0]: the state has [ok], comes after and
-   holds what is handed; the accumulator handed has the upwards
-   environment, the creation accumulator and the result of the flow
-   analysis of the one given, and [acc_ok]; the rebuilt body reads
+   [uacc_e0] at the state [x0]: the state has [ok], is one that [x0]
+   stays to, and holds what is handed; the accumulator handed has the
+   upwards environment, the creation accumulator and the result of the
+   flow analysis of the one given, and [acc_ok]; the rebuilt body reads
    there as it read, and the accumulator has the names given with
    those of the rebuilt body. *)
 Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
@@ -219,8 +221,8 @@ Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
 
 (* AT THE REBUILDING OF THE BODY, at the state [w] where the calls
    after the handler's rebuilding returned the accumulator [uacc_b2]:
-   the state has [ok], comes after the state [v'] where the handler's
-   rebuilding handed back, and holds what is given; the body is
+   the state has [ok], is one that the state [v'] where the handler's
+   rebuilding handed back stays to, and holds what is given; the body is
    covered and its data are read there; THE ACCUMULATOR IS RELATED TO
    THE ANSWERS INSIDE, has [acc_ok] and no name; [answers_ok] and the
    predicate for the terms inside hold of the body; and at whatever
@@ -261,9 +263,9 @@ Definition up_body_asks (St : states) (Rs : ocaml_state -> readings)
 
 (* AT THE REBUILDING OF THE HANDLER, at the state [v] where the first
    calls returned the cleared accumulator [uacc2]: the state has [ok],
-   comes after the state of the outer call and holds what is given;
-   the handler's term is covered and its data are read there under
-   [target]; THE ACCUMULATOR IS RELATED TO THE ANSWERS INSIDE, has
+   is one that the state of the outer call stays to, and holds what is
+   given; the handler's term is covered and its data are read there
+   under [target]; THE ACCUMULATOR IS RELATED TO THE ANSWERS INSIDE, has
    [acc_ok] and no name; [answers_ok] and the predicate for the terms
    inside hold of the handler's term; and at whatever the handler's
    [up_post] hands, at every fuel, [up_body_asks] of what the calls to

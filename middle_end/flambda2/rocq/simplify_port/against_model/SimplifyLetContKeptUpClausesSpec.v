@@ -90,11 +90,11 @@
    there; it does not say that they returned.
    - Of the term: code is closed in the body.
    - AT THE REBUILDING OF THE HANDLER ([up_kept_handler_asks]): the
-     state has [ok], comes after and holds what is given; the
-     handler's term is covered and its data are read there; the
-     accumulator, cleared, is related to the answers of the
-     [Let_cont] and has no name; the predicate for the terms inside,
-     [acc_ok] and [answers_ok] hold there.
+     state has [ok], is one that the state of the outer call stays to,
+     and holds what is given; the handler's term is covered and its data
+     are read there; the accumulator, cleared, is related to the answers
+     of the [Let_cont] and has no name; the predicate for the terms
+     inside, [acc_ok] and [answers_ok] hold there.
    - AFTER IT, at whatever the handler's [up_post] hands and whatever
      the twenty calls to the decision return: THE HANDLER STAYS
      ([handler_stays_at]: A CONDITION THAT SELECTS A BRANCH).
@@ -104,8 +104,9 @@
      BODY at that mask.
    - AFTER IT, at whatever the body's [up_post] hands: THE [Let_cont]
      IS MADE ([let_cont_made_at]: A CONDITION THAT SELECTS A BRANCH).
-   - AT THE END ([up_kept_end_asks]): the state has [ok], comes after
-     and holds what is handed; the accumulator handed has the upwards
+   - AT THE END ([up_kept_end_asks]): the state has [ok], is one that
+     the state where the body's [up_post] handed stays to, and holds
+     what is handed; the accumulator handed has the upwards
      environment, the creation accumulator and the result of the flow
      analysis of the one given, and [acc_ok]; and five things of the
      [Let_cont] made, said below.
@@ -236,9 +237,10 @@ Definition answers_kept_inside (k : continuation) (h : continuation_handler)
    [Let_cont] made [re_e] and the accumulator [uacc_e]; the handler's
    rebuilding handed [re_h] and [uacc_h] at the state [v'], the
    body's handed [re_b] and [uacc_e0] at the state [x0]. The state
-   has [ok], comes after and holds what is handed; the accumulator
-   handed has the upwards environment, the creation accumulator and
-   the result of the flow analysis of the one given, and [acc_ok].
+   has [ok], is one that [x0] stays to, and holds what is handed; the
+   accumulator handed has the upwards environment, the creation
+   accumulator and the result of the flow analysis of the one given, and
+   [acc_ok].
    AND WHAT THE TWO REBUILDINGS HANDED
    MAKES THE [Let_cont] OF THE MODEL'S RULE: for every term that the
    rebuilt handler read as, a rebuilding of the handler's term under
@@ -299,9 +301,9 @@ Definition up_kept_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
    after the handler's rebuilding returned the accumulator [uacc_b2],
    in which the text has entered the continuation as not inlinable.
    THERE IS A MASK (none, where the rewrite keeps every parameter)
-   such that: the state has [ok], comes after the state [v'] where
-   the handler's rebuilding handed back, and holds what is given; the
-   body is covered and its data are read there; THE ACCUMULATOR IS
+   such that: the state has [ok], is one that the state [v'] where the
+   handler's rebuilding handed back stays to, and holds what is given;
+   the body is covered and its data are read there; THE ACCUMULATOR IS
    RELATED TO THE ANSWERS OF THE BODY ([answers_kept_inside] at the
    mask), has [acc_ok] and no name; [answers_ok] and the predicate
    for the terms inside hold of the body; and at whatever the body's
@@ -350,7 +352,7 @@ Definition up_kept_body_asks (St : states) (Rs : ocaml_state -> readings)
 
 (* AT THE REBUILDING OF THE HANDLER, at the state [v] where the first
    calls returned the cleared accumulator [uacc2]: the state has [ok],
-   comes after the state of the outer call and holds what is given;
+   is one that the state of the outer call stays to, and holds what is given;
    the handler's term is covered and its data are read there under
    [target]; THE ACCUMULATOR IS RELATED TO THE ANSWERS OF THE
    [Let_cont], has [acc_ok] and no name; [answers_ok] and the

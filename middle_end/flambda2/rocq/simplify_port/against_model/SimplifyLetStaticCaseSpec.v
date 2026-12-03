@@ -268,7 +268,8 @@ Definition env_follows_group (good : good_type)
 
 (* [Expr.descr] answers a [Let]; its opening gives the pattern [Static]
    of [bst] and a body; its defining expression is [Static_consts] of a
-   group; at every later state the pattern and the group read as [bs],
+   group; at each state with [ok] that the state after
+   [Let.defining_expr] stays to, the pattern and the group read as [bs],
    of the class, and the body reads as [b] ([A]). The opening does not
    rename symbols: no variant is taken. *)
 Definition let_static_reads_arm (St : states)
@@ -300,7 +301,8 @@ Definition let_static_reads_arm (St : states)
 (* CLAIM (1) ON THE WAY DOWN, THE GROUP LIFTED: of a result [r] of
    [simplify_named], from the state [s5] at which it returned: no
    binding to place; [SNR.dacc] answers an accumulator whose lifted
-   constants read, at every later state, as one [bs'] to which [bs] is
+   constants read, at each state with [ok] that the state after
+   [SNR.dacc] stays to, as one [bs'] to which [bs] is
    rebuilt ([group_rebuilt_as] at [good] and [tenv]), whose closure
    information is of no closure. *)
 Definition group_lifted (St : states)
@@ -329,7 +331,8 @@ Definition group_lifted (St : states)
    accumulator [dacc3] that goes to the body is at the toplevel of the
    unit (claim (1)) and: for ONE environment
    [tenv'] that keeps [tenv], with what may occur in terms, at which
-   claim (2) holds, at every later state it reads as [tenv'], its uses
+   claim (2) holds, at each state with [ok] that the state after the
+   calls that make it stays to, it reads as [tenv'], its uses
    of each continuation are those of [dacc] at [s], and the body asks
    what [A] says. *)
 Definition let_static_after_result (St : states)

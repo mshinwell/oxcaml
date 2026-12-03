@@ -82,26 +82,29 @@
    - Of the term: its code is closed.
    - AT THE CALL OF THE LOOP, after the rewrites are made: the
      answers avoid each continuation of the group and are stable in
-     the parameters of each handler (what the model's rule takes of
-     the answers); the state has [ok] and comes after.
+     the parameters of each handler (what the model's rule takes of the
+     answers); the state has [ok] and is one that the state of the outer
+     call stays to.
    - AT A CALL OF THE LOOP ([rec_up_loop_asks]), BY RECURSION ON THE
      LOOP'S FUEL, with the turns made so far ([rec_up_turn]):
      . WHERE THE LOOP TAKES A HANDLER ([rec_up_turn_asks]): its
        continuation reads as one of the group; the state of the call
-       of [rebuild_expr] on it has [ok], comes after and holds what
-       is given; the handler's term is covered and ITS DATA ARE READ
+       of [rebuild_expr] on it has [ok], is one that the state of that
+       call of the loop stays to, and holds what is given; the handler's
+       term is covered and ITS DATA ARE READ
        THERE UNDER AN ENVIRONMENT [target]; the accumulator, cleared,
        is related to the answers inside and has no name; the
        predicate for the terms inside, [acc_ok] and [answers_ok]
        hold; and at whatever the handler's [up_post] hands, at the
-       state of the next call of the loop: [ok], after, and
-       [rec_up_loop_asks] one unit of fuel lower, with this turn
-       added;
+       state of the next call of the loop: [ok], a state that the state
+       where it handed stays to, and [rec_up_loop_asks] one unit of fuel
+       lower, with this turn added;
      . WHERE NONE IS LEFT ([rec_up_k_asks]), at the state where the
        body's [rebuild_expr] is called: the same of the body under
        the environment of the [Let_cont]; and at whatever the body's
        [up_post] hands, AT THE END ([rec_up_end_asks]): the state has
-       [ok], comes after and holds what is handed; the accumulator
+       [ok], is one that the state where the body's [up_post] handed
+       stays to, and holds what is handed; the accumulator
        has the upwards environment, the creation accumulator and the
        result of the flow analysis of the one given, and [acc_ok];
        and THE EXPRESSION MADE READS AS
@@ -456,8 +459,9 @@ Fixpoint rec_up_loop_asks (St : states) (Rs : ocaml_state -> readings)
    the body, every answers and names that the outer call may be given
    with the accumulator, and every fuel: at whatever the first calls
    return, the answers avoid each continuation of the group and are
-   stable in the parameters of each handler; the state has [ok] and
-   comes after; and [rec_up_loop_asks] there at every fuel of the
+   stable in the parameters of each handler; the state has [ok] and is
+   one that the state at which the clause is asked stays to; and
+   [rec_up_loop_asks] there at every fuel of the
    loop, with no turn. *)
 Definition let_cont_rec_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
