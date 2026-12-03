@@ -30,11 +30,24 @@
    claims about the compiler that the theorem of SimplifyApplyContTrapSpec.v
    takes beyond the groups of the first unit of the way up, under the
    readings of SimplifyExprReadingsSpec.v and SimplifyExprUpReadingsSpec.v.
-   THE MODEL'S MACHINE DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF
-   EXCEPTION HANDLERS: these claims say what Simplify does to the trap
-   action of an application, and nothing proves that it is right for
-   that stack. ONE NEW GROUP, [traps], of 4 fields. It changes no other
-   group.
+   THE THEOREM OF SimplifyApplyContTrapSpec.v USES THE MACHINE OF
+   semantics/FlambdaSemanticsSpec.v, WHICH GOES BY CONTINUATION NAMES,
+   DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF EXCEPTION HANDLERS:
+   these claims say what Simplify does to the trap action of an
+   application. THE MODEL ALSO HAS A MACHINE WITH A STACK OF EXCEPTION
+   HANDLERS AND CALLS (wellformed/FlambdaTrapSpec.v). The theorem
+   [stack_agrees] (wellformed/FlambdaTrapProofs.v,
+   [stack_agrees_statement]) equates the behaviours of the two machines
+   for an expression whose binders are distinct ([binders_distinct]) and
+   that passes [traps_well_formed]: it starts with empty variable,
+   continuation and static environments, an empty heap and [no_reads],
+   and the stack machine initially has the unit's exception handler
+   installed. This relates the two model machines, not the backend's
+   generated code. THAT THEOREM ABOUT SIMPLIFY DOES NOT ESTABLISH THOSE
+   TWO CHECKS FOR THE REBUILT UNIT; ITS NAME-BASED GUARANTEE ALONE DOES
+   NOT SHOW THAT THE TRAP ACTION KEPT OR CLEARED IS CORRECT FOR THE
+   STACK MACHINE. ONE NEW GROUP, [traps], of 4 fields. It changes no
+   other group.
 
    ONE FIELD IS STATED TWICE: [ac_trap_action] is word for word the field
    of that name of the group [switches_up]

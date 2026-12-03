@@ -26,13 +26,24 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont] WITH A TRAP ACTION. THE MODEL'S
-   MACHINE DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF EXCEPTION
-   HANDLERS, SO THIS THEOREM SHOWS NOTHING OF WHETHER THE TRAP ACTION
-   THAT SIMPLIFY KEEPS OR CLEARS IS THE RIGHT ONE FOR THAT STACK. The
-   unreachable branch reads an unreachable continuation as the first
-   unit of the way up does, and changes with it when the model's
-   reading changes.
+(* (U) THE WAY UP OF AN [Apply_cont] WITH A TRAP ACTION. THIS THEOREM
+   USES THE MACHINE OF semantics/FlambdaSemanticsSpec.v, WHICH GOES BY
+   CONTINUATION NAMES, DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF
+   EXCEPTION HANDLERS. THE MODEL ALSO HAS A MACHINE WITH A STACK OF
+   EXCEPTION HANDLERS AND CALLS (wellformed/FlambdaTrapSpec.v). The
+   theorem [stack_agrees] (wellformed/FlambdaTrapProofs.v,
+   [stack_agrees_statement]) equates the behaviours of the two machines
+   for an expression whose binders are distinct ([binders_distinct]) and
+   that passes [traps_well_formed]: it starts with empty variable,
+   continuation and static environments, an empty heap and [no_reads],
+   and the stack machine initially has the unit's exception handler
+   installed. This relates the two model machines, not the backend's
+   generated code. THIS THEOREM ABOUT SIMPLIFY DOES NOT ESTABLISH THOSE
+   TWO CHECKS FOR THE REBUILT UNIT; ITS NAME-BASED GUARANTEE ALONE DOES
+   NOT SHOW THAT THE TRAP ACTION KEPT OR CLEARED IS CORRECT FOR THE
+   STACK MACHINE. The unreachable branch reads an unreachable
+   continuation as the first unit of the way up does, and changes with
+   it when the model's reading changes.
 
    It is the statement of [rebuild_apply_cont] of Simplify
    (Simplify_apply_cont_expr.v) where the application may have a trap
