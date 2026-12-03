@@ -29,7 +29,7 @@
    each ask two calls in the order of the compiler's text. It is a
    predicate of these proofs, and not a transcription of that text as a
    function (PROVENANCE.md has the row). And [port_unknown_then_add] (lines
-   105 to 107 at 9e0849ea41) writes out the executable composite of the
+   115 to 117 of this file) writes out the executable composite of the
    unknown type and then the add, of [create_unknown] of
    Simplify_primitive_result.v, lines 91 to 95
    (simplify_primitive_result.ml, lines 51 to 54), and not only the nests
@@ -44,10 +44,10 @@
 (* THE FOUR GROUPS OF THE UNARY PRIMITIVES, AND THE PREMISE ON THE
    ANSWER OF A PROVER, AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT, IN THE
    FORM OF THE STATES; their instances of the forms over a machine and
-   the statements that the two are one. On the kit of codes, base 3,
-   after the heap owner's template (tmp/C4/reify-codes/template-1). A
-   DRAFT, NOT A UNIT: no theorem of a unit is here (the laws of the
-   states that the theorems take are not in base 3).
+   the statements that the two are one. On the codes of the declared
+   types (SimplifyCodesSpec.v, SimplifyCodesDecl.v); this file was
+   written after an earlier template of these proofs. A DRAFT, NOT A
+   UNIT: no theorem of a unit is here; SimplifyStateLawsSpec.v is not named.
 
    THE PORT FORMS. Each group is a Record of claims in the forms of
    SimplifyStatesSpec.v: a claim of one call by [if_returns_ok]; a call
@@ -56,8 +56,8 @@
    [type_reads], [env_reads], [type_of_variable], [accumulator_reads])
    at the state named. The fields and their words of evidence are those
    of the forms over a machine (SimplifyUnaryBindersMachineSpec.v and
-   SimplifyUnaryMachineSpec.v of this folder, the sealed probe
-   unary-codes-probe-1), copied; they were not read again here.
+   SimplifyUnaryMachineSpec.v of this folder), copied; they were not read
+   again here.
    - [kind_contracts_ok], [unary_binders_ok], [unary_makers_ok],
      [unary_provers_ok]: the four groups.
    - [need_meet_answered_calls]: the premise of the statements of the
@@ -69,12 +69,12 @@
    calls. [..._iff_statement]: the instance and the port form are one
    (SimplifyUnaryGroupsStatesProofs.v proves each).
 
-   TWO DEFINITIONS THAT BASE 3 HAS NOT: [port_result_is] (what a result
-   of the simplification is), the text of the definition of that name
-   of SimplifyPhysEqualMachineSpec.v of the kit before the codes
-   (kit-17-cut2), copied; and [port_unknown_then_add] (the composite
-   call of the text of [SPR.create_unknown]), the text of the
-   definition of that name of states-binds-1, copied.
+   TWO DEFINITIONS THAT THE CODES DO NOT HAVE: [port_result_is] (what a
+   result of the simplification is), the text of the definition of that
+   name of SimplifyPhysEqualMachineSpec.v of this folder, copied; and
+   [port_unknown_then_add] (the composite call of the text of
+   [SPR.create_unknown]), copied from an earlier draft of these proofs
+   that is not in this tree.
 
    This file follows no file of the compiler. *)
 
@@ -469,8 +469,10 @@ Definition port_unary_provers_iff_statement : Prop :=
    hold the accumulator, [DA.typing_env] of it, if it returns the
    environment [te] at a state [s1], is such that, from the states that
    follow [s1] and hold [te] and the type of the argument, the prover,
-   if it returns, answers [Need_meet]. In the form before (states-binds-1)
-   both calls were asked by [if_returns], at every state. *)
+   if it returns, answers [Need_meet]. In the landed form of this
+   premise (SimplifyUnaryBindsSpec.v 276-277, with [need_meet_answered]
+   of SimplifyUnaryKindsSpec.v 720) both calls are asked by [if_returns],
+   at every state. *)
 Definition need_meet_answered_calls (St : states) {A : Type}
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (arg_ty : T.t) (s0 : ocaml_state) : Prop :=
