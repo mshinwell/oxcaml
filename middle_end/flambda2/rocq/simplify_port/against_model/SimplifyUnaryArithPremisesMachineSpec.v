@@ -27,10 +27,10 @@
 
 (* THE PREMISES THAT THE PROOFS OF THE TWO UNITS OF THE UNARY
    ARITHMETIC USE, AND ONLY THOSE, OVER A MACHINE AND OVER CODES
-   (unary-arith-binds, the branch of [Need_meet]; unary-arith-invalid,
-   the branch of [Invalid]). Each is a field of a larger group stated
-   elsewhere, taken here alone, so that a theorem takes what its proof
-   uses (the reviewer's point 3 on unary-arith-binds-2). The larger
+   (SimplifyUnaryArithBindsStatesSpec.v, the branch of [Need_meet];
+   SimplifyUnaryArithInvalidStatesSpec.v, the branch of [Invalid]).
+   Each is a field of a larger group stated elsewhere, taken here
+   alone, so that a theorem takes what its proof uses. The larger
    groups give each (SimplifyUnaryArithPremisesStatesProofs.v).
    - [gunary_arith_laws]: one of the laws of the states
      ([gstate_laws]): the type that an accumulator has for a variable
@@ -45,7 +45,8 @@
      [gmakers_claims]).
    - [gtagged_invalid_prover]: the claim of the prover's answer
      [Invalid] (of [gprovers_claims]).
-   Each field keeps the text of the field of which it is a copy.
+   Each field keeps the text of the field of which it is a copy, but
+   the claim of [create_unknown], which reads the accumulator as said.
 
    This file follows no file of the compiler. *)
 

@@ -32,21 +32,22 @@
    (PROVENANCE.md has the row). This file has the MIT header of an
    original file: are more credits owed? *)
 
-(* THE UNIT unary-arith-invalid, ON THE KIT OF CODES, BASE 5: the
+(* THE UNIT OF THIS FILE, ON THE KIT OF CODES: the
    branch of [Invalid] of the shared function [Unary_int_arith.simplify]
    of the unary primitives (Simplify_unary_primitive.v 465 to 506), IN
    THE FORM OF THE STATES, with ITS COMPANION (the text keeps the
    states) and ITS JOINT EXAMPLE (SimplifyUnaryArithInvalidJointExample.v).
    Scratch; a draft of a unit.
 
-   WHAT IS ASKED AT EVERY STATE: by the rule of 14:34, nothing of the
-   seven of the page of the seven. The premises are claims in the form
-   of the states (asked from the states with [ok] that hold the
-   inputs), the nest, the start, and two readings that follow the
-   states ([type_env_follow]); the landed [accumulator_reads] is in no
-   premise of the statements (the larger group of the makers, which
-   has it in two fields, is not taken; only its field of
-   [SPR.create_invalid] is, alone: [invalid_maker]).
+   WHAT IS ASKED AT EVERY STATE. The premises are claims in the form of
+   the states (asked from the states with [ok] that hold the inputs),
+   the nest, the start, and two readings that follow the states
+   ([type_env_follow], of every two states in [stays] of which the
+   first holds the value, with no premise [ok]); the landed
+   [accumulator_reads] is in no premise of the statements (the larger
+   group of the makers, which reads an accumulator by
+   [accumulator_typing_env] in two fields, is not taken; only its field
+   of [SPR.create_invalid] is, alone: [invalid_maker]).
 
    WHAT THE TEXT DOES there: [DA.typing_env] of the accumulator; the
    prover of the module, of that environment and the type of the
@@ -54,8 +55,8 @@
    accumulator.
 
    TWO STATEMENTS, AND WHY TWO. The group of the provers in the form of
-   the states ([provers_claims], the first writer's
-   comp-tagged-codes-2) is of ONE prover, that of the tagged
+   the states ([provers_claims], SimplifyMakersStatesSpec.v) is of ONE
+   prover, that of the tagged
    immediates ([Number_adjuncts.For_tagged_immediates.unboxed_prover]),
    and says what its answer [Invalid] means in the model only for
    tagged immediates ([possible_tagged_immediate]). So:
@@ -81,21 +82,20 @@
       PROVERS' ANSWER [Invalid], with the model's reading of their
       numbers; there is none, and none is written here.
 
-   THE PREMISES, NARROWED TO WHAT THE PROOFS USE (the reviewer's point
-   3 on unary-arith-binds-2), with one exception said below.
+   THE PREMISES, NARROWED TO WHAT THE PROOFS USE, with one exception below.
    - Of both: the claim of [SPR.create_invalid] alone
      ([invalid_maker], SimplifyUnaryArithPremisesStatesSpec.v; the
-     larger group [makers_claims] of comp-tagged-codes-2 gives it:
-     [makers_give_invalid_maker]), and the nest.
+     larger group [makers_claims] of SimplifyMakersStatesSpec.v gives
+     it: [makers_give_invalid_maker]), and the nest.
    - THE NEST OF THE FUNCTION ([invalid_answered_calls]): [DA.typing_env]
      asked from the states after [s], the prover from the states after
      the state at the end of that call, and it answers [Invalid]. Its
-     instance over a machine is the nest of unary-arith-binds
-     ([gneed_meet_answered], whose answer is an argument) at [Invalid].
-     The prover is an ARGUMENT: a premise says that it keeps the states
-     ([prover_keeps] of unary-arith-binds; equivalent to its form over
-     a machine). Each instance's prover has it, being a call of the
-     list of record ([prover_keeps_of_list]).
+     instance over a machine is the nest [gneed_meet_answered]
+     (SimplifyUnaryMachineSpec.v; its answer is an argument) at
+     [Invalid]. The prover is an ARGUMENT: a premise says that it keeps
+     the states ([prover_keeps], SimplifyUnaryArithBindsStatesSpec.v;
+     equivalent to its form over a machine). Each instance's prover has
+     it, being a call of the list of record ([prover_keeps_of_list]).
    - THE START CONDITION OF THE TAGGED INSTANCE ([tagged_invalid_start]):
      the type of the argument reads as [ty_m] at the state of the call;
      [tenv] and [ty_m] are a well-formed input of a prover of the
@@ -106,7 +106,7 @@
      (the reading of an accumulator, [accumulator_reads], is of
      [DA.denv] and [DE.typing_env], not of [DA.typing_env]). The
      tagged statement takes the two readings that follow the states
-     ([type_env_follow] of base 5, not the whole [state_laws]); ITS
+     ([type_env_follow], SimplifyStatesSpec.v; not all [state_laws]); ITS
      PROOF USES ONE OF THEM, [te_type_follows] (the type of the
      argument carried to the state of the prover); the field of the
      environment is taken and not used, so that premise is not
@@ -115,18 +115,19 @@
      it: [provers_give_tagged_invalid_prover]).
    - EVERY PREMISE has its form over a machine with the instance at the
      machine of the text proved equivalent to it ([port_invalid_maker_iff],
-     [port_tagged_invalid_prover_iff], [type_env_follow_iff] of the
-     kit, [port_prover_keeps_iff], [port_invalid_answered_iff],
-     [port_tagged_invalid_start_iff]); the joint Example proves the
-     forms over a machine together on one toy.
+     [port_tagged_invalid_prover_iff], [type_env_follow_iff] of
+     SimplifyStateLawsMachineProofs.v, [port_prover_keeps_iff],
+     [port_invalid_answered_iff], [port_tagged_invalid_start_iff]); the
+     joint Example proves the forms over a machine together on one toy.
    - The held inputs are the accumulator and the type of the argument:
      the branch gives no other input to a call.
 
    THE COMPANION ([unary_arith_invalid_keeps_statement]): at the states
-   of record, from a state that holds the inputs and after which the
-   nest holds, if the text returns, the state after is of the record,
-   holds what the start held, comes after it, and holds the result. No
-   claim, no reading and no law of the states is in it.
+   of record, for a prover that keeps the states ([prover_keeps]), from
+   a state that holds the inputs and after which the nest holds, if the
+   text returns, the state after is of the record, holds what the start
+   held, comes after it, and holds the result. Beside [prover_keeps] and
+   the nest, no claim, no reading and no law of the states is in it.
 
    This file follows no file of the compiler. *)
 
@@ -304,8 +305,8 @@ Definition unary_arith_invalid_keeps_statement : Prop :=
 (* 5. The premises over a machine, at the machine of the text              *)
 (* ======================================================================== *)
 
-(* THE NEST OF THE FUNCTION over a machine: the nest of
-   unary-arith-binds at the answer [Invalid]. *)
+(* THE NEST OF THE FUNCTION over a machine: [gneed_meet_answered]
+   (SimplifyUnaryMachineSpec.v) at the answer [Invalid]. *)
 Definition port_invalid_answered_calls (St : states) {A : Type}
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (arg_ty : T.t) (s0 : ocaml_state) : Prop :=

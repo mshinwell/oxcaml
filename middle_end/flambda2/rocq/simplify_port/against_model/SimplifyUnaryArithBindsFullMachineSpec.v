@@ -25,30 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE FULL BINDING OF THE Need_meet UNIT (unary-arith-binds), OVER A
-   MACHINE AND OVER CODES: THE WHOLE PREMISE OF THE STATEMENT AS ONE
-   DEFINITION ([gneed_meet_binds_premise]), of the inputs of a call of
-   the text and of the state [s] of that call, so that the statement
-   over a machine has it as its one premise and a joint Example can
-   give it on a toy. Its instance at the machine of the text and the
-   statement are in SimplifyUnaryArithBindsFullStatesSpec.v; it holds
-   on a toy in SimplifyUnaryArithBindsFullJointExample.v.
+(* THE FULL BINDING OF THE Need_meet UNIT, OVER A MACHINE AND OVER CODES:
+   THE WHOLE PREMISE OF THE STATEMENT AS ONE DEFINITION
+   ([gneed_meet_binds_premise]), of the inputs of a call of the text and of
+   the state [s] of that call, so that the statement over a machine has it
+   as its one premise and a joint Example can give it on a toy. Its instance
+   at the machine of the text and the statement are in
+   SimplifyUnaryArithBindsFullStatesSpec.v; it holds on a toy in
+   SimplifyUnaryArithBindsFullJointExample.v.
 
    THE PARTS OF THE ONE CONJUNCTION.
-   - THE LAWS: the two readings that follow ([gtype_env_follow]) and
-     that the text of a value held is held, of an accumulator and of an
+   - THE LAWS: the two readings that follow ([gtype_env_follow]) and that
+     the text of a value held is held, of an accumulator and of an
      environment ([creading_held]): those of the theorem of the binding
-     (binding-codes-5).
+     ([gbinding_premise], SimplifyBindingMachineSpec.v).
    - THE CLAIMS OF TEXT: the two shared claims of text of a value
      ([gvalue_text_claims]) and the two of the binding
      ([gbinding_text_claims]).
    - THE CLAIMS ABOUT CALLS: those of the theorem of the binding
-     ([gname_kind_claims], [gdefinition_joined], [gequation_claims]);
-     and THE FOUR OF THE UNIT ([gneed_meet_binds_claims], below): the
-     kind of [to_kind], the type of [T.unknown], that
-     [SPR.create_unknown] is the composite of [T.unknown] and
-     [DA.add_variable] and then the result made of the term with what
-     the composite answers, and that the flag of its result is false.
+     ([gname_kind_claims], [gdefinition_joined], [gequation_claims]); and
+     THE FOUR OF THE UNIT ([gneed_meet_binds_claims], below): the kind of
+     [to_kind], the type of [unknown], that every property of what
+     [unknown_then_add] answers holds of the accumulator of the result that
+     [create_unknown] makes of the term (at the machine of the text,
+     [port_unknown_then_add]: [T.unknown], then [DA.add_variable]), and that
+     the flag of its result is false.
    - THE PROVER KEEPS ([gprover_keeps]).
    - THE MODEL'S VALUES: the nine of the theorem of the binding
      ([binding_model_premises]) AT THE TYPE OF THE MODEL THAT THE

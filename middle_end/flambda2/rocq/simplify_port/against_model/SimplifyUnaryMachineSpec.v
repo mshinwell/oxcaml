@@ -34,20 +34,18 @@
 
 (* THE GROUPS OF THE MAKERS AND OF THE PROVERS OF THE UNARY PRIMITIVES,
    AND THE PREMISE ON THE ANSWER OF A PROVER, OVER A MACHINE AND OVER
-   CODES. PROPOSED MACHINE FORMS: NOTHING IS PROVED HERE, AND NO
-   STATEMENT TAKES THESE FORMS YET. The two groups [gunary_makers] and
-   [gunary_provers] of the sealed unit states-unary-3 (its
-   SimplifyUnaryMachineSpec.v, sha256
-   a4c9c8c594e16adef9c8f5f7a28c63b2a7a5f1abea0448006365de881f8a3be9),
-   stated again under the same names, over a machine whose held values
-   have codes (SimplifyCodesSpec.v of the kit of codes, base 3), with
-   the readings of SimplifyMachineReadingsSpec.v; and the premise
-   "the prover answers Need_meet on the typing environment of the
-   accumulator" of the statements of states-binds-1
-   (SimplifyUnaryBindsStatesSpec.v: [if_returns (DA.typing_env dacc)
-   (fun te => need_meet_answered (prover te arg_ty))]), as a nest
-   ([gneed_meet_answered]). Their instances at Simplify's Rocq text are
-   NOT here (they come after the template).
+   CODES. MACHINE FORMS: NOTHING IS PROVED HERE; other files take them (e.g.
+   SimplifyUnaryArithBindsMachineSpec.v). The two groups [gunary_makers] and
+   [gunary_provers] of an earlier draft of these proofs that is not in this
+   tree, stated again under the same names, over a machine whose held values
+   have codes (SimplifyCodesSpec.v), with the readings of
+   SimplifyMachineReadingsSpec.v; and the premise "the prover answers Need_meet
+   on the typing environment of the accumulator" of the statements of the binds
+   (SimplifyUnaryBindsSpec.v, e.g. [unary_int_arith_binds_statement]:
+   [if_returns (DA.typing_env dacc) (fun te => need_meet_answered (prover te
+   arg_ty))]), as a nest ([gneed_meet_answered]). Their instances at Simplify's
+   Rocq text are NOT here: [port_unary_makers], [port_unary_provers] and
+   [port_need_meet_answered_calls] of SimplifyUnaryGroupsStatesSpec.v.
 
    THE CODES. [gif_returns_ok St x m Q] finds the code of the type of
    [x] from its text. So EVERY TYPE OF AN INPUT OF A CALL IS [El] OF A
@@ -61,8 +59,8 @@
    given (a result, the answer of a prover), the kind of
    [create_unknown] (not among the inputs held, as before: it holds no
    identifier), and the types that the readings only read. An instance
-   may give such a type as the [El] of a code. No group takes a
-   function as an input; no field quantifies over an instance of the
+   may give such a type as the [El] of a code. No call of a group takes
+   a function as an input; no field quantifies over an instance of the
    class of the codes.
 
    A CALL AFTER ANOTHER. One field is of two calls, the second on what
@@ -81,20 +79,20 @@
    at every state.
    WHAT THE NEST DOES NOT SAY: that the state after a call follows the
    state of the call. Over an arbitrary record of states the bare nest
-   does not give it. At the states of record the keeping of each call
-   of the list gives it; with that, and with [gstays] reflexive and
-   transitive, every state asked along a nested path follows the first
-   (HOWTO.txt of the kit, B3). THE NEST ASKS OF EVERY FUTURE of the
-   state that it is anchored at. Each is a claim on what is returned,
-   if the call returns: nothing says that a call returns.
+   does not give it. At the set reached the keeping of each call of the list
+   gives it; with that, and with [gstays] reflexive and transitive, every state
+   asked along a nested path follows the first ([creached_call_keeps],
+   [creached_stays_laws] of SimplifyCodesSpec.v). THE NEST ASKS OF EVERY FUTURE
+   of the state that it is anchored at. Each is a claim on what is returned, if
+   the call returns: nothing says that a call returns.
 
-   THE FIELDS KEEP THEIR TEXT, but for the types ([El] of a code where
-   a type stood) and for the nest of [g_this_bool_ok]. Each field is a
-   claim about the compiler, as the field of states-unary-3 of which
-   it is the new form; its evidence is that of that field. The two
-   fields that the reviewer certified false in their landed form
-   ([g_no_singleton_ok], [g_prove_is_int_ok]) keep their reading at
-   the state, as in states-unary-3.
+   THE FIELDS KEEP THE TEXT OF THE EARLIER DRAFT, but for the types
+   ([El] of a code where a type stood) and for the nest of
+   [g_this_bool_ok]. Each field is a claim about the compiler, as the
+   field of the earlier draft of which it is the new form; its evidence
+   is that of that field. The two fields certified false in their
+   landed form ([g_no_singleton_ok], [g_prove_is_int_ok]) keep their
+   reading at the state, as in the earlier draft.
 
    No field says that a call keeps the states.
 
@@ -126,9 +124,9 @@ Section Unary_groups.
   (* ====================================================================== *)
 
   (* A creator of the type of a boxed number, over a machine: from a
-     state that holds the type and the mode, the type made reads at the
-     state after as the model's box of what the type given read as at
-     the state before, at some mode of the model. *)
+     state with [gok] that holds the type and the mode, the type made reads at
+     the state after as the model's box of what the type given read as at the
+     state before, at some mode of the model. *)
   Definition gbox_reads_ok (St : gstates) (ty_c mode_c : code)
       {Dacc Te Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc Te (El ty_c) Smp BVar)
@@ -143,11 +141,14 @@ Section Unary_groups.
              r_type (Rs s') ty'
              = Some (FlambdaTypeGrammar.box_number k ty_m mode_m)).
 
-  (* THE GROUP OF THE MAKERS. The pieces of structure: what a kind
-     reads as ([kind_reads]), what a result of a simplification is
-     ([result_is]: not Invalid, its term the term given, its
-     accumulator the one named), and the kind of the naked immediates
-     ([naked_immediate]). *)
+  (* THE GROUP OF THE MAKERS. The pieces of structure: what a kind reads as
+     ([kind_reads]), what a result of a simplification is ([result_is]), and
+     the kind of the naked immediates ([naked_immediate]). [result_is] is
+     left abstract; the group requires it in the return conditions below.
+     Its instance [port_result_is] requires a Simplified/Ok result, the
+     named accumulator and [is_the_term] of the given term. That predicate
+     compares Simple and Prim; for the other three forms of Named.t it is
+     True. *)
   Record gunary_makers (St : gstates)
       (ty_c mode_c mw_c imm_c dacc_c bvar_c named_c : code)
       {Te Smp Kind Res : Type}
@@ -230,17 +231,18 @@ Section Unary_groups.
                   = Some (FlambdaTypeGrammar.this_naked_immediate
                             (if b then 1 else 0)%Z)));
     (* CERTIFIED FALSE IN ITS LANDED FORM ([add_variable_no_singleton_answer]).
-       [DA.add_variable] does not return, where the model's
-       [must_be_singleton] has no answer of the type read AT THE
-       STATE. *)
+       [DA.add_variable], on an accumulator that reads at the state as
+       an environment that is not bottom and has no type for the
+       variable, does not return, where the model's [must_be_singleton]
+       has no answer of the type read AT THE STATE. *)
     (* ASSUMED. Read: types/env/meet_env.ml 78 to 80;
-       types/grammar/type_grammar.ml 5156 to 5171 (the fatal error reads
+       types/grammar/type_grammar.ml 5156 to 5175 (the fatal error reads
        the description of the constant inside the alias, RWC.descr). In
        this form the guard reads that constant at the state, by the
-       table of the state. MAY FAIL IF the reading at the state does not
-       read the constant inside an alias by its description there (the
-       kit's [alias_by_simple] and [consts_read]), or if the meet that
-       the flags choose does not reach [must_be_singleton] (not
+       table of the state. MAY FAIL IF the reading at the state does not read
+       the constant inside an alias by its description there ([alias_by_simple]
+       of SimplifyStateLawsSpec.v, [consts_read] of SimplifyStatesSpec.v), or if
+       the meet that the flags choose does not reach [must_be_singleton] (not
        decided). *)
     g_no_singleton_ok :
       forall (dacc : El dacc_c) (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -254,8 +256,10 @@ Section Unary_groups.
              r_type (Rs s) ty = Some ty_m ->
              FlambdaTypeGrammar.must_be_singleton ty_m = None ->
              False);
-    (* [DA.add_variable] at an alias of the naked immediate [i]: the
-       variable has, at the state after, a type that reads so. *)
+    (* [DA.add_variable] at an alias of the naked immediate [i], on an
+       accumulator that reads at the state as an environment that is
+       not bottom and has no type for the variable: the variable has, at
+       the state after, a type that reads so. *)
     (* ASSUMED. As the landed [make_alias_variable] (simplify/env/
        downwards_env.ml 428 to 429; types/env/typing_env.ml 472 and 656
        to 658; types/env/meet_env.ml 226 to 301). MAY FAIL IF as
@@ -274,11 +278,12 @@ Section Unary_groups.
                r_type_of_variable (Rs s') dacc' x = Some ty'
                /\ r_type (Rs s') ty'
                   = Some (FlambdaTypeGrammar.this_naked_immediate i));
-    (* [SPR.create_unknown] at any kind: a result whose term is the term
-       given, and whose accumulator has for the variable, at the state
-       after, a type that reads as the model's unknown type of the
-       kind. The kind holds no identifier: the state is asked to hold
-       the accumulator, the variable and the term. *)
+    (* [SPR.create_unknown] at any kind, on an accumulator that reads at
+       the state as an environment that is not bottom and has no type for the
+       variable: a result whose term is the term given, and whose accumulator
+       has for the variable, at the state after, a type that reads as the
+       model's unknown type of the kind. The kind holds no identifier: the state
+       is asked to hold the accumulator, the variable and the term. *)
     (* ASSUMED. As the landed [make_unknown] (simplify/
        simplify_primitive_result.ml: [T.unknown] of the kind,
        [DA.add_variable], then [create]; types/env/typing_env.ml 472,
@@ -320,9 +325,9 @@ Section Unary_groups.
       (proved : bool -> Proof)
       (prove_is_int : El te_c -> El ty_c -> m_comp MC Proof) : Prop := {
     (* CERTIFIED FALSE IN ITS LANDED FORM ([prove_is_int_proved]). Where
-       [T.prove_is_int] proves a boolean, the model's prover proves it,
-       of the environment and the type read at the state where it is
-       asked. *)
+       [T.prove_is_int] proves a boolean, the model's prover proves it, of the
+       environment and the type read at the state where it is asked, where they
+       are a well-formed input of the model's prover. *)
     (* ASSUMED. Read: types/provers.ml 79 to 86 and 131 to 157;
        types/expand_head.ml 198 to 222 (a constant is read by its
        description in the table). Tested in the landed form: on
@@ -351,14 +356,13 @@ Section Unary_groups.
   (* ====================================================================== *)
 
   (* A PREMISE OF THE STATEMENTS OF THE BINDS, not a claim of a group:
-     from the states that follow [s0] (the state of the call of the
-     text) and hold the accumulator, [DA.typing_env] of it, if it
-     returns the environment [te] at a state [s1], is such that, from
-     the states that follow [s1] and hold [te] and the type of the
-     argument, the prover, if it returns, answers [Need_meet]. The
-     piece of structure: that answer ([need_meet]). Nothing is said of
-     an exception, or of a state that does not follow the state at the
-     end of the call before. *)
+     from the states with [gok] that follow [s0] (the state of the call of the
+     text) and hold the accumulator, [DA.typing_env] of it, if it returns the
+     environment [te] at a state [s1], is such that, from the states with [gok]
+     that follow [s1] and hold [te] and the type of the argument, the prover, if
+     it returns, answers [Need_meet]. The piece of structure: that answer
+     ([need_meet]). Nothing is said of an exception, or of a state that does not
+     follow the state at the end of the call before. *)
   Definition gneed_meet_answered (St : gstates) (dacc_c te_c ty_c : code)
       {Answer : Type}
       (typing_env : El dacc_c -> m_comp MC (El te_c))

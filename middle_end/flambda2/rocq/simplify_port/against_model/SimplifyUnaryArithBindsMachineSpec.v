@@ -25,9 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PREMISES OF THE UNIT unary-arith-binds THAT ARE NOT GROUPS, OVER
-   A MACHINE AND OVER CODES, so that its joint Example can give them on
-   a toy (the lead's RULE-JOINT-EXAMPLE-ADDENDUM-3, point 2):
+(* THE PREMISES OF SimplifyUnaryArithBindsStatesSpec.v THAT ARE NOT
+   GROUPS, OVER A MACHINE AND OVER CODES, so that its joint Example
+   (SimplifyUnaryArithBindsJointExample.v) can give them on a toy:
    - [gunary_arith_start]: THE START CONDITION over a machine: AT EVERY
      STATE WITH [gok] THAT COMES AFTER [s] AND HOLDS THE ACCUMULATOR,
      the environment that [acc_te] gives of the accumulator there reads
@@ -36,7 +36,8 @@
      accumulator has no type for the variable at [s]; and THE NEST
      [gneed_meet_answered] (SimplifyUnaryMachineSpec.v): the call of
      the typing environment from the states after [s], the prover from
-     the states after the state at the end of that call;
+     the states after the state at the end of that call, which answers
+     [need_meet] where it returns;
    - [gprover_keeps]: THE PROVER KEEPS THE STATES, on every typing
      environment and type. At the machine of the text its instance is
      the unit's premise [prover_keeps] (an equivalence,

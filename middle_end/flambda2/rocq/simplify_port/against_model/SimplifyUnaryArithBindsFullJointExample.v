@@ -25,8 +25,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: the toy functions [junknown_then_add] (lines 235 to 237 at
-   9e0849ea41) and [jcreate_unknown] (lines 245 to 247) are computational
+(* CR mshinwell: the toy functions [junknown_then_add] (lines 249 to 251)
+   and [jcreate_unknown] (lines 259 to 261) are computational
    toy adaptations of [create_unknown] of Simplify_primitive_result.v,
    lines 91 to 95 (simplify_primitive_result.ml, lines 51 to 54); the toy's
    arguments, types and answers are its own. That text is
@@ -57,16 +57,16 @@
    RUNS OF THE SEVEN MODULES: it shows the common package over a
    machine, not seven fixed-kind premise instances.
 
-   THE TOY is the toy of the theorem of the binding (the first writer's
-   binding-codes-5, SimplifyBindingJointExample.v) IN A FORK
+   THE TOY is the toy of the theorem of the binding
+   (SimplifyBindingJointExample.v) IN A FORK
    (SimplifyBindingToyVarMaker.v: the same toy with ONE CALL MORE in
    its list, THE MAKER OF A VARIABLE, which stands for
    [Variable_.create]; the head of the fork says what changes), with
-   BindingToyModel.v by bytes: its machine, its opaque types and codes,
-   its calls, its states (the set
-   reached by those calls from two starts, the tables [x0] and [x1]),
-   its readings and its view of the names. ITS MAKER IS THE NAME OF A
-   VARIABLE ([jname_var]), WHICH ADDS AN ENTRY TO THE TABLE. To it this
+   BindingToyModel.v: its machine, its opaque types and codes, its
+   calls, its states (the set reached by those calls from two starts,
+   the tables [x0] and [x1]), its readings and its view of the names.
+   ITS MAKER IS THE NAME OF A VARIABLE ([jname_var]), WHICH ADDS AN
+   ENTRY TO THE TABLE WHERE THE TABLE HAS NONE FOR THE NAME. To it this
    file adds THE UNIT'S CALLS. The added primitive calls are
    state-preserving; unknown_then_add and create_unknown compose the
    binding's state-changing calls. The added calls are not entries of
@@ -130,63 +130,63 @@
        [Name.var] writes nothing. No call on the unit's branch of
        [Need_meet] that I read makes a new entry of a table of the
        compiler ([T.unknown], [DA.add_variable], [SPR.create]). THE
-       GROWTH OF THE TABLE BY THIS MAKER IS THE TOY'S ALONE. (ADDENDUM
-       7 of the rule: the maker of (a) STANDS FOR [Name.var]; a
-       maker that stands for a call that makes an entry in the
-       compiler, run before the unit's start, is shown in (e).)
-   (e) A MAKER THAT STANDS FOR A CALL THAT MAKES AN ENTRY IN THE
-       COMPILER, RUN BEFORE THE UNIT'S START ([jn_after_variable_maker]).
-       The toy's maker of a variable stands for [Variable_.create]
-       (the kit's list, SimplifyDeclCallsSpec.v of base 5, line 20454),
-       which in the compiler ends in [Table.add] of
-       [grand_table_of_variables] (identifiers/int_ids.ml 508 to 511
-       and 493 to 506): IT MAKES AN ENTRY. Run from the first start
-       [js0], an eligible state, it answers the variable 1. THE READING
-       [jvars] THAT THE PREMISES USE IS TOTAL: before the call it gives
-       the fallback [x0] for the variable 1, not "no reading"; so it is
-       not said that the new variable does not read before. What is
-       said: THE TABLE HAS NO ENTRY AT THAT INDEX BEFORE AND HAS THE
-       ENTRY AFTER; the identifier answered is held after ([jsv]) and
-       not before ([js0]); it gets the image [x2], which neither start
-       has; the table has grown by that entry and keeps the one before.
-       AT [jsv], THE WHOLE PREMISE HOLDS, with the bound variable of
-       the variable 1 at the normal mode and [x_m] = [x2]: the start of
-       the unit is after the call that made its variable.
+       GROWTH OF THE TABLE BY THIS MAKER IS THE TOY'S ALONE. (The maker
+       of (a) STANDS FOR [Name.var]; a maker that stands for a call
+       that makes an entry in the compiler, run before the unit's
+       start, is shown in (e).)
+   (e) A MAKER THAT STANDS FOR A CALL THAT MAKES AN ENTRY IN THE COMPILER,
+       RUN BEFORE THE UNIT'S START ([jn_after_variable_maker]). The toy's
+       maker of a variable stands for [Variable_.create] (the kit's list,
+       SimplifyDeclCallsSpec.v, line 20456, as [D218.create]), which in
+       the compiler ends in [Table.add] of [grand_table_of_variables]
+       (identifiers/int_ids.ml 508 to 511 and 493 to 506): IT MAKES AN
+       ENTRY. Run from the first start [js0], an eligible state, it
+       answers the variable 1. THE READING [jvars] THAT THE PREMISES USE
+       IS TOTAL: before the call it gives the fallback [x0] for the
+       variable 1, not "no reading"; so it is not said that the new
+       variable does not read before. What is said: THE TABLE HAS NO ENTRY
+       AT THAT INDEX BEFORE AND HAS THE ENTRY AFTER; the identifier
+       answered is held after ([jsv]) and not before ([js0]); it gets the
+       image [x2], which neither start has; the table has grown by that
+       entry and keeps the one before. AT [jsv], THE WHOLE PREMISE HOLDS,
+       with the bound variable of the variable 1 at the normal mode and
+       [x_m] = [x2]: the start of the unit is after the call that made its
+       variable.
        THE FORM OF THE LEMMA OF THE MAKER ([jvar_create_run]): IT IS
-       SAID IN CONTENT, OF THE VIEW THAT THE PREMISES READ (the
-       reading of a variable, [jvars]): from every state with [ok], the
+       SAID IN CONTENT, OF THE VIEW THAT THE PREMISES READ (the reading
+       of a variable, [jvars]): from every state with [ok], the
        variable answered is NOT HELD BEFORE the call, it is held after,
        its entry is there after and it reads as a variable of the model
-       ([jvars]); EVERY EARLIER ENTRY OF THE TABLE IS KEPT. It is not in
-       the kit's form of a creator ([gcreates_fresh]), which names ONE
-       description for every state: the description of the variable
+       ([jvars]); EVERY EARLIER ENTRY OF THE TABLE IS KEPT. It is not
+       in the kit's form of a creator ([gcreates_fresh]), which names
+       ONE description for every state: the description of the variable
        that this maker answers is its number, another at each state;
-       the kit has no form for such a maker yet (its owner, through the
-       lead, 20:18 UTC), so the content is said instead. ([jvars] is
-       total: the lemma says that the table has no entry at the index
-       before, not that the variable does not read before.)
-       WHAT (e) DOES NOT SHOW. The native form (b) is at the post-state
-       of the NAME maker ([js1], in the run of (a)); the binding run of
-       the variable made by [jvar_create] would return later, and no
-       carrier of the new variable is shown at the variable maker's own
-       post-state [jsv]. And (e) is not the stronger case "[Name.var]
-       writes nothing while another call grows the table": the toy's
-       name maker [jname_var] still writes at the toy.
-   THE THIRD LINE (ADDENDUM 8 of the rule): "the stand-in for a call
-   that makes no entry in the compiler makes no entry in the toy, while
-   a table grows by another call": NOT SHOWN. Of the toy's calls that
-   stand for calls that make no entry in the compiler, ONE WRITES A
-   TABLE: [jname_var], the stand-in for [Name.var] (identity in the
-   compiler, int_ids.ml 645), which adds the entry of a name. The others
-   of the list write nothing of their own (the two adding of a variable,
+       the kit has no form for such a maker yet, so the content is said
+       instead. ([jvars] is total: the lemma says that the table has no
+       entry at the index before, not that the variable does not read
+       before.)
+       WHAT (e) DOES NOT SHOW. The native form (b) is at the post-state of
+       the NAME maker ([js1], in the run of (a)); the binding run of the
+       variable made by [jvar_create] would return later, and no carrier of
+       the new variable is shown at the variable maker's own post-state
+       [jsv]. And (e) is not the stronger case "[Name.var] writes nothing
+       while another call grows the table": the toy's name maker [jname_var]
+       still writes at the toy.
+   A THIRD CASE: "the stand-in for a call that makes no entry in the
+   compiler makes no entry in the toy, while a table grows by another
+   call": NOT SHOWN. Of the toy's calls that stand for calls that make
+   no entry in the compiler, ONE WRITES A TABLE: [jname_var], the
+   stand-in for [Name.var] (identity in the compiler, int_ids.ml 645),
+   which adds the entry of a name. The others of the list write
+   nothing of their own (the two adding of a variable,
    [jde_add_variable] and [jda_add_variable], write only through
    [jname_var]); the toy has no stand-in for [Simple.const] or for
    [Bound_parameter.name].
-   THE TWO LINES OF ADDENDUM 7, apart: (a) WITH THE TOY'S MAKER (the
-   name of a variable, standing for [Name.var], which makes no entry in
-   the compiler; the growth by it is the toy's alone): (c), (a), (b);
-   (a) WITH A MAKER THAT STANDS FOR A CALL THAT MAKES AN ENTRY IN THE
-   COMPILER, run before the unit's start: (e).
+   THE TWO CASES, apart: (a) WITH THE TOY'S MAKER (the name of a variable,
+   standing for [Name.var], which makes no entry in the compiler; the growth
+   by it is the toy's alone): (c), (a), (b); (a) WITH A MAKER THAT STANDS
+   FOR A CALL THAT MAKES AN ENTRY IN THE COMPILER, run before the unit's
+   start: (e).
    (b) NATIVE FORM ([jn_run]). THE READINGS OF THE TEXTS, which the
        premise takes (the two laws that a text held is held and the
        four claims of text), answer at [js1] native values that CARRY

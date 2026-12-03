@@ -25,19 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOINT EXAMPLE OF THE UNIT unary-arith-known (the lead's
-   RULE-JOINT-EXAMPLE.txt with its addenda 1 to 6). A CLOSED EXAMPLE ON A
-   TOY MACHINE, NOT A RESULT ABOUT THE COMPILER: the premises of the
-   unit's theorem and of its companion, each said over a machine, hold
-   together on ONE machine, ONE record of states and ONE record of
-   readings: those of the joint Example of unary-arith-binds ([jm],
-   [jSt], [jRs]), and the calls of the joint Example of
-   unary-arith-invalid ([jadd_variable_i], [jadd_tagged], [jret],
-   [jNm]), both imported and not changed. Print Assumptions at the end.
+(* THE JOINT EXAMPLE OF THE UNIT OF SimplifyUnaryArithKnownStatesSpec.v.
+   A CLOSED EXAMPLE ON A TOY MACHINE, NOT A RESULT ABOUT THE COMPILER:
+   the premises of the unit's theorem and of its companion, each said
+   over a machine, hold together on ONE machine, ONE record of states
+   and ONE record of readings: those of
+   SimplifyUnaryArithBindsJointExample.v ([jm], [jSt], [jRs]), and the
+   calls of SimplifyUnaryArithInvalidJointExample.v ([jadd_variable_i],
+   [jacc_te], [jret], [jNm]), both imported and not changed. Print
+   Assumptions at the end.
 
    WHAT IS SAID OVER A MACHINE, EXACTLY THE DEFINITIONS WHOSE INSTANCES
    AT THE MACHINE OF THE TEXT ARE PROVED EQUIVALENT TO THE UNIT'S
-   PREMISES (SimplifyUnaryArithKnownPortProofs.v): [gknown_laws]
+   PREMISES (SimplifyUnaryArithKnownStatesProofs.v): [gknown_laws]
    ([port_known_laws_iff]), [gknown_claims] ([port_known_claims_iff]),
    [gmap_keeps] ([port_map_keeps_iff]), the start [gknown_start] with
    THE NEST [ganswered_with] ([port_known_start_iff]). The larger
@@ -60,7 +60,7 @@
    [Need_meet] elsewhere. The typing environment of an accumulator, at
    a state, is the identifier 0 ([jacc_te]).
 
-   THE CHECK OF NAMES (addenda 4 and 5). The readings that the
+   THE CHECK OF NAMES. The readings that the
    statement TAKES (in its laws, its claims, its start): [r_type],
    [r_env], [r_type_of_variable], and the readings of numbers
    ([n_value], [n_contents], in [gkc_these]). [r_type_of_variable]
@@ -87,8 +87,8 @@
        [t2] and not at [t1]. What was held reads after as it read: the
        two laws of [gknown_laws] that follow ([joint_known_laws]).
    The identifier 1 that the call of the nest makes is the mark of an
-   environment, not an entry of a table of the compiler in the sense of
-   addendum 6; it is not counted for (a).
+   environment, not an entry of a table of the compiler; it is not
+   counted for (a).
    (c) EVERY PREMISE OF THE THEOREM AND OF THE COMPANION, in the forms
        named above, HOLDS THERE TOGETHER ([joint_known_premises]): at ONE
        instance of the arguments (the table [t0], the empty accumulator,

@@ -25,23 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOINT EXAMPLE OF THE UNIT unary-arith-binds (the lead's
-   RULE-JOINT-EXAMPLE.txt with its three addenda). A CLOSED EXAMPLE ON
-   A TOY MACHINE, NOT A RESULT ABOUT THE COMPILER: it shows that the
-   premises of the unit's theorem and of its companion, each said over
-   a machine, can hold together, on ONE machine, ONE record of states,
-   ONE record of readings and ONE pair of views; Print Assumptions of
-   the two theorems at the end: closed under the global context.
+(* THE JOINT EXAMPLE OF [unary_arith_unknown_states_statement] and its
+   companion [unary_arith_keeps_statement]
+   (SimplifyUnaryArithBindsStatesSpec.v). A CLOSED EXAMPLE ON A TOY
+   MACHINE, NOT A RESULT ABOUT THE COMPILER: it shows that the premises
+   of the theorem and of its companion, each said over a machine, can
+   hold together, on ONE machine, ONE record of states, ONE record of
+   readings and ONE pair of views; Print Assumptions of the six
+   theorems at the end: closed under the global context.
 
    WHAT IS SAID OVER A MACHINE, EXACTLY THE DEFINITIONS WHOSE
    INSTANCES AT THE MACHINE OF THE TEXT ARE PROVED EQUIVALENT TO THE
-   UNIT'S PREMISES: [gunary_arith_laws] ([port_unary_arith_laws_iff]),
+   PREMISES OF THE TWO: [gunary_arith_laws] ([port_unary_arith_laws_iff]),
    [gunary_arith_claims] ([port_unary_arith_claims_iff]),
-   [gprover_keeps] ([port_prover_keeps_iff], the unit's premise
+   [gprover_keeps] ([port_prover_keeps_iff], the premise
    [prover_keeps]), and the start condition [gunary_arith_start] with
    THE NEST ([port_unary_arith_start_iff]). The toy has also the larger
-   groups of which the laws and the claims are fields: [gstate_laws]
-   ([joint_state_laws]), [gkind_contracts] and [gunary_makers].
+   groups of which the law and the claims are fields: [gstate_laws]
+   ([joint_state_laws]), [gkind_contracts] and [gunary_makers] (whose
+   claim of [create_unknown] reads the accumulator by [r_accumulator],
+   not through [acc_te]: [guc_unknown] is that claim restated).
 
    THE TOY. A state is a table: identifiers 0, 1, ... with their
    entries, a constant of the model or the mark of a typing
@@ -66,22 +69,20 @@
    [g_this_bool_ok]), to the table [t2] = [(0, the mark); (1, the
    naked 1)]. (a) and (b) are of THAT CALL OF THE MAKER, from [t1], and
    of [t2], THE STATE AFTER IT.
-   (a) A CALL ANSWERS AN IDENTIFIER OF A TABLE OF THE COMPILER THAT DID
-       NOT READ BEFORE AND READS AFTER: the maker answers the alias of
-       the NEW identifier 1, which reads as nothing at [t1] and as the
-       naked 1 at [t2]; the type answered is not held at [t1] and is
-       held at [t2]. THE TABLE (addendum 6): the compiler's
-       [T.this_naked_immediate i] is the equation to [Simple.const] of
-       [RWC.naked_immediate i] (types/grammar/type_grammar.ml 4392 to
-       4393), and that constant is an entry of the table of constants
-       ([Table.add] of [grand_table_of_constants],
-       identifiers/int_ids.ml 374 and 376). (The call of the nest before
-       it makes the identifier 0, which reads as [tenv0] at [t1] and at
-       [t2] and as nothing at the empty table; the prover answers
-       [Need_meet] at [t1] and [Invalid] at the empty table. That
-       identifier is the mark of an environment, NOT AN ENTRY OF A TABLE
-       OF THE COMPILER in the sense of addendum 6; it is not counted for
-       (a).)
+   (a) A CALL ANSWERS AN IDENTIFIER OF A TABLE OF THE COMPILER THAT DID NOT
+       READ BEFORE AND READS AFTER: the maker answers the alias of the NEW
+       identifier 1, which reads as nothing at [t1] and as the naked 1 at
+       [t2]; the type answered is not held at [t1] and is held at [t2]. THE
+       TABLE: the compiler's [T.this_naked_immediate i] is the equation to
+       [Simple.const] of [RWC.naked_immediate i]
+       (types/grammar/type_grammar.ml 4392 to 4393), and that constant is an
+       entry of the table of constants ([Table.add] of
+       [grand_table_of_constants], identifiers/int_ids.ml 374 and 376). (The
+       call of the nest before it makes the identifier 0, which reads as
+       [tenv0] at [t1] and at [t2] and as nothing at the empty table; the
+       prover answers [Need_meet] at [t1] and [Invalid] at the empty table.
+       That identifier is the mark of an environment, NOT AN ENTRY OF A
+       TABLE OF THE COMPILER in the sense above; it is not counted for (a).)
    (b) NATIVE FORM. A READING THAT THE STATEMENT TAKES ANSWERS A NATIVE
        VALUE THAT CARRIES THE NEW IDENTIFIER: at [t2], the type of the
        variable 0 of the accumulator that has that alias for it is the
@@ -661,9 +662,9 @@ Proof.
   rewrite (Hst' (length s) EEnv (jsnoc_new s EEnv Hok)). reflexivity.
 Qed.
 
-(* THE INSTANCE OF THE ARGUMENTS: the empty table, the empty
-   accumulator, the variable 0, the term 0, a type of the model, the
-   kind of the tagged immediates. *)
+(* THE EMPTY TABLE (the start of section 7) and THE INSTANCE OF THE
+   ARGUMENTS: the empty accumulator, the variable 0, the term 0, a type
+   of the model; with the kind of the tagged immediates, at [jb0]. *)
 Definition js0 : jstate := [].
 Definition jdacc0 : jEl c_dacc := [].
 Definition jarg_ty : jEl c_ty := TModel (TG.unknown KM.Value).

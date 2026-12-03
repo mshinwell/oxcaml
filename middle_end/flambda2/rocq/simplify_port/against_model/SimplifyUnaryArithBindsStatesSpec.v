@@ -25,13 +25,14 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE UNIT unary-arith-binds, ON THE KIT OF CODES, BASE 5: the shared
-   function [Unary_int_arith.simplify] of the unary primitives
+(* THE BRANCH OF [Need_meet], ON THE CODES OF THE DECLARED TYPES
+   (SimplifyCodesDecl.v): the shared function [Unary_int_arith.simplify]
+   of the unary primitives
    (Simplify_unary_primitive.v 465 to 506), IN ITS BRANCH OF
    [Need_meet] (the prover of its numbers answers [Need_meet]), IN THE
    FORM OF THE STATES, with ITS COMPANION (the text keeps the states)
-   and ITS JOINT EXAMPLE (SimplifyUnaryArithBindsJointExample.v).
-   Scratch; a draft of a unit.
+   and ITS JOINT EXAMPLE (SimplifyUnaryArithBindsJointExample.v). The
+   proofs are in SimplifyUnaryArithBindsStatesProofs.v.
 
    WHAT THE THEOREM CONCLUDES, AND WHAT IT DOES NOT. On a return of the
    text in the branch of [Need_meet]: the result is a result of the
@@ -40,11 +41,11 @@
    model's unknown type of the kind of the module. NOTHING ELSE: not
    [result_binds] (that the [Let] that the accumulator answers
    follows), nothing of a [Let], nothing of the flag of the result
-   ([does_not_reify]); these need the theorem of the binding over codes
-   (the first writer's binding-codes-4) and come in a second
-   statement. THE BRANCHES OF [Known_result] AND OF [Invalid] ARE
-   OUTSIDE THIS UNIT (the branch of [Invalid] is the unit
-   unary-arith-invalid, SimplifyUnaryArithInvalidStatesSpec.v).
+   ([does_not_reify]); these need the theorem of the binding
+   (SimplifyBindingStatesSpec.v) and are concluded by a second statement
+   (SimplifyUnaryArithBindsFullStatesSpec.v). THE BRANCHES OF
+   [Known_result] AND OF [Invalid] ARE OUTSIDE THIS FILE
+   (SimplifyUnaryArithKnownStatesSpec.v, SimplifyUnaryArithInvalidStatesSpec.v).
    THE FLAG OF REIFICATION: by the source, this branch makes its result
    with the flag false ([SPR.create_unknown] ends in [create
    original_term false dacc]: Simplify_primitive_result.v 91 to 95;
@@ -53,14 +54,13 @@
    reification here. Neither that nor the flag is proved here: the
    theorem concludes nothing of the flag.
 
-   WHAT IS ASKED AT EVERY STATE: by the rule of 14:34, nothing of the
-   seven of the page of the seven. THE LANDED [accumulator_reads] (two
-   declared calls, [DA.denv] and [DE.typing_env], asked at every state
-   and fuel) IS GONE from the unit, as in the first writer's
-   binding-codes-5 (the lead's ruling of 14:50): the start and the
-   claim of [SPR.create_unknown] read the accumulator as the typing
-   environment of ITS TEXT ([accumulator_typing_env (Xs s) dacc], no
-   call), and the law [accumulator_follows] is no longer taken. The
+   WHAT IS ASKED AT EVERY STATE: no claim of a call. THE LANDED
+   [accumulator_reads] (two declared calls, [DA.denv] and
+   [DE.typing_env], asked at every state and fuel) IS NOT TAKEN: the
+   start and the claim of [SPR.create_unknown] read the accumulator as
+   the typing environment of ITS TEXT ([accumulator_typing_env (Xs s)
+   dacc], no call), and the law [accumulator_follows]
+   (SimplifyBindingStatesSpec.v) is not taken. The
    claims of a call are asked from the states with [ok] that hold the
    inputs; the law that follows is of [stays] and a value held (no
    premise [ok]); the first part of the start is of the states with
@@ -73,8 +73,8 @@
    accumulator, the bound variable, that kind and the term.
 
    THE STATEMENT ([unary_arith_unknown_states_statement]): at the
-   states of record, under WHAT ITS PROOF USES AND NOTHING MORE (the
-   reviewer's point 3): one law of the states ([unary_arith_laws]: the
+   states of record, under WHAT ITS PROOF USES AND NOTHING MORE: one
+   law of the states ([unary_arith_laws]: the
    type of a variable follows the states) and two claims
    ([unary_arith_claims]: [to_kind] and [create_unknown], the second
    with the accumulator read through its text), each a field of a

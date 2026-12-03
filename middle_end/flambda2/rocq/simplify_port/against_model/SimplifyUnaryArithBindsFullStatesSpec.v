@@ -25,64 +25,66 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE FULL BINDING OF THE Need_meet UNIT (unary-arith-binds): the shared
-   function [Unary_int_arith.simplify] of the unary primitives
-   (Simplify_unary_primitive.v 465 to 506) in its branch of [Need_meet],
-   IN THE FORM OF THE STATES, concluding OF THE RESULT what the [Let]
-   that binds the variable gets ([result_binds_states]). Here: the
-   statement, its premise over a machine as one definition
-   ([gneed_meet_binds_premise], SimplifyUnaryArithBindsFullMachineSpec.v)
-   at the machine of the text, the statement over a machine, and the
-   statement that the two are one; and THE SEVEN DECLARED-MODULE-KIND
-   INSTANCES of the modules of the integers (section 5). The proofs are in
-   SimplifyUnaryArithBindsFullStatesProofs.v; the joint Example is
-   SimplifyUnaryArithBindsFullJointExample.v.
+(* THE FULL BINDING OF THE Need_meet UNIT: the shared function
+   [Unary_int_arith.simplify] of the unary primitives
+   (Simplify_unary_primitive.v 465 to 506) in its branch of [Need_meet], IN
+   THE FORM OF THE STATES, concluding OF THE RESULT what the [Let] that
+   binds the variable gets ([result_binds_states]). Here: the statement, its
+   premise over a machine as one definition ([gneed_meet_binds_premise],
+   SimplifyUnaryArithBindsFullMachineSpec.v) at the machine of the text, the
+   statement over a machine, and the statement that the two are one; and THE
+   SEVEN DECLARED-MODULE-KIND INSTANCES of the modules of the integers
+   (section 5). The proofs are in SimplifyUnaryArithBindsFullStatesProofs.v;
+   the joint Example is SimplifyUnaryArithBindsFullJointExample.v.
 
    WHICH LANDED STATEMENTS THIS IS ABOUT (SimplifyUnaryBindsSpec.v; the
-   Definitions start, at a9a794973a, at 249, 286, 319, 352, 385, 418,
-   451 and 484): [unary_int_arith_binds_statement] and its seven
-   instances [int_arith_tagged_binds_statement],
+   Definitions start at 249, 286, 319, 352, 385, 418, 451 and 484):
+   [unary_int_arith_binds_statement] and its seven instances
+   [int_arith_tagged_binds_statement],
    [int_arith_naked_imm_binds_statement], [int_arith_int8_binds_statement],
    [int_arith_int16_binds_statement], [int_arith_int32_binds_statement],
    [int_arith_int64_binds_statement], [int_arith_nativeint_binds_statement].
    HERE: the statement of the function, and SEVEN DECLARED-MODULE-KIND
-   INSTANCES (section 5), whose conclusion has every part of the landed
-   one ([result_binds], with the accumulator read through its text, AND
-   [does_not_reify]) AT THE DECLARED KIND
-   [kind_of_int_or_float NAI.For_*.standard_int_or_float_kind]: the text
-   declares each module's kind as a parameter, so this is not by
-   definition the landed FIXED model kind. THE LANDED STATEMENTS AT THEIR
-   FIXED KINDS are stated again by the eight bridges of
-   SimplifyUnaryArithBindsFixedKindsStatesSpec.v, each with the landed
-   premise that identifies the kind. WHAT
-   DIFFERS FROM THE LANDED: the premises (the form of the states, the
-   groups narrowed to what the proof uses; no landed group whole; the
-   landed [kinds_inputs_read] is not taken: [d] is any defining
-   expression whose premises hold, not only [unary_term u arg_m]); the
-   nest asked from the states after the call (the landed asks
-   [DA.typing_env] and the prover from every state); and the
-   accumulator read through its text.
+   INSTANCES (section 5), whose conclusion has every part of the landed one
+   ([result_binds], with the accumulator read through its text, AND
+   [does_not_reify]) AT THE DECLARED KIND [kind_of_int_or_float
+   NAI.For_*.standard_int_or_float_kind]: the text declares each module's
+   kind as a parameter, so this is not by definition the landed FIXED model
+   kind. THE LANDED STATEMENTS AT THEIR FIXED KINDS are stated again by the
+   eight bridges of SimplifyUnaryArithBindsFixedKindsStatesSpec.v, each with
+   the landed premise that identifies the kind. WHAT DIFFERS FROM THE
+   LANDED: the premises (the form of the states, the groups narrowed to what
+   the proof uses; no landed group whole; the landed [kinds_inputs_read] is
+   not taken: [d] is any defining expression whose premises hold, not only
+   [unary_term u arg_m]; AND PREMISES THAT THE LANDED DOES NOT TAKE:
+   [prover_keeps], and of the nine of the model's values [type_fits], the
+   free variables of the type in scope, [runs_typed] and [type_tags_hold],
+   which the landed [binds_premises] has not); the nest asked from the
+   states after the call (the landed asks [DA.typing_env] and the prover
+   from every state); and the accumulator read through its text.
 
-   IN PLAIN WORDS, AGAINST THE UNIT BEFORE (binds-3, which concluded
-   only that the accumulator of the result has a type for the variable
-   that reads as the unknown type).
-   - WHAT A CALLER MUST NOW GIVE THAT binds-3 DID NOT: THE NINE OF THE
-     MODEL'S VALUES of the theorem of the binding, AT THE UNKNOWN TYPE
-     OF THE KIND OF THE MODULE ([binding_model_premises]: the
-     environment is well formed and fits, [x_m] is not in it, the type
-     fits and its free variables are in scope, [d] runs typed at it,
-     [good_valid], [type_tags_hold], [good_kept_by_binding]); THAT THE
-     TERM READS AS [d] at the later states that hold it; that the bound
-     variable reads as [x_m] from the states after the call; the laws,
-     the claims of text and the three groups of claims of the theorem
-     of the binding; and the claim of [T.unknown]. The claim of
-     [SPR.create_unknown] is now the composite form of
-     [unary_binders_ok] ([create_unknown_adds_ok]: the composite of
-     [T.unknown] and [DA.add_variable]), in the place of binds-3's
-     claim that read the type of the variable in the accumulator. And
-     the claim that the flag of the result of [SPR.create_unknown] is
-     false ([flag_of_create_unknown_ok] of [result_flags_claims],
-     binding-codes-5), for [does_not_reify].
+   IN PLAIN WORDS, AGAINST THE UNIT BEFORE
+   (SimplifyUnaryArithBindsStatesSpec.v, whose statement concluded only that
+   the result is of the term and that its accumulator has a type for the
+   variable that reads as the unknown type).
+   - WHAT A CALLER MUST NOW GIVE THAT THE UNIT BEFORE DID NOT: THE NINE OF
+     THE MODEL'S VALUES of the theorem of the binding, AT THE UNKNOWN TYPE
+     OF THE KIND OF THE MODULE ([binding_model_premises]: the environment is
+     well formed and fits, [x_m] is not in it, the type fits and its free
+     variables are in scope, [d] runs typed at it, [good_valid],
+     [type_tags_hold], [good_kept_by_binding]); THAT THE TERM READS AS [d]
+     at the later states that hold it; that the bound variable reads as
+     [x_m] from the states after the call; the laws, the claims of text and
+     the three groups of claims of the theorem of the binding; and the claim
+     of [T.unknown]. The claim of [SPR.create_unknown] is now the composite
+     form of [unary_binders_ok] ([create_unknown_adds_ok]: the composite of
+     [T.unknown] and [DA.add_variable]), in the place of the claim of the
+     unit before that read the type of the variable in the accumulator
+     ([uac_unknown] of [unary_arith_claims],
+     SimplifyUnaryArithPremisesStatesSpec.v). And the claim that the flag of
+     the result of [SPR.create_unknown] is false
+     ([flag_of_create_unknown_ok] of [result_flags_claims],
+     SimplifyDefinitionsStatesSpec.v), for [does_not_reify].
    - WHAT IS NO LONGER TAKEN: that [tenv] is not bottom, and that the
      accumulator has no type for the variable at the state of the call
      (and with it the law that the type of a variable follows the
@@ -95,50 +97,47 @@
      STATE. So are the reading of the bound variable and the nest.
 
    WHAT THE STATEMENT CONCLUDES. On a return of the text,
-   [result_binds_states] and [does_not_reify]. The displayed proof
-   reaches Simplified/Ok; the stated result_binds_states predicate
-   itself permits Invalid when never_runs holds. In the case [Ok]:
-   there are a term [d'] of the model
-   and an environment [tenv'] such that the term of the result reads as
-   [d'], [d] runs as [d'] in [tenv], the typing environment OF THE TEXT
-   of the accumulator of the result reads as [tenv'] at the state
+   [result_binds_states] and [does_not_reify]. The displayed proof reaches
+   Simplified/Ok; the stated result_binds_states predicate itself permits
+   Invalid when never_runs holds. In the case [Ok]: there are a term [d'] of
+   the model and an environment [tenv'] such that the term of the result
+   reads as [d'], [d] runs as [d'] in [tenv], the typing environment OF THE
+   TEXT of the accumulator of the result reads as [tenv'] at the state
    after, and the [Let] of [x_m], of the kind of the module, of [d], in
-   [tenv], starts in [tenv'] ([let_starts]). It is the landed
-   [result_binds] (SimplifyResultBindsSpec.v) WITH ONE CHANGE: the
-   accumulator is read through its text ([env_reads] of
-   [accumulator_typing_env]) and not by the landed [accumulator_reads],
-   as in the theorem of the binding (binding-codes-5). AND THE RESULT
-   DOES NOT ASK FOR REIFICATION ([does_not_reify] of
-   SimplifyResultBindsSpec.v: it is false of a [Rewritten] result; it is
-   true of an Invalid one without constraining its flag; of an [Ok] one
-   it asks that the flag is false), as the landed statement concludes.
-   The proof reaches [Ok], with the flag false. A [Rewritten] result
-   makes the conclusion [False]; an Invalid one makes it [never_runs].
+   [tenv], starts in [tenv'] ([let_starts]). It is the landed [result_binds]
+   (SimplifyResultBindsSpec.v) WITH ONE CHANGE: the accumulator is read
+   through its text ([env_reads] of [accumulator_typing_env]) and not by the
+   landed [accumulator_reads], as in the theorem of the binding
+   (SimplifyBindingStatesSpec.v). AND THE RESULT DOES NOT ASK FOR
+   REIFICATION ([does_not_reify] of SimplifyResultBindsSpec.v: it is false
+   of a [Rewritten] result; it is true of an Invalid one without
+   constraining its flag; of an [Ok] one it asks that the flag is false), as
+   the landed statement concludes. The proof reaches [Ok], with the flag
+   false. A [Rewritten] result makes the conclusion [False]; an Invalid one
+   makes it [never_runs].
 
    THE PREMISES. Those of the theorem of the binding
-   ([add_variable_starts_states_statement], SimplifyBindingStatesSpec.v)
-   as they are: the two laws that follow, the two that a text held is
-   held, the four claims of text, [name_kind_claims],
-   [definition_joined], [equation_claims], and the nine of the model's
-   values, at the type that the variable gets: THE MODEL'S UNKNOWN TYPE
-   OF THE KIND OF THE MODULE. Beside: THE FOUR CLAIMS OF THE UNIT
-   ([need_meet_binds_claims]: [to_kind], [T.unknown],
-   [SPR.create_unknown] and its flag; each a field of a group,
-   [kind_contracts_ok], [unary_binders_ok] or [result_flags_claims],
-   which gives it: [unary_groups_give_need_meet_binds_claims]); that
-   the prover keeps
-   the states ([prover_keeps]); and THE START CONDITION
+   ([add_variable_starts_states_statement], SimplifyBindingStatesSpec.v) as
+   they are: the two laws that follow, the two that a text held is held,
+   the four claims of text, [name_kind_claims], [definition_joined],
+   [equation_claims], and the nine of the model's values, at the type that
+   the variable gets: THE MODEL'S UNKNOWN TYPE OF THE KIND OF THE MODULE.
+   Beside: THE FOUR CLAIMS OF THE UNIT ([need_meet_binds_claims]:
+   [to_kind], [T.unknown], [SPR.create_unknown] and its flag; each a field
+   of a group, [kind_contracts_ok], [unary_binders_ok] or
+   [result_flags_claims], which gives it:
+   [unary_groups_give_need_meet_binds_claims]); that the prover keeps the
+   states ([prover_keeps]); and THE START CONDITION
    ([need_meet_binds_start]), of the state of the call: at every later
-   state with [ok] that holds the accumulator, the typing environment
-   of its text reads as [tenv]; at every later state with [ok] that
-   holds the term, the term reads as [d] ([term_reads_as]); the bound
-   variable reads as [x_m] from the states after
-   ([bound_variable_reads_after]); and the nest that answers
-   [Need_meet] ([need_meet_answered_calls]).
-   NOT TAKEN, of the start of the unit before (binds-3): that [tenv] is
-   not bottom, and that the accumulator has no type for the variable;
-   the theorem of the binding asks instead that [x_m] is not in [tenv]
-   (in [binding_model_premises]).
+   state with [ok] that holds the accumulator, the typing environment of
+   its text reads as [tenv]; at every later state with [ok] that holds the
+   term, the term reads as [d] ([term_reads_as]); the bound variable reads
+   as [x_m] from the states after ([bound_variable_reads_after]); and the
+   nest that answers [Need_meet] ([need_meet_answered_calls]).
+   NOT TAKEN, of the start of the unit before ([unary_arith_start]): that
+   [tenv] is not bottom, and that the accumulator has no type for the
+   variable; the theorem of the binding asks instead that [x_m] is not in
+   [tenv] (in [binding_model_premises]).
 
    THE STATEMENT OVER A MACHINE ([unary_arith_binds_machine_statement])
    has ONE PREMISE, the instance at the machine of the text
@@ -399,12 +398,12 @@ Definition unary_arith_binds_machine_iff_statement : Prop :=
 (* ======================================================================== *)
 
 (* THE STATEMENT OF ONE MODULE, of its kind, its prover and the instance
-   [simplify] of its module: the statement of section 2 at those
+   [simplify] of its module: the statement of section 3 at those
    arguments, WITH NO SEPARATE [prover_keeps] PREMISE (each instance's
    prover is a call of the list of record; its answer is still
-   constrained by the nest) and the held inputs those of the landed
-   statement's call (the kind of a module is a declared constant, held
-   at every state with [ok]). *)
+   constrained by the nest) and the held inputs [(dacc, term, arg_ty,
+   x)], without the kind (the kind of a module is a declared constant;
+   the proofs show it held at every state with [ok]). *)
 Definition need_meet_binds_instance_states (cs : dcode)
     (kind : K.Standard_int_or_float.t)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -442,7 +441,8 @@ Definition need_meet_binds_instance_states (cs : dcode)
              (kind_of_int_or_float kind) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
-(* THE SAME OVER A MACHINE: the one premise at the module's arguments. *)
+(* THE SAME OVER A MACHINE: the one premise at the module's arguments; it
+   also asks [gprover_keeps] and the kind held (see [instance_iff]). *)
 Definition need_meet_binds_instance_machine (cs : dcode)
     (kind : K.Standard_int_or_float.t)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -470,8 +470,8 @@ Definition need_meet_binds_instance_machine (cs : dcode)
 
 Module NAI := SimplifyPort.decl.Number_adjuncts.
 
-(* THE SEVEN, in the order of the landed SimplifyUnaryBindsSpec.v (at
-   a9a794973a, 286 to 484), AT THE DECLARED KIND OF EACH MODULE. Each:
+(* THE SEVEN, in the order of the landed SimplifyUnaryBindsSpec.v (286
+   to 484), AT THE DECLARED KIND OF EACH MODULE. Each:
    the statement in the form of the states, over a machine, and that the
    two are one. *)
 Definition int_arith_tagged_binds_states_statement : Prop :=

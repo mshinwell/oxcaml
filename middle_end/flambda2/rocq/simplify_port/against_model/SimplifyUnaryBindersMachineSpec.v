@@ -26,15 +26,16 @@
  ******************************************************************************)
 
 (* THE GROUPS OF THE KINDS AND OF THE BINDERS OF THE UNARY PRIMITIVES,
-   OVER A MACHINE AND OVER CODES. PROPOSED MACHINE FORMS: NOTHING IS
-   PROVED HERE, AND NO STATEMENT TAKES THESE FORMS YET. The two groups
-   [gkind_contracts] and [gunary_binders] of the sealed unit
-   states-binds-1 (its SimplifyUnaryBindersMachineSpec.v, sha256
-   8d8ec83f6a641ba7b9208150de23ce9959ab0d51742ce50035b004b20eb10d81),
-   stated again under the same names, over a machine whose held values
-   have codes (SimplifyCodesSpec.v of the kit of codes, base 3), with
-   the readings of SimplifyMachineReadingsSpec.v. Their instances at
-   Simplify's Rocq text are NOT here (they come after the template).
+   OVER A MACHINE AND OVER CODES. MACHINE FORMS: NOTHING IS PROVED
+   HERE. The two groups [gkind_contracts] and [gunary_binders] of an
+   earlier draft of these proofs that is not in this tree, stated again
+   under the same names, over a machine whose held values have codes
+   (SimplifyCodesSpec.v), with the readings of SimplifyMachineReadingsSpec.v.
+   Their instances at Simplify's Rocq text are NOT here: they are
+   [port_kind_contracts] and [port_unary_binders] of
+   SimplifyUnaryGroupsStatesSpec.v. [joint_kind_contracts] of
+   SimplifyUnaryArithBindsJointExample.v proves [gkind_contracts] at an
+   example machine.
 
    THE CODES. [gif_returns_ok St x m Q] finds the code of the type of
    [x] from its text. So EVERY TYPE OF AN INPUT OF A CALL OF A GROUP IS
@@ -46,17 +47,17 @@
    of the group is given (the kind answered by [to_kind], the type
    answered by [T.unknown], a result), and the types that the readings
    only read. An instance may give such a type as the [El] of a code.
-   No group takes a function as an input; no field quantifies over an
-   instance of the class of the codes.
+   No call of a group takes a function as an input; no field quantifies
+   over an instance of the class of the codes.
 
    NO CALL AFTER ANOTHER. No field of the two groups asks a call on
    what another call answered: [g_create_unknown_adds] is of the ONE
    composite call [unknown_then_add] and of [SPR.create_unknown], each
    from the same state. So no field takes [glater_ok], and THE FIELDS
-   KEEP THEIR TEXT, but for the types ([El] of a code where a type
-   stood). Each field is a claim about the compiler, as the field of
-   states-binds-1 of which it is the new form; its evidence is that
-   of that field.
+   KEEP THE TEXT OF THE EARLIER DRAFT, but for the types ([El] of a
+   code where a type stood). Each field is a claim about the
+   compiler, as the field of the earlier draft of which it is the new
+   form; its evidence is that of that field.
 
    No field says that a call keeps the states.
 
@@ -96,8 +97,10 @@ Section Unary_binders_groups.
          : El siof_c)
       (any_naked_int64 : Ty) (to_kind : El siof_c -> m_comp MC Kind)
       : Prop := {
-    (* [K.Standard_int_or_float.to_kind] gives the kind of that name. *)
-    (* ASSUMED. As the landed [to_int_or_float] (kinds/flambda_kind.ml
+    (* [K.Standard_int_or_float.to_kind] ([to_kind]), from a state with
+       [gok] that holds the input kind, answers a kind that reads as
+       [kind_of_siof] of its input. *)
+    (* ASSUMED. As the landed [to_kind_int_or_float] (kinds/flambda_kind.ml
        1327 to 1337; tested of the landed form on each of the nine
        constructors, outside this tree). It reads no table. MAY FAIL IF
        the function reads a state that a run changes. *)
@@ -142,10 +145,13 @@ Section Unary_binders_groups.
                   FlambdaKindModel.Kind_naked_int64))
   }.
 
-  (* THE GROUP OF THE BINDERS. The pieces of structure: what a kind
-     reads as, and what a result of a simplification is ([result_is]:
-     not Invalid, its term the term given, its accumulator the one
-     named). *)
+  (* THE GROUP OF THE BINDERS. The pieces of structure: what a kind reads
+     as, and what a result of a simplification is ([result_is]). [result_is]
+     is left abstract; the group requires it in the return conditions below.
+     Its instance [port_result_is] requires a Simplified/Ok result, the
+     named accumulator and [is_the_term] of the given term. That predicate
+     compares Simple and Prim; for the other three forms of Named.t it is
+     True. *)
   Record gunary_binders (St : gstates) (dacc_c bvar_c kind_c named_c : code)
       {Te Ty Smp Res : Type}
       (Rs : m_state MC -> greadings (El dacc_c) Te Ty Smp (El bvar_c))
@@ -157,8 +163,9 @@ Section Unary_binders_groups.
       (create_unknown :
          El dacc_c -> El bvar_c -> El kind_c -> El named_c -> m_comp MC Res)
       : Prop := {
-    (* [T.unknown] of a kind: a type that reads, at the state after, as
-       the model's unknown type of that kind. *)
+    (* [T.unknown] of a kind, from a state with [gok] that holds the input
+       kind: a type that reads, at the state after, as the model's unknown
+       type of that kind. *)
     (* ASSUMED. As the landed [type_unknown]
        (types/grammar/more_type_creators.ml 21 to 37; tested of the
        landed form at the 15 kinds, outside this tree). MAY FAIL IF the

@@ -58,14 +58,14 @@
    another entry may still apply.
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree, version 7 of the tester's table, at
-   the default flags: 975 units simplified), the following counts are of
+   units (a count outside this tree, at the default flags: 975 units
+   simplified), the following counts are of
    checked calls on which the cited checker reports no failure among its
    selected checks of these statements and of their twins of the [Let]
    (SimplifyUnaryBindsSpec.v), counted together: 1256 of the 1272 calls
-   of [simplify_tag_immediate] that were checked (of 1712; 1256 and 1272
-   as version 21 of the tester's table gives them, with the bound 33000
-   on the checker's work in a unit), all 168 of [simplify_box_number],
+   of [simplify_tag_immediate] that were checked (of 1712; with the
+   bound 33000 on the checker's work in a unit), all 168 of
+   [simplify_box_number],
    153 of the 159 of [simplify_is_int] (with or without [variant_only]:
    the count does not split them) and all 36 of [simplify_get_tag]; on
    the 22 others the environment does not read as one of the model's (a
@@ -79,7 +79,9 @@
    shows (SimplifyReadingsSpec.v, SimplifyContractsSpec.v,
    SimplifyAccumulatorContractsSpec.v, SimplifyUnaryContractsSpec.v): if
    the inputs read as the model's, the argument has its type in the
-   model's sense ([argument_type]), and the function returns, then its
+   model's sense ([argument_type]), for [Is_int] and [Get_tag] that type
+   is a well-formed input of the prover ([well_formed_input]), and the
+   function returns, then its
    result reads as a decision that is right of the model's term of the
    primitive (SimplifyOutcomeSpec.v): the primitive stays and every
    value of it has the type that the variable gets, or the [Let] is

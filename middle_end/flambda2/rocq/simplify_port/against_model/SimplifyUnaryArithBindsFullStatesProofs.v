@@ -37,30 +37,30 @@
    readings of the accumulator and of the term are the same in the two
    forms by the definitions.
 
-   THE STATEMENT ([unary_arith_binds_states]). The walk of the text, as
-   in binds-3: [DA.typing_env] and the prover by the nest (the answer
-   [Need_meet] chooses the branch), [to_kind] by its claim (the kind
-   read is the kind of the module). At [SPR.create_unknown], ITS CLAIM
-   with the property [Q] of the composite: from a state [sq] with [ok]
-   that holds the inputs, IF [sq] COMES AFTER THE STATE OF THE CALL
-   ([wp_under]: a premise of no state taken under [wp]), the
-   accumulator answered has a typing environment of its text that
-   reads, at the state after, as some [tenv'] in which the [Let]
-   starts. [Q] is shown by the walk of the composite: [T.unknown] by
-   its claim (the type reads, at the state of the add, as the unknown
-   type of the kind read, so of the kind of the module), then THE
-   THEOREM OF THE BINDING AT THE STATE OF THE ADD:
-   [add_variable_starts_states] of the first writer's binding-codes-5
-   (SimplifyBindingStatesProofs.v, carried here by bytes; not
-   [add_variable_starts_carried] of binding-codes-6, whose two more
-   conclusions are not needed), with the start of the unit at that
-   state (the environment by the premise of the later states, the
-   bound variable by [later_ok_later]) and the nine of the model; the
-   kind of the [Let] is the kind of the unknown type, the kind given
-   ([kind_unknown] of the model). At the end of [SPR.create_unknown]:
-   the result is of the term and of the accumulator answered
-   ([port_result_is]); its term reads as [d] by the premise of the
-   later states; [d] runs as [d].
+   THE STATEMENT ([unary_arith_binds_states]). The walk of the text,
+   as in SimplifyUnaryArithBindsStatesProofs.v: [DA.typing_env] and
+   the prover by the nest (the answer [Need_meet] chooses the
+   branch), [to_kind] by its claim (the kind read is the kind of the
+   module). At [SPR.create_unknown], ITS CLAIM with the property [Q]
+   of the composite: from a state [sq] with [ok] that holds the
+   inputs, IF [sq] COMES AFTER THE STATE OF THE CALL ([wp_under]: a
+   premise of no state taken under [wp]), the accumulator answered
+   has a typing environment of its text that reads, at the state
+   after, as some [tenv'] in which the [Let] starts. [Q] is shown by
+   the walk of the composite: [T.unknown] by its claim (the type
+   reads, at the state of the add, as the unknown type of the kind
+   read, so of the kind of the module), then THE THEOREM OF THE
+   BINDING AT THE STATE OF THE ADD: [add_variable_starts_states]
+   (SimplifyBindingStatesProofs.v; not [add_variable_starts_carried]
+   of the same file, whose two more conclusions are not needed), with
+   the start of the unit at that state (the environment by the
+   premise of the later states, the bound variable by
+   [later_ok_later]) and the nine of the model; the kind of the [Let]
+   is the kind of the unknown type, the kind given ([kind_unknown] of
+   the model). At the end of [SPR.create_unknown]: the result is of
+   the term and of the accumulator answered ([port_result_is]); its
+   term reads as [d] by the premise of the later states; [d] runs as
+   [d].
 
    This file follows no file of the compiler. *)
 
@@ -377,7 +377,7 @@ Proof.
        (conj Hheld (Hk starts s Hok))).
 Qed.
 
-(* THE TWO FORMS OF ONE MODULE ARE ONE. *)
+(* THE TWO FORMS OF ONE MODULE ARE ONE: prover in the list, kind held. *)
 Lemma instance_iff (cs : dcode) (kind : K.Standard_int_or_float.t)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     (simplify :

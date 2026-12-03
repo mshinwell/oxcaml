@@ -32,11 +32,11 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE UNIT unary-arith-known, ON THE KIT OF CODES, BASE 5: the shared
+(* THE UNIT OF THIS FILE, ON THE KIT OF CODES: the shared
    function [Unary_int_arith.simplify] of the unary primitives
    (Simplify_unary_primitive.v 465 to 506) IN ITS BRANCH OF
    [Known_result], AT THE TAGGED IMMEDIATES
-   ([Unary_int_arith_tagged_immediate.simplify], 512 to 521), IN THE
+   ([Unary_int_arith_tagged_immediate.simplify], 512 to 522), IN THE
    FORM OF THE STATES, with ITS COMPANION (the text keeps the states)
    and ITS JOINT EXAMPLE (SimplifyUnaryArithKnownJointExample.v).
    Scratch; a draft of a unit. THE STRUCTURAL FORM: it says what the
@@ -55,7 +55,8 @@
    WHAT THE THEOREM CONCLUDES ([unary_arith_known_tagged_states_statement]),
    on a return: there are an accumulator [dacc'], a set of numbers
    [possible] and a state [s_t] between the state of the call and the
-   state after (the state where [these_unboxed] returned), such that
+   state after (in the proof, the state where [these_unboxed] returned;
+   the conclusion does not say so), such that
    - the result is a result of the term with the accumulator [dacc']
      ([result_made_of]) and ITS FLAG IS TRUE ([result_flag_is]);
    - [possible] is held at [s_t]; let [ty_m] be the model's
@@ -82,9 +83,9 @@
      what the proof walks; the conclusion names it only by what it
      has. Nothing of the reading of the typing environment of the text
      of [dacc'], of the bound variable's reading, of a [Let]: those
-     are of the theorem of the binding (binding-codes-5), not taken.
-     THE RECORD has the table of what the start of [try_to_reify]
-     needs against this.
+     are of the theorem of the binding (SimplifyBindingStatesSpec.v),
+     not taken. A table outside this tree has what the start of
+     [try_to_reify] needs against this.
    - Nothing of the other modules: only the tagged instance is stated.
 
    THE PREMISES, WHAT THE PROOF USES AND NOTHING MORE.
@@ -93,10 +94,10 @@
      variable is held), which [state_laws] gives
      ([state_laws_give_known_laws]).
    - [known_claims]: five claims, each a copy of a field of a larger
-     group (makers_claims of comp-tagged-codes-2: [make_result_ok],
-     [type_these_ok], [make_variable_ok],
+     group (makers_claims of SimplifyMakersStatesSpec.v:
+     [make_result_ok], [type_these_ok], [make_variable_ok],
      [make_variable_of_one_constant_ok]; result_flags_claims of
-     binding-codes-5: [flag_of_create_ok]), which give it
+     SimplifyDefinitionsStatesSpec.v: [flag_of_create_ok]), which give it
      ([groups_give_known_claims]).
    - [map_keeps]: THE MAP OF A SET OF TAGGED IMMEDIATES KEEPS THE STATES
      WHERE ITS FUNCTION KEEPS THEM. The map takes a function, and no
@@ -116,8 +117,7 @@
    - EVERY PREMISE has its form over a machine
      (SimplifyUnaryArithKnownMachineSpec.v) with the instance at the
      machine of the text proved equivalent to it.
-   WHAT IS ASKED AT EVERY STATE: by the rule of 14:34, nothing of the
-   seven of the page of the seven: no landed [accumulator_reads], no
+   WHAT IS ASKED AT EVERY STATE: no landed [accumulator_reads], no
    landed group. The laws are of [stays] and held values (and the
    held type of a variable at a state with [ok]); the claims are of
    the states with [ok] that hold the inputs; the third part of the

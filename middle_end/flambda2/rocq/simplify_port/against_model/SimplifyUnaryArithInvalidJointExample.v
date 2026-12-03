@@ -25,24 +25,24 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOINT EXAMPLE OF THE UNIT unary-arith-invalid (the lead's
-   RULE-JOINT-EXAMPLE.txt with its addenda). A CLOSED EXAMPLE ON A TOY
-   MACHINE, NOT A RESULT ABOUT THE COMPILER: it shows that the premises
-   of each of the unit's theorems, said over a machine, can hold
-   together, on ONE machine, ONE record of states and ONE record of
-   readings: those of the joint Example of unary-arith-binds
-   (SimplifyUnaryArithBindsJointExample.v: [jm], [jSt], [jRs], the
+(* THE JOINT EXAMPLE OF THE UNIT OF SimplifyUnaryArithInvalidStatesSpec.v.
+   A CLOSED EXAMPLE ON A TOY MACHINE, NOT A RESULT ABOUT THE COMPILER:
+   it shows that the premises of each of the unit's theorems, said over
+   a machine, can hold together, on ONE machine, ONE record of states
+   and ONE record of readings: those of
+   SimplifyUnaryArithBindsJointExample.v ([jm], [jSt], [jRs], the
    table, the typing environment that marks a new identifier), which
-   this file imports and does not change (in this cut that file has
-   two proofs of laws written again for base 5, which guards
-   [g_variable_type_held] and [g_numbers_fixed]; its statements are
-   those of unary-arith-binds-2). Print Assumptions of the theorems at
-   the end.
+   this file imports and does not change (that file proves the laws of
+   the states [gstate_laws] of SimplifyStateLawsMachineSpec.v
+   ([joint_state_laws]), among them [g_variable_type_held], asked at a
+   state with [ok], and [g_numbers_fixed], of values held; its
+   statements are those of SimplifyUnaryArithBindsStatesSpec.v). Print
+   Assumptions of the theorems at the end.
 
    WHAT IS SAID OVER A MACHINE, EXACTLY THE DEFINITIONS WHOSE
    INSTANCES AT THE MACHINE OF THE TEXT ARE PROVED EQUIVALENT TO THE
    UNIT'S PREMISES: the two readings that follow the states
-   [gtype_env_follow] ([type_env_follow_iff], of the kit, base 5;
+   [gtype_env_follow] ([type_env_follow_iff], SimplifyStateLawsMachineProofs.v;
    [joint_type_env_follow]); the claim of [SPR.create_invalid]
    [ginvalid_maker] ([port_invalid_maker_iff]; [joint_invalid_maker]);
    the claim of the prover's answer Invalid [gtagged_invalid_prover]
@@ -55,26 +55,26 @@
    equivalent to the unit's premise [prover_keeps]). The toy has also
    the larger groups of which the two claims are fields:
    [gmakers_claims] ([joint_makers], all fourteen fields) and
-   [gprovers_claims] ([joint_provers]), of comp-tagged-codes-2.
+   [gprovers_claims] ([joint_provers]), of SimplifyMakersMachineSpec.v.
 
-   WHAT THE TOY ADDS. Its calls of the makers, each of which returns
-   and makes what its field says: the term of a simple or of a
-   primitive is the simple or the primitive; the comparison of two
-   primitives answers 0 where they are equal; the term of a number and
-   the simple of a constant ADD the model's tagged immediate to the
-   table under a NEW identifier; a result is the pair of the term and
-   the accumulator, THE INVALID RESULT IS [None]; the adding of a
-   variable gives the variable the type given, or the model's type of
-   the one constant that it shows. ITS PROVER OF THE BRANCH
-   ([jprover_inv]) answers [Invalid] EXACTLY WHERE THE TABLE MARKS ITS
-   ENVIRONMENT AND THE MODEL'S PROVER OF THE TAGGED IMMEDIATES ANSWERS
-   INVALID OF THE TYPE READ AT THE STATE, and [Need_meet] elsewhere:
-   what it answers depends on what the call before wrote, and its
-   answer [Invalid] is what [g_prover_invalid] asks. It never answers a
-   set of numbers. The readings of the comparison of primitives hold
-   of everything ([jPs]).
+   WHAT THE TOY ADDS. Its calls of the makers, each of which makes what
+   its field says: the term of a simple or of a primitive is the simple or
+   the primitive; the comparison of two primitives answers 0 where they
+   are equal; the term of a number and the simple of a constant ADD the
+   model's tagged immediate to the table under a NEW identifier; a result
+   is the pair of the term and the accumulator, THE INVALID RESULT IS
+   [None]; the adding of a variable gives the variable the type given, or
+   the model's type of the one constant that it shows, and DOES NOT RETURN
+   where the type reads as one with no answer of [must_be_singleton]; the
+   others return. ITS PROVER OF THE BRANCH ([jprover_inv]) answers
+   [Invalid] EXACTLY WHERE THE TABLE MARKS ITS ENVIRONMENT AND THE MODEL'S
+   PROVER OF THE TAGGED IMMEDIATES ANSWERS INVALID OF THE TYPE READ AT THE
+   STATE, and [Need_meet] elsewhere: what it answers depends on what the
+   call before wrote, and its answer [Invalid] is what [g_prover_invalid]
+   asks. It never answers a set of numbers. The readings of the comparison
+   of primitives hold of everything ([jPs]).
 
-   THE POINTS OF THE RULE (a), (b), (c), with addenda 4 to 6. THE CHECK
+   THREE POINTS, (a), (b) AND (c). THE CHECK
    OF NAMES, ON THE READINGS THAT THE STATEMENTS TAKE (not on the groups
    that the toy also proves): the statement of the function takes no
    reading at all (its claim is that the result is Invalid); the
@@ -82,7 +82,7 @@
    [gtagged_invalid_prover], in its start and in [gtype_env_follow]),
    whose answers are of the model (a type of the model; a proposition
    about an environment of the model). NO READING WITH A NATIVE ANSWER
-   IS TAKEN. So (b) IS IN THE MODEL-IMAGE FORM (addendum 4, point 2),
+   IS TAKEN. So (b) IS IN THE MODEL-IMAGE FORM,
    through [r_type], for the tagged statement; the native fact of
    [r_type_of_variable] below is an extra fact of the toy, of a
    reading that the unit does not take, and is not this unit's (b).
@@ -96,7 +96,7 @@
        NOT READ BEFORE AND READS AFTER: the maker answers the NEW
        identifier 1, which reads as nothing at [t1] and as the model's
        tagged 1 at [t2]; its alias is not held at [t1] and is held at
-       [t2]. THE TABLE (addendum 6): the compiler's [term_unboxed] of
+       [t2]. THE TABLE: the compiler's [term_unboxed] of
        the tagged immediates is the term of [Simple.const] of
        [Reg_width_const.tagged_immediate] (simplify/number_adjuncts.ml
        288 to 289), and that constant is an entry of the table of
@@ -126,17 +126,17 @@
        that holds the inputs and has the start condition: the nest at
        [Invalid], and of the tagged instance the type read, the input
        well formed and the nest with the reading of the environment.
-   MORE (the lead's order of 14:27):
-   - THE INNER LEVEL, OF THE PROVER, WRONGLY ANCHORED, IS FALSE, for
-     the two nests ([joint_unscoped_false]): the level of the prover,
-     of the identifier 0, asked from the states after the empty table
-     and not from the states after the end of the call of the typing
-     environment: the table [(0, the naked 1)] has [ok], comes after
-     the empty one, holds the identifier 0 and the type, DOES NOT COME
-     AFTER the table at the end of that call ([(0, the mark)]), and
-     there the prover of unary-arith-binds answers [Invalid] (not
-     [Need_meet]) and the prover of the branch answers [Need_meet] (not
-     [Invalid]). The outer level and the whole nests are not so shown.
+   MORE:
+   - THE INNER LEVEL, OF THE PROVER, WRONGLY ANCHORED, IS FALSE, for the two
+     nests ([joint_unscoped_false]): the level of the prover, of the identifier
+     0, asked from the states after the empty table and not from the states
+     after the end of the call of the typing environment: the table [(0, the
+     naked 1)] has [ok], comes after the empty one, holds the identifier 0 and
+     the type, DOES NOT COME AFTER the table at the end of that call ([(0, the
+     mark)]), and there the prover [jprover] of
+     SimplifyUnaryArithBindsJointExample.v answers [Invalid] (not [Need_meet])
+     and the prover of the branch answers [Need_meet] (not [Invalid]). The
+     outer level and the whole nests are not so shown.
    - THE CLAIMS THAT THE THEOREMS USE ARE NOT VACUOUS THERE
      ([joint_answers]): from the empty table, the invalid result is
      returned and is [None]; the typing environment answers 0, which
@@ -469,7 +469,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 5. Each level of each nest needs its anchor                             *)
+(* 5. The inner level of each nest needs its anchor                        *)
 (* ======================================================================== *)
 
 (* THE TABLE THAT HOLDS THE IDENTIFIER 0 WITHOUT THE MARK. *)

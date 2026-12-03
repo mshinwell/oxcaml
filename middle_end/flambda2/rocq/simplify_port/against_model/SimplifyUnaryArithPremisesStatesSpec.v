@@ -28,30 +28,33 @@
 (* THE PREMISES THAT THE PROOFS OF THE TWO UNITS OF THE UNARY
    ARITHMETIC USE, AND ONLY THOSE, IN THE FORM OF THE STATES, with
    their instances over a machine
-   (SimplifyUnaryArithPremisesMachineSpec.v) and what ties them (the
-   reviewer's point 3 on unary-arith-binds-2: a theorem takes what its
-   proof uses).
+   (SimplifyUnaryArithPremisesMachineSpec.v) and what ties them (a
+   theorem takes what its proof uses). The two units are those of
+   SimplifyUnaryArithBindsStatesSpec.v and of
+   SimplifyUnaryArithInvalidStatesSpec.v.
    1. [unary_arith_laws]: one law of [state_laws] ([variable_follows]
       of [follows]).
    2. [unary_arith_claims]: two claims, [to_kind_ok] of
       [kind_contracts_ok] and [unknown_ok] of [unary_makers_ok], THE
-      SECOND RESTATED (the lead's ruling of 14:50): its accumulator is
+      SECOND RESTATED: its accumulator is
       read as the typing environment of the text of the accumulator
       ([accumulator_typing_env], no call), not by the landed
       [accumulator_reads]. [unary_makers_ok] gives it under the two
       shared claims of text of a value ([value_text_claims] of
-      value-text-claims-2, by its lemma [text_env_gives_accumulator]).
+      SimplifyValueTextsStatesSpec.v, by the lemma
+      [text_env_gives_accumulator] of SimplifyValueTextsStatesProofs.v).
    3. [invalid_maker]: [make_invalid_ok] of [makers_claims].
    4. [tagged_invalid_prover]: [prover_invalid_ok] of [provers_claims].
-   Each field has the text and the evidence of the field of which it is
-   a copy. THE STATEMENTS (proved in
+   Each field has the text of the field of which it is a copy (but the
+   second claim, restated as above) and a comment that names that
+   field for its evidence. THE STATEMENTS (proved in
    SimplifyUnaryArithPremisesStatesProofs.v): each instance over a
    machine at the machine of the text is its form of the states (an
    equivalence); THE LARGER GROUP GIVES EACH (one way).
-   WHAT IS ASKED AT EVERY STATE: nothing of the seven of the page of
-   the seven (the landed [accumulator_reads] is in no group of this
-   file). Each claim of a call is asked from the states with [ok] that
-   hold its inputs; the law that follows ([ual_variable_follows]) is
+   WHAT IS ASKED AT EVERY STATE: no claim of a call (the landed
+   [accumulator_reads] is in no group of this file). Each claim of a
+   call is asked from the states with [ok] that hold its inputs; the
+   law that follows ([ual_variable_follows]) is
    asked of every two states in [stays] of which the first holds the
    value, WITH NO PREMISE [ok].
 
