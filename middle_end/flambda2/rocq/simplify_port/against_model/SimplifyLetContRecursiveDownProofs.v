@@ -50,11 +50,13 @@
    handler of the group after the turns; a handler of a group of
    distinct continuations; the variant of a group, handler by
    handler. 2. THE LOOP ([rec_loop_down]), BY RECURSION ON THE
-   LOOP'S FUEL: from a call of the loop that returned, with what the
-   clause asks there ([rec_loop_asks]) and what is known of the
-   turns made so far ([turn_known]), the [down_to_up] given was
-   called, with what the clause asks at the end ([rec_end_asks]) and
-   the same of every turn. At a turn: the calls of the text
+   LOOP'S FUEL: from a call of the loop that returned [out] at [s'],
+   with what the clause asks there ([rec_loop_asks]) and what is known
+   of the turns made so far ([turn_known]), [out] and [s'] are what a
+   run of the [down_to_up] given returns, at the same fuel of the run,
+   with what the clause asks at the end ([rec_end_asks]) and the same of
+   every turn; the lemma does not say that the loop called the
+   [down_to_up], nor how often. At a turn: the calls of the text
    ([rec_loop_calls]: what the theorem of
    SimplifyLetContRecursiveCallsSpec.v says of the loop), the
    hypothesis of the induction at the handler, and the next call one

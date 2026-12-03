@@ -49,10 +49,12 @@
    record with [ok] that holds the simplified [Let] [sde], the rebuilt
    body [re_b] (which reads as [e_b]) and the upwards accumulator
    [uacc] that the rebuilding of the body handed back, where the run of
-   [rebuild_let] RETURNS [out] at [s']: the function [after_rebuild]
-   was called at a later state of record with [ok], on a rebuilt term
-   [re] and an accumulator [uacc'] that are held there, and its run
-   returned the same [out] at [s']; [uacc'] has the upwards environment
+   [rebuild_let] RETURNS [out] at [s']: [out] and [s'] are what a run of
+   the function [after_rebuild] returns, at the same fuel of the run,
+   from a state of record with [ok] that the state at which
+   [rebuild_let] is called stays to (that state or one after it), on a
+   rebuilt term [re] and an accumulator [uacc'] that are held there;
+   [uacc'] has the upwards environment
    and the creation accumulator of [uacc], and [acc_text_ok]; and
    EITHER the binding is kept: [re] reads as the model's [Let] of [x],
    at the kind that the variable reads with, of [d'] (what the kept term
@@ -60,7 +62,8 @@
    but [x], with those of [d']; OR it is dropped: [re] reads as [e_b],
    [d'] changes no heap, [x] is not among the names of [uacc], and the
    names of [uacc'] are those of [uacc]. Nothing is said where the run
-   raises or is out of fuel.
+   raises or is out of fuel. The statement does not say that
+   [rebuild_let] called [after_rebuild], nor how often.
 
    WHAT IT TAKES, beside the claims: the binding is
    [Keep_binding (Singleton xb) sn _]; its variable reads as [x] at the

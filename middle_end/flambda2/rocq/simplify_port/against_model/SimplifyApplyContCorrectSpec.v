@@ -43,10 +43,14 @@
    [simplify_apply_cont_within] says it is given, with the old uses of
    the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof
    copies the landed lemmas of the walk with that reading of the old
-   uses, SimplifyApplyContCorrectProofs.v). The calls of the text are
-   of the list of record, so the state at which [down_to_up] is called
-   is of the record, after the state of the call, and holds what it is
-   given.
+   uses, SimplifyApplyContCorrectProofs.v). The calls of the text are of
+   the list of record. So, where the run of [simplify_expr] RETURNS
+   [out] at [s'], [out] and [s'] are what a run of the [down_to_up]
+   given returns, at the same fuel of the run, from a state of the
+   record with [ok] that the state at which [simplify_expr] is called
+   stays to (that state or one after it), which holds what it is given.
+   The statement does not say that [simplify_expr] called the
+   [down_to_up], nor how often.
    THE PREMISES: the landed groups that [simplify_apply_cont_within]
    takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
    [simples], [library], [environments], and the two laws of [good]),

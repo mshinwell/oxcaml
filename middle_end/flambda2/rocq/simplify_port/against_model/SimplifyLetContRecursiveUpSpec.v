@@ -39,11 +39,14 @@
    every fuel below [f] goes up rightly ([up_below]), [rebuild_expr]
    at [f] goes up rightly at the covered terms that are such a
    [Let_cont]. TO GO UP RIGHTLY ([up_at]) is of a run that returns:
-   the [after_rebuild] given was called, at a later state with [ok],
-   on a rebuilt expression and an accumulator of which [up_post]
-   holds, and its run returned the same answer at the same state. NOT
-   SAID: that [rebuild_expr] returns; anything of a run that raises
-   or is out of fuel.
+   where the run of [rebuild_expr] RETURNS [out] at [s'], [out] and [s']
+   are what a run of the [after_rebuild] given returns, at the same fuel
+   of the run, from a state with [ok] that the state at which
+   [rebuild_expr] is called stays to (that state or one after it), on a
+   rebuilt expression and an accumulator of which [up_post] holds. The
+   statement does not say that [rebuild_expr] called the
+   [after_rebuild], nor how often. NOT SAID: that [rebuild_expr]
+   returns; anything of a run that raises or is out of fuel.
 
    WHAT IS SHOWN, AND FROM WHAT. The term rebuilt is a recursive
    [Let_cont] of the group that the expression made reads as, around

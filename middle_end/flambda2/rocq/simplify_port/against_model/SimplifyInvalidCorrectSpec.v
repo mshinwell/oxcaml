@@ -50,12 +50,18 @@
    asks [Expr.descr], which answers [Invalid message] (the reading of
    the choice), then the declared [Simplified_expr.simplified_invalid]
    of [Invalid.Message message], and calls [down_to_up] on the
-   accumulator given and its answer. So [down_to_up] is called after
-   the two calls, on the accumulator given, held there; with no new
-   use of any continuation (the model's [Invalid] has no exit); and on
-   a simplified expression that is the terminator Invalid alone (the
-   landed claim [se_simplified_invalid] of [let_results],
-   SimplifyLetDownSpec.v, at the readings of the state).
+   accumulator given and its answer. So, where the run of
+   [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run
+   of the [down_to_up] given returns, at the same fuel of the run, from
+   a state with [ok] that the state at which [simplify_expr] is called
+   stays to (that state or one after it), on values at which [down_post]
+   holds. The proof finds them as the text has them: the accumulator
+   given, held there; no new use of any continuation (the model's
+   [Invalid] has no exit); and a simplified expression that is the
+   terminator Invalid alone (the landed claim [se_simplified_invalid] of
+   [let_results], SimplifyLetDownSpec.v, at the readings of the state).
+   The statement does not say that [simplify_expr] called the
+   [down_to_up], nor how often.
    THE PREMISES: the landed [let_results] at the readings of every
    state; and that the reading of the uses of a continuation of a held
    accumulator, that of the choice, follows the states from a state
@@ -74,11 +80,18 @@
    declared [Expr_builder.rebuild_invalid] with a continuation that asks
    [UA.notify_removed] of the count of removed operations, then
    [RE.mark_as_cold] where the expression is cold, then [after_rebuild].
-   So [after_rebuild] is called on a term that reads as the model's
-   [Invalid] (a rebuilding of [Invalid] under every answers: the model's
-   [wrong_rebuilt], [invalid_wrong]) and an accumulator whose upwards
-   environment, creation accumulator and free names are those of the one
-   given (the text of [notify_removed] changes only the cost metrics).
+   So, where the run of [rebuild_expr] RETURNS [out] at [s'], [out] and
+   [s'] are what a run of the [after_rebuild] given returns, at the same
+   fuel of the run, from a state with [ok] that the state at which
+   [rebuild_expr] is called stays to (that state or one after it), on
+   values at which [up_post] holds. The proof finds them as the text has
+   them: a term that reads as the model's [Invalid] (a rebuilding of
+   [Invalid] under every answers: the model's [wrong_rebuilt],
+   [invalid_wrong]) and an accumulator whose upwards environment,
+   creation accumulator and free names are those of the one given (the
+   text of [notify_removed] changes only the cost metrics). The
+   statement does not say that [rebuild_expr] called the
+   [after_rebuild], nor how often.
    THE PREMISES: the landed [simplified_eliminator] and [inline_terms]
    (for [re_mark_as_cold]) at the readings of every state; THE GROUP
    [invalid_up_texts], NEW, at the readings of every state:

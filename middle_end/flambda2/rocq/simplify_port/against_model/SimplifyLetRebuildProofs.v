@@ -31,10 +31,13 @@
    name. Nothing is assumed in this file: the claims are premises of
    the theorem, as the statement has them.
 
-   HOW. The goal of the run form (where the run of [rebuild_let]
-   returns, [after_rebuild] was called at a later state with [ok] on a
-   rebuilt term and an accumulator of which the statement holds, and
-   its run returned the same) is turned into a condition on the end of
+   HOW. The goal of the run form (where the run of [rebuild_let] returns
+   [out] at [s'], [out] and [s'] are what a run of [after_rebuild]
+   returns, at the same fuel of the run, from a state with [ok] that the
+   state at which [rebuild_let] is called stays to (that state or one
+   after it), on a rebuilt term and an accumulator of which the
+   statement holds; it does not say that [rebuild_let] called
+   [after_rebuild]) is turned into a condition on the end of
    the run ([wp], [run_by_wp]); at the end, [wp_returns_to] gives back
    the run of [after_rebuild] that the statement names. The text is
    then walked one call at a time, as the landed walks of the states of

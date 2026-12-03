@@ -46,10 +46,12 @@
    case of the induction over a term.
 
    THE ORDER. 1. THE LOOP ([rec_up_loop], BY RECURSION ON THE LOOP'S
-   FUEL): from a call of the loop that returned, with what the clause
-   asks there ([rec_up_loop_asks]) and [up_post] of each turn made so
-   far, the continuation of the loop was called, with what the clause
-   asks there ([rec_up_k_asks]) and [up_post] of every turn. At a
+   FUEL): from a call of the loop that returned [out] at [s'], with what
+   the clause asks there ([rec_up_loop_asks]) and [up_post] of each turn
+   made so far, [out] and [s'] are what a run of the continuation of the
+   loop returns, at the same fuel of the run, with what the clause asks
+   there ([rec_up_k_asks]) and [up_post] of every turn; the lemma does
+   not say that the loop called its continuation, nor how often. At a
    turn: the calls of the text ([rec_up_loop_calls]: what the theorem
    of SimplifyLetContRecursiveRebuildCallsSpec.v says of the loop),
    the hypothesis of the induction at the handler, two units of fuel

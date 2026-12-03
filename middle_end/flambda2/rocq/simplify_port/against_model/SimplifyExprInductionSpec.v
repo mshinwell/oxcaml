@@ -32,21 +32,23 @@
    and each way. Statements only; the proofs are in
    SimplifyExprInductionProofs.v.
 
-   THE FORM: A CALL OF THE CONTINUATION. A function [f] of the shape
-   of [simplify_expr] (an accumulator, a term, a continuation
-   [down_to_up]) or of [rebuild_expr] (a simplified expression, an
-   upwards accumulator, a continuation [after_rebuild]) does rightly
-   ([gcalled], over a machine; [down_at] and [up_at], over [M]) if:
-   from every state with [ok] at which [pre] holds, where the run of
-   [f] RETURNS [out] at [s'], the continuation was called at a state
-   [s1] with [ok] that comes after the state of the call, on values at
-   which [post] holds, and its run from [s1] returned the same [out]
-   at the same [s']. NOTHING IS ASKED OF THE CONTINUATION: the form is
-   of every continuation, so a case may give the statement of a term
-   inside a continuation of its own. Nothing is said where the run
-   raises or is out of fuel. The run of the continuation is at the
-   fuel of the run of [f] (the bind of the monad runs each part at the
-   fuel of the whole).
+   THE FORM: A CALL OF THE CONTINUATION. The name stands for what
+   follows; it does not say that the continuation is called. A function
+   [f] of the shape of [simplify_expr] (an accumulator, a term, a
+   continuation [down_to_up]) or of [rebuild_expr] (a simplified
+   expression, an upwards accumulator, a continuation [after_rebuild])
+   does rightly ([gcalled], over a machine; [down_at] and [up_at], over
+   [M]) if: from every state [s] with [ok] at which [pre] holds, where
+   the run of [f] RETURNS [out] at [s'], [out] and [s'] are what a run
+   of the continuation returns, at the same fuel of the run, from a
+   state [s1] with [ok] that [s] stays to (at the states of record, [s]
+   or one after it), on values at which [post] holds. The statement does
+   not say that [f] called the continuation, nor how often. NOTHING IS
+   ASKED OF THE CONTINUATION: the form is of every continuation, so a
+   case may give the statement of a term inside a continuation of its
+   own. Nothing is said where the run raises or is out of fuel. The run
+   of the continuation is at the fuel of the run of [f] (the bind of the
+   monad runs each part at the fuel of the whole).
 
    [pre] AND [post] OF THE WAY DOWN ([down_pre], [down_post]) are those
    of the landed form [down] (SimplifyExprFormsSpec.v), with every
@@ -121,9 +123,11 @@ Import ListNotations.
 (* 1. Over a machine                                                        *)
 (* ======================================================================== *)
 
-(* THE FORM: where the run of [f] returns, the continuation [k] was
-   called at a later state with [ok_s], on values at which [post]
-   holds, and its run returned the same answer at the same state. *)
+(* THE FORM: where the run of [f] RETURNS [out] at [s'], [out] and [s']
+   are what a run of the continuation [k] returns, at the same fuel of
+   the run, from a state with [ok_s] that the state given stays to by
+   [stays_s], on values at which [post] holds. It does not say that [f]
+   called [k], nor how often. *)
 Definition gcalled (MC : machine) (ok_s : m_state MC -> Prop)
     (stays_s : m_state MC -> m_state MC -> Prop) {W X Y A B O : Type}
     (pre : W -> m_state MC -> X -> Y -> Prop)

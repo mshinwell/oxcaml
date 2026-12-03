@@ -40,12 +40,16 @@
    ([down_below]), [simplify_expr] at [f] goes down rightly at the
    covered terms that are such a [Let_cont]. (The proof reads the
    first half of that hypothesis only, at the body and at each
-   handler that the loop takes.) TO GO DOWN RIGHTLY ([down_at]) is of
-   a run that returns: the [down_to_up] given was called, at a later
-   state with [ok], on an accumulator and a simplified expression of
-   which [down_post] holds, and its run returned the same answer at
-   the same state. NOT SAID: that [simplify_expr] returns; anything
-   of a run that raises or is out of fuel; anything of the way up.
+   handler that the loop takes.) TO GO DOWN RIGHTLY ([down_at]) is of a
+   run that returns: where the run of [simplify_expr] RETURNS [out] at
+   [s'], [out] and [s'] are what a run of the [down_to_up] given
+   returns, at the same fuel of the run, from a state with [ok] that the
+   state at which [simplify_expr] is called stays to (that state or one
+   after it), on an accumulator and a simplified expression of which
+   [down_post] holds. The statement does not say that [simplify_expr]
+   called the [down_to_up], nor how often. NOT SAID: that
+   [simplify_expr] returns; anything of a run that raises or is out of
+   fuel; anything of the way up.
 
    WHAT [down_post] SAYS HERE. The variant is the group in which the
    term of each handler that the loop took is the variant that its

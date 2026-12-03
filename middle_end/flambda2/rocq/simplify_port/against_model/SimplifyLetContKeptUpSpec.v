@@ -33,16 +33,18 @@
    WHAT IS STATED, at the states of record.
    1. ONE RUN ([let_cont_kept_up_run_statement]). Where
       [rebuild_expr] at every fuel below [f] goes up rightly
-      ([up_below]): a run of [rebuild_expr] at [f] that returns, from
-      a state with [ok] that holds the arguments, on a simplified
-      expression that has the data [let_cont_kept_data_of] of the
-      [Let_cont] and of which the clause
-      [let_cont_kept_asks_up_clause] holds (at [asks_up] itself for
-      the terms inside), with what the way up is given of the
-      accumulator and the answers, called the [after_rebuild] given,
-      at a later state with [ok], on a rebuilt expression and an
-      accumulator of which [up_post] holds, and that call returned
-      the same answer at the same state.
+      ([up_below]): where a run of [rebuild_expr] at [f] RETURNS [out]
+      at [s'], from a state with [ok] that holds the arguments, on a
+      simplified expression that has the data [let_cont_kept_data_of] of
+      the [Let_cont] and of which the clause
+      [let_cont_kept_asks_up_clause] holds (at [asks_up] itself for the
+      terms inside), with what the way up is given of the accumulator
+      and the answers: [out] and [s'] are what a run of the
+      [after_rebuild] given returns, at the same fuel of the run, from a
+      state with [ok] that the state at which [rebuild_expr] is called
+      stays to (that state or one after it), on a rebuilt expression and
+      an accumulator of which [up_post] holds. The statement does not
+      say that [rebuild_expr] called the [after_rebuild], nor how often.
    2. THE PREMISE [up_case] OF THE INDUCTION AT [is_let_cont]
       ([let_cont_kept_up_statement]), from 1: for every data of a
       [Let_cont] that give [let_cont_kept_data_of] and every
@@ -118,15 +120,17 @@ Definition answers_ok_gives_kept
     answers_avoid k after /\ answers_stable (handler_params h) after.
 
 (* ONE RUN OF THE WAY UP AT A [Let_cont] THAT IS KEPT, at the states of
-   record: where [rebuild_expr] at every fuel below [f] goes up
-   rightly, a run of [rebuild_expr] at [f] that returns, from a state
-   with [ok] that holds the arguments, on a simplified expression
+   record: where [rebuild_expr] at every fuel below [f] goes up rightly:
+   where a run of [rebuild_expr] at [f] RETURNS [out] at [s'], from a
+   state with [ok] that holds the arguments, on a simplified expression
    that has the data [let_cont_kept_data_of] of the [Let_cont] and of
    which the clause [let_cont_kept_asks_up_clause] holds, with the
-   accumulator related to the answers, called the [after_rebuild]
-   given at a later state with [ok] on a rebuilt expression and an
-   accumulator of which [up_post] holds, and that call returned the
-   same. *)
+   accumulator related to the answers: [out] and [s'] are what a run of
+   the [after_rebuild] given returns, at the same fuel of the run, from
+   a state with [ok] that the state at which [rebuild_expr] is called
+   stays to (that state or one after it), on a rebuilt expression and an
+   accumulator of which [up_post] holds. The statement does not say that
+   [rebuild_expr] called the [after_rebuild], nor how often. *)
 Definition let_cont_kept_up_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

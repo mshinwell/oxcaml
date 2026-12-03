@@ -596,11 +596,15 @@ Record let_static_up_claims (St : states) (X : expr_readings)
    constants that read as [bs] and that the fold of
    [keep_lifted_constant_only_if_used] keeps, the mark of the toplevel,
    and no closure, at an accumulator whose text has no
-   lifted constant: [rebuild_let] calls [after_rebuild] on a term that
-   reads as [Let_static bs e_b], where the rebuilt body reads as
-   [e_b], with the names of the accumulator given and the variables of
-   the group, and its upwards environment, creation accumulator, flow
-   result and [acc_text_ok]. *)
+   lifted constant: where the run of [rebuild_let] RETURNS [out] at
+   [s'], [out] and [s'] are what a run of [after_rebuild] returns, at
+   the same fuel of the run, from a state with [ok] that the state at
+   which [rebuild_let] is called stays to (that state or one after it),
+   on a term that reads as [Let_static bs e_b], where the rebuilt body
+   reads as [e_b], with the names of the accumulator given and the
+   variables of the group, and its upwards environment, creation
+   accumulator, flow result and [acc_text_ok]. The statement does not
+   say that [rebuild_let] called [after_rebuild], nor how often. *)
 Definition let_static_rebuild_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (G : static_readings),

@@ -51,14 +51,19 @@
    ([ix_add_unknown]); where no handler may be taken the loop ends.
 
    WHAT IS STATED.
-   1. THE WAY DOWN KEEPS THE USES: the accumulator that the
-      continuation is given has the uses of the accumulator of the
-      call, with new uses before them ([rx_grows]):
+   1. THE WAY DOWN KEEPS THE USES: where the run of the way down
+      RETURNS, a run of the continuation returns the same on some
+      accumulator that has the uses of the accumulator of the call,
+      with new uses before them ([rx_grows]):
       [example_simplify_expr_keeps_uses_statement].
    2. THE END OF THE LOOP, for each function for a term that keeps the
-      uses: where the run of the loop returns, the continuation of the
-      Let_cont was called on an accumulator that has the uses of the
-      accumulator of the loop with new uses before them, and
+      uses: where the run of the loop RETURNS [out] at the counter [c'],
+      [out] and [c'] are what a run of the continuation of the Let_cont
+      returns, at the same fuel of the run, from a counter that is not
+      below the counter of the call, on an accumulator that has the uses
+      of the accumulator of the loop with new uses before them (the
+      statement does not say that the loop called the continuation, nor
+      how often), and
       - A HANDLER THAT WAS NOT TAKEN HAS NO USE in that accumulator;
       - each handler taken in this run is the one that the group
         answers for its continuation ([rx_first]):
@@ -141,11 +146,13 @@ Definition rx_grown (_ : unit) (_ : nat) (dacc : ix_dacc) (_ : ix_expr)
     (_ : nat) (dacc' : ix_dacc) (_ : ix_simplified) : Prop :=
   rx_grows dacc dacc'.
 
-(* A FUNCTION FOR A TERM KEEPS THE USES: where its run returns, the
-   continuation was called, at a counter that is not below, on an
-   accumulator that has the uses of the one given with new uses
-   before them, and its run returned the same answer at the same
-   counter. *)
+(* A FUNCTION FOR A TERM KEEPS THE USES ([gcalled]): where its run
+   RETURNS an answer at a counter, that answer and that counter are what
+   a run of the continuation returns, at the same fuel of the run, from
+   a counter that is not below the counter of the call, on an
+   accumulator that has the uses of the one given with new uses before
+   them. It does not say that the function called the continuation, nor
+   how often. *)
 Definition rx_keeps_uses
     (simplify_expr :
        ix_dacc -> ix_expr -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
@@ -177,12 +184,13 @@ Definition rx_first (handlers : list (continuation * variable * ix_expr))
     handlers.
 
 (* WHAT HOLDS AT THE END OF A RUN OF THE LOOP that started from the
-   accumulator [dacc] with the handlers [simplified] done, and gave
-   the continuation of the Let_cont the accumulator [dacc_end] (with
-   the environment of the Let_cont) and the handlers [more] before
-   those: the uses grew; a handler of the group that was not taken
-   has no use in [dacc_end]; each handler of [more] is the one that
-   the group answers for its continuation. *)
+   accumulator [dacc] with the handlers [simplified] done, of the
+   accumulator [dacc_end] and the handlers [more] on which (with the
+   environment of the Let_cont, and [more] before those) a run of the
+   continuation of the Let_cont gives what the loop returns: the uses
+   grew; a handler of the group that was not taken has no use in
+   [dacc_end]; each handler of [more] is the one that the group answers
+   for its continuation. *)
 Definition rx_loop_end (handlers : list (continuation * variable * ix_expr))
     (simplified more : list (continuation * variable * ix_simplified))
     (dacc dacc_end : ix_dacc) : Prop :=

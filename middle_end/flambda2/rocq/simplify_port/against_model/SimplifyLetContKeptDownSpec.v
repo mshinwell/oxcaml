@@ -37,11 +37,15 @@
       [rebuild_expr] at every fuel goes up rightly ([down_below]; the
       proof reads the first half only, at the body and at the
       handler): of a run of [simplify_expr] at [f] that returns, on a
-      term that is such a [Let_cont], at a call of which the clause
-      of [reads] and the clause of [asks] of the kept form hold: the
-      [down_to_up] given was called, at a later state with [ok], on
-      an accumulator and a simplified expression of which [down_post]
-      holds, and its run returned the same answer at the same state.
+      term that is such a [Let_cont], at a call of which the clause of
+      [reads] and the clause of [asks] of the kept form hold: where the
+      run of [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are
+      what a run of the [down_to_up] given returns, at the same fuel of
+      the run, from a state with [ok] that the state at which
+      [simplify_expr] is called stays to (that state or one after it),
+      on an accumulator and a simplified expression of which [down_post]
+      holds. The statement does not say that [simplify_expr] called the
+      [down_to_up], nor how often.
    2. THE PREMISE [down_case] OF THE INDUCTION AT [is_let_cont]
       ([let_cont_kept_down_statement]): for every [reads] and [asks]
       that give the two clauses at EVERY [Let_cont] that is not
@@ -140,10 +144,13 @@ Local Abbreviation asks_type :=
    a [Let_cont], where the two clauses hold of that call (the clause
    of [reads]; the clause of [asks] of the kept form, at [asks]
    itself for the terms inside), the environment fits and the uses
-   before are those recorded: the [down_to_up] given was called, at
-   a later state with [ok], on an accumulator and a simplified
-   expression of which [down_post] holds, and its run returned the
-   same answer at the same state. *)
+   before are those recorded: where the run of [simplify_expr] RETURNS
+   [out] at [s'], [out] and [s'] are what a run of the [down_to_up]
+   given returns, at the same fuel of the run, from a state with [ok]
+   that the state at which [simplify_expr] is called stays to (that
+   state or one after it), on an accumulator and a simplified expression
+   of which [down_post] holds. The statement does not say that
+   [simplify_expr] called the [down_to_up], nor how often. *)
 Definition let_cont_kept_down_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

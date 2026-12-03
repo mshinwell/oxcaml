@@ -31,9 +31,12 @@
    name. Nothing is assumed in this file: the claims are premises of
    the theorem, as the statement has them.
 
-   HOW. The goal of the run form (where the run returns, the
-   [down_to_up] given was called at a later state with [ok] on values
-   of which [down_post] holds, and its run returned the same) is turned
+   HOW. The goal of the run form (where the run returns [out] at [s'],
+   [out] and [s'] are what a run of the [down_to_up] given returns, at
+   the same fuel of the run, from a state with [ok] that the state at
+   which [simplify_expr] is called stays to (that state or one after
+   it), on values of which [down_post] holds; it does not say that
+   [simplify_expr] called the [down_to_up]) is turned
    into a condition on the end of the run of [simplify_expr] ([wp]):
    where it ends with the answer and the state given, that holds. The
    text is then walked one call at a time, as the landed walks of the
