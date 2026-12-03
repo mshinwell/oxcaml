@@ -33,8 +33,8 @@
    WHY. SimplifyApplyContExtraSpec.v has two statements of the way up
    of an [Apply_cont] whose rewrite adds extra arguments. One is of a
    continuation that stays ([rebuild_apply_cont_extra_statement]):
-   among its premises is [passes_at_use] at the use, and what it
-   hands on is that the rebuilt term is a rebuilding of the
+   among its premises is [passes_at_use] at the use, and among what
+   it hands on is that the rebuilt term is a rebuilding of the
    application under the answers of the model's leaf with extra
    arguments ([answers_masked_at]). The other is of a continuation
    that is unreachable
@@ -58,8 +58,8 @@
      continuation, the metadata, the two masks, the places
      [places_of] of the two masks, [passes] and [after0]) to the
      answers given; and, at each use that the reading [extra_use]
-     names, [passes_at_use], of that metadata, the second mask and
-     [passes], at the application of the continuation to the
+     names, [passes_at_use], at [good], of that metadata, the second
+     mask and [passes], at the application of the continuation to the
      arguments read, with no trap action, at the environment and the
      extra arguments read; and, at each variable of the [Let]s read
      at that use, [passes_stable] of [passes] and [answers_stable] of

@@ -55,8 +55,7 @@
    -O3). The premises about the calls made inside, and so the four
    premises of this statement, are not decided there. (No run of
    Simplify on a term is recorded in which the four premises about
-   the calls hold together: it is asked of the tester. OUTSIDE, by
-   the premises: a use whose
+   the calls hold together. OUTSIDE, by the premises: a use whose
    environment has, since the fork, an equation of a common
    subexpression that is propagated to the handler, as a body with a
    primitive that can be shared before the use may have; extra

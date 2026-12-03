@@ -56,7 +56,7 @@
      * FIVE THAT ARE NEW TO THE CALLER: the record of the text of an
        environment held is held; the reading of a variable at a
        state is the reading through the view
-       ([gvariables_by_view]); the first writer's group of a
+       ([gvariables_by_view]); the group of a
        definition ([gdefinitions_claims], two fields); the variable
        of a parameter ([gparam_variable_claims], one field); the two
        claims of text of the definition ([gdefine_text_claims], two

@@ -163,7 +163,11 @@
    not in the environment of the use at 16 of the 2454 calls of this
    arm on the tree's test units at the default flags, and at 45 of
    the 10212 on the standard library as the tree builds it; each
-   such symbol is of a constant lifted after the fork.
+   such symbol is of a constant lifted after the fork. THE DEFAULT
+   FLAGS RUN THE BINARY JOIN AND THE MEET OF types/meet_and_join.ml,
+   WHICH THE MODEL HAS NOT (README.md of this folder, at the words
+   WHICH JOIN AND WHICH MEET). No count under the n-way join is
+   given here.
 
    WHAT THE STATEMENTS TAKE AS PREMISES, beside the clause:
    - ONE CONTRACT, ASSUMED ([handler_env_texts]): the declared

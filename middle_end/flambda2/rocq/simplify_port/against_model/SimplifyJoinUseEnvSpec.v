@@ -108,7 +108,7 @@
    ON RUNS: reach not shown. The table of reach (a count outside this
    tree, version 8, 27 November 2026) has no row for these two functions.
    (No run of Simplify on a term is recorded in which the premises
-   hold together. What was checked, on states that the tester built:
+   hold together. What was checked, on states built for a test:
    selected projections of some premises, as they were observed
    there, one at a time; no premise that is over every fuel and
    state is validated by it. OUTSIDE, by the premises: a use

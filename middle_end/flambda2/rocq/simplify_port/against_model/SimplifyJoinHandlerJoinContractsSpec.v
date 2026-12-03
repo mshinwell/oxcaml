@@ -70,8 +70,8 @@ Record timed_calls : Prop := {
      value or the same exception in 9 of 9, the function called once
      in 9; a control (another function) differs. ONLY THE BRANCH WITH
      NO TIMER WAS EXERCISED: the profile had no column in that process
-     (the tester's reading of the text: the columns are none at the
-     start and the test sets none; the test does not print it). Not a
+     (by a reading of the text: the columns are none at the start and
+     the test sets none; the test does not print it). Not a
      run of Simplify on a term. *)
   record_call_returns :
     forall (A : Type) (accumulate : option bool) (name : string)

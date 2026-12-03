@@ -39,8 +39,8 @@
    [port_meet_kept_claims_iff_statement],
    [port_subkind_claims_iff_statement]; proved in
    SimplifyEnvironmentsPortProofs.v). The claim of the adding of an
-   equation is in SimplifyEquationClaimsPortSpec.v (the heap owner's
-   file), which this file gives on.
+   equation is in SimplifyEquationClaimsPortSpec.v, which this file
+   gives on.
 
    WHICH UNIT TAKES WHICH. The unit of the equations on the
    parameters of a continuation takes [meet_claims] (two fields: the
@@ -165,7 +165,39 @@ Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
      first type: THE TYPE ANSWERED IS THE FIRST TYPE GIVEN. An
      equality of the compiler's values. *)
   (* ASSUMED. Read: the lines that the head of the file of the sealed
-     unit equations-states-4 names; they show less than the field. *)
+     unit equations-states-4 names; they show less than the field.
+     Tested: by a count at ONE meet of the compiler's text, the meet
+     of the fold of [add_continuation_use]
+     (middle_end/flambda2/simplify/env/continuation_uses_env.ml 83),
+     by a test outside this tree, on 2 December 2026. THE QUESTION
+     OF THE COUNT, of the meets of some runs: is the type answered
+     the type given? A COUNT IS NOT THE FIELD. The test compares
+     values of the compiler at that meet while it compiles, and
+     reads the guards by ONE reading; no program is run.
+     EIGHT SETS OF PROGRAMS: four that ask for the n-way join and
+     four that do not. At the end of each process the compiler
+     answered N_way for the join algorithm in the first four and
+     Binary in the others; there, by the compiler's text, the meet
+     is that of types/meet_and_join.ml, and the model has neither it
+     nor the binary join. EACH ROW HAS THE FOUR N-WAY SETS FIRST AND,
+     AFTER "||", THE FOUR DEFAULT SETS; each four in this order: the
+     tests of this tree with no level given, and at -O3; the
+     standard library with no level given, and at -O3.
+     Meets at which the test asked the field (every guard as the test
+     tests it holds, its test of [typing_env_fits] among them):
+       6244 | 6698 | 1067 | 1086 || 6244 | 6698 | 1070 | 1089
+     AT EACH OF THEM THE TYPE ANSWERED IS THE VERY VALUE GIVEN: at
+     none of them is it another value.
+     NOT SHOWN BY THAT COUNT: the field, which is of every state and
+     of every reading under its guards; the count is of the meets of
+     those runs, with one reading for the guards. Its test of
+     [typing_env_fits] is made of tests that are not shown to decide
+     its five parts whole. Outside a sample, a meet whose type
+     answered is the very value given was not read: whether the
+     guards hold there is not known. A meet whose environment or
+     type does not read (mostly a type of arrays, which the model
+     has not) is not asked. Which meet ran at a call is not
+     recorded. *)
   meet_alias_left_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (t1 t2 : flambda_type),

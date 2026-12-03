@@ -41,9 +41,8 @@
    THIS FILE NAMES THE MODEL ONLY, and three files beside it:
    FlambdaModelJoinExitsSpec.v, for [target_good] and
    [agrees_at_use]; FlambdaModelExitsSpec.v, for [known_in_range];
-   and FlambdaModelTagsJoinInstanceSpec.v (of the owner of
-   types/join, with FlambdaModelTagsSpec.v), for the join and the two
-   valuations.
+   and FlambdaModelTagsJoinInstanceSpec.v (with
+   FlambdaModelTagsSpec.v), for the join and the two valuations.
 
    This file is to be reviewed: the three definitions and the two
    statements. The proofs are in FlambdaModelJoinExitsWitnessProofs.v,

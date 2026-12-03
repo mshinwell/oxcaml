@@ -141,7 +141,7 @@
    EVERY variant of the body that has the data of the simplified body;
    it is now asked of the one variant that the body's [down_post] is
    of, because who discharges the clause has the exits of that variant
-   only (the reading of the writer of the example, 1 December 2026).
+   only (a reading made for the example, 1 December 2026).
 
    This file names functions of the Rocq text of Simplify and writes
    out none of them. ITS NEST NAMES THE STATIONS IN THE ORDER OF THE

@@ -82,7 +82,7 @@
      of an environment held follow the states).
      [text_held_laws] (nine fields) is now ONE law: the record of
      the text of an environment held is held.
-   - THE GROUP OF A DEFINITION IS THE FIRST WRITER'S OVER CODES
+   - THE GROUP OF A DEFINITION IS THE ONE OVER CODES OF OTHER FILES
      (SimplifyDefinitionsMachineSpec.v and three files more, by the
      bytes of the unit binding-codes-5), AND IT ASKS LESS THAN THE
      ONE BEFORE THE CODES: it has two fields where that one had
@@ -368,7 +368,8 @@ Definition port_variables_by_view (St : states) {Dv : Type}
 (* THE EIGHT PARTS OF THE LAWS AND THE CLAIMS, BY THEIR NAMES AT THE
    MACHINE OF THE TEXT: the kit's law of the readings; the law of the
    text; that the view of the variables follows the states; the
-   premise on the reading of a variable; the first writer's instance
+   premise on the reading of a variable; the instance
+   ([port_definitions_claims], SimplifyDefinitionsStatesSpec.v)
    of the claims of a definition; the instances of the claims of the
    parameters, of the variable of a parameter and of the two claims
    of text. *)

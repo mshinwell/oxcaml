@@ -114,10 +114,15 @@
      [good], of the environment of the [Let_cont], the environments
      of the turns, the group of the term and the body.
 
-   WHAT THE TESTER'S RUNS MET OF THE TWO CONDITIONS (its test 9, run
-   2, of 1 December 2026; each set simplified at the default and at
-   -O3, and the counts are written "default | -O3").
-   ON THE .fl FILES OF ITS SETS. The recursive [Let_cont]s that got
+   WHAT A COUNT ON RUNS MET OF THE TWO CONDITIONS (a count outside
+   this tree, of 1 December 2026; each set simplified at the default
+   and at -O3, and the counts are written "default | -O3"). NO FLAG
+   OF THE JOIN IS NAMED FOR THOSE RUNS. The default flags, at every
+   optimisation level, run the binary join and the meet of
+   types/meet_and_join.ml, which the model has not (README.md of
+   this folder, at the words WHICH JOIN AND WHICH MEET): no count
+   under the n-way join is given here.
+   ON THE .fl FILES OF THE SETS. The recursive [Let_cont]s that got
    to the way up were 133 | 177, each of this branch. CONDITION (1)
    DOES NOT HOLD AT 54 | 54 OF THEM. A handler that loses or gains
    parameters, or gets a let around it, is outside this theorem; at
@@ -130,8 +135,8 @@
    as the model's unknown type of its kind at 45 | 57 of the 283 |
    371 parameters of the handlers. At 222 | 296 the parameter has a
    subkind that says something, and at 190 | 252 the type there is
-   another type than the one the parameter was first given (the
-   tester's example: an equation between the parameter and an extra
+   another type than the one the parameter was first given (an
+   example met: an equation between the parameter and an extra
    parameter of unboxing); every entry into the handler must then
    give values that the type admits, and nothing here shows that.
    ON THE 79 UNITS OF THE STANDARD LIBRARY. The recursive [Let_cont]s

@@ -58,7 +58,7 @@
        parameters are read through the view; this says that the two
        agree where the view reads;
      * THE CLAIMS OF A DEFINITION ([gdefinitions_claims],
-       SimplifyDefinitionsMachineSpec.v: THE FIRST WRITER'S GROUP,
+       SimplifyDefinitionsMachineSpec.v: THE GROUP OF THAT FILE,
        that file by the bytes of the unit binding-codes-5; two
        fields: a bound variable made reads from the states after
        its making; and ONE reading of the environment that the

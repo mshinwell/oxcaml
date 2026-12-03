@@ -271,9 +271,10 @@ Qed.
    claim; that it has the simples of the environment given at the
    normal mode is the premise, which is of each reading
    ([equation_sound_at_call], SimplifyTermsCallsPortProofs.v). The
-   walk of the equations takes this lemma; the lemma above stays for
-   the walk of the unknown types, which takes the claim of every
-   state. *)
+   walk of the equations takes this lemma, and the walk of the
+   unknown types (SimplifyJoinUnknownTypesStatesProofs.v) takes it
+   too: the lemma above was for that walk when it took the claim of
+   every state. *)
 Lemma equation_sound_shown_later (te : T.Typing_env.t)
     (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
     (x : variable) (t : flambda_type) (s0 : ocaml_state) :

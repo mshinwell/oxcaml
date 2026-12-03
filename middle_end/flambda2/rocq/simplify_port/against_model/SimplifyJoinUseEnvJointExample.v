@@ -77,8 +77,8 @@
      ALONE ([create_x0_defined]: the model's variable is defined,
      from the empty environment of the model, in the model's
      environment of the toy; by the landed lemmas of one definition
-     after the others, SimplifyJoinDefineProofs.v, and the first
-     writer's lemmas of the definition of a variable). IT IS NOT THE
+     after the others, SimplifyJoinDefineProofs.v, and the
+     lemmas of the definition of a variable). IT IS NOT THE
      STATEMENT ABOUT THE COMPILER'S FUNCTION [DE.define_parameters],
      whose unit is not on this kit: the toy's definition returns
      only of no parameter and of the one parameter of the variable
@@ -1182,7 +1182,7 @@ Proof. intros n H. exact H. Qed.
 
 (* THE MODEL'S SIDE OF THE DEFINITION OF A VARIABLE. The definition
    [tag_free] and the seven lemmas from [tag_names_unknown] to
-   [create_fits] ARE THE FIRST WRITER'S TEXT, REPEATED HERE:
+   [create_fits] ARE THE TEXT OF ANOTHER FILE, REPEATED HERE:
    BindingToyModel.v has the same eight (the same text outside
    comments and blanks). *)
 

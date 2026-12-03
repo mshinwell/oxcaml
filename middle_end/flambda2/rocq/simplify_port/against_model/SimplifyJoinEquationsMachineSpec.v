@@ -121,9 +121,9 @@
      where it asked them and which is not the premise: the item
      WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP, below.
      [gequation_keeps_calls] IS NOT DEFINED HERE: it is the
-     definition of SimplifyEquationClaimsSpec.v (the heap owner's
-     file, taken by its bytes), THE ONE HOME of the premise, which
-     the unit of the reification that binds takes too.
+     definition of SimplifyEquationClaimsSpec.v, THE ONE HOME of the
+     premise, which the unit of the reification that binds takes
+     too.
    - WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP, of the two
      premises of the simples; and, after it, what a second count
      found of the premise of the second nest. A COUNT IS NOT THE
@@ -252,11 +252,11 @@
      type in the reading of the environment given, and THE PREMISE
      IS NOT ASKED AT THOSE CALLS UNDER THAT READING: of them the
      count says nothing under it. Under the second form, which
-     knows such a symbol in both environments, no name differs at
+     has an entry for such a symbol in both environments, no name differs at
      them and no guard that was tested fails. WHAT FOLLOWS FOR A
      STATEMENT THAT TAKES THIS NEST, which is of the readings that
-     it is given: at a reading that does not know, in the
-     environment given, a symbol of another unit that the type
+     it is given: at a reading that has no entry, in the
+     environment given, for a symbol of another unit that the type
      names, the premise of the simples asks nothing of that
      equation; and the start of the statements of the equations
      ([gequations_inputs_fit], SimplifyJoinEquationsPremiseSpec.v:
@@ -264,9 +264,9 @@
      start, as read; [type_kinded] is a part of [type_fits]) is not
      met where the type of an argument is not kinded in that
      environment. SO, OF A CALL OF THE LOOP WITH SUCH AN ARGUMENT,
-     THOSE STATEMENTS SAY NOTHING AT A READING THAT DOES NOT KNOW
+     THOSE STATEMENTS SAY NOTHING AT A READING THAT HAS NO ENTRY FOR
      THE SYMBOL IN THE ENVIRONMENT OF THE START: WHAT THEY SAY OF
-     IT, THEY SAY AT A READING THAT KNOWS SUCH SYMBOLS.
+     IT, THEY SAY AT A READING THAT HAS AN ENTRY FOR SUCH SYMBOLS.
      WHAT THE COUNT DOES NOT SHOW.
      (a) The premises are of EACH state with [gok] that follows the
      anchor and holds the inputs, and of EACH reading of the

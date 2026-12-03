@@ -33,9 +33,8 @@
    (SimplifyMachineSpec.v, SimplifyCodesSpec.v), with the readings of
    SimplifyMachineReadingsSpec.v.
    - THE CLAIM OF THE ADDING OF AN EQUATION IS NOT IN THIS FILE: it is
-     the one form [gequation_claims] of SimplifyEquationClaimsSpec.v
-     (the heap owner's file, taken by its bytes), which this file
-     gives on to whoever takes this one.
+     the one form [gequation_claims] of SimplifyEquationClaimsSpec.v,
+     which this file gives on to whoever takes this one.
    - [gmeet_claims], of a meet: TWO FIELDS, the two that the proofs
      of the unit of the equations use. [g_meet_ok] is IN THE FORM OF
      ONE WITNESS: where the meet answers a type and an environment,

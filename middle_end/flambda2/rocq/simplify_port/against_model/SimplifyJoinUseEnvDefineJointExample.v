@@ -62,7 +62,7 @@
      THREE WERE AT THE TOY OF THE CALLER (the law of the readings,
      that the view of the variables follows the states, the claims
      of the parameters), FIVE ARE NEW (the law of the text, the
-     reading of a variable, the first writer's claims of a
+     reading of a variable, the claims of a
      definition, the variable of a parameter, the two claims of
      text);
    - THE PREMISE OF THE CALLER UP TO THE EQUATIONS, WITH WHAT THE
@@ -178,7 +178,7 @@
      model's variable is defined, from the empty environment of the
      model, in the model's environment of the toy; by the landed
      lemmas of one definition after the others,
-     SimplifyJoinDefineProofs.v, and the first writer's lemmas of
+     SimplifyJoinDefineProofs.v, and the lemmas of
      the definition of a variable). IT IS NOT THE STATEMENT ABOUT THE
      COMPILER'S FUNCTION [DE.define_parameters]: the toy's definition
      returns only of no parameter and of the one parameter of the
@@ -1602,7 +1602,7 @@ Proof. intros n H. exact H. Qed.
 
 (* THE MODEL'S SIDE OF THE DEFINITION OF A VARIABLE. The definition
    [tag_free] and the seven lemmas from [tag_names_unknown] to
-   [create_fits] ARE THE FIRST WRITER'S TEXT, REPEATED HERE:
+   [create_fits] ARE THE TEXT OF ANOTHER FILE, REPEATED HERE:
    BindingToyModel.v has the same eight (the same text outside
    comments and blanks). *)
 
@@ -3276,7 +3276,7 @@ Proof.
   injection Hd as <-. unfold jvr in Hx. subst x. reflexivity.
 Qed.
 
-(* THE CLAIMS OF A DEFINITION: THE FIRST WRITER'S GROUP
+(* THE CLAIMS OF A DEFINITION: THE GROUP OF ANOTHER FILE
    ([gdefinitions_claims], SimplifyDefinitionsMachineSpec.v), at the
    toy's five calls. NEW AT THIS TOY.
    - A bound variable made of a variable at the normal mode reads,
@@ -3288,7 +3288,7 @@ Qed.
      no variable, so that one reads as the empty environment of the
      model; the environment answered reads as the model's environment
      in which the model's variable is defined, WHICH HAS THE FOUR
-     PROPERTIES of a definition, by the first writer's lemmas of the
+     PROPERTIES of a definition, by the lemmas of the
      model ([defined_ok], [defined_kept]) and by computation. *)
 Definition joint_definitions_claims_statement : Prop :=
   gdefinitions_claims jo jEl jo1 jEl1 jmachine jstates c_te c_bv c_var c_uid

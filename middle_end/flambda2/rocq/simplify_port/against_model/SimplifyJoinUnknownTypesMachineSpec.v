@@ -66,7 +66,7 @@
    asked from the states that follow the state of the call, not
    from every state of record; each of the three claims of text of
    a function of lists is of one family of functions, not of every
-   function; the definition is the first writer's one field with
+   function; the definition is one field of [gdefinitions_claims], with
    one witness, not several fields of every reading. The proof
    needed no more in any of the four. THE PREMISE OF THE SIMPLES IS
    NOT COMPARED WITH THAT UNIT HERE.) THE PROOF DOES NOT USE THREE
@@ -88,8 +88,8 @@
      * THE CLAIMS OF A DEFINITION ([gdefinitions_claims],
        SimplifyDefinitionsMachineSpec.v) and OF THE NAME OF A
        VARIABLE AND THE KIND OF A TYPE ([gname_kind_claims],
-       SimplifyNameKindMachineSpec.v): THE FIRST WRITER'S TWO GROUPS,
-       those files by the bytes of its unit binding-codes-7;
+       SimplifyNameKindMachineSpec.v): THE TWO GROUPS OF THOSE FILES,
+       those files by the bytes of the unit binding-codes-7;
      * THE CLAIMS OF THE PARAMETERS ([gparameter_claims],
        SimplifyJoinParametersMachineSpec.v) and OF THE VARIABLE OF A
        PARAMETER ([gparam_variable_claims],

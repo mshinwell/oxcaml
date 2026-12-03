@@ -113,7 +113,7 @@
    groups, that the state has [ok] and holds the two inputs, and
    each of the seven parts of the start. OF THE GROUPS, FIELD BY
    FIELD: the two parts of the law of the readings; both fields of
-   the first writer's group of a definition and both of its group
+   the group of a definition and both of the group
    of the name of a variable and the kind of a type; OF THE FIVE
    CLAIMS OF THE PARAMETERS, TWO (the list; the kind with a subkind
    of a parameter): the name of a parameter, the kind of a kind

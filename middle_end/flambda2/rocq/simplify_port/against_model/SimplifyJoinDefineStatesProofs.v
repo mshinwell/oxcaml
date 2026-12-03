@@ -81,8 +81,9 @@
      toplevel. After a definition each of the five is an answer of a
      call of the walk or the field that was held. The normal name
      mode is a declared constant of the list.
-   - WHAT IS USED OF THE GROUPS: of the first writer's group of a
-     definition, BOTH fields (the bound variable is made by the walk,
+   - WHAT IS USED OF THE GROUPS: of the group of a definition
+     (SimplifyDefinitionsMachineSpec.v), BOTH fields (the bound
+     variable is made by the walk,
      so its reading from the states after its making is the first
      field; the definition is the second, with its one reading); of
      the group of the parameters, three of five (the list, the kind

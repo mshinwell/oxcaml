@@ -58,9 +58,15 @@
    at the default flags, 2454 calls of the function in this case, of
    which 2357 are calls where no premise that a run decides fails; at
    -O3, 2613 and 2514. The premises about the calls made inside are not
-   decided there. (No run of Simplify on a term is recorded in which the
-   premises hold together. What was checked, on states that the tester
-   built: selected projections of some premises, as they were observed
+   decided there. THE RUNS OF THAT TABLE HAD NO FLAG FOR
+   THE JOIN (the head of SimplifyJoinPointsJoinSpec.v says it of the
+   same table): they ran the binary join and, with it, the meet of
+   types/meet_and_join.ml, which the model has not (README.md of
+   this folder, at the words WHICH JOIN AND WHICH MEET). No count
+   under the n-way join is given here.
+   (No run of Simplify on a term is recorded in which the
+   premises hold together. What was checked, on states built for a
+   test: selected projections of some premises, as they were observed
    there, one at a time; no premise that is over every fuel and
    state is validated by it. The seven fields of the groups that had
    no test have one now, on inputs built by hand (a test outside

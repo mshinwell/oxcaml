@@ -114,8 +114,8 @@
    WHAT THE FORM BEFORE THE CODES HAD AND THIS HAS NOT (the folder
    handler-no-join-states-1, a record only): the nest asked from
    every state of record (there the second call was asked from
-   every state that holds the answer of the first: the shape of the
-   lead's finding; here each call is asked from the states after
+   every state that holds the answer of the first; here each call
+   is asked from the states after
    the call before it); the flag off from every state of record
    (here from the states after the state of the call); the two
    calls on the analysis of the join and on the cold mark as claims

@@ -600,7 +600,8 @@ Definition unknown_types_start (St : states) (Rs : ocaml_state -> readings)
 (* THE LAWS AND THE CLAIMS, BY THEIR NAMES AT THE MACHINE OF THE TEXT:
    the kit's law of the readings; the law of the text; that the view
    of the variables follows the states; the premise on the reading
-   of a variable; the first writer's instances of the claims of a
+   of a variable; the instances ([port_definitions_claims],
+   [port_name_kind_claims]) of the claims of a
    definition and of the name of a variable and the kind of a type;
    the instances of the claims of the parameters, of the variable of
    a parameter, of an equation without the simples

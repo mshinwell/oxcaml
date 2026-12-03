@@ -76,7 +76,10 @@
    the rewrite drops, bound to an extra parameter (over the standard
    library with the default flags, 1372 of 2054 such bindings; in
    665 more it is an extra parameter that the rebuilt handler has no
-   more).
+   more). THE DEFAULT FLAGS RUN THE BINARY JOIN AND THE MEET OF
+   types/meet_and_join.ml, WHICH THE MODEL HAS NOT (README.md of
+   this folder, at the words WHICH JOIN AND WHICH MEET). No count
+   under the n-way join is given here.
 
    THE DATA ([let_cont_kept_extra_data_of]) are those of the kept form
    WITHOUT [exits_admit]: THE DATA SAY NOTHING OF THE EXITS OF THE
