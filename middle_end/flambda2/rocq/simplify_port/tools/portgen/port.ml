@@ -2539,13 +2539,36 @@ let call name (args : R.term list) = R.App (R.Name name, List.map no_label args)
 let fun_unit body =
   R.Fun ([{ R.b_pattern = R.Pany; b_type = None; b_label = Nolabel }], body)
 
+(* A TEXT OF THE SOURCE THAT THE TOOL GIVES (lines of OCaml text, the definition
+   of a type, a value that is computed when the module starts, the spelling of a
+   number): the bytes of the file from one place of the typed tree to another,
+   with every byte of a comment that is not white space made a space. The
+   comments are those that the compiler's lexer gave to the typed tree, with
+   their places; the text keeps its length and its lines. This is the one place
+   where a text is cut out of the source to be written, so no comment of the
+   file is written but the notice at its head. *)
 let source_text (l : loc) =
-  let s = (st ()).source_text in
+  let s = st () in
+  let text = s.source_text in
   if
     l.start_char >= 0
-    && l.end_char <= String.length s
+    && l.end_char <= String.length text
     && l.start_char <= l.end_char
-  then String.sub s l.start_char (l.end_char - l.start_char)
+  then (
+    let b =
+      Bytes.of_string (String.sub text l.start_char (l.end_char - l.start_char))
+    in
+    List.iter
+      (fun (_, (c : loc)) ->
+        for
+          i = max c.start_char l.start_char to min c.end_char l.end_char - 1
+        do
+          match text.[i] with
+          | ' ' | '\n' | '\t' | '\r' -> ()
+          | _ -> Bytes.set b (i - l.start_char) ' '
+        done)
+      s.file.comments;
+    Bytes.to_string b)
   else ""
 
 (* An integer literal: 0 and 1 as they are, the kit's [i2] .. [i16], else a
@@ -8437,18 +8460,16 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
       (Refused
          "the path of the file has a character that is not a letter, a digit, \
           [_], [.], [/] or [-]");
-  let source_text =
-    read_file (Filename.concat !Common.source_root file.source)
-  in
+  let file_text = read_file (Filename.concat !Common.source_root file.source) in
   (* the four characters that mark what the guard has checked ([Rocq], THE
      MARKS) are in no text of the source *)
-  if String.exists R.is_mark source_text
+  if String.exists R.is_mark file_text
   then
     raise
       (Refused "the file has one of the characters 1 to 4, which the tool uses");
   (* the name that Git gives the text that is followed (tools/follows.py reads
      it in the first comment) *)
-  let blob = Blob.of_text source_text in
+  let blob = Blob.of_text file_text in
   let header = Src.header file.source in
   (* the notice at the head of the donor is copied as it stands (each of its
      comments goes through [Rocq.checked_comments] where the head is written).
@@ -8463,14 +8484,14 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
        | (_, (l : loc)) :: rest when l.start_char = at ->
          l.end_char = n
          || l.end_char < n
-            && source_text.[l.end_char] = '\n'
+            && file_text.[l.end_char] = '\n'
             && covers (l.end_char + 1) rest
        | _ -> false
      in
      if
        not
-         (n <= String.length source_text
-         && String.sub source_text 0 n = text
+         (n <= String.length file_text
+         && String.sub file_text 0 n = text
          && covers 0
               (List.sort
                  (fun (_, (a : loc)) (_, (b : loc)) ->
@@ -8483,7 +8504,7 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
              the file as the compiler's lexer reads them"));
   let s =
     { file;
-      source_text;
+      source_text = file_text;
       requires = SS.empty;
       imports_simplify_import = false;
       module_path = [];
@@ -8954,9 +8975,7 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
             (fun t -> match t.t_token with Parser.EQUAL -> true | _ -> false)
             (tokens_between l.start_char l.end_char)
         with
-        | Some t ->
-          String.trim
-            (String.sub (st ()).source_text t.t_end (l.end_char - t.t_end))
+        | Some t -> String.trim (source_text { l with start_char = t.t_end })
         | None -> no carrier "has no definition"
       in
       let all_fields =

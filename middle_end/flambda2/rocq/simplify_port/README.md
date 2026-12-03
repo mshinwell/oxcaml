@@ -268,17 +268,14 @@ readings.
 that a definition stands for, a type parameter or fuel that the hand
 port has not, another name of a bound variable.)
 
-Its state: of the 78 files it writes 72 and refuses 6. Four need the
+Its state: of the 78 files it writes 73 and refuses 5. Four need the
 module language: a functor that the file defines
 (`flow/data_flow_graph.ml`, `simplify_unary_primitive.ml`), or a module
 type with more than values and abstract types (`number_adjuncts.ml`,
-`simplify_binary_primitive.ml`). Two are refused by rules that keep the
-tool small, and stay written by hand:
-`inlining/call_site_inlining_decision.ml`, because lines of it that must
-be given as OCaml text hold a comment (THE RULE OF A COMMENT, below); and
-`rebuilt_expr.ml`, because the text of a value that it computes when the
-module starts calls a function of the file, and the tool copies such a
-text as it is or not at all.
+`simplify_binary_primitive.ml`). One is refused by a rule that keeps the
+tool small, and stays written by hand: `rebuilt_expr.ml`, because the
+text of a value that it computes when the module starts calls a function
+of the file, and the tool copies such a text as it is or not at all.
 
 THE TOOL IS KEPT SMALL. What it writes is to be trusted, and one day
 proved about, so it writes the translation and little else. A FILE THAT
@@ -286,9 +283,12 @@ THE TOOL WRITES CARRIES NO COMMENT OF THE COMPILER: the reader has the
 compiler's file, and the note before each definition names its lines.
 The first comment of such a file is fixed words, with the path of the
 compiler's file and the name that Git gives its text. A note quotes
-nothing of the compiler's lines. The tool has no reading of OCaml's text
-of its own, no reading of the standard library and no table of it, and
-no reading of what it has written.
+nothing of the compiler's lines. Where the tool must give a text of the
+compiler's file as it is (lines of OCaml for the extraction, the
+definition of a type), the bytes of the comments in that text are made
+blank. The tool has no reading of OCaml's text of its own, no reading of
+the standard library and no table of it, and no reading of what it has
+written.
 
 IT HAS BEEN RUN, ROUND AFTER ROUND, ON SMALL FILES WRITTEN TO MAKE IT
 FAIL, AND NO ROUND HAS ENDED WITHOUT A FAULT. Most rounds found functions
@@ -354,11 +354,12 @@ taking away what read or copied such a text:
   `tools/portgen/comments_test.sh` asks of every file that the tool
   writes whether a comment still decides anything: it writes the text
   again from a copy of the file with the words of every comment made x,
-  and from a copy with every comment taken out, and outside comments the
-  texts must be the same. For the 72 they are (but for the bytes of
-  comments inside texts of the file that stand in strings, in five of
-  them); with the tool as it was, the test names
-  `Simplify_variadic_primitive.v`;
+  and from a copy with every comment taken out (the notice at the head
+  is left in both), and the texts must be THE SAME BYTES as the text
+  from the file itself, the name that Git gives the copy apart. For the
+  73 they are. The test reads no text of Rocq. A tool that does not make
+  the comments blank fails it for the five files of Simplify that have a
+  comment inside a text that is given;
 - every comment that the tool writes is under one rule, and every string
   goes through one function (THE RULE OF A COMMENT, below);
 - the standard library is not read, and the tool has no table of it
@@ -451,7 +452,11 @@ the places of their bytes. A file that the lexer refuses is refused.
 6. TEXTS TAKEN WHOLE BY THE PLACES OF THE TREE, without a reading: the
    bytes from the first to the last of an item that is given as lines of
    OCaml (below), of a type's declaration, or of a value that is
-   computed when the module starts.
+   computed when the module starts. One function cuts every such text
+   out (`source_text`), and it makes blank each byte of a comment in it
+   that is not white space: the comments, with their places, are those
+   that the compiler's lexer gave to the typed tree. The text keeps its
+   length and its lines.
 
 What is read of `decl/` besides its tables. The files `decl/*.v` are
 written by `tools/declgen` in one form, and the tool reads three things
@@ -476,21 +481,22 @@ would be the same answer with no pattern.
 What the tool writes into a comment or a string of Rocq and did not make
 itself:
 
-1. THE NOTICE AT THE HEAD: the compiler's comments, as they are.
-2. LINES OF THE COMPILER'S FILE BETWEEN `(*OCAML` AND `OCAML*)`, which
-   the extraction needs as they are (an exception, an `open`, an
-   abbreviation of a module, a module that a functor makes, the
-   `include` of the result of a functor, a type that must stand at the
-   head of the extracted file): one comment.
+1. THE NOTICE AT THE HEAD: the compiler's comments, as they are. It is
+   the one place where a comment of the compiler is written.
+2. LINES OF THE COMPILER'S FILE BETWEEN `(*OCAML` AND `OCAML*)`, their
+   comments made blank, which the extraction needs (an exception, an
+   `open`, an abbreviation of a module, a module that a functor makes,
+   the `include` of the result of a functor, a type that must stand at
+   the head of the extracted file): one comment.
 3. THE PATH OF THE COMPILER'S FILE, in the first comment.
 4. NAMES of the compiler's file and of `decl/`, in the tool's own marks
    and notes.
-5. A TEXT OF THE COMPILER'S FILE IN A STRING: the OCaml text of an
-   `Extract Constant` or an `Extract Inductive` (the definition of a
-   type, the text of a value, the spelling of a number), and a string
-   constant of the source in a term. A name of the compiler's file (of a
-   type, a field, an exception) also stands in OCaml texts that the tool
-   makes itself.
+5. A TEXT OF THE COMPILER'S FILE IN A STRING, its comments made blank:
+   the OCaml text of an `Extract Constant` or an `Extract Inductive`
+   (the definition of a type, the text of a value, the spelling of a
+   number), and a string constant of the source in a term. A name of the
+   compiler's file (of a type, a field, an exception) also stands in
+   OCaml texts that the tool makes itself.
 
 THE RULE OF A COMMENT, AND THE MARKS (`rocq.ml`; `guard_test.ml` has the
 small tests of this part, and `build.sh` runs them). Rocq's lexer reads
@@ -500,14 +506,15 @@ of that reading. EVERY COMMENT THAT IT WRITES HAS NO OPENING AND NO END
 OF A COMMENT INSIDE IT, AND AN EVEN NUMBER OF DOUBLE QUOTES. On such a
 comment the two readings cannot differ: nothing in it can close it
 early or keep it open. A text that is not so refuses the file, whoever
-wrote the text: lines of OCaml with a comment in them, a notice with one
-quote. EVERY STRING OF ROCQ IS WRITTEN BY ONE FUNCTION, which doubles the
-double quotes; Rocq reads nothing else in a string of a sentence. And so
-that no part of the tool can write a comment or a string past the two:
-the functions that make them put a mark before and after what they make
-(four characters that no source has: a file that has one is refused);
-when the file is whole the marks are taken out, and a mark of a comment
-or a double quote that stands outside them refuses the file.
+wrote the text: lines of OCaml with the mark of a comment inside a
+string, a notice with one quote. EVERY STRING OF ROCQ IS WRITTEN BY ONE
+FUNCTION, which doubles the double quotes; Rocq reads nothing else in a
+string of a sentence. And so that no part of the tool can write a
+comment or a string past the two: the functions that make them put a
+mark before and after what they make (four characters that no source
+has: a file that has one is refused); when the file is whole the marks
+are taken out, and a mark of a comment or a double quote that stands
+outside them refuses the file.
 
 THE STANDARD LIBRARY. A function that is given its first arguments only
 runs nothing if its definition takes more parameters before anything

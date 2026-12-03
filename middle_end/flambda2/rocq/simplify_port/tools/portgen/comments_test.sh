@@ -39,12 +39,14 @@
 # it); the copy is compiled again with the words of the command that made the
 # typed tree of the build (the typed tree has them); the tool writes a text
 # from the new typed tree and the copy; and that text is held against the
-# text that the tool writes from the build's typed tree and the true file
-# (comments_test.py). OUTSIDE THE COMMENTS OF ROCQ THE TWO MUST BE THE SAME,
-# and the blocks of OCaml text the same bytes. One thing may differ: where
-# the tool gives a text of the file in a string (the definition of a type, a
-# value that is computed when the module starts) and that text holds a
-# comment, the bytes of the comment.
+# text that the tool writes from the build's typed tree and the true file.
+# THE TWO MUST BE THE SAME BYTES (cmp), and so must the file of
+# abbreviations, if there is one, and what the tool says of each definition
+# (the third file that it writes). One thing is put back before the
+# comparison: the first comment names the text that is followed as Git names
+# it, and the copy has another name than the true file; the name of the copy
+# is made the name of the true file (git hash-object gives both). No text
+# of Rocq is read.
 #
 # Nothing is written under BUILD_ROOT or in the folder: the copies, the new
 # typed trees and the texts are under _build/portgen/comments-test (or under
@@ -95,7 +97,7 @@ for mode in words out; do
   while read -r f; do ln -s $B/$S/$f $BR/$S/$f; done < $out/interfaces
   ln -s $B/$S/.flambda2_simplify.objs $BR/$S/.flambda2_simplify.objs
   (cd $ROOT/$S && find . -name '*.ml' | sed 's#^\./##; s#\.ml$##' | LC_ALL=C sort) > $out/files
-  n=0; same=0; strings=0; differ=0; failed=0
+  n=0; same=0; differ=0; failed=0
   while read -r f; do
     dir=$(dirname $f)
     base=$(basename $f)
@@ -146,16 +148,27 @@ for mode in words out; do
       failed=$((failed + 1))
       continue
     fi
-    status=0
-    said=$(python3 $H/comments_test.py $out/base/$rel$U.v $out/new/$rel$U.v $mode) || status=$?
+    # the same bytes, the name that Git gives the copy apart
+    mine=$(git hash-object $ROOT/$src)
+    copy=$(git hash-object $out/sources/$src)
+    said="the same bytes"
+    for e in $U.v $U.abbreviations.v $base.tsv; do
+      if [ -e $out/base/$rel$e ] || [ -e $out/new/$rel$e ]; then
+        if [ ! -e $out/base/$rel$e ] || [ ! -e $out/new/$rel$e ] ||
+          ! sed "s/$copy/$mine/g" $out/new/$rel$e | cmp -s - $out/base/$rel$e; then
+          said="DIFFERS: $rel$e"
+        fi
+      fi
+    done
     echo "$f: $(cat $out/objs/$base.changed); $said" >> $out/said
-    case $status in
-      0) same=$((same + 1)) ;;
-      3) strings=$((strings + 1)) ;;
-      *) echo "comments_test ($mode): $f: $said"; differ=$((differ + 1)) ;;
-    esac
+    if [ "$said" = "the same bytes" ]; then
+      same=$((same + 1))
+    else
+      echo "comments_test ($mode): $f: $said"
+      differ=$((differ + 1))
+    fi
   done < $out/files
-  echo "comments_test ($mode): $n texts; $same the same outside comments; $strings the same but for the bytes of comments inside texts of the file that stand in strings; $differ DIFFER; $failed not made"
+  echo "comments_test ($mode): $n texts; $same the same bytes; $differ DIFFER; $failed not made"
   bad=$((bad + differ + failed))
 done
 if [ $bad != 0 ]; then exit 1; fi
