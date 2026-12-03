@@ -109,12 +109,12 @@
    What a call gives its return continuation is what the machine
    makes of the call: what the code that runs returns or, where the
    call is a partial application, the value of the partial
-   application, with no code run (FlambdaSemanticsSpec.run_call and
+   application, with no code run (FlambdaCallSpec.run_call and
    call_function). What it gives its exception continuation is what
    the code raises and, after it, the values of the extra arguments
    of the call, which the term does name ([ap_exn_extra_args]; the
    machine puts them after the others:
-   FlambdaSemanticsSpec.with_extra_args and apply_cont_value). NO
+   FlambdaCallSpec.with_extra_args and apply_cont_value). NO
    RULE HERE USES THAT THE LAST VALUES OF SUCH AN EXIT ARE THOSE OF
    THE EXTRA ARGUMENTS. The use of a rule is at an environment that
    follows the environment of the call ([results_start]): one that
@@ -126,7 +126,7 @@
 
    WHAT THE MACHINE DOES AT A CALL, as far as the rules use it. The
    code that runs binds nothing static
-   (FlambdaSemanticsSpec.call_code), so the static environment of an
+   (FlambdaCallSpec.call_code), so the static environment of an
    exit is that of the start ([quiet_keeps_statics_statement]);
    [starts] reads no heap, so what the code did to the heap asks
    nothing. An exit of a call is by its return continuation or its
@@ -161,7 +161,7 @@
    call of code whose result types Simplify knows, and a call at an
    arity that states more than the handler does: the machine does
    not test, where code returns, what an arity states beyond kinds
-   (decision D81, and the CR at FlambdaSemanticsSpec.call_code).
+   (decision D81, and the CR at FlambdaCallSpec.call_code).
    FOR SUCH A USE ONE RULE SHOWS THE EXITS OF THE CALL UNDER A
    PREMISE ABOUT ITS RUNS ([exits_shown_accepted_statement]): the use
    is taken at the metadata that states what its types say, where
@@ -208,7 +208,7 @@
      that the direct call names: it is for the code of the closure,
      and for no newer version of it. On this machine a direct call
      of a closure of other code than the code named has no step
-     (FlambdaSemanticsSpec.shape_of_closure_call). So [call_as]
+     (FlambdaCallSpec.shape_of_closure_call). So [call_as]
      fails of a call and the direct call of a newer version of the
      code of its callee WHERE THERE IS A START under the environment
      at which the call has a step and its callee is a closure of
@@ -251,7 +251,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* A term that binds nothing static
-   (FlambdaSemanticsSpec.binds_statics) leaves the static environment
+   (FlambdaEvalSpec.binds_statics) leaves the static environment
    that it started with. A call is such a term, whatever code it
    runs: the machine does not run code whose body binds something
    static. No premise on code. *)
@@ -275,7 +275,7 @@ Definition apply_leaves_by_statement : Prop :=
 (* What a call returns is of the kinds of its return arity, where the
    static code is closed and the two continuations of the call
    differ: the code that runs returns through what its return
-   continuation stands for (FlambdaSemanticsSpec.Return_at), which
+   continuation stands for (FlambdaStateSpec.Return_at), which
    tests the kinds, and a partial application is one value of kind
    [Value] given by a call that expects one.
    FlambdaWellKindedSpec.call_returns_at_kinds_statement says, of the

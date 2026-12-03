@@ -502,13 +502,13 @@ Lemma find_arm_of_in (R : readings) (X : expr_readings) (S : switch_readings)
   ->
   arms_read R X S l arms_m ->
   forall d ac, In (d, ac) arms_m ->
-    FlambdaSemanticsSpec.find_arm d arms_m = Some ac.
+    FlambdaControlFlowSpec.find_arm d arms_m = Some ac.
 Proof.
   intros Hs H. revert Hs.
   induction H as [ | [i0 a0] [d0 ac0] l arms_m [Hd Hac] H IH];
     intros Hs d ac Hin; [destruct Hin | ].
   cbn [fst snd] in Hd, Hac.
-  inversion Hs as [ | ? ? Hs' Hall]; subst. cbn [FlambdaSemanticsSpec.find_arm].
+  inversion Hs as [ | ? ? Hs' Hall]; subst. cbn [FlambdaControlFlowSpec.find_arm].
   destruct Hin as [E | Hin].
   - injection E as <- <-. rewrite Z.eqb_refl. reflexivity.
   - destruct (arms_read_from R X S l arms_m H d ac Hin)

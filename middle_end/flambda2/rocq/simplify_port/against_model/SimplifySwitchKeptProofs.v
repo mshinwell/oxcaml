@@ -996,7 +996,7 @@ Lemma arms_rebuilt_k (R : readings) (X : expr_readings) (S : switch_readings)
     (handler_of :
        SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont))
@@ -1022,10 +1022,10 @@ Lemma arms_rebuilt_k (R : readings) (X : expr_readings) (S : switch_readings)
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont)
           (tenv_d : FlambdaTypingEnv.Typing_env.t),
      In (d, ac_m, tenv_d) kept ->
-     FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m
+     FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
      /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d) ->
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-     FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m ->
+     FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m ->
      (forall a e, ~ In (d, a, e) kept) ->
      FlambdaModelExitsSpec.arm_not_taken good tenv s_m d) ->
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
@@ -1043,11 +1043,11 @@ Lemma arms_rebuilt_k (R : readings) (X : expr_readings) (S : switch_readings)
                      (ac_parts X (arm_action S (snd b')))) ->
   arms_read R X S bm arms'_m ->
   forall (d : Z) (ac : FlambdaModel.apply_cont),
-    FlambdaSemanticsSpec.find_arm d arms_m = Some ac ->
+    FlambdaControlFlowSpec.find_arm d arms_m = Some ac ->
     FlambdaModelExitsSpec.arm_not_taken good tenv s_m d
     \/ exists (good' : FlambdaTypingEnv.Typing_env.t ->
                        FlambdaValueSpec.static_env ->
-                       FlambdaSemanticsSpec.env -> Prop)
+                       FlambdaStateSpec.env -> Prop)
          (tenv' : FlambdaTypingEnv.Typing_env.t),
          FlambdaModelExitsSpec.arm_starts good good' tenv s_m d tenv'
          /\ FlambdaModelExitsSpec.rebuilt_under good' tenv' after
@@ -1089,7 +1089,7 @@ Lemma collapse_rebuilt_k (R : readings) (X : expr_readings)
     (handler_of :
        SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont))
@@ -1112,10 +1112,10 @@ Lemma collapse_rebuilt_k (R : readings) (X : expr_readings)
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont)
           (tenv_d : FlambdaTypingEnv.Typing_env.t),
      In (d, ac_m, tenv_d) kept ->
-     FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m
+     FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
      /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d) ->
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-     FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m ->
+     FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m ->
      (forall a e, ~ In (d, a, e) kept) ->
      FlambdaModelExitsSpec.arm_not_taken good tenv s_m d) ->
   (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
@@ -1130,11 +1130,11 @@ Lemma collapse_rebuilt_k (R : readings) (X : expr_readings)
      ac_parts X (arm_action S (snd b')) = ac_parts X action) ->
   apply_cont_reads R X action ac'' ->
   forall (d : Z) (ac : FlambdaModel.apply_cont),
-    FlambdaSemanticsSpec.find_arm d arms_m = Some ac ->
+    FlambdaControlFlowSpec.find_arm d arms_m = Some ac ->
     FlambdaModelExitsSpec.arm_not_taken good tenv s_m d
     \/ exists (good' : FlambdaTypingEnv.Typing_env.t ->
                        FlambdaValueSpec.static_env ->
-                       FlambdaSemanticsSpec.env -> Prop)
+                       FlambdaStateSpec.env -> Prop)
          (tenv' : FlambdaTypingEnv.Typing_env.t),
          FlambdaModelExitsSpec.arm_starts good good' tenv s_m d tenv'
          /\ FlambdaModelExitsSpec.rebuilt_under good' tenv' after

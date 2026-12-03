@@ -6764,7 +6764,7 @@ that it does not choose need not: a call that returns or raises to `k`
 leaves with what the model's machine makes of the call (what the code
 that runs gives or, where the call is a partial application, its value,
 with no code run), and the machine lets code raise any number of values
-(`FlambdaSemanticsSpec.apply_cont_value`: a way out tests nothing). Kept
+(`FlambdaControlFlowSpec.apply_cont_value`: a way out tests nothing). Kept
 as it is, such a call leaves with all the values, and the form above
 asks that it leave with as many as the mask has. Where the handler of
 `k` does not accept the values of an exit, the `Let_cont` of `k` goes

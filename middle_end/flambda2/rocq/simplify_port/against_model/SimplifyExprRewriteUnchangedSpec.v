@@ -131,7 +131,7 @@ Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : SimplifyPort.decl.Continuation.t)
-    (vars : FlambdaSemanticsSpec.env)
+    (vars : FlambdaStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->

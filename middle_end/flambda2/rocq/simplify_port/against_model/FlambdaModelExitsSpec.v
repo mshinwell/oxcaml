@@ -351,7 +351,7 @@ Definition block_tag_in_range_statement : Prop :=
    static environment of the exit, the arguments of the use have under
    them the values of the exit, and every value that the variables
    hold is in range. (The machine applies a handler to no other
-   values: FlambdaSemanticsSpec.apply_cont_value.)
+   values: FlambdaControlFlowSpec.apply_cont_value.)
 
    THE VARIABLES OF A USE ARE SOME VARIABLES. The world of an exit has
    no variables, and nothing here says that they are those of the
@@ -2899,7 +2899,7 @@ Definition let_cont_forwarded_closed_statement : Prop :=
    call (what the code that runs gives or, where the call is a
    partial application, its value, with no code run), and the machine
    lets code raise any number of values
-   (FlambdaSemanticsSpec.apply_cont_value: a way out tests nothing).
+   (FlambdaControlFlowSpec.apply_cont_value: a way out tests nothing).
    Kept as it is, such a call leaves with all the values, and the
    form above asks that it leave with as many as the mask has.
 

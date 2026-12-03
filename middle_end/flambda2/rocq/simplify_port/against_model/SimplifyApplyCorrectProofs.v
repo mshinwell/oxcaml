@@ -1211,7 +1211,7 @@ Section Tu.
      handler accepts: of values that have the types given and are of
      the subkinds, as many as the types recorded ([meet_kept]). *)
   Lemma meet_kept_values (statics : FlambdaValueSpec.static_env)
-      (valuation : FlambdaSemanticsSpec.env) :
+      (valuation : FlambdaStateSpec.env) :
     forall vs tgs sks ts,
       Forall2
         (fun v t => FlambdaTypeMeaningSpec.type_satisfied statics valuation v t)

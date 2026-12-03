@@ -162,7 +162,7 @@ Definition rebuild_apply_cont_inlined_statement : Prop :=
     simple_equal_is_equality R ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaSemanticsSpec.env -> Prop)
+                         FlambdaStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (params : list FlambdaModel.variable)

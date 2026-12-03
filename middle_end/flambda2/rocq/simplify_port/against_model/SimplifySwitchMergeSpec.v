@@ -225,7 +225,7 @@ Definition one_continuation (X : expr_readings) (S : switch_readings)
 Definition merge_invariant (R : readings) (X : expr_readings)
     (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
   forall sl args mw r,
@@ -268,7 +268,7 @@ Definition rebuild_switch_merged_statement : Prop :=
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
     switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
@@ -325,7 +325,7 @@ Definition rebuild_switch_stay_statement : Prop :=
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
     switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)

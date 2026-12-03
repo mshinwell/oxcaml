@@ -144,14 +144,14 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
     rewrites R X W -> SimplifyApplyContExtraSpec.lists_extra ->
     extra_let_texts X U I PRp PRt ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv tenv_in : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (metadata : FlambdaModel.handler_metadata)
       (mask extra_mask : list bool)
       (passes :
-         FlambdaSemanticsSpec.env -> FlambdaExitWorldSpec.exit_world ->
+         FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
       (ac : SimplifyPort.decl.Apply_cont_expr.t)
@@ -261,7 +261,7 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W -> lists_extra ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask extra_mask : list bool)
@@ -285,7 +285,7 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
       unreachable_kept X uacc (fst (fst (ac_parts X ac))) ->
       length (FlambdaModel.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
-      (forall (vars : FlambdaSemanticsSpec.env)
+      (forall (vars : FlambdaStateSpec.env)
          (w : FlambdaExitWorldSpec.exit_world)
          (o : FlambdaModelExitsSpec.ending),
          FlambdaExitWorldSpec.exit_cont w = FlambdaModel.ac_continuation ac_m

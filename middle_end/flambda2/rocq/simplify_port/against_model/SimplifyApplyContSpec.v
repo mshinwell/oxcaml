@@ -193,10 +193,10 @@ Definition use_width_is_64 (X : expr_readings) (dacc : DA.t) : Prop :=
    environment holds an immediate. *)
 Definition good_meet_valued
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop) : Prop :=
+            FlambdaStateSpec.env -> Prop) : Prop :=
   forall (tenv : FlambdaTypingEnv.Typing_env.t)
     (statics : FlambdaValueSpec.static_env)
-    (valuation : FlambdaSemanticsSpec.env),
+    (valuation : FlambdaStateSpec.env),
     good tenv statics valuation ->
     FlambdaClosuresSpec.statics_valid statics
     /\ tags_of_blocks valuation tenv.
@@ -210,10 +210,10 @@ Definition good_meet_valued
    relation of [tenv'] holds an immediate in it. *)
 Definition good_kept_by_meets
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop) : Prop :=
+            FlambdaStateSpec.env -> Prop) : Prop :=
   forall (tenv tenv' : FlambdaTypingEnv.Typing_env.t)
     (statics : FlambdaValueSpec.static_env)
-    (valuation valuation' : FlambdaSemanticsSpec.env),
+    (valuation valuation' : FlambdaStateSpec.env),
     FlambdaMeetKeepsSpec.typing_env_kept tenv tenv' ->
     (forall s : FlambdaModel.simple,
        FlambdaTypingEnv.Typing_env.mem_simple
@@ -304,7 +304,7 @@ Definition simplify_apply_cont_down_statement : Prop :=
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)

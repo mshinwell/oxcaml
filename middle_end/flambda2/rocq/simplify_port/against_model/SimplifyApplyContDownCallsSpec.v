@@ -251,7 +251,7 @@ Definition apply_cont_down_calls (St : states)
 Definition apply_cont_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop),
+            FlambdaStateSpec.env -> Prop),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     library ->
     normal_mode_claim -> fold_right_text_claim ->

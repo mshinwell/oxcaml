@@ -349,7 +349,7 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaSemanticsSpec.env -> Prop)
+                         FlambdaStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
       (params : list FlambdaModel.variable)

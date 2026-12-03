@@ -60,7 +60,7 @@ Import ListNotations.
 
 Definition inline_instance_statement : Prop :=
   forall (good : FlambdaTypingEnv.Typing_env.t ->
-                 FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                 FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                  Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t),
     let params := [1%positive] in

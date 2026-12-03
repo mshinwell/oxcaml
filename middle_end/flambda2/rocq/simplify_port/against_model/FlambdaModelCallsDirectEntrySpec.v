@@ -38,7 +38,7 @@
    at the code id of the function type of that entry. That a use of
    Simplify reads as this statement is not proved here.
 
-   WHAT THE MACHINE DOES (FlambdaSemanticsSpec.shape_of_call): at a
+   WHAT THE MACHINE DOES (FlambdaCallSpec.shape_of_call): at a
    call of unknown arity, a closure runs its code; a partial
    application ([Value_partial_application]) is the call of its
    closure with all the arguments, which can have a step when the

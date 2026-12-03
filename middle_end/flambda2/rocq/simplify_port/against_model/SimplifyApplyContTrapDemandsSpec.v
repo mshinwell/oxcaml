@@ -188,7 +188,7 @@ Definition rebuild_apply_cont_trap_demands_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U -> traps X ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)

@@ -223,23 +223,23 @@ Record lists_extra : Prop := {
    arguments (the premise of the model's leaf). *)
 Definition passes_at_use
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata : FlambdaModel.handler_metadata) (extra_mask : list bool)
     (passes :
-       FlambdaSemanticsSpec.env -> FlambdaExitWorldSpec.exit_world ->
+       FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
        list FlambdaValueSpec.value -> Prop)
     (ac_m : FlambdaModel.apply_cont) (extra_m : list FlambdaModel.simple)
     : Prop :=
   forall (statics : FlambdaValueSpec.static_env)
     (hp : FlambdaValueSpec.heap) (rd : FlambdaValueSpec.read_record)
-    (vars valuation : FlambdaSemanticsSpec.env)
+    (vars valuation : FlambdaStateSpec.env)
     (vs : list FlambdaValueSpec.value),
     FlambdaModelExitsSpec.starts good tenv statics vars valuation ->
     FlambdaRunUnderSpec.static_code_closed statics ->
     FlambdaModelExitsSpec.start_in_range (FlambdaModel.Apply_cont ac_m) vars
       statics hp ->
-    FlambdaSemanticsSpec.eval_simples vars (FlambdaModel.ac_args ac_m)
+    FlambdaEvalSpec.eval_simples vars (FlambdaModel.ac_args ac_m)
     = Some vs ->
     FlambdaModelExitsSpec.accepts metadata
       (FlambdaExitWorldSpec.Exit_world (FlambdaModel.ac_continuation ac_m) vs
@@ -249,7 +249,7 @@ Definition passes_at_use
         (FlambdaExitWorldSpec.Exit_world (FlambdaModel.ac_continuation ac_m)
            vs statics hp rd)
         extras
-      /\ FlambdaSemanticsSpec.eval_simples vars
+      /\ FlambdaEvalSpec.eval_simples vars
            (FlambdaUnusedParamsSpec.keep extra_mask extra_m)
          = Some (FlambdaUnusedParamsSpec.keep extra_mask extras).
 
@@ -260,14 +260,14 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W -> lists_extra ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (metadata : FlambdaModel.handler_metadata)
       (mask extra_mask : list bool)
       (passes :
-         FlambdaSemanticsSpec.env -> FlambdaExitWorldSpec.exit_world ->
+         FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
       (ac : SimplifyPort.decl.Apply_cont_expr.t)
@@ -318,7 +318,7 @@ Definition rebuild_apply_cont_extra_unreachable_statement : Prop :=
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W -> lists_extra ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask extra_mask : list bool)
@@ -342,7 +342,7 @@ Definition rebuild_apply_cont_extra_unreachable_statement : Prop :=
       unreachable_kept X uacc (fst (fst (ac_parts X ac))) ->
       length (FlambdaModel.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
-      (forall (vars : FlambdaSemanticsSpec.env)
+      (forall (vars : FlambdaStateSpec.env)
          (w : FlambdaExitWorldSpec.exit_world)
          (o : FlambdaModelExitsSpec.ending),
          FlambdaExitWorldSpec.exit_cont w = FlambdaModel.ac_continuation ac_m

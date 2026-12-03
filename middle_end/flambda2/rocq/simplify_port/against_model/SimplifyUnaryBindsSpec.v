@@ -196,7 +196,7 @@ Import ListNotations.
 (* A property of the valuation of a start, as [good] and [good'] of
    SimplifyBindingSpec.v. *)
 Definition start_property : Type :=
-  Typing_env.t -> FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env
+  Typing_env.t -> FlambdaValueSpec.static_env -> FlambdaStateSpec.env
   -> Prop.
 
 (* The kind of the result of the model's unary primitive [u]. *)

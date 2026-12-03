@@ -44,7 +44,7 @@
    WITH NO PREMISE IT IS FALSE: this is decision D58 of
    rocq/DECISIONS.md, said as a theorem with its premise.
    In the model a direct call is the generic
-   application (FlambdaSemanticsSpec.shape_of_closure_call, discrepancy
+   application (FlambdaCallSpec.shape_of_closure_call, discrepancy
    C3-9): given fewer groups of arguments than its code has
    parameters it can step, to a partial application ([Partial_call]),
    when the remaining checks pass, and given more, to an
@@ -55,7 +55,7 @@
    is not tupled, and that the call has one group of arguments at
    least and as many groups as the code has parameters. A call with no
    callee is ruled out as well: a direct one is the full call of its
-   code (FlambdaSemanticsSpec.shape_of_no_callee_call), and one of
+   code (FlambdaCallSpec.shape_of_no_callee_call), and one of
    known arity has no step. For Simplify what is missing is an
    invariant of the compiler, or a bridge to it, that the calls it
    makes so are full calls of code that is not tupled. Whether every

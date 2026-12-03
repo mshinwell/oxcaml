@@ -184,7 +184,7 @@ Definition uacc_answers_dropping (X : expr_readings) (W : rewrite_readings)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (k : SimplifyPort.decl.Continuation.t) (mask : list bool)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (vars : FlambdaSemanticsSpec.env)
+  forall (vars : FlambdaStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->

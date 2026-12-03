@@ -258,7 +258,7 @@ Definition rebuild_switch_kept_statement : Prop :=
     switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     rewrites R X W -> kepts W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)

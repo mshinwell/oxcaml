@@ -288,7 +288,7 @@ Definition simplify_let_cont_down_correct_statement : Prop :=
       (fun s => cont_of (Xs s)) ->
     (forall (tenv : FlambdaTypingEnv.Typing_env.t)
        (statics : FlambdaValueSpec.static_env)
-       (valuation : FlambdaSemanticsSpec.env),
+       (valuation : FlambdaStateSpec.env),
        SimplifyJoinUseEnvSpec.use_good tenv statics valuation ->
        good tenv statics valuation) ->
     SimplifyLetContDownSpec.let_cont_text (record_states starts) ->

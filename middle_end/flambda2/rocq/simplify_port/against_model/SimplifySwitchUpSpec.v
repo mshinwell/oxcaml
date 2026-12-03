@@ -194,7 +194,7 @@ Import ListNotations.
 Definition switch_data_described (R : readings) (X : expr_readings)
     (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont))
     (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
@@ -206,10 +206,10 @@ Definition switch_data_described (R : readings) (X : expr_readings)
     /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont)
           (tenv_d : FlambdaTypingEnv.Typing_env.t),
           In (d, ac_m, tenv_d) kept ->
-          FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m
+          FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
           /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d)
     /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-          FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m ->
+          FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m ->
           (forall a e, ~ In (d, a, e) kept) ->
           FlambdaModelExitsSpec.arm_not_taken good tenv s_m d).
 
@@ -410,7 +410,7 @@ Definition rebuild_switch_up_statement : Prop :=
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
     switches R X S -> switches_up R X S U SU ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)

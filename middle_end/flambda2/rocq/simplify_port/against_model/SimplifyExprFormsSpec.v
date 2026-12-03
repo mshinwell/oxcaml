@@ -272,7 +272,7 @@ Definition handler_term (h : FlambdaModel.continuation_handler)
 Fixpoint term_data (R : readings) (X : expr_readings)
     (S : switch_readings) (W : in_work)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (e_m : FlambdaModel.expr) {struct e_m} : inner_data :=
   fun tenv se =>
     match e_m with
@@ -361,7 +361,7 @@ Definition down_function : Type :=
 (* THE WAY DOWN, at the terms that [covered] admits. *)
 Definition down (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
        DA.t -> SimplifyPort.decl.Continuation.t ->
@@ -451,7 +451,7 @@ Definition up_function : Type :=
 (* THE WAY UP, at the terms that [covered] admits. *)
 Definition up (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (answers_of :
        SimplifyPort.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)
@@ -507,7 +507,7 @@ Inductive below (f' : fuel) : fuel -> Prop :=
    them that are of the constructor. *)
 Definition down_step (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (covered is_c : FlambdaModel.expr -> Prop)
     (uses_of :
        DA.t -> SimplifyPort.decl.Continuation.t ->
@@ -531,7 +531,7 @@ Definition down_step (R : readings) (X : expr_readings)
 (* THE WAY UP AT ONE CONSTRUCTOR, in the same form, of [rebuild_expr]. *)
 Definition up_step (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (answers_of :
        SimplifyPort.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)

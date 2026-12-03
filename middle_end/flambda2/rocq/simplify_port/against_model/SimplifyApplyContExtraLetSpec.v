@@ -284,7 +284,7 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
    innermost. *)
 Fixpoint lets_start
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t) (lets : list Lt)
     (tenv' : FlambdaTypingEnv.Typing_env.t) : Prop :=
   match lets with
@@ -313,14 +313,14 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
     rewrites R X W -> SimplifyApplyContExtraSpec.lists_extra ->
     extra_let_texts X U I PRp PRt ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv tenv_in : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (metadata : FlambdaModel.handler_metadata)
       (mask extra_mask : list bool)
       (passes :
-         FlambdaSemanticsSpec.env -> FlambdaExitWorldSpec.exit_world ->
+         FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
       (ac : SimplifyPort.decl.Apply_cont_expr.t)

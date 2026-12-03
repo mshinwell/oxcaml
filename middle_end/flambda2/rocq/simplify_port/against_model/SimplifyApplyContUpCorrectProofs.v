@@ -86,7 +86,7 @@ Lemma rebuild_apply_cont_up_acc :
   forall (R : readings) (X : expr_readings) (U : up_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
@@ -330,7 +330,7 @@ Lemma rebuild_apply_cont_dropping_acc :
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
@@ -562,7 +562,7 @@ Lemma rebuild_ac_dropped_inlined_acc :
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaSemanticsSpec.env -> Prop)
+                         FlambdaStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
       (params : list FlambdaModel.variable)

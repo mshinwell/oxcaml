@@ -218,7 +218,7 @@ Definition simplify_expr_correct_at_one_reading_statement : Prop :=
     SimplifyApplyCorrectSpec.good_declares_typed_fresh good ->
     (forall (tenv : FlambdaTypingEnv.Typing_env.t)
        (statics : FlambdaValueSpec.static_env)
-       (valuation : FlambdaSemanticsSpec.env),
+       (valuation : FlambdaStateSpec.env),
        SimplifyJoinUseEnvSpec.use_good tenv statics valuation ->
        good tenv statics valuation) ->
     forall f : fuel,

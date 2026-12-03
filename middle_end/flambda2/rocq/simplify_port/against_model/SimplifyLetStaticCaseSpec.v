@@ -255,7 +255,7 @@ Definition env_follows_group (good : good_type)
     (bs : list FlambdaModel.static_binding)
     (tenv' : FlambdaTypingEnv.Typing_env.t) : Prop :=
   forall outers : list (FlambdaTypingEnv.Typing_env.t
-                        * FlambdaSemanticsSpec.env),
+                        * FlambdaStateSpec.env),
     FlambdaModelExitsSpec.outers_known tenv outers ->
     FlambdaModelLetStaticSpec.let_static_starts
       (FlambdaModelExitsSpec.within_all good outers)

@@ -175,7 +175,7 @@ Import ListNotations.
 Definition switch_described (R : readings) (X : expr_readings)
     (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont))
     (se : SimplifyPort.decl.Simplified_expr.t) : Prop :=
@@ -189,18 +189,18 @@ Definition switch_described (R : readings) (X : expr_readings)
      /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont)
            (tenv_d : FlambdaTypingEnv.Typing_env.t),
            In (d, ac_m, tenv_d) kept ->
-           FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m
+           FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
            /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d)
      /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-           FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m ->
+           FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m ->
            (forall a e, ~ In (d, a, e) kept) ->
            FlambdaModelExitsSpec.arm_not_taken good tenv s_m d))
   \/ (exists (d : Z) (ac_m : FlambdaModel.apply_cont)
         (tenv_d : FlambdaTypingEnv.Typing_env.t),
-        FlambdaSemanticsSpec.find_arm d arms_m = Some ac_m
+        FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
         /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d
         /\ (forall (d' : Z) (ac' : FlambdaModel.apply_cont),
-              FlambdaSemanticsSpec.find_arm d' arms_m = Some ac' ->
+              FlambdaControlFlowSpec.find_arm d' arms_m = Some ac' ->
               d' <> d -> FlambdaModelExitsSpec.arm_not_taken good tenv s_m d')
         /\ apply_cont_data R X tenv_d ac_m se).
 
@@ -305,7 +305,7 @@ Definition simplify_switch_down_statement : Prop :=
     forall name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)

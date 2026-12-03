@@ -46,7 +46,7 @@
    (simplify/FlambdaSimplifyArithSpec.v,
    simplify/FlambdaSimplifyPrimitivesSpec.v). A proof that follows a
    run of the machine asks the same facts of the run of the defining
-   expression (FlambdaSemanticsSpec.exec_named). The proofs of the
+   expression (FlambdaEvalSpec.exec_named). The proofs of the
    model have these facts on their way, without a name. Here they have
    names.
 

@@ -263,7 +263,7 @@ Definition simplify_switch_down_within_statement : Prop :=
     forall name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaSemanticsSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)

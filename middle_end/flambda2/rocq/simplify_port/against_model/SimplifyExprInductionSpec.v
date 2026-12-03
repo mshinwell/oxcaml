@@ -255,7 +255,7 @@ Record up_world : Type := {
 (* The property [good] of the model's exits. *)
 Definition good_type : Type :=
   FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-  FlambdaSemanticsSpec.env -> Prop.
+  FlambdaStateSpec.env -> Prop.
 
 (* [pre] OF THE WAY DOWN, at the state [s] of the call. *)
 Definition down_pre (St : states) (Rs : ocaml_state -> readings)

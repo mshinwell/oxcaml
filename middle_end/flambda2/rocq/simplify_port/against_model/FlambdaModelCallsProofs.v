@@ -131,7 +131,7 @@
    of the direct call of that code ([shape_of_call_made_direct], by
    [closure_not_partial] and [shape_of_call_closure] of the model's
    FlambdaSemanticsProofs.v and the cases of
-   FlambdaSemanticsSpec.shape_of_closure_call). The exits shown for
+   FlambdaCallSpec.shape_of_closure_call). The exits shown for
    a handler that states less: the premise gives that the other
    handler accepts the exit, and the uses show it
    ([exits_shown_accepted]). *)

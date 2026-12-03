@@ -100,7 +100,7 @@ Record extra_use_readings : Type := {
 Definition extra_answers_related (X : expr_readings)
     (W : rewrite_readings) (P : extra_use_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaSemanticsSpec.env -> Prop)
+            FlambdaStateSpec.env -> Prop)
     (uacc : SimplifyPort.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : SimplifyPort.decl.Continuation.t)
@@ -111,7 +111,7 @@ Definition extra_answers_related (X : expr_readings)
     (SimplifyApplyContExtraSpec.stays_kept X uacc k ->
      exists (metadata : FlambdaModel.handler_metadata)
        (passes :
-          FlambdaSemanticsSpec.env -> FlambdaExitWorldSpec.exit_world ->
+          FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
           list FlambdaValueSpec.value -> Prop)
        (after0 : FlambdaModelExitsSpec.answers),
        answers_weaker
@@ -135,7 +135,7 @@ Definition extra_answers_related (X : expr_readings)
                  FlambdaModelLetContExtraMaskedSpec.passes_stable [x] passes
                  /\ FlambdaModelExitsSpec.answers_stable [x] after0)
     /\ (SimplifyApplyContExtraSpec.unreachable_kept X uacc k ->
-        forall (vars : FlambdaSemanticsSpec.env)
+        forall (vars : FlambdaStateSpec.env)
           (w : FlambdaExitWorldSpec.exit_world)
           (o : FlambdaModelExitsSpec.ending),
           FlambdaExitWorldSpec.exit_cont w = cont_of X k -> after vars w o).
