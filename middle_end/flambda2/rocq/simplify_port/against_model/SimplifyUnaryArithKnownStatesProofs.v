@@ -43,9 +43,9 @@
    This file follows no file of the compiler. *)
 
 (* THE PART FROM HERE TO THE NEXT LINE OF EQUALS SIGNS WAS A FILE OF ITS
-   OWN IN THE UNIT:
-   SimplifyUnaryArithKnownPortProofs.v
-   (its head comment, the files that it requires, and its text). *)
+   OWN IN THE UNIT, before it was put in this file (its head comment, the
+   files that it requires, and its text): the equivalences and the
+   givings of the premises. *)
 
 (* The equivalences and the givings of SimplifyUnaryArithKnownStatesSpec.v:
    each premise of the unit over a machine, at the machine of the text,

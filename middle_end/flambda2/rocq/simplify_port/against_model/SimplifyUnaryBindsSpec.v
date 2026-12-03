@@ -83,20 +83,20 @@
    is not classified by that entry; another entry may still apply.
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree, version 7 of the tester's table, at
-   the default flags: 975 units simplified), the following counts are of
+   units (a count outside this tree, at the default flags: 975 units
+   simplified), the following counts are of
    checked calls on which the cited checker reports no failure among its
    selected checks: of [simplify_tag_immediate_binds], 1256 of the 1272
-   calls that were checked (of 1712; 1256 and 1272 as version 21 of the
-   tester's table gives them, with the bound 33000 on the checker's work
+   calls that were checked (of 1712; 1256 and 1272 as a later count
+   outside this tree gives them, with the bound 33000 on the checker's work
    in a unit); of [simplify_box_number_binds], all 168; of
    [simplify_is_int_binds], 153 of the 159 calls of [Is_int], with or
    without [variant_only] (the count does not split them); of
    [simplify_get_tag_cases], all 36; of the statements [..._binds] where
    the prover answers [Need_meet], 6 of the 22 calls of the unary
    [Int_arith] (every kind together), 28 of the 45 of [String_length], 146
-   of the 369 that were checked (of 421; 369 as version 21 of the tester's
-   table gives it, with the bound 33000 on the checker's work in a unit)
+   of the 369 that were checked (of 421; 369 as a later count outside
+   this tree gives it, with the bound 33000 on the checker's work in a unit)
    of [Num_conv] from an integer kind (every pair together) and 1 of the 2
    of the reinterpretation. Where they fail, the prover does not answer
    [Need_meet], the two kinds of a [Num_conv] are one, or the environment
@@ -148,9 +148,9 @@
      canonical element of the [Simple] that had the type); and, for
      [Tag_immediate] and [Box_number], that the type of the argument is
      of the kind of the number (the type given fits only then).
-   - The groups are those of the twin, with [unary_binders]
-     (SimplifyUnaryBindsContractsSpec.v), [result_flags]
-     (SimplifyResultBindsSpec.v) and the four groups that
+   - The groups are those of the twin, with [kind_contracts] where the
+     twin has it not, [unary_binders] (SimplifyUnaryBindsContractsSpec.v),
+     [result_flags] (SimplifyResultBindsSpec.v) and the four groups that
      [add_variable_starts] takes ([unary_binds_groups]).
    The premise on the call of the prover ([need_meet_answered]) and,
    for [Num_conv], [kinds_differ] are those of the twin: premises on
@@ -166,8 +166,8 @@
    those parts NOTHING IS SAID of the [Let].
 
    [simplify_get_tag] has one statement of that form; the proof shows
-   its Invalid branch by [get_tag_of_immediate_runs] (the model's
-   FlambdaModelUnaryPrimitiveRunsSpec.v).
+   its Invalid branch by [get_tag_of_immediate_runs] (a lemma of the
+   model in this folder: FlambdaModelUnaryPrimitiveRunsSpec.v).
 
    NOT HERE: the dispatcher.
 
@@ -931,8 +931,8 @@ Definition is_int_types : flambda_type -> Prop :=
     \/ ty_m' = this_naked_immediate 1%Z.
 
 (* [Is_int] WITHOUT [variant_only], whatever the prover answers. With
-   it, the case is relational and NOT COVERED: no statement is given.
-   The flag is false. *)
+   it, the case is relational and NOT COVERED, shown only in the
+   conclusion of [simplify_is_int_cases]. The flag is false. *)
 Definition simplify_is_int_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
     (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
@@ -1538,7 +1538,7 @@ Definition simplify_is_int_cases_statement : Prop :=
 (* [Get_tag]. THE CONCLUSION: [result_binds] and [does_not_reify], or
    [kept_type_not_read]. In the text, where the prover proves the
    argument an immediate, the result is Invalid and the proof shows the
-   first part by [never_runs] (FlambdaModelUnaryPrimitiveRunsSpec.v),
+   first part by [never_runs] (FlambdaModelPrimitiveRunsSpec.v),
    which asks nothing of the binding, so [binds_premises] is not a
    premise; otherwise the case is relational and NOT COVERED. *)
 Definition simplify_get_tag_cases_statement : Prop :=
