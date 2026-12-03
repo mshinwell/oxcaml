@@ -36,7 +36,7 @@
    FlambdaTypingEnvOperationsSpec.add_alias_frame_statement (its lines
    308 to 329). [rebuilt_under_from_starts_statement] is of the kind
    of [rebuilt_under_stronger_statement] in FlambdaModelExitsSpec.v, a
-   file of the same writer; the other statements are written after
+   file of this folder; the other statements are written after
    none. No file of the compiler was read for this file. *)
 
 (* A JUDGEMENT OF THE WAY UP UNDER AN ENVIRONMENT IS ONE UNDER AN
@@ -63,8 +63,8 @@
    canonical element of the two). That the aliases of the environment
    hold the two in one class is less than that, and is not what the
    rule is paid with. BUT, BY A READING OF SIMPLIFY'S TEXT THAT THIS
-   FILE DOES NOT CHECK (the writer of this file read no line of the
-   compiler and no Rocq text of Simplify), Simplify has simplified
+   FILE DOES NOT CHECK (no line of the compiler and no Rocq text of
+   Simplify was read for this file), Simplify has simplified
    the handler under an environment that does not know the alias: the
    parameter is there with the type that the join gave it; the alias
    is found afterwards, and the [Let] is put around the handler as it

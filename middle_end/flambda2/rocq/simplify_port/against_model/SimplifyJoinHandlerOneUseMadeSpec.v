@@ -88,8 +88,8 @@
    premise that a run decides fails; at -O3, 2613 and 2514. The premises
    about the calls made inside are not decided there, and the table has
    no count of the conclusion. (No run of Simplify on a term is recorded
-   in which the premises hold together. What was checked, on states that
-   the tester built, for the statement of
+   in which the premises hold together. What was checked, on states
+   built for a test, for the statement of
    SimplifyJoinHandlerOneUseSpec.v, which has the same premises:
    selected projections of some premises, as they were observed
    there, one at a time; no premise that is over every fuel and

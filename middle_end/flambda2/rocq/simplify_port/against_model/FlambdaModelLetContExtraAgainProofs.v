@@ -29,7 +29,7 @@
    FlambdaModelLetContExtraAgainSpec.v, written for its statements.
    The proof of [handler_reads_same_again] is that of
    [handler_reads_same_new] of
-   FlambdaModelLetContExtraMaskedProofs.v, a file of the same writer,
+   FlambdaModelLetContExtraMaskedProofs.v, a file of this folder,
    with one case more; like it, it applies by name two lemmas of
    FlambdaModelLetContExtraProofs.v on the variables that a list of
    parameters binds. No file of the compiler was read for this

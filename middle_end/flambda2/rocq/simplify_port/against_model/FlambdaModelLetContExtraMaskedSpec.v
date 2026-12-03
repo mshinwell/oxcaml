@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. The definitions and statements here are
-   those of FlambdaModelLetContExtraSpec.v, a file of the same writer,
+   those of FlambdaModelLetContExtraSpec.v, a file of this folder,
    changed in three places that the head below names:
    [answers_masked_at], [exits_admit_masked],
    [apply_cont_masked_at_statement] and
@@ -83,17 +83,16 @@
    variables that are not bound again ([passes_reads],
    [passes_stable_reads_statement]).
 
-   WHAT OF SIMPLIFY THE CHANGES ARE FOR. Two accounts were given to
-   the writer of the rules; THE WRITER OF THE RULES READ
-   NO FILE OF THE COMPILER, NO ROCQ TEXT OF SIMPLIFY, AND NEITHER THE
-   COUNTS NOR THE STATEMENTS NAMED BELOW. Each is a reading or a
-   count, and no theorem.
+   WHAT OF SIMPLIFY THE CHANGES ARE FOR. Two accounts are below; FOR THE
+   RULES NO FILE OF THE COMPILER, NO ROCQ TEXT OF SIMPLIFY, AND NEITHER
+   THE COUNTS NOR THE STATEMENTS NAMED BELOW WERE READ. Each is a
+   reading or a count, and no theorem.
 
-   For (a) and (b): two counts of the tester, given to the writer of
-   the rules. They are by the names of the variables, over eight
-   sets of compiled files. Where Simplify, at a handler that is not
-   recursive, puts a [Let] around the rebuilt handler (a binding of
-   [lets_to_introduce]), the variable of the [Let] is most often an
+   For (a) and (b): two counts outside this tree. They are by the names
+   of the variables, over eight sets of compiled files. Where Simplify,
+   at a handler that is not recursive, puts a [Let] around the rebuilt
+   handler (a binding of [lets_to_introduce]), the variable of the [Let]
+   is most often an
    ORIGINAL parameter of the handler, and less often an extra
    parameter (in both, by the account in the head of
    FlambdaModelLetAddedSpec.v, a parameter that the analysis of
@@ -102,9 +101,9 @@
    of the [Let] is a variable among the extra arguments for aliases
    of the same continuation, which comes in as an extra parameter
    UNDER THAT SAME VARIABLE: a variable that the term has already,
-   whose argument at every application is that variable (the writer
-   of the theorems about Simplify's [Let_cont] gave the same
-   account). Read in the terms of these rules: the variable of the
+   whose argument at every application is that variable (a reading of
+   the compiler's text for Simplify's [Let_cont] gave the same account).
+   Read in the terms of these rules: the variable of the
    [Let] goes by the first mask where it is an original parameter,
    and by the second where it is an extra one; the [Simple] of the
    [Let] is an extra parameter that stays; and the [Let] around the
@@ -128,24 +127,24 @@
    there is a thing that [passes] can say with (c): then the handler
    reads the same value.
 
-   For (c): a reading of the writer of the theorems about Simplify's
-   [Switch], who read the rules of FlambdaModelLetContExtraSpec.v for
-   the parameters that the n-way join adds at a join point, and gave
-   it to the writer of the rules. The parameters
-   that the join adds are new, are placed after the parameters, and
-   are passed as [Simple]s in scope at the use; the environment of
-   the handler ties such a parameter to variables in scope where the
-   [Let_cont] starts, so that no relation on the exit alone serves.
-   That writer said what it would give for [passes], in the class
-   that its statements cover (each use knows exactly the variables of
-   the fork): some use whose environment the variables of the start,
-   with the parameters bound to the values of the exit, satisfy, and
-   the values of the [Simple]s of that use under those variables; and
-   that it can give that the body binds none of those variables
-   again. It also said
-   that outside that class the [Simple] of a use may be a variable
-   that the body binds, whose value need not be a function of the
-   variables of the start: nothing here is claimed of that.
+   For (c): a reading of Simplify's text, made for the theorems about
+   Simplify's [Switch] with the rules of FlambdaModelLetContExtraSpec.v,
+   of the parameters that the n-way join adds at a join point. The
+   parameters that the join adds are new, are placed after the
+   parameters, and are passed as [Simple]s in scope at the use; the
+   environment of the handler ties such a parameter to variables in
+   scope where the [Let_cont] starts, so that no relation on the exit
+   alone serves.
+   By that reading, the proposed [passes] for the theorems about Simplify's
+   [Switch], in the class that their statements cover (each use knows exactly
+   the variables of the fork), is: some use whose environment the variables of
+   the start, with the parameters bound to the values of the exit, satisfy, and
+   the values of the [Simple]s of that use under those variables; and the
+   proposal is also to show that the body binds none of those variables again.
+   By the same reading, outside that class the
+   [Simple] of a use may be a variable that the body binds, whose value
+   need not be a function of the variables of the start: nothing here is
+   claimed of that.
 
    WHAT STAYS OUTSIDE. By the first count, a [Let] around a rebuilt
    handler whose [Simple] is a variable among the extra arguments for

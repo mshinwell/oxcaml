@@ -25,12 +25,12 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. The proofs are those of the same writer's
-   FlambdaModelLetContExtraProofs.v, written again for the three
-   changes of FlambdaModelLetContExtraMaskedSpec.v: [masked_at_k],
-   [masked_at_other], [handler_start_two_masks], [masked_among_in],
-   [masked_among_out], [entered_masked] and the lemmas on it,
-   [handlers_masked_here], [group_masked_ends],
+(* THE ORIGIN OF THIS FILE. The proofs are those of
+   FlambdaModelLetContExtraProofs.v of this folder, written again for
+   the three changes of FlambdaModelLetContExtraMaskedSpec.v:
+   [masked_at_k], [masked_at_other], [handler_start_two_masks],
+   [masked_among_in], [masked_among_out], [entered_masked] and the
+   lemmas on it, [handlers_masked_here], [group_masked_ends],
    [group_masked_progress] and the proofs of the statements are
    [extra_at_k], [extra_at_other], [handler_start_at_places],
    [extra_among_in], [extra_among_out], [entered_extra] and its

@@ -27,11 +27,11 @@
 
 (* THE ORIGIN OF THIS FILE. [starts_same_values_statement] and
    [starts_bound_again_statement] are written after no statement;
-   they say of [starts] of FlambdaModelExitsSpec.v, a file of the same
-   writer, what its definition gives at once.
+   they say of [starts] of FlambdaModelExitsSpec.v, a file of this
+   folder, what its definition gives at once.
    [handler_reads_same_again_statement] is
    [handler_reads_same_new_statement] of
-   FlambdaModelLetContExtraMaskedSpec.v, a file of the same writer,
+   FlambdaModelLetContExtraMaskedSpec.v, a file of this folder,
    with a weaker premise. No file of the compiler was read for this
    file. *)
 
@@ -41,15 +41,13 @@
    nothing of that file changes. This file names the model only. It
    is to be reviewed: the three statements.
 
-   WHAT OF SIMPLIFY THEY ARE FOR. The writer of the theorems about
-   Simplify's [Let_cont] read, in the text of the compiler, how the
-   variables that become extra parameters for aliases are chosen, and
-   told the writer of this file; THE WRITER OF THIS FILE
-   READ NO LINE OF IT. By that reading such a variable can be one
-   that is in scope where the [Let_cont] starts: it comes in as an
-   extra parameter under its own name, and its argument at every
-   application is itself. Then the environment of the handler has the
-   variable already; the machine, entering the handler, binds it
+   WHAT OF SIMPLIFY THEY ARE FOR. The text of the compiler was read for
+   how the variables that become extra parameters for aliases are
+   chosen; NO LINE OF IT WAS READ FOR THIS FILE. By that reading such a
+   variable can be one that is in scope where the [Let_cont] starts: it
+   comes in as an extra parameter under its own name, and its argument
+   at every application is itself. Then the environment of the handler
+   has the variable already; the machine, entering the handler, binds it
    again, to the value that it has; and the handler of the term may
    read it. How often that happens is not said here.
 

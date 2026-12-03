@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. The definitions and statements here are
-   those of FlambdaModelExitsSpec.v, a file of the same writer, said
+   those of FlambdaModelExitsSpec.v, a file of this folder, said
    of a handler that loses parameters and gains others:
    [answers_extra_at], [exits_admit_extra] and
    [let_cont_extra_rebuilt_statement] are [answers_kept_at],
@@ -59,13 +59,9 @@
    makes again with extra parameters, each application of it having
    extra arguments (the unboxing of a parameter, for one: the handler
    gets the fields of a block as parameters, and may lose the block).
-   THE ACCOUNT WAS GIVEN TO THE WRITER OF THE RULES, by the lead of
-   the proofs about Simplify, by the writer of the theorems about
-   Simplify's [Let_cont] and, for what is said of a number, by the
-   reviewer of the statements about the model, with the files and
-   the lines;
-   THE WRITER OF THE RULES READ NONE OF THOSE LINES, and no Rocq text
-   of Simplify. By that account, which is a reading of the text and
+   THE ACCOUNT BELOW, with the files and the lines, is of the compiler's
+   text; FOR THE RULES NONE OF THOSE LINES WAS READ, and no Rocq text of
+   Simplify. By that account, which is a reading of the text and
    no theorem: the record of the rewrite of a continuation
    (simplify/apply_cont_rewrite.ml, the type [t], lines 26 to 32,
    made by [create], lines 69 to 85) holds the usage of each
@@ -89,15 +85,14 @@
    variables and adds a supplied type equation for the original
    parameter; in the case of a block of one tag and size its fields
    are aliases of those variables
-   (simplify/unboxing/build_unboxing_denv.ml, lines 20 to 59; who
-   gave the account did not read line by line the cases of a closure
-   and of a variant, which that file has too). OF A NUMBER THE
-   ACCOUNT SAYS NO MORE THAN THAT: the reviewer of the statements
-   about the model read in that file, and told the writer of the
-   rules, that lines 28 to 32 define the extra variable and add the
-   supplied shape, that the shapes of the numbers are built at lines
-   198 to 290, and that the shapes supplied for [Naked_int8] and for
-   [Naked_int16] (lines 223 to 233) do not mention the new variable.
+   (simplify/unboxing/build_unboxing_denv.ml, lines 20 to 59; the cases
+   of a closure and of a variant, which that file has too, were not read
+   line by line for the account). OF A NUMBER THE
+   ACCOUNT SAYS NO MORE THAN THAT: by a reading of that file, lines 28
+   to 32 define the extra variable and add the supplied shape, the
+   shapes of the numbers are built at lines 198 to 290, and the shapes
+   supplied for [Naked_int8] and for [Naked_int16] (lines 223 to
+   233) do not mention the new variable.
    The extra arguments may differ from one application to another.
 
    THE FOUR THINGS THAT A RULE IS GIVEN, for a continuation, and where
@@ -176,9 +171,9 @@
    (FlambdaModelLetAddedSpec.v): THE RULES OF THIS FILE DO NOT SUFFICE.
    By the account in the head of that file the variable of such a
    [Let] is a parameter that the analysis of aliases removed, an
-   original one or an extra one; and by a count of the tester, which
-   the head of FlambdaModelLetContExtraMaskedSpec.v tells (the writer
-   of the rules did not read it), its [Simple] is most often a new
+   original one or an extra one; and by a count outside this tree, which
+   the head of FlambdaModelLetContExtraMaskedSpec.v tells (it was not
+   read for the rules), its [Simple] is most often a new
    extra parameter that is a variable which the term has already.
    The rules here give the rebuilt handler EVERY extra parameter that
    they are given, and ask that none is free in the handler of the

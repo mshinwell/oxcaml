@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. Its form is that of
-   FlambdaModelLetContExtraInstance.v, a file of the same writer: a
+   FlambdaModelLetContExtraInstance.v, a file of this folder: a
    term and its environments written out, the start counted, each
    premise of a rule proved, then the rule. The term is written after
    no term. The lemmas on the start, on the primitive, on how the
@@ -47,11 +47,11 @@
    hold together. It shows no more: not that the rule is false
    without one of them, and nothing of Simplify.
 
-   THE SHAPE is the one that the tester counted most often
+   THE SHAPE is the one that a count outside this tree found most often
    where Simplify puts a [Let] around a rebuilt handler (the count is
-   told in the head of FlambdaModelLetContExtraMaskedSpec.v; the
-   writer of this file read neither the count nor a file of the
-   compiler): the variable of the [Let] is an original parameter of
+   told in the head of FlambdaModelLetContExtraMaskedSpec.v; neither the
+   count nor a file of the compiler was read for this file): the
+   variable of the [Let] is an original parameter of
    the handler, which the rewrite drops; its [Simple] is a variable
    that the term has already, which comes in as an extra parameter
    under that same variable, and which every application passes.

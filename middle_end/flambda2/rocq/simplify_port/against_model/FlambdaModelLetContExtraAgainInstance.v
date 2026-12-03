@@ -27,7 +27,7 @@
 
 (* THE ORIGIN OF THIS FILE. Its form is that of
    FlambdaModelLetContExtraMaskedInstance.v and of
-   FlambdaModelLetContExtraInstance.v, files of the same writer: a
+   FlambdaModelLetContExtraInstance.v, files of this folder: a
    term and its environments written out, the start counted, each
    premise of a rule proved, then the rule. The term is written after
    no term. The lemmas on the primitive, on what a start gives a
@@ -46,11 +46,11 @@
    more: not that the rule is false without one of them, and nothing
    of Simplify.
 
-   WHY. The writer of the theorems about Simplify's [Let_cont] read,
-   in the text of the compiler, that the variable of an extra
-   parameter for an alias can be one that is in scope where the
-   [Let_cont] starts (the head of FlambdaModelLetContExtraAgainSpec.v
-   tells it; the writer of this file read no line of the compiler).
+   WHY. By a reading of the text of the compiler, which this file does
+   not check, the variable of an extra parameter for an alias can be one
+   that is in scope where the [Let_cont] starts (the head of
+   FlambdaModelLetContExtraAgainSpec.v tells it; no line of the compiler
+   was read for this file).
    The first instance, FlambdaModelLetContExtraMaskedInstance.v, has
    the variable bound in the body; there two of the three changes of
    the second form are used in their plain case only. Here they are

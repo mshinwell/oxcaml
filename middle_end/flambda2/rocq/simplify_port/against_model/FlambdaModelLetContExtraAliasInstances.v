@@ -28,7 +28,7 @@
 (* THE ORIGIN OF THIS FILE. Its two terms and their rebuilt terms,
    with the masks, are those of
    FlambdaModelLetContExtraMaskedInstance.v and of
-   FlambdaModelLetContExtraAgainInstance.v, files of the same writer,
+   FlambdaModelLetContExtraAgainInstance.v, files of this folder,
    under the names of this file. In the second instance what may be
    passed, and the lemmas on the runs, on the primitive, on how the
    body ends, on the body and on the masks, are those of the second

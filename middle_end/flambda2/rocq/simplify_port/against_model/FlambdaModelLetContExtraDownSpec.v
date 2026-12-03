@@ -29,11 +29,11 @@
    and [let_cont_rec_masked_shown_statement] are
    [let_cont_exits_shown_statement] and
    [let_cont_rec_exits_shown_statement] of FlambdaModelExitsSpec.v, a
-   file of the same writer, with [exits_admit_masked] and
-   [entries_admit_masked] of FlambdaModelLetContExtraMaskedSpec.v (of
-   the same writer) in the place of [exits_admit] and
-   [entries_admit]. The three other statements are written after no
-   statement. No file of the compiler was read for this file. *)
+   file of this folder, with [exits_admit_masked] and
+   [entries_admit_masked] of FlambdaModelLetContExtraMaskedSpec.v in the
+   place of [exits_admit] and [entries_admit]. The three other
+   statements are written after no statement. No file of the compiler
+   was read for this file. *)
 
 (* THE WAY DOWN of a [Let_cont] whose handler gains extra parameters:
    lemmas of the model, stated with the conditions of

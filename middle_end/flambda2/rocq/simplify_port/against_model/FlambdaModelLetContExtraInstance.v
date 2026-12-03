@@ -27,7 +27,7 @@
 
 (* THE ORIGIN OF THIS FILE. Its form is that of
    FlambdaModelLetContRecDroppingInstance.v and of the instances of
-   FlambdaModelExitsInstances.v, files of the same writer: a term and
+   FlambdaModelExitsInstances.v, files of this folder: a term and
    its environments written out, the start counted, each premise of
    a rule proved, then the rule. The term and the lemmas on it are
    written after none of theirs. No file of the compiler was read for

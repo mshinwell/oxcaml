@@ -25,8 +25,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. The proofs go as the proofs of the same
-   writer's FlambdaModelExitsProofs.v go, and apply its lemmas by
+(* THE ORIGIN OF THIS FILE. The proofs go as the proofs of
+   FlambdaModelExitsProofs.v of this folder go, and apply its lemmas by
    name: the proof of [let_cont_extra_rebuilt] is the proof of
    [let_cont_kept_rebuilt] of that file written again for a rebuilt
    handler that has extra parameters; [entered_extra] and the lemmas

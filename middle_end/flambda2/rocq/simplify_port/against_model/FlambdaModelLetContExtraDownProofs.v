@@ -27,15 +27,15 @@
 
 (* THE ORIGIN OF THIS FILE. The proofs of the two rules are the
    proofs of [let_cont_exits_shown] and [let_cont_rec_exits_shown] of
-   the same writer's FlambdaModelExitsProofs.v, written again for
+   FlambdaModelExitsProofs.v of this folder, written again for
    entries that bind extra parameters: [group_masked_exits_covered]
    is [group_exits_covered] of that file, with [entered_masked] and
-   its lemmas of FlambdaModelLetContExtraMaskedProofs.v (of the same
-   writer) in the place of [entered] and its lemmas. [exit_covered]
-   and what a [Let_cont] does when it is run ([let_cont_alone],
-   [let_cont_recursive_alone]) are that file's and are applied as
-   they are. Lemmas of the model are applied by name and not
-   followed. No file of the compiler was read for this file. *)
+   its lemmas of FlambdaModelLetContExtraMaskedProofs.v in the place of
+   [entered] and its lemmas. [exit_covered] and what a [Let_cont] does
+   when it is run ([let_cont_alone], [let_cont_recursive_alone]) are
+   that file's and are applied as they are. Lemmas of the model are
+   applied by name and not followed. No file of the compiler was read
+   for this file. *)
 
 (* The proofs of the statements of FlambdaModelLetContExtraDownSpec.v.
    Nothing here needs review. *)
