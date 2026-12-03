@@ -123,10 +123,16 @@
    which are assumed); in 3, [reading_follows] and that [use_good]
    gives [good]. The readings [X], [J] and the two views of the
    tables are arguments. REACH IS NOT GAINED HERE: among those claims
-   are the claims of an equation ([port_equation_claims], through
-   [unknown_types_groups]); the head of SimplifyJoinUnknownTypesStatesSpec.v
-   says that parts of that premise are recorded as false of the compiler
-   in the landed form ([equation_terms] of [environments]).
+   is the claim of an equation without the simples
+   ([port_equation_sound_claims], through [unknown_types_groups]);
+   and the clause asks, in the nest of the calls inside the
+   function ([no_join_asks_calls], which has the nest of the
+   parameters given the unknown types), that each equation of that
+   nest keeps the simples at the normal name mode. The head of
+   SimplifyJoinUnknownTypesStatesSpec.v says that the landed form
+   of that premise is recorded as false of the compiler
+   ([equation_terms] of [environments]) and that nothing shows it
+   of those equations in a run.
 
    NOT COVERED HERE: a run in which a join is made (the clause of
    SimplifyLetContKeptJoinClausesSpec.v asks the guarantee of the

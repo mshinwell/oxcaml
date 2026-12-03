@@ -120,7 +120,13 @@
    with a subkind and the bottom type of a kind are not used; the
    one claim of the variable of a parameter, the one of an
    equation, the one of the unknown type of a subkind; the four
-   claims of text.
+   claims of text. OF THE NEST, the three things asked of each
+   equation: that it keeps and that it keeps the simples at the
+   normal name mode go, with the claim of an equation, to
+   [equation_sound_shown_later]
+   (SimplifyJoinEquationsStatementsProofs.v); that it adds no name
+   is used of the reading of the environment given and of the
+   reading that the lemma gives of the answer.
    WHAT THE UNIT BEFORE THE CODES HAD AND THIS PROOF DOES WITHOUT: the
    law that the view of the names follows the states (the name of
    the variable is read at the state after the call that makes it,
@@ -165,12 +171,12 @@
    - [port_unknown_types_text_claims_iff]: by the theorem that the
      form of a claim of text over a machine, at the machine of the
      text, is the form over the monad ([port_returns_as_text_iff],
-     SimplifyJoinDefineTextProofs.v), four times.
+     SimplifyJoinDefineStatesProofs.v), four times.
    - [port_unknown_types_asks_calls_iff]: by induction on the list
      of the parameters, three times (the modes, the types, the
      fold), with the kit's theorem that the form of a call after
      another over a machine is the form of the states
-     ([port_later_ok_iff]), and the two lemmas of the unit of the
+     ([port_later_ok_iff]), and the three lemmas of the unit of the
      equations for what is asked of an equation
      (SimplifyJoinEquationsStatesProofs.v).
    - [port_unknown_types_premise_parts]: by unfolding, and the
@@ -370,6 +376,7 @@ Proof.
   pose (cv := c_var). apply (port_later_ok_iff St s6 cv _ v).
   intros _ nm s7.
   apply and_iff2; [exact (equation_keeps_calls_port St Rs te1 nm ty s7) | ].
+  apply and_iff2; [exact (equation_terms_calls_port St Rs te1 nm ty s7) | ].
   apply and_iff2;
     [exact (equation_adds_no_name_calls_iff St Rs te1 nm ty s7) | ].
   pose (ce := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
@@ -445,7 +452,8 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinUseEnvTextsSpec SimplifyReturnsAsTextSpec
   SimplifyJoinDefineMachineSpec SimplifyJoinDefineStatesSpec
   SimplifyJoinDefineStatesProofs SimplifyJoinUnknownTypesMachineSpec
-  SimplifyJoinUnknownTypesStatesSpec.
+  SimplifyJoinUnknownTypesStatesSpec SimplifyTermsCallsPortSpec
+  SimplifyTermsCallsPortProofs.
 Import ListNotations.
 
 Module AM := SimplifyPort.decl.Alloc_mode.
@@ -589,7 +597,7 @@ Section The_walk.
     (HN : name_kind_claims St Rs tnm nmr Vs kind_of)
     (HP : parameter_claims St Rs X J tv vr tnm nmr)
     (HPV : port_param_variable_claims St J)
-    (HQ : equation_claims St Rs tnm nmr)
+    (HQ : equation_sound_claims St Rs tnm nmr)
     (HS : subkind_claims St Rs (subkind_of X))
     (HT : unknown_types_text_claims St Xs).
 
@@ -856,20 +864,21 @@ Section The_walk.
     walk2 L (keeps_name_var starts v') with (Nname v') and Hasks5
       as nm s7 Hnm Hasks6.
     rewrite Hv' in Hnm.
-    destruct Hasks6 as (Hkeeps & Hno & Hrest).
+    destruct Hasks6 as (Hkeeps & Hterms & Hno & Hrest).
     assert (Hte7 : env_reads (Rs s7) (DEt.typing_env t2) tenv_d)
       by (carry_te TF L Hte_d).
     assert (Hty7 : type_reads (Rs s7) ty t) by (carry_te TF L Ht).
     assert (Hfits_d : typing_env_fits tenv_d) by exact (proj1 (proj1 Hone)).
-    (* The equation: the claim of the group with what it keeps, that
-       it adds no name, and the rest of the nest. *)
+    (* The equation: the claim of the group with what it keeps and
+       that it keeps the simples at the normal name mode; that it
+       adds no name; and the rest of the nest. *)
     pose (c_e := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
     walk L (k_add St HK (DEt.typing_env t2) nm ty)
       with
         (later_both St s7 c_e _ _ _ _
-           (equation_shown_later St Rs Dn tnm nmr HQ (DEt.typing_env t2) nm
-              ty tenv_d x t s7 Hfits_d (names_nothing_fits tenv_d t Hnn Hwf)
-              Hkeeps)
+           (equation_sound_shown_later St Rs Dn tnm nmr HQ
+              (DEt.typing_env t2) nm ty tenv_d x t s7 Hfits_d
+              (names_nothing_fits tenv_d t Hnn Hwf) Hkeeps Hterms)
            (later_both St s7 c_e _ _ _ _ Hno Hrest))
       as te' s8 Heq.
     destruct Heq as (Hshown & Hno' & Hrest').
@@ -1225,7 +1234,9 @@ Proof.
           HPp)
        HPV
        (proj1
-          (port_equation_claims_iff (record_states starts) Rs Dn tnm nmr) HQp)
+          (port_equation_sound_claims_iff (record_states starts) Rs Dn tnm
+             nmr)
+          HQp)
        (proj1
           (port_subkind_claims_iff (record_states starts) Rs (subkind_of X))
           HSp)

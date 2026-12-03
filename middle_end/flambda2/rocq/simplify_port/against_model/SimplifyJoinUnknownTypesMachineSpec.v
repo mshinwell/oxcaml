@@ -50,9 +50,15 @@
 
    THE STATEMENT IS PROVED WITH THIS PREMISE
    (SimplifyJoinUnknownTypesStatesProofs.v: the walk of the text).
-   NO PART OF THE PREMISE WAS CHANGED FOR THE PROOF: the definitions
-   of this file are those of the first stop of this unit
-   (unknown-types-codes-1), where no proof had walked the text.
+   NO PART OF THE PREMISE WAS CHANGED FOR THE FIRST PROOF: the
+   definitions of this file were those of the first stop of this
+   unit (unknown-types-codes-1), where no proof had walked the
+   text. TWO DEFINITIONS WERE CHANGED AFTER THAT PROOF, and the
+   statement is proved again with them: [gunknown_types_groups]
+   takes the claim of an equation without its part on the simples
+   at the normal name mode, and [gunknown_fold_asks_calls] asks
+   that part of each of its equations (THE PREMISE OF THE SIMPLES,
+   below).
    (The unit before the codes, unknown-types-states-3, is proved
    too. This premise is made of the parts of its premises, in the
    forms of this kit, AND ASKS LESS IN FOUR PLACES: the law that the
@@ -62,7 +68,8 @@
    a function of lists is of one family of functions, not of every
    function; the definition is the first writer's one field with
    one witness, not several fields of every reading. The proof
-   needed no more in any of the four.) THE PROOF DOES NOT USE THREE
+   needed no more in any of the four. THE PREMISE OF THE SIMPLES IS
+   NOT COMPARED WITH THAT UNIT HERE.) THE PROOF DOES NOT USE THREE
    OF THE FIVE CLAIMS OF THE PARAMETERS (the name of a parameter,
    the kind of a kind with a subkind, the bottom type of a kind):
    the group is taken whole.
@@ -87,12 +94,16 @@
        SimplifyJoinParametersMachineSpec.v) and OF THE VARIABLE OF A
        PARAMETER ([gparam_variable_claims],
        SimplifyJoinDefineMachineSpec.v);
-     * THE CLAIMS OF AN EQUATION ([gequation_claims],
-       SimplifyEquationClaimsSpec.v) and OF THE UNKNOWN TYPE OF A
-       SUBKIND ([gsubkind_claims],
+     * THE CLAIM OF AN EQUATION WITHOUT THE SIMPLES
+       ([gequation_sound_claims], SimplifyTermsCallsSpec.v: there
+       is a reading of the answer, at the state after, that loses
+       no valuation in which the name has a value of the type; IT
+       SAYS NOTHING OF WHAT MAY OCCUR IN TERMS) and THE CLAIMS OF
+       THE UNKNOWN TYPE OF A SUBKIND ([gsubkind_claims],
        SimplifyEnvironmentsMachineSpec.v);
      * THE FOUR CLAIMS OF TEXT.
-     ASSUMED, each of the eleven. No group is new but the last.
+     ASSUMED, each of the eleven. No group is defined in this file
+     but the last.
    - Of the state [s] of the call: [gok]; that it holds the
      environment and the parameters; and THE START
      ([gunknown_types_start]): the typing environment of the text of
@@ -129,15 +140,86 @@
      in the typing environment reached; the variable of the bound
      variable; its name): THE EQUATION OF THE TYPE ON THAT NAME, in
      the environment that the definition answered, KEEPS
-     ([gequation_keeps_calls], SimplifyEquationClaimsSpec.v) AND ADDS
-     NO NAME ([gequation_adds_no_name_calls],
+     ([gequation_keeps_calls], SimplifyEquationClaimsSpec.v), KEEPS
+     THE SIMPLES AT THE NORMAL NAME MODE ([gequation_terms_calls],
+     SimplifyTermsCallsSpec.v) AND ADDS NO NAME
+     ([gequation_adds_no_name_calls],
      SimplifyJoinEquationsMachineSpec.v); and so on, from the
      environment that the equation answers, after the state after
      the equation.
+   THE PREMISE OF THE SIMPLES, IN THE NEST. It was a part of the
+   claim of an equation that the statement took, at every state
+   with [gok], of one reading ([g_equation_ok],
+   SimplifyEquationClaimsSpec.v, which has it still); the statement
+   takes [gequation_sound_claims], which is without it, in its
+   place. Here it is asked of the equations of this nest only: of
+   every reading of the environment given at the state of the
+   call, where it fits and the type read fits it, and of every
+   reading of the answer at the state after. README.md (the section
+   "Claims that do not hold of the compiler", the entry AN EQUATION
+   OR A MEET AFTER THE CURRENT UNIT CHANGES) records an equation,
+   at a state in which the current unit is not the unit of a
+   variable, that returns with that variable at the name mode of
+   types: under a reading of that entry's coverage, which gives
+   the variable its modes, the premise is not met at such a call.
+   NOTHING SHOWS IT OF THE EQUATIONS OF THIS FUNCTION IN A RUN OF THE
+   COMPILER. Tested: by a count on runs, which found no call against
+   it where it asked it and which is not the premise: the paragraph
+   WHAT A COUNT ON RUNS FOUND AT THE EQUATION, below. REACH IS NOT
+   GAINED BY THIS CHANGE: what was a part of a claim is a premise
+   on calls.
    The nest follows the calls whose answers the equation is made of.
    The other calls of the text (those on the replay history, on the
    variables defined by scope and at the toplevel, the comparison of
    the lengths of the two lists) are not in the premise at all.
+   WHAT A COUNT ON RUNS FOUND AT THE EQUATION, of the premise of the
+   simples. A COUNT IS NOT THE PREMISE. It is the count that the
+   head of SimplifyJoinEquationsMachineSpec.v describes at the words
+   WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP (the eight
+   sets of programs, the flags, what was compared and in which
+   three ways, the sample of the slow test, what was not recorded),
+   AT ONE CALL MORE: the equation of a parameter in [add_variable0]
+   (middle_end/flambda2/simplify/env/downwards_env.ml 425), WHERE
+   THE FUNCTION IS CALLED ON THE PATH OF NO JOIN (join_points.ml
+   415). EACH ROW HAS THE FOUR N-WAY SETS FIRST AND, AFTER "||", THE
+   FOUR DEFAULT SETS, each four in the order of that head: the
+   tests with no level given, and at -O3; the standard library with
+   no level given, and at -O3.
+   Calls that answered an environment:
+     518 | 0 | 286 | 0 || 518 | 0 | 286 | 0
+   AT -O3 NO CALL IS ON THAT PATH: there the flag of the join at
+   join points is set (driver/oxcaml_flags.ml: 283, in the record
+   of -O2, from which the record of -O3 is made, 288 to 291; 207 by
+   default), and the text takes the path with a join
+   (join_points.ml 399 to 404).
+   A NAME LOST OR ADDED: at no call, in every set, by the compiler's
+   own membership, by the reading of the count and by its second
+   form.
+   WHERE THE TEST ASKED THE PREMISE (every guard tested and held,
+   the test of [typing_env_fits] among them) and no name differed,
+   by the reading and by its second form alike:
+     362 | 0 | 8 | 0 || 362 | 0 | 8 | 0
+   Outside the sample of the slow test, every guard that was tested
+   held, the test of [typing_env_fits] was not made and no name
+   differed, by either, at
+     152 | 0 | 69 | 0 || 152 | 0 | 69 | 0
+   calls. At the other calls, by the reading, a guard that is tested
+   fails: the environment given or a type given does not read (it
+   has a type of arrays, which the model has not):
+     4 | 0 | 209 | 0 || 4 | 0 | 209 | 0
+   THE CASE THAT README.md RECORDS WAS NOT MET IN THESE RUNS: at no
+   call of this equation on that path does the environment given
+   have a variable of another compilation unit, and neither the
+   name of the equation nor a name in the type given is one. So the
+   count says nothing of that case.
+   THE FUNCTION HAS OTHER CALLERS, AND THERE NOTHING WAS ASKED: the
+   equation returned at
+     2134 | 2254 | 12461 | 13158 || 2134 | 2254 | 12461 | 13158
+   calls of the function from another place than that path.
+   WHAT THE COUNT DOES NOT SHOW: the premise. The premise is of
+   every reading and of every state that follows the anchor; the
+   count is of one reading and of its second form, at the calls of
+   these runs on one path.
 
    THE READINGS OF THE TEXT. [de_text], of a state: an environment
    as the record of its text. [det_te] and [det_mw], of no state:
@@ -278,10 +360,11 @@ Section Unknown_types_nests.
      variable; the definition in [te]; the variable of the bound
      variable; its name. Then the equation of the type on that name,
      in the environment that the definition answered, is asked that
-     it keeps and that it adds no name; and the next pair is asked
-     from the environment that the equation answers, after the state
-     after the equation. For two lists of two lengths it asks
-     nothing more. *)
+     it keeps, that it keeps the simples at the normal name mode
+     ([gequation_terms_calls], SimplifyTermsCallsSpec.v) and that it
+     adds no name; and the next pair is asked from the environment
+     that the equation answers, after the state after the equation.
+     For two lists of two lengths it asks nothing more. *)
   Fixpoint gunknown_fold_asks_calls (te : El te_c) (params : list (El bp_c))
       (tys : list (El ty_c)) (s0 : m_state MC) {struct params} : Prop :=
     match params, tys with
@@ -305,6 +388,9 @@ Section Unknown_types_nests.
                                          gequation_keeps_calls O El_o O1
                                            El_o1 MC St te_c nm_c ty_c Rs
                                            add_equation te1 nm ty s7
+                                         /\ gequation_terms_calls O El_o O1
+                                              El_o1 MC St te_c nm_c ty_c Rs
+                                              add_equation te1 nm ty s7
                                          /\ gequation_adds_no_name_calls O
                                               El_o O1 El_o1 MC St te_c ty_c
                                               nm_c Dacc Smp (El bvar_c) Rs
@@ -494,7 +580,7 @@ Section Unknown_types_premise.
          bottom
     /\ gparam_variable_claims O El_o O1 El_o1 MC St bps_c bp_c ks_c Jr
          var_and_uid
-    /\ gequation_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tn nr
+    /\ gequation_sound_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tn nr
          add_equation
     /\ gsubkind_claims O El_o O1 El_o1 MC St am_c mw_c ks_c Rs subkind_of
          mw64 unknown_with_subkind

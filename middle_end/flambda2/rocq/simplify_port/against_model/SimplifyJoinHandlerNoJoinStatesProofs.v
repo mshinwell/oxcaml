@@ -44,9 +44,12 @@
    ([handler_no_join_machine] has the statement
    [handler_no_join_machine_statement],
    SimplifyJoinHandlerNoJoinStatesSpec.v), WITH THE PREMISE OF THE
-   FIRST STOP OF THIS UNIT (the folder handler-no-join-codes-1), NOT
-   CHANGED. NOTHING IS ASSUMED IN THIS FILE: what the theorem takes is
-   its one premise.
+   FIRST STOP OF THIS UNIT (the folder handler-no-join-codes-1), of
+   which no definition of this unit was changed; two definitions
+   that it names were changed after that stop (the head of
+   SimplifyJoinHandlerNoJoinMachineSpec.v), and the text of this
+   proof is the one that it was. NOTHING IS ASSUMED IN THIS FILE:
+   what the theorem takes is its one premise.
 
    THE WALK ([no_join_walk]).
    - The premise is taken part by part in the form of the states
@@ -163,7 +166,7 @@
      the theorem that the instance of the nest of the parameters
      given the unknown types is that nest
      ([port_unknown_types_asks_calls_iff],
-     SimplifyJoinUnknownTypesTextProofs.v).
+     SimplifyJoinUnknownTypesStatesProofs.v).
    - [port_handler_no_join_premise_parts]: by unfolding, and the two
      theorems before it.
 

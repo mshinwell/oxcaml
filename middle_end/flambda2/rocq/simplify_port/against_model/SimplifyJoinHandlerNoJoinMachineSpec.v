@@ -46,9 +46,16 @@
    the premise only, so that an Example can show the whole of it at
    one toy machine. NO SUCH EXAMPLE IS BUILT.
 
-   THE PREMISE IS THAT OF THE FIRST STOP OF THIS UNIT (the folder
+   THE PREMISE WAS THAT OF THE FIRST STOP OF THIS UNIT (the folder
    handler-no-join-codes-1), NOT CHANGED: the proof walked the text
-   with it, and no part of it was changed. (The unit before the
+   with it, and no part of it was changed. TWO DEFINITIONS THAT IT
+   NAMES WERE CHANGED AFTER THAT PROOF
+   (SimplifyJoinUnknownTypesMachineSpec.v: the claim of an equation
+   is taken without its part on the simples at the normal name
+   mode, and the nest of the parameters given the unknown types
+   asks that part of each of its equations). No definition of this
+   file was changed for that; the statement is proved with them,
+   by the same text of proof. (The unit before the
    codes, handler-no-join-states-1, is a record only: its text was
    compiled with the keeping of three calls as variables of a
    section.)
@@ -67,9 +74,10 @@
    WHAT THE PREMISE HAS.
    - THE ELEVEN PARTS OF WHAT THE PARAMETERS GIVEN THE UNKNOWN TYPES TAKE
      ([gunknown_types_groups],
-     SimplifyJoinUnknownTypesMachineSpec.v), NOT CHANGED: the laws
-     and the claims of that unit, whole. The function calls that
-     one twice.
+     SimplifyJoinUnknownTypesMachineSpec.v), AS THAT FILE HAS THEM:
+     the laws and the claims of that unit, whole (its claim of an
+     equation says nothing of what may occur in terms). The
+     function calls that one twice.
    - ONE LAW MORE, ASSUMED: THE RECORD OF THE TEXT OF AN ENVIRONMENT HELD
      FOLLOWS THE STATES ([creading_follows], of the kit, of
      [de_text]). WHY IT IS HERE: the function makes calls between
@@ -123,8 +131,12 @@
         a parameter, the width of the machine is the 64-bit one;
         and THE NEST OF THE PARAMETERS GIVEN THE UNKNOWN TYPES
         ([gunknown_types_asks_calls]) is asked from the states after
-        the addition. FOR THE EXTRA PARAMETERS THAT NEST ASKS NOTHING
-        (of no parameter it is true), so it is asked once.
+        the addition. THAT NEST ASKS OF EACH OF ITS EQUATIONS THAT IT
+        KEEPS THE SIMPLES AT THE NORMAL NAME MODE: the head of
+        SimplifyJoinUnknownTypesMachineSpec.v says what README.md
+        records of that premise, and that nothing shows it of a run
+        of the compiler. FOR THE EXTRA PARAMETERS THAT NEST ASKS
+        NOTHING (of no parameter it is true), so it is asked once.
    - Of the state [s] of the call: [gok]; that it holds the replay
      history given, the uses, the environment of the fork, the
      lifted constants, the parameters and the extra parameters and

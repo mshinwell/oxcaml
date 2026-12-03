@@ -41,10 +41,15 @@
    ([handler_no_join_machine_statement]) IS PROVED IN
    SimplifyJoinHandlerNoJoinStatesProofs.v
    ([handler_no_join_machine]), WITH THE PREMISE OF THE FIRST STOP OF
-   THIS UNIT (the folder handler-no-join-codes-1), NOT CHANGED.
-   Proved in SimplifyJoinHandlerNoJoinTextProofs.v: that each
-   instance over a machine is the form of the states, and that the
-   map written here is the first call of the text in this case.
+   THIS UNIT (the folder handler-no-join-codes-1), of which no
+   definition of this unit was changed; two definitions of the
+   parameters given the unknown types, which it names, were changed
+   after that stop (the head of
+   SimplifyJoinHandlerNoJoinMachineSpec.v).
+   Proved in the first part of
+   SimplifyJoinHandlerNoJoinStatesProofs.v: that each instance over
+   a machine is the form of the states, and that the map written
+   here is the first call of the text in this case.
 
    THE STATEMENT, IN ONE SENTENCE: at the states of record, from a
    state at which the whole premise holds, IF THE FUNCTION RETURNS,
@@ -128,9 +133,17 @@
    form was derived from the claim of text; that derivation is not
    made on this kit).
 
-   REACH IS NOT GAINED BY GOING UP. The premise has the claims of an
-   equation and of a definition, the two properties asked of each
-   equation, and THE CONDITION ON THE FLAG. The head of the landed
+   REACH IS NOT GAINED BY GOING UP. The premise has the claim of an
+   equation without the simples and the claims of a definition, the
+   three properties asked of each equation, and THE CONDITION ON THE
+   FLAG. THAT AN EQUATION KEEPS THE SIMPLES AT THE NORMAL NAME MODE
+   is one of the three: it is asked of the equations of the nest of
+   the parameters given the unknown types, of every reading, and
+   no group here says it (the head of
+   SimplifyJoinUnknownTypesStatesSpec.v: what README.md records of
+   that premise; nothing shows it of a run of the compiler; a count
+   on runs found no call against it where it asked it, and is not
+   the premise). The head of the landed
    statement says of its own premise on the flag that it holds of
    no compiler in which some state has the flag set. This one is
    asked from the states after the state of the call only; it is

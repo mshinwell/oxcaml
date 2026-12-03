@@ -40,9 +40,9 @@
    STATEMENT, AND ITS WHOLE PREMISE. NOTHING IS PROVED HERE. THE
    STATEMENT ([unknown_types_machine_statement]) IS PROVED IN
    SimplifyJoinUnknownTypesStatesProofs.v ([unknown_types_machine]).
-   Proved in SimplifyJoinUnknownTypesTextProofs.v: that each
-   instance over a machine is the form of the states, and that the
-   functions written here are those of the text.
+   Proved in the first part of that file: that each instance over
+   a machine is the form of the states, and that the functions
+   written here are those of the text.
 
    THE STATEMENT, IN ONE SENTENCE: at the states of record, from a
    state at which the whole premise holds, IF THE FUNCTION RETURNS,
@@ -110,12 +110,32 @@
    record; three claims of text of every state, type and function;
    the claims of a definition as several fields of every reading.
 
-   REACH IS NOT GAINED BY GOING UP. The premise has the claims of an
-   equation and of a definition and the two properties asked of each
-   equation. Parts of it are recorded as false of the compiler in
-   the landed form: the head of the landed statement names
-   [equation_terms] of [environments]. They are premises here as
-   they were there.
+   REACH IS NOT GAINED BY GOING UP. The premise has the claim of an
+   equation without the simples ([port_equation_sound_claims],
+   SimplifyTermsCallsPortSpec.v), the claims of a definition and
+   the three properties asked of each equation. A part of it is
+   recorded as false of the compiler in the landed form: the head
+   of the landed statement names [equation_terms] of
+   [environments]. OF THAT PART THE GROUPS HERE SAY NOTHING: that an
+   equation keeps the simples at the normal name mode is asked of
+   the equations of the nest only, of every reading
+   ([equation_terms_calls], SimplifyTermsCallsPortSpec.v). It was
+   a part of the claim of an equation that the statement took, of
+   one reading at every state with [ok] ([equation_ok],
+   SimplifyEquationClaimsPortSpec.v, which has it still). README.md
+   (the section "Claims that do not hold of the compiler", the
+   entry AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES)
+   records an equation, at a state in which the current unit is
+   not the unit of a variable, that returns with that variable at
+   the name mode of types: under a reading of that entry's
+   coverage, which gives the variable its modes, the premise is
+   not met at such a call. NOTHING SHOWS IT OF THE EQUATIONS OF THIS
+   FUNCTION IN A RUN OF THE COMPILER. Tested: by a count on runs,
+   which found no call against it where it asked it and which is
+   not the premise (the head of
+   SimplifyJoinUnknownTypesMachineSpec.v, the paragraph WHAT A COUNT
+   ON RUNS FOUND AT THE EQUATION). REACH IS NOT GAINED BY THAT
+   CHANGE EITHER.
 
    NOT SAID: that the function returns; anything of an exception;
    anything of the other fields of the environment answered; at
@@ -445,8 +465,10 @@ Fixpoint unknown_types_made_calls (St : states) (width : width_t)
    [te]; the variable of the bound variable; its name. Then the
    equation of the type on that name, in the environment that the
    definition answered, is asked that it keeps
-   ([equation_keeps_calls], SimplifyEquationClaimsPortSpec.v) and
-   that it adds no name ([equation_adds_no_name_calls],
+   ([equation_keeps_calls], SimplifyEquationClaimsPortSpec.v), that
+   it keeps the simples at the normal name mode
+   ([equation_terms_calls], SimplifyTermsCallsPortSpec.v) and that
+   it adds no name ([equation_adds_no_name_calls],
    SimplifyJoinEquationsStatesSpec.v); and the next pair is asked
    from the environment that the equation answers, after the state
    after the equation. *)
@@ -479,6 +501,8 @@ Fixpoint unknown_fold_asks_calls (St : states)
                                     (fun _ nm s7 =>
                                        equation_keeps_calls St Rs te1 nm ty
                                          s7
+                                       /\ equation_terms_calls St Rs te1 nm
+                                            ty s7
                                        /\ equation_adds_no_name_calls St Rs
                                             te1 nm ty s7
                                        /\ later_ok St s7 (te1, nm, ty)
@@ -579,8 +603,9 @@ Definition unknown_types_start (St : states) (Rs : ocaml_state -> readings)
    of a variable; the first writer's instances of the claims of a
    definition and of the name of a variable and the kind of a type;
    the instances of the claims of the parameters, of the variable of
-   a parameter, of an equation, of the unknown type of a subkind,
-   and of the four claims of text. *)
+   a parameter, of an equation without the simples
+   ([port_equation_sound_claims], SimplifyTermsCallsPortSpec.v), of
+   the unknown type of a subkind, and of the four claims of text. *)
 Definition unknown_types_groups (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
@@ -596,7 +621,7 @@ Definition unknown_types_groups (St : states) (Rs : ocaml_state -> readings)
   /\ port_name_kind_claims St Rs tnm nmr Vs kind_of
   /\ port_parameter_claims St Rs X J tv vr tnm nmr
   /\ port_param_variable_claims St J
-  /\ port_equation_claims St Rs tnm nmr
+  /\ port_equation_sound_claims St Rs tnm nmr
   /\ port_subkind_claims St Rs (subkind_of X)
   /\ port_unknown_types_text_claims St Xs.
 
