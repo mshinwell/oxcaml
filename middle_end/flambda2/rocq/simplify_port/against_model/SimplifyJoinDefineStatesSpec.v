@@ -51,8 +51,9 @@
    and the claims are the eight parts named at the machine of the
    text.)
 
-   IT IS A STATEMENT OF A FORM BEFORE THE CODES, WHICH THIS TREE HAS
-   NOT, STATED AGAIN ON THE KIT OF CODES. The landed statement
+   IT IS [define_parameters_states_statement] OF THE FORM BEFORE
+   THE CODES, WHICH THIS TREE HAS NOT, STATED AGAIN ON THE KIT OF
+   CODES. The landed statement
    [define_parameters_statement] (SimplifyJoinDefineSpec.v), which
    asks each claim at every state, stays as it is.
 

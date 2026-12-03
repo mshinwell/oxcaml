@@ -36,12 +36,14 @@
 (* A DRAFT, ON THE KIT OF CODES: MACHINE FORMS; NOTHING IS PROVED IN
    THIS FILE. WHAT THE TWO STATEMENTS OF THE EQUATIONS ON THE
    PARAMETERS OF A CONTINUATION ASK OF THE CALLS OF THE LOOP, OVER A
-   MACHINE AND OVER CODES: two premises of a form before the codes,
-   WHICH THIS TREE HAS NOT, stated again UNDER NEW NAMES, as NESTS:
+   MACHINE AND OVER CODES: the premises [loop_asks_ok] and
+   [loop_adds_no_name_ok] of SimplifyJoinEquationsStatesSpec.v and
+   SimplifyJoinNamesStatesSpec.v in the form before the codes, WHICH
+   THIS TREE HAS NOT, stated again UNDER NEW NAMES, as NESTS:
    [gloop_asks_calls] and [gloop_adds_no_name_calls]. Their instances
    at the machine of Simplify's Rocq text are in the file
-   SimplifyJoinEquationsStatesSpec.v beside this one. The two
-   statements are in
+   SimplifyJoinEquationsStatesSpec.v beside this one (not the bytes
+   of the earlier file of that name). The two statements are in
    SimplifyJoinEquationsStatementsSpec.v, and they are proved from
    the nests in the form of the states
    (SimplifyJoinEquationsStatementsProofs.v): that is where it is

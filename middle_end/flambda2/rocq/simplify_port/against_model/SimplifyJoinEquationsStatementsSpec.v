@@ -58,8 +58,8 @@
    name mode (the fields [meet_terms] and [equation_terms] of
    [environments]).
 
-   WHAT THEY ARE: two statements of a form before the codes, WHICH
-   THIS TREE HAS NOT, with these changes.
+   WHAT THEY ARE: the statements of the same two names of a form
+   before the codes, WHICH THIS TREE HAS NOT, with these changes.
    - THE START CONDITION is one definition ([equations_start],
      [equations_names_start], SimplifyJoinEquationsStatesSpec.v), and
      its nests are in the form of a call after another: each call
