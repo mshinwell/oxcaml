@@ -93,10 +93,12 @@
    n-way join of the compiler that this tree follows (fixed in main;
    the change is not in this tree: FlambdaModelJoinOnRunsSpec.v): it
    does not see that fault. A count outside this tree, a static
-   reading: in the four sets, the calls with a use that knows a variable
-   that an earlier join left without a value at one of its uses, in the
-   scope of that join's handler, are 0, 51, 4167 and 4541 of 2516, 3133,
-   38454 and 42716. The theorem's admission guarantee is of the
+   reading: in the four sets, the calls with a use that knows both a
+   variable that an earlier join left without a value at one of its uses
+   and a parameter of the handler of a join that left it so (the count's
+   test of scope, which is of environments: it does not show that a run
+   reaches the use through such a join) are 0, 51, 4167 and 4541 of
+   2516, 3133, 38454 and 42716. The theorem's admission guarantee is of the
    valuations in which every variable that the use knows has a value
    ([run_with_values]; [knows] does not look at the name mode, so a
    variable that exists only in types counts): a valuation that gives

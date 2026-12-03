@@ -33,8 +33,8 @@
    middle_end/flambda2/simplify/join_points.ml, lines 387 to 402), as
    [handler_asks] of SimplifyJoinHandlerJoinSpec.v is; and
    [join_side_n_way] of DE.define_parameters then the calls of [join]
-   (lines 405 to 408; [at_the_join_call] of
-   SimplifyJoinPointsJoinNWaySpec.v, lines 134 to 137 and 166 to 173).
+   (lines 405 to 408, and 134 to 137 and 166 to 173 through
+   [at_the_join_call] of SimplifyJoinPointsJoinNWaySpec.v).
    They are statements of these proofs, not a transcription of that
    text as a function (PROVENANCE.md has the row). This file has the
    MIT header of an original file: are more credits owed? *)
