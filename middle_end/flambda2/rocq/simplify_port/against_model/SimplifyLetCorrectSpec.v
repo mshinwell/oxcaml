@@ -213,6 +213,7 @@ From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
   SimplifyLetDownSpec SimplifyLetClausesSpec SimplifyLetRebuildSpec.
 From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* SIX CLAIMS ON THE CALLS OF A [Let] THAT THE LIST OF RECORD DOES NOT
    HAVE, at a record of states. *)
@@ -332,6 +333,36 @@ Definition simplify_let_down_correct_statement : Prop :=
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good
       is_let.
 
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), at the arms of a [Let] of today
+   ([with_landed_let D]: this case opens them), with the same premises;
+   at [D_none], the statement above. *)
+Definition simplify_let_down_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state ->
+          SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    (forall s : ocaml_state, let_texts (Xs s)) ->
+    (forall s : ocaml_state, let_results (Xs s)) ->
+    let_run_claims (record_states starts) ->
+    SimplifyExprGeneralChoiceSpec.correct_down_case_gen
+      (SimplifyExprGeneralChoiceSpec.with_landed_let D) starts Rs Xs Ss Gs Us
+      Ws Is Iu Ps PRp PRt good
+      is_let.
+
 (* ======================================================================== *)
 (* THE WAY UP                                                               *)
 (* ======================================================================== *)
@@ -443,4 +474,31 @@ Definition simplify_let_up_correct_statement : Prop :=
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
       (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_invalid ->
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_let.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_let_up_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (U : up_readings) (W : rewrite_readings)
+    (I : inline_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state ->
+          SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
+    simplified_eliminator X -> let_up_claims (record_states starts) X U I ->
+    SimplifyExprGeneralChoiceSpec.correct_up_case_gen D starts (fun _ => R) (fun
+      _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_invalid ->
+    SimplifyExprGeneralChoiceSpec.correct_up_case_gen D starts (fun _ => R) (fun
+      _ => X) (fun _ => S) Gs
       (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_let.

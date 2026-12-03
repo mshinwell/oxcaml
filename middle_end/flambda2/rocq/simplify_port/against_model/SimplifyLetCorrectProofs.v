@@ -92,6 +92,8 @@ From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaNominalSpec
 From SimplifyPortAgainstModel Require SimplifyExprCorrectProofs
   SimplifyLetRebuildProofs SimplifyLetRebuildFlowProofs.
 Import ListNotations.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* ======================================================================== *)
 (* 1. Of the monad                                                          *)
@@ -470,19 +472,39 @@ Proof.
     solve [exact Logic.I | contradiction | exact (proj1 HP)].
 Qed.
 
-Theorem simplify_let_down_correct : simplify_let_down_correct_statement.
+(* The same at the choice at [D]. *)
+Lemma reads_covered_gen (D : direct_clauses) (St : states)
+    (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * expr -> Prop)
+    (s : ocaml_state) (e : SimplifyPort.decl.Flambda.Expr.t) (e_m : expr) :
+  (forall u, P u -> reads_step_gen D St Rs Xs Ss Gs P u) -> P (s, e, e_m) ->
+  the_covered e_m.
 Proof.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
-  unfold correct_down_case, down_case. intros f IH.
+  intros HP Pt. specialize (HP _ Pt).
+  destruct e_m; cbv beta iota delta [reads_step_gen reads_clause_gen] in HP;
+    solve [exact Logic.I | contradiction | exact (proj1 HP)].
+Qed.
+
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_let_down_correct_gen : simplify_let_down_correct_gen_statement.
+Proof.
+  intros D starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
+  unfold correct_down_case_gen, down_case. intros f IH.
   unfold down_at. intros w dacc expr k n s out s' Hok Hpre Hrun.
   destruct Hpre as (Hh & [Hcov Hlet] & Hreads & Hacc & Hfits & Huses & Hasks).
   destruct Hlet as (x & kind & d & b & Hterm).
   destruct Hreads as [PR [HPR HPRt]].
   pose proof (HPR _ HPRt) as Hr. rewrite Hterm in Hr.
-  cbv beta iota delta [reads_step reads_clause] in Hr.
+  cbv beta iota delta [reads_step_gen reads_clause_gen with_landed_let
+                       d_let_reads D_none] in Hr.
   destruct Hasks as [PA [HPA HPAt]].
   pose proof (HPA _ HPAt) as Ha. rewrite Hterm in Ha.
-  cbv beta iota delta [asks_step asks_clause] in Ha.
+  cbv beta iota delta [asks_step_gen asks_clause_gen with_landed_let
+                       d_let_asks D_none] in Ha.
   refine (run_by_wp _ n s out s' _ _ Hrun). clear Hrun.
   pose proof (let_Lr starts) as L.
   held_split L.
@@ -575,7 +597,8 @@ Proof.
           (sp & daccp & seb & Hokp & Hstp & Hpostp & Ep); [ | exact Eb | ]
     end.
     { unfold down_pre. split; [exact Hheldb | ].
-      split; [exact (reads_covered _ _ _ _ _ PR s8b body b' HPR Hreads8) | ].
+      split; [exact (reads_covered_gen _ _ _ _ _ _ PR s8b body b' HPR Hreads8) |
+        ].
       split; [exists PR; split; [exact HPR | exact Hreads8] | ].
       split; [exact Hacc8 | split; [exact Hfits' | ]].
       split; [intros k0; exact (Huses8 k0 _ (Huses k0)) | ].
@@ -629,7 +652,7 @@ Proof.
         intros y. exact (Hknows (FlambdaTypeGrammar.Name_var y)).
       - exact (uses_know_before (dw_tenv w) tenv' new Henv' Hterms' Hknowk). }
     split; [exact I | ].
-    cbn [term_data the_work let_data].
+    cbn [term_data the_work_gen let_data].
     right.
     pose proof (Hbinds sp Hokp ltac:(stays_chain L)) as Hb.
     cbn [named_binds_as] in Hb.
@@ -707,13 +730,17 @@ Proof.
       * apply no_value_exits. exact Hnone.
       * exact (Forall_nil _).
     + split; [exact I | ].
-      cbn [term_data the_work let_data].
+      cbn [term_data the_work_gen let_data].
       left. split; [ | exact Hnone].
       destruct (Hse1 s7) as (inv & removed1 & is_cold & Hparts1).
       specialize (Hse2 s7). rewrite Hparts1 in Hse2.
       destruct Hse2 as [removed2 Hparts2].
       exists inv, removed2, is_cold. exact Hparts2.
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_let_down_correct : simplify_let_down_correct_statement.
+Proof. exact (simplify_let_down_correct_gen D_none). Qed.
 
 (* ======================================================================== *)
 (* THE WAY UP                                                               *)
@@ -753,10 +780,12 @@ Proof.
     exact E.
 Qed.
 
-Theorem simplify_let_up_correct : simplify_let_up_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_let_up_correct_gen : simplify_let_up_correct_gen_statement.
 Proof.
-  intros starts R X S U W I Gs Iu Ps PRp PRt good HC HIT HIM HX HU Hinv.
-  unfold correct_up_case, up_case. intros f IH.
+  intros D starts R X S U W I Gs Iu Ps PRp PRt good HC HIT HIM HX HU Hinv.
+  unfold correct_up_case_gen, up_case. intros f IH.
   intros w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof
     (reached_stays_laws list_of_record (simplify_start starts)
@@ -765,7 +794,7 @@ Proof.
   destruct Hpre as (Hh & [Hcov His] & Htd & Hask & Hacc & Hans & Hao & Hnames).
   cbn [uw_tenv uw_after uw_names uw_term] in *.
   destruct His as (x & kind & d & b & ->).
-  cbv beta in Htd. cbn [term_data the_work let_data] in Htd.
+  cbv beta in Htd. cbn [term_data the_work_gen let_data] in Htd.
   assert (Hse : held (record_states starts) s se)
     by (held_split L; held_solve L).
   destruct Htd as [[Hsi Hnv]
@@ -805,11 +834,12 @@ Proof.
       by exact (let_parts_held _ _ _ _ HU s se sde rest t r c Hok Hse Hp).
     pose proof
       (SimplifyExprCorrectProofs.gfp_unfold _ _
-         (SimplifyExprCorrectProofs.asks_up_step_monotone
+         (SimplifyExprGeneralChoiceProofs.asks_up_step_gen_monotone _
             (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Gs
             (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good) _ Hask)
       as Hask'.
-    unfold asks_up_step, asks_up_clause in Hask'. cbv beta iota zeta in Hask'.
+    unfold asks_up_step_gen, asks_up_clause_gen in Hask'. cbv beta iota zeta in
+      Hask'.
     destruct (Hask' sde rest t r c Hp)
       as (Hnx & Hlcs & Hph & Hart & Hbind & Hbody).
     destruct (Hbind xb sn original Hbs) as (Hx & Hmode & Hkind & Hrest).
@@ -925,3 +955,7 @@ Proof.
       split; [exact Hacc2 | ].
       intros y. rewrite (Hn2 y). exact (Hnb y).
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_let_up_correct : simplify_let_up_correct_statement.
+Proof. exact (simplify_let_up_correct_gen D_none). Qed.

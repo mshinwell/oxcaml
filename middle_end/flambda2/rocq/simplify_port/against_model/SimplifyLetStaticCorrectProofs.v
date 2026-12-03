@@ -82,6 +82,8 @@ From SimplifyPortAgainstModel Require FlambdaModelLetStaticSpec
   FlambdaModelLetStaticProofs SimplifyLetStaticCaseProofs
   SimplifyExprCorrectProofs.
 Import ListNotations.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* What a bind answers, after its first part has returned. *)
 Lemma wp_bind_after {A B : Type} (m : M A) (k : A -> M B)
@@ -91,19 +93,21 @@ Lemma wp_bind_after {A B : Type} (m : M A) (k : A -> M B)
   wp (k a) Q any_exn n s'.
 Proof. intros E H. unfold wp in *. rewrite run_bind, E in H. exact H. Qed.
 
-Theorem simplify_let_static_down_correct : simplify_let_static_down_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_let_static_down_correct_gen : simplify_let_static_down_correct_gen_statement.
 Proof.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
-  unfold correct_down_case, down_case. intros f IH.
+  intros D starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HLt HLr HC.
+  unfold correct_down_case_gen, down_case. intros f IH.
   unfold down_at. intros w dacc expr k n s out s' Hok Hpre Hrun.
   destruct Hpre as (Hh & [Hcov Hls] & Hreads & Hacc & Hfits & Huses & Hasks).
   destruct Hls as (bs & b & Hterm).
   destruct Hreads as [PR [HPR HPRt]].
   pose proof (HPR _ HPRt) as Hr. rewrite Hterm in Hr.
-  cbv beta iota delta [reads_step reads_clause] in Hr.
+  cbv beta iota delta [reads_step_gen reads_clause_gen] in Hr.
   destruct Hasks as [PA [HPA HPAt]].
   pose proof (HPA _ HPAt) as Ha. rewrite Hterm in Ha.
-  cbv beta iota delta [asks_step asks_clause] in Ha.
+  cbv beta iota delta [asks_step_gen asks_clause_gen] in Ha.
   refine (run_by_wp _ n s out s' _ _ Hrun). clear Hrun.
   pose proof (let_Lr starts) as L.
   held_split L.
@@ -204,7 +208,7 @@ Proof.
         (sp & daccp & seb & Hokp & Hstp & Hpostp & Ep); [ | exact Eb | ]
   end.
   { unfold down_pre. split; [exact Hheldb | ].
-    split; [exact (reads_covered _ _ _ _ _ PR s8b body b HPR Hreads8) | ].
+    split; [exact (reads_covered_gen _ _ _ _ _ _ PR s8b body b HPR Hreads8) | ].
     split; [exists PR; split; [exact HPR | exact Hreads8] | ].
     split; [exact Hacc8 | split; [exact Hfits' | ]].
     split; [intros k0; exact (Huses8 k0 _ (Huses k0)) | ].
@@ -260,7 +264,7 @@ Proof.
       intros y. exact (Hknows (FlambdaTypeGrammar.Name_var y)).
     - exact (uses_know_before (dw_tenv w) tenv' new Henv' Hterms' Hknowk). }
   split; [exact Logic.I | ].
-  cbn [term_data the_work let_static_data].
+  cbn [term_data the_work_gen let_static_data].
   split; [exact Hcl | ].
   pose proof
     (simplified_let_parts (Xs sp) (HLr sp) [] removed lifted true ci rid seb
@@ -284,10 +288,16 @@ Proof.
   split; [exact Hall | exact Hdata''].
 Qed.
 
-Theorem simplify_let_static_up_correct : simplify_let_static_up_correct_statement.
+(* At [D_none], the theorem above. *)
+Theorem simplify_let_static_down_correct : simplify_let_static_down_correct_statement.
+Proof. exact (simplify_let_static_down_correct_gen D_none). Qed.
+
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_let_static_up_correct_gen : simplify_let_static_up_correct_gen_statement.
 Proof.
-  intros starts R X S G U W I Iu Ps PRp PRt good HC HIT HIM HX HU HS.
-  unfold correct_up_case, up_case. intros f IH.
+  intros D starts R X S G U W I Iu Ps PRp PRt good HC HIT HIM HX HU HS.
+  unfold correct_up_case_gen, up_case. intros f IH.
   intros w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof
     (reached_stays_laws list_of_record (simplify_start starts)
@@ -296,7 +306,7 @@ Proof.
   destruct Hpre as (Hh & [Hcov His] & Htd & Hask & Hacc & Hans & Hao & Hnames).
   cbn [uw_tenv uw_after uw_names uw_term] in *.
   destruct His as (bs & b & ->).
-  cbv beta in Htd. cbn [term_data the_work let_static_data] in Htd.
+  cbv beta in Htd. cbn [term_data the_work_gen let_static_data] in Htd.
   unfold let_static_data_at in Htd.
   assert (Hse : held (record_states starts) s se)
     by (held_split L; held_solve L).
@@ -307,13 +317,14 @@ Proof.
     by exact (HU s se sde rest t r c Hok Hse Hp).
   pose proof
     (SimplifyExprCorrectProofs.gfp_unfold _ _
-       (SimplifyExprCorrectProofs.asks_up_step_monotone
+       (SimplifyExprGeneralChoiceProofs.asks_up_step_gen_monotone _
           (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S)
           (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt
           good)
        _ Hask)
     as Hask'.
-  unfold asks_up_step, asks_up_clause in Hask'. cbv beta iota zeta in Hask'.
+  unfold asks_up_step_gen, asks_up_clause_gen in Hask'. cbv beta iota zeta in
+    Hask'.
   destruct (Hask' sde rest t r c Hp) as (Hfold & Hart & Hbody).
   (* Two units of fuel: [rebuild_expr], then its local function. *)
   destruct f as [ | f1].
@@ -396,3 +407,7 @@ Proof.
   cbn [FlambdaBindersSpec.free_variables_of_expr].
   rewrite !in_app_iff. tauto.
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_let_static_up_correct : simplify_let_static_up_correct_statement.
+Proof. exact (simplify_let_static_up_correct_gen D_none). Qed.

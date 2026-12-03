@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 
-(* The proof of the statement of SimplifySwitchUpCorrectSpec.v. The
+(* The proofs of the statements of SimplifySwitchUpCorrectSpec.v. The
    lemma [rebuild_switch_kept_acc] is the landed [rebuild_switch_kept]
    (SimplifySwitchKeptProofs.v), its statement and proof copied with
    [acc_same] given to [after_rebuild]; [notify_removed_keeps_acc],
@@ -42,6 +42,8 @@ From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
 From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
   SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
   SimplifyLetContAnswersExtraProofs.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* The variables matched in the goal are taken apart. *)
 Ltac take_apart :=
@@ -686,11 +688,13 @@ Proof.
   factor_up.
 Qed.
 
-Theorem simplify_switch_up_correct : simplify_switch_up_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_switch_up_correct_gen : simplify_switch_up_correct_gen_statement.
 Proof.
-  unfold simplify_switch_up_correct_statement, correct_up_case, up_case,
+  unfold simplify_switch_up_correct_gen_statement, correct_up_case_gen, up_case,
     up_at.
-  intros starts R X S U W I SU Gs Iu Ps PRp PRt good C A Ls T TM SW SWU MU RW
+  intros D starts R X S U W I SU Gs Iu Ps PRp PRt good C A Ls T TM SW SWU MU RW
     KP HE HI
     Htext HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
@@ -702,10 +706,12 @@ Proof.
   unfold is_switch in Hsw. destruct Hsw as (s_m & arms_m & Hem).
   rewrite Hem in Hdata, Hasks.
   change (switch_described R X S good (uw_tenv w) s_m arms_m se) in Hdata.
-  unfold the_asks_up in Hasks.
-  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _ _ _ _))
+  unfold the_asks_up_gen in Hasks.
+  apply (gfp_unfold _ _
+    (SimplifyExprGeneralChoiceProofs.asks_up_step_gen_monotone _ _ _ _ _ _ _ _ _
+      _ _ _ _ _))
     in Hasks.
-  unfold asks_up_step, asks_up_clause, asks_up_switch in Hasks.
+  unfold asks_up_step_gen, asks_up_clause_gen, asks_up_switch in Hasks.
   cbv beta iota zeta in Hasks.
   destruct Hasks
     as (data & removed & cold & Hparts & Htraps & Harms & Hmf & Hreb).
@@ -849,3 +855,7 @@ Proof.
     rewrite <- Hl, <- Hf in Hacc. rewrite Hcm. exact Hacc. }
   unfold uacc_names in *. rewrite Hcm. exact Hnm.
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_switch_up_correct : simplify_switch_up_correct_statement.
+Proof. exact (simplify_switch_up_correct_gen D_none). Qed.

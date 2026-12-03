@@ -26,10 +26,10 @@
  ******************************************************************************)
 
 
-(* THE WAY UP OF A [Switch] OF THE INDUCTION OVER A TERM, AT THE ONE
-   CHOICE (the choice that SimplifyExprCorrectSpec.v names): the premise
-   [correct_up_case] at [is_switch]. Statement only; the proof is in
-   SimplifySwitchUpCorrectProofs.v.
+(* THE WAY UP OF A [Switch] OF THE INDUCTION OVER A TERM, AT THE ONE CHOICE
+   (SimplifyExprCorrectSpec.v): the premise [correct_up_case] at
+   [is_switch]. Below, the same at every choice of the clauses at a direct
+   call. Statements only; the proofs are in SimplifySwitchUpCorrectProofs.v.
 
    THE READINGS. The statement gives [correct_up_case] the readings
    [R], [X], [S], [U], [W] and [I] at every state; [SU] is one reading
@@ -97,15 +97,15 @@
 
    At such a simplified expression the text of [rebuild_expr] calls
    the declared [Simplify_switch_expr.rebuild_switch] with the
-   continuation that notes the removed operations, marks the term cold
-   where the expression is, and calls [after_rebuild]. The declared
-   function runs as its text (the claim [text_rebuild_switch]).
-   What the text hands that continuation is what the landed
-   [rebuild_switch_kept] says (the proof copies it to say also that the
-   two fields that the choice's [the_acc_ok] reads are those of the
-   accumulator given), the answers read through the choice's
-   [the_answers_of], which is [answers_related_extra]
-   (SimplifyExprCorrectSpec.v); the proof takes
+   continuation that notes the removed operations, marks the term cold where
+   the expression is, and calls [after_rebuild]. The declared function runs
+   as its text (the claim [text_rebuild_switch]). What the text hands that
+   continuation is what the landed [rebuild_switch_kept] says (the proof of
+   [simplify_switch_up_correct_gen], whose instance at the choice that picks
+   no call is the landed theorem, copies it to say also that the two fields
+   that the choice's [the_acc_ok] reads are those of the accumulator given),
+   the answers read through the choice's [the_answers_of], which is
+   [answers_related_extra] (SimplifyExprCorrectSpec.v); that proof takes
    [answers_related] from it by [answers_related_extra_gives].
    THE PREMISES: the landed groups that [rebuild_switch_kept] takes
    ([cmaps], [apply_conts], [lists], [up_texts], [up_terms],
@@ -151,6 +151,7 @@ From SimplifyPortAgainstModel Require SimplifyApplyContSpec
 From SimplifyPort.decl Require Rebuilt_expr Removed_operations
   Upwards_acc.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 (* ======================================================================== *)
 (* The way up                                                               *)
 (* ======================================================================== *)
@@ -234,4 +235,38 @@ Definition simplify_switch_up_correct_statement : Prop :=
     switch_parts_held (record_states starts) X ->
     rebuild_switch_text_keeps starts ->
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_switch.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_switch_up_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (U : up_readings) (W : rewrite_readings)
+    (I : inline_readings)
+    (SU : SimplifySwitchUpContractsSpec.switch_up_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    cmaps X -> apply_conts X -> SimplifyContractsSpec.lists ->
+    SimplifyExprUpContractsSpec.up_texts X ->
+    SimplifyExprUpContractsSpec.up_terms R X U ->
+    SimplifySwitchContractsSpec.switches R X S ->
+    SimplifySwitchUpContractsSpec.switches_up R X S U SU ->
+    SimplifySwitchMergeContractsSpec.merges_up R X U ->
+    SimplifyExprRewriteContractsSpec.rewrites R X W ->
+    SimplifySwitchKeptContractsSpec.kepts W ->
+    simplified_eliminator X ->
+    SimplifyExprInlineContractsSpec.inline_terms R X U I ->
+    text_rebuild_switch ->
+    switch_parts_held (record_states starts) X ->
+    rebuild_switch_text_keeps starts ->
+    SimplifyExprGeneralChoiceSpec.correct_up_case_gen D starts (fun _ => R) (fun
+      _ => X) (fun _ => S) Gs
       (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_switch.

@@ -46,7 +46,8 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
   FlambdaModelExitsSpec FlambdaModelCallsSpec FlambdaModelCallsProofs
   SimplifyApplyUpCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec
-  SimplifyExprCorrectProofs SimplifyLetContAnswersExtraProofs.
+  SimplifyExprCorrectProofs SimplifyLetContAnswersExtraProofs
+  SimplifyApplyCasesJoinProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -145,18 +146,19 @@ End Keeps.
 (* 2. The theorem                                                           *)
 (* ======================================================================== *)
 
-Theorem apply_up_general : apply_up_general_statement.
+Theorem apply_up_at : apply_up_at_statement.
 Proof.
-  unfold apply_up_general_statement, up_case, up_at.
-  intros starts R X S Wks U W I good covered uses_of kept reads asks
+  unfold apply_up_at_statement, up_case, up_at.
+  intros Q starts R X S Wks U W I good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok AU SE Hdata Hasks Hans Hacc f _ w se
     uacc ar n s out s' Hok Hpre Hrun.
   pose proof (up_Lr starts) as Lr.
   unfold up_pre in Hpre.
   destruct Hpre
-    as (Hh & [_ [ap_m Hem]] & Hdat & Hask & Hacc0 & Hans0 & _ & Hnames).
+    as (Hh & [_ [ap_m [Hem HQ]]] & Hdat & Hask & Hacc0 & Hans0 & _ & Hnames).
   rewrite Hem in Hdat, Hask. cbn [term_data] in Hdat.
-  apply Hdata in Hdat. apply Hasks in Hask. apply Hans in Hans0.
+  apply (Hdata _ _ _ _ HQ) in Hdat. apply (Hasks _ _ _ _ _ HQ) in Hask.
+  apply Hans in Hans0.
   destruct Hdat as (sa0 & ap'_m & Hp0 & Hcr & Hcas & Hkeq & Hexeq).
   destruct Hask as (sa & removed & cold & id & Hparts & Huse
                     & (k & Hk & Hstk & Hspec) & (h & Hhk & Hsth) & Hreb).
@@ -321,6 +323,21 @@ Proof.
     split; assumption. }
   unfold SimplifyExprUpReadingsSpec.uacc_names. rewrite Hcm. cbn.
   exact (Hnm3 (uw_names w) Hnames).
+Qed.
+
+(* The statement at every call: [apply_up_at] at [fun _ => True]. *)
+Theorem apply_up_general : apply_up_general_statement.
+Proof.
+  intros starts R X S Wks U W I good covered uses_of kept reads asks
+    answers_of answers_ok asks_up acc_ok AU SE Hd Ha Hans Hacc.
+  apply (SimplifyApplyCasesJoinProofs.up_case_weaken
+           _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+           (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ True)).
+  { intros e_m [ap ->]. exists ap. split; [reflexivity | exact Logic.I]. }
+  exact (apply_up_at (fun _ => True) starts R X S Wks U W I good covered
+           uses_of kept reads asks answers_of answers_ok asks_up acc_ok AU SE
+           (fun s t a se _ => Hd s t a se) (fun s u t se a _ => Ha s u t se a)
+           Hans Hacc).
 Qed.
 
 Theorem simplify_apply_up_correct : simplify_apply_up_correct_statement.

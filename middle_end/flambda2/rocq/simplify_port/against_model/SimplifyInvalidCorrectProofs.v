@@ -42,6 +42,8 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
   SimplifyExprCorrectProofs SimplifyInvalidCorrectSpec
   FlambdaModelExitsProofs.
 From SimplifyPortAgainstModel Require SimplifyExprInlineContractsSpec.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* The model's [Invalid] leaves no world. *)
 Lemma invalid_exits_no_world :
@@ -169,11 +171,14 @@ Proof.
   rewrite run_ret in Ht. inversion Ht as [[H0 H1]]. exists cm. exact H0.
 Qed.
 
-Theorem simplify_invalid_up_correct : simplify_invalid_up_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_invalid_up_correct_gen : simplify_invalid_up_correct_gen_statement.
 Proof.
-  unfold simplify_invalid_up_correct_statement, correct_up_case, up_case,
+  unfold simplify_invalid_up_correct_gen_statement, correct_up_case_gen,
+    up_case,
     up_at.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HE HI HT HP HF f _ w
+  intros D starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HE HI HT HP HF f _ w
     se uacc ar n s
     out s' Hok Hpre Hrun.
   unfold up_pre in Hpre.
@@ -271,11 +276,17 @@ Proof.
   unfold uacc_names in *. rewrite Hcm. exact Hn.
 Qed.
 
-Theorem simplify_invalid_down_correct : simplify_invalid_down_correct_statement.
+(* At [D_none], the theorem above. *)
+Theorem simplify_invalid_up_correct : simplify_invalid_up_correct_statement.
+Proof. exact (simplify_invalid_up_correct_gen D_none). Qed.
+
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_invalid_down_correct_gen : simplify_invalid_down_correct_gen_statement.
 Proof.
-  unfold simplify_invalid_down_correct_statement, correct_down_case,
+  unfold simplify_invalid_down_correct_gen_statement, correct_down_case_gen,
     down_case, down_at.
-  intros starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HL Hfol f _ w dacc
+  intros D starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good HL Hfol f _ w dacc
     expr k n s out
     s'
     Hok Hpre Hrun.
@@ -283,8 +294,9 @@ Proof.
   destruct Hpre as (Hh & [_ Hinv] & Hreads & _ & _ & Huses & _).
   destruct Hh as [Hhd Hhe].
   unfold is_invalid in Hinv.
-  unfold the_reads in Hreads.
-  apply (gfp_unfold _ _ (reads_step_monotone _ Rs Xs Ss Gs)) in Hreads.
+  unfold the_reads_gen in Hreads.
+  apply (gfp_unfold _ _ (SimplifyExprGeneralChoiceProofs.reads_step_gen_monotone
+    _ _ Rs Xs Ss Gs)) in Hreads.
   rewrite Hinv in Hreads. cbn in Hreads.
   unfold descr_then, later_ok, if_returns_okp in Hreads.
   pose proof (inv_Lr starts) as Lr.
@@ -333,3 +345,7 @@ Proof.
     + split; [exact I |].
       cbn. exact Hsi.
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_invalid_down_correct : simplify_invalid_down_correct_statement.
+Proof. exact (simplify_invalid_down_correct_gen D_none). Qed.

@@ -39,7 +39,7 @@
    This file has the MIT header of an original file: are more credits owed? *)
 
 
-(* The proof of the statement of SimplifyApplyContCorrectSpec.v. The
+(* The proofs of the statements of SimplifyApplyContCorrectSpec.v. The
    lemmas [uses_after_wide], [simplify_apply_cont_core_kept_wide] and
    [simplify_apply_cont_within_wide] are the landed [uses_after]
    (SimplifyApplyContProofs.v), [simplify_apply_cont_core_kept] and the
@@ -64,6 +64,8 @@ From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprFormsSpec.
 Import ListNotations.
 From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 
@@ -777,11 +779,13 @@ Qed.
 Lemma if_returns_true {A : Type} (m : M A) : if_returns m (fun _ => True).
 Proof. intros n s. unfold wp. destruct (run m n s); exact I. Qed.
 
-Theorem simplify_apply_cont_down_correct : simplify_apply_cont_down_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_apply_cont_down_correct_gen : simplify_apply_cont_down_correct_gen_statement.
 Proof.
-  unfold simplify_apply_cont_down_correct_statement, correct_down_case,
+  unfold simplify_apply_cont_down_correct_gen_statement, correct_down_case_gen,
     down_case, down_at.
-  intros starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
+  intros D starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
     L Ev Sw Hsv
     Hkept f _ w dacc expr k n s out s' Hok Hpre Hrun.
   pose proof (ac_Lr starts) as Lr.
@@ -791,14 +795,17 @@ Proof.
   change (held (record_states starts) s dacc) in Hhd.
   change (held (record_states starts) s expr) in Hhe.
   unfold is_apply_cont in Hac. destruct Hac as [ac_m Hem].
-  unfold the_reads in Hreads.
-  apply (gfp_unfold _ _ (reads_step_monotone _ _ _ _ _)) in Hreads.
+  unfold the_reads_gen in Hreads.
+  apply (gfp_unfold _ _ (SimplifyExprGeneralChoiceProofs.reads_step_gen_monotone
+    _ _ _ _ _ _)) in Hreads.
   rewrite Hem in Hreads.
-  unfold reads_step, reads_clause in Hreads. cbn beta iota zeta in Hreads.
-  unfold the_asks in Hasks.
-  apply (gfp_unfold _ _ (asks_step_monotone _ _ _ _ _ _)) in Hasks.
+  unfold reads_step_gen, reads_clause_gen in Hreads. cbn beta iota zeta in
+    Hreads.
+  unfold the_asks_gen in Hasks.
+  apply (gfp_unfold _ _ (SimplifyExprGeneralChoiceProofs.asks_step_gen_monotone
+    _ _ _ _ _ _ _)) in Hasks.
   rewrite Hem in Hasks.
-  unfold asks_step, asks_clause, asks_apply_cont in Hasks.
+  unfold asks_step_gen, asks_clause_gen, asks_apply_cont in Hasks.
   cbn beta iota zeta in Hasks.
   unfold descr_then, later_ok, if_returns_okp in Hreads, Hasks.
   destruct f as [| f0].
@@ -881,3 +888,7 @@ Proof.
   split; [| split; [exact I | exact Hcd]].
   intros k0 _. exact (Hcu k0).
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_apply_cont_down_correct : simplify_apply_cont_down_correct_statement.
+Proof. exact (simplify_apply_cont_down_correct_gen D_none). Qed.

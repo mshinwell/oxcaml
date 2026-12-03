@@ -30,9 +30,9 @@
    ONE CHOICE (SimplifyExprCorrectSpec.v): the premise
    [correct_down_case] at [is_apply_cont], with [R], [X] and [S] each
    one reading, the same at every state ([fun _ => R] and so on), and
-   [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt] any families of
-   the state. Statement only; the proof is in
-   SimplifyApplyContCorrectProofs.v.
+   [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt] any families of the
+   state. Below, the same at every choice of the clauses at a direct call.
+   Statements only; the proofs are in SimplifyApplyContCorrectProofs.v.
 
    At a term read as an [Apply_cont], the text of [simplify_expr] asks
    [Expr.descr], which answers [Apply_cont ac], then the declared
@@ -41,16 +41,16 @@
    That text calls [down_to_up] at its end, on the accumulator after
    the use is recorded and the simplified [Apply_cont]: what the landed
    [simplify_apply_cont_within] says it is given, with the old uses of
-   the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof
-   copies the landed lemmas of the walk with that reading of the old
-   uses, SimplifyApplyContCorrectProofs.v). The calls of the text are of
-   the list of record. So, where the run of [simplify_expr] RETURNS
-   [out] at [s'], [out] and [s'] are what a run of the [down_to_up]
-   given returns, at the same fuel of the run, from a state of the
-   record with [ok] that the state at which [simplify_expr] is called
-   stays to (that state or one after it), which holds what it is given.
-   The statement does not say that [simplify_expr] called the
-   [down_to_up], nor how often.
+   the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof of
+   [simplify_apply_cont_down_correct_gen], whose instance at the choice that
+   picks no call is the landed theorem, copies the landed lemmas of the walk
+   with that reading of the old uses, SimplifyApplyContCorrectProofs.v). The
+   calls of the text are of the list of record. So, where the run of
+   [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run of the
+   [down_to_up] given returns, at the same fuel of the run, from a state of the
+   record with [ok] that the state at which [simplify_expr] is called stays to
+   (that state or one after it), which holds what it is given. The statement
+   does not say that [simplify_expr] called the [down_to_up], nor how often.
    THE PREMISES: the landed groups that [simplify_apply_cont_within]
    takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
    [simples], [library], [environments], and the two laws of [good]),
@@ -77,6 +77,7 @@ From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From SimplifyPortAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 Definition simplify_apply_cont_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
@@ -98,4 +99,31 @@ Definition simplify_apply_cont_down_correct_statement : Prop :=
     SimplifySwitchContractsSpec.switches R X S ->
     good_meet_valued good -> good_kept_by_meets good ->
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
+      Is Iu Ps PRp PRt good is_apply_cont.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_apply_cont_down_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type)
+    (name_of :
+       SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+    texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
+    simples R -> library -> environments R name_of (subkind_of X) ->
+    SimplifySwitchContractsSpec.switches R X S ->
+    good_meet_valued good -> good_kept_by_meets good ->
+    SimplifyExprGeneralChoiceSpec.correct_down_case_gen D starts (fun _ => R)
+      (fun _ => X) (fun _ => S) Gs Us Ws
       Is Iu Ps PRp PRt good is_apply_cont.

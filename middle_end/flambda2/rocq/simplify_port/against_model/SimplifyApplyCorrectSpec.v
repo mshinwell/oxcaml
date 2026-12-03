@@ -49,6 +49,14 @@
    Every reading of the two statements is a family of the state ([Rs],
    [Xs], [Ss], [Us], [Ws], [Is]; [Wks] in the first, [Gs], [Iu], [Ps],
    [PRp], [PRt] in the second); none is fixed.
+   AT THE CALLS OF A PREDICATE ([apply_down_at_statement]): the first
+   statement with its premises on the reading, the asking and the data
+   only at the calls of a predicate [Q], and the case at the [Apply]s
+   whose call is of [Q]. At [Q] every call it gives the first statement
+   (which is proved from it); the way down of the calls that a record
+   of clauses at a direct call does not pick, at the choice at that
+   record (SimplifyExprGeneralChoiceSpec.v), whose clauses at an
+   [Apply] are the landed ones only there, is to be had from it.
 
    THE CLASS (the clauses of SimplifyApplyClausesSpec.v: [reads_apply]
    by [call_reads], [asks_apply] by [kept_class]): a call that
@@ -864,6 +872,56 @@ Definition apply_down_general_statement : Prop :=
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       (fun s => uses_read_wide (Rs s) (Xs s)) kept reads asks answers_of
       answers_ok asks_up acc_ok is_apply.
+
+(* THE WAY DOWN OF AN [Apply] AT THE CALLS OF [Q]: the statement above
+   with its premises on the reading, the asking and the data only at the
+   calls of [Q]; the case at the [Apply]s whose call is of [Q]. *)
+Definition apply_down_at_statement : Prop :=
+  forall (Q : FlambdaModel.apply_expr -> Prop)
+    (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings) (good : good_type)
+    (covered : FlambdaModel.expr -> Prop)
+    (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
+    (reads :
+       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       FlambdaModel.expr -> Prop)
+    (asks :
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
+       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (answers_of : answers_of_type)
+    (answers_ok :
+       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (asks_up :
+       ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> TEm ->
+       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop),
+    apply_kept_claims (record_states starts) Rs Xs ->
+    readings_follow (record_states starts) Rs ->
+    good_declares_typed_fresh good ->
+    call_results_typed (record_states starts) Rs Xs ->
+    typed_call_use_statement ->
+    (forall s dacc s' dacc', kept s dacc s' dacc') ->
+    (forall s expr ap_m,
+       Q ap_m ->
+       reads s expr (FlambdaModel.Apply ap_m) ->
+       reads_apply (record_states starts) Rs Xs s expr ap_m) ->
+    (forall s dacc tenv metadata_of expr ap_m,
+       Q ap_m ->
+       asks s dacc tenv metadata_of expr (FlambdaModel.Apply ap_m) ->
+       asks_apply (record_states starts) Xs s dacc tenv metadata_of expr
+         ap_m) ->
+    (forall s tenv ap_m se,
+       Q ap_m ->
+       apply_kept_data (record_states starts) Rs Xs good s tenv ap_m se ->
+       apply_data (Wks s) tenv ap_m se) ->
+    down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
+      (fun s => uses_read_wide (Rs s) (Xs s)) kept reads asks answers_of
+      answers_ok asks_up acc_ok
+      (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ Q ap_m).
 
 (* THE WAY DOWN OF AN [Apply] AT THE CLASS, AT THE ONE CHOICE: the
    premise [correct_down_case .. is_apply] of SimplifyExprCorrectSpec.v,

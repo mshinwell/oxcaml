@@ -31,7 +31,9 @@
 
 From SimplifyPort Require Import Port_monad Kit_laws.
 From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
-  SimplifyCodesDecl SimplifyExprInductionProofs SimplifyExprCorrectSpec.
+  SimplifyCodesDecl SimplifyExprInductionProofs SimplifyExprCorrectSpec
+  SimplifyExprGeneralChoiceSpec SimplifyExprGeneralCorrectSpec
+  SimplifyLetArmsMonoProofs.
 From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetStaticCaseSpec
   SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs
@@ -93,68 +95,8 @@ Proof.
            H9 H10 H11 H12 H13 H14 H15 H16 f).
 Qed.
 
-(* A call asked after a state gives more of a larger property. *)
-Lemma later_ok_mono :
-  forall (St : states) (s0 : ocaml_state) (cx : dcode) (A : Type)
-    (x : dEl cx) (m : M A) (Q Q' : ocaml_state -> A -> ocaml_state -> Prop),
-    (forall s a s', Q s a s' -> Q' s a s') ->
-    later_ok St s0 x m Q -> later_ok St s0 x m Q'.
-Proof.
-  intros St s0 cx A x m Q Q' H Hl n s Hok Hst Hh.
-  apply (wp_weaken m (Q s) (Q' s) any_exn any_exn n s
-           (Hl n s Hok Hst Hh)); auto.
-Qed.
-
-Lemma let_reads_arm_mono :
-  forall St Rs (A A' : reads_type),
-    (forall s e m, A s e m -> A' s e m) ->
-    forall s expr x kind d b,
-      SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b ->
-      SimplifyLetClausesSpec.let_reads_arm St Rs A' s expr x kind d b.
-Proof.
-  intros St Rs A A' H s expr x kind d b.
-  unfold SimplifyLetClausesSpec.let_reads_arm, descr_then.
-  apply later_ok_mono. intros s0 dsc s1 [le [Hle Hopen]].
-  exists le. split; [exact Hle |]. revert Hopen.
-  apply later_ok_mono. intros s2 opened s3 (xb & x' & b' & H1 & H2 & H3).
-  exists xb, x', b'. split; [exact H1 |]. split; [exact H2 |].
-  intros s4 Hok4 Hst4. destruct (H3 s4 Hok4 Hst4) as [H4 H5].
-  split; [exact H4 | exact (H _ _ _ H5)].
-Qed.
-
-Lemma let_asks_arm_mono :
-  forall St Rs Xs good (A A' : asks_type),
-    (forall s dacc tenv md e m,
-       A s dacc tenv md e m -> A' s dacc tenv md e m) ->
-    forall s dacc tenv md expr x kind d b,
-      SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv md
-        expr x kind d b ->
-      SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A' s dacc tenv md
-        expr x kind d b.
-Proof.
-  intros St Rs Xs good A A' H s dacc tenv md expr x kind d b.
-  unfold SimplifyLetClausesSpec.let_asks_arm, descr_then.
-  apply later_ok_mono. intros s0 dsc s1 Hc le Hle.
-  specialize (Hc le Hle). revert Hc.
-  apply later_ok_mono. intros s2 opened s3 Hc xb x' b' H1 H2.
-  specialize (Hc xb x' b' H1 H2). revert Hc.
-  apply later_ok_mono. intros s4 cleared s5.
-  apply later_ok_mono. intros s6 named s7 Hc f.
-  specialize (Hc f). revert Hc.
-  apply later_ok_mono. intros s8 answer s9 [Hf Hm].
-  split; [exact Hf |].
-  destruct answer as [p | g]; [| exact Hm].
-  destruct p as [oi z]. destruct oi as [r |]; [| exact Hm].
-  revert Hm. unfold SimplifyLetClausesSpec.let_after_result.
-  apply later_ok_mono. intros s10 dacc1 s11.
-  apply later_ok_mono. intros s12 dacc2 s13 Hc g.
-  specialize (Hc g). revert Hc.
-  apply later_ok_mono. intros s14 dacc3 s15 (tenv' & K1 & K2 & K3 & K4).
-  exists tenv'. split; [exact K1 |]. split; [exact K2 |].
-  split; [exact K3 |].
-  intros s16 Hok16 Hst16. destruct (K4 s16 Hok16 Hst16) as (A1 & A2 & A3).
-  split; [exact A1 |]. split; [exact A2 | exact (H _ _ _ _ _ _ A3)].
-Qed.
+(* [later_ok_mono], [let_reads_arm_mono] and [let_asks_arm_mono] are in
+   SimplifyLetArmsMonoProofs.v. *)
 
 Lemma let_static_reads_arm_mono :
   forall St Gs (A A' : reads_type),

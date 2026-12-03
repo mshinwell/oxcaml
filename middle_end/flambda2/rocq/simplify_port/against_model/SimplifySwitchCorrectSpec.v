@@ -27,9 +27,9 @@
 
 
 (* THE WAY DOWN OF A [Switch] OF THE INDUCTION OVER A TERM, AT THE ONE
-   CHOICE (the choice that SimplifyExprCorrectSpec.v names): the premise
-   [correct_down_case] at [is_switch]. Statement only; the proof is in
-   SimplifySwitchCorrectProofs.v.
+   CHOICE (SimplifyExprCorrectSpec.v): the premise [correct_down_case] at
+   [is_switch]. Below, the same at every choice of the clauses at a direct
+   call. Statements only; the proofs are in SimplifySwitchCorrectProofs.v.
 
    THE READINGS. The statement gives [correct_down_case] the readings
    [R], [X] and [S] at every state ([fun _ => R], [fun _ => X],
@@ -41,14 +41,14 @@
    [Simplify_switch_expr.simplify_switch], which runs as its text (the
    claim [text_simplify_switch]). That text calls [down_to_up] at
    its end, in each branch: in the branch of one arm, through the
-   declared [simplify_apply_cont] (the landed claim
-   [text_simplify_apply_cont] of [switches]) and [SE.notify_removed];
-   in the branch of several arms or none, on the accumulator after the
-   arms and the simplified [Switch]. What it is given is what the
-   landed [simplify_switch_down_within] says, with the old uses of the
-   choice ([the_uses_of], which is [uses_read_wide] of
-   SimplifyApplyClausesSpec.v: the proof copies the landed proof of the
-   walk with that reading of the old uses,
+   declared [simplify_apply_cont] (the landed claim [text_simplify_apply_cont]
+   of [switches]) and [SE.notify_removed]; in the branch of several arms or
+   none, on the accumulator after the arms and the simplified [Switch]. What it
+   is given is what the landed [simplify_switch_down_within] says, with the old
+   uses of the choice ([the_uses_of], which is [uses_read_wide] of
+   SimplifyApplyClausesSpec.v: the proof of [simplify_switch_down_correct_gen],
+   whose instance at the choice that picks no call is the landed theorem,
+   copies the landed proof of the walk with that reading of the old uses,
    SimplifySwitchCorrectProofs.v), at the relation [kept] that
    holds of every two accumulators (the choice's [the_kept]).
    THE PREMISES: the landed groups that [simplify_switch_down_within]
@@ -99,6 +99,7 @@ From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From SimplifyPortAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* The [down_to_up] that answers what it is given. *)
 Definition answer_pair : SimplifyPort.decl.Simplify_common.down_to_up
@@ -158,4 +159,33 @@ Definition simplify_switch_down_correct_statement : Prop :=
     text_simplify_switch ->
     switch_text_keeps starts ->
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
+      Is Iu Ps PRp PRt good is_switch.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_switch_down_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type)
+    (name_of :
+       SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+    texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
+    simples R -> library -> SimplifySwitchContractsSpec.switches R X S ->
+    environments R name_of (subkind_of X) ->
+    good_meet_valued good -> good_kept_by_meets good ->
+    text_simplify_switch ->
+    switch_text_keeps starts ->
+    SimplifyExprGeneralChoiceSpec.correct_down_case_gen D starts (fun _ => R)
+      (fun _ => X) (fun _ => S) Gs Us Ws
       Is Iu Ps PRp PRt good is_switch.

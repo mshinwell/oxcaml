@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 
-(* The proof of the statement of SimplifyApplyContUpCorrectSpec.v. The
+(* The proofs of the statements of SimplifyApplyContUpCorrectSpec.v. The
    lemma [rebuild_apply_cont_up_acc] is the landed [rebuild_apply_cont_up]
    (SimplifyApplyContUpProofs.v), [rebuild_apply_cont_dropping_acc] the
    landed [rebuild_apply_cont_dropping] (SimplifyApplyContDropProofs.v),
@@ -45,6 +45,8 @@ From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
   SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
   SimplifyLetContAnswersExtraProofs.
 From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraAccProofs.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 (* ======================================================================== *)
 (* The way up: the names of the landed way up                               *)
 (* ======================================================================== *)
@@ -901,11 +903,14 @@ Proof.
   destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac).
 Qed.
 
-Theorem simplify_apply_cont_up_correct : simplify_apply_cont_up_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_apply_cont_up_correct_gen : simplify_apply_cont_up_correct_gen_statement.
 Proof.
-  unfold simplify_apply_cont_up_correct_statement, correct_up_case, up_case,
+  unfold simplify_apply_cont_up_correct_gen_statement, correct_up_case_gen,
+    up_case,
     up_at.
-  intros starts R X S U W I SU Gs Iu Ps PRp PRt good C A T TM SWU HE HI IT CS
+  intros D starts R X S U W I SU Gs Iu Ps PRp PRt good C A T TM SWU HE HI IT CS
     SE RW LX LT HT HP Hkeeps f _ w se uacc ar n s out s' Hok Hpre Hrun.
   pose proof (inv_Lr starts) as Lr.
   unfold up_pre in Hpre.
@@ -916,10 +921,12 @@ Proof.
   unfold is_apply_cont in Hac. destruct Hac as [ac_m Hem].
   rewrite Hem in Hdata, Hasks.
   change (apply_cont_data R X (uw_tenv w) ac_m se) in Hdata.
-  unfold the_asks_up in Hasks.
-  apply (gfp_unfold _ _ (asks_up_step_monotone _ _ _ _ _ _ _ _ _ _ _ _ _))
+  unfold the_asks_up_gen in Hasks.
+  apply (gfp_unfold _ _
+    (SimplifyExprGeneralChoiceProofs.asks_up_step_gen_monotone _ _ _ _ _ _ _ _ _
+      _ _ _ _ _))
     in Hasks.
-  unfold asks_up_step, asks_up_clause, asks_up_apply_cont in Hasks.
+  unfold asks_up_step_gen, asks_up_clause_gen, asks_up_apply_cont in Hasks.
   cbv beta iota zeta in Hasks.
   destruct Hasks as (Htrap & Hcase).
   destruct Hdata as (ac & args & id & Hsimp & Hdesc).
@@ -1155,3 +1162,7 @@ Proof.
     rewrite <- Hl, <- Hf in Hacc. rewrite Hcm. exact Hacc. }
   unfold uacc_names in *. rewrite Hcm. exact Hnm.
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_apply_cont_up_correct : simplify_apply_cont_up_correct_statement.
+Proof. exact (simplify_apply_cont_up_correct_gen D_none). Qed.

@@ -34,6 +34,15 @@
    SimplifyExprCorrectSpec.v ([simplify_apply_up_correct_statement]).
    Statements only; the proofs are in SimplifyApplyUpCorrectProofs.v.
 
+   AT THE CALLS OF A PREDICATE ([apply_up_at_statement]): the first
+   statement with its premises on the data and on the asking only at
+   the calls of a predicate [Q], and the case at the [Apply]s whose call
+   is of [Q]. At [Q] every call it gives the first statement (which is
+   proved from it); the way up of the calls that a record of clauses at
+   a direct call does not pick, at the choice at that record
+   (SimplifyExprGeneralChoiceSpec.v), whose data and asking are the
+   landed ones only there, is to be had from it.
+
    THE READINGS: the readings [R], [X], [S], [U], [W] and [I] are FIXED,
    the same at every state (each statement takes them as [fun _ => ..]).
    The others are families of the state: the data [Wks] in the first
@@ -325,6 +334,54 @@ Definition apply_up_general_statement : Prop :=
     up_case (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Wks
       (fun _ => U) (fun _ => W) (fun _ => I) good covered uses_of kept reads
       asks answers_of answers_ok asks_up acc_ok is_apply.
+
+(* THE WAY UP OF AN [Apply] AT THE CALLS OF [Q]: the statement above with
+   its premises on the data and on the asking only at the calls of [Q];
+   the case at the [Apply]s whose call is of [Q]. *)
+Definition apply_up_at_statement : Prop :=
+  forall (Q : FlambdaModel.apply_expr -> Prop)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (Wks : ocaml_state -> in_work) (U : up_readings)
+    (W : rewrite_readings) (I : inline_readings) (good : good_type)
+    (covered : FlambdaModel.expr -> Prop)
+    (uses_of :
+       ocaml_state -> DA.t -> Kc -> uses_type -> Prop)
+    (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
+    (reads :
+       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       FlambdaModel.expr -> Prop)
+    (asks :
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
+       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (answers_of : answers_of_type)
+    (answers_ok :
+       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (asks_up :
+       ocaml_state -> UAt -> TEm -> SimplifyPort.decl.Simplified_expr.t ->
+       FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> UAt -> Prop),
+    apply_up_claims (record_states starts) R X U W ->
+    SimplifyExprFormsSpec.simplified_eliminator X ->
+    (forall s tenv ap_m se,
+       Q ap_m ->
+       apply_data (Wks s) tenv ap_m se ->
+       apply_kept_data (record_states starts) (fun _ => R) (fun _ => X) good
+         s tenv ap_m se) ->
+    (forall s uacc tenv se ap_m,
+       Q ap_m ->
+       asks_up s uacc tenv se (FlambdaModel.Apply ap_m) ->
+       asks_up_apply (fun _ => X) (fun _ => U) (fun _ => W) s uacc se ap_m) ->
+    (forall s uacc tenv after,
+       answers_of s uacc tenv after ->
+       exists handler_of : Kc -> FlambdaModel.continuation_handler,
+         SimplifyExprRewriteUnchangedSpec.uacc_relates_unchanged R X U W I
+           handler_of uacc after) ->
+    (forall s s' uacc uacc',
+       acc_ok s uacc -> acc_same X uacc uacc' -> acc_ok s' uacc') ->
+    up_case (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Wks
+      (fun _ => U) (fun _ => W) (fun _ => I) good covered uses_of kept reads
+      asks answers_of answers_ok asks_up acc_ok
+      (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ Q ap_m).
 
 (* THE WAY UP OF AN [Apply] AT THE CLASS, AT THE ONE CHOICE: the
    premise [correct_up_case .. is_apply] of SimplifyExprCorrectSpec.v,

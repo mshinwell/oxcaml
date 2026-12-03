@@ -31,8 +31,8 @@
    at [is_apply_cont], with [R], [X], [S], [U], [W] and [I] each one
    reading, the same at every state, and [Gs], [Iu], [Ps], [PRp] and
    [PRt] any families of the state ([SU], one reading, is taken only by
-   [switches_up]). Statement only; the proof is in
-   SimplifyApplyContUpCorrectProofs.v.
+   [switches_up]). Below, the same at every choice of the clauses at a direct
+   call. Statements only; the proofs are in SimplifyApplyContUpCorrectProofs.v.
 
    IT ASSUMES [re_create_apply_cont] (of an [Apply_cont] that reads as
    one of the model, what [Rebuilt_expr.create_apply_cont] answers, at
@@ -41,45 +41,45 @@
    GROUP. With a [Pop] read with its raise kind ([trap_reads] of
    SimplifyExprReadingsSpec.v), that claim names one term of the model.
 
-   (THIS PARAGRAPH NAMES THE THEOREMS THAT THE PROOF USES AND SOME OF
-   WHAT EACH GIVES; the whole is each statement.) At a simplified
-   [Apply_cont] (its data, [apply_cont_data]), the text of
-   [rebuild_expr] takes its parts by the eliminator of a simplified
-   [Apply_cont] and calls the declared
-   [Simplify_apply_cont_expr.rebuild_apply_cont] with the continuation
-   that notes the removed operations, marks the term cold where the
-   expression is, and calls [after_rebuild]; the declared function runs
-   as its text. What the text hands that continuation is, where
-   the continuation stays or is unreachable, what the landed
-   [rebuild_apply_cont_up] says, at the answers [after1] that the
-   landed [relates_answers] gives of the choice's relation, the
-   rebuilding under [after1] being one under the answers given by the
-   landed [rebuilt_weaker]; and, where its handler is inlined at this
-   use under a rewrite that reads as a mask (the choice's
-   [inlined_here]), what the landed [rebuild_ac_dropped_inlined] says,
-   at the start of the handler at the kept parameters that the
-   choice's relation gives for the use that [inlined_here] links to
-   this [Apply_cont], the rebuilding being one under the answers given
-   by the landed [relates_dropped_inlined]; and, where the continuation
-   stays or is unreachable with a rewrite that reads as a mask, what the
-   landed [rebuild_apply_cont_dropping] says, at the answers that the
-   landed [relates_dropping] gives, through [rebuilt_weaker]; and,
-   where the continuation stays or is unreachable with a rewrite that
-   adds extra arguments (the choice's [extra_here]), what
+   (THIS PARAGRAPH NAMES THE THEOREMS THAT THE PROOF USES AND SOME OF WHAT
+   EACH GIVES; the whole is each statement. The proof is that of
+   [simplify_apply_cont_up_correct_gen], whose instance at the choice that
+   picks no call is the landed theorem.) At a simplified [Apply_cont] (its
+   data, [apply_cont_data]), the text of [rebuild_expr] takes its parts by
+   the eliminator of a simplified [Apply_cont] and calls the declared
+   [Simplify_apply_cont_expr.rebuild_apply_cont] with the continuation that
+   notes the removed operations, marks the term cold where the expression
+   is, and calls [after_rebuild]; the declared function runs as its text.
+   What the text hands that continuation is, where the continuation stays
+   or is unreachable, what the landed [rebuild_apply_cont_up] says, at the
+   answers [after1] that the landed [relates_answers] gives of the choice's
+   relation, the rebuilding under [after1] being one under the answers
+   given by the landed [rebuilt_weaker]; and, where its handler is inlined
+   at this use under a rewrite that reads as a mask (the choice's
+   [inlined_here]), what the landed [rebuild_ac_dropped_inlined] says, at
+   the start of the handler at the kept parameters that the choice's
+   relation gives for the use that [inlined_here] links to this
+   [Apply_cont], the rebuilding being one under the answers given by the
+   landed [relates_dropped_inlined]; and, where the continuation stays or
+   is unreachable with a rewrite that reads as a mask, what the landed
+   [rebuild_apply_cont_dropping] says, at the answers that the landed
+   [relates_dropping] gives, through [rebuilt_weaker]; and, where the
+   continuation stays or is unreachable with a rewrite that adds extra
+   arguments (the choice's [extra_here]), what
    [rebuild_apply_cont_extra_lets] (SimplifyApplyContExtraLetSpec.v) or
    [rebuild_apply_cont_extra_unreachable] (SimplifyApplyContExtraSpec.v)
    says, at what the choice's relation gives there
-   ([extra_answers_related], at each continuation whose rewrite reads
-   as two masks: WHERE IT STAYS ([stays_kept]), for some metadata, some
-   [passes] and some answers, the answers of the model's leaf weaker
-   than those given and, at each use that [Ps] names, what may be
-   passed there ([passes_at_use]), with [passes] and those answers
-   stable at each variable of its [Let]s; WHERE IT IS UNREACHABLE
-   ([unreachable_kept]), answers that permit every ending at the exits
-   by it), through [rebuilt_weaker]. The proof copies the five theorems
-   to say also that the two fields that the choice's [the_acc_ok] reads
-   are those of the accumulator given (the last two in
-   SimplifyApplyContExtraAccProofs.v, stated in
+   ([extra_answers_related], at each continuation whose rewrite reads as
+   two masks: WHERE IT STAYS ([stays_kept]), for some metadata, some
+   [passes] and some answers, the answers of the model's leaf weaker than
+   those given and, at each use that [Ps] names, what may be passed there
+   ([passes_at_use]), with [passes] and those answers stable at each
+   variable of its [Let]s; WHERE IT IS UNREACHABLE ([unreachable_kept]),
+   answers that permit every ending at the exits by it), through
+   [rebuilt_weaker]. The proof of [simplify_apply_cont_up_correct_gen]
+   copies the five theorems to say also that the two fields that the
+   choice's [the_acc_ok] reads are those of the accumulator given (the last
+   two in SimplifyApplyContExtraAccProofs.v, stated in
    SimplifyApplyContExtraAccSpec.v).
    THE PREMISES: the landed groups ([cmaps], [apply_conts], [up_texts],
    [up_terms], [switches_up] for [UA.notify_removed]),
@@ -147,6 +147,7 @@ Require SimplifyPort.Simplify_apply_cont_expr.
 From SimplifyPortAgainstModel Require SimplifyApplyContExtraSpec
   SimplifyApplyContExtraLetSpec.
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 (* ======================================================================== *)
 (* The way up                                                               *)
 (* ======================================================================== *)
@@ -273,4 +274,40 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     apply_cont_parts_held (record_states starts) X ->
     rebuild_apply_cont_text_keeps starts ->
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
+      (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_apply_cont.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_apply_cont_up_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (U : up_readings) (W : rewrite_readings)
+    (I : inline_readings)
+    (SU : SimplifySwitchUpContractsSpec.switch_up_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    cmaps X -> apply_conts X -> SimplifyExprUpContractsSpec.up_texts X ->
+    SimplifyExprUpContractsSpec.up_terms R X U ->
+    SimplifySwitchUpContractsSpec.switches_up R X S U SU ->
+    simplified_eliminator X ->
+    SimplifyExprInlineContractsSpec.inline_terms R X U I ->
+    SimplifyExprInlineContractsSpec.inline_texts X ->
+    FlambdaPortIntArithOtherSideResultSpec.create_simple_is_simple ->
+    SimplifyExprInlineContractsSpec.simple_equal_is_equality R ->
+    SimplifyExprRewriteContractsSpec.rewrites R X W ->
+    SimplifyApplyContExtraSpec.lists_extra ->
+    (forall s : ocaml_state,
+       SimplifyApplyContExtraLetSpec.extra_let_texts X U I (PRp s) (PRt s)) ->
+    apply_cont_up_texts X ->
+    apply_cont_parts_held (record_states starts) X ->
+    rebuild_apply_cont_text_keeps starts ->
+    SimplifyExprGeneralChoiceSpec.correct_up_case_gen D starts (fun _ => R) (fun
+      _ => X) (fun _ => S) Gs
       (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_apply_cont.

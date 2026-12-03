@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 
-(* The proof of the statement of SimplifySwitchCorrectSpec.v. The
+(* The proofs of the statements of SimplifySwitchCorrectSpec.v. The
    lemmas [switch_inv_wide], [simplify_arm_step_wide] and
    [simplify_switch_down_within_wide] are [switch_inv_w],
    [simplify_arm_step_w] and the proof of [simplify_switch_down_within]
@@ -75,6 +75,8 @@ From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
   SimplifyStatesProofs SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifySwitchCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 
@@ -884,11 +886,13 @@ Proof.
        ltac:(in_values values_Flambda) Hok Hh eq_refl).
 Qed.
 
-Theorem simplify_switch_down_correct : simplify_switch_down_correct_statement.
+(* At every choice of the clauses at a direct call: the proof that
+   the theorem below had, with the names of the choice at [D]. *)
+Theorem simplify_switch_down_correct_gen : simplify_switch_down_correct_gen_statement.
 Proof.
-  unfold simplify_switch_down_correct_statement, correct_down_case,
+  unfold simplify_switch_down_correct_gen_statement, correct_down_case_gen,
     down_case, down_at.
-  intros starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
+  intros D starts R X S Gs Us Ws Is Iu Ps PRp PRt good name_of T C Ap Sd Acc Sim
     L Sw Ev Hsv
     Hkept Htext Hkeeps f _ w dacc expr k n s out s' Hok Hpre Hrun.
   pose proof (ac_Lr starts) as Lr.
@@ -898,14 +902,17 @@ Proof.
   change (held (record_states starts) s dacc) in Hhd.
   change (held (record_states starts) s expr) in Hhe.
   unfold is_switch in Hsw. destruct Hsw as (s_m & arms_m & Hem).
-  unfold the_reads in Hreads.
-  apply (gfp_unfold _ _ (reads_step_monotone _ _ _ _ _)) in Hreads.
+  unfold the_reads_gen in Hreads.
+  apply (gfp_unfold _ _ (SimplifyExprGeneralChoiceProofs.reads_step_gen_monotone
+    _ _ _ _ _ _)) in Hreads.
   rewrite Hem in Hreads.
-  unfold reads_step, reads_clause in Hreads. cbn beta iota zeta in Hreads.
-  unfold the_asks in Hasks.
-  apply (gfp_unfold _ _ (asks_step_monotone _ _ _ _ _ _)) in Hasks.
+  unfold reads_step_gen, reads_clause_gen in Hreads. cbn beta iota zeta in
+    Hreads.
+  unfold the_asks_gen in Hasks.
+  apply (gfp_unfold _ _ (SimplifyExprGeneralChoiceProofs.asks_step_gen_monotone
+    _ _ _ _ _ _ _)) in Hasks.
   rewrite Hem in Hasks.
-  unfold asks_step, asks_clause, asks_switch in Hasks.
+  unfold asks_step_gen, asks_clause_gen, asks_switch in Hasks.
   cbn beta iota zeta in Hasks.
   unfold descr_then, later_ok, if_returns_okp in Hreads, Hasks.
   destruct f as [| f0].
@@ -1000,3 +1007,7 @@ Proof.
   split; [| split; [exact I | exact Hcd]].
   intros k0 _. exact (Hcu k0).
 Qed.
+
+(* At [D_none], the theorem above. *)
+Theorem simplify_switch_down_correct : simplify_switch_down_correct_statement.
+Proof. exact (simplify_switch_down_correct_gen D_none). Qed.

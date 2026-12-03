@@ -105,6 +105,7 @@ From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
 From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
 Import ListNotations.
+From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* THE STATEMENT OF THE WAY DOWN: at the one choice, from the landed
    groups at the readings of every state and the claims of the calls of a
@@ -132,6 +133,34 @@ Definition simplify_let_static_down_correct_statement : Prop :=
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good
       is_let_static.
 
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_let_static_down_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
+    (Xs : ocaml_state -> expr_readings)
+    (Ss : ocaml_state -> switch_readings)
+    (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
+    (Us : ocaml_state -> up_readings)
+    (Ws : ocaml_state -> rewrite_readings)
+    (Is : ocaml_state -> inline_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state ->
+          SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    (forall s : ocaml_state, let_texts (Xs s)) ->
+    (forall s : ocaml_state, let_results (Xs s)) ->
+    let_run_claims (record_states starts) ->
+    SimplifyExprGeneralChoiceSpec.correct_down_case_gen D starts Rs Xs Ss Gs Us
+      Ws Is Iu Ps PRp PRt good
+      is_let_static.
+
 (* THE STATEMENT OF THE WAY UP: at the one choice, at [R], [X], [S],
    [G], [U], [W] and [I] fixed (the other readings families of the
    state), from the claims of the walks of [rebuild_let], the landed
@@ -155,5 +184,31 @@ Definition simplify_let_static_up_correct_statement : Prop :=
     SimplifyLetStaticCaseSpec.let_static_up_claims (record_states starts) X
       U G ->
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S)
+      (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good
+      is_let_static.
+
+(* The statement above at every choice of the clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
+   [D_none], the statement above. *)
+Definition simplify_let_static_up_correct_gen_statement : Prop :=
+  forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
+    (starts : run_start -> Prop) (R : readings) (X : expr_readings)
+    (S : switch_readings) (G : SimplifyLetStaticCaseSpec.static_readings)
+    (U : up_readings) (W : rewrite_readings) (I : inline_readings)
+    (Iu : ocaml_state ->
+          SimplifyExprInlineUseReadingsSpec.inline_use_readings)
+    (Ps : ocaml_state ->
+          SimplifyExprExtraUseReadingsSpec.extra_use_readings)
+    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+           FlambdaModel.named -> Prop)
+    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+           FlambdaModel.named -> Prop)
+    (good : good_type),
+    let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
+    simplified_eliminator X -> let_parts_held_law (record_states starts) X ->
+    SimplifyLetStaticCaseSpec.let_static_up_claims (record_states starts) X
+      U G ->
+    SimplifyExprGeneralChoiceSpec.correct_up_case_gen D starts (fun _ => R) (fun
+      _ => X) (fun _ => S)
       (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good
       is_let_static.

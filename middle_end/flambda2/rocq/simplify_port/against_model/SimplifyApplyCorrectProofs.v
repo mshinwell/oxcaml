@@ -58,7 +58,8 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
   FlambdaModelCallsProofs FlambdaModelParamsKeptSpec
   FlambdaModelParamsKeptProofs SimplifyApplyCorrectSpec.
 From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec
-  SimplifyExprCorrectProofs FlambdaModelCallUseTypedProofs.
+  SimplifyExprCorrectProofs FlambdaModelCallUseTypedProofs
+  SimplifyApplyCasesJoinProofs.
 Import ListNotations.
 
 Module FApply := SimplifyPort.decl.Flambda.Apply.
@@ -1940,17 +1941,17 @@ Qed.
 (* 9. The theorem                                                           *)
 (* ======================================================================== *)
 
-Theorem apply_down_general : apply_down_general_statement.
+Theorem apply_down_at : apply_down_at_statement.
 Proof.
-  unfold apply_down_general_statement, down_case, down_at.
-  intros starts Rs Xs Ss Wks Us Ws Is good covered kept reads asks answers_of
+  unfold apply_down_at_statement, down_case, down_at.
+  intros Q starts Rs Xs Ss Wks Us Ws Is good covered kept reads asks answers_of
     answers_ok asks_up acc_ok AK Fo Hgood RT OWE Hkept Hreads Hasks Hdata f _
     w dacc expr dtu n s out s' Hok Hpre Hrun.
   pose proof (p_Lr starts) as L.
-  destruct Hpre as (Hh & [Hcov [ap_m Heq]] & Hrd & Hacc & Hfits & Huses
+  destruct Hpre as (Hh & [Hcov [ap_m [Heq HQ]]] & Hrd & Hacc & Hfits & Huses
                     & Hask).
   rewrite Heq in Hrd, Hask.
-  apply Hreads in Hrd. apply Hasks in Hask.
+  apply (Hreads _ _ _ HQ) in Hrd. apply (Hasks _ _ _ _ _ _ HQ) in Hask.
   set (tenv := dw_tenv w) in *. set (md := dw_metadata_of w) in *.
   held_split L.
   (* What the [down_to_up] given is handed. *)
@@ -2001,7 +2002,7 @@ Proof.
       + exact (uses_know_declared good tenv ap_m _ (md k) new Hgood OWE Hfits
                  Fn).
     - split; [apply Hkept |].
-      cbn [term_data]. apply Hdata. exact Hdat. }
+      cbn [term_data]. apply (Hdata _ _ _ _ HQ). exact Hdat. }
   assert (W :
     wp (SimplifyPort.Simplify_expr.simplify_expr f dacc expr dtu)
       (fun a s2 =>
@@ -2075,6 +2076,22 @@ Proof.
       exact (handed_earlier starts Rs Xs AK good s s2 dacc ap_m tenv md d se
                sF Hok ltac:(assumption) ltac:(stays_chain L) Hhd). }
   unfold wp, ends in W. rewrite Hrun in W. exact (W eq_refl eq_refl).
+Qed.
+
+(* The statement at every call: [apply_down_at] at [fun _ => True]. *)
+Theorem apply_down_general : apply_down_general_statement.
+Proof.
+  intros starts Rs Xs Ss Wks Us Ws Is good covered kept reads asks answers_of
+    answers_ok asks_up acc_ok AK Fo Hgood RT OWE Hkept Hreads Hasks Hdata.
+  apply (SimplifyApplyCasesJoinProofs.down_case_weaken
+           _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+           (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ True)).
+  { intros e_m [ap ->]. exists ap. split; [reflexivity | exact I]. }
+  exact (apply_down_at (fun _ => True) starts Rs Xs Ss Wks Us Ws Is good
+           covered kept reads asks answers_of answers_ok asks_up acc_ok AK Fo
+           Hgood RT OWE Hkept (fun s e a _ => Hreads s e a)
+           (fun s d t m e a _ => Hasks s d t m e a)
+           (fun s t a se _ => Hdata s t a se)).
 Qed.
 
 Theorem simplify_apply_down_correct : simplify_apply_down_correct_statement.
