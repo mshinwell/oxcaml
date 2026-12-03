@@ -36,15 +36,12 @@
 (* A DRAFT, ON THE KIT OF CODES: MACHINE FORMS; NOTHING IS PROVED IN
    THIS FILE. WHAT THE TWO STATEMENTS OF THE EQUATIONS ON THE
    PARAMETERS OF A CONTINUATION ASK OF THE CALLS OF THE LOOP, OVER A
-   MACHINE AND OVER CODES: the premises [loop_asks_ok] and
-   [loop_adds_no_name_ok] of the sealed unit equations-states-4
-   (its files SimplifyJoinEquationsStatesSpec.v d9de8158...98b4 and
-   SimplifyJoinNamesStatesSpec.v e839ad90...2205, on the kit before
-   the codes) stated again UNDER NEW NAMES, as NESTS: [gloop_asks_calls]
-   and [gloop_adds_no_name_calls]. Their instances at the machine of
-   Simplify's Rocq text are in the file
-   SimplifyJoinEquationsStatesSpec.v beside this one (not the bytes
-   of the sealed unit's file of that name). The two statements are in
+   MACHINE AND OVER CODES: two premises of a form before the codes,
+   WHICH THIS TREE HAS NOT, stated again UNDER NEW NAMES, as NESTS:
+   [gloop_asks_calls] and [gloop_adds_no_name_calls]. Their instances
+   at the machine of Simplify's Rocq text are in the file
+   SimplifyJoinEquationsStatesSpec.v beside this one. The two
+   statements are in
    SimplifyJoinEquationsStatementsSpec.v, and they are proved from
    the nests in the form of the states
    (SimplifyJoinEquationsStatementsProofs.v): that is where it is
@@ -59,8 +56,8 @@
    - THE ANCHORS, in the order of the text (Join_points.v 389 to 437
      of Simplify's Rocq text; the OCaml original:
      simplify/join_points.ml 267 to 301; the order was taken from
-     the nests of the sealed unit and not certified again against
-     the compiler's text). For a parameter and the type of its
+     the nests of the form before the codes and not certified again
+     against the compiler's text). For a parameter and the type of its
      argument: the name of the parameter after [s0]; its kind with a
      subkind after the state after that; whether the subkind says
      something, after the state after that. Where it does: the kind
@@ -422,10 +419,9 @@
    as a value and is not asked to be held here. No call of the nests
    takes a function.
 
-   NO CLAIM OF TEXT IS IN THIS FILE: the proofs of the two statements
-   of the sealed unit use none (the loop is a fixpoint of the text;
-   their walk binds eleven declared calls of the first order and the
-   taking apart of an answer of the meet).
+   NO CLAIM OF TEXT IS IN THIS FILE: the two statements take none
+   (SimplifyJoinEquationsStatementsSpec.v; the loop is a fixpoint of
+   the text, Join_points.v 389 to 437).
 
    This file follows no file of the compiler.
 

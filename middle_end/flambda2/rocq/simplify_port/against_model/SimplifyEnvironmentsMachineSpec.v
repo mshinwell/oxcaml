@@ -27,10 +27,11 @@
 
 
 (* A DRAFT, ON THE KIT OF CODES. THE CLAIMS OF THE TYPING ENVIRONMENT
-   OVER A MACHINE AND OVER CODES: the three groups of the sealed unit
-   equations-states-4 (its file of this name, sha256 acd388de...af00,
-   on the kit before the codes) stated again on the kit of codes
-   (SimplifyMachineSpec.v, SimplifyCodesSpec.v), with the readings of
+   OVER A MACHINE AND OVER CODES: three groups (of a meet, of the
+   adding of an equation, of the unknown type of a subkind) that a
+   form of this file before the codes had, WHICH THIS TREE HAS NOT,
+   stated again on the kit of codes (SimplifyMachineSpec.v,
+   SimplifyCodesSpec.v), with the readings of
    SimplifyMachineReadingsSpec.v.
    - THE CLAIM OF THE ADDING OF AN EQUATION IS NOT IN THIS FILE: it is
      the one form [gequation_claims] of SimplifyEquationClaimsSpec.v,
@@ -107,9 +108,8 @@
    THE RULE OF EVERY CLAIM, as before the codes. Every field is a
    claim about a call, asked only from a state with [gok] that holds
    the inputs of the call. THE INPUTS ARE READ AT THE STATE OF THE
-   CALL AND THE ANSWER AT THE STATE AFTER. What a claim says of the
-   model's values is what the field of the same name of the sealed
-   unit says. A CLAIM IS ASSUMED, NOT PROVED; the evidence of each is
+   CALL AND THE ANSWER AT THE STATE AFTER. A CLAIM IS ASSUMED,
+   NOT PROVED; the evidence of each is
    that of the field of [environments]
    (SimplifyTypingEnvContractsSpec.v) of the name given, with its
    limits, and is not repeated here. NO CLAIM SAYS THAT A CALL KEEPS
@@ -303,10 +303,20 @@ Section Environment_claims.
     (* The meet of an alias of a simple that may occur in terms, as its
        first type: THE TYPE ANSWERED IS THE FIRST TYPE GIVEN. An
        equality of the values of the machine. *)
-    (* ASSUMED. Read: the lines that the head of the file of the sealed
-       unit names; they show less than the field (the type answered is
-       the first type given where the compiler finds a canonical
-       simple of the first type). *)
+    (* ASSUMED. Read: types/env/meet_env.ml 494 to 526 (where the
+       compiler finds a canonical simple of the first type, the
+       result is [Left_input] or [Both_inputs], or the answer is
+       [Bottom]); types/meet_and_join.ml 64 to 69 (for both the value
+       is the left one) and 2509 to 2521 (the type answered is that
+       value, and the answer is [Bottom] where it is obviously
+       bottom); the same in types/meet_and_n_way_join.ml 60 to 65 and
+       3148 to 3160. THOSE LINES SHOW LESS THAN THE FIELD: the type
+       answered is the first type given WHERE THE COMPILER FINDS A
+       CANONICAL SIMPLE OF THE FIRST TYPE at the name mode of types
+       (meet_env.ml 452 to 459). NOT READ, AND NOT GIVEN BY THE
+       PREMISES OF THE FIELD: that a type that the reading reads as
+       an alias of a simple that may occur in terms is, for the
+       compiler, such an alias. *)
     g_meet_alias_left :
       forall (te : El te_c) (ty1 ty2 : El ty_c) (tenv : Typing_env.t)
         (t1 t2 : flambda_type),
@@ -368,9 +378,10 @@ Section Environment_claims.
            r_type (Rs s') ty = Some t ->
            holds tenv t1 t2 tenv' t).
 
-  (* THE FORM BEFORE: the six fields of the group of a meet of the
-     sealed unit, each under its name with [ge_] in the place of
-     [g_]. NOT THE GROUP: the premise of the statement below. *)
+  (* THE FORM BEFORE: the six fields that the group of a meet had
+     before the codes (in a form of this file that this tree has
+     not), each under its name with [ge_] in the place of [g_]. NOT
+     THE GROUP: the premise of the statement below. *)
   Record gmeet_every_claims (St : gstates) (te_c ty_c : code)
       {Dacc Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
@@ -494,9 +505,10 @@ Section Environment_claims.
                   type_satisfied statics valuation v t)
   }.
 
-  (* THE FORM BEFORE: the two fields of the group of the sealed unit,
-     each under its name with [ge_] in the place of [g_]. NOT THE
-     GROUP: the premise of the statement below. *)
+  (* THE FORM BEFORE: the two fields that the group had before the
+     codes (in a form of this file that this tree has not), each
+     under its name with [ge_] in the place of [g_]. NOT THE GROUP:
+     the premise of the statement below. *)
   Record gsubkind_every_claims (St : gstates) (am_c mw_c ks_c : code)
       {Dacc Te Ty Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)

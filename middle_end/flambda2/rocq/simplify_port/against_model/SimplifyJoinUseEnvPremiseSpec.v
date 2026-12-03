@@ -56,11 +56,9 @@
    - ONE PREMISE STANDS FOR A UNIT ([gdefine_params_gives]): the
      statement of the definition of the parameters
      ([DE.define_parameters]). It is taken here in one definition,
-     as what that unit's theorem has to give. (IN THE UNITS IN WHICH
-     THIS FILE WAS SEALED FIRST, use-env-codes-1 to use-env-codes-3,
-     that unit was owed: it was not on the kit of codes. It is on
-     this kit since the unit define-params-codes-1: at the machine
-     of Simplify's Rocq text and the states of record its theorem
+     as what that unit's theorem has to give. (It is proved on this
+     kit: at the machine
+     of Simplify's Rocq text and the states of record the theorem
      [define_params_gives], SimplifyJoinDefineStatesProofs.v, gives
      this statement from the laws and the claims that the
      definition takes.)
@@ -343,10 +341,9 @@ Section UsePremise.
      SimplifyJoinDefineSpec.v). The premises on the model's side are
      those of the landed statement [define_parameters_statement]. *)
   (* A PREMISE THAT STANDS FOR A UNIT: NOT A CLAIM ABOUT ONE CALL OF THE
-     COMPILER. (In the units use-env-codes-1 to use-env-codes-3 the
-     unit of the definition of the parameters was on the kit before
-     the codes, define-params-states-2, and not on this kit. It is
-     on this kit since the unit define-params-codes-1.) *)
+     COMPILER. (The theorem of the definition of the parameters is
+     on this kit: [define_params_gives],
+     SimplifyJoinDefineStatesProofs.v.) *)
   Definition gdefine_params_gives : Prop :=
     forall (denv : El denv_c) (params' : El bps_c) (tenv : Typing_env.t)
       (params : list variable)

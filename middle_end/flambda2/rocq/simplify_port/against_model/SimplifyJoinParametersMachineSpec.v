@@ -33,8 +33,8 @@
    through its instance (SimplifyJoinParametersPortSpec.v). THE
    CLAIMS OF THE PARAMETERS OF A CONTINUATION OVER A MACHINE AND OVER
    CODES: the group
-   [gparameter_claims] of the sealed unit equations-states-4 (its file
-   of this name, sha256 914b4514...95a4, on the kit before the codes)
+   [gparameter_claims] that a form of this file before the codes
+   had, WHICH THIS TREE HAS NOT,
    stated again on the kit of codes (SimplifyMachineSpec.v,
    SimplifyCodesSpec.v), with the readings of
    SimplifyMachineReadingsSpec.v. FIVE FIELDS, EACH WITH THE TEXT THAT

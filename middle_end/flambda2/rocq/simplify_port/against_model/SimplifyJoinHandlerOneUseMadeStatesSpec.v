@@ -60,7 +60,8 @@
    ([ghandler_one_use_premise],
    SimplifyJoinHandlerOneUseMachineSpec.v), its instance and the
    three proofs that an instance is the form of the states
-   (SimplifyJoinHandlerOneUseTextProofs.v) are those of the first
+   (the first part of SimplifyJoinHandlerOneUseStatesProofs.v) are
+   those of the first
    statement, and the conclusion names no code.
 
    WHAT IT CONCLUDES THAT THE FIRST DOES NOT. Both say, IF THE FUNCTION

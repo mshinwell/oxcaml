@@ -45,7 +45,8 @@
    recursive and has one use, which is inlinable) AT THE MACHINE OF
    SIMPLIFY'S ROCQ TEXT: THE STATEMENT, AND ITS WHOLE PREMISE. NOTHING
    IS PROVED HERE. The proofs of the three statements "the instance
-   is the form of the states": SimplifyJoinHandlerOneUseTextProofs.v.
+   is the form of the states": the first part of
+   SimplifyJoinHandlerOneUseStatesProofs.v.
    The proof of the statement of the function
    ([handler_one_use_statement]), at the states of record:
    SimplifyJoinHandlerOneUseStatesProofs.v.

@@ -46,19 +46,16 @@
    the premise only, so that an Example can show the whole of it at
    one toy machine. NO SUCH EXAMPLE IS BUILT.
 
-   THE PREMISE WAS THAT OF THE FIRST STOP OF THIS UNIT (the folder
-   handler-no-join-codes-1), NOT CHANGED: the proof walked the text
-   with it, and no part of it was changed. TWO DEFINITIONS THAT IT
+   THE PREMISE WAS WRITTEN BEFORE THE PROOF, AND NOT CHANGED FOR IT:
+   the proof walked the text with it, and no part of it was
+   changed. TWO DEFINITIONS THAT IT
    NAMES WERE CHANGED AFTER THAT PROOF
    (SimplifyJoinUnknownTypesMachineSpec.v: the claim of an equation
    is taken without its part on the simples at the normal name
    mode, and the nest of the parameters given the unknown types
    asks that part of each of its equations). No definition of this
    file was changed for that; the statement is proved with them,
-   by the same text of proof. (The unit before the
-   codes, handler-no-join-states-1, is a record only: its text was
-   compiled with the keeping of three calls as variables of a
-   section.)
+   by the same text of proof.
 
    THE CASE. The function makes the environment of every use, which
    this case does not read; it sets the replay history in the
@@ -107,7 +104,7 @@
      3. [g_use_envs_as_many]: the map that makes the environments
         of the uses answers as many as there are uses. NOTHING ELSE
         IS SUPPOSED OF WHAT IT ANSWERS.
-     THE RECORD BEFORE THE CODES (handler-no-join-states-1) TOOK A
+     A FORM BEFORE THE CODES, WHICH THIS TREE HAS NOT, TOOK A
      CLAIM OF TEXT FOR EACH OF THE FIRST TWO (the call runs as its
      text); THIS FORM IS ENOUGH, AND ASKS LESS OF A CALLER, because
      the walk reads, of the environment that each call answers,

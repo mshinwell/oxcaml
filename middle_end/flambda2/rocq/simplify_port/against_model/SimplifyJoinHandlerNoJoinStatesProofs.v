@@ -43,10 +43,11 @@
    WHERE NO JOIN IS MADE: THE PROOF OF THE STATEMENT
    ([handler_no_join_machine] has the statement
    [handler_no_join_machine_statement],
-   SimplifyJoinHandlerNoJoinStatesSpec.v), WITH THE PREMISE OF THE
-   FIRST STOP OF THIS UNIT (the folder handler-no-join-codes-1), of
-   which no definition of this unit was changed; two definitions
-   that it names were changed after that stop (the head of
+   SimplifyJoinHandlerNoJoinStatesSpec.v), WITH THE PREMISE AS IT
+   WAS WRITTEN BEFORE THE PROOF: no definition of that file or of
+   SimplifyJoinHandlerNoJoinMachineSpec.v was changed for the
+   proof; two definitions that the premise names were changed
+   after the proof was first made (the head of
    SimplifyJoinHandlerNoJoinMachineSpec.v), and the text of this
    proof is the one that it was. NOTHING IS ASSUMED IN THIS FILE:
    what the theorem takes is its one premise.

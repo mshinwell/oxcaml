@@ -52,9 +52,8 @@
    two are one (proved in SimplifyJoinEquationsStatesProofs.v). The
    groups are in SimplifyEnvironmentsPortSpec.v,
    SimplifyEquationClaimsPortSpec.v and
-   SimplifyJoinParametersPortSpec.v. The two statements of the unit
-   are in SimplifyJoinEquationsStatementsSpec.v. The sealed unit
-   equations-states-4, on the kit before the codes, is not changed.
+   SimplifyJoinParametersPortSpec.v. The two statements are in
+   SimplifyJoinEquationsStatementsSpec.v.
 
    THE NESTS. Each call is asked by [later_ok]
    (SimplifyStatesSpec.v) from the states of the record given with
@@ -62,8 +61,9 @@
    hold its inputs; the first call of the loop from the states that
    follow [s0]. The order of the calls is that of the text
    (Join_points.v 389 to 437; the OCaml original:
-   simplify/join_points.ml 267 to 301), taken from the nests of the
-   sealed unit and not certified again against the compiler's text.
+   simplify/join_points.ml 267 to 301), taken from the nests of a
+   form before the codes, WHICH THIS TREE HAS NOT, and not certified
+   again against the compiler's text.
    - WHAT IS ASKED: of the machine width, that it is the 64-bit one;
      of the meet and of the equation, what each keeps
      ([meet_keeps_calls], [equation_keeps_calls]) AND THAT IT KEEPS

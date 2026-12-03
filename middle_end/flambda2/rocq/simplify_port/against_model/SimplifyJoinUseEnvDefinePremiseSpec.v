@@ -42,9 +42,9 @@
    (SimplifyJoinUseEnvPremiseSpec.v), which stays as it is.
    - LOST: [gdefine_params_gives], THE PREMISE THAT STOOD FOR A UNIT:
      what the theorem of the definition of the parameters had to
-     give. That unit is now on this kit (define-params-codes-1), and
+     give. The definition of the parameters is now on this kit, and
      its theorem gives it at Simplify's Rocq text
-     ([define_params_gives]).
+     ([define_params_gives], SimplifyJoinDefineStatesProofs.v).
    - GAINED: [gdefine_groups] (SimplifyJoinDefineMachineSpec.v), the
      eight parts of what that unit takes of the laws and of the
      claims, each ASSUMED:

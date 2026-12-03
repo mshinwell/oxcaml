@@ -76,9 +76,10 @@
    parameters and of the types at the state of the equations.
    THROUGH NAMED PREMISES, WHICH THIS STATEMENT TAKES AND DOES NOT
    PROVE: the owed statement of the definition of the parameters
-   ([gdefine_params_gives]; in the units use-env-codes-1 to
-   use-env-codes-3 the unit of that definition was not on this kit;
-   it is on it since the unit define-params-codes-1, and
+   ([gdefine_params_gives]; the theorem of that definition gives
+   it at the machine of Simplify's Rocq text and the states of
+   record: [define_params_gives],
+   SimplifyJoinDefineStatesProofs.v; and
    SimplifyJoinUseEnvDefinePortSpec.v has the statement of the
    caller with what the definition takes in the place of this
    premise), the keeping of the typing environment by the replay
@@ -95,8 +96,9 @@
    fuel of the run; the theorem of the composition over a machine
    ([guse_site_gives_equations_premise]) gives the whole premise of
    the equations at the state at which the text calls them; THE
-   THEOREM OF THE EQUATIONS ([equations_names_machine], the unit
-   equations-codes-states-4) IS APPLIED THERE; the two calls after
+   THEOREM OF THE EQUATIONS ([equations_names_machine],
+   SimplifyJoinEquationsStatementsProofs.v) IS APPLIED THERE; the
+   two calls after
    (the kind and the identifier of the use) keep the states, and the
    reading is carried to the state after them.
    THAT THE CALLS KEEP IS NO PREMISE: each is in the list of record.

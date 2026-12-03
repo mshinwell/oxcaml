@@ -40,11 +40,12 @@
    IS PROVED HERE. THE STATEMENT
    ([handler_no_join_machine_statement]) IS PROVED IN
    SimplifyJoinHandlerNoJoinStatesProofs.v
-   ([handler_no_join_machine]), WITH THE PREMISE OF THE FIRST STOP OF
-   THIS UNIT (the folder handler-no-join-codes-1), of which no
-   definition of this unit was changed; two definitions of the
+   ([handler_no_join_machine]), WITH THE PREMISE AS IT WAS WRITTEN
+   BEFORE THE PROOF: no definition of this file or of
+   SimplifyJoinHandlerNoJoinMachineSpec.v was changed for the
+   proof; two definitions of the
    parameters given the unknown types, which it names, were changed
-   after that stop (the head of
+   after the proof was first made (the head of
    SimplifyJoinHandlerNoJoinMachineSpec.v).
    Proved in the first part of
    SimplifyJoinHandlerNoJoinStatesProofs.v: that each instance over
@@ -74,9 +75,9 @@
    the landed premises.
 
    WHAT IT TAKES OF THE OTHER UNITS OF THE JOIN.
-   - OF THE PARAMETERS GIVEN THE UNKNOWN TYPES (the unit
-     unknown-types-codes-2, its statement
-     [unknown_types_machine_statement]): ITS WHOLE PREMISE, in
+   - OF THE PARAMETERS GIVEN THE UNKNOWN TYPES (the statement
+     [unknown_types_machine_statement],
+     SimplifyJoinUnknownTypesStatesSpec.v): ITS WHOLE PREMISE, in
      pieces. Its eleven laws and claims are taken as they are
      ([unknown_types_groups]); its start is not a premise here, but
      what the proof makes at the state of each of the two
@@ -84,11 +85,13 @@
      addition of the lifted constants, its width there, its
      readings from the start of this file through the calls
      between.
-   - OF THE ENVIRONMENT OF A USE (the unit use-env-codes-4): ONE CLAIM
-     ([port_with_replay_keeps_te]) AND NOTHING ELSE. The function
+   - OF THE ENVIRONMENT OF A USE: ONE CLAIM
+     ([port_with_replay_keeps_te], SimplifyJoinUseEnvTextsSpec.v)
+     AND NOTHING ELSE. The function
      makes the environment of every use and this case does not read
-     them: no premise of that unit is taken, and nothing is said of
-     what the map answers but how many.
+     them: no premise of the statement of the environment of a use
+     is taken, and nothing is said of what the map answers but how
+     many.
 
    WHAT IS HERE.
    - THE TEXT (section 1). The map that makes the environments of
@@ -111,8 +114,8 @@
      PART, IN THE FORM OF THE STATES
      ([port_handler_no_join_premise_parts_statement]).
 
-   WHAT THE FORM BEFORE THE CODES HAD AND THIS HAS NOT (the folder
-   handler-no-join-states-1, a record only): the nest asked from
+   WHAT A FORM BEFORE THE CODES HAD AND THIS HAS NOT (this tree has
+   not that form): the nest asked from
    every state of record (there the second call was asked from
    every state that holds the answer of the first; here each call
    is asked from the states after
@@ -125,7 +128,7 @@
    that the text gives it); a companion statement that the state
    after is of the record and holds the result (NOT STATED HERE).
 
-   THE RECORD BEFORE THE CODES TOOK A CLAIM OF TEXT FOR EACH OF THE TWO
+   THE FORM BEFORE THE CODES TOOK A CLAIM OF TEXT FOR EACH OF THE TWO
    CALLS ON THE ANALYSIS OF THE JOIN AND ON THE COLD MARK (the call
    runs as its text); THE FORM HERE IS ENOUGH, AND ASKS LESS OF A
    CALLER, because the walk reads, of the environment that each

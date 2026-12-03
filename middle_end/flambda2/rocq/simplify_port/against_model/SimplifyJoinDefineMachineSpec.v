@@ -37,9 +37,7 @@
    Simplify's Rocq text (SimplifyJoinDefineStatesSpec.v), because
    its proof walks the text of the function; over a machine there
    is the premise only, so that an Example can show the whole of it
-   at one toy machine. (IN THE UNIT IN WHICH THIS FILE WAS FIRST
-   SEALED, define-params-codes-1, no such Example was built. One is
-   among the files that this file is now sealed with:
+   at one toy machine. (Such an Example is in this folder:
    [joint_define_premise], SimplifyJoinHandlerOneUseJointExample.v.)
 
    WHAT THE PREMISE IS MADE OF.
@@ -58,8 +56,7 @@
        parameters are read through the view; this says that the two
        agree where the view reads;
      * THE CLAIMS OF A DEFINITION ([gdefinitions_claims],
-       SimplifyDefinitionsMachineSpec.v: THE GROUP OF THAT FILE,
-       that file by the bytes of the unit binding-codes-5; two
+       SimplifyDefinitionsMachineSpec.v: THE GROUP OF THAT FILE; two
        fields: a bound variable made reads from the states after
        its making; and ONE reading of the environment that the
        definition answers has the four properties of
@@ -112,9 +109,9 @@
    PROOF.
 
    THE VARIABLE OF A PARAMETER ([gparam_variable_claims]): the group
-   of the sealed unit define-params-states-2 (its file of this name,
-   on the kit before the codes), with [El] of a code where the type
-   of the parameter stood. The identifier of a variable and the
+   that a form of this file before the codes had (this tree has not
+   that form), with [El] of a code where the type of the parameter
+   stood. The identifier of a variable and the
    debugging identifier are two ordinary types in the group; in the
    premise they are [El] of two codes, because the making of a
    bound variable asks them held. What it says is the same: the

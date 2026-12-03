@@ -51,15 +51,14 @@
    THE STATEMENT IS PROVED WITH THIS PREMISE
    (SimplifyJoinUnknownTypesStatesProofs.v: the walk of the text).
    NO PART OF THE PREMISE WAS CHANGED FOR THE FIRST PROOF: the
-   definitions of this file were those of the first stop of this
-   unit (unknown-types-codes-1), where no proof had walked the
-   text. TWO DEFINITIONS WERE CHANGED AFTER THAT PROOF, and the
+   definitions of this file were written before a proof had walked
+   the text. TWO DEFINITIONS WERE CHANGED AFTER THAT PROOF, and the
    statement is proved again with them: [gunknown_types_groups]
    takes the claim of an equation without its part on the simples
    at the normal name mode, and [gunknown_fold_asks_calls] asks
    that part of each of its equations (THE PREMISE OF THE SIMPLES,
    below).
-   (The unit before the codes, unknown-types-states-3, is proved
+   (A form before the codes, WHICH THIS TREE HAS NOT, was proved
    too. This premise is made of the parts of its premises, in the
    forms of this kit, AND ASKS LESS IN FOUR PLACES: the law that the
    view of the names follows the states is not here; the nest is
@@ -69,7 +68,7 @@
    function; the definition is one field of [gdefinitions_claims], with
    one witness, not several fields of every reading. The proof
    needed no more in any of the four. THE PREMISE OF THE SIMPLES IS
-   NOT COMPARED WITH THAT UNIT HERE.) THE PROOF DOES NOT USE THREE
+   NOT COMPARED WITH THAT FORM HERE.) THE PROOF DOES NOT USE THREE
    OF THE FIVE CLAIMS OF THE PARAMETERS (the name of a parameter,
    the kind of a kind with a subkind, the bottom type of a kind):
    the group is taken whole.
@@ -88,8 +87,7 @@
      * THE CLAIMS OF A DEFINITION ([gdefinitions_claims],
        SimplifyDefinitionsMachineSpec.v) and OF THE NAME OF A
        VARIABLE AND THE KIND OF A TYPE ([gname_kind_claims],
-       SimplifyNameKindMachineSpec.v): THE TWO GROUPS OF THOSE FILES,
-       those files by the bytes of the unit binding-codes-7;
+       SimplifyNameKindMachineSpec.v): THE TWO GROUPS OF THOSE FILES;
      * THE CLAIMS OF THE PARAMETERS ([gparameter_claims],
        SimplifyJoinParametersMachineSpec.v) and OF THE VARIABLE OF A
        PARAMETER ([gparam_variable_claims],
@@ -228,7 +226,7 @@
 
    THE FOUR CLAIMS OF TEXT, each in the form that reads the answer at
    the state after ([greturns_as_text],
-   SimplifyReturnsAsTextSpec.v: A FORM LOCAL TO MY UNITS, not the
+   SimplifyReturnsAsTextSpec.v: A FORM OF THAT FILE, not the
    kit's), asked only from the states with [gok] that hold the
    inputs, and only where the call returns:
    - the call returns as its text on the record of the text of the

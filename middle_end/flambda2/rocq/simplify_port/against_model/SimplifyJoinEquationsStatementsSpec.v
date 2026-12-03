@@ -58,9 +58,8 @@
    name mode (the fields [meet_terms] and [equation_terms] of
    [environments]).
 
-   WHAT THEY ARE: the statements of the same two names of the sealed
-   unit equations-states-4 (on the kit before the codes), with these
-   changes.
+   WHAT THEY ARE: two statements of a form before the codes, WHICH
+   THIS TREE HAS NOT, with these changes.
    - THE START CONDITION is one definition ([equations_start],
      [equations_names_start], SimplifyJoinEquationsStatesSpec.v), and
      its nests are in the form of a call after another: each call
@@ -150,12 +149,12 @@
    width of an accumulator (the width is a level of the nest), no
    reading of an accumulator and no claim of text.
 
-   THE PREMISES HERE AGAINST THOSE OF THE SEALED UNIT. The
+   THE PREMISES HERE AGAINST THOSE OF THE FORM BEFORE THE CODES. The
    groups ask for one witness where those asked of every reading of
    an answer: that the forms of every reading give the forms of one
    witness is proved over a machine
    (SimplifyEnvironmentsMachineProofs.v). The nests ask of fewer
-   states: that the premises of the sealed unit give these nests is
+   states: that the premises of the form before give these nests is
    NOT PROVED. THE FIRST NEST ASKS ONE THING THAT THE GROUPS HERE DO
    NOT SAY: of each meet and each equation of the nest, that it
    keeps the simples at the normal name mode, OF EVERY READING. That

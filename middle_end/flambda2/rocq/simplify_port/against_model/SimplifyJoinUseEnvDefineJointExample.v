@@ -47,8 +47,7 @@
    TWO UNITS. A CLOSED EXAMPLE OF THE TRANSFER OF PREMISES ON A TOY,
    AND NOT A RESULT ABOUT THE COMPILER. Its machine, states, readings,
    views and calls are its own. IT IS THE EXAMPLE OF THE CALLER
-   (SimplifyJoinUseEnvJointExample.v of the unit use-env-codes-3,
-   which is not a file of this unit), EXTENDED: its text is taken,
+   (SimplifyJoinUseEnvJointExample.v), EXTENDED: its text is taken,
    and changed where said. What is added is said under "WHAT IS NEW
    HERE": the types, the calls and the cases of the invariant in the
    sections 1, 2 and 4, and the sections 18 to 24.
@@ -198,8 +197,8 @@
      [joint_use_calls_keep]).
 
    THE TOY. It is the toy of the Example of the equations
-   (SimplifyJoinEquationsJointExample.v, of the unit
-   equations-codes-states-4), EXTENDED TWICE; its text is taken, and
+   (SimplifyJoinEquationsJointExample.v), EXTENDED TWICE; its text is
+   taken, and
    changed where said.
    AS IN THE EXAMPLE OF THE EQUATIONS. A STATE has two tables: the
    count of the variables made (the variable [i] has its entry where

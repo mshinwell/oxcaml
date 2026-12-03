@@ -96,8 +96,8 @@
      [joint_use_calls_keep]).
 
    THE TOY. It is the toy of the Example of the equations
-   (SimplifyJoinEquationsJointExample.v, of the unit
-   equations-codes-states-4), EXTENDED; its text is taken, and
+   (SimplifyJoinEquationsJointExample.v), EXTENDED; its text is
+   taken, and
    changed where said.
    AS THERE. A STATE has two tables: the count of the variables made
    (the variable [i] has its entry where [i] is below the count) and

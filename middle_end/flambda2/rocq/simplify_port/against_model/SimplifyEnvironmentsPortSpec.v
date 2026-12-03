@@ -168,8 +168,9 @@ Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
   (* The meet of an alias of a simple that may occur in terms, as its
      first type: THE TYPE ANSWERED IS THE FIRST TYPE GIVEN. An
      equality of the compiler's values. *)
-  (* ASSUMED. Read: the lines that the head of the file of the sealed
-     unit equations-states-4 names; they show less than the field.
+  (* ASSUMED. Read: the lines named at the field [g_meet_alias_left]
+     of SimplifyEnvironmentsMachineSpec.v; they show less than the
+     field.
      Tested: by a count at ONE meet of the compiler's text, the meet
      of the fold of [add_continuation_use]
      (middle_end/flambda2/simplify/env/continuation_uses_env.ml 83),

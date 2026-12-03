@@ -44,16 +44,15 @@
    machine of the text, where the flag is false). NOTHING IS PROVED
    HERE.
    (SimplifyJoinDefineStatesProofs.v has the proofs of the two
-   statements of section 3 and of the statement of section 4;
-   SimplifyJoinDefineTextProofs.v those of four small statements of
+   statements of section 3 and of the statement of section 4 and,
+   in its first part, those of four small statements of
    sections 1 and 2: that the text is the fold; that the two forms
    of the claims of text are one, two statements; and that the laws
    and the claims are the eight parts named at the machine of the
    text.)
 
-   IT IS THE STATEMENT OF THE SEALED UNIT define-params-states-2
-   ([define_parameters_states_statement], on the kit before the
-   codes), STATED AGAIN ON THE KIT OF CODES. The landed statement
+   IT IS A STATEMENT OF A FORM BEFORE THE CODES, WHICH THIS TREE HAS
+   NOT, STATED AGAIN ON THE KIT OF CODES. The landed statement
    [define_parameters_statement] (SimplifyJoinDefineSpec.v), which
    asks each claim at every state, stays as it is.
 
@@ -83,8 +82,10 @@
      [text_held_laws] (nine fields) is now ONE law: the record of
      the text of an environment held is held.
    - THE GROUP OF A DEFINITION IS THE ONE OVER CODES OF OTHER FILES
-     (SimplifyDefinitionsMachineSpec.v and three files more, by the
-     bytes of the unit binding-codes-5), AND IT ASKS LESS THAN THE
+     (SimplifyDefinitionsMachineSpec.v, with
+     SimplifyDefinitionsMachineProofs.v,
+     SimplifyDefinitionsStatesSpec.v and
+     SimplifyDefinitionsStatesProofs.v), AND IT ASKS LESS THAN THE
      ONE BEFORE THE CODES: it has two fields where that one had
      eight. The name of a variable and the kind of a type are in
      another group, which this statement does not take. The five
