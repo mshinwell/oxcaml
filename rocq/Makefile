@@ -116,6 +116,8 @@ EXTRACT := $(LOOP_DIR)/Extract.v
 FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaAliasLetsProofs.v \
   rewrites/lets/FlambdaAliasLetsSpec.v \
+  nominal/FlambdaAlphaExitsProofs.v \
+  nominal/FlambdaAlphaExitsSpec.v \
   nominal/FlambdaAlphaFreshProofs.v \
   nominal/FlambdaAlphaFreshSpec.v \
   nominal/FlambdaAlphaGroupProofs.v \

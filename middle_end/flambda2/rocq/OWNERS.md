@@ -1145,6 +1145,16 @@ compiled with it, and are read by the model's reviewer.
   match the pattern of T4's files of the meet: these files are this
   stream's and not T4's, and a change to them is asked of this
   stream.
+- `middle_end/flambda2/rocq/nominal/FlambdaAlphaExits*` (the exits of
+  two alpha-equivalent terms, with their static environments: from
+  one start, an exit of one term gives an exit of the other with the
+  same continuation, values, heap and read record, the same
+  statically allocated values, and code that is paired id for id and
+  that the model's comparison accepts; the code is not paired by
+  alpha-equivalence, which is a stronger statement, not stated). The
+  names match the pattern of N1's files of alpha-equivalence
+  (`FlambdaAlpha*`): these files are this stream's and not N1's, and
+  a change to them is asked of this stream.
 
 ## R1, R2: reviewers
 
