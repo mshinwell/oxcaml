@@ -33,11 +33,10 @@
 
    FILE.cmt: the typed tree, under BUILD_ROOT (the _build/default of a build of
    the compiler); SOURCE_ROOT: the root of the sources that the build was made
-   from; DECL_DIR: the folder decl/ of the port (the tool reads its tables, and
-   tools/portgen/LIBRARY.tsv beside it: DECL_DIR/../tools/portgen/). It writes
-   OUT.v, and OUT_ABBREVIATIONS.v if the compiler's file makes abbreviations of
-   modules (GUIDE.md, section 1). The first comment of each names the text that
-   is followed as Git names it (tools/follows.py). KEPT.tsv says what became of
+   from; DECL_DIR: the folder decl/ of the port. It writes OUT.v, and
+   OUT_ABBREVIATIONS.v if the compiler's file makes abbreviations of modules
+   (GUIDE.md, section 1). The first comment of each names the text that is
+   followed as Git names it (tools/follows.py). KEPT.tsv says what became of
    each definition and names each construct that was marked, left or refused.
    The exit status is 0 if OUT.v was written, 2 if the file was refused (no
    OUT.v then: KEPT.tsv says why), 1 if the typed tree could not be read.
@@ -72,12 +71,6 @@ let () =
   match args with
   | [cmt; build_root; source_root; decl_dir; out; out_abbreviations; kept] -> (
     Tables.load decl_dir;
-    (* the table of the standard library is the tool's own, beside its sources:
-       DECL_DIR/../tools/portgen/LIBRARY.tsv *)
-    Tables.load_library
-      (List.fold_left Filename.concat
-         (Filename.dirname decl_dir)
-         ["tools"; "portgen"; "LIBRARY.tsv"]);
     Tables.load_types decl_dir;
     Tables.load_variants decl_dir;
     match Reader.read ~build_root ~source_root cmt with
@@ -90,7 +83,6 @@ let () =
         try Ok (Port.translate ~decl_dir ~not_bare file) with
         | Port.Refused why -> Error why
         | Rocq.Unsafe why -> Error why
-        | Failure why -> Error why
         | Port.Unported (what, l) ->
           Error
             (Printf.sprintf "line %d: outside any definition: %s" l.line what)

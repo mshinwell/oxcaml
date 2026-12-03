@@ -184,10 +184,7 @@ Simplify where a `match` takes apart a tuple that is written in place and
 two parts of the tuple are not at rest: each may run a call, reads a field
 that can be assigned, or is an application that answers a function
 (`tools/portgen/MATCHED-TUPLES.tsv`, whose head says why). A new such
-place stops `make`. And it makes again the table by which the tool
-knows, of a function of the standard library, whether it runs nothing
-when it is given its first arguments only (`tools/portgen/LIBRARY.tsv`,
-below), and stops if that is not the table of the folder.
+place stops `make`.
 
 WHICH FILES ARE ON THE LIST, AND WHAT EACH STANDS ON. A file is put on
 the list when four things hold. The tool writes it whole: a `Parameter`
@@ -290,8 +287,8 @@ compiler's file, and the note before each definition names its lines.
 The first comment of such a file is fixed words, with the path of the
 compiler's file and the name that Git gives its text. A note quotes
 nothing of the compiler's lines. The tool has no reading of OCaml's text
-of its own, no reading of the standard library, and no reading of what
-it has written.
+of its own, no reading of the standard library and no table of it, and
+no reading of what it has written.
 
 IT HAS BEEN RUN, ROUND AFTER ROUND, ON SMALL FILES WRITTEN TO MAKE IT
 FAIL, AND NO ROUND HAS ENDED WITHOUT A FAULT. Most rounds found functions
@@ -364,9 +361,8 @@ taking away what read or copied such a text:
   `Simplify_variadic_primitive.v`;
 - every comment that the tool writes is under one rule, and every string
   goes through one function (THE RULE OF A COMMENT, below);
-- the standard library is not read: the tool looks the answer up in a
-  table that a program made with the compiler's own parser
-  (`tools/portgen/LIBRARY.tsv`, below).
+- the standard library is not read, and the tool has no table of it
+  (THE STANDARD LIBRARY, below).
 
 Mended in the same rounds, three things that wrote no wrong text: an
 optional parameter with a default that has the name of a constructor of
@@ -416,14 +412,13 @@ DID NOT MAKE. The tool works from the typed tree of the compiler's file
 (with the compiled interfaces that the tree names, and the one of the
 file itself, which stands beside it: what the file's interface has) and
 from tables that are checked in: those of `decl/` (`INDEX.tsv`,
-`ARITIES.tsv`, `VARIANTS.tsv`), and `tools/portgen/LIBRARY.tsv`. The
-places below are the only ones where it decides something from another
-text (the compiler's file, a file of `decl/`), or puts a text that it
-did not make itself into a comment or a string of Rocq, where Rocq's
-lexer reads it and not OCaml's. Whoever checks the tool should start
-from this list. It was made from the code: every place of `port.ml` and
-`tables.ml` that opens a file, or takes the text of the source or its
-tokens.
+`ARITIES.tsv`, `VARIANTS.tsv`). The places below are the only ones where
+it decides something from another text (the compiler's file, a file of
+`decl/`), or puts a text that it did not make itself into a comment or a
+string of Rocq, where Rocq's lexer reads it and not OCaml's. Whoever
+checks the tool should start from this list. It was made from the code:
+every place of `port.ml` and `tables.ml` that opens a file, or takes the
+text of the source or its tokens.
 
 What is read from the text. The tokens are those of the compiler's own
 lexer (`Lexer.token_with_comments` of the OCaml whose typed tree is
@@ -514,23 +509,16 @@ the functions that make them put a mark before and after what they make
 when the file is whole the marks are taken out, and a mark of a comment
 or a double quote that stands outside them refuses the file.
 
-THE TABLE OF THE STANDARD LIBRARY (`LIBRARY.tsv`, `library.ml`). A
-function that is given its first arguments only runs nothing if its
-definition takes more parameters before anything runs (`decl/README.md`,
-the section of `ARITIES.tsv`). For a value of a unit of the standard
-library itself, the table has that number, the file of the tree's
-`stdlib/` that defines it, and the name that Git gives the bytes of that
-file; the tool looks it up, and refuses a table that is not of the file
-that is there. `library.ml` makes the table, and its head says what the
-number is. It is a program apart, linked with THE PARSER OF THE TREE as
-the build of the compiler has it compiled (the tool itself is linked
-with the library of the OCaml that builds the tree, whose parser does
-not read the language of the tree's standard library). `run.sh` checks
-that the sources of that parser in the build root are those of the
-tree, makes the table again, and stops if it is not the table of the
-folder. The rule that the number follows is the one that `tools/papp.py`
-states for the standard library; whether that rule is right is not
-checked here.
+THE STANDARD LIBRARY. A function that is given its first arguments only
+runs nothing if its definition takes more parameters before anything
+runs (`decl/README.md`, the section of `ARITIES.tsv`). The tool knows
+that of a function of the standard library only where `decl/ARITIES.tsv`
+says it, as of every other function. Where the table has no number the
+tool does not know what runs: it writes the call with a mark,
+`PORT-GAP(papp)`, and a reader decides. It does not read the library and
+it has no table of its own: a table made from the library's text has to
+find which binding of a name is the one that the unit gives, and that is
+the work of the compiler, not of this tool.
 
 WHAT THE LIST DOES NOT COVER. A variable of a pattern that Rocq reads as
 a constructor: the tool has a list of such names (`pattern_constructors`
@@ -553,6 +541,4 @@ of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove
 It needs `ocamlfind` with the compiler's library (`compiler-libs`) and
 `str` of the OCaml on the path, which must be the OCaml that made the
 build whose typed trees are read: OCaml 5.4.1, which compiles the first
-stage of the build. `tools/portgen/run.sh` also needs, in the build
-root, the compiled parser of the tree (`ocamlcommon.cmxa` or
-`ocamlcommon.cma`; `tools/typedtrees.sh` asks for the second).
+stage of the build.

@@ -150,8 +150,11 @@ let coercion_to_int comps : row option =
 
 (* Does a declared function, given [given] arguments only, run nothing? The rule
    of tools/lint.py: yes when its realisation is a function of more parameters,
-   or its realisation is its name and its definition has more. *)
-let runs_nothing_by_the_table rocq ~given =
+   or its realisation is its name and its definition has more. ARITIES.tsv has
+   no number for a function of the standard library unless decl/ declares one:
+   the answer is then no, and the tool marks the place. The tool does not read
+   the standard library and has no table of it. *)
+let partial_application_runs_nothing rocq ~given =
   match Hashtbl.find_opt arities rocq with
   | None -> false
   | Some a -> (
@@ -160,63 +163,6 @@ let runs_nothing_by_the_table rocq ~given =
     match a.definition with
     | Some d -> a.realisation = 0 && given < d
     | None -> false)
-
-(* A function of the standard library: ARITIES.tsv has no number for it, and the
-   tool does not read the library. tools/portgen/LIBRARY.tsv has, for a value
-   [Unit.f] of a unit of the library itself, the number of arguments below which
-   a partial application of it runs nothing, the file stdlib/unit.ml of the tree
-   that defines it, and the name that Git gives the bytes of that file
-   (tools/portgen/library.ml makes the table with the compiler's own parser and
-   says what the number is; run.sh makes it again and compares). The answer is
-   yes when INDEX.tsv says that the value is declared after stdlib/unit.mli, the
-   table has a row for its name, and it is given fewer arguments than the number
-   of the row. The row must be of the file that is there: a file of other bytes
-   refuses the run. *)
-let library : (string, int * string * string) Hashtbl.t = Hashtbl.create 97
-
-let load_library path =
-  List.iter
-    (fun l ->
-      if l.[0] <> '#'
-      then
-        match String.split_on_char '\t' l with
-        | [ocaml; number; file; blob] ->
-          Hashtbl.replace library ocaml (int_of_string number, file, blob)
-        | _ -> failwith ("LIBRARY.tsv: a row of another width: " ^ l))
-    (lines path)
-
-let library_blobs : (string, string) Hashtbl.t = Hashtbl.create 17
-
-let runs_nothing_by_the_library rocq ~given =
-  match Hashtbl.find_opt by_rocq rocq with
-  | None -> false
-  | Some r -> (
-    match Hashtbl.find_opt library r.ocaml with
-    | Some (number, file, blob) when r.place = file ^ "i" && given < number ->
-      let there =
-        match Hashtbl.find_opt library_blobs file with
-        | Some b -> b
-        | None ->
-          let ic = open_in_bin (Filename.concat !Common.source_root file) in
-          let text = really_input_string ic (in_channel_length ic) in
-          close_in ic;
-          let b = Blob.of_text text in
-          Hashtbl.replace library_blobs file b;
-          b
-      in
-      if there <> blob
-      then
-        failwith
-          (Printf.sprintf
-             "tools/portgen/LIBRARY.tsv is not of the %s of this tree (its row \
-              for %s): tools/portgen/run.sh makes the table again"
-             file r.ocaml);
-      true
-    | _ -> false)
-
-let partial_application_runs_nothing rocq ~given =
-  runs_nothing_by_the_table rocq ~given
-  || runs_nothing_by_the_library rocq ~given
 
 (* The name in Rocq of a module of the sources (the unit, then the modules):
    that of a row of INDEX.tsv for a thing of that module. [None]: decl/ declares

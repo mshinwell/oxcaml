@@ -54,20 +54,10 @@
 #    a field that can be assigned, or an application that answers a
 #    function, which may run something before it answers). The list must be
 #    tools/portgen/MATCHED-TUPLES.tsv, which says why.
-# 3. THE TABLE OF THE STANDARD LIBRARY. portgen does not read the standard
-#    library: it looks up, in tools/portgen/LIBRARY.tsv, the number of
-#    arguments below which a partial application of one of its functions
-#    runs nothing. library (library.ml, which says what the number is) makes
-#    that table from decl/INDEX.tsv and the tree's stdlib/ with THE
-#    COMPILER'S OWN PARSER: it is linked with the library ocamlcommon of
-#    BUILD_ROOT, whose sources under BUILD_ROOT/parsing/ must be the files
-#    of parsing/ of this tree, byte for byte. What it makes must be the table
-#    of the folder. This comes first: the files are written with the table.
 #
-# The exit status is 0 if the table is the one that is made, every file of
-# the list was written and the matched tuples are those of the list; 1 if
-# not (it says what); 2 if it was not given a build root with typed trees
-# and the compiler's parser. One process at a time.
+# The exit status is 0 if every file of the list was written and the matched
+# tuples are those of the list; 1 if not (it says what); 2 if it was not
+# given a build root with typed trees. One process at a time.
 set -eu
 if [ $# != 1 ] || [ ! -d "$1" ]; then
   echo "usage: tools/portgen/run.sh BUILD_ROOT (the _build/default of a build of the compiler)" >&2
@@ -86,34 +76,6 @@ fi
 $H/build.sh
 mkdir -p "$OUT"
 bad=0
-# the table of the standard library, by the parser of the tree as the build
-# has it compiled (natively, or as bytecode)
-for f in "$ROOT"/parsing/*.ml "$ROOT"/parsing/*.mli "$ROOT"/parsing/*.mll \
-  "$ROOT"/parsing/*.mly; do
-  if ! cmp -s "$f" "$B/parsing/$(basename "$f")"; then
-    echo "portgen: $B/parsing/$(basename "$f") is not the file of this tree: the parser of the build is not the tree's" >&2
-    exit 2
-  fi
-done
-rm -rf "$D/library"
-mkdir -p "$D/library"
-cp "$H/library.ml" "$H/../declgen/blob.ml" "$D/library/"
-if [ -e "$B/ocamlcommon.cmxa" ]; then
-  (cd "$D/library" && ocamlfind ocamlopt -I "$B/.ocamlcommon.objs/byte" \
-    -I "$B/.ocamlcommon.objs/native" "$B/ocamlcommon.cmxa" blob.ml library.ml \
-    -o library)
-elif [ -e "$B/ocamlcommon.cma" ]; then
-  (cd "$D/library" && ocamlfind ocamlc -I "$B/.ocamlcommon.objs/byte" \
-    "$B/ocamlcommon.cma" blob.ml library.ml -o library)
-else
-  echo "portgen: no compiled parser of the compiler under $B (ocamlcommon.cmxa or ocamlcommon.cma: tools/typedtrees.sh makes it)" >&2
-  exit 2
-fi
-"$D/library/library" "$H/../../decl" "$ROOT" "$D/LIBRARY.tsv"
-if ! cmp -s "$D/LIBRARY.tsv" "$H/LIBRARY.tsv"; then
-  echo "portgen: tools/portgen/LIBRARY.tsv is not the table that tools/portgen/library.ml makes of decl/INDEX.tsv and the tree's stdlib/ (it is in $D/LIBRARY.tsv): the standard library or the index has changed; read what differs, then put the new table in the folder"
-  bad=$((bad + 1))
-fi
 # put FROM TO : TO gets the bytes of FROM, if it has not them already
 put() {
   if [ ! -e "$2" ] || ! cmp -s "$1" "$2"; then
@@ -131,7 +93,6 @@ if [ $status -gt 1 ]; then
   echo "portgen: grep exits $status on tools/portgen/FILES" >&2
   exit 2
 fi
-not_written=0
 while read -r file options; do
   dir=$(dirname "$file")
   unit=$(basename "$file" .v)
@@ -147,7 +108,7 @@ while read -r file options; do
     2> "$D/kept/$rel$base.log" || status=$?
   if [ $status != 0 ]; then
     echo "portgen: $file: the tool exits $status: $(head -1 "$D/kept/$rel$base.log")"
-    not_written=$((not_written + 1))
+    bad=$((bad + 1))
     continue
   fi
   put "$D/made/$rel$unit.v" "$OUT/$rel$unit.v"
@@ -158,8 +119,7 @@ while read -r file options; do
     rmdir "$OUT/abbrev/$base"
   fi
 done < "$D/files.list"
-echo "portgen: $(wc -l < "$D/files.list") files of tools/portgen/FILES; $not_written that the tool did not write"
-bad=$((bad + not_written))
+echo "portgen: $(wc -l < "$D/files.list") files of tools/portgen/FILES; $bad that the tool did not write"
 
 cmts=$(ls $O/flambda2_simplify__*.cmt)
 cmts=$(LC_ALL=C sort <<< "$cmts")

@@ -76,8 +76,6 @@ bad=0
 for mode in words out; do
   out=$T/$mode
   mkdir -p $out/sources $out/objs $out/base $out/new
-  # the root of the copies; the tool looks at the standard library of the tree
-  ln -s $ROOT/stdlib $out/sources/stdlib
   # a build root for the copies: that of the build, by links, but for the
   # folder of Simplify's sources, which has the copies and the interfaces
   BR=$out/build
