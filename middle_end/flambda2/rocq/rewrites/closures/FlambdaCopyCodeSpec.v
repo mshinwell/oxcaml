@@ -74,7 +74,7 @@
      symbol is made indirect, everywhere, in code and in the copies
      too. One that has no callee is left: it runs the code that it
      names, which stays bound, with no closure
-     (FlambdaSemanticsSpec.shape_of_no_callee_call).
+     (FlambdaCallSpec.shape_of_no_callee_call).
    The last is what lets a copy be the same text as the code that it
    copies. The body of a function may call itself, or a function of
    its set, through [my_closure], by a direct call that names the old
@@ -249,7 +249,7 @@ with copy_code (ids : list (code_id * code_id)) (symbols : list symbol)
 
 (* The expression binds no code id of [new], in handlers and in code
    too. A declaration of deleted code binds nothing
-   (FlambdaSemanticsSpec.eval_static_bindings). *)
+   (FlambdaEvalSpec.eval_static_bindings). *)
 Fixpoint binds_no_code (new : list code_id) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_no_code new body

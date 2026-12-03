@@ -88,7 +88,7 @@
    known of those variables at the [Let_cont] holds. The parameters
    are bound to the values given, and the machine has just tested each
    against what the handler states
-   (FlambdaSemanticsSpec.apply_cont_value): a run in which one is not
+   (FlambdaControlFlowSpec.apply_cont_value): a run in which one is not
    of it is undefined at the application, before the handler. What is
    known of a variable that a parameter hides is replaced by what is
    stated of the parameter (FlambdaStatedScopeSpec.params_stated).

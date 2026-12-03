@@ -97,10 +97,10 @@ untrusted input; only its effect is verified).
 ## 3. Why naive parallelism fails here
 
 Almost every proof depends on three things: the type `expr`
-(`FlambdaModel.v`), the function `step` and the type `state`
-(`FlambdaSemanticsSpec.v`). A change to any of them breaks proofs in
-every file. Recent experience: adding one `if` to `step` for recursive
-continuations needed fixes in eleven files.
+(`FlambdaModel.v`), the function `step` (`FlambdaSemanticsSpec.v`) and
+the type `state` (`FlambdaStateSpec.v`). A change to any of them breaks
+proofs in every file. Recent experience: adding one `if` to `step` for
+recursive continuations needed fixes in eleven files.
 
 So the work divides into two kinds, and they must be scheduled
 differently:
@@ -375,13 +375,14 @@ by C0 or V1. A workstream that adds files says so in its merge request;
 the integrator adds the lines.
 
 **Core change requests.** To change `expr`, `state`, `step`, a value
-type or a relation of `FlambdaSemanticsSpec.v`, write a short request:
-the diff to the `Spec`, why, and which statements change meaning. C0
-batches requests into *epochs*. In an epoch C0 applies one change,
-repairs the core's own lemmas, and posts the list of files that no
-longer build; each owner repairs their own. No leaf merges during an
-epoch. Between epochs the core is frozen and leaf work merges freely.
-Aim for one epoch a week, announced in advance.
+type or a relation of `FlambdaSemanticsSpec.v`, `FlambdaStateSpec.v`,
+`FlambdaEvalSpec.v`, `FlambdaCallSpec.v` or `FlambdaControlFlowSpec.v`,
+write a short request: the diff to the `Spec`, why, and which statements
+change meaning. C0 batches requests into *epochs*. In an epoch C0
+applies one change, repairs the core's own lemmas, and posts the list of
+files that no longer build; each owner repairs their own. No leaf merges
+during an epoch. Between epochs the core is frozen and leaf work merges
+freely. Aim for one epoch a week, announced in advance.
 
 **Design a core change to be conservative.** Add a constructor rather
 than change one. Add a record field rather than a positional argument.

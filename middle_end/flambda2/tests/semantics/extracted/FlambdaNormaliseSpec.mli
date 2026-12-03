@@ -4,13 +4,14 @@ open Bool
 open Datatypes
 open FlambdaApplySpec
 open FlambdaCompareSpec
+open FlambdaControlFlowSpec
+open FlambdaEvalSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNominalSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
-open FlambdaSemanticsSpec
 open FlambdaStatedScopeSpec
 open FlambdaStatedSymbolsSpec
 open FlambdaTupledSpec

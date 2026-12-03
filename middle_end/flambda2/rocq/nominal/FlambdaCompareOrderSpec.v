@@ -36,7 +36,7 @@
    The machine has no step where a handler is applied, or the body
    of code entered, with a value that is not of what the parameter
    states (decision D25, at parameters;
-   FlambdaSemanticsSpec.apply_cont_value, call_code).
+   FlambdaControlFlowSpec.apply_cont_value, call_code).
    FlambdaCompareSpec.expr_eqb asks that two paired binders state the
    same. Simplify states less in places: it gives no subkind to a
    parameter that replaces another. So the validation needs a

@@ -94,7 +94,7 @@
    that the group binds to a closure is recorded with it. What is
    recorded of a symbol stays true as the term runs on: the machine
    does not bind a symbol twice (that is undefined:
-   FlambdaSemanticsSpec.eval_static_bindings), and a static environment
+   FlambdaEvalSpec.eval_static_bindings), and a static environment
    only grows ([known_respected_extend_statement]). The value slots of
    a static closure are [Simple]s, read where the group is.
    Handlers of non-recursive continuations are gone into, with what is

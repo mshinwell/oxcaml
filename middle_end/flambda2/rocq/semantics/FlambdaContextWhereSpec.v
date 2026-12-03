@@ -52,19 +52,19 @@
      parameters bound to some values, under any continuations and any
      static environment. The application of a handler has no step unless
      the values are of the kinds that the handler gives its parameters
-     (FlambdaSemanticsSpec.apply_cont_value), so that fact is given too
+     (FlambdaControlFlowSpec.apply_cont_value), so that fact is given too
      ([handler_refines_from]);
    - the body of code runs at a call, under its parameters and, where
      the code says that [my_closure] is used, [my_closure], and no
      other variable, bound to the arguments and the callee, with its
      two continuations bound and under any static environment. A call
      has no step unless the arguments are of the kinds of the arity of
-     the code (FlambdaSemanticsSpec.call_code), and its callee,
+     the code (FlambdaCallSpec.call_code), and its callee,
      where it has one, is a closure, which is of kind [Value]; so those
      two facts are given too ([code_refines_from]). A call with no
      callee (FlambdaSemanticsSpec.call_no_callee) binds no callee, and
      runs only code that says that [my_closure] is not used; the value
-     that stands for the callee there, FlambdaSemanticsSpec.no_closure,
+     that stands for the callee there, FlambdaCallSpec.no_closure,
      is of kind [Value] too. They are about the values: nothing is
      asked of the kinds that the term gives.
 
@@ -110,10 +110,10 @@
      that the [Let_static] binds the body to
      ([code_refines_from_called]). A call that has a callee finds the
      body that it runs by the code id of its callee
-     (FlambdaSemanticsSpec.shape_of_closure_call, which looks the code
+     (FlambdaCallSpec.shape_of_closure_call, which looks the code
      up at the code id that FlambdaValueSpec.closure_of gives), and a
      call with no callee runs no code that says that [my_closure] is
-     used (FlambdaSemanticsSpec.shape_of_no_callee_call): so the body
+     used (FlambdaCallSpec.shape_of_no_callee_call): so the body
      of such code, bound to a code id, comes to run in no other state.
      Where the code says that [my_closure] is not used, nothing is
      given of the callee but its kind: a call with no callee runs the

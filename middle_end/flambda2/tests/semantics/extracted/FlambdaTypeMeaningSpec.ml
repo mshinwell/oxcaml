@@ -1,6 +1,7 @@
 open BinNums
+open FlambdaEvalSpec
 open FlambdaModel
-open FlambdaSemanticsSpec
+open FlambdaStateSpec
 open FlambdaTypeGrammar
 open FlambdaValueSpec
 

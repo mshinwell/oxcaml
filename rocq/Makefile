@@ -140,6 +140,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   terms/FlambdaBindersSpec.v \
   rewrites/lets/FlambdaBlockLoadProofs.v \
   rewrites/lets/FlambdaBlockLoadSpec.v \
+  semantics/FlambdaCallSpec.v \
   nominal/FlambdaCanonicalFreeNamesProofs.v \
   nominal/FlambdaCanonicalFreeNamesSpec.v \
   rewrites/calls/FlambdaClosureCallsProofs.v \
@@ -173,7 +174,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaContextSpec.v \
   semantics/FlambdaContextWhereProofs.v \
   semantics/FlambdaContextWhereSpec.v \
-  semantics/FlambdaControlFlowProofs.v \
+  semantics/FlambdaControlFlowLawsProofs.v \
+  semantics/FlambdaControlFlowLawsSpec.v \
   semantics/FlambdaControlFlowSpec.v \
   rewrites/closures/FlambdaCopyCodeProofs.v \
   rewrites/closures/FlambdaCopyCodeSpec.v \
@@ -193,6 +195,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaEquivarianceProofs.v \
   nominal/FlambdaEquivarianceSpec.v \
   nominal/FlambdaEquivarianceTactic.v \
+  semantics/FlambdaEvalSpec.v \
   semantics/FlambdaExitBoundProofs.v \
   semantics/FlambdaExitBoundSpec.v \
   nominal/FlambdaExitWorldActionsProofs.v \
@@ -467,6 +470,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaSpineWalkNamesSpec.v \
   rewrites/common/FlambdaSpineWalkProofs.v \
   rewrites/common/FlambdaSpineWalkSpec.v \
+  semantics/FlambdaStateSpec.v \
   nominal/FlambdaStateSupportProofs.v \
   nominal/FlambdaStateSupportSpec.v \
   semantics/FlambdaStaticProofs.v \
@@ -932,11 +936,24 @@ all: layout $(SOURCES:.v=.vo) claims
 # The files looked at are the .v files that are in the five directories
 # of the sources, and not those of the lists above, so that a file that
 # no list names is looked at too.
+#
+# FlambdaStateSpec.v, FlambdaEvalSpec.v, FlambdaCallSpec.v and
+# FlambdaControlFlowSpec.v of semantics/ were split from
+# FlambdaSemanticsSpec.v and retain the header that it had before the
+# split. The three definitions that its attribution account names as
+# written after files of the compiler are now in FlambdaCallSpec.v. The
+# list below is the list of the exceptions of the check of headers: it
+# is not evidence that every file of it, or every definition of such a
+# file, is a transcription.
 FLAMBDA2_TRANSCRIBED := \
   rewrites/lets/FlambdaIdentitiesSpec.v \
+  semantics/FlambdaCallSpec.v \
+  semantics/FlambdaControlFlowSpec.v \
+  semantics/FlambdaEvalSpec.v \
   semantics/FlambdaPrimitiveSpec.v \
   semantics/FlambdaSemanticsProofs.v \
   semantics/FlambdaSemanticsSpec.v \
+  semantics/FlambdaStateSpec.v \
   semantics/FlambdaSubkindOrderSpec.v \
   semantics/FlambdaTupledProofs.v \
   semantics/FlambdaTupledSpec.v \

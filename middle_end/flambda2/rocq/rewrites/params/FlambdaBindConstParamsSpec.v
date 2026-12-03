@@ -91,7 +91,7 @@
      where the [Let] would hide it.
    Nothing is asked of the binders between the [Let_cont] and an
    application, as [unalias_params] asks of them for its variable:
-   FlambdaSemanticsSpec.eval_simple reads no environment for a symbol
+   FlambdaEvalSpec.eval_simple reads no environment for a symbol
    or a constant, so the argument has at the application the value
    that the [Let] gives the parameter in the handler, whatever is
    bound between the two. What a read through the symbol finds is in

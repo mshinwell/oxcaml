@@ -504,7 +504,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   call against those of the code), at a `Let` (the value of the
   defining expression, against the kind of the `Let`) and where a
   handler is applied (the values, against the kinds of its
-  parameters): `FlambdaSemanticsSpec.call_code`, `step`,
+  parameters): `FlambdaCallSpec.call_code`, `step`,
   `apply_cont_value`. A step that fails a test is undefined. So the
   step that binds a variable binds a value of the kind of its binder,
   whatever the term (`FlambdaWellKindedSpec.let_binds_at_kind`,
@@ -588,7 +588,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   length and the load of an array are `Array_length` and `Array_load`.
   A cell of the heap is a block or an array (`FlambdaValueSpec.cell`).
   The state carries a heap, and `step` runs a `Let` on it:
-  `FlambdaSemanticsSpec.exec_named` gives the value of the defining
+  `FlambdaEvalSpec.exec_named` gives the value of the defining
   expression and the heap after, by `FlambdaHeapSpec.exec_prim` where
   it is a primitive. `exec_prim` says what each primitive does on a
   heap, where it has a value: a primitive of the heap makes a cell or
@@ -757,7 +757,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   `step_equivalent` for a step of one side, `equivalent_step` and
   `refines_step` for one of each, `step_eq_equivalent` where the two
   first steps come to the same thing, `step_undefined_refines` where the
-  source is undefined. `FlambdaControlFlowProofs.v` has the worked
+  source is undefined. `FlambdaControlFlowLawsProofs.v` has the worked
   examples.
 - Primitives are data: `FlambdaPrimitiveModel.v` has their types, a
   fragment of `flambda_primitive.mli` with the compiler's names, and

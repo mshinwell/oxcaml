@@ -106,7 +106,7 @@ Inductive heap_step_result : Type :=
   | Heap_exit (k : continuation) (o : outcome)
   | Heap_undefined.
 
-(* FlambdaSemanticsSpec.eval_named, with the heap. Only a primitive may
+(* FlambdaEvalSpec.eval_named, with the heap. Only a primitive may
    change it. *)
 Definition heap_exec_named (statics : static_env) (h : heap) (vars : env)
     (defining_expr : named) : option (value * heap) :=
@@ -119,7 +119,7 @@ Definition heap_exec_named (statics : static_env) (h : heap) (vars : env)
     Some (v, h)
   end.
 
-(* FlambdaSemanticsSpec.call_code, with the heap carried along. *)
+(* FlambdaCallSpec.call_code, with the heap carried along. *)
 Definition heap_call_code (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (h : heap) : heap_step_result :=
@@ -149,8 +149,8 @@ Definition heap_call_code (closure : value) (c : code) (vs : list value)
     | None => Heap_undefined
     end.
 
-(* FlambdaSemanticsSpec.run_call, with the heap carried along. What a
-   call is ([FlambdaSemanticsSpec.shape_of_call], and
+(* FlambdaCallSpec.run_call, with the heap carried along. What a
+   call is ([FlambdaCallSpec.shape_of_call], and
    [shape_of_no_callee_call] of a call with no callee) does not depend
    on the heap: no closure and no partial application is a location,
    and the value written for the closure of a call with no callee
@@ -172,7 +172,7 @@ Definition heap_run_call (return_partial : value -> heap_step_result)
   | None => Heap_undefined
   end.
 
-(* FlambdaSemanticsSpec.apply_cont_value, with the heap carried along. *)
+(* FlambdaControlFlowSpec.apply_cont_value, with the heap carried along. *)
 Fixpoint heap_apply_cont_value (c : cont_value) (vs : list value)
     (statics : static_env) (h : heap) {struct c} : heap_step_result :=
   match c with

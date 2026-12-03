@@ -200,7 +200,7 @@ Definition observers (slots : list value_slot) (conts : cont_env) : Prop :=
   Forall (fun kc => observer slots (snd kc)) conts.
 
 (* A control: a declaration of deleted code brings its code id into
-   scope and is not counted by [FlambdaSemanticsSpec.binds_statics]. A
+   scope and is not counted by [FlambdaEvalSpec.binds_statics]. A
    handler that declares a code id deleted and makes a closure of it
    passes those two tests, and it is not free of that code id;
    [binds_no_static] refuses it. *)

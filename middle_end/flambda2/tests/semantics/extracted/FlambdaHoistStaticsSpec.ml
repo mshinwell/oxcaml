@@ -1,6 +1,6 @@
 open Datatypes
+open FlambdaEvalSpec
 open FlambdaModel
-open FlambdaSemanticsSpec
 open FlambdaStaticsInScopeSpec
 open FlambdaWellFormedSpec
 open List

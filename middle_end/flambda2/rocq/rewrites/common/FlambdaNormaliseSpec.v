@@ -141,7 +141,7 @@
    states nothing of its parameters passes. And the call cannot be
    undefined for what the code returns: the call tests the values
    that the code returns against its return arity
-   (FlambdaSemanticsSpec.call_code; decision D81), and the inlined
+   (FlambdaCallSpec.call_code; decision D81), and the inlined
    body gives them to the continuation of the call as they are. So
    the code must pass the test of a term under which that test of the
    call never fails (FlambdaWellKindedSpec.code_returns_at_kinds):
@@ -366,7 +366,7 @@ Definition over_applied_b (ap : apply_expr) (c : code) : bool :=
    at the arity that remains and the return arity of the call. Both
    calls have the exception continuation of the call, with its extra
    arguments. The arguments are split where the machine splits them
-   (FlambdaSemanticsSpec.shape_of_code_call). *)
+   (FlambdaCallSpec.shape_of_code_call). *)
 Definition split_over_application (called : code_id) (c : code)
     (ap : apply_expr) : expr :=
   let size := cardinal_unarized (code_params_arity c) in
@@ -386,7 +386,7 @@ Definition split_over_application (called : code_id) (c : code)
           (code_params_arity c) (code_result_arity c))).
 
 (* The code that a group of bindings adds to what is known, the last
-   bound first, as FlambdaSemanticsSpec.eval_static_bindings adds it to
+   bound first, as FlambdaEvalSpec.eval_static_bindings adds it to
    the static environment. *)
 Fixpoint codes_of (bindings : list static_binding)
     (known : list (code_id * code)) : list (code_id * code) :=
@@ -904,7 +904,7 @@ Definition named_defined (kinds : kinds_in_scope) (kind : flambda_kind)
 
 (* The parameters of a handler added to the variables in scope, each
    with the kind that the handler gives it, in the order in which
-   FlambdaSemanticsSpec.bind_params binds them. Where the handler does
+   FlambdaEvalSpec.bind_params binds them. Where the handler does
    not give as many kinds as it has parameters it never runs. *)
 Fixpoint params_in_scope (params : list variable)
     (params_kinds : list flambda_kind) (kinds : kinds_in_scope)
@@ -1231,7 +1231,7 @@ Definition collapse_switches_refines_statement : Prop :=
    body of every piece of code a term binds, wherever the binding is. The
    body is left alone if the rewrite would change whether it binds
    something static, as the body of code may bind nothing static
-   (FlambdaSemanticsSpec.binds_statics). *)
+   (FlambdaEvalSpec.binds_statics). *)
 Definition rewrite_code_body (f : expr -> expr) (body : expr) : expr :=
   let body' := f body in
   if Bool.eqb (binds_statics body) (binds_statics body') then body'
@@ -1298,7 +1298,7 @@ Definition rewrite_code_equivalent_statement : Prop :=
    continuation any more. Simplify does as much from what an arm tells
    it of the scrutinee. The handler must give no kinds of parameters
    either: one that has no parameters and gives a kind never runs
-   (FlambdaSemanticsSpec.apply_cont_value), and an arm that applies it
+   (FlambdaControlFlowSpec.apply_cont_value), and an arm that applies it
    is undefined. *)
 (* CR mshinwell: an arm of the handler whose trap action names [k] is
    left where it is. Until this was repaired only the continuation that

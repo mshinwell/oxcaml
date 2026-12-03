@@ -96,7 +96,7 @@
    where the module also holds a value computed when the unit runs.
    The value
    is computed by the evaluation of the machine itself
-   (FlambdaSemanticsSpec.eval_named), so there is no list of primitives
+   (FlambdaEvalSpec.eval_named), so there is no list of primitives
    here, and nothing to keep in step with them. The one primitive that
    the normalisation never folds is not folded here either
    (FlambdaNormaliseSpec.prim_may_fold: [Opaque_identity], which

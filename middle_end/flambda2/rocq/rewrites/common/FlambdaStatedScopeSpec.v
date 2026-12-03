@@ -286,7 +286,7 @@ Fixpoint are_stated (S : stated_in_scope) (args : list simple)
 
 (* What a call binds, with what the code states of its parameters: the
    machine tests them where the body is entered
-   (FlambdaSemanticsSpec.call_code). The closure called is no null and
+   (FlambdaCallSpec.call_code). The closure called is no null and
    no poison; [my_closure] is bound to it where the code says that
    [my_closure] is used. *)
 Definition code_stated (params : list variable) (my_closure : variable)
@@ -404,7 +404,7 @@ Definition params_stated_hold_statement : Prop :=
    [code_stated] says of [my_closure]. [call_code] does not test it, and
    this statement does not say that a call that has a step gives it. The
    machine enters code with the value in which it found the code
-   (FlambdaSemanticsSpec.shape_of_call, which has read
+   (FlambdaCallSpec.shape_of_call, which has read
    FlambdaValueSpec.closure_of of it, and that has no value on null or
    on poison): a proof that uses this statement owes the premise from
    there. Nothing is said of what the code states of its results. *)

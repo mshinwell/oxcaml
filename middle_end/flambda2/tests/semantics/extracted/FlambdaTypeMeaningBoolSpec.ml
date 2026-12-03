@@ -3,10 +3,11 @@ open BinNums
 open BinPos
 open Datatypes
 open FlambdaCompareSpec
+open FlambdaEvalSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaSemanticsSpec
+open FlambdaStateSpec
 open FlambdaTypeGrammar
 open FlambdaTypeMeaningSpec
 open FlambdaValueSpec

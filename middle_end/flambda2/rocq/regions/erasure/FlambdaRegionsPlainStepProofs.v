@@ -761,7 +761,7 @@ Qed.
 (* A full call. The body of the code is run under no continuation that
    [erase] lists: its return and exception continuations stand for what
    the caller's do, which take no region, the first under the test of
-   the kinds of the values (FlambdaSemanticsSpec.Return_at). *)
+   the kinds of the values (FlambdaStateSpec.Return_at). *)
 Lemma call_code_erased (rs : region_state) (statics' : static_env)
     (closure closure' : value) (c : code) (vs vs' : list value)
     (args_arity return_arity : arity)

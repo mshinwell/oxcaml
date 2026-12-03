@@ -71,7 +71,7 @@
 
    The handler of [self] has no step unless the values it is applied to
    are of the kinds of the parameters of the code
-   (FlambdaSemanticsSpec.apply_cont_value). They are: a call that has a
+   (FlambdaControlFlowSpec.apply_cont_value). They are: a call that has a
    step gave values of those kinds ([agreed_kinds]); at the entry the
    jump passes the parameters, which are distinct, so their values are
    the arguments of the call ([eval_params_bound]); and a self tail call

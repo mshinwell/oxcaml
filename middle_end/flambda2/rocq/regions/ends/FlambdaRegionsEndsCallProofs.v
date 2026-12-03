@@ -40,7 +40,7 @@
    The machine of regions applies a handler that is given an open
    region by a rule of its own (FlambdaRegionsSpec.region_apply_cont),
    whose test of kinds is not that of
-   FlambdaSemanticsSpec.apply_cont_value. So the lemmas are of
+   FlambdaControlFlowSpec.apply_cont_value. So the lemmas are of
    [apply_unkinded], which is [apply_cont_value] without its tests of
    kinds (that of a handler, and that of what the return continuation
    of code stands for): a function of these proofs, not a rule of the

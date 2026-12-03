@@ -43,6 +43,12 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
   and their observations, moved out of `FlambdaSemanticsSpec.v` by the
   same change)
 - `middle_end/flambda2/rocq/semantics/FlambdaSemantics*`
+- `middle_end/flambda2/rocq/semantics/FlambdaStateSpec.v`,
+  `middle_end/flambda2/rocq/semantics/FlambdaEvalSpec.v`,
+  `middle_end/flambda2/rocq/semantics/FlambdaCallSpec.v` and
+  `middle_end/flambda2/rocq/semantics/FlambdaControlFlowSpec.v` (the state, the
+  evaluation, the calls and the rules of control flow of the machine, moved
+  out of `FlambdaSemanticsSpec.v`)
 - the signature of `eval_prim` and the statements of the laws of
   `middle_end/flambda2/rocq/semantics/FlambdaPrimitiveSpec.v`. The file is C1's,
   and a primitive is added there without asking; a change to the
@@ -93,7 +99,7 @@ until the stream in brackets, whose subject they are, has an owner; then
 they are that stream's, and the integrator moves the line to its
 section:
 
-- `middle_end/flambda2/rocq/semantics/FlambdaControlFlow*` (S3, with S2 for the
+- `middle_end/flambda2/rocq/semantics/FlambdaControlFlowLaws*` (S3, with S2 for the
   switches)
 - `middle_end/flambda2/rocq/semantics/FlambdaApply*` (S4)
 - `middle_end/flambda2/rocq/**/FlambdaStatic*` (S5)

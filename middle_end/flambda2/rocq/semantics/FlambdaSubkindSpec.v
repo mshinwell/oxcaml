@@ -36,7 +36,7 @@
    definitions only. The machine uses them: where a handler is applied
    and where the body of code is entered it has no step unless the
    values are of what the parameters state
-   (FlambdaSemanticsSpec.apply_cont_value and [call_code], through
+   (FlambdaControlFlowSpec.apply_cont_value and [call_code], through
    [values_of_subkinds]; the machine with a heap and the machine of
    regions do the same). That is decision D25, at parameters. What
    follows from the test is stated in FlambdaSubkindBinderSpec.v, and

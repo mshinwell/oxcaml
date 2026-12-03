@@ -92,7 +92,7 @@ Qed.
 (* ======================================================================== *)
 
 (* The [Let] of a [Closure_of_set] that has no function has no value:
-   FlambdaSemanticsSpec.eval_named looks its slot up among the
+   FlambdaEvalSpec.eval_named looks its slot up among the
    functions. The invariant of this file asks nothing of the value
    slots of such a [Let]; of every other set of closures it asks what
    [slots_as] asks. So a term that binds nothing static and names no

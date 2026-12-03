@@ -25,7 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Proofs of the statements of FlambdaControlFlowSpec.v. Each equivalence is
+(* Proofs of the statements of FlambdaControlFlowLawsSpec.v. Each equivalence is
    proved by stepping both sides until they come to the same thing, with
    the step lemmas of FlambdaSemanticsProofs.v ([step_equivalent] for a
    step of one side, [step_eq_equivalent] where the two sides step
@@ -34,7 +34,7 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaControlFlowSpec.
+  FlambdaSemanticsProofs FlambdaControlFlowLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

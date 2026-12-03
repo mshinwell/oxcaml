@@ -93,7 +93,7 @@
      the third class);
    - a static binding of the unit cannot bind it again: the machine is
      undefined on a symbol bound twice
-     (FlambdaSemanticsSpec.eval_static_bindings).
+     (FlambdaEvalSpec.eval_static_bindings).
 
    That is enough for a handler that catches a constant exception by
    name, whether what was raised is a constant exception or a block,
@@ -177,7 +177,7 @@ Definition static_names_free_in (statics : static_env) (e : expr) : bool :=
 
 (* Two terms that follow one group of static bindings. Where the group
    evaluates, with no variable in scope, from a static environment to
-   another (FlambdaSemanticsSpec.eval_static_bindings: it binds no name
+   another (FlambdaEvalSpec.eval_static_bindings: it binds no name
    twice and none that the first environment binds, and each of its
    constants has its value), the two terms with the group in front
    refine each other from the first environment exactly when the two

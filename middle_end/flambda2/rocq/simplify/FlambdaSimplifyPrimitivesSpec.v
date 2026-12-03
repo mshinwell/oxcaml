@@ -283,7 +283,7 @@ Definition let_prim_kind_mismatch_statement : Prop :=
    states that satisfy the environment, and that leaves the heap and
    the read record as they came, may be replaced by the constant. The
    machine runs the defining expression on its heap
-   (FlambdaSemanticsSpec.exec_named): its value is the value of that
+   (FlambdaEvalSpec.exec_named): its value is the value of that
    run, on whatever heap and with whatever record. The heap is asked
    to be as it came because a primitive of the heap may answer a
    constant and write (a store answers the unit value), and the record

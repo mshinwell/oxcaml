@@ -291,7 +291,7 @@ Definition simple_of_kind_value_statement : Prop :=
 (* Under a [Let] the body is rewritten with the variable defined, at
    the kind of the value that the defining expression gives. The
    machine runs the defining expression on its heap
-   (FlambdaSemanticsSpec.exec_named), and a primitive may read a cell
+   (FlambdaEvalSpec.exec_named), and a primitive may read a cell
    there: so "the value that it gives" is the value of that run, on
    whatever heap and with whatever read record, in a state that
    satisfies the environment. The kind that the [Let] gives its

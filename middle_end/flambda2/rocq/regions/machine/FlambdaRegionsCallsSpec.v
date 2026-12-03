@@ -55,7 +55,7 @@
    may hold a mark inside.
 
    The machine has no stack of calls. A call is a step into the body
-   of the code (FlambdaSemanticsSpec.call_code); the caller is what
+   of the code (FlambdaCallSpec.call_code); the caller is what
    the two continuations of the code hold. So "the frames that were
    there at the call" is nothing that a state shows, and the sentence
    above is not a statement here ("what is not stated", below). What

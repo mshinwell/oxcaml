@@ -65,7 +65,7 @@
    - a raise (FlambdaModel.is_raise) removes the entry on top and goes
      to it, whatever continuation the raise names;
    - a call of code with as many arguments as it has parameters
-     (FlambdaSemanticsSpec.shape_of_call, and shape_of_no_callee_call
+     (FlambdaCallSpec.shape_of_call, and shape_of_no_callee_call
      for a call with no callee, say what a call is) puts on
      the stack the return continuation of the caller,
      with the extra arguments of the call, and above it a handler that
@@ -75,7 +75,7 @@
      either leaves the body ([Exit]); the return continuation leaves it
      with values of the kinds of the return arity of the call and with
      no others, as on the machine that goes by names
-     (FlambdaSemanticsSpec.Return_at). By the return continuation, the
+     (FlambdaStateSpec.Return_at). By the return continuation, the
      call returns to what the stack holds; by the exception
      continuation, the exception is raised again in the caller, with
      the extra arguments of the call after it, to the handler that is
@@ -170,7 +170,7 @@ Import ListNotations.
    the extra arguments of the call. [Call_then] is the first call of an
    over-application in progress: the same, with the arguments that
    remain, the arity that they are given at and the arity of the result
-   of the whole call, as FlambdaSemanticsSpec.Over_application keeps
+   of the whole call, as FlambdaStateSpec.Over_application keeps
    them. *)
 Inductive stack_entry : Type :=
   | Trap (c : cont_value)
@@ -182,7 +182,7 @@ Inductive stack_entry : Type :=
 
 Definition stack : Type := list stack_entry.
 
-(* What one step comes to, as FlambdaSemanticsSpec.step_result, with the
+(* What one step comes to, as FlambdaStateSpec.step_result, with the
    stack. *)
 Inductive stack_result : Type :=
   | Stack_step (s : state) (st : stack)
@@ -198,13 +198,13 @@ Inductive leaving : Type :=
 (* A call of the shape given, made under the stack [st]; [return_to] is
    what its return continuation stands for and [extra] the values of its
    extra arguments. The body of the code runs as
-   FlambdaSemanticsSpec.call_code has it, but with its return and
+   FlambdaCallSpec.call_code has it, but with its return and
    exception continuations standing for nothing, the first under the
    test of the kinds of the values that [call_code] puts there
-   (FlambdaSemanticsSpec.Return_at); the stack has the call, and the
+   (FlambdaStateSpec.Return_at); the stack has the call, and the
    handler that the body starts with. For an
    over-application the call is that of the first arguments, made at
-   the result arity of the code as FlambdaSemanticsSpec.run_call makes
+   the result arity of the code as FlambdaCallSpec.run_call makes
    it, and the stack keeps what remains. [return_partial] is what is
    done with a partial application. *)
 Definition stack_run_call (return_partial : value -> stack_result)
@@ -337,10 +337,10 @@ Definition stack_enter (c : cont_value) (vs : list value)
 (* Steps                                                                    *)
 (* ======================================================================== *)
 
-(* A call: what FlambdaSemanticsSpec.shape_of_call says it is, made
+(* A call: what FlambdaCallSpec.shape_of_call says it is, made
    under the stack. A partial application is given to the return
    continuation of the call, and nothing is put on the stack. A call
-   with no callee is what FlambdaSemanticsSpec.shape_of_no_callee_call
+   with no callee is what FlambdaCallSpec.shape_of_no_callee_call
    says it is. *)
 Definition stack_call (ap : apply_expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record)

@@ -56,7 +56,7 @@
    code that it names, with no closure, where that code is bound, is
    not tupled and says that [my_closure] is not used
    ([cm_is_my_closure_used]); it is undefined otherwise. A full call
-   has the tests of FlambdaSemanticsSpec.call_code: with no closure
+   has the tests of FlambdaCallSpec.call_code: with no closure
    there is no partial application, and an over-application is given
    no meaning. The statements here say this of a step, and give the
    rewrite that closure conversion does:
@@ -97,7 +97,7 @@ Definition erase_callee (ap : apply_expr) : apply_expr :=
    and says that [my_closure] is not used, and its arguments and the
    extra arguments of its exception continuation have values, its step
    is the full call of that code with those values. The value written
-   for the closure, FlambdaSemanticsSpec.no_closure, is bound to
+   for the closure, FlambdaCallSpec.no_closure, is bound to
    nothing. *)
 Definition no_callee_call_step_statement : Prop :=
   ∀ (ap : apply_expr) (named : code_id) (c : code) (vs extra : list value)
@@ -121,7 +121,7 @@ Definition no_callee_call_step_statement : Prop :=
    parameters, bound to the values of the arguments, and under no other
    variable. The return continuation of the code stands for that of
    the call, to be given values of the kinds of the return arity of
-   the call and no others (FlambdaSemanticsSpec.Return_at), and its
+   the call and no others (FlambdaStateSpec.Return_at), and its
    exception continuation for that of the call. The call does not end
    the run in its own step. *)
 Definition no_callee_call_defined_statement : Prop :=
@@ -158,7 +158,7 @@ Definition no_callee_call_defined_statement : Prop :=
    parameters, counted by parameter and not unarized: the arity of
    the arguments has as many components as that of the parameters.
    That is the count by which a call that has its callee is a full
-   call (FlambdaSemanticsSpec.shape_of_code_call). It does not count
+   call (FlambdaCallSpec.shape_of_code_call). It does not count
    the arguments themselves, or the variables of the code: a
    parameter that is an unboxed product is one component, and takes
    as many arguments as it has kinds, unarized, which may be none.

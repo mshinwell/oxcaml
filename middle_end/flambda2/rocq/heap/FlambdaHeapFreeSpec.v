@@ -83,7 +83,7 @@
    first state of the unit, with no continuation given, the first
    entry into code needs an [Apply]. (An [Apply_cont] enters code
    where its continuation is what is left of an over-application,
-   FlambdaSemanticsSpec.apply_cont_value; a call makes such a
+   FlambdaControlFlowSpec.apply_cont_value; a call makes such a
    continuation, so a run that has made no call has none.) So the
    run of such a unit on its own enters no code and executes no
    primitive that is in a body, whatever code the static environment

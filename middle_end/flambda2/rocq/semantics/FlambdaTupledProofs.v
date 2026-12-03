@@ -25,11 +25,11 @@
    is called with the fields of a tuple, as many values as the parameters
    of the code take and then the arity of the call less its first
    parameter: the one that [simplify_direct_tuple_application] builds in
-   middle_end/flambda2/simplify/simplify_apply_expr.ml. Both are in
-   FlambdaSemanticsSpec.v, whose [tuple_fields_from] evaluates that load
-   and whose [detuple] gives that arity, and whose head says of which file
-   each is; these lemmas are about them and about [let_tuple_fields] of
-   FlambdaTupledSpec.v, which has the same load.
+   middle_end/flambda2/simplify/simplify_apply_expr.ml. [tuple_fields_from]
+   evaluates that load and [detuple] gives that arity. These definitions are
+   now in FlambdaCallSpec.v, moved unchanged from FlambdaSemanticsSpec.v;
+   FlambdaCallSpec.v retains their attribution account. These lemmas are about
+   them and about [let_tuple_fields] of FlambdaTupledSpec.v, with the same load.
 
    The header above is that of
    middle_end/flambda2/simplify/simplify_common.ml,

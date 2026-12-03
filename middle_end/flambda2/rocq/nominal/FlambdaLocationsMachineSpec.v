@@ -61,7 +61,7 @@
 
    Where a step allocates. The primitives that allocate, read and
    write are those of FlambdaHeapSpec.exec_prim, and [step] runs them
-   in a [Let] (FlambdaSemanticsSpec.exec_named); every other step
+   in a [Let] (FlambdaEvalSpec.exec_named); every other step
    leaves the heap as it is. What a [Let] runs is
    FlambdaHeapMachineSpec.heap_exec_named with the read record of
    the state given back as it came, and the two statements about it
@@ -178,8 +178,8 @@ Definition behaves_permuted_statement : Prop :=
 
 (* FlambdaHeapMachineSpec.heap_exec_named: a primitive is
    FlambdaHeapSpec.exec_prim on the heap, and anything else is
-   FlambdaSemanticsSpec.eval_named with the heap as it came. What a
-   [Let] of the machine runs (FlambdaSemanticsSpec.exec_named) is
+   FlambdaEvalSpec.eval_named with the heap as it came. What a
+   [Let] of the machine runs (FlambdaEvalSpec.exec_named) is
    that, with the read record given back as it came. *)
 Definition heap_exec_named_permuted_statement : Prop :=
   ∀ (p : permutation) (statics : static_env) (h : heap) (vars : env)

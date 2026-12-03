@@ -819,7 +819,7 @@ with ret_ends (rs : region_state) : ends_caller -> cont_value -> Prop :=
          exn_to)
   (* What the return continuation of the code called stands for: the
      continuation that the call returns to, with the kinds of the
-     return arity of the call (FlambdaSemanticsSpec.call_code). *)
+     return arity of the call (FlambdaCallSpec.call_code). *)
   | Ends_ret_at (a : ends_caller) (kinds : list flambda_kind)
       (return_to : cont_value) :
     ret_ends rs a return_to ->

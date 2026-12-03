@@ -561,7 +561,7 @@ Definition read_known_slots_refines_imports_statement : Prop :=
    runs: it is not rewritten. It may project a value slot from a
    closure that the unit gave it, and call one; it makes no closure,
    since it names no code id, and a set of closures that has no
-   function has no value (FlambdaSemanticsSpec.eval_named). So every
+   function has no value (FlambdaEvalSpec.eval_named). So every
    closure of the run is still made by a set of the unit or of the
    code that the static environment has. With no continuation this is
    [read_slots_refines_from_statement]. *)

@@ -160,7 +160,7 @@
    with ([cm_is_my_closure_used], the compiler's
    [Code_metadata.is_my_closure_used]), which execution reads where
    it binds the variables of a call
-   (FlambdaSemanticsSpec.call_code). An
+   (FlambdaCallSpec.call_code). An
    arity ([arity]) is the compiler's [Flambda_arity.t]: it keeps how the
    parameters are grouped into unboxed products, which the compiler
    compares at a call, while the parameters and the arguments themselves
@@ -410,7 +410,7 @@ Definition is_one_param_of_kind_value (a : arity) : bool :=
    arguments than parameters and the code returns one [Value], or fewer,
    but not none, and the call expects one [Value]. The machine makes
    this test of a call that has not as many arguments as the code has
-   parameters (FlambdaSemanticsSpec.shape_of_closure_call).
+   parameters (FlambdaCallSpec.shape_of_closure_call).
 
    It is a test of the arities and of nothing else. The compiler comes
    to it with a call whose arguments have the kinds of [args_arity]: one
@@ -573,7 +573,7 @@ Definition is_raise (ac : apply_cont) : bool :=
    simplified version of one; here, by a choice of the model, the code
    id of the callee is one of those listed (decision D59), and the
    semantics asks of a list only what its members are. What each kind
-   means is at FlambdaSemanticsSpec.shape_of_closure_call. Where a
+   means is at FlambdaCallSpec.shape_of_closure_call. Where a
    comment of these files says "an indirect call" and no more, it is a
    call of unknown arity. *)
 Inductive call_kind : Type :=
@@ -592,7 +592,7 @@ Inductive call_kind : Type :=
    which the model has not got ([Apply_expr.invariant]). The machine
    runs a call with no callee as the full call of the code that it
    names, where that code says that [my_closure] is not used
-   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
+   (FlambdaCallSpec.shape_of_no_callee_call). *)
 Record apply_expr : Type := Apply_expr {
   ap_callee : option simple;
   ap_call_kind : call_kind;
@@ -684,7 +684,7 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    parameter for each component of the tuple. A call that goes by the
    code gives it the components. A call that does not know the code
    gives the function one argument, the tuple
-   (FlambdaSemanticsSpec.shape_of_closure_call).
+   (FlambdaCallSpec.shape_of_closure_call).
 
    A stub is code that the compiler makes and the program does not
    write, such as the function that a partial application of a known
@@ -740,7 +740,7 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    [Code_metadata.is_my_closure_used]: whether the body of the code
    may use [my_closure]. The machine reads it: a call adds a binding
    of [my_closure] to the closure called only where it is true
-   (FlambdaSemanticsSpec.call_code). The free variables of the body
+   (FlambdaCallSpec.call_code). The free variables of the body
    of closed code are among its parameters and, where the field is
    true, [my_closure] (FlambdaBindersSpec.code_is_closed, row 6 of
    well-formedness); with the distinct binders of row 5, [my_closure]
@@ -935,7 +935,7 @@ Definition code_is_my_closure_used (c : code) : bool :=
    list of bindings: to [a] where the code says that [my_closure] is
    used ([used]), and to nothing otherwise. With the closure called
    for [a] it is the environment in which the machine binds the
-   parameters (FlambdaSemanticsSpec.call_code); a check of the body of
+   parameters (FlambdaCallSpec.call_code); a check of the body of
    code starts from it with what it knows of [my_closure] for [a]. *)
 Definition my_closure_bound {A : Type} (used : bool) (my_closure : variable)
     (a : A) : list (variable * A) :=

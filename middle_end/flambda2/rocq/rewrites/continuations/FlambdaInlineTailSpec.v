@@ -42,7 +42,7 @@
    The normalisation of the term after Simplify needs an equivalence,
    and that pass is not one. The application has a step only where the
    values of the arguments are of the kinds that the handler gives its
-   parameters (FlambdaSemanticsSpec.apply_cont_value); the [Let]s test
+   parameters (FlambdaControlFlowSpec.apply_cont_value); the [Let]s test
    each value against the kind that FlambdaApplySpec.let_params gives
    it, which is the kind of the handler at that position, or [Value]
    where the handler gives too few. So where a handler gives fewer or

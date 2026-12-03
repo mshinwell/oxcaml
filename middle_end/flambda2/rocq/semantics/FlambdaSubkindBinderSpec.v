@@ -32,7 +32,7 @@
 
    The machine has no step where a handler is applied, or the body of
    code entered, with a value that is not of what the parameter states
-   of it (FlambdaSemanticsSpec.apply_cont_value and call_code, through
+   of it (FlambdaControlFlowSpec.apply_cont_value and call_code, through
    FlambdaSubkindSpec.values_of_subkinds). A [Let] states nothing in
    the compiler ([Bound_var]) and has no test of a subkind here.
    Decision D25, at parameters.

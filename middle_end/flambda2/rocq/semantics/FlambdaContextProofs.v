@@ -2197,9 +2197,9 @@ Qed.
    says that [my_closure] is used, and the values
    are of what the code states of its parameters, under the static
    environment of the entry. The machine enters code with no other
-   callee and no other values (FlambdaSemanticsSpec.shape_of_call,
+   callee and no other values (FlambdaCallSpec.shape_of_call,
    which has read FlambdaValueSpec.closure_of of the callee, and
-   FlambdaSemanticsSpec.call_code, which tests the values). *)
+   FlambdaCallSpec.call_code, which tests the values). *)
 Definition code_refines_stated (params : list variable)
     (my_closure : variable) (metadata : code_metadata)
     (source target : expr) : Prop :=

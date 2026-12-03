@@ -212,7 +212,7 @@
    stripped. From the first state of the unit, with no continuation
    given, the first entry into code needs an [Apply] (an [Apply_cont]
    enters code only through what is left of an over-application,
-   FlambdaSemanticsSpec.apply_cont_value, which a call makes): the
+   FlambdaControlFlowSpec.apply_cont_value, which a call makes): the
    run of such a unit enters no code, and what code gives its
    exception continuation reaches no exit of that run. It has the
    same statement
@@ -567,14 +567,14 @@ Definition exits_plain_sound_statement : Prop :=
       given what the code called, or code that it calls with its own
       exception continuation, gives that continuation, then the extra
       arguments of each call on the way, the innermost first
-      (FlambdaSemanticsSpec.with_extra_args). What code gives its
+      (FlambdaCallSpec.with_extra_args). What code gives its
       exception continuation is tested where the code is bound
       ([code_exits_plain_knowing]: that continuation is not in scope
       there, so every argument and every extra argument given to it is
       a symbol, a constant or a variable known to hold one; where the
       code gives its return and exception continuations one name, the
       name is in scope, and it stands for the return continuation:
-      FlambdaSemanticsSpec.call_code binds that one first, and its
+      FlambdaCallSpec.call_code binds that one first, and its
       entry hides that of the exception continuation in the
       environment of the body). The extra arguments of the calls in
       the scope of [k] are tested here, all of them and not by
@@ -599,7 +599,7 @@ Definition exits_plain_sound_statement : Prop :=
    - a variable bound again: under a [Let] of [x], [x] is forgotten
      (FlambdaMapSpec.without); the parameters of a handler are taken
      one after the other as the machine binds them
-     (FlambdaSemanticsSpec.bind_params: of two parameters of one name
+     (FlambdaEvalSpec.bind_params: of two parameters of one name
      the later is the one that the handler reads), each added or
      forgotten ([params_known]). The body of code starts with nothing
      known;
@@ -638,7 +638,7 @@ Definition forget_conts (ks : list continuation) (sp : spoilt) : spoilt :=
 (* The arguments from position [i] on that are not known to be symbols
    or constants. An application with fewer or more arguments than the
    handler has parameters has no step
-   (FlambdaSemanticsSpec.apply_cont_value, by [bind_params]), so a
+   (FlambdaControlFlowSpec.apply_cont_value, by [bind_params]), so a
    position without an argument needs nothing said. *)
 Fixpoint args_spoil (k : continuation) (plain : list variable) (i : nat)
     (args : list simple) : spoilt :=
@@ -658,7 +658,7 @@ Definition apply_cont_spoils (plain : list variable) (ac : apply_cont)
    [known] at first, then each parameter in turn, from position [i]
    on: added if the scope gives it only symbols, constants and
    variables known to hold one, forgotten if not. The order is that of
-   FlambdaSemanticsSpec.bind_params, so that of two parameters of one
+   FlambdaEvalSpec.bind_params, so that of two parameters of one
    name the later decides. *)
 Fixpoint params_known (k : continuation) (sp : spoilt) (i : nat)
     (params known : list variable) : list variable :=

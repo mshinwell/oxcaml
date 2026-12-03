@@ -99,7 +99,7 @@
    ([forward_to_arm_apply_cont]): where the continuation has an entry
    and the argument at the position kept is a constant that is a
    naked immediate, the arm of that number is looked up
-   (FlambdaSemanticsSpec.find_arm, as the machine does), and the
+   (FlambdaControlFlowSpec.find_arm, as the machine does), and the
    application goes where that arm goes if the arm passes the tests
    of FlambdaForwardSpec.forwarding, those of a handler that would be
    that arm alone ([arm_of_apply_cont]).
@@ -136,7 +136,7 @@
    tests their kinds against those that the handler gives its
    parameters, tests that they are of what the handler states of its
    parameters, and binds them
-   (FlambdaSemanticsSpec.apply_cont_value), and the [Apply_cont] put
+   (FlambdaControlFlowSpec.apply_cont_value), and the [Apply_cont] put
    in its place does none of that, so the first term is undefined
    where an argument that the arm does not read has no value, has not
    the kind of its parameter or is not of what the handler states of

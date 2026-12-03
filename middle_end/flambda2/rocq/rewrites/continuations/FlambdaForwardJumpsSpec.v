@@ -95,7 +95,7 @@
    - a continuation with parameters;
    - a handler that gives kinds of parameters: one that has no
      parameters and gives a kind never runs
-     (FlambdaSemanticsSpec.apply_cont_value), so an application of it
+     (FlambdaControlFlowSpec.apply_cont_value), so an application of it
      is undefined, and the [Apply_cont] put in its place might not be;
    - a trap action, on the application or on the [Apply_cont] of the
      handler. (A goto arm of a [Switch] takes the [Apply_cont] of a

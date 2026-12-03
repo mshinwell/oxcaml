@@ -32,13 +32,13 @@
    FlambdaModel.v (a context is a term with one hole, which may be under
    any binder and in the handler of a continuation), and the two
    statements. They are what lets a rewrite proved of two expressions on
-   their own, such as those of FlambdaControlFlowSpec.v, be applied to a
+   their own, such as those of FlambdaControlFlowLawsSpec.v, be applied to a
    subterm of a program, the body of a function included.
 
    Where the hole is in the body of code or in the handler of a recursive
    continuation ([hole_runs_many_times]), nothing static may be bound, and
    the machine makes the call or the [Let_cont] undefined if something is
-   (FlambdaSemanticsSpec.binds_statics). So there the two expressions
+   (FlambdaEvalSpec.binds_statics). So there the two expressions
    must agree on whether they bind something static.
 
    The premise is a refinement under all environments ([expr_refines]). A

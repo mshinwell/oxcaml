@@ -60,7 +60,7 @@
      call: it gives the code as many arguments as it has parameters,
      counted by parameter. With fewer or more it would be a partial
      application or an over-application
-     (FlambdaSemanticsSpec.shape_of_closure_call);
+     (FlambdaCallSpec.shape_of_closure_call);
    - the body binds nothing static. The call of code that does is
      undefined, wherever it is; inlined at toplevel, the body would have
      a meaning.

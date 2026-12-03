@@ -67,7 +67,7 @@
    be replaced by what the slot holds.
 
    Why it is sound. A projection has the value that the slot has in
-   the closure (FlambdaSemanticsSpec.eval_named), and closures are not
+   the closure (FlambdaEvalSpec.eval_named), and closures are not
    written to: the same projection from the same closure, while
    neither the variable bound to the first nor the closure is bound
    again, has the same value. A static environment that binds more

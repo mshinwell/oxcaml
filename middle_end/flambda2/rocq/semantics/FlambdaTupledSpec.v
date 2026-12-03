@@ -19,9 +19,9 @@
    one [Let] for each parameter, the immutable load of a field of a tuple
    at [tuple_access]: the load that [project_tuple] builds in
    middle_end/flambda2/simplify/simplify_common.ml, which the comment at
-   [let_tuple_fields] names. It is the load that [tuple_fields_from] of
-   FlambdaSemanticsSpec.v evaluates, and the head of that file says of
-   which file of the compiler it is.
+   [let_tuple_fields] names. It is the load that [tuple_fields_from] evaluates.
+   That definition is now in FlambdaCallSpec.v, moved unchanged from
+   FlambdaSemanticsSpec.v; FlambdaCallSpec.v retains its attribution account.
 
    The header above is that of
    middle_end/flambda2/simplify/simplify_common.ml,
@@ -32,7 +32,7 @@
    tupled comes to.
 
    This file is to be reviewed: the statements, against
-   FlambdaSemanticsSpec.tuple_fields, [detuple], [arguments_for_code]
+   FlambdaCallSpec.tuple_fields, [detuple], [arguments_for_code]
    and [shape_of_closure_call], which they restate, and against what
    the compiler does with a tupled function
    (simplify/simplify_apply_expr.ml,
@@ -93,7 +93,7 @@
 
    What is not here: the direct call of tupled code as the compiler has
    it, which gives the code the components (the review comment at
-   FlambdaSemanticsSpec.shape_of_closure_call), and so the statement
+   FlambdaCallSpec.shape_of_closure_call), and so the statement
    that such a call is the call with the tuple; and the inlining of a
    call that gives tupled code a tuple and more arguments.
 
@@ -447,7 +447,7 @@ Definition inline_tupled_statement : Prop :=
    wrong.
    Of a location the two need not be equivalent, hence the premise on
    locations. The code has a parameter ([tupled_inlinable]), so the call
-   reads the tuple, and is undefined: FlambdaSemanticsSpec.tuple_fields
+   reads the tuple, and is undefined: FlambdaCallSpec.tuple_fields
    reads no cell. A projection reads the cell that the heap binds the
    location to (FlambdaHeapSpec.exec_unary_on_cell). Where that is a
    block made [Immutable_unique], of tag 0, with as many fields as the
@@ -463,7 +463,7 @@ Definition inline_tupled_statement : Prop :=
    code must pass the test of what it returns
    (FlambdaWellKindedSpec.code_returns_at_kinds): the call tests the
    values that the code returns against its return arity
-   (FlambdaSemanticsSpec.call_code; decision D81), and the inlined
+   (FlambdaCallSpec.call_code; decision D81), and the inlined
    body gives them to the continuation of the call as they are. *)
 Definition inline_tupled_equivalent_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)

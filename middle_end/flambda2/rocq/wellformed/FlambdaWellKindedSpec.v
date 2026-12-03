@@ -40,8 +40,8 @@
    What is undefined, with no premise. A call that does not agree with
    the code it calls has no step
    ([call_at_wrong_kinds_undefined_statement];
-   FlambdaSemanticsSpec.call_code makes the three tests of a full call,
-   and FlambdaSemanticsSpec.shape_of_closure_call those of a partial
+   FlambdaCallSpec.call_code makes the three tests of a full call,
+   and FlambdaCallSpec.shape_of_closure_call those of a partial
    application and of an over-application), and a
    primitive has no value on an argument of another kind than it takes
    (FlambdaPrimitiveSpec.eval_prim_kinds_statement, of the value that a
@@ -90,7 +90,7 @@
    unarized, which are those of the result arity of the code: a return
    of another number of values, or of a value of another kind, has no
    step ([return_at_wrong_kinds_undefined_statement],
-   [call_returns_at_kinds_statement]; FlambdaSemanticsSpec.call_code,
+   [call_returns_at_kinds_statement]; FlambdaCallSpec.call_code,
    [Return_at]; decision D81). That test can only make a run
    undefined ([return_at_refines_statement]). There is also a test of
    a term, [returns_at_kinds], under which it never fails
@@ -179,8 +179,8 @@
      [project_function_slot]);
    - whether a call is made at the arities of the code called, even where
      the code is named, and whether its arguments are of the kinds of the
-     arity it is made at: the tests of FlambdaSemanticsSpec.call_code
-     and of FlambdaSemanticsSpec.shape_of_closure_call.
+     arity it is made at: the tests of FlambdaCallSpec.call_code
+     and of FlambdaCallSpec.shape_of_closure_call.
 
    What else it does not check:
    - that symbols and code ids are in scope: a symbol is a value whether
@@ -270,7 +270,7 @@
    Here code has the mark (FlambdaModel.code_is_tupled); a call of
    unknown arity and a direct call give tupled code the tuple, and a
    call of known arity of tupled code is undefined
-   (FlambdaSemanticsSpec.shape_of_closure_call and the review comments
+   (FlambdaCallSpec.shape_of_closure_call and the review comments
    there; FlambdaTupledSpec.v). The test tool refuses a direct call of
    tupled code, and a call of known arity in a unit that has tupled
    code.
@@ -337,7 +337,7 @@ Fixpoint kinds_of_simples (kinds : kind_env) (args : list simple)
     Some (k :: ks)
   end.
 
-(* The kinds of parameters, bound as FlambdaSemanticsSpec.bind_params
+(* The kinds of parameters, bound as FlambdaEvalSpec.bind_params
    binds their values; there must be as many kinds as parameters. *)
 Fixpoint bind_param_kinds (params : list variable)
     (params_kinds : list flambda_kind) (kinds : kind_env)
@@ -626,7 +626,7 @@ Fixpoint arity_of_cont (outer : arity_env) (c : cont_value)
 
 (* The kinds of the parameters of the continuations of an environment;
    one that is not bound is a way out of the term
-   (FlambdaSemanticsSpec.resolve). *)
+   (FlambdaControlFlowSpec.resolve). *)
 Definition arities_of_conts (outer : arity_env) (conts : cont_env)
     : arity_env :=
   map_values (arity_of_cont outer) conts ++ outer.
@@ -787,7 +787,7 @@ Definition wrong_number_of_arguments (ac : apply_cont) (conts : cont_env)
 
 (* The value that the defining expression of a [Let] gives, run as the
    step runs it, on the heap and with the read record of the state
-   (FlambdaSemanticsSpec.exec_named), is not of the kind that the [Let]
+   (FlambdaEvalSpec.exec_named), is not of the kind that the [Let]
    gives its variable. *)
 Definition wrong_kind_bound (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env) (kind : flambda_kind) (d : named)
@@ -898,7 +898,7 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
    has a step binds a value of its kind. A handler that runs has its
    parameters bound to values of the kinds it gives them, one for each.
    The body of code is entered in one place, a full call that has a
-   step (FlambdaSemanticsSpec.call_code, which is what every call that
+   step (FlambdaCallSpec.call_code, which is what every call that
    runs code comes to: a call with as many arguments as the code has
    parameters, the full call inside an over-application, and the call
    of a partial application): it runs with the parameters of the code
@@ -907,7 +907,7 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
    [my_closure] is used, [my_closure] to the closure called, which is
    of kind [Value] ([called_closure_at_kind_statement], about the
    closure that a call gives [call_code]:
-   FlambdaSemanticsSpec.shape_of_call says what a call is, and
+   FlambdaCallSpec.shape_of_call says what a call is, and
    [call_function] and [apply_cont_value] run nothing else). The third
    statement is about that place, and not about an
    [Apply], which may do more than enter a body, or less: a partial
@@ -1021,7 +1021,7 @@ Definition well_kinded_unit_exits_statement : Prop :=
 
 (* The machine tests what code returns, where it returns: the return
    continuation of code that a call runs stands for a [Return_at]
-   (FlambdaSemanticsSpec.call_code, [apply_cont_value]; decision D81).
+   (FlambdaCallSpec.call_code, [apply_cont_value]; decision D81).
    A return of another number of values than the kinds kept, or of a
    value of another kind, has no step, whatever is returned to. *)
 Definition return_at_wrong_kinds_undefined_statement : Prop :=
@@ -1168,7 +1168,7 @@ Definition returns_at_kinds_equivalent_statement : Prop :=
       (State e vars ((ret, return_to) :: conts) statics hp rd).
 
 (* The same of the body of code as a call enters it
-   (FlambdaSemanticsSpec.call_code): with the test, the body runs as it
+   (FlambdaCallSpec.call_code): with the test, the body runs as it
    would with its return continuation standing for the continuation
    that the call returns to. This is what the inlining of a call needs
    in order to be an equivalence

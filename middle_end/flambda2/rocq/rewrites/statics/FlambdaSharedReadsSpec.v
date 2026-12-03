@@ -91,7 +91,7 @@
    for the reason given there. Nothing else is rewritten.
 
    Why it is right. The machine makes undefined the binding of a
-   symbol that is bound (FlambdaSemanticsSpec.eval_static_bindings),
+   symbol that is bound (FlambdaEvalSpec.eval_static_bindings),
    and no step but that of a [Let_static] changes the static
    environment: everything that the static environment of a state
    binds, that of every later state of the run binds to the same
@@ -118,7 +118,7 @@
 
    The check reads a constant as the machine does ([place_held]): the
    value slot of a closure is the first that the constant lists for
-   the slot (FlambdaSemanticsSpec.eval_value_slots, and [lookup] where
+   the slot (FlambdaEvalSpec.eval_value_slots, and [lookup] where
    the slot is projected), so a constant that lists a slot twice holds
    at that slot what it lists first, and the second is no place
    ([share_static_reads_slot_twice_statement]). No term that the

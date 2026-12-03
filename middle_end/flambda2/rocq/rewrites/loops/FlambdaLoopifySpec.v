@@ -73,12 +73,12 @@
      [Var my_closure] is the closure the code was called with. Where
      the code says that [my_closure] is not used, a call adds no
      binding of it to the closure called
-     (FlambdaSemanticsSpec.call_code);
+     (FlambdaCallSpec.call_code);
    - no name is two of the parameters (FlambdaMapSpec.distinct): the
      loop is entered by a jump to [self] with the parameters as its
      arguments, and the handler of [self] has no step unless their
      values are of the kinds of the parameters
-     (FlambdaSemanticsSpec.apply_cont_value). Were one name two
+     (FlambdaControlFlowSpec.apply_cont_value). Were one name two
      parameters of different kinds, both would have the value of the
      second at the jump, which would then have no step where the call
      had one;
@@ -91,7 +91,7 @@
      [self]): Simplify does not keep a loop that nothing jumps to;
    - the code is not tupled (FlambdaModel.code_is_tupled). A call of
      this fragment gives tupled code one argument, a tuple, which the
-     machine takes apart (FlambdaSemanticsSpec.arguments_for_code); a
+     machine takes apart (FlambdaCallSpec.arguments_for_code); a
      jump binds the parameters to the arguments as they are, so it would
      not refine the call. The compiler's self tail call of tupled code is
      a direct call, which gives the code its arguments as the code takes
@@ -103,16 +103,16 @@
    arguments, an exception of the body would reach the handler with them
    after the call and without them after the jump. With fewer or more
    components the call is a partial application or an over-application
-   (FlambdaSemanticsSpec.shape_of_closure_call, which compares the same
+   (FlambdaCallSpec.shape_of_closure_call, which compares the same
    two lengths), which does not run the body with the arguments of the
    call, so the jump would not refine it.
    What is not asked, and why it is right without:
    - the call kind. A direct call that names other code than that of the
-     closure is undefined (FlambdaSemanticsSpec.shape_of_closure_call),
+     closure is undefined (FlambdaCallSpec.shape_of_closure_call),
      so anything refines it;
    - the kinds of the arguments of the call, and that its arities are
      those of the code. A full call that does not agree with the code in
-     them is undefined (FlambdaSemanticsSpec.call_code), so the jump,
+     them is undefined (FlambdaCallSpec.call_code), so the jump,
      which tests the kinds of its arguments against those of the
      parameters and their number, refines it; with the wrong number of
      arguments the jump is undefined as the call is;
@@ -123,7 +123,7 @@
    Why it is right: a self tail call runs the body again with the
    parameters bound to the arguments, [my_closure] to the same closure,
    and the same two continuations; there is no stack to push
-   (FlambdaSemanticsSpec.call_code). The jump runs the looped body
+   (FlambdaCallSpec.call_code). The jump runs the looped body
    with the parameters rebound, under the variables and continuations of
    the first entry, where [my_closure] and the two continuations are the
    same. So the two runs go step for step, but at the entry of the code,
@@ -334,7 +334,7 @@ Definition loopify_binding (G : loopified) (binding : static_binding)
 (* The code of every [Let_static] of the term that may be executed: one
    in the body of code or in the handler of a recursive continuation is
    not, as such a call or [Let_cont] is undefined
-   (FlambdaSemanticsSpec.binds_statics). *)
+   (FlambdaEvalSpec.binds_statics). *)
 Fixpoint loopify_unit (G : loopified) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (loopify_unit G body)

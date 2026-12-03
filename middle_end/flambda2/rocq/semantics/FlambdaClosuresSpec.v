@@ -699,7 +699,7 @@ Definition well_formed_exit_valid_statement : Prop :=
 
    It says nothing by itself of [my_closure] in the body of that code.
    A call binds [my_closure] to the closure called, where the code says
-   that [my_closure] is used (FlambdaSemanticsSpec.call_code), and then
+   that [my_closure] is used (FlambdaCallSpec.call_code), and then
    the parameters to the arguments, so a parameter of the same name as
    [my_closure] would hide it. Where the code says that [my_closure] is
    used and it is not a parameter, the body starts with it bound to the

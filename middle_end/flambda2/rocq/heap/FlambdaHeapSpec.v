@@ -28,7 +28,7 @@
 (* The primitives of the heap: allocation, what each primitive does to a
    heap, and the compiler's classification of primitives by effects and
    coeffects. It comes before FlambdaSemanticsSpec.v, whose machine runs
-   these primitives (FlambdaSemanticsSpec.exec_named, by [exec_prim]).
+   these primitives (FlambdaEvalSpec.exec_named, by [exec_prim]).
    FlambdaHeapMachineSpec.v has the prototype that ran them before that
    machine did.
 

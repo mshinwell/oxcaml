@@ -29,7 +29,7 @@
    needs review.
 
    One call: the shape of a direct call that has one is the shape of the
-   indirect call of the same callee (FlambdaSemanticsSpec.shape_of_call),
+   indirect call of the same callee (FlambdaCallSpec.shape_of_call),
    so the two calls step alike. Down a term each layer is a context
    around what the induction gives
    (FlambdaContextProofs.plug_refines); the handlers of a recursive

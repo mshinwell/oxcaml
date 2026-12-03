@@ -73,7 +73,7 @@ Import ListNotations.
    heap; the read record; and the static environment of the state that
    takes the last step. The first three are those of
    [FlambdaSemanticsSpec.Exits], which forgets the read record that
-   [FlambdaSemanticsSpec.Exit] carries. *)
+   [FlambdaStateSpec.Exit] carries. *)
 Record exit_world : Type := Exit_world {
   exit_cont : continuation;
   exit_values : list value;

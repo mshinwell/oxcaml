@@ -306,7 +306,7 @@ Definition computed_under_let (known : computed) (x : variable) (d : named)
 (* What it means for what is known to hold where a term runs, at a
    heap and a read record: the primitive is one whose value stays
    (FlambdaHeapSpec.stable_prim); and run now on its arguments, as the
-   machine runs it at a [Let] (FlambdaSemanticsSpec.exec_named), it
+   machine runs it at a [Let] (FlambdaEvalSpec.exec_named), it
    gives the value that the variable is bound to, and leaves the heap
    and the record as they are.
 

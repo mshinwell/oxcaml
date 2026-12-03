@@ -179,7 +179,7 @@
    the arm and which it records for the continuation); the arms that
    are removed on the way up ([rebuild_arm]); the arms that are the
    same [Apply_cont], which [create_switch] makes one
-   ([switch_same_arms_statement], FlambdaControlFlowSpec.v,
+   ([switch_same_arms_statement], FlambdaControlFlowLawsSpec.v,
    is the law); the merging of arms and the rewrites of a boolean
    [Switch] ([rebuild_switch]).
 

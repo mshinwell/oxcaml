@@ -61,7 +61,7 @@
    simplify/simplify_switch_expr.ml, [rebuild_arm]. This pass does not;
    FlambdaForwardSpec.forward_applications does.) The handler
    must give no kinds of parameters either: one that has no parameters
-   and gives a kind never runs (FlambdaSemanticsSpec.apply_cont_value),
+   and gives a kind never runs (FlambdaControlFlowSpec.apply_cont_value),
    so an arm that applies it is undefined, and the arm made of its
    [Apply_cont] would not be. The [Let_cont] goes if no arm names its
    continuation any more (FlambdaNormaliseSpec.arms_apply).

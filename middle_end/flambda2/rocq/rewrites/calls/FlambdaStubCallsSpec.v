@@ -99,7 +99,7 @@
    ([demote_stub_calls_refines_statement]): a direct call is the
    indirect call of the same callee with the same arguments, made
    undefined where the callee is not a closure of the code named
-   (FlambdaSemanticsSpec.shape_of_closure_call). So a direct call that
+   (FlambdaCallSpec.shape_of_closure_call). So a direct call that
    has a step has that step once made indirect
    ([demote_call_step_statement]). It is not an equivalence: a direct
    call that names other code than that of its callee is undefined,
@@ -108,7 +108,7 @@
    the flag is set on.
 
    The second form. A call of known arity has a meaning only where it
-   is a full call (FlambdaSemanticsSpec.shape_of_closure_call and the
+   is a full call (FlambdaCallSpec.shape_of_closure_call and the
    comments there): it has one group of arguments at least, and its
    callee is a closure of code that is bound, is not tupled, and has as
    many parameters as the call has groups of arguments. A direct call
@@ -135,7 +135,7 @@
    the group of the stub or around it, the code id is bound to that
    code whenever the code of the stub runs: no code of a group runs
    before the group is bound, and a code id is bound once
-   (FlambdaSemanticsSpec.eval_static_bindings).
+   (FlambdaEvalSpec.eval_static_bindings).
 
    Among the calls that the first form demotes, these are left direct:
    a call of tupled code (the test tool refuses a unit that has one;
@@ -217,7 +217,7 @@ Definition binding_non_stub_code (binding : static_binding) : list code_id :=
 
 (* The ids of the code that an expression binds and that is not a stub,
    in handlers too. The body of code binds nothing static
-   (FlambdaSemanticsSpec.call_code), and is not looked into. *)
+   (FlambdaCallSpec.call_code), and is not looked into. *)
 Fixpoint non_stub_code (e : expr) : list code_id :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => non_stub_code body
@@ -253,7 +253,7 @@ Definition demote_call (ids : list code_id) (ap : apply_expr) : apply_expr :=
 
 (* Every call of an expression, in handlers too. Static bindings are
    left: the body of code binds nothing static
-   (FlambdaSemanticsSpec.call_code). *)
+   (FlambdaCallSpec.call_code). *)
 Fixpoint demote_calls (ids : list code_id) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_calls ids body)
@@ -395,7 +395,7 @@ Definition demote_full_call (known : list (code_id * code))
 
 (* Every call of an expression, in handlers too. Static bindings are
    left: the body of code binds nothing static
-   (FlambdaSemanticsSpec.call_code). *)
+   (FlambdaCallSpec.call_code). *)
 Fixpoint demote_full_calls (known : list (code_id * code)) (e : expr)
     : expr :=
   match e with

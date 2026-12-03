@@ -1,12 +1,15 @@
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaControlFlowSpec
+open FlambdaEvalSpec
 open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaPrimitiveModel
 open FlambdaSemanticsSpec
+open FlambdaStateSpec
 open FlambdaSubkindSpec
 open FlambdaValueSpec
 open List

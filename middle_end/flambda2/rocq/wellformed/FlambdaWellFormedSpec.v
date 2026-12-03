@@ -218,16 +218,16 @@
    takes the exception. [unit_exits_one_value] asks that each use of
    one of them gives it one value. The machine cannot ask it of a
    unit: a way out of the term that it runs has no arity to test a use
-   against (FlambdaSemanticsSpec.apply_cont_value). It is a count and
+   against (FlambdaControlFlowSpec.apply_cont_value). It is a count and
    no agreement of kinds: nothing is asked of the kind of the value.
    The comment at the definition says what the compiler checks.
 
    The machine enforces the part of this that keeps a static binding from
    being executed more than once. Calling code whose body binds something
    static is undefined, as is a [Let_cont_recursive] one of whose handlers
-   does (FlambdaSemanticsSpec.binds_statics); and binding a name that is
+   does (FlambdaEvalSpec.binds_statics); and binding a name that is
    bound already is undefined
-   (FlambdaSemanticsSpec.eval_static_bindings). It follows, for any term,
+   (FlambdaEvalSpec.eval_static_bindings). It follows, for any term,
    that what a code id or a symbol is bound to never changes during a run
    ([step_extends_statics_statement], [run_extends_statics_statement]):
    this is what a rewrite needs, to rely in a handler on a binding made
@@ -1461,7 +1461,7 @@ with raises_of_code_one_value (c : code) : bool :=
 
    Without this a unit could leave with any number of values: a way
    out of the term ends the run whatever the values that it is applied
-   to (FlambdaSemanticsSpec.apply_cont_value), having no arity to test
+   to (FlambdaControlFlowSpec.apply_cont_value), having no arity to test
    them against. It is a count and no agreement of kinds: nothing is
    asked of the kind of the value, nor of the kind that the return
    arity of the call gives.
@@ -1511,7 +1511,7 @@ Definition unit_exits_one_value (unit_return unit_exn : continuation)
 
    The machine gives a meaning to a direct call with no callee only:
    any other call with no callee is undefined
-   (FlambdaSemanticsSpec.shape_of_no_callee_call). So the condition
+   (FlambdaCallSpec.shape_of_no_callee_call). So the condition
    changes the meaning of no unit; it says of a unit what the compiler
    says of every call that it builds.
 

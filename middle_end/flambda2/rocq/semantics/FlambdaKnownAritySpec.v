@@ -29,7 +29,7 @@
    [Indirect_known_arity] comes to.
 
    This file is to be reviewed: the statements, against
-   FlambdaSemanticsSpec.code_ids_allow, [known_arity_full] and
+   FlambdaCallSpec.code_ids_allow, [known_arity_full] and
    [shape_of_closure_call], which they restate, and against what the
    compiler does with such a call (simplify/simplify_apply_expr.ml,
    [simplify_function_call] and

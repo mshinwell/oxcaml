@@ -334,14 +334,14 @@
       local symbol what it has on the value: nothing against an
       allocated value, itself included, and 0 against a tagged
       immediate.
-   6. [FlambdaSemanticsSpec.eval_simple] gives [Value_symbol] of a
+   6. [FlambdaEvalSpec.eval_simple] gives [Value_symbol] of a
       symbol of the term, bound or not; [eval_static_const],
       [eval_value_slots], the arguments of a call and of an
       [Apply_cont], and [call_code] for [my_closure], pass a symbol on
       without reading it. No symbol of the term is one that the
       machine drew ([region_names_fresh]), and the test of the simples
       ([simples_fault]) is made before [step] is asked.
-   7. [FlambdaSemanticsSpec.eval_static_bindings] refuses a symbol that
+   7. [FlambdaEvalSpec.eval_static_bindings] refuses a symbol that
       the static environment binds already. Here a [Let_static] is run
       on the static environment of the term, without the local
       symbols; it binds none of them ([region_names_fresh]).
@@ -879,7 +879,7 @@ Definition region_params (h : continuation_handler) : list bool :=
    handler is at the place of a region: a way out of the term, a
    continuation with extra arguments, what is left of an
    over-application, what the return continuation of code stands for
-   (FlambdaSemanticsSpec.Return_at; so the body of code gives no
+   (FlambdaStateSpec.Return_at; so the body of code gives no
    region to the continuation that its call returns to, whatever that
    is). An argument beyond the handler's list of the kinds of its
    parameters is not either. *)
@@ -1369,7 +1369,7 @@ Fixpoint simples_fault (rs : region_state) (simples : list simple)
 
 (* An [Apply_cont] one of whose arguments is a mark that is on the
    stack. Where the continuation is bound to a handler this is
-   FlambdaSemanticsSpec.apply_cont_value, but for the kind of a value:
+   FlambdaControlFlowSpec.apply_cont_value, but for the kind of a value:
    a mark that is on the stack is of the kind [Region]
    ([region_kind_of_value]), where [step] has it of the kind [Value],
    as any symbol. So the handler must have a parameter of the kind

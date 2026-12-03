@@ -56,8 +56,8 @@
    the kinds of its parameters, code its two arities and each call the two it is
    made at, with their unboxed products, and it keeps the kinds of the value
    slots it meets. The machine makes a call undefined that does not agree with
-   its code (FlambdaSemanticsSpec.call_code), so a mistake here in the arities
-   of a call or of code would make a run undefined that should not be: that is
+   its code (FlambdaCallSpec.call_code), so a mistake here in the arities of a
+   call or of code would make a run undefined that should not be: that is
    trusted too. Two things are cross-checked as the conversion goes: an arity as
    converted, unarized by the model, has the kinds that the compiler's own
    unarizing gives; and the parameter arity of code, unarized, has the kinds of
@@ -76,22 +76,22 @@
 
    Partial applications and over-applications are in the model: a direct call,
    or a call of unknown arity, with fewer or more arguments than the code of its
-   callee has parameters is one (FlambdaSemanticsSpec.shape_of_closure_call); a
-   call of known arity is defined only where it is a full call (decision D58).
-   An application is converted with its kind, its arguments and its arities as
-   they are. A partial application is a value of the model that the compiler has
-   not got as such; at the end of a run it is observed as a function is.
+   callee has parameters is one (FlambdaCallSpec.shape_of_closure_call); a call
+   of known arity is defined only where it is a full call (decision D58). An
+   application is converted with its kind, its arguments and its arities as they
+   are. A partial application is a value of the model that the compiler has not
+   got as such; at the end of a run it is observed as a function is.
 
    Tupled functions are in the model, as code that is marked: a direct call and
    a call of unknown arity of the model give such code their first argument as
    the tuple, and any arguments after it as they are, for an over-application,
    as a call of unknown arity does in the compiler
-   (FlambdaSemanticsSpec.shape_of_closure_call). The compiler's direct call and
-   its call of known arity give code its arguments as the code takes them, and
-   the model has not got that of tupled code: its direct call gives a tuple, and
-   its call of known arity of tupled code is undefined (decision D58). So a
-   direct call of tupled code is reported as unsupported, and so is a call of
-   known arity, which may be of any code where it lists none, in a unit that has
+   (FlambdaCallSpec.shape_of_closure_call). The compiler's direct call and its
+   call of known arity give code its arguments as the code takes them, and the
+   model has not got that of tupled code: its direct call gives a tuple, and its
+   call of known arity of tupled code is undefined (decision D58). So a direct
+   call of tupled code is reported as unsupported, and so is a call of known
+   arity, which may be of any code where it lists none, in a unit that has
    tupled code.
 
    Calls that never return. A call whose result continuation is [Never_returns]
@@ -111,9 +111,9 @@
    Calls with no callee. The call of the model has a callee or none, and on the
    machine a direct call with no callee runs the code that it names, where that
    code says that [my_closure] is not used
-   (FlambdaSemanticsSpec.shape_of_no_callee_call). The conversion makes no such
-   call, and every code that it makes says that [my_closure] is used: a call to
-   which the compiler's term gives no callee is reported as unsupported
+   (FlambdaCallSpec.shape_of_no_callee_call). The conversion makes no such call,
+   and every code that it makes says that [my_closure] is used: a call to which
+   the compiler's term gives no callee is reported as unsupported
    ([convert_apply]). A program that links this file may set
    [poison_missing_callee], which the command line of this tool has no way to
    set: the conversion then gives a call of a function that has no callee a
@@ -393,6 +393,8 @@ module Model = Flambda2_rocq_semantics.FlambdaModel
 module Values = Flambda2_rocq_semantics.FlambdaValueSpec
 module Imports = Flambda2_rocq_semantics.FlambdaImportsSpec
 module Semantics = Flambda2_rocq_semantics.FlambdaSemanticsSpec
+module Sem_state = Flambda2_rocq_semantics.FlambdaStateSpec
+module Sem_eval = Flambda2_rocq_semantics.FlambdaEvalSpec
 module Regions = Flambda2_rocq_semantics.FlambdaRegionsSpec
 module Compare_terms = Flambda2_rocq_semantics.FlambdaCompareSpec
 module Normalise = Flambda2_rocq_semantics.FlambdaNormaliseSpec
@@ -1186,16 +1188,16 @@ let code_regions : Variable.Set.t ref = ref Variable.Set.empty
 let regions_met : bool ref = ref false
 
 (* What the conversion makes of a call that has no callee. The call of the model
-   may have none (FlambdaSemanticsSpec.shape_of_no_callee_call), but the
-   conversion makes no such call. Unset, as it is unless a program that links
-   this file sets it, the conversion refuses such a call. Set, the conversion
-   gives a call of a function that has no callee a poison constant of the kind
-   of values for its callee: that is for a program that compares the term with a
-   term of the model in which such a call has a poison callee. The compiler
-   makes a call with no callee of a function that is called directly and of an
-   operation of effects, and of nothing else ([Apply_expr.invariant]). An
-   operation of effects is refused all the same, for its kind, and so is a call
-   that is a probe.
+   may have none (FlambdaCallSpec.shape_of_no_callee_call), but the conversion
+   makes no such call. Unset, as it is unless a program that links this file
+   sets it, the conversion refuses such a call. Set, the conversion gives a call
+   of a function that has no callee a poison constant of the kind of values for
+   its callee: that is for a program that compares the term with a term of the
+   model in which such a call has a poison callee. The compiler makes a call
+   with no callee of a function that is called directly and of an operation of
+   effects, and of nothing else ([Apply_expr.invariant]). An operation of
+   effects is refused all the same, for its kind, and so is a call that is a
+   probe.
 
    On the machine of the model a call whose callee is a poison constant is
    undefined. So a check of terms so converted would say nothing of Simplify: it
@@ -1434,9 +1436,9 @@ let known_arity_call_met : bool ref = ref false
    for a builtin, its effects and its coeffects. The code ids are declared
    deleted in front of the two terms ([with_c_function_declarations]) and
    nothing binds them. The machine has no step for a direct call of code that is
-   not bound (FlambdaSemanticsSpec.shape_of_closure_call), so a run is undefined
-   at the call. No statement of the model is changed for this, and nothing of
-   the model that is about a C function is used.
+   not bound (FlambdaCallSpec.shape_of_closure_call), so a run is undefined at
+   the call. No statement of the model is changed for this, and nothing of the
+   model that is about a C function is used.
 
    What is kept of a call: the function and its four marks, in the code id (two
    calls that differ in one of them are calls of different code); the arguments;
@@ -2730,7 +2732,7 @@ and convert_apply (apply : Apply_expr.t) : Model.expr =
     | None ->
       (* See [poison_missing_callee]. Where the call is refused, [check] prints
          the words below after "the model has not got". The model has such a
-         call (FlambdaSemanticsSpec.shape_of_no_callee_call), and it is the
+         call (FlambdaCallSpec.shape_of_no_callee_call), and it is the
          conversion that makes none: the words are those of the stored results,
          and they change when the conversion makes such a call. *)
       if !poison_missing_callee
@@ -3327,8 +3329,8 @@ let return_not_of_own_symbol (unit : Flambda_unit.t) (converted : converted) =
 (* A run of a unit, with the number of its steps and, where it is undefined, the
    state that has no step. *)
 let run_to_end ~(statics : Values.static_env) (unit : converted) :
-    outcome * int * Semantics.state option =
-  let rec go steps (state : Semantics.state) =
+    outcome * int * Sem_state.state option =
+  let rec go steps (state : Sem_state.state) =
     if steps >= fuel
     then Still_running, steps, None
     else
@@ -6328,10 +6330,10 @@ let with_prefix (prefix : prefix) (unit : converted) : converted =
    ([Code_ids.fresh]), one for each C function of the table, so none is declared
    twice and none is a code id that the files or a unit bind or declare deleted.
    And a declaration of deleted code leaves the static environment as it is
-   (FlambdaSemanticsSpec.eval_static_bindings). So this answers nothing where
-   the declarations are alone in front of the two terms, and the line of a
-   fault, which says "the prefix made from the .cmx files", is printed only
-   where something in front is made from such files. *)
+   (FlambdaEvalSpec.eval_static_bindings). So this answers nothing where the
+   declarations are alone in front of the two terms, and the line of a fault,
+   which says "the prefix made from the .cmx files", is printed only where
+   something in front is made from such files. *)
 let prefix_fault (prefix : prefix)
     ~(imports : (Model.symbol * Values.import_class) list) (before : converted)
     (after : converted) : string option =
@@ -6370,7 +6372,7 @@ let prefix_fault (prefix : prefix)
     match
       List.fold_left
         (fun statics group ->
-          Option.bind statics (Semantics.eval_static_bindings [] group))
+          Option.bind statics (Sem_eval.eval_static_bindings [] group))
         (Some (Imports.imports_statics imports))
         prefix.prefix_groups
     with
@@ -6553,7 +6555,7 @@ let before_marked :
    while it gives the closures that reach the call newer versions of their code.
    The model has no relation between the versions of code, and its machine asks
    that the code of the callee be in the list as the term has it
-   (FlambdaSemanticsSpec.shape_of_closure_call; decision D59). So the conversion
+   (FlambdaCallSpec.shape_of_closure_call; decision D59). So the conversion
    extends the list under "newer version of", as far as the evidence and the
    scope allow: to the code ids that the compiler lists it adds, of the code
    that the term or the prefix binds with its body and that is in scope at the
@@ -6781,13 +6783,13 @@ let close_known_arity_lists (prefix : prefix) (before : converted)
    undefined by the compiler's reading too. The empty list allows no code, and
    is no such case. The state with the list taken away is asked for one step and
    then dropped: no run goes on from it. *)
-let undefined_by_an_open_list (state : Semantics.state) :
+let undefined_by_an_open_list (state : Sem_state.state) :
     (Model.code_id * string) option =
   match state.state_expr with
   | Apply
       ({ ap_call_kind = Indirect_known_arity (Some (_ :: _ as listed)); _ } as
        ap) -> (
-    match Option.bind ap.ap_callee (Semantics.eval_simple state.state_vars) with
+    match Option.bind ap.ap_callee (Sem_eval.eval_simple state.state_vars) with
     | None -> None
     | Some callee -> (
       match Values.closure_of state.state_statics callee with
@@ -6881,7 +6883,7 @@ let with_c_function_declarations (prefix : prefix) (terms : Model.expr list) :
 
 (* The C function at a call of which a run is undefined, where the state that
    has no step is a call of one. *)
-let undefined_at_a_c_call (state : Semantics.state) : c_function option =
+let undefined_at_a_c_call (state : Sem_state.state) : c_function option =
   match state.state_expr with
   | Apply { ap_call_kind = Direct id; _ } ->
     Hashtbl.find_opt c_functions_by_id (int_of_positive id)
@@ -6899,7 +6901,7 @@ let undefined_at_a_c_call (state : Semantics.state) : c_function option =
    call is no closure, so a case for either of those would take this state too.
    A state whose expression is such a call has no step whatever its operands
    are. *)
-let undefined_at (state : Semantics.state) : (string * string) option =
+let undefined_at (state : Sem_state.state) : (string * string) option =
   match undefined_at_a_c_call state with
   | Some c_function ->
     Some

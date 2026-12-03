@@ -78,7 +78,7 @@
      after the code to constants that are not closures.
    - The compiler defines the parameters and then [my_closure]; here
      [my_closure] is first, as the machine binds it
-     (FlambdaSemanticsSpec.call_code). The compiler's code has region
+     (FlambdaCallSpec.call_code). The compiler's code has region
      and depth variables too, which it defines after; the model's code
      has none.
    - The compiler defines [my_closure] in every code. Here it is
@@ -88,7 +88,7 @@
      that the machine binds and no others
      ([code_env_in_satisfied_statement]). Where the code says that it
      is not used, nothing is tested of [my_closure]: the machine binds
-     the parameters alone (FlambdaSemanticsSpec.call_code), and this
+     the parameters alone (FlambdaCallSpec.call_code), and this
      environment defines them alone. The body then starts with
      [my_closure] in scope, for the machine and for a rewrite, only if
      it is also one of the parameters, which well-formedness refuses
@@ -195,7 +195,7 @@ Fixpoint define_variables_checked (tenv : Typing_env.t)
    value, where the code says that it is used
    (FlambdaModel.my_closure_bound), and the parameters, at the kinds of
    the arity of the code. This is what the machine binds at a call
-   (FlambdaSemanticsSpec.call_code): the callee, where the code says
+   (FlambdaCallSpec.call_code): the callee, where the code says
    that [my_closure] is used, and the arguments, which a call that has
    a step gives the kinds of the arity. [None] where the arity has not
    as many kinds as there are parameters, or the environment with the

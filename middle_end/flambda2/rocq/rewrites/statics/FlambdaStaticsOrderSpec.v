@@ -47,7 +47,7 @@
    each of its names once: binding one twice is undefined, whichever
    comes first. A constant is evaluated under the variables, and not
    under what the group has bound so far
-   (FlambdaSemanticsSpec.eval_static_bindings). And the machine only
+   (FlambdaEvalSpec.eval_static_bindings). And the machine only
    looks names up in the static environment, so two static environments
    in which every code id and every symbol is bound to the same thing
    are the same to it, whatever the order in which they were bound.
@@ -61,7 +61,7 @@
    it had. Where the two terms are not of the same shape, [e] is left as
    it is. Handlers of recursive continuations and code are not gone
    into: a group there makes the term undefined
-   (FlambdaSemanticsSpec.binds_statics).
+   (FlambdaEvalSpec.binds_statics).
 
    Nothing is asked of [pattern]: whatever it is, the result is [e] with
    the bindings of some of its groups permuted. The validation gives the

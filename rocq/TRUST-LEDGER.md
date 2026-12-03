@@ -958,7 +958,7 @@ it gave back.
   the model give tupled code their first argument as a tuple, which
   the machine takes apart; any arguments after it are given as they
   are, and make the call an over-application
-  (`FlambdaSemanticsSpec.arguments_for_code`): that is the compiler's
+  (`FlambdaCallSpec.arguments_for_code`): that is the compiler's
   call of unknown arity. The compiler's direct call and its call of
   known arity give code its arguments as the code takes them, and the
   model has not got that of tupled code: its direct call gives the
@@ -971,13 +971,13 @@ it gave back.
   fields as the code has parameters. The machine makes any other call
   of such code undefined; the run time reads the first fields of
   whatever it is given (the review comment at
-  `FlambdaSemanticsSpec.tuple_fields`). Tupled code with no parameter
+  `FlambdaCallSpec.tuple_fields`). Tupled code with no parameter
   reads no field: its first argument is evaluated, and its kind is
   tested as that of any argument is, but neither its tag nor its
   fields are looked at
   (`middle_end/flambda2/tests/semantics/tupled_apply_zero.fl`).
 - **Partial applications and over-applications** are in the model
-  (`FlambdaSemanticsSpec.shape_of_closure_call`), and the converter
+  (`FlambdaCallSpec.shape_of_closure_call`), and the converter
   gives a call its arguments and its two arities as they are, whatever
   its kind. Two things are trusted. A partial application is a value of
   the model that the compiler has not got as such (it makes a closure
@@ -1619,7 +1619,7 @@ it gave back.
   whether it may be taken for a builtin, its effects, its coeffects).
   The code ids are declared deleted in front of the two terms, and the
   machine has no step for a direct call of code that is not bound
-  (`FlambdaSemanticsSpec.shape_of_closure_call`), so a run is
+  (`FlambdaCallSpec.shape_of_closure_call`), so a run is
   undefined at the call. No statement of the model is changed, and
   none about a C function is used.
   Kept of a call, and compared by the validation

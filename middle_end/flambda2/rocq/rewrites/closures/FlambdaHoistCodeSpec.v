@@ -209,7 +209,7 @@ Definition const_closures_bound (bound : code_id -> bool)
 (* A direct call with no callee names code that [bound] has. Nothing
    is asked of another call: one that has a callee runs the code of a
    closure, and one that has none and is not direct is undefined
-   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
+   (FlambdaCallSpec.shape_of_no_callee_call). *)
 Definition call_code_bound (bound : code_id -> bool) (ap : apply_expr)
     : bool :=
   match ap_callee ap, ap_call_kind ap with

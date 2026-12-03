@@ -64,9 +64,9 @@
    at a call, under its parameters bound to the arguments and its
    closure variable bound to the callee, and nothing else. The machine
    enters code with a closure for callee
-   (FlambdaSemanticsSpec.shape_of_call), which is not null, and tests
+   (FlambdaCallSpec.shape_of_call), which is not null, and tests
    the arguments against what the code states of its parameters
-   (FlambdaSemanticsSpec.call_code): a call in which one is not of it
+   (FlambdaCallSpec.call_code): a call in which one is not of it
    is undefined before the body. That is
    FlambdaStatedScopeSpec.code_stated_hold_statement.
 

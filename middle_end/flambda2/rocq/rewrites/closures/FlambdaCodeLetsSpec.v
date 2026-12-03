@@ -59,7 +59,7 @@
    the arity of the code, unarized.
 
    Why those kinds: the body of code runs at a call only
-   (FlambdaSemanticsSpec.call_code), under [my_closure], where the code
+   (FlambdaCallSpec.call_code), under [my_closure], where the code
    says that it is used, bound to what is called, a closure, which is a
    value of kind [Value], and the parameters bound to the arguments;
    and a call is undefined unless the values of its arguments have the

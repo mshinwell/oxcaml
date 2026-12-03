@@ -50,7 +50,7 @@
 
    Why a second machine. On [step] a direct call that has a callee is
    undefined unless that callee is a closure of the code that the
-   call names (FlambdaSemanticsSpec.shape_of_closure_call;
+   call names (FlambdaCallSpec.shape_of_closure_call;
    discrepancy C0-1). (A direct call with no callee reads no closure,
    and this machine leaves it as [step] has it.) So
    on [step], where the callee is a closure of a newer version of the
@@ -94,7 +94,7 @@
      callee, the arguments and the extra arguments of the exception
      continuation are evaluated and the continuations are resolved as
      [step] does, and the call is the generic application that a direct
-     call is on [step] (FlambdaSemanticsSpec.shape_of_code_call;
+     call is on [step] (FlambdaCallSpec.shape_of_code_call;
      discrepancy C3-9), told by the code named. A full call runs the
      body of the code named with the callee as [my_closure], where
      that code says that [my_closure] is used
@@ -248,7 +248,7 @@
      closures of that code". [step] gives that of the code that says
      that [my_closure] is used, which is the code that their rewrites
      change; other code also runs with no closure, at a call with no
-     callee (FlambdaSemanticsSpec.shape_of_no_callee_call). On the
+     callee (FlambdaCallSpec.shape_of_no_callee_call). On the
      machine the body of code also runs for a closure of a newer
      version, at a direct call that names it. They are
      FlambdaClosureOfCodeSpec.know_code_closures_program_refines_statement,
@@ -368,7 +368,7 @@ Definition refines_by_step_statement : Prop :=
    with the relation [rel]; [None] where it is undefined. The closure
    must be of the code named or of a newer version of it, and the code
    named must be bound. The call is then what
-   FlambdaSemanticsSpec.shape_of_closure_call makes of a direct call,
+   FlambdaCallSpec.shape_of_closure_call makes of a direct call,
    with the code named for the code: the arguments are those that the
    code named takes ([arguments_for_code]), and the shape of the call is
    told by the code named ([shape_of_code_call]). *)

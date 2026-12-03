@@ -26,10 +26,10 @@
    given a tuple, as many values as the tuple has components and then the
    arity of the call less its first parameter: the one that
    [simplify_direct_tuple_application] builds in
-   middle_end/flambda2/simplify/simplify_apply_expr.ml. Both come here by
-   way of FlambdaSemanticsSpec.v: its [tuple_fields_from] has that load and
-   its [detuple] that arity, its head says of which file each is, and these
-   lemmas restate them.
+   middle_end/flambda2/simplify/simplify_apply_expr.ml. These lemmas restate
+   [tuple_fields_from], which has that load, and [detuple], which has that
+   arity. These definitions are now in FlambdaCallSpec.v, moved unchanged from
+   FlambdaSemanticsSpec.v; FlambdaCallSpec.v retains their attribution account.
 
    The header above is that of
    middle_end/flambda2/simplify/simplify_common.ml,

@@ -192,7 +192,7 @@ Definition provers_answer_in_terms_statement : Prop :=
    the states that satisfy the environment, and that leaves the heap
    and the read record as they came, may be replaced by the [Simple].
    Its value is that of the run of the machine on its heap
-   (FlambdaSemanticsSpec.exec_named), on whatever heap and with
+   (FlambdaEvalSpec.exec_named), on whatever heap and with
    whatever record. This is a refinement: the defining expression may
    have no value. ([let_constant_statement] of
    FlambdaSimplifyPrimitivesSpec.v is the case of a constant, and says

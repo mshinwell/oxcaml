@@ -56,7 +56,7 @@
    FlambdaStatedScopeSpec.stated_of_simple says of the constant. A
    block with any other field (a variable, another constant) is known
    as no null only: the machine does not test the kind of a field of
-   a static block (FlambdaSemanticsSpec.eval_static_const), and the
+   a static block (FlambdaEvalSpec.eval_static_const), and the
    test of a shape asks that each field be of kind [Value]
    (FlambdaSubkindSpec.fields_of_subkinds). Every other static
    constant is known as no null. Of a symbol with no entry (one that
@@ -74,7 +74,7 @@
    static environment only grows afterwards, which keeps what a value
    is of ([symbols_hold_extend_statement]). The machine has no step
    on a [Let_static] that binds a symbol bound already
-   (FlambdaSemanticsSpec.eval_static_bindings), so an entry is never
+   (FlambdaEvalSpec.eval_static_bindings), so an entry is never
    about another binding than the one that the machine made. And
    where the invariant holds with that of the variables
    (FlambdaStatedScopeSpec.stated_hold), the test is the test of the

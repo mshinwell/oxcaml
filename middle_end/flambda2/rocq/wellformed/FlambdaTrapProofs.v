@@ -995,7 +995,7 @@ Qed.
    the body of code runs with its return and exception continuations
    bound to those of the caller on the one machine, and bound to nothing
    on the other. On both, the return continuation is under the test of
-   the kinds of the values (FlambdaSemanticsSpec.Return_at). *)
+   the kinds of the values (FlambdaStateSpec.Return_at). *)
 
 (* The handlers installed since the call in progress was made, or since
    the unit started. *)

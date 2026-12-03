@@ -200,7 +200,7 @@
    does with [poison], and the statement has no premise: the constant
    could be any constant of the kind. It has to be of that kind: a
    handler is applied only to values of the kinds of its parameters
-   (FlambdaSemanticsSpec.apply_cont_value), and the run of the term
+   (FlambdaControlFlowSpec.apply_cont_value), and the run of the term
    before, which may never come to the [Let], does not test anything
    there. That is also why, under a test, the argument given must be
    known to be of the kind of the [Let] whether or not the primitive

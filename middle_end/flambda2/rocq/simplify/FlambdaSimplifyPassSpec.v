@@ -106,7 +106,7 @@
      the types and is not put into the body. The body is rewritten
      only if neither it nor what it becomes binds something static: a
      call of code whose body does is undefined
-     (FlambdaSemanticsSpec.binds_statics).
+     (FlambdaEvalSpec.binds_statics).
    - At a binding of every closure of a set at once
      ([Let_set_of_closures]): nothing. The term is left as it is from
      there down: the variables of the binding are not defined in the
@@ -1315,7 +1315,7 @@ Definition simplify_by_types_refines_statement : Prop :=
 (* The environment of the body of a [Let] holds once the [Let] has
    taken its step: the variable is bound to the value that the machine
    has for the defining expression, as it was written, on the heap and
-   with the record of the step (FlambdaSemanticsSpec.exec_named),
+   with the record of the step (FlambdaEvalSpec.exec_named),
    which is of the kind that the [Let] declares. *)
 Definition let_env_satisfied_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (x : variable) (declared : flambda_kind)

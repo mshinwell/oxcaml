@@ -61,14 +61,14 @@
    named as its [my_closure] is left alone: the parameter is what the
    name means there. So is code that says that [my_closure] is not
    used: a call adds no binding of [my_closure] to the closure called
-   there (FlambdaSemanticsSpec.call_code), and the [Let] would add
+   there (FlambdaCallSpec.call_code), and the [Let] would add
    one.
 
    It is right only if the closure called is the symbol whenever that
    code runs. Code that says that [my_closure] is used runs only at a
    call that has a callee, which is a closure of that code: a call
    with no callee runs only code that says that it is not used
-   (FlambdaSemanticsSpec.shape_of_no_callee_call), and that code is
+   (FlambdaCallSpec.shape_of_no_callee_call), and that code is
    left alone. Nothing in the model makes the closure the symbol: a
    code id may be the code of several closures
    (FlambdaWellFormedSpec.v: two sets of a unit may have the same

@@ -68,7 +68,7 @@
    slot that the projection moves from and the set has that slot and
    the slot it moves to ([projection_defined]). The first of the two
    slots being in the set is what makes the closure
-   (FlambdaSemanticsSpec.eval_named), so the [Let] around has already
+   (FlambdaEvalSpec.eval_named), so the [Let] around has already
    said it; it is tested again here so that this file can be read
    alone. The [Let] removed must bind its variable at the kind
    [Value], the kind of a closure, as those of

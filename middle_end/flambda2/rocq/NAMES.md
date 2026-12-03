@@ -275,7 +275,7 @@ Execution commutes with renaming, with no condition:
 names is correct with every other. The action leaves the heap of a
 state as it is, since a cell holds values, and its read record, whose
 entries are at locations. A `Let` of a primitive runs it on that heap
-(`FlambdaSemanticsSpec.exec_named`, by `FlambdaHeapSpec.exec_prim`),
+(`FlambdaEvalSpec.exec_named`, by `FlambdaHeapSpec.exec_prim`),
 which is given the values of the arguments, and so no variable and no
 continuation.
 

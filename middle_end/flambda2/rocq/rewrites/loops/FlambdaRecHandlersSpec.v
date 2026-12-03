@@ -58,7 +58,7 @@
    environments that are not those of its definition (its parameters are
    bound afresh each time round); and that it keeps whether the handler
    binds something static, as a recursive [Let_cont] one of whose
-   handlers does is undefined (FlambdaSemanticsSpec.binds_statics). The
+   handlers does is undefined (FlambdaEvalSpec.binds_statics). The
    first is the premise of the statements. The second is checked: a
    handler is left alone if the rewrite would change it
    (FlambdaNormaliseSpec.rewrite_code_body, which is used as it is).

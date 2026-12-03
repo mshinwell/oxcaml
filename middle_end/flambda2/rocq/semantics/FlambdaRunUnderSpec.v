@@ -33,7 +33,7 @@
 
    A unit leaves when it applies a way out: a continuation that its
    continuation environment did not bind where the name was resolved
-   ([FlambdaSemanticsSpec.Outer]; the name may be bound elsewhere in the
+   ([FlambdaStateSpec.Outer]; the name may be bound elsewhere in the
    unit). Run on its own, from an empty continuation environment, that
    is an exit. Run from a continuation environment [base], it is the
    application of what [base] binds the name to, if it binds it. Until

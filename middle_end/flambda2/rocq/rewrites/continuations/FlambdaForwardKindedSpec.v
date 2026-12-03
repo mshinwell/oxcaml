@@ -40,7 +40,7 @@
    [Apply_cont], with the arguments put for the parameters. It refines
    and is not an equivalence: an application evaluates its arguments,
    tests their kinds against those that the handler gives its
-   parameters and binds them (FlambdaSemanticsSpec.apply_cont_value),
+   parameters and binds them (FlambdaControlFlowSpec.apply_cont_value),
    and what is put in its place does none of that. So it is for the
    term before Simplify. FlambdaForwardJumpsSpec.forward_jumps is the
    case of a continuation of no parameters, where there is nothing to
@@ -191,7 +191,7 @@
    parameters and gives no kinds, so its application to no arguments
    is one that the machine accepts (a handler applied to values that
    are not of the kinds that it gives is undefined,
-   FlambdaSemanticsSpec.apply_cont_value; here there are neither
+   FlambdaControlFlowSpec.apply_cont_value; here there are neither
    values nor kinds), and there is nothing to evaluate or to bind,
    as for FlambdaForwardJumpsSpec.forward_jumps. A continuation of
    no parameters that gave a kind is not taken: its application

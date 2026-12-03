@@ -738,7 +738,7 @@ Definition closure_called (callee : value) : value :=
 (* A call of the value looks up a symbol that is not bound, or the code
    of a closure, which is neither bound nor declared deleted by the
    unit. A call of a closure of deleted code is undefined
-   (FlambdaSemanticsSpec.shape_of_closure_call) and is not this fault. *)
+   (FlambdaCallSpec.shape_of_closure_call) and is not this fault. *)
 Definition calls_unbound (deleted : list code_id) (statics : static_env)
     (callee : value) : bool :=
   unbound_symbol statics (closure_called callee)
@@ -760,7 +760,7 @@ Definition arguments_called (callee : value) (vs : list value)
 
 (* The tuple that such a call reads: the first of those arguments, where
    the code of the closure called is bound and is tupled
-   (FlambdaSemanticsSpec.arguments_for_code). No call makes a partial
+   (FlambdaCallSpec.arguments_for_code). No call makes a partial
    application of a closure of tupled code, but a state may hold one
    that no call made, and a call of it reads the first argument that it
    kept. *)
@@ -792,7 +792,7 @@ Definition reads_unbound_tuple (statics : static_env) (callee : value)
    return continuation of code stands for calls what the continuation
    that the call returns to calls, where the values are of the kinds
    that it keeps, and nothing where they are not, as the machine has no
-   step there (FlambdaSemanticsSpec.apply_cont_value). *)
+   step there (FlambdaControlFlowSpec.apply_cont_value). *)
 Fixpoint called_by_cont (c : cont_value) (vs : list value)
     : option (value * list value) :=
   match c with
@@ -811,7 +811,7 @@ Fixpoint called_by_cont (c : cont_value) (vs : list value)
 
 (* A direct call with no callee names code that is neither bound nor
    declared deleted by the unit. Such a call looks its code up by the
-   code id that it names (FlambdaSemanticsSpec.shape_of_no_callee_call).
+   code id that it names (FlambdaCallSpec.shape_of_no_callee_call).
    One of deleted code is undefined and is not this fault, as the call
    of a closure of deleted code is not. *)
 Definition names_unbound_code (deleted : list code_id) (statics : static_env)

@@ -82,7 +82,7 @@
      static environment, where the [Let_static] of its group put it
      when it bound the symbols of the group: a [Let_static] binds all
      of its group in one step, and a symbol or a code id that is bound
-     already is not bound again (FlambdaSemanticsSpec.eval_static_bindings
+     already is not bound again (FlambdaEvalSpec.eval_static_bindings
      has no value). So when the code runs, the symbols of its group are
      bound to what the group binds them to; and so are those of the
      [Let_static]s above, which ran before;

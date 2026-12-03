@@ -313,7 +313,7 @@ Definition unnamed_function_slot : function_slot := 1%positive.
 (* CR mshinwell: A value of the shape of a closure at a function slot
    that its set has not got is not a closure for [closure_in_set], nor
    for [closure_of], so calling it or projecting from it is undefined.
-   No term makes one (FlambdaSemanticsSpec.eval_named), but a statement
+   No term makes one (FlambdaEvalSpec.eval_named), but a statement
    about every environment speaks of them. The other choice is to read
    it as a closure with no code. Decision D20. *)
 Definition closure_in_set (statics : static_env) (v : value)

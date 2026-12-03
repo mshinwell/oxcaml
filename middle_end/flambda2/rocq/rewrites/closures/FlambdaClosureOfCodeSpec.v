@@ -59,7 +59,7 @@
    parameter, [my_closure] is known to be a closure of the code [id]:
    a call finds the body that it runs by the code of its callee, and
    binds [my_closure] to the callee where the code says that it is
-   used (FlambdaSemanticsSpec.call_code). Of a variable [x] known to
+   used (FlambdaCallSpec.call_code). Of a variable [x] known to
    be a closure of code [c]:
 
    - an indirect call of [x] is the direct call of [c];
@@ -120,7 +120,7 @@
    a closure of that code
    (FlambdaContextWhereSpec.let_static_code_refines_from_called_statement).
    The body of other code also runs with no closure, at a call with no
-   callee (FlambdaSemanticsSpec.shape_of_no_callee_call); it is left
+   callee (FlambdaCallSpec.shape_of_no_callee_call); it is left
    as it is.
    What may follow a unit may call a closure of the unit, and the
    code of the unit then runs and makes the sets that the unit makes;
@@ -313,7 +313,7 @@ with know_in_body_handler (sets : list set_made) (syms : list symbol)
    parameters, or the code says that [my_closure] is not used: in
    that last case a call adds no binding of [my_closure] to the
    closure called, and still binds the parameters
-   (FlambdaSemanticsSpec.call_code). *)
+   (FlambdaCallSpec.call_code). *)
 Definition know_in_code (sets : list set_made) (syms : list symbol)
     (id : code_id) (c : code) : code :=
   match c with

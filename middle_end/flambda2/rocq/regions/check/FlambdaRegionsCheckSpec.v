@@ -678,7 +678,7 @@ Definition unknown_call (cert : certificate) (codes : list (code_id * code))
    call returns is called with the rest. Where the call has no callee
    there is no closure whose lifetime counts, and [Forever] is written
    for it; the machine runs such a call with no closure
-   (FlambdaSemanticsSpec.shape_of_no_callee_call). *)
+   (FlambdaCallSpec.shape_of_no_callee_call). *)
 Definition call_result (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (ap : apply_expr) : option lifetime :=
   let callee :=
@@ -1059,7 +1059,7 @@ with code_of_code (c : code) : list (code_id * code) :=
    that of the static environment and that which the term binds. The
    code that the body of code of the static environment binds is not
    there, and need not be: a call of code whose body binds something
-   static has no step (FlambdaSemanticsSpec.call_code, the test of
+   static has no step (FlambdaCallSpec.call_code, the test of
    [binds_statics]), and neither has a recursive [Let_cont] one of
    whose handlers does. For the same reason the code that the body of
    code of the term binds, which is in the list, is never bound. If

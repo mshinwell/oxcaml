@@ -32,7 +32,7 @@
    The statement of the rewrite,
    [bind_untaggings_equivalent_statement], is of the machine that has
    no step where a handler is applied to values that are not of what
-   its parameters state (FlambdaSemanticsSpec.apply_cont_value,
+   its parameters state (FlambdaControlFlowSpec.apply_cont_value,
    through FlambdaSubkindSpec.values_of_subkinds; read back in
    FlambdaSubkindBinderSpec.handler_binds_at_subkinds_statement). That
    test is decision D25, at parameters, and without it the statement is
@@ -151,7 +151,7 @@
    where the handler untags [x] only in the handler of a continuation
    that it never applies, and the call returns null, the term exits
    and the result is undefined at the head. So the statement stands
-   or falls with the test of FlambdaSemanticsSpec.apply_cont_value,
+   or falls with the test of FlambdaControlFlowSpec.apply_cont_value,
    and it says nothing of a machine that has no such test.
 
    What it is not.
@@ -377,7 +377,7 @@ Definition untagging_of_stated_statement : Prop :=
 (* The result behaves as the term does, under all environments.
 
    Decision D25, at parameters. It rests on the test that
-   FlambdaSemanticsSpec.apply_cont_value makes where a handler is
+   FlambdaControlFlowSpec.apply_cont_value makes where a handler is
    entered, and it does not hold of a machine that binds a parameter
    to a value that its subkind does not accept: the header has the
    term that shows it. *)

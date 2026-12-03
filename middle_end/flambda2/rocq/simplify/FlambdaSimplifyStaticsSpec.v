@@ -115,7 +115,7 @@
      allocation, which for a static closure is the heap. A constant
      whose function slot is not among the functions of its set gets a
      type that nothing has; such a constant has no value
-     (FlambdaSemanticsSpec.eval_static_const).
+     (FlambdaEvalSpec.eval_static_const).
 
    The statements:
    - a symbol that the static environment binds to the value of a

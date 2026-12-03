@@ -59,7 +59,7 @@
    variables in scope at the [Let_cont] are bound in the closure of the
    handler, and the parameters are bound each time it is applied, to
    values of the kinds of the handler
-   (FlambdaSemanticsSpec.apply_cont_value).
+   (FlambdaControlFlowSpec.apply_cont_value).
 
    Renaming: the pass compares names by equality only and binds none; it
    commutes with a renaming as [remove_unused_defined_lets] does. That

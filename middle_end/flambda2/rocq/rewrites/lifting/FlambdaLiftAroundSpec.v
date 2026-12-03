@@ -325,7 +325,7 @@ with lift_around_handler (lets : list (path * lift_to))
 
 (* A constant that has a value wherever its variables have: any but a
    closure at a function slot that its set has not got
-   (FlambdaSemanticsSpec.eval_static_const). *)
+   (FlambdaEvalSpec.eval_static_const). *)
 Definition total_const (const : static_const) : bool :=
   match const with
   | Static_const_closure_of_set slot _ function_decls _ =>

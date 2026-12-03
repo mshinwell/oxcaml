@@ -56,7 +56,7 @@
      constants and symbols, no variable, and a closure of a set is at a
      slot that its set has.
    - A binding of a name that is bound already is undefined
-     (FlambdaSemanticsSpec.eval_static_bindings). So the statement is of
+     (FlambdaEvalSpec.eval_static_bindings). So the statement is of
      a term run on its own, from empty environments, and the bindings
      removed are among those of the groups at the head of the term
      ([head_bindings]), which run first; the names that those groups
