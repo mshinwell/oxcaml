@@ -457,7 +457,9 @@ the places of their bytes. A file that the lexer refuses is refused.
    out (`source_text`), and it makes blank each byte of a comment in it
    that is not white space: the comments, with their places, are those
    that the compiler's lexer gave to the typed tree. The text keeps its
-   length and its lines.
+   length and its lines: where a comment stood it has blanks, so a text
+   that is given can have lines of blanks and blanks at the ends of
+   lines (six of the 73 texts have some; none is on the list).
 
 What is read of `decl/` besides its tables. The files `decl/*.v` are
 written by `tools/declgen` in one form, and the tool reads three things
