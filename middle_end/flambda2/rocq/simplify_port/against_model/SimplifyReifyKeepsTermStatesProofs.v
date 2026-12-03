@@ -348,8 +348,8 @@ Qed.
    the states of record ([reify_keeps_term_states]), and of the
    statement over a machine ([reify_keeps_term_machine]).
 
-   THE WALK. The text of [try_to_reify] (lifting/Reification.v 282 to
-   342) is stepped through from the state of the call, which has
+   THE WALK. The text of [try_to_reify] (lifting/Reification.v 281 to
+   333) is stepped through from the state of the call, which has
    [ok], holds the accumulator, the bound variable and the kind, and
    after which the nest holds. EACH OF THE EIGHT CALLS DOWN TO
    [T.reify] IS TAKEN WITH TWO FACTS:
@@ -402,7 +402,7 @@ Qed.
 
    This part follows no file of the compiler. THE PROOF OF
    [reify_keeps_term_states] WALKS THE BODY OF [try_to_reify] IN THE
-   ROCQ TEXT OF SIMPLIFY (lifting/Reification.v 282 to 342) AND IS
+   ROCQ TEXT OF SIMPLIFY (lifting/Reification.v 281 to 333) AND IS
    NOT THAT BODY WRITTEN AGAIN: it unfolds the function by its name
    and follows its declared calls down to [T.reify] and the cases of
    the answer in the order of the text, each call by a lemma of

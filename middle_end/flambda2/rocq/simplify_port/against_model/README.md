@@ -12047,7 +12047,7 @@ what that type says of the value. Then, by the answer:
 
 THAT PARAGRAPH IS A READING OF THOSE LINES by the author of this
 section. Rocq does not check it. What Rocq is given is the Rocq text of
-the function (`../lifting/Reification.v`, lines 282 to 342), which the
+the function (`../lifting/Reification.v`, lines 281 to 333), which the
 port has from the compiler's file (`../README.md`).
 
 THE THEOREM, `try_to_reify_binds_states`
@@ -12425,7 +12425,7 @@ machine or to its list of calls. In the place of the answer of
 of the small machine. In the place of `try_to_reify` it has a
 function of its own, `jtry_reify`, which IS AN ADAPTATION, for the
 small machine, OF THE STRUCTURE OF CONTROL AND OF CALLS OF THE ROCQ
-TEXT OF `try_to_reify` (`../lifting/Reification.v`, lines 282 to 342):
+TEXT OF `try_to_reify` (`../lifting/Reification.v`, lines 281 to 333):
 the calls in their order, the four cases of the answer, the test of
 equality and the calls after it, without the lifting, the machine
 width and the two functions that the text gives the reification; the
@@ -12485,7 +12485,7 @@ THE THEOREM, `reify_keeps_term_states` (its statement is
 `try_to_reify_keeps_term_states_statement`, in
 `SimplifyReifyKeepsTermStatesSpec.v`; its proof is in
 `SimplifyReifyKeepsTermStatesProofs.v`). It is about the Rocq text of
-`try_to_reify` (`../lifting/Reification.v`, lines 282 to 342), the
+`try_to_reify` (`../lifting/Reification.v`, lines 281 to 333), the
 function of the section "`try_to_reify`, from the states that listed
 calls reach". FROM a state that listed calls reach and that holds the
 accumulator, the bound variable and the kind, UNDER A PREMISE ON WHAT

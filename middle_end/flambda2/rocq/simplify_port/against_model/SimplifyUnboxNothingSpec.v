@@ -168,7 +168,7 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
   (* [Build_unboxing_denv.denv_of_decision] answers the environment
      given, for a decision not to unbox. *)
   (* ASSUMED. Read: simplify/unboxing/build_unboxing_denv.ml 34 to 36
-     (the port's text: unboxing/Build_unboxing_denv.v 109).
+     (the port's text: unboxing/Build_unboxing_denv.v 107).
      TESTED outside this tree (eight sets): none against it. *)
   denv_of_decision_not_unboxed :
     forall (denv : SimplifyPort.decl.Downwards_env.t)

@@ -28,7 +28,7 @@
 (* CR mshinwell: one toy function of this file, jtry_reify, is an
    adaptation, for the toy machine, of the structure of control and
    of calls of a function of the Rocq text of Simplify: try_to_reify
-   (lifting/Reification.v, lines 282 to 342: the calls in their order,
+   (lifting/Reification.v, lines 281 to 333: the calls in their order,
    the four cases of the answer of the reification, the test of
    equality and the calls after it). Three things of that function
    are left out: the lifting, the machine width and the two functions
@@ -117,7 +117,7 @@
      joined statement is not either: both are of the machine of
      Simplify's Rocq text. [jtry_reify] is a computation of the toy
      WRITTEN HERE AFTER THE TEXT OF [try_to_reify]
-     (lifting/Reification.v 282 to 342): the calls of that text in
+     (lifting/Reification.v 281 to 333): the calls of that text in
      their order and its four cases, each call the toy's, without
      the lifting, the machine width and the two functions that the
      text gives the reification. It is not that text, and no
@@ -142,7 +142,7 @@
    ONE DEFINITION OF THIS FILE, [jtry_reify], IS AN ADAPTATION, for
    the toy machine, of the structure of control and of calls of a
    function of the Rocq text of Simplify, [try_to_reify]
-   (lifting/Reification.v 282 to 342), which that text has from the
+   (lifting/Reification.v 281 to 333), which that text has from the
    compiler's file simplify/lifting/reification.ml (156 to 199). By a
    reading made for this file, of each line of it
    outside comments that has fun, let, match, if or the toy's bind
@@ -181,7 +181,7 @@ Definition jaccP : jdacc := JAcc jdenvP (Jid 0).
 
 (* THE TOY'S FUNCTION OF THE REIFICATION, a computation of the toy
    that is not in its list, AN ADAPTATION OF [try_to_reify] of the
-   Rocq text of Simplify (lifting/Reification.v 282 to 342): the
+   Rocq text of Simplify (lifting/Reification.v 281 to 333): the
    calls of the nest in their order;
    then, of a simple that is not the simple of the variable, the
    kind, the alias, the two declared calls of the claims of text of
