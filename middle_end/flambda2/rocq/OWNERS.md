@@ -1126,6 +1126,25 @@ compiled with it, and are read by the model's reviewer.
   pattern of `types/join/` and match the pattern of T5's files of the
   join: the files are this stream's and not T5's, and a change to
   them is asked of this stream.
+- `middle_end/flambda2/rocq/types/join/FlambdaJoinBroughtInEmpty*`
+  (the join that Simplify calls, computed on three instances in which
+  a variable brought in has a type that has no value at another use:
+  the conclusion of the contract of the join has a witness at a run
+  of a use where the names that have no value cannot be given values
+  of their own types; where the type is bottom itself, a premise on
+  the inputs refuses the instance). The names match the pattern of
+  T5's files of the join, as T5's `FlambdaJoinBroughtIn{Spec,Proofs}.v`
+  do: these files are this stream's and not T5's, and a change to
+  them is asked of this stream.
+- `middle_end/flambda2/rocq/types/meet/FlambdaMeetWhereValued*` (a
+  contract on the meet for an extension whose names may have no
+  value, which is stated and is not shown of the model's meet; two
+  counterexamples: a meet that has the two contracts of the meet and
+  not that one, and the join at that meet, which answers a bottom
+  target on an instance of `FlambdaJoinBroughtInEmpty*`). The names
+  match the pattern of T4's files of the meet: these files are this
+  stream's and not T4's, and a change to them is asked of this
+  stream.
 
 ## R1, R2: reviewers
 

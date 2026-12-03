@@ -634,6 +634,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaExpandHeadSpec.v \
   types/join/FlambdaJoinAddsProofs.v \
   types/join/FlambdaJoinAddsSpec.v \
+  types/join/FlambdaJoinBroughtInEmptyProofs.v \
+  types/join/FlambdaJoinBroughtInEmptySpec.v \
   types/join/FlambdaJoinBroughtInProofs.v \
   types/join/FlambdaJoinBroughtInSpec.v \
   types/join/FlambdaJoinDefineProofs.v \
@@ -759,6 +761,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetValuedLaws.v \
   types/meet/FlambdaMeetValuedProofs.v \
   types/meet/FlambdaMeetValuedSpec.v \
+  types/meet/FlambdaMeetWhereValuedProofs.v \
+  types/meet/FlambdaMeetWhereValuedSpec.v \
   types/provers/FlambdaProvers.v \
   types/provers/FlambdaProversExamplesProofs.v \
   types/provers/FlambdaProversExamplesSpec.v \
