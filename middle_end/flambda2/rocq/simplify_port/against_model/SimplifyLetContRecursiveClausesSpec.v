@@ -591,8 +591,8 @@ Definition let_cont_rec_asks_clause (St : states)
                         uses_of kept reads A s dacc tenv metadata_of n o ip
                         chs dj plc dacc_b body vb).
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body
-   and at the handlers only, and not under an implication. *)
+(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
+   the handlers only, and only positively, not in an implication antecedent. *)
 Definition let_cont_rec_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

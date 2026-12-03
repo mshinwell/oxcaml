@@ -396,8 +396,8 @@ Definition let_cont_kept_asks_clause (St : states)
                    reads A s dacc tenv metadata_of
                    (Let_cont_non_recursive k_m h_m body_m) tr).
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body
-   and at the handler only, and not under an implication. *)
+(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
+   the handler only, and only positively, not in an implication antecedent. *)
 Definition let_cont_kept_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

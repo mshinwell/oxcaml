@@ -360,8 +360,8 @@ Definition let_cont_asks_up_clause (St : states)
          cont at_unit_toplevel rewrite_ids is_cold0 no1 cm1 ue1 params epa
          sh se_b target v uacc2.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the
-   handler and at the body only, and not under an implication. *)
+(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the handler and
+   at the body only, and only positively, not in an implication antecedent. *)
 Definition let_cont_asks_up_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

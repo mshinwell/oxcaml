@@ -336,8 +336,8 @@ Definition let_cont_kept_asks_gives_extra_statement : Prop :=
     let_cont_kept_extra_asks_clause St Rs Xs Ss Wks good covered uses_of kept
       reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body
-   and at the handler only, and not under an implication. *)
+(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
+   the handler only, and only positively, not in an implication antecedent. *)
 Definition let_cont_kept_extra_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
