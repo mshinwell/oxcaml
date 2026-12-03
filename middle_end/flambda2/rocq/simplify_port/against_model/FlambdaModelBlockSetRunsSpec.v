@@ -36,7 +36,7 @@
    about the model alone; where a comment names a function of
    Simplify, it says where the fact is used. It is in this folder
    with the theorem that uses it. It moves to the model, beside
-   heap/FlambdaHeapSpec.v, and its owner is the owner of that file.
+   heap/FlambdaHeapSpec.v.
 
    This file is to be reviewed: the three statements.
 

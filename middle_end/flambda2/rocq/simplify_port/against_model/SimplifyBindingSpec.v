@@ -115,7 +115,7 @@
    tests/semantics/types/provers_of_compilations.ml (131 to 356). For
    [definition_ok], that a value has a type and that a valuation
    satisfies an environment was decided by a program outside the tree,
-   which nobody but its writer has read. For the two texts, the
+   which no second reader has read. For the two texts, the
    compiler's function was compared with the OCaml that the build
    extracts from the text (simplify_extracted/dune). A test is no
    proof.

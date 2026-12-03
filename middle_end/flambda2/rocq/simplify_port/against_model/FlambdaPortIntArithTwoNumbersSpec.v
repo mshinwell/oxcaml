@@ -257,8 +257,8 @@
      transcription of these lines with the ten sentences of the model,
      on pairs in the range, and found no difference: that is a
      calculation, not a run of the compiler and not a proof.
-     THE BOUND. Each line that is named was read by the writer of
-     this file, AND BY TWO SECOND READERS, each in its own bounds.
+     THE BOUND. Each line that is named was read for this file, AND BY
+     TWO SECOND READERS, each in its own bounds.
      ONE OF THE TWO, THE ONE OF THE CALCULATION, read every line of
      number_adjuncts.ml, of target_ocaml_int.ml and of
      one_bit_fewer.ml that this evidence names, and line 52 of

@@ -53,10 +53,9 @@
    width again, and the declared [Simplified_named.create]).
 
    THE FORM IS THAT OF PHYSICAL EQUALITY WITH ITS RESULT BOUND
-   ([gphys_bound_premise], SimplifyPhysBoundMachineSpec.v, of
-   another writer's unit, which is not among the files of this
-   one): the binding of the variable (SimplifyBindingMachineSpec.v)
-   at the one end of the walk.
+   ([gphys_bound_premise], SimplifyPhysBoundMachineSpec.v, of another
+   unit, which is not among the files of this one): the binding of the
+   variable (SimplifyBindingMachineSpec.v) at the one end of the walk.
 
    WHAT THE CONJUNCTION HAS
     - THE FIVE LAWS THAT THE READINGS FOLLOW THE STATES

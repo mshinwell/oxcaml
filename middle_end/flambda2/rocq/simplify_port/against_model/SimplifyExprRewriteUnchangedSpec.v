@@ -36,9 +36,8 @@
    has the MIT header of an original file: are more credits owed? *)
 
 (* A REWRITE THAT CHANGES NOTHING: every original parameter used, every
-   extra parameter unused. A PROPOSAL OF FORM, for the Apply writer and
-   the Apply-expression writer: definitions and two statements, no
-   proof yet.
+   extra parameter unused. A PROPOSAL OF FORM: definitions and two
+   statements, no proof yet.
 
    WHY. At a kept [Apply], the return continuation often has such a
    rewrite (extra parameters, all unused; entries of [extra_args] that

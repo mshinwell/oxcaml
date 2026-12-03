@@ -45,8 +45,8 @@
    is not classified by that entry; another entry may still apply.
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree: the tester's table of reach,
-   version 7, at the default flags, 975 units simplified), the premises
+   units (a count outside this tree: a table of reach, version 7, at the
+   default flags, 975 units simplified), the premises
    of (D) that a run decides hold together on 1036 of the 1116 calls of
    [simplify_switch]; [arms_run_ok] is decided by no run there, nor are
    [good_meet_valued] and [good_kept_by_meets] of the model's [good],
@@ -99,15 +99,15 @@
    specialize, so that relation is not kept there. A
    unit that takes it carries, by cases, that this [Switch] does not
    specialize.
-   On the tester's runs (a count outside this tree: the tester's table
-   of reach, version 10, at the default flags), the accumulator given to
-   [simplify_switch] answers [Analyzing] on 253 of the 1116 calls
-   (Not_lifting on the other 863). On each of those 253 the tester ran
-   the compiler's [simplify_switch] again, in a forked process, on the
-   same arguments and with a [down_to_up] of its own: in every such
-   probe the accumulator handed on still answers [Analyzing], so no
-   probe takes the branch that specializes and none sees
-   [Lifting_out_of]. The probes are not the calls of the run itself.
+   On runs outside this tree (a table of reach, version 10, at the
+   default flags), the accumulator given to [simplify_switch] answers
+   [Analyzing] on 253 of the 1116 calls (Not_lifting on the other 863).
+   On each of those 253 the compiler's [simplify_switch] was run again,
+   in a forked process, on the same arguments and with a [down_to_up]
+   supplied for that probe: in every such probe the accumulator handed
+   on still answers [Analyzing], so no probe takes the branch that
+   specializes and none sees [Lifting_out_of]. The probes are not the
+   calls of the run itself.
 
    WHY: the rules of the model that give the handler of a [Let_cont]
    its start ask the exits of the body at [within good tenv vars] for

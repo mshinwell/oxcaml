@@ -289,9 +289,9 @@
      TESTS, FOR THE CONCRETE READING THAT THE TESTS USE AND ON WHAT THEY
      RAN. Not for any relations, readings of numbers or lists that a
      reader may give.
-     WHO HAS CONFIRMED WHAT. The owner of the model's tests read an
+     WHO HAS CONFIRMED WHAT. A reader of the model's tests read an
      earlier form of what is said here of the tests, and corrected it:
-     what is said of them below is from its answer. The owner of the
+     what is said of them below is from that answer. A reader of the
      model's typing environment read, in the compiler, that the declared
      entry is the types library's [meet_equals_tagged_immediates]
      (number_adjuncts.ml), and read the functions of that prover in
@@ -301,8 +301,8 @@
      that runs in another order on the two sides (that the answer does
      not depend on that order is its reasoning, and not a theorem). It
      did not read what those functions call outside provers.ml, the
-     expansion of a head among them. THE OWNER OF THE MODEL'S PROVERS HAS
-     NOT CONFIRMED WHAT IS SAID HERE OF THEM.
+     expansion of a head among them. WHAT IS SAID HERE OF THE MODEL'S
+     PROVERS HAS NO SUCH CONFIRMATION.
      WHAT THE TESTS USE, each trusted and not verified (the files are in
      middle_end/flambda2/tests/semantics/types/; rocq/TRUST-LEDGER.md, at
      the root of the repository, has the list): the converter of types
@@ -441,7 +441,7 @@
      test (the head of simplify/FlambdaSimplifyPrimitivesSpec.v), and
      that the premise asks more of a type than the compiler checks
      (types/provers/FlambdaProversSpec.v, at [well_formed_input]; the
-     model's decision D32). WHAT EVIDENCE IT HAS, as the owner of the
+     model's decision D32). WHAT EVIDENCE IT HAS, as a reader of the
      model's tests words it (one count of units is left out here):
      CHECKED, NOT COMPARED, BY THE MODEL'S TEST types_of_compilations.ml
      (middle_end/flambda2/tests/semantics/types/), AND ONLY TYPE BY TYPE.

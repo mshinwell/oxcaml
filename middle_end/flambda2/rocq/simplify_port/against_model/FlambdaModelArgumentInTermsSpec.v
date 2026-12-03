@@ -36,8 +36,7 @@
    names no file of Simplify in Rocq. It is in this folder because
    nothing lands outside the folder until the model's stage 140 has
    landed. After that it moves to the model, beside
-   simplify/FlambdaSimplifyPrimitivesSpec.v, and its owner is the owner
-   of that file.
+   simplify/FlambdaSimplifyPrimitivesSpec.v.
 
    This file is to be reviewed: the five statements.
 

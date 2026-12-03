@@ -52,7 +52,6 @@
    of types/env/FlambdaTypingEnv.v (whose head lists
    [aliases_of_simple] among the functions that are left out), and the
    place of the statements is beside types/env/FlambdaTypingEnvSpec.v.
-   Their owner is the owner of those files.
 
    This file is to be reviewed: the two definitions and the three
    statements.

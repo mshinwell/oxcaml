@@ -27,8 +27,8 @@
 
 (* THE ORIGIN OF THIS FILE. The proofs of [let_static_rebuilt] and of
    [let_static_exits_shown] go as the proofs of [let_rebuilt_as] and
-   of [let_exits_shown] of FlambdaModelExitsProofs.v go, a file of
-   the same writer: the term run alone is read off its first step
+   of [let_exits_shown] of FlambdaModelExitsProofs.v go, a file of this
+   folder: the term run alone is read off its first step
    ([let_static_alone], as [let_alone] there), and the two parts of
    the judgement are carried over that step. Lemmas of the model are
    applied by name and not followed: [step_let_static] of

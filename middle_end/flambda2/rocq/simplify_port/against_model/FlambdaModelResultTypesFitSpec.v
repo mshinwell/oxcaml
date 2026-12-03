@@ -32,8 +32,7 @@
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
    is in this folder because nothing lands outside the folder until the
    model's stage 140 has landed. After that it moves to the model,
-   beside simplify/FlambdaSimplifyArithSpec.v, and its owner is the
-   owner of that file.
+   beside simplify/FlambdaSimplifyArithSpec.v.
 
    This file is to be reviewed: the two statements.
 

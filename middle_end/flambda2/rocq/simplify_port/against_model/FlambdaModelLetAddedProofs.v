@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. The proof of [let_added_rebuilt] applies
-   lemmas of FlambdaModelExitsProofs.v, a file of the same writer
+   lemmas of FlambdaModelExitsProofs.v, a file of this folder
    ([let_alone], [agree_ends], [rebuilt_here_target]). The proof of
    [var_bound_of_kind_typed] applies by name two theorems of the
    model, [in_scope_in_terms_bound] and

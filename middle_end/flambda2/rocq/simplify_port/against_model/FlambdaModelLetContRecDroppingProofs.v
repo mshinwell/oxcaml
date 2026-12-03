@@ -25,8 +25,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. The proofs go as the proofs of the same
-   writer's FlambdaModelExitsProofs.v go, and apply its lemmas by
+(* THE ORIGIN OF THIS FILE. The proofs go as the proofs of
+   FlambdaModelExitsProofs.v of this folder go, and apply its lemmas by
    name: [group_dropping_ends], [group_dropping_progress] and the
    proof of [let_cont_rec_dropping_rebuilt] are [group_rebuilt_ends],
    [group_rebuilt_progress] and the proof of [let_cont_rec_rebuilt]

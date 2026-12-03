@@ -29,7 +29,7 @@
    of FlambdaModelCallUseTypedSpec.v. The proof of
    [call_use_typed] follows those of
    FlambdaModelCallsProofs.apply_exits_shown and
-   results_start_declared, files of the same writer, with the types
+   results_start_declared, files of this folder, with the types
    given one by one after the definitions; it applies by name lemmas
    of that file, of FlambdaModelExitsProofs.v, of
    FlambdaModelParamsKeptProofs.v and of the model. No file of the

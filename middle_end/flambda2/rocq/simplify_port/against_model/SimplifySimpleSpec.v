@@ -40,10 +40,10 @@
    not classified by that entry; another entry may still apply.
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree, version 7 of the tester's table, at
+   units (a count outside this tree, version 7 of a table of reach, at
    the default flags: 975 units simplified), [simplify_simple] is called
    42149 times (Simplify's own calls, excluding calls made by the
-   checker, as version 21 of the tester's table gives them, with the
+   checker, as version 21 of that table gives them, with the
    bound 33000 on the checker's work in a unit), and no premise of
    either statement is decided on those calls.
 

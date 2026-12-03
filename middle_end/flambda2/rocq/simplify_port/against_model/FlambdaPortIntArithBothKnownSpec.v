@@ -212,9 +212,9 @@
      first set then stores [c1] alone, and the second [c2] alone);
      and that the declared folds of the port, which are in the monad,
      do what those native folds do. So the claim stays a premise.
-     THE BOUND. Each line that is named above was read by the writer
-     of this file and by a second reader. No tool compares the claim
-     with the lines. READ BY THE WRITER ONLY, and not by the second
+     THE BOUND. Each line that is named above was read for this file and
+     by a second reader. No tool compares the claim
+     with the lines. READ FOR THIS FILE ONLY, and not by the second
      reader: the comparison of pairs (container_types.ml, lines 19 to
      24). The lines of [add] on the empty set and of [fold] that were
      read do not call it, and nothing here rests on it. NOT READ, by
@@ -309,7 +309,7 @@
      [equal] of the numbers answers yes on the second number and the
      [zero] of the machine width of the first; otherwise it answers
      [Some] of the result of the function, if that function returns.
-     Read by the writer of this file and by a second reader. NOT
+     Read for this file and by a second reader. NOT
      READ: that [equal], that [zero], the four functions, and the
      representation of the numbers under them. So this is no
      contract, and no claim about the numbers for which a division

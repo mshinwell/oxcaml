@@ -109,8 +109,8 @@
    that a run decides, four of them in part only; it is not an instance
    of a whole run in which every premise holds). On runs of Simplify on
    the tree's test units, the premises that a run decides hold together
-   on 4967 of 5458 checked calls (a count outside this tree: the
-   tester's table of reach, version 7); [typing_env_fits], that the
+   on 4967 of 5458 checked calls (a count outside this tree: a table of
+   reach, version 7); [typing_env_fits], that the
    arguments are known at the normal name mode, and [args_of_kinds] are
    decided by no run on the 226 calls whose environment does not read,
    and [args_of_kinds] in part only on the others; [uses_read],

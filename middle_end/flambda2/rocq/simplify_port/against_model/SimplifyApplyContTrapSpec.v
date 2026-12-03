@@ -83,8 +83,8 @@
    REACH: reach not shown; it can reach only the return or exception
    continuation of a function or of the unit (it asks no rewrite, and
    Simplify records a rewrite for every continuation whose [Let_cont]
-   handler it rebuilds). The tester's table of reach (outside this
-   tree) has no row for it.
+   handler it rebuilds). The table of reach outside this tree has no row
+   for it.
 
    COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
    claim that it assumes has a witness in which the compiler returns, at

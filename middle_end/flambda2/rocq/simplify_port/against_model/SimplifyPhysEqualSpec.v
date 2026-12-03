@@ -36,8 +36,8 @@
    section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
 
    ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree: the tester's table of reach,
-   version 7, at the default flags, 975 units simplified), the premises
+   units (a count outside this tree: a table of reach, version 7, at the
+   default flags, 975 units simplified), the premises
    that a run decides of the statement of the [Let] around it
    (SimplifyPhysEqualBindsSpec.v), which the count is of, not of this
    one, hold together on 153 of the 170 calls of [simplify_phys_equal];

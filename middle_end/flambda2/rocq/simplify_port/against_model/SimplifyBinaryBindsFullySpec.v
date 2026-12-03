@@ -119,9 +119,10 @@
    unit). Of the comparison, version 21 reports 541 of 564 checked
    calls with no failure among its selected checks. In each of two
    reported default-flag runs of version 25, with the same work bound,
-   537 calls have no failure among its selected checks. The tester's
-   comparison attributes the difference to four calls failing the added
-   row-admissibility check L1, with no failure among the older checks.
+   537 calls have no failure among its selected checks. The comparison
+   of the two runs attributes the difference to four calls failing the
+   added row-admissibility check L1, with no failure among the older
+   checks.
    L1 requires recovery of a comparison to answer no primitive; it is a
    limit of the checker row, not a formal premise of the theorem of the
    comparison. At those four calls the checker's copy of recovery

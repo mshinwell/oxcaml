@@ -46,13 +46,12 @@
    SAME group) and
    FlambdaModelLetStaticBindingsSpec.v ([let_static_bindings_rebuilt],
    the group rebuilt to one that gives the same static environment;
-   [static_bindings_as_replaced]), both of the writer of the model's way
-   up. The clauses
-   that the one choice of the induction is to take at the constructor
-   [Let_static], the two named claims that the application of the rule
-   owes, the claims on the calls of the way up, and the walk of the way
-   up, and the rebuilding of the model that the way up of the case
-   makes of them. Definitions and statements only; the proofs
+   [static_bindings_as_replaced]), both files of this folder. The
+   clauses that the one choice of the induction is to take at the
+   constructor [Let_static], the two named claims that the application
+   of the rule owes, the claims on the calls of the way up, and the walk
+   of the way up, and the rebuilding of the model that the way up of the
+   case makes of them. Definitions and statements only; the proofs
    ([let_static_rebuild], [let_static_class_rebuilt] and two lemmas)
    are in SimplifyLetStaticCaseProofs.v.
 
@@ -92,7 +91,7 @@
      toplevel and not in a closure. On the way up, the claim
      [place_one_group] of [let_static_up_claims]: placing that set
      makes one [Let] of those bindings around the body, and nothing
-     else. The tester can ask both (a count asks the whole of the way up;
+     else. A test can ask both (a count asks the whole of the way up;
      that a field written is the field or its canonical element is
      asked of the environment where the [Let] is simplified);
    - (2) THE ENVIRONMENT FOLLOWS THE GROUP, [env_follows_group]: the
@@ -104,8 +103,8 @@
      environment is made from the group rebuilt; the model's
      [let_static_starts_as] turns the one into the other under
      [static_bindings_as]). It is asked in the arm of the way down
-     and given by the way down to the data; what the tester can ask of
-     it is that the environment of the body binds the symbol with the
+     and given by the way down to the data; what a test can ask of it is
+     that the environment of the body binds the symbol with the
      type of its constant.
 
    THE PATH DOWN (the text of [simplify_let0], Simplify_let_expr.v).
@@ -135,7 +134,7 @@
    then gives the rebuilding from that of the body.
 
    WHAT THE INDUCTION AND THE LANDED FORMS MUST GAIN FOR THE CASE (not
-   in this file; of their writers): [in_seven] of the induction admits
+   in this file; in their files): [in_seven] of the induction admits
    seven constructors, so the induction gains [Let_static] and two
    premises ([down_case .. is_let_static], [up_case .. is_let_static]);
    [term_data] (SimplifyExprFormsSpec.v) is False at [Let_static], so

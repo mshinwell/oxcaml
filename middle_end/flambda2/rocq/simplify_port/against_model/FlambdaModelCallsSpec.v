@@ -41,10 +41,9 @@
    ([simplify_function_call_where_callee's_type_unavailable] of
    simplify/simplify_apply_expr.ml, with [simplify_apply_shared]
    before it and [rebuild_apply] on the way up). The account of that
-   path was given to the writer of the rules by the writer of the
-   theorems about Simplify's [Apply], in a note, and by the owner of
-   the model's statements, in a message; the writer of the rules read
-   no file of the compiler and none of Simplify's Rocq text for them.
+   path is a reading of the compiler's text, not checked here; no file
+   of the compiler and none of Simplify's Rocq text was read for the
+   rules.
    By that account Simplify records, on the way down, ONE use of the
    return continuation and ONE use of the exception continuation,
    each at the environment of the call, with the unknown types of an
@@ -57,16 +56,14 @@
    here.
 
    THE CONTINUATIONS OF A CALL ON THE WAY UP, ITS KIND, AND A USE
-   WHOSE TYPES STATE SUBKINDS. A second account was given to the
-   writer of the rules by the writer of the theorems about Simplify's
-   [Apply], in a page and in messages; the writer of the rules read
-   none of the lines of the compiler that the page names
-   ([rebuild_apply] of simplify/simplify_apply_expr.ml, and
-   [rewrite_fixed_arity_apply] of simplify/expr_builder.ml with what
-   it calls). By that account: where the return continuation has no
-   rewrite, or one that does nothing, the call returns to that
-   continuation or to its alias, and, where the call can return, the
-   exception continuation is replaced by its alias
+   WHOSE TYPES STATE SUBKINDS. A second account is a reading of the
+   compiler's text, not checked here; none of the lines of the compiler
+   that it names was read for the rules ([rebuild_apply] of
+   simplify/simplify_apply_expr.ml, and [rewrite_fixed_arity_apply] of
+   simplify/expr_builder.ml with what it calls). By that account: where
+   the return continuation has no rewrite, or one that does nothing, the
+   call returns to that continuation or to its alias, and, where the
+   call can return, the exception continuation is replaced by its alias
    ([apply_renamed_rebuilt_statement]). Where the rewrite does
    something, the call is put under a new
    continuation, a wrapper, with one parameter for each component of
@@ -80,26 +77,25 @@
    the rules of a [Let_cont] and of an [Apply_cont] of
    FlambdaModelExitsSpec.v under their premises, with
    [apply_exits_admit_statement] for the exits of the call). By the
-   messages: on the path of a direct call that is
+   same account: on the path of a direct call that is
    kept and not inlined, where the result types of the code are not
    known, the types of the use are the unknown types of the result
    arity of the code, with what it states beyond kinds
    ([params_start_equation_statement]); and the kind of the call is
    made direct at a code id that a meet of code ids answers
    ([call_as_direct_statement], which is for the code of the closure
-   that the callee is, and for no other code id). And by a count of
-   the tester (its table of reach, version 15, a count outside this
-   tree, on runs of Simplify on the tree's test units; the writer of
-   the rules did not make it, and read these numbers in its lines
-   D10 and meets_give of the direct call kept): at 933 of the 954
-   direct calls that are kept and not inlined at the default flags,
-   and at 840 of the 859 at -O3, by the table's test of the
-   subkinds, what Simplify has recorded for a parameter of the
+   that the callee is, and for no other code id). And by a count outside
+   this tree (a table of reach, version 15, on runs of Simplify on the
+   tree's test units; it is not checked here, and these numbers were
+   read in its lines D10 and meets_give of the direct call kept): at
+   933 of the 954 direct calls that are kept and not inlined at the
+   default flags, and at 840 of the 859 at -O3, by the table's test of
+   the subkinds, what Simplify has recorded for a parameter of the
    handler of the exception continuation does not imply what the use
    states of the value, and the compiler's meet of the type of the
    use with the unknown type of what is recorded does not read as
-   that unknown type (told to the writer of the rules in a message:
-   the handler's parameter may be null, the type of the use is of a
+   that unknown type (by a reading not checked here: the handler's
+   parameter may be null, the type of the use is of a
    value that is not null). For the return continuation, of the 954
    calls: that meet does not read as that unknown type at 59, reads
    as it at 865 and is not decided at 30; of the 859 calls at -O3:
@@ -225,12 +221,13 @@
      nothing of the callee (a direct call of code that was never
      simplified; a list of code ids of which one was never
      simplified; a call of unknown arity whose callee has a type
-     that gives code ids); by the message, two of the three changes
-     are no refinement in the model without a premise.
+     that gives code ids); by a reading of the model, not checked here,
+     two of the three changes are no refinement in the model without a
+     premise.
    - A call whose exception continuation has gained extra arguments.
    - A call that is inlined: it is not a call that is kept.
    HOW MANY CALLS OF A PROGRAM THE RULES OF THE WAY UP OF THIS FILE
-   REACH HAS NOT BEEN COUNTED BY THE WRITER OF THE RULES.
+   REACH IS NOT COUNTED HERE.
 
    The proofs are in FlambdaModelCallsProofs.v. *)
 

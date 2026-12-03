@@ -30,11 +30,10 @@
 (* THE WAY DOWN OF A RECURSIVE Let_cont AT THE SMALL MACHINE OF
    SimplifyExprCorrectExampleSpec.v, AGAINST TWO CONDITIONS THAT THE
    CLAUSE OF A RECURSIVE Let_cont ASKS OF THE TEXT OF SIMPLIFY
-   (SimplifyLetContRecursiveClausesSpec.v, of the writer of the
-   Let_cont cases: the environment of each handler; the entries of
-   the group, [entries_admit] of FlambdaModelExitsSpec.v). Statements
-   and definitions only; the proofs are in
-   SimplifyRecDownExampleProofs.v.
+   (SimplifyLetContRecursiveClausesSpec.v: the environment of each
+   handler; the entries of the group, [entries_admit] of
+   FlambdaModelExitsSpec.v). Statements and definitions only; the proofs
+   are in SimplifyRecDownExampleProofs.v.
 
    THE MACHINE IS MADE UP: nothing here is of the compiler, and no
    function of the Rocq text of Simplify is used. The typing

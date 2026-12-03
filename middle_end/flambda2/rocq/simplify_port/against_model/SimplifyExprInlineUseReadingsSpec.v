@@ -34,8 +34,8 @@
    no environment of it. At the [Apply_cont] that is that use, the
    accumulator of creation holds no use of the continuation any more;
    what stands is that the simplified handler has one rewrite identifier,
-   that of this [Apply_cont] (the tester, test 16). So the way up names
-   the use by a reading.
+   that of this [Apply_cont] (a test outside this tree, test 16). So the
+   way up names the use by a reading.
 
    THE RECORD [inline_use_readings], beside [inline_readings]
    (SimplifyExprInlineReadingsSpec.v), which it does not change; indexed

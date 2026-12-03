@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. Every definition and statement here is
-   one of FlambdaModelExitsSpec.v, a file of the same writer, said
+   one of FlambdaModelExitsSpec.v, a file of this folder, said
    with a mask for each continuation of a recursive group:
    [answers_dropping_among] is [answers_same_among] with the values
    that the mask of the continuation keeps ([world_kept], as in
@@ -58,11 +58,9 @@
    body and in the handlers, having lost the arguments of the
    parameters that went. That Simplify does so, and that it does at
    every recursive [Let_cont] around whose handler it puts a [Let]
-   (FlambdaModelLetAddedSpec.v), was told to the writer of the rule
-   by the lead of the proofs about Simplify, from a count of the
-   tester, and by the writer of the theorems about Simplify's
-   [Let_cont]; the writer of the rule read neither the count, nor a
-   file of the compiler, nor Simplify's Rocq text. The
+   (FlambdaModelLetAddedSpec.v), is from a count outside this tree and a
+   reading of Simplify's text; neither the count, nor a file of the
+   compiler, nor Simplify's Rocq text was read for the rule. The
    rule is about the model only: that a term which Simplify makes
    reads as the rebuilt term of the rule, with one mask for each
    continuation, is not proved here.

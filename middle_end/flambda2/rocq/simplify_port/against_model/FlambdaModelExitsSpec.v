@@ -856,8 +856,8 @@ Definition let_rebuilt_statement : Prop :=
    ([named_changes_heap]). Simplify's own test before it removes a
    [Let] is another one ([at_most_generative_effects] and a test of
    regions, in simplify/simplify_let_expr.ml, lines 160 to 205; that
-   file was not read to write this: the account was given to the
-   writer of the rules), and the two are not compared here. It is a
+   file was not read to write this: the account is a reading not checked
+   here), and the two are not compared here. It is a
    rebuilding only: the defining expression may have no value. *)
 Definition let_rebuilt_unused_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -1042,8 +1042,8 @@ Definition arm_starts (good good' : Typing_env.t -> static_env -> env -> Prop)
    [tenv] has the scrutinee the value [d]. (Where the meet of the
    type of the scrutinee with the discriminant answers bottom,
    Simplify removes the arm: simplify/simplify_switch_expr.ml, lines
-   1047 to 1055; that file was not read to write this: the account
-   was given to the writer of the rules. That is ONE DIRECTION ONLY:
+   1047 to 1055; that file was not read to write this: the account is a
+   reading not checked here. That is ONE DIRECTION ONLY:
    nothing here says that Simplify removes every arm that is not
    taken.) *)
 Definition arm_not_taken (good : Typing_env.t -> static_env -> env -> Prop)
@@ -2069,8 +2069,8 @@ Definition exit_in_range_statement : Prop :=
    the parameters, none where the argument is the variable of that
    parameter) and [make_new_let_bindings] of
    simplify/expr_builder.ml (the first binding outermost). Those
-   files were not read to write the rules: the account of them was
-   given to the writer of the rules. The rules are about the model
+   files were not read to write the rules: the account of them is a
+   reading not checked here. The rules are about the model
    only, and that the term of a rule is the one that the function
    makes is not proved here.
 
@@ -2367,11 +2367,10 @@ Definition let_cont_through_exits_shown_statement : Prop :=
 
    WHAT OF SIMPLIFY THE RULES ARE FOR: the recursive case of a
    [Let_cont] (simplify/simplify_let_cont_expr.ml; the lines 1476 and
-   1754 of it were given to the writer of these rules, with this
-   account, and NOT READ BY THE WRITER OF THESE RULES). By that
-   account each handler that an exit reaches is simplified ONCE,
-   under ONE environment, made before the applications inside the
-   handlers are known; a handler that no exit reaches is not
+   1754 of it come with this account, and WERE NOT READ FOR THESE
+   RULES). By that account each handler that an exit reaches is
+   simplified ONCE, under ONE environment, made before the applications
+   inside the handlers are known; a handler that no exit reaches is not
    simplified. THE RULES SAY LESS THAN THE ACCOUNT. A rule is given
    [target], which gives each continuation of the group one
    environment or none, the same wherever the rule speaks of that
@@ -2642,14 +2641,14 @@ Definition let_cont_rec_exits_shown_statement : Prop :=
 (* ======================================================================== *)
 
 (* WHAT OF SIMPLIFY THE RULES ARE FOR: a continuation that is
-   unreachable on the way up. THE ACCOUNT WAS GIVEN TO THE WRITER OF
-   THESE RULES, by the writer of the theorems about Simplify's
-   [Switch], with the files and lines below. OF ITS FIVE PLACES IN
-   THE COMPILER, ONE HAD BEEN READ BY THE WRITER OF THESE RULES,
-   earlier and for the shortcut: simplify/simplify_let_cont_expr.ml,
-   lines 740 to 767, which have the lines of the first place below.
-   THE FOUR OTHERS, AND SIMPLIFY'S ROCQ TEXT, WERE NOT READ BY THE
-   WRITER OF THESE RULES. By that account:
+   unreachable on the way up. THE ACCOUNT, with the files and lines
+   below, is a reading made for the theorems about Simplify's [Switch].
+   OF ITS FIVE PLACES IN THE COMPILER, ONE HAD BEEN READ FOR THESE
+   RULES, earlier and for the shortcut:
+   simplify/simplify_let_cont_expr.ml, lines 740 to 767, which have the
+   lines of the first place below.
+   THE FOUR OTHERS, AND SIMPLIFY'S ROCQ TEXT, WERE NOT READ FOR THESE
+   RULES. By that account:
    - a continuation is recorded as unreachable in the upwards
      environment at one place, where the handler of a non-recursive
      [Let_cont] has been rebuilt to [Invalid]
@@ -3018,12 +3017,11 @@ Definition let_cont_kept_rebuilt_statement : Prop :=
 (* ======================================================================== *)
 
 (* WHAT OF SIMPLIFY THE RULES ARE FOR: three results of a
-   non-recursive [Let_cont] that is not made again. THE ACCOUNT WAS
-   GIVEN TO THE WRITER OF THESE RULES, by the writer of the theorems
-   about Simplify's [Let_cont], with the file and the lines; THE
-   WRITER OF THESE RULES READ NONE OF THOSE LINES (other lines of
-   that file were read earlier, for the shortcut: 740 to 767). By
-   that account, in simplify/simplify_let_cont_expr.ml:
+   non-recursive [Let_cont] that is not made again. THE ACCOUNT, with
+   the file and the lines, is a reading made for the theorems about
+   Simplify's [Let_cont]; NONE OF THOSE LINES WAS READ FOR THESE RULES
+   (other lines of that file were read earlier, for the shortcut: 740 to
+   767). By that account, in simplify/simplify_let_cont_expr.ml:
    - where the continuation has no use on the way down, the handler
      is not simplified and the result is the rebuilt body (in the
      function [simplify_handlers], which is at line 1590: lines 1617
@@ -3206,15 +3204,14 @@ Definition apply_cont_answers_at_statement : Prop :=
     rebuilt_under good tenv after (Apply_cont ac) e' ->
     rebuilt_under good tenv after' (Apply_cont ac) e'.
 
-(* WHAT OF SIMPLIFY THE TWO FORMS BELOW ARE FOR. THE ACCOUNT WAS
-   GIVEN TO THE WRITER OF THESE RULES, by the writer of the theorems
-   about Simplify's [Apply_cont], with the files and the lines, in a
-   text that asks for the two forms and states them; THE WRITER OF
-   THESE RULES READ NONE OF THOSE LINES. By that account: where the
-   parameters of a continuation are rewritten with some used as
-   invariants AND THERE IS NO EXTRA PARAMETER, Simplify puts the
-   arguments of those first, then those of the parameters used, and
-   drops the others ([make_rewrite] of
+(* WHAT OF SIMPLIFY THE TWO FORMS BELOW ARE FOR. THE ACCOUNT, with the
+   files and the lines, is a reading made for the theorems about
+   Simplify's [Apply_cont], in a text that asks for the two forms and
+   states them; NONE OF THOSE LINES WAS READ FOR THESE RULES. By that
+   account: where the parameters of a continuation are rewritten with
+   some used as invariants AND THERE IS NO EXTRA PARAMETER, Simplify
+   puts the arguments of those first, then those of the parameters used,
+   and drops the others ([make_rewrite] of
    simplify/apply_cont_rewrite.ml, lines 155 to 240, with
    [partition_used], lines 89 to 102); and for a raise whose first
    argument, the exception, is a name that no name needs, Simplify

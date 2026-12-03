@@ -27,7 +27,7 @@
 
 (* THE ORIGIN OF THIS FILE. The proof of [let_static_bindings_rebuilt]
    goes as the proof of [let_static_rebuilt] of
-   FlambdaModelLetStaticProofs.v goes, a file of the same writer, and
+   FlambdaModelLetStaticProofs.v goes, a file of this folder, and
    applies two lemmas of that file ([let_static_alone],
    [no_code_keeps_closed]). The proof that a group with [Simple]s
    replaced gives what the group gives ([static_bindings_replaced_eval])

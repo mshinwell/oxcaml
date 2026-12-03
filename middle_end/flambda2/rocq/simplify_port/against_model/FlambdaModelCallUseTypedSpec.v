@@ -26,27 +26,24 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. The statement [call_use_typed_statement]
-   is a statement of the model that the writer of the theorems about
-   Simplify's [Apply] stated as a premise owed
-   ([typed_call_use_statement], in its file
-   SimplifyApplyCorrectSpec.v), WITH ONE PREMISE MORE, which the
-   writer of this file found that it needs. The definitions here are
-   written after definitions of files of this project that name
-   Simplify's Rocq text and so cannot be required by a file about the
-   model alone; each has the same body as the one it is written
-   after, so that the statement there can be discharged by this one:
-   [use_types_fit] after [types_fit] and [typed_use_env] after
-   [typed_params_env] (SimplifyApplyClausesSpec.v);
-   [good_declares_at_types] after [good_declares_typed] and
-   [call_exits_typed] after [exits_satisfy]
+   is a statement of the model that was stated as a premise owed, for
+   the theorems about Simplify's [Apply] ([typed_call_use_statement], in
+   SimplifyApplyCorrectSpec.v), WITH ONE PREMISE MORE, which was found
+   to be needed. The definitions here are written after definitions of
+   files of this project that name Simplify's Rocq text and so cannot be
+   required by a file about the model alone; each has the same body as
+   the one it is written after, so that the statement there can be
+   discharged by this one: [use_types_fit] after [types_fit] and
+   [typed_use_env] after [typed_params_env]
+   (SimplifyApplyClausesSpec.v); [good_declares_at_types] after
+   [good_declares_typed] and [call_exits_typed] after [exits_satisfy]
    (SimplifyApplyCorrectSpec.v); [use_envs_keep] after [uses_know]
    (SimplifyExprFormsSpec.v); [type_names_nothing] after
    [names_nothing], with its [relations_in] written out
-   (SimplifyTypingEnvContractsSpec.v). Those files are by other
-   writers of this project and have the same notice. The writer of
-   this file read those definitions, the comments on them, and no
-   other statement of those files. No file of the compiler was read
-   for this file. *)
+   (SimplifyTypingEnvContractsSpec.v). Those files are of this project
+   and have the same notice. For this file those definitions and the
+   comments on them were read, and no other statement of those files. No
+   file of the compiler was read for this file. *)
 
 (* The use of a call at types: where a call exits by a continuation
    with values that have given types, the exit is the use at the

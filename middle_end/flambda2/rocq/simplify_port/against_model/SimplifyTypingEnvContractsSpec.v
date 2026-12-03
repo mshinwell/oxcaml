@@ -121,13 +121,12 @@
       aliases of one constant, the join of the two cases answers that
       the two names are aliases, and adding that is a meet of two
       types of the environment that both name variables (an instance
-      computed by the owner of the model's files of the join for this
-      file; it is not in the tree). CONFIRMED BY A RUN OF THE COMPILER
-      on that instance, outside the tree: under the flag of the n-way
-      join, the environment that [T.meet] answers has each of two new
-      variables at two binding times, as the model's answer has, and
-      with the heavy checks of the invariants on, [T.meet] does not
-      return ("Cannot rebind"); under the default flag it answers no
+      computed for this file; it is not in the tree). CONFIRMED BY A RUN
+      OF THE COMPILER on that instance, outside the tree: under the flag
+      of the n-way join, the environment that [T.meet] answers has each
+      of two new variables at two binding times, as the model's answer
+      has, and with the heavy checks of the invariants on, [T.meet] does
+      not return ("Cannot rebind"); under the default flag it answers no
       new variable and none stands at two binding times.
       SO [meet_kept] IS CLAIMED ONLY OF A MEET WITH THE TYPE OF ONE
       CONSTANT ([one_constant]: no case to join), in an environment
@@ -475,8 +474,8 @@ Record environments (R : readings)
      claims (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER,
      the entry AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES). The
      current guards do not exclude that membership loss. The source witness
-     and two tester runs are recorded separately; the runs do not
-     establish the formal reading or all model-fit guards. *)
+     and two test runs outside this tree are recorded separately; the
+     runs do not establish the formal reading or all model-fit guards. *)
   meet_terms :
     ok_answers R
       (fun tenv _ _ tenv' _ =>
@@ -598,7 +597,7 @@ Record environments (R : readings)
      with the type that the name has; an equation that is bottom makes
      the environment bottom). The model: [add_equation_sound] of the
      function made of the repaired meet (FlambdaMeetClosuresSpec.v,
-     [typing_env_functions_of_meet_to_prove_statement]). The tester
+     [typing_env_functions_of_meet_to_prove_statement]). The test
      observations recorded for [equation_terms] concern normal-mode
      membership; they do not establish this whole claim. NONE for the
      last clause. *)
@@ -623,8 +622,8 @@ Record environments (R : readings)
      claims (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER,
      the entry AN EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES). The
      current guards do not exclude that membership loss. The source witness
-     and two tester runs are recorded separately; the runs do not
-     establish the formal reading or all model-fit guards. *)
+     and two test runs outside this tree are recorded separately; the
+     runs do not establish the formal reading or all model-fit guards. *)
   equation_terms :
     equation_answers R name_of
       (fun tenv _ _ tenv' =>
@@ -633,7 +632,7 @@ Record environments (R : readings)
            = Typing_env.mem_simple (Some Name_mode.normal) tenv s);
   (* [T.Typing_env.add_equation] forgets no name. *)
   (* ASSUMED. Read and the model: as for [meet_names] (the equation is
-     added by a meet: types/env/meet_env.ml 279 to 305). The tester
+     added by a meet: types/env/meet_env.ml 279 to 305). The test
      observations recorded for [equation_terms] concern normal-mode
      membership; they do not establish this whole claim. *)
   equation_names :

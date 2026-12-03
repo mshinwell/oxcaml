@@ -143,9 +143,8 @@
    - THE RULE OF THE MODEL OF THE USE OF A CALL AT TYPES
      ([typed_call_use_statement], a premise of
      [apply_down_general_statement] only): a statement of the model
-     alone, PROVED by the writer of the model's way up
-     (FlambdaModelCallUseTypedProofs.call_use_typed, whose statement
-     converts to this one), so it is no premise of
+     alone, PROVED (FlambdaModelCallUseTypedProofs.call_use_typed, whose
+     statement converts to this one), so it is no premise of
      [simplify_apply_down_correct_statement]. Its first form, without
      the premise that no type of [ts] is obviously bottom, was false (a
      bottom type makes an environment that does not fit). AMONG WHAT
@@ -166,7 +165,7 @@
    bottom, that hold of every value of the type given and of the
    subkind of the handler ([meet_kept]). In an earlier form
    these claims said that the types read as the unknown types of the
-   kinds, which the tester's test (4) found false at every call (a
+   kinds, which test (4) outside this tree found false at every call (a
    nullable value is read as [unknown_with_subkind], the bucket of an
    exception is not null, a result may have a subkind).
    WHAT OF THE CLAIMS IS TRIED: on a made-up machine with a kept call,
@@ -174,25 +173,25 @@
    uses of each other continuation, the environment and the bindings
    are as they were; the use goes in front of the uses of [k] before;
    its rewrite id is new), and the like of [ak_map_flow_acc] (no use
-   changes). By the tester's test (4), against the compiler: of
+   changes). By that test (4), against the compiler: of
    [ak_record_use], every field of the accumulator but the uses is the
    value given, the uses of every other continuation are as they were,
    the use of [k] is one new use in front, of the environment given.
-   By the tester's test (4) on the standard library (3022 kept calls):
+   By that test (4) on the standard library (3022 kept calls):
    the types given at the exception continuation read as types of the
    model at every call, those at the return continuation at 3019 calls.
    NOT COVERED: a kept call whose return arity has a component of an
    array subkind (3 calls, in arg.ml): no type of the model reads the
    type given, and the reading of subkinds reads none for an array, so
    the call reads as no call of the model ([arity_reads_kinds]) and is
-   not in the class. By the tester's test (19), the part of
+   not in the class. By test (19) outside this tree, the part of
    [ak_record_use] on the types recorded: [types_fit] holds at every
-   place asked, and [meet_kept] holds of every value of the tester's set
-   asked (633902 on the standard library, 61689 on its own units),
+   place asked, and [meet_kept] holds of every value of the set of that
+   test asked (633902 on the standard library, 61689 on its own units),
    with the places where the type recorded is not the type given (69 and
    5) among them; a control that must fail fails. LIMITS: the values of
-   that set (no mutable block, no closure of a known code); the
-   tester's strict reading of subkinds, not the model's [subkind_of];
+   that set (no mutable block, no closure of a known code); the test's
+   strict reading of subkinds, not the model's [subkind_of];
    one run. THAT NO TYPE RECORDED IS OBVIOUSLY BOTTOM is tested
    outside this tree: it holds at every kept call of the standard
    library at the tree's flags (3022 places of the return

@@ -32,7 +32,7 @@
    notice), said of a start of the judgements, with the valuation
    hidden. [let_added_rebuilt_statement] is written after no
    statement; it is of the kind of the rules of a [Let] in
-   FlambdaModelExitsSpec.v, a file of the same writer. No file of the
+   FlambdaModelExitsSpec.v, a file of this folder. No file of the
    compiler was read for this file. *)
 
 (* A [Let] around a rebuilt term, where the term has none: the [Let]
@@ -47,11 +47,9 @@
    WHAT OF SIMPLIFY THE RULE IS FOR: the [Let]s that Simplify puts
    around the rebuilt handler of a continuation, so that the handler
    which the rebuilt [Let_cont] has is those [Let]s around the
-   handler rebuilt. THE ACCOUNT WAS GIVEN TO THE WRITER OF THE RULE,
-   by the lead of the proofs about Simplify and by the writer of the
-   theorems about Simplify's [Let_cont], with the file and the
-   lines; THE WRITER OF THE RULE READ NONE OF THOSE LINES,
-   and no Rocq text of Simplify. By that account, in
+   handler rebuilt. THE ACCOUNT, with the file and the lines, is a
+   reading of the compiler's text; NONE OF THOSE LINES WAS READ FOR THE
+   RULE, and no Rocq text of Simplify. By that account, in
    simplify/simplify_let_cont_expr.ml (the function
    [add_lets_around_handler], lines 546 to 603): the result of the
    flow analysis for the continuation has a map from variables to

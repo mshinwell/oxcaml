@@ -44,8 +44,8 @@
    the kind, gives the variable that type ([DA.add_variable]), and
    makes the result of the term given with the flag false.
 
-   THE FORM IS THAT OF THE UNARY WRITER'S UNIT OF THE BRANCH OF
-   [Need_meet] OF THE UNARY ARITHMETIC ([gneed_meet_binds_premise],
+   THE FORM IS THAT OF THE BRANCH OF [Need_meet] OF THE UNARY ARITHMETIC
+   ([gneed_meet_binds_premise],
    SimplifyUnaryArithBindsFullMachineSpec.v, carried here by bytes),
    whose last call is the same declared [SPR.create_unknown]: the
    same laws, the same claims of text, the same claims of the

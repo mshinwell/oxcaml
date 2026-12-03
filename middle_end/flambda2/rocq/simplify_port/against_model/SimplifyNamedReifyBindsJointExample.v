@@ -143,8 +143,8 @@
    the toy machine, of the structure of control and of calls of a
    function of the Rocq text of Simplify, [try_to_reify]
    (lifting/Reification.v 282 to 342), which that text has from the
-   compiler's file simplify/lifting/reification.ml (156 to 199). By
-   the reading of the writer of this file, of each line of it
+   compiler's file simplify/lifting/reification.ml (156 to 199). By a
+   reading made for this file, of each line of it
    outside comments that has fun, let, match, if or the toy's bind
    and of the definition around that line, no other definition
    writes out or adapts a function of that text. *)

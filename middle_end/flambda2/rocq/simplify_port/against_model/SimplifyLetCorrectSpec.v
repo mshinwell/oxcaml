@@ -173,8 +173,8 @@
    asks) gives the [Let] kept or dropped; the model's [let_rebuilt]
    and [let_rebuilt_unused] (FlambdaModelExitsSpec.v, proved) give the
    rebuilding. A simplified
-   Invalid: the way up at [Invalid] (a premise, the case of its
-   writer), and the model's [let_wrong] and [wrong_rebuilt]. THE
+   Invalid: the way up at [Invalid] (a premise, the case of [Invalid]),
+   and the model's [let_wrong] and [wrong_rebuilt]. THE
    PREMISES: the groups of the walk (the landed [let_rebuild_claims],
    [inline_texts] and [inline_terms]); the landed
    [simplified_eliminator]; [correct_up_case .. is_invalid]; and ONE NEW

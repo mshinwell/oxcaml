@@ -36,7 +36,7 @@
    for the 16, and states the induction at it
    ([simplify_expr_correct_statement]). Every case is proved at this
    choice. The readings ([Rs], [Xs], [Ss], [Gs] of the statics of the
-   writer of the [Let_static], [Us], [Ws], [Is], [Iu] of the use of an
+   case of [Let_static], [Us], [Ws], [Is], [Iu] of the use of an
    entry to inline, [Ps] of the uses of a continuation whose rewrite
    adds extra arguments, [PRp] and [PRt] of a primitive and a term that
    such a use binds) and the property [good] of the exits stay
@@ -264,8 +264,8 @@
    [simplify_expr_correct_statement] is of every family of readings,
    from the 16 premises at that family; neither it nor the statements
    of the cases give one family at which the 16 are all had.
-   PROVISIONAL CLAUSES, each to be replaced by the writer of its case
-   in this file (and each proved case proved again where it changes):
+   PROVISIONAL CLAUSES, each to be replaced in this file by the clause
+   of its case (and each proved case proved again where it changes):
    - [the_asks]: the [Apply_cont] asks what the landed
      [simplify_apply_cont_within] takes of its start; [Invalid] asks
      nothing;
@@ -444,7 +444,7 @@ From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
 From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 Import ListNotations.
 
-(* The readings of the statics of the writer of the [Let_static], and of
+(* The readings of the statics of the case of [Let_static], and of
    the use of an entry to inline. *)
 Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
@@ -493,7 +493,7 @@ Definition gfp_fold_statement : Prop :=
 Definition the_covered (e_m : FlambdaModel.expr) : Prop :=
   match e_m with
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  (* The class of the writer of the [Let_static]
+  (* The class of the case of [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
   | FlambdaModel.Let_static bs _ =>
     SimplifyLetStaticCaseSpec.let_static_class bs
@@ -529,23 +529,23 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Invalid =>
     descr_then St s expr (fun d _ =>
       exists message : string, d = SimplifyPort.decl.Flambda.Invalid message)
-  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive _ _ _ =>
     SimplifyLetContClausesSpec.let_cont_reads_clause St s expr
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive _ _ =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_reads_clause St s expr
-  (* The clause of the writer of the [Apply]
+  (* The clause of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.reads_apply St Rs Xs s expr ap_m
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  (* The clause of the writer of the [Let_static]
+  (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
   | FlambdaModel.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_reads_arm St Gs A s expr bs b
@@ -711,41 +711,41 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Invalid => True
   | FlambdaModel.Switch s_m arms_m =>
     asks_switch St Rs Xs Ss s dacc tenv metadata_of expr s_m arms_m
-  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv
       metadata_of expr x kind d b
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k h b
-    (* The clause of the kept form, of the same writer
+    (* The clause of the kept form
        (SimplifyLetContKeptClausesSpec.v). *)
     \/ SimplifyLetContKeptClausesSpec.let_cont_kept_asks_clause St Rs Xs Ss
          (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
          the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k
          h b
-    (* The clause of the kept form with extra parameters, of the same
-       writer (SimplifyLetContKeptExtraClausesSpec.v). *)
+    (* The clause of the kept form with extra parameters
+       (SimplifyLetContKeptExtraClausesSpec.v). *)
     \/ SimplifyLetContKeptExtraClausesSpec.let_cont_kept_extra_asks_clause St
          Rs Xs Ss (the_work St Rs Xs Gs good) good the_covered
          (the_uses_of Rs Xs) the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv
          metadata_of expr k h b
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr hs b
-  (* The clause of the writer of the [Apply]
+  (* The clause of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_apply St Xs s dacc tenv metadata_of expr
       ap_m
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  (* The clause of the writer of the [Let_static]
+  (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
   | FlambdaModel.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_asks_arm St Rs Xs Gs good A s dacc
@@ -804,8 +804,8 @@ Definition asks_up_args : Type :=
    some map [handler_of] of the continuations to handlers of the model,
    [uacc_relates_unchanged] at it (SimplifyExprRewriteUnchangedSpec.v:
    the landed relation [uacc_relates] and, at a continuation whose
-   rewrite keeps every parameter and adds none, the relation of the
-   writer of the [Switch]; these words name some of what it asks, the
+   rewrite keeps every parameter and adds none, the relation of the case
+   of [Switch]; these words name some of what it asks, the
    whole is its definition); and, of each inlinable entry
    ([inlined_to]: its parameters, their kinds and its rebuilt handler),
    for SOME environment [target] of the handler and SOME environment of
@@ -1096,22 +1096,22 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   match e_m with
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok (the_acc_ok Xs)
       A s uacc tenv se k h b
-    (* The clause of the kept form, with or without extra parameters, of
-       the same writer (SimplifyLetContKeptOrExtraUpClausesSpec.v). *)
+    (* The clause of the kept form, with or without extra parameters
+       (SimplifyLetContKeptOrExtraUpClausesSpec.v). *)
     /\ SimplifyLetContKeptOrExtraUpClausesSpec
          .let_cont_kept_or_extra_asks_up_clause St Rs Xs
          Ss (the_work St Rs Xs Gs good) Us good the_covered
          (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok
          (the_acc_ok Xs)
          A s uacc tenv se k h b
-  (* The clause of the writer of the [Let_cont]s
+  (* The clause of the [Let_cont]s
      (SimplifyLetContRecursiveUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_asks_up_clause St Rs
@@ -1122,14 +1122,14 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
   | FlambdaModel.Apply_cont ac_m =>
     asks_up_apply_cont Rs Xs Us Ws Is Iu Ps PRp good s uacc tenv se ac_m
-  (* The clause of the writer of the [Apply] (SimplifyApplyClausesSpec.v). *)
+  (* The clause of the [Apply] (SimplifyApplyClausesSpec.v). *)
   | FlambdaModel.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_up_apply Xs Us Ws s uacc se ap_m
-  (* The clause of the writer of the [Let] (SimplifyLetClausesSpec.v). *)
+  (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_up_arm (Rs s) (Xs s) (Us s) (Is s) good A
       s uacc tenv se x kind d b
-  (* The clause of the writer of the [Let_static]
+  (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
   | FlambdaModel.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_asks_up_arm (Xs s) (Gs s) (Is s) good

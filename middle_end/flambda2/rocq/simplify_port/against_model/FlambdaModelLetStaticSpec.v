@@ -43,8 +43,8 @@
    [let_static_starts] that the group has a static environment is a
    line of that statement. [let_static_exits_shown_statement] and
    [let_static_starts] are [let_exits_shown_statement] and
-   [let_starts] of FlambdaModelExitsSpec.v, a file of the same
-   writer, said of a [Let_static]. No file of the compiler was read
+   [let_starts] of FlambdaModelExitsSpec.v, a file of this folder, said
+   of a [Let_static]. No file of the compiler was read
    for this file. *)
 
 (* A [Let_static] that binds no code, rebuilt: its bindings as they
@@ -60,22 +60,20 @@
    the toplevel of a unit, whose group binds no code and no closure:
    blocks of constants, boxed numbers and strings, each kept at its
    symbol, with no constant shared and none put in another place. The
-   account of it was given to the writer of the rules by the writer of
-   the theorems about Simplify's [Let], in a page and in a message
-   (the case [Static_consts] of simplify/simplify_named.ml,
+   account of it is a reading made for the theorems about Simplify's
+   [Let] (the case [Static_consts] of simplify/simplify_named.ml,
    simplify/simplify_static_const.ml, and [place_lifted_constants] of
-   simplify/expr_builder.ml on the way up); the writer of the rules
-   read no file of the compiler and none of Simplify's Rocq text for
-   them. The form of the first rule and of [let_static_starts] is the
-   form that that writer asked for, but that the rule has the premise
-   that the group binds no code, and that [let_static_starts] gives
-   its user that the group has run in range and asks for a valuation
-   that may be another one than that of the start. The rules ask of
-   a group only that it binds no code: a group that binds a symbol to
-   a closure of code bound before is not left out. The rules are
-   about the model only: that a [Let] of Simplify reads as the
-   [Let_static] of a rule, and that the environment of Simplify is
-   the one of a rule, is not proved here.
+   simplify/expr_builder.ml on the way up); no file of the compiler and
+   none of Simplify's Rocq text was read for the rules. The form of the
+   first rule and of [let_static_starts] is the form intended for those
+   theorems, but that the rule has the premise that the group binds no
+   code, and that [let_static_starts] gives its user that the group has
+   run in range and asks for a valuation that may be another one than
+   that of the start. The rules ask of a group only that it binds no
+   code: a group that binds a symbol to a closure of code bound before
+   is not left out. The rules are about the model only: that a [Let] of
+   Simplify reads as the [Let_static] of a rule, and that the
+   environment of Simplify is the one of a rule, is not proved here.
 
    WHAT THE MACHINE DOES AT A [Let_static]
    (FlambdaSemanticsSpec.step, [eval_static_bindings]): it adds the

@@ -27,7 +27,7 @@
 
 (* THE ORIGIN OF THIS FILE. The term, its environments and the lemmas
    on them are those of the first instance of
-   FlambdaModelExitsInstances.v, a file of the same writer (the loop
+   FlambdaModelExitsInstances.v, a file of this folder (the loop
    and [loop_start_counted], [loop_env_starts], [loop_k_entered],
    [loop_entries], [loop_rebuilt_dead_gone], [loop_rebuilt_ends]),
    written again for a handler of two parameters that loses one. No

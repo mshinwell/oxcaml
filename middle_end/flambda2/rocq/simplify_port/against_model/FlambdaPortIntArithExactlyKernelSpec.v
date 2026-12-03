@@ -146,8 +146,8 @@
 
    THE THREE NEW CLAIMS, each a named proposition and a premise, and
    none a theorem. WHAT EVIDENCE EACH HAS, AND ITS BOUND. Each line
-   that is named is of the file as this tree has it. EACH WAS READ BY
-   THE WRITER OF THIS FILE AND BY A SECOND READER, who found that the
+   that is named is of the file as this tree has it. EACH WAS READ FOR
+   THIS FILE AND BY A SECOND READER, who found that the
    lines say what this head says of them, within the bounds that it
    says. NO TOOL COMPARES THESE CLAIMS WITH THE LINES THAT SUPPORT THEM,
    and no new check is added for them. A guard of a donor's text that

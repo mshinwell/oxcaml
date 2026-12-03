@@ -30,8 +30,8 @@
    [let_static_bindings_rebuilt_statement] and
    [let_static_starts_as_statement] are [named_as],
    [named_as_same_statement], [let_rebuilt_statement] and
-   [let_starts_named_as_statement] of FlambdaModelExitsSpec.v, a file
-   of the same writer, said of the group of a [Let_static].
+   [let_starts_named_as_statement] of FlambdaModelExitsSpec.v, a file of
+   this folder, said of the group of a [Let_static].
    [static_bindings_as_canonical_statement] is written after a lemma
    of the model, [canonical_static_bindings_sound] of
    types/naive/FlambdaAliasesProofs.v (its lines 258 to 293), a file
@@ -66,14 +66,12 @@
    whose constant comes out of Simplify with some of its fields
    changed: a variable replaced by a symbol, by a constant or by
    another variable, and the rest as it was. That such [Let]s are met
-   was told to the writer of the rules by the lead of the proofs
-   about Simplify, in a message, from a count of the tester.
-   The writer of the rules read neither that count, nor a file of the
-   compiler, nor Simplify's Rocq text for them. The rules are about
-   the model only: that a [Let] of Simplify reads as the [Let_static]
-   of a rule, that the field which Simplify writes is the canonical
-   element which the environment of a rule answers, and that the
-   environment of Simplify is the one of a rule, is not proved here.
+   is from a count outside this tree. Neither that count, nor a file of
+   the compiler, nor Simplify's Rocq text was read for the rules. The
+   rules are about the model only: that a [Let] of Simplify reads as the
+   [Let_static] of a rule, that the field which Simplify writes is the
+   canonical element which the environment of a rule answers, and that
+   the environment of Simplify is the one of a rule, is not proved here.
 
    THE TWO TERMS OF THE RULE COME TO THE SAME STATIC ENVIRONMENT by
    the first step of the [Let_static], from every start that the

@@ -252,8 +252,8 @@ Record reification_text : Prop := {
      information, and a bound variable made again from the variable
      and its name mode; the extracted function calls the extracted
      texts, of the tree of the test, of what it calls, so the
-     agreement is of all of them together; the tester's counts of
-     the answers of [T.reify] (other runs, with the same numbers of
+     agreement is of all of them together; the counts outside this tree
+     of the answers of [T.reify] (other runs, with the same numbers of
      calls: the head of SimplifyReifyBindsSpec.v) have no Invalid, so
      THE CASE OF INVALID IS NOT SHOWN TO BE COMPARED AT ANY CALL; one
      state at each call. *)

@@ -31,7 +31,7 @@
    a theorem about a function of Simplify on expressions.
 
    REACH: reach not shown. On runs of Simplify on the tree's test units
-   (a count outside this tree: the tester's table of reach, version 7,
+   (a count outside this tree: a table of reach, version 7,
    at the default flags, 975 units simplified), the premises that a run
    decides hold together on 36 of the 925 calls of [rebuild_switch]: on
    the others an arm's continuation has a rewrite or a shortcut, or

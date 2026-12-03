@@ -299,8 +299,8 @@
    head of simplify/FlambdaSimplifyPrimitivesSpec.v).
    FlambdaPortIntArithInvalidTermSpec.v says both at
    [well_formed_input], and that limit is the same here. WHAT EVIDENCE
-   IT HAS: the same file has it, in the words of the owner of the
-   model's tests. A test of the model runs [type_well_formed] type by
+   IT HAS: the same file has it, in the words of a reader of the model's
+   tests. A test of the model runs [type_well_formed] type by
    type on snapshots, and makes no environment of the model: it does
    not evaluate [types_well_formed] of any environment. So it is
    evidence for one ingredient of this premise, on snapshots, and not
