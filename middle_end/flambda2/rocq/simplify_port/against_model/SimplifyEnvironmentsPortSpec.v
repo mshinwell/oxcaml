@@ -44,10 +44,12 @@
 
    WHICH UNIT TAKES WHICH. The unit of the equations on the
    parameters of a continuation takes [meet_claims] (two fields: the
-   two that its proofs use) and [subkind_claims]. NO UNIT TAKES
-   [meet_kept_claims] YET: the two claims of a meet that those
-   proofs do not use, kept as a group apart for a unit that uses
-   them.
+   two that its proofs use) and [subkind_claims]. [meet_kept_claims]
+   is the two claims of a meet that those proofs do not use, kept as
+   a group apart. THE STATEMENT OF THE FOLD OF THE MEETS
+   ([fold_meets_states_statement], SimplifyFoldMeetsStatesSpec.v)
+   TAKES THE THREE GROUPS; the head of that file says which of their
+   fields its proof takes.
 
    THE CLAIMS ARE ASSUMED, NOT PROVED. Each is asked only from a state
    of the record of states given that holds the inputs of the call
@@ -157,7 +159,9 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
                 /\ type_satisfied statics valuation v t2))
 }.
 
-(* THE TWO CLAIMS OF A MEET THAT NO UNIT TAKES YET. ASSUMED, NOT
+(* THE TWO CLAIMS OF A MEET THAT THE UNIT OF THE EQUATIONS DOES NOT
+   TAKE; [fold_meets_states_statement] of
+   SimplifyFoldMeetsStatesSpec.v takes the group. ASSUMED, NOT
    PROVED. *)
 Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
     : Prop := {

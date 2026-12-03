@@ -50,8 +50,11 @@
      a group. [g_meet_bottom] reads the inputs only and has the
      text that it had.
    - [gmeet_kept_claims]: THE TWO CLAIMS OF A MEET THAT THE UNIT OF
-     THE EQUATIONS DOES NOT USE, A GROUP APART THAT NO UNIT TAKES
-     YET. [g_meet_alias_left] (the text that it had) and
+     THE EQUATIONS DOES NOT USE, A GROUP APART. ITS FORM OF THE
+     STATES ([meet_kept_claims], SimplifyEnvironmentsPortSpec.v) is
+     taken by [fold_meets_states_statement] of
+     SimplifyFoldMeetsStatesSpec.v.
+     [g_meet_alias_left] (the text that it had) and
      [g_meet_kept], in the form of one witness: one reading of the
      answer exists that keeps what a meet with the type of one
      constant keeps (the reading exists whether or not the
@@ -287,7 +290,9 @@ Section Environment_claims.
                 /\ type_satisfied statics valuation v t2))
   }.
 
-  (* THE TWO CLAIMS OF A MEET THAT NO UNIT TAKES YET, a group apart. *)
+  (* THE TWO CLAIMS OF A MEET THAT THE UNIT OF THE EQUATIONS DOES NOT
+     USE, a group apart. Its form of the states is taken by
+     [fold_meets_states_statement] of SimplifyFoldMeetsStatesSpec.v. *)
   Record gmeet_kept_claims (St : gstates) (te_c ty_c : code)
       {Dacc Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)

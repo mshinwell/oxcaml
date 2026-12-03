@@ -79,7 +79,9 @@
      immediate; and what an answer [Bottom] says. The two
      other claims of a meet that the group had (the alias on the
      left; what a meet with the type of one constant keeps) are in a
-     group apart ([meet_kept_claims]), which no statement takes.
+     group apart ([meet_kept_claims]), which no statement of this
+     file takes; [fold_meets_states_statement] of
+     SimplifyFoldMeetsStatesSpec.v takes it.
      NEITHER THE GROUP OF A MEET NOR THAT OF AN EQUATION SAYS
      ANYTHING OF THE SIMPLES AT THE NORMAL NAME MODE:
      [meet_witness_ok] had that part and has it no more, and
