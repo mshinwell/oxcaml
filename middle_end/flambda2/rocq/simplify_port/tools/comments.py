@@ -34,7 +34,9 @@ DIR/Foo.v (or for the .v files named), it says
     character for character;
   - each comment of the .ml file after the notice whose words are not in
     the .v file (spaces and line breaks aside), with its line. A comment
-    that begins CR or XCR is not asked for.
+    that begins CR or XCR is not asked for. A file that tools/portgen/FILES
+    names carries no comment of the .ml file: for it only the notice is
+    checked.
 It compares texts only: it does not know WHERE in the .v file a comment
 stands. The exit status is 1 if it said anything. It follows no file of the
 compiler."""
@@ -77,7 +79,16 @@ def notice(text):
 
 norm = lambda t: re.sub(r"\s+", " ", t).strip()
 
+def tool_files():
+    """The files that tools/portgen/FILES names (its first word a line)."""
+    out = set()
+    for line in open(os.path.join("tools", "portgen", "FILES")):
+        w = line.split()
+        if w and not w[0].startswith("#"): out.add(os.path.normpath(w[0]))
+    return out
+
 simplify = sys.argv[1]
+by_tool = tool_files()
 only = set(os.path.normpath(a) for a in sys.argv[2:])
 said = 0; files = 0
 for d, _, fs in sorted(os.walk(simplify)):
@@ -90,6 +101,7 @@ for d, _, fs in sorted(os.walk(simplify)):
         donor = open(os.path.join(d, f)).read(); port = open(v).read()
         if notice(donor) is not None and notice(port) != notice(donor):
             print("%s: the leading notice is not that of %s" % (v, rel)); said += 1
+        if v in by_tool: continue
         words = norm(port)
         after = (notice(donor) or "").count("\n") + 1
         for line, c in comments(donor):

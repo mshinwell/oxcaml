@@ -112,9 +112,11 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   a functor, and the file writes out (the note or the mark before the
   first of them, or before their module, names that line), and what
   the file adds of its own.
-- The donor's COMMENTS stay at their places, in the donor's words (one
-  that begins `CR` may be left out): `make comments` lists the ones that
-  are missing and the headers that differ.
+- In a file written by hand, the donor's COMMENTS stay at their places,
+  in the donor's words (one that begins `CR` may be left out): `make
+  comments` lists the ones that are missing and the headers that differ.
+  A file that `tools/portgen/FILES` names carries no comment of the
+  donor: for it, `make comments` checks the header alone.
 - Arguments are BY PLACE, in the order of the `.mli` (of the definition,
   if the function is not exported): no label says where an argument
   goes; the check compiles with `-nolabels`. HUMAN: the extracted
@@ -496,7 +498,10 @@ code is NOT established now (section 8).
   such an update, and each such update is named), and that the record of
   the Definition has the fields of the compiler's type in the order of
   the type. A field whose new value is a call: `let!` before the setter if
-  it is the only one, else `let*` each (section 2, records).
+  it is the only one, else `let*` each (section 2, records). In a file of
+  `tools/portgen/FILES` the note has the lines and the words `A record
+  update.` (`(* 12, 40 and 57-59. A record update. *)`); `make given`
+  reads only the lines.
 - What `decl/` marks `PORT-GAP(type)` (a GADT, a few records): its makers
   `mk_C` and its eliminator `match_T`, as `decl/` says.
 - A COERCION of a private abbreviation (`(x :> int)`, where `x` is a name
