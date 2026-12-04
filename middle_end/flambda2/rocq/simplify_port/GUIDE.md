@@ -1184,6 +1184,14 @@ WHAT IS PROVED. Rocq checks, in `make real`:
   returned has Q and an exception that is raised has E) and a rule for
   each operation. They follow from the definitions of the kit: the file
   has no axiom and no parameter.
+- HOW THE EXCEPTION CASES OF A MATCH RUN, `monad/real/Kit_exception_cases.v`:
+  the form of section 2 for several exception cases, and for a case that
+  catches every exception, runs as OCaml runs such a match (the first case
+  that takes the exception; the bodies outside every handler), in three
+  lemmas: two cases that each name an exception; one case for every
+  exception; a case that names an exception, then a case for every
+  exception. They follow from the definitions of the kit. They do not say
+  that the tool writes that form.
 - WHAT THE TYPES REFUSE, `monad/real/Kit_refuses.v`: a partial
   application that would store a computation; a computation used as a
   function of the fuel and the state, and such a function used as a

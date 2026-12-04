@@ -147,7 +147,7 @@ def sentences(text):
             res.append(cur.strip()); cur = ''
         i += 1
     return res
-skip = {'Port_monad.v', 'Kit_laws.v', 'Kit_refuses.v'}
+skip = {'Port_monad.v', 'Kit_laws.v', 'Kit_refuses.v', 'Kit_exception_cases.v'}
 files = []
 for f in sorted(glob.glob(os.path.join(real, '*.v'))):
     if os.path.basename(f) not in skip: files.append((f, 'SimplifyPort.' + os.path.basename(f)[:-2]))

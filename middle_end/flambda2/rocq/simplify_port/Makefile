@@ -36,8 +36,8 @@
 #   make            everything below, one process at a time
 #   make real       Rocq compiles everything against monad/real: the
 #                   declarations, the ported files, the laws of the kit
-#                   (monad/real/Kit_laws.v), the contracts (contracts/) and
-#                   the first lemmas (proofs/)
+#                   (monad/real/Kit_laws.v, Kit_exception_cases.v), the
+#                   contracts (contracts/) and the first lemmas (proofs/)
 #   make id         Rocq compiles everything against monad/id
 #   make extract    extracted/DIR/foo.ml for every ported file
 #   make check      the types of every extracted file, make given, make
@@ -151,7 +151,8 @@ PROOFS := $(patsubst %.v,%,$(sort $(wildcard proofs/*.v proofs/*/*.v)))
 
 SRC := $(addsuffix .v,$(DECL) $(ABBREV) $(PORTED))
 REAL_V := $(B)/real/Port_monad.v $(B)/real/Kit_refuses.v \
-  $(B)/real/Kit_laws.v $(addprefix $(B)/real/,$(SRC)) \
+  $(B)/real/Kit_laws.v $(B)/real/Kit_exception_cases.v \
+  $(addprefix $(B)/real/,$(SRC)) \
   $(addprefix $(B)/real/,$(addsuffix .v,$(CONTRACTS) $(PROOFS)))
 ID_V := $(B)/id/Port_monad.v $(addprefix $(B)/id/,$(SRC))
 EXTRACTED := $(foreach p,$(PORTED),$(call extracted,$(p)))
@@ -180,6 +181,9 @@ $(B)/real/Kit_refuses.v: monad/real/Kit_refuses.v
 # The laws of the real monad, and the rules for a proof about a ported
 # function.
 $(B)/real/Kit_laws.v: monad/real/Kit_laws.v
+	@mkdir -p $(dir $@) && cp $< $@
+# How the exception cases of a match run, as tools/portgen writes them.
+$(B)/real/Kit_exception_cases.v: monad/real/Kit_exception_cases.v
 	@mkdir -p $(dir $@) && cp $< $@
 $(B)/id/Port_monad.v: monad/id/Port_monad.v
 	@mkdir -p $(dir $@) && cp $< $@
