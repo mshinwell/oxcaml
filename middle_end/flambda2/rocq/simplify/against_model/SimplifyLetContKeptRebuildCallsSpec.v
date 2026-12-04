@@ -46,92 +46,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE AND IS KEPT: THE
-   CALLS THAT THE TEXT MAKES, from [rebuild_expr] (Simplify_expr.v) on
-   a simplified expression whose first part is a [Let_cont] to the
-   call of the [after_rebuild] given, on the path where the handler
-   stays in the upwards environment as not inlinable and the
-   [Let_cont] is made. Proved: SimplifyLetContKeptRebuildCallsProofs.v.
-   The file beside SimplifyLetContRebuildCallsSpec.v, which has the
-   path of a handler inlined at its one use.
+(* This file states [rebuild_let_cont_kept_calls_statement], proved in
+   SimplifyLetContKeptRebuildCallsProofs.v: the calls of the Rocq text of
+   Simplify on the way up of a [Let_cont] of one handler that is not
+   recursive, is not an exception handler and is not marked "a single
+   inlinable use" ([one_kept_handler]), on the branch that enters the
+   handler as not inlinable and makes the [Let_cont] by a call of
+   [create_non_recursive_let_cont']. SimplifyLetContRebuildCallsSpec.v
+   states the case of a handler with the mark. README.md explains the
+   terms Rocq text of Simplify, the way up and fuel.
 
-   WHAT IS STATED ([rebuild_let_cont_kept_calls_statement]). Where
-   [rebuild_expr] at a fuel returns, on a simplified expression whose
-   parts are a [Let_cont] of ONE handler that is not recursive, NOT AN
-   EXCEPTION HANDLER and WITHOUT the mark "a single inlinable use"
-   ([one_kept_handler]), and the rest:
-   1. the fuel has two units and more; the calls of the text to the
-      rebuilding of THE HANDLER returned ([handler_station] of
-      SimplifyLetContRebuildCallsSpec.v: seven computations); and the
-      call of [rebuild_expr], two units of fuel lower, on the
-      simplified handler, with a callback of the text, returned the
-      same answer at the same state;
-   2. WHEREVER THAT CALLBACK RETURNS, on a rebuilt handler and an
-      accumulator: the calls of the text to its decision returned
-      ([entry_prefix_station]: twenty computations; the rewrite of
-      the continuation is made and entered); and, under ONE
-      CONDITION THAT SELECTS A BRANCH ([handler_stays_at]: the
-      rebuilt handler is not one application of a continuation, is
-      not to be removed as invalid, and no handler of the upwards
-      environment is the same), the calls of the text to the
-      rebuilding of THE BODY returned ([kept_entry_station]: ten
-      computations; THE CONTINUATION IS ENTERED AS NOT INLINABLE,
-      with the parameters that the rewrite keeps and the handler
-      known), and the call of [rebuild_expr], one unit of fuel
-      lower, ON AN EXPRESSION WHOSE PARTS ARE THE REST, with a
-      callback of the text, returned the same;
-   3. WHEREVER THAT CALLBACK RETURNS, on a rebuilt body and an
-      accumulator, under ONE CONDITION THAT SELECTS A BRANCH
-      ([let_cont_made_at]: the count of the continuation in the body
-      does not answer zero, and the test of the text for "the body
-      is one application of the continuation with no argument and no
-      trap action" answers [false]): the calls of the text to the
-      end returned ([kept_end_station]: sixteen computations; THE
-      [Let_cont] IS MADE by [create_non_recursive_let_cont'] of the
-      continuation handler that part 2 made, the rebuilt body, the
-      count and the answer on trap actions), and the call of the
-      [after_rebuild] given, on the [Let_cont] made and the
-      accumulator made, returned the same.
-   One way, of normal returns, each at one execution fuel; nothing of
-   a raise or of a run out of fuel; no converse. NO FACT OF THE
-   STATES and NO READING OF THE MODEL: the statement has no record of
-   states.
-
-   THE TWO CONDITIONS are of the form of [count_zero_at] of
-   SimplifyLetContRebuildCallsSpec.v: each says what the computations
-   of the text's test answer where they return, at the values and
-   the state that the run has there. Nothing here says when they
-   hold.
-
-   THE TWO CALLBACKS ARE THOSE OF THE TEXT, AND ARE NOT WRITTEN OUT:
-   the statement says that there is a callback with which the call
-   returned the same, and what holds wherever that callback returns.
-   In the proof each is the closure that the text has there.
-
-   THE BODY IS REBUILT BY [rebuild_expr] IN THE STATEMENT, as in
-   SimplifyLetContRebuildCallsSpec.v: the local function of
-   [rebuild_expr] on the rest of the lets and let-conts, at a fuel,
-   runs as [rebuild_expr] one unit above on an expression with those
-   parts ([se_b]).
-
-   THE PREMISES are those of SimplifyLetContRebuildCallsSpec.v: the
-   group [simplified_eliminator] (SimplifyExprFormsSpec.v);
-   the two claims of [let_cont_eliminators], ASSUMED; the claim
-   [rebuild_let_cont_text], ASSUMED; and the parts ([se_parts] of
-   the expression and of [se_b]).
-
-   LEFT OUT: a [Let_cont] of a recursive group or of several groups;
-   a handler with the mark "a single inlinable use"
-   (SimplifyLetContRebuildCallsSpec.v has it); an exception handler;
-   a rebuilt handler that is one application of a continuation (the
-   text then enters a shortcut, or, with a trap action, the handler
-   as here); a handler to be removed as invalid; a handler that the
-   upwards environment already has (a shortcut); a count of the
-   continuation that is zero (the text keeps the body); a body that
-   is the one application of the continuation (the text keeps the
-   handler alone).
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   If [rebuild_expr] returns on such an expression, its fuel [f] is at
+   least two units, and these calls return in turn:
+   1. those of [handler_station], then [rebuild_expr] on the handler with
+      a callback; that call returns the whole run's answer and final state;
+   2. wherever the callback returns, those of [entry_prefix_station]; if
+      the handler stays ([handler_stays_at]), those of [kept_entry_station],
+      then [rebuild_expr] on the rest with a second callback; that call
+      returns the first callback's answer and final state;
+   3. wherever the second callback returns and the [Let_cont] is made
+      ([let_cont_made_at]), those of [kept_end_station], then the call of
+      [after_rebuild], which returns that callback's answer and final state.
+   The theorem assumes [simplified_eliminator] (SimplifyExprFormsSpec.v) and
+   the claims [let_cont_eliminators] and [rebuild_let_cont_text], which with
+   [handler_station] are in SimplifyLetContRebuildCallsSpec.v. Line numbers
+   are of Simplify_let_cont_expr.v. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -165,19 +104,11 @@ Local Abbreviation ar_type := Simplify.decl.Simplify_common.after_rebuild.
 (* 1. The stations of the handler's callback                                *)
 (* ======================================================================== *)
 
-(* FROM THE CALLBACK OF THE HANDLER'S REBUILDING TO THE DECISION, on
-   the rebuilt handler [re_h] and the accumulator [uacc_h]: twenty
-   computations, each run at the fuel [m] from the state where the one
-   before ended. They are the first twenty of [body_station] of
-   SimplifyLetContRebuildCallsSpec.v (the text does the same whatever
-   the mark of the handler): the lets around the handler; the rewrite
-   of the continuation, made and entered; the parameters that the
-   rewrite keeps ([used]); the phantom bindings; the handler as it
-   will be entered ([handler3]) and as the [Let_cont] will have it
-   ([ch]); its free names without the parameters ([free_names2]) and
-   its cost ([cost]); the accumulator with the rewrite entered
-   ([uacc5]) and its upwards environment ([uenv]). Lines 973 to
-   1049. *)
+(* The first twenty calls of [body_station], which the handler's callback
+   makes on [re_h] and [uacc_h] up to the decision on the handler, return
+   in turn, each run at the fuel [m] from the state where the one before
+   ends. They make and enter the rewrite of the continuation, which keeps
+   the parameters [used]. Lines 973 to 1049. *)
 Definition entry_prefix_station (cont : Kc) (at_unit_toplevel : bool)
     (rewrite_ids : RIDs) (is_cold0 : bool) (params : BPs) (epa : EPAt)
     (re_h : REt) (uacc_h : UAt) (m : nat) (w0 : ocaml_state)
@@ -238,15 +169,10 @@ Definition entry_prefix_station (cont : Kc) (at_unit_toplevel : bool)
        = Returned uacc5 w19
     /\ run (UAu.uenv uacc5) m w19 = Returned uenv w20.
 
-(* A CONDITION THAT SELECTS ONE BRANCH OF THE RUN, at the actual call:
-   THE HANDLER STAYS. After the prefix, the text decides what the
-   continuation becomes by three computations on the rebuilt handler;
-   where they return, the handler is not one application of a
-   continuation ([to_apply_cont] answers [None]), it is not to be
-   removed as invalid, and no handler of the upwards environment is
-   the same ([find_unique_continuation_handler] answers [None]).
-   Lines 1072 to 1097. A handler that is one application with a trap
-   action also stays in the text; that way is left out here. *)
+(* The handler stays. If [to_apply_cont] returns, it answers [None]; if the
+   next calls return in turn, [can_be_removed_as_invalid] answers [false]
+   and [find_unique_continuation_handler] answers [None]. Lines 1072 to
+   1097. *)
 Definition handler_stays_at (used : BPs) (handler3 : REt)
     (free_names2 : NOt) (uacc5 : UAt) (uenv : UEt) (m : nat)
     (w20 : ocaml_state) : Prop :=
@@ -272,13 +198,11 @@ Definition handler_stays_at (used : BPs) (handler3 : REt)
               = Returned tmp5 w25 ->
               tmp5 = None.
 
-(* FROM THE DECISION TO THE REBUILDING OF THE BODY, where the handler
-   stays: ten computations, each run at the fuel [m] from the state
-   where the one before ended. The three of the decision, with their
-   answers; THE CONTINUATION IS ENTERED AS NOT INLINABLE, with the
-   parameters that the rewrite keeps and the handler known; the
-   accumulator is cleared of its name occurrences and its cost
-   metrics. Lines 1072 to 1118, and 821 and 822. *)
+(* Where the handler stays, the calls from the decision to the rebuilding
+   of the body return in turn, each run at the fuel [m] from the state
+   where the one before ends. They enter the continuation as not inlinable,
+   with its handler known, and clear the name occurrences and cost metrics
+   of the accumulator. Lines 1072 to 1118, 821 and 822. *)
 Definition kept_entry_station (cont : Kc) (used : BPs) (handler3 : REt)
     (is_cold : bool) (free_names2 : NOt) (uacc5 : UAt) (uenv : UEt)
     (m : nat) (w20 w : ocaml_state) (uacc_b2 : UAt) : Prop :=
@@ -309,10 +233,9 @@ Definition kept_entry_station (cont : Kc) (used : BPs) (handler3 : REt)
 (* 2. The stations of the body's callback                                   *)
 (* ======================================================================== *)
 
-(* THE TEST OF THE TEXT FOR "THE BODY IS ONE APPLICATION OF THE
-   CONTINUATION WITH NO ARGUMENT AND NO TRAP ACTION", where the text
-   then leaves the handler alone. Written out from the text of
-   [rebuild_let_cont_] (lines 715 to 731). *)
+(* This is the test of [rebuild_let_cont_], lines 715 to 731, for "the body
+   is one application of the continuation with no argument and no trap
+   action", where the text keeps the handler alone. *)
 Definition leaves_handler_test (cont : Kc) (re_b : REt) : M bool :=
   let! tmp1 := REu.to_apply_cont re_b in
   match tmp1 with
@@ -332,13 +255,10 @@ Definition leaves_handler_test (cont : Kc) (re_b : REt) : M bool :=
   | None => ret false
   end.
 
-(* A CONDITION THAT SELECTS ONE BRANCH OF THE RUN, at the actual call:
-   THE [Let_cont] IS MADE. Where the three computations return that
-   read the name occurrences and the cost metrics of the accumulator
-   handed to the callback of the body's rebuilding and count the
-   continuation in the body, the count is not zero; and where the
-   two that follow and the test above return, the test answers
-   [false]. *)
+(* The [Let_cont] is made. If the three calls that fetch the name
+   occurrences and cost metrics of [uacc_e0] and count the continuation in
+   the body return, the count is not zero; if the next two calls and
+   [leaves_handler_test] return, the test answers [false]. *)
 Definition let_cont_made_at (cont : Kc) (re_b : REt) (uacc_e0 : UAt)
     (p : nat) (x0 : ocaml_state) : Prop :=
   forall (no_b : NOt) (x1 : ocaml_state) (cm_b : CMt) (x2 : ocaml_state)
@@ -355,17 +275,13 @@ Definition let_cont_made_at (cont : Kc) (re_b : REt) (uacc_e0 : UAt)
          run (leaves_handler_test cont re_b) p x5 = Returned lh x6 ->
          lh = false.
 
-(* TO THE END, from the callback of the body's rebuilding on the
-   rebuilt body [re_b] and the accumulator [uacc_e0], where the
-   [Let_cont] is made: sixteen computations, each run at the fuel [p]
-   from the state where the one before ended. The count of the
-   continuation in the body ([num]); the continuation is taken out of
-   the name occurrences of the body, which are joined with those of
-   the handler; the cost metrics of the two are added; THE [Let_cont]
-   IS MADE of the handler [ch] and the rebuilt body ([re_e]); the name
-   occurrences, the cost metrics and the upwards environment that the
-   accumulator had at the start ([no1], [cm1], [ue1]) are put back.
-   Lines 649 and 650, 687 to 760, and 666 to 678. *)
+(* On the branch of [let_cont_made_at], the calls of the body's callback on
+   [re_b] and [uacc_e0] return in turn, each run at the fuel [p] from the
+   state where the one before ends. They count the continuation in the
+   body, call [create_non_recursive_let_cont'], join the name occurrences
+   [no1] saved at the start, add the saved cost metrics [cm1] and restore
+   the upwards environment [ue1]. Lines 649 and 650, 687 to 760, and 666 to
+   678. *)
 Definition kept_end_station (cont : Kc) (ch : CHt) (free_names2 : NOt)
     (cost : CMt) (no1 : NOt) (cm1 : CMt) (ue1 : UEt) (re_b : REt)
     (uacc_e0 : UAt) (p : nat) (x0 x : ocaml_state) (re_e : REt)
@@ -399,9 +315,9 @@ Definition kept_end_station (cont : Kc) (ch : CHt) (free_names2 : NOt)
 (* 3. The statement                                                         *)
 (* ======================================================================== *)
 
-(* The [Let_cont] of one handler that is not recursive, is no
-   exception handler and DOES NOT HAVE the mark "a single inlinable use", as
-   the two makers make it. *)
+(* [mk_simplified_let_cont_handlers] and [mk_simplified_handler_] build the
+   handlers of a [Let_cont] of one handler that is not recursive, is not an
+   exception handler and is not marked "a single inlinable use". *)
 Definition one_kept_handler (at_unit_toplevel : bool) (cont : Kc)
     (params0 : BPs) (sh : SEt) (is_cold0 : bool) (epa0 iepa0 : EPAt)
     (rewrite_ids : RIDs) (original_invariant_params
@@ -414,8 +330,9 @@ Definition one_kept_handler (at_unit_toplevel : bool) (cont : Kc)
        false]
     original_invariant_params invariant_extra_params.
 
-(* THE CALLS OF THE WAY UP OF A [Let_cont] THAT IS KEPT, IN ONE
-   STATEMENT. *)
+(* The body is rebuilt by [rebuild_expr] on [se_b], whose parts are the
+   rest of [se]: the text's local function of [rebuild_expr] on the rest,
+   at a fuel, runs as [rebuild_expr] at one more unit of fuel. *)
 Definition rebuild_let_cont_kept_calls_statement : Prop :=
   forall (X : expr_readings) (f : fuel) (se : SEt) (uacc : UAt)
     (after_rebuild : ar_type) (n : nat) (s : ocaml_state) (out : REt * UAt)
@@ -428,6 +345,8 @@ Definition rebuild_let_cont_kept_calls_statement : Prop :=
     simplified_eliminator X ->
     let_cont_eliminators ->
     rebuild_let_cont_text ->
+    (* CR-someday mshinwell: This premise leaves out a [Let_cont] of a
+       recursive group or of several groups, and an exception handler. *)
     se_parts X se
     = (SEu.Simplified_let_cont
          (one_kept_handler at_unit_toplevel cont params0 sh is_cold0 epa0
@@ -454,6 +373,13 @@ Definition rebuild_let_cont_kept_calls_statement : Prop :=
              entry_prefix_station cont at_unit_toplevel rewrite_ids is_cold0
                params epa re_h uacc_h m w0 rewrite used handler3 is_cold cost
                ch free_names2 uacc5 uenv w20
+             (* CR-someday mshinwell: This premise leaves out three kinds
+                of rebuilt handler: one that is one application of a
+                continuation, for which the text enters a shortcut or, with
+                a trap action, the handler as here; one that can be removed
+                as invalid; and one for which
+                [find_unique_continuation_handler] answers a continuation,
+                where the text enters a shortcut. *)
              /\ (handler_stays_at used handler3 free_names2 uacc5 uenv m w20 ->
                  exists (w : ocaml_state) (uacc_b2 : UAt) (cb2 : ar_type),
                    kept_entry_station cont used handler3 is_cold free_names2
@@ -466,6 +392,12 @@ Definition rebuild_let_cont_kept_calls_statement : Prop :=
                    /\ forall (re_b : REt) (uacc_e0 : UAt) (p : nat)
                         (x0 : ocaml_state) (r2 : REt * UAt)
                         (t2 : ocaml_state),
+                        (* CR-someday mshinwell: This premise leaves
+                           out a body in which the count of the
+                           continuation is zero, where the text keeps the
+                           body alone, and a body that
+                           [leaves_handler_test] accepts, where the text
+                           keeps the handler alone. *)
                         let_cont_made_at cont re_b uacc_e0 p x0 ->
                         run (cb2 re_b uacc_e0) p x0 = Returned r2 t2 ->
                         exists (x : ocaml_state) (re_e : REt)

@@ -40,14 +40,12 @@
    - [let_cont_kept_down_statement], proved from the first: [down_case] at
      [is_let_cont] (SimplifyExprInductionSpec.v) for every [reads] and [asks]
      that give the two clauses at each [Let_cont] that is not recursive.
-   SimplifyLetContBothDownSpec.v also admits the clause of an inlined handler.
    Both statements assume [reading_follows] at [cont_of] and four unproved
    claims. One is that the declared [simplify_let_cont] returns as its Rocq text
-   ([let_cont_text], SimplifyLetContDownSpec.v).
-   The other three assume [returns_keep]:
-   if a computation returns from a state with [ok] that holds its inputs,
-   its final state is that state or one after it, has [ok], and holds both
-   the answer and everything held initially. The three claims are
+   ([let_cont_text], SimplifyLetContDownSpec.v). The other three assume
+   [returns_keep]: if a computation returns from a state with [ok] that holds
+   its inputs, its final state is that state or one after it, has [ok], and
+   holds both the answer and everything held initially. The three claims are
    [enter_flow_keeps] and [lifting_fold_keeps] in
    SimplifyLetContToHandlerTraceSpec.v, [lifting_types_keep] in
    SimplifyLetContToKeptHandlerTraceSpec.v. This file follows no file of the

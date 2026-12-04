@@ -26,101 +26,31 @@
  ******************************************************************************)
 
 
-(* THE WAY DOWN AND THE WAY UP OF AN [Apply_cont]: the statements of
-   [simplify_apply_cont] and of [rebuild_apply_cont] of Simplify
-   (Simplify_apply_cont_expr.v), in the form of a theorem about a
-   function of Simplify on expressions.
+(* The theorem here, proved in SimplifyApplyContProofs.v, is about the way
+   down of an [Apply_cont], [simplify_apply_cont] (Simplify_apply_cont_expr.v).
+   README.md explains the terms reading, contract, accumulator, [if_returns],
+   [good] and [exits_shown]. This file follows no file of the compiler.
 
-   (D) THE WAY DOWN. Under the readings (SimplifyReadingsSpec.v,
-   SimplifyExprReadingsSpec.v), the groups of contracts and ALL the
-   premises that it shows: let the accumulator read as [tenv], the
-   [Apply_cont] as the model's [ac_m] whose arguments may occur in
-   terms, the uses that the accumulator has recorded as [old], and the
-   arity recorded for the continuation as the metadata [metadata_of]
-   gives for it. Let
-   [down_to_up] give [Q] on return for every accumulator and data of
-   this kind: for each continuation [k], the accumulator's uses of [k]
-   read as [new ++ old k] for some list [new] that SHOWS THE EXITS of
-   [ac_m] by [k] (FlambdaModelExitsSpec.exits_shown), and the data
-   describe [ac_m] under [tenv] ([apply_cont_data]). Then
-   [simplify_apply_cont] gives [Q] on return. Nothing says that
-   [down_to_up] is called, nor anything of a run that fails or does
-   not end; the number of new uses is not stated.
-   [exits_shown] IS OF SOME EXITS ONLY: those of a run that starts
-   under [tenv] with [good] (FlambdaModelExitsSpec.starts), with closed
-   static code, IN RANGE (FlambdaModelExitsSpec.start_in_range: every
-   number of the term, every value of the variables, of the symbols and
-   of the heap is in range), and with values of the kinds and the
-   subkinds that the metadata of [k] gives its parameters. So a reader
-   of (D) gets nothing of a start out of range, and must give a start
-   in range where it uses the uses shown.
+   Let [tenv] be a reading of the accumulator [dacc] ([accumulator_reads]),
+   [ac_m] a reading of the [Apply_cont] [ac], and [old k] a reading of the
+   uses that [dacc] records for each continuation [k] ([uses_read]). Let
+   [metadata_of k] be the handler metadata chosen for [k]; for the
+   continuation of [ac], its parameters have the kinds and subkinds of the
+   arity that [dacc] records ([arity_recorded_as]). Suppose that [Q] holds
+   of what [down_to_up] returns, if it returns, for every accumulator in
+   which the uses of each [k] have a reading [new ++ old k], where the
+   exits covered by [exits_shown] for [ac_m] and [cont_of X k] are among
+   [new], and for every simplified expression that describes [ac_m] under
+   [tenv] ([apply_cont_data]). Then [Q] holds of what
+   [simplify_apply_cont] returns, if it returns.
 
-   WHAT THE STATEMENT SHOWS beyond the readings and the groups, each
-   NOT COVERED by a contract, each shutting out the runs where it is
-   false:
-   - the environment of the accumulator fits ([typing_env_fits]);
-   - each argument of [ac_m], at the kind of its parameter, has a
-     canonical element that may occur in terms and is of that kind
-     ([args_of_kinds]); so ill-kinded code is shut out, and there are
-     as many arguments as parameters;
-   - the typing environment of the accumulator answers the 64-bit
-     width ([use_width_is_64]);
-   - [good] holds only of a valid static environment and of a
-     valuation in which no name under a [Get_tag] relation holds an
-     immediate ([good_meet_valued]), and the meets keep it
-     ([good_kept_by_meets]);
-   - THAT EACH ENVIRONMENT AFTER A MEET OF THE FOLD STILL FITS IS A
-     PREMISE ABOUT THE RUN ([fold_meets_keep], made of [meet_keeps] of
-     SimplifyTypingEnvContractsSpec.v for every meet of the fold): no
-     field claims what a meet with the unknown type of a subkind keeps.
-   NOT COVERED: a continuation with a parameter of a subkind that the
-   model has not (an array, a block of floats, a variant with a
-   constructor whose fields are not all values). THE INTENDED READING
-   [subkind_of] reads none there (SimplifyExprReadingsSpec.v); the
-   reading is a parameter of the statement, and nothing forces it. With
-   it, the arity of such a continuation does not read and (D) says
-   nothing of its [Apply_cont]s; of a reading that read those as a
-   subkind that says less, the shared contracts of the unknown type of
-   a subkind are false.
-   THE PREMISES ON [good] ARE MET by [with_tags] of the property that
-   the static environment is valid (shown by a check outside this
-   tree). No instance of a whole run, in which every premise holds, is
-   given.
-
-   NOT SAID: that [simplify_apply_cont] returns. THE LIMITS of every
-   theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
-   [simples] (coverage and conditions: the simple that reads as the
-   tagged 0 and the empty environment, with the outer kind of a type
-   preserved); [equation_terms] of [environments] (coverage and
-   conditions: the input environment, which fits, with its one variable
-   in its own cache, the name and the type of the equation, and a
-   faithful reading of the modes of the environment answered), which
-   fail separately or cannot hold together, as specified in their
-   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
-   THE COMPILER). A reading outside an entry's coverage and conditions
-   is not classified by that entry; another entry may still apply.
-
-   ON RUNS: reach not shown (the test t47_witness_down, outside this
-   tree, checks on states built by hand some clauses of the premises
-   that a run decides, four of them in part only; it is not an instance
-   of a whole run in which every premise holds). On runs of Simplify on
-   the tree's test units, the premises that a run decides hold together
-   on 4967 of 5458 checked calls (a count outside this tree: a table of
-   reach, version 7); [typing_env_fits], that the
-   arguments are known at the normal name mode, and [args_of_kinds] are
-   decided by no run on the 226 calls whose environment does not read,
-   and [args_of_kinds] in part only on the others; [uses_read],
-   [arity_recorded_as] and [fold_meets_keep] are decided in part only.
-   [good_meet_valued], [good_kept_by_meets], what is asked of
-   [down_to_up] and of [Q] for every state, and the claims of the
-   groups of contracts are decided by no run.
-
-   The proofs are in SimplifyApplyContProofs.v. This file follows no
-   file of the compiler. *)
+   The theorem assumes eight groups of contracts. It also assumes that
+   [tenv] satisfies [typing_env_fits] and knows each argument of [ac_m] at
+   the normal name mode, that the arguments have the kinds of the
+   parameters ([args_of_kinds]), that the accumulator gives the 64-bit
+   width ([use_width_is_64]), and that the meets of [add_continuation_use]
+   keep the environment ([fold_meets_keep]). Last, it assumes
+   [good_meet_valued] and [good_kept_by_meets] of [good]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
@@ -138,20 +68,18 @@ From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifySimpleSpec SimplifyTypingEnvContractsSpec.
 Import ListNotations.
 
-(* A type of the compiler reads as an alias of the simple [s_m]. *)
+(* A type of the compiler has a reading that is an alias of the simple
+   [s_m]. *)
 Definition alias_read (R : readings) (ty : Simplify.decl.Flambda2_types.t)
     (s_m : FlambdaModel.simple) : Prop :=
   exists ty_m : FlambdaTypeGrammar.flambda_type,
     type_reads R ty ty_m /\ FlambdaTypeGrammar.get_alias_opt ty_m = Some s_m.
 
-(* THE ARGUMENTS ARE OF THE KINDS OF THE PARAMETERS. For each argument
-   of [args] and the kind of [kinds] at its place, the canonical
-   element that the model's environment answers for it at the normal
-   name mode (as [simplify_simple] asks) may occur in terms and is of
-   the kind, and so is the type answered. It constrains the answers of
-   the model's lookup where it answers, not that it answers. So there
-   are as many arguments as kinds. It shuts out ill-kinded code, on
-   which the compiler's meet stops ("Kind mismatch upon meet"). *)
+(* Each argument in [args] has the kind at its place in [kinds]: where the
+   model's environment answers a type and a canonical element for it at the
+   normal name mode, as [simplify_simple] asks, both are of that kind and
+   the element is known at that mode. The compiler's meet stops on types
+   of different kinds ("Kind mismatch upon meet"). *)
 Definition args_of_kinds (tenv : FlambdaTypingEnv.Typing_env.t)
     (args : list FlambdaModel.simple)
     (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
@@ -169,16 +97,10 @@ Definition args_of_kinds (tenv : FlambdaTypingEnv.Typing_env.t)
          /\ FlambdaTypingEnvKindedSpec.simple_of_kind tenv c kind_m)
     args kinds.
 
-(* THE MACHINE IS OF 64 BITS, FOR THIS RUN: the typing environment of the
-   accumulator's environment, where the use is recorded, answers the
-   64-bit width. Simplify asks that width once, of that environment, and
-   gives it to every meet of the fold
-   (env/Continuation_uses_env.v, [add_continuation_use]); the contracts
-   of [T.unknown_with_subkind] are of that width only. A premise, and no
-   contract: it is false of a 32-bit build, of which (D) then says
-   nothing. (The interface's [width_is_64] reads the width that the
-   accumulator's environment records, another field, which is not this
-   one.) *)
+(* If the accumulator's typing environment returns its machine width, the
+   width is 64 bits. [add_continuation_use] (env/Continuation_uses_env.v)
+   makes the second type of each meet with [T.unknown_with_subkind] at that
+   width, and the contracts of [T.unknown_with_subkind] cover 64 bits only. *)
 Definition use_width_is_64 (X : expr_readings) (dacc : DA.t) : Prop :=
   if_returns
     (Simplify.decl.Flambda2_types.Typing_env.machine_width
@@ -187,10 +109,9 @@ Definition use_width_is_64 (X : expr_readings) (dacc : DA.t) : Prop :=
     (fun w =>
        w = Simplify.decl.Target_system.Machine_width.mk_Sixty_four).
 
-(* [good] holds only where the claims of [T.meet] speak of the valuation
-   (SimplifyTypingEnvContractsSpec.v, [meet_valued]): the static
-   environment is valid, and no name under a [Get_tag] relation of the
-   environment holds an immediate. *)
+(* [good] implies two of the conditions of [meet_valued]
+   (SimplifyTypingEnvContractsSpec.v): the static environment is valid, and
+   [tags_of_blocks] holds of the valuation and the environment. *)
 Definition good_meet_valued
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop) : Prop :=
@@ -201,13 +122,10 @@ Definition good_meet_valued
     FlambdaClosuresSpec.statics_valid statics
     /\ tags_of_blocks valuation tenv.
 
-(* A meet keeps [good]: from [tenv] to [tenv'] and from [valuation] to
-   [valuation'] where what the contracts of [T.meet] give holds
-   (SimplifyTypingEnvContractsSpec.v, the premise [meet_keeps],
-   [meet_terms], [meet_ok]): [tenv'] keeps [tenv], the same simples may
-   occur in terms, [valuation'] agrees with [valuation] on what [tenv]
-   knew, satisfies [tenv'] strictly, and no name under a [Get_tag]
-   relation of [tenv'] holds an immediate in it. *)
+(* [good] is kept from [tenv] to [tenv'] if [typing_env_kept] holds, the
+   membership at the normal name mode is unchanged, and [valuation'] agrees
+   with [valuation] on what [tenv] knows, satisfies [tenv'] strictly and
+   satisfies [tags_of_blocks] there. *)
 Definition good_kept_by_meets
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop) : Prop :=
@@ -226,16 +144,10 @@ Definition good_kept_by_meets
     tags_of_blocks valuation' tenv' ->
     good tenv statics valuation -> good tenv' statics valuation'.
 
-(* THE MEETS OF THE FOLD KEEP: A PREMISE ABOUT THE RUN, NOT COVERED BY A
-   CONTRACT. Simplify meets the type of each argument with the unknown
-   type of the subkind of its parameter, one after the other, each in
-   the environment that the one before answered. That the environment
-   that each meet answers still fits (keeps the one given) is asked here
-   of every meet of the fold ([meet_keeps],
-   SimplifyTypingEnvContractsSpec.v, for that one call). No field
-   claims it: [meet_kept] is of a meet with the type of one constant in
-   an environment without extensions, and what a meet with the unknown
-   type of a subkind keeps is covered by no field. *)
+(* Simplify meets the type of each argument with the unknown type of the
+   subkind of its parameter, in the environment that the meet before
+   answers if it is [Ok], or in the same one after [Bottom]. This asks
+   [meet_keeps] of each of these meets. *)
 Fixpoint subkind_meets_keep (R : readings)
     (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (tys : list Simplify.decl.Flambda2_types.t)
@@ -258,10 +170,10 @@ Fixpoint subkind_meets_keep (R : readings)
   | _, _ => True
   end.
 
-(* The same, for the run of (D): from the environment of the
-   accumulator, with the types that [simplify_simples] gives the
-   arguments of [ac] and the subkinds of the arity recorded for its
-   continuation. *)
+(* This is [subkind_meets_keep] for the way down, from the typing
+   environment of the accumulator, at the types that [simplify_simples]
+   gives the arguments of [ac] and the subkinds of the arity recorded for
+   its continuation. *)
 Definition fold_meets_keep (R : readings) (X : expr_readings) (dacc : DA.t)
     (ac : Simplify.decl.Apply_cont_expr.t) : Prop :=
   forall arity : Simplify.decl.Flambda_arity.t_Unarized,
@@ -281,9 +193,9 @@ Definition fold_meets_keep (R : readings) (X : expr_readings) (dacc : DA.t)
                    (Simplify.env.Downwards_acc.denv (da_text X dacc)))
                 (Simplify.decl.Simplify_simple.simple_tys r) kss)).
 
-(* WHAT SIMPLIFY'S DATA SAYS OF THE [Apply_cont] [ac_m] UNDER [tenv]: the
-   simplified expression is an [Apply_cont] whose parts describe [ac_m]
-   (SimplifyExprReadingsSpec.v). *)
+(* The simplified expression [se] is an [Apply_cont] whose parts describe
+   [ac_m] under [tenv] ([apply_cont_described],
+   SimplifyExprReadingsSpec.v). *)
 Definition apply_cont_data (R : readings) (X : expr_readings)
     (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
     (se : Simplify.decl.Simplified_expr.t) : Prop :=
@@ -293,11 +205,7 @@ Definition apply_cont_data (R : readings) (X : expr_readings)
     is_simplified_apply_cont X se ac args id
     /\ apply_cont_described R X tenv ac_m ac args.
 
-(* (D). [metadata_of k] is the metadata of a handler of [k]; the
-   statement reads the arity recorded for the continuation of the
-   [Apply_cont] as it. [good] is any property of the valuation at the
-   start that has what the claims of a meet ask and that a meet
-   keeps. *)
+(* [metadata_of k] is the handler metadata chosen for [k]. *)
 Definition simplify_apply_cont_down_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
@@ -320,6 +228,7 @@ Definition simplify_apply_cont_down_statement : Prop :=
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t),
         accumulator_reads R dacc tenv ->
+        (* CR-someday mshinwell: This premise leaves out 32-bit builds. *)
         use_width_is_64 X dacc ->
         FlambdaMeetSpec.typing_env_fits tenv ->
         apply_cont_reads R X ac ac_m ->
@@ -330,11 +239,20 @@ Definition simplify_apply_cont_down_statement : Prop :=
              = true)
           (FlambdaModel.ac_args ac_m) ->
         (forall k, uses_read R X dacc k (old k)) ->
+        (* CR-someday mshinwell: Under the intended [subkind_of]
+           (SimplifyExprReadingsSpec.v), this premise leaves out a
+           continuation with a parameter of a subkind that the model does not
+           have (an array, a block of floats, a variant with a constructor
+           whose fields are not all values): its arity has no reading. *)
         arity_recorded_as X dacc (fst (fst (ac_parts X ac)))
           (metadata_of (fst (fst (ac_parts X ac)))) ->
         args_of_kinds tenv (FlambdaModel.ac_args ac_m)
           (FlambdaModel.hm_params_kinds
              (metadata_of (fst (fst (ac_parts X ac))))) ->
+        (* CR-someday mshinwell: This premise leaves out runs in which a meet
+           of the fold does not keep the environment. No contract gives it:
+           [meet_kept] is of a meet with the type of one constant in an
+           environment without extensions. *)
         fold_meets_keep R X dacc ac ->
         (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
            (forall k : Simplify.decl.Continuation.t,

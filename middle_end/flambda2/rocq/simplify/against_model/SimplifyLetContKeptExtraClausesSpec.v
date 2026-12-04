@@ -25,28 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: The clause [let_cont_kept_extra_asks_clause], with
-   [kept_extra_trace_asks] and the two definitions before it, names the
-   call [Expr.descr] of the caller [simplify_expr], then follows the three
-   traces of [simplify_let_cont] (Simplify_let_cont_expr.v) of the files
-   SimplifyLetContToBodyTraceSpec.v, SimplifyLetContToKeptHandlerTraceSpec.v
-   and SimplifyLetContToEndTraceSpec.v, in the order of that text. It
-   writes out no call of that text itself: the calls are in the traces,
-   whose files have their own CR. It is a predicate used by these proofs,
-   not a transcription of that text as a function. Simplify_let_cont_expr.v
-   follows middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the compiler's
-   licence (LGPL-2.1 with the special exception on linking, in the file
-   LICENSE at the root of this repository), while this file has the MIT
-   header of this folder. Which notice should this file carry: the header
-   of the source, this one, or both, with separately scoped notices? *)
+(* CR mshinwell: the clause [let_cont_kept_extra_asks_clause], with
+   [kept_extra_trace_asks] and the two definitions before it, is a
+   nest over the way of the text of [simplify_let_cont]
+   (Simplify_let_cont_expr.v): the call [Expr.descr], then the three
+   traces of the files SimplifyLetContToBodyTraceSpec.v,
+   SimplifyLetContToKeptHandlerTraceSpec.v and
+   SimplifyLetContToEndTraceSpec.v, taken by name, in the order of
+   that text. It writes out no call of that text itself (the calls
+   are in the traces, whose files have their own CR). It is a
+   predicate of these proofs, and no transcription of that text as a
+   function. That file follows
+   middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
 
 (* This clause of the induction of SimplifyExprInductionSpec.v is for the
    way down (Simplify's downward pass) of a [Let_cont] that is not recursive
    and whose handler is kept; it allows extra parameters. The case of the
    induction at this clause is in SimplifyLetContKeptExtraDownSpec.v.
-   README.md explains the terms model and Rocq text of Simplify, and which
-   join is meant.
+   README.md explains the model, the Rocq text of Simplify and the join.
 
    The clause is the kept clause [let_cont_kept_asks_clause] of
    SimplifyLetContKeptClausesSpec.v with one change, at the call on the

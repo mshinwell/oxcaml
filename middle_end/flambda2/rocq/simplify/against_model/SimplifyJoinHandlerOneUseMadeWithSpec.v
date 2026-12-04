@@ -27,7 +27,7 @@
 
 (* The theorem here, proved in SimplifyJoinHandlerOneUseMadeWithProofs.v, is
    about [compute_handler_env] (Join_points.v) where the continuation is not
-   recursive and has one use, which is inlinable. It mends
+   recursive and has one use, which is inlinable. It extends
    [handler_env_made_of_one_use_statement] of
    SimplifyJoinHandlerOneUseMadeSpec.v. The conclusion of that statement,
    [use_made] (SimplifyJoinUseEnvSpec.v 349 to 369), says that the
@@ -39,7 +39,7 @@
    terms reading, contract, model and Rocq text of Simplify, and which join
    and which meet this file means. This file follows no file of the compiler.
 
-   The statement has the premises of the earlier one, with [one_use_asks]
+   The statement has the premises of that statement, with [one_use_asks]
    replaced by [one_use_asks_symbols], and one more: for every static
    environment at which [good] holds of some typing environment and
    valuation, [symbols_hold] holds in every valuation. Where the type of a
@@ -47,7 +47,7 @@
    (FlambdaJoinSpec.v). If the function returns, the typing environment of
    the handler's environment has a reading [target] of which [use_made_with]
    holds: [use_made] with the symbols added, and no extra parameter. When
-   [symbols] is empty, the conclusion is the same as before. *)
+   [symbols] is empty, the conclusion is that of the other statement. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

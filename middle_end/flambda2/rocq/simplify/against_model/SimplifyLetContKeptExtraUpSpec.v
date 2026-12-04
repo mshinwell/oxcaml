@@ -47,8 +47,7 @@
    statements assume the group [simplified_eliminator] at the readings of
    every state, the unproved claims [let_cont_eliminators] and
    [rebuild_let_cont_text] (SimplifyLetContRebuildCallsSpec.v), and
-   [answers_ok_gives_avoid]. This file follows no file of the compiler: it
-   names functions of the Rocq text of Simplify and writes out none. *)
+   [answers_ok_gives_avoid]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

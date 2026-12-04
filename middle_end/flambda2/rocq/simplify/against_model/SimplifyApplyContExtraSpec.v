@@ -33,8 +33,7 @@
    a second mask keeps; at this use each extra argument is a simple already
    in scope. Simplify passes the kept arguments, then the kept extra
    arguments, and binds nothing ([make_rewrite], Apply_cont_rewrite.v).
-   README.md explains the terms reading, contract, model and Rocq text of
-   Simplify.
+   See README.md for the terms used here.
 
    Each theorem concludes that [Q] holds of what [rebuild_apply_cont] returns.
    It assumes that [Q] holds of what [after_rebuild] returns when it is given

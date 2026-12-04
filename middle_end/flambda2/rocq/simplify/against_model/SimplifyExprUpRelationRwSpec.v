@@ -26,31 +26,22 @@
  ******************************************************************************)
 
 
-(* The two bridges here are about an [Apply_cont] by a continuation [k]
-   whose rewrite has a reading as a mask. The premise [uacc_relates]
-   (SimplifyExprUpRelationSpec.v) relates an upwards accumulator to the
-   answers [after]: what the rebuilt term may do after each exit of the
-   term. README.md explains the terms reading, model and Rocq text of Simplify.
+(* These bridges concern an [Apply_cont] whose continuation has a rewrite
+   with a keep/drop mask. They assume [uacc_relates]
+   (SimplifyExprUpRelationSpec.v), which relates the upwards accumulator to
+   the endings [after] permits at each exit.
+   For a shortcut (SimplifyApplyContDropForwardSpec.v) or a handler inlined
+   at its one use (SimplifyApplyContDropInlineSpec.v), the rebuilding theorem
+   gives [rebuilt_under] under answers that use only the kept parameters.
+   Each bridge gives that judgement under [after], using all the parameters.
 
-   On the way up (the rebuilding of terms), two theorems conclude
-   [rebuilt_under] under answers that keep only the parameters of the
-   handler that the mask keeps: [rebuild_ac_dropped_forwarded]
-   (SimplifyApplyContDropForwardSpec.v), where [k] has a shortcut, and
-   [rebuild_ac_dropped_inlined] (SimplifyApplyContDropInlineSpec.v), where
-   the handler of [k] is inlined at its one use. [after] keeps all the
-   parameters of the handler. Each bridge states that the first judgement
-   gives [rebuilt_under] under [after].
-
-   The facts on the dropped parameters come from two clauses of
-   [uacc_relates]: [mask_fits] (the mask has an entry for each parameter,
-   and the dropped ones are not free in the handler), and that they are not
-   free in the arguments of the shortcut's target. Both bridges assume that
-   the mask has an entry for each argument of the [Apply_cont]; at a use
-   that is not specialised, applying this rewrite to arguments of another
-   length raises a fatal error. The bridge of the inlined handler also
-   assumes that the parameters of the handler are distinct, and that
-   [metadata'] has the kind and subkind lists that the mask keeps from the
-   metadata of the handler ([metadata_kept]). *)
+   The relation supplies [mask_fits]: one mask entry per handler parameter,
+   with no dropped parameter free in the handler. For a shortcut, none is
+   free in the target arguments either. Both bridges assume one mask entry
+   per argument; at a use that is not specialised, a mismatch is fatal.
+   Inlining requires distinct handler parameters and matching metadata:
+   [metadata'] has the handler's kind and subkind lists filtered by the mask.
+   README.md explains the common terms. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec

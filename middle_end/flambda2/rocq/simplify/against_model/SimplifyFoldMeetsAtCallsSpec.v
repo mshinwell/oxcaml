@@ -45,11 +45,8 @@
    - [fold_meets_at_calls_gives_states_statement]: the first statement
      implies [fold_meets_states_statement].
 
-   The text of [fold_meets_at_calls_statement] is that of
-   [fold_meets_states_statement] without the three groups and with
-   [fold_meets_claims_calls] as one premise more. [fold_meets_claims_calls]
-   is patterned on [fold_meets_calls] of that file. No function of the
-   compiler is transcribed in this file. *)
+   [fold_meets_claims_calls] has the same recursive structure as
+   [fold_meets_calls] in SimplifyFoldMeetsStatesSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

@@ -25,53 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE: THE CASE OF THE
-   INDUCTION OVER A TERM (SimplifyExprInductionSpec.v: [down_case] at
-   [is_let_cont]), at the clauses of SimplifyLetContClausesSpec.v.
-   The statement only; the proof is in SimplifyLetContDownProofs.v.
+(* The statement here, proved in SimplifyLetContDownProofs.v, is the case of
+   the induction over a term for the way down of a [Let_cont] that is not
+   recursive: [down_case] at [is_let_cont]. README.md explains the terms
+   reading, states of record, way down and induction over a term.
 
-   WHAT IS STATED ([let_cont_down_statement]), at the states of
-   record. For every [reads] and [asks] that give, at a [Let_cont]
-   that is not recursive, the two clauses ([let_cont_reads_clause];
-   [let_cont_asks_clause], at [asks] itself for the terms inside):
-   where [simplify_expr] at every fuel below [f] goes down rightly
-   and [rebuild_expr] at every fuel goes up rightly ([down_below]),
-   [simplify_expr] at [f] goes down rightly at the covered terms
-   that are such a [Let_cont]. (The proof reads the first half of
-   that hypothesis only, at the body and at the handler.) TO GO DOWN
-   RIGHTLY ([down_at]) is of a run that returns: where the run of
-   [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run
-   of the [down_to_up] given returns, at the same fuel of the run, from
-   a state with [ok] that the state at which [simplify_expr] is called
-   stays to (that state or one after it), on an accumulator and a
-   simplified expression of which [down_post] holds. The statement does
-   not say that [simplify_expr] called the [down_to_up], nor how often.
-   NOT SAID: that [simplify_expr] returns; anything of a run that raises
-   or is out of fuel; anything of the recursive [Let_cont] or of the way
-   up.
+   [let_cont_down_statement] is stated at the states of record, for every
+   [reads] and [asks] that give, at a [Let_cont] that is not recursive, the
+   clauses [let_cont_reads_clause] and [let_cont_asks_clause], which the
+   head comment of SimplifyLetContClausesSpec.v describes. It concludes that
+   if [down_below] holds at a fuel [f] (the way down of [simplify_expr] at
+   every smaller fuel and the way up of [rebuild_expr] at every fuel), then
+   [down_at] holds of [simplify_expr] at [f] for the covered terms that are
+   such a [Let_cont]. By [down_at], if [ok] and [down_pre] hold at the start
+   and [simplify_expr] returns, the [down_to_up] that it is given has a run
+   at the same fuel with the same answer and final state. That run starts
+   from a state that has [ok] and comes after the start of [simplify_expr],
+   on an accumulator and a simplified expression of which [down_post] holds.
 
-   WHAT THE CLAUSE OF [asks] TAKES is said in the head of
-   SimplifyLetContClausesSpec.v: the conditions that select one
-   branch of the text (one use of the continuation, at which the
-   handler is put), the readings of the model along the path, and
-   THE ENVIRONMENT OF THE HANDLER, A CONDITION TO BE DISCHARGED (the
-   conclusion of the theorem of [compute_handler_env] at one
-   inlinable use, which is not applied here).
-
-   THE PREMISES OF THE STATEMENT beside the two clauses:
-   - the reading of a continuation held follows the states
-     ([reading_follows] of SimplifyExprStateLawsSpec.v, at
-     [cont_of]);
-   - [use_good] gives [good];
-   - A CLAIM, ASSUMED ([let_cont_text]): the declared
-     [simplify_let_cont] returns as its text;
-   - TWO KEEPINGS, ASSUMED ([enter_flow_keeps], [lifting_fold_keeps]
-     of SimplifyLetContToHandlerTraceSpec.v): of two calls that are
-     given a function, which the list of record has no entry for
-     here.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   Beside the two clauses, the statement assumes that the reading of a held
+   continuation is the same at later states ([reading_follows]), that
+   [use_good] implies [good], and the claim [let_cont_text] below. It also
+   assumes, by [enter_flow_keeps] and [lifting_fold_keeps]
+   (SimplifyLetContToHandlerTraceSpec.v), that two calls keep the states
+   where they return ([returns_keep]). Each of these calls is given a
+   function, and the list of record has no entry for it. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -90,7 +68,7 @@ From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
 From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec.
-(* The names of the states, last. *)
+(* The modules of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -119,20 +97,18 @@ Local Abbreviation asks_type :=
 (* 1. The claim of text                                                     *)
 (* ======================================================================== *)
 
-(* A DECLARED COMPUTATION RETURNS AS A TEXT: from a state with [ok]
-   that holds [x], where the declared computation returns, the text
-   returns the same answer at the same state, at the same fuel. One
-   way, of a return. *)
+(* The declared computation [m] returns as its text [text]: from a state
+   with [ok] that holds [x], wherever [m] returns at a fuel, [text] returns
+   the same answer and state at that fuel. *)
 Definition returns_as_its_text (St : states) {X A : Type} {CX : dcoded X}
     (x : X) (m text : M A) : Prop :=
   forall (n : nat) (s : ocaml_state) (a : A) (s' : ocaml_state),
     ok St s -> held St s x -> run m n s = Returned a s' ->
     run text n s = Returned a s'.
 
-(* A CLAIM, ASSUMED. The declared [simplify_let_cont] returns as its
-   text, at the simplifier that the text of [simplify_expr] gives it
-   ([simplify_expr] at a fuel; Simplify_expr.v, the arm [Let_cont]),
-   on a [Let_cont] that is not recursive. *)
+(* On a [Let_cont] that is not recursive, the declared [simplify_let_cont]
+   returns as its text when both take [simplify_expr] at the same fuel as
+   their simplifier (Simplify_expr.v, the arm [Let_cont]). *)
 Definition let_cont_text (St : states) : Prop :=
   forall (f1 : fuel) (dacc : DAt) (handler : NRHt) (occurrences : OCCt)
     (traps can_be_lifted : bool) (down_to_up : dtu_type),
@@ -149,10 +125,9 @@ Definition let_cont_text (St : states) : Prop :=
 (* 2. The case                                                              *)
 (* ======================================================================== *)
 
-(* THE WAY DOWN AT A [Let_cont] THAT IS NOT RECURSIVE, at the states of
-   record: for every [reads] and [asks] that give the two clauses at
-   such a term, the premise [down_case] of the induction at
-   [is_let_cont]. *)
+(* The premise [down_case] of the induction at [is_let_cont], at the states
+   of record, for every [reads] and [asks] that give the two clauses at a
+   [Let_cont] that is not recursive. *)
 Definition let_cont_down_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -170,12 +145,12 @@ Definition let_cont_down_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading of a held continuation is the same at later states. *)
     reading_follows St (fun s => cont_of (Xs s)) ->
-    (* [use_good] gives [good]. *)
+    (* [use_good] implies [good]. *)
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        use_good tenv statics valuation -> good tenv statics valuation) ->
-    (* The claim of text and the two keepings. *)
+    (* The claim [let_cont_text] and the two claims on calls. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->

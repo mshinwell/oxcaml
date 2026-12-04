@@ -25,12 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: [gunknown_types_made_calls] and [gunknown_fold_asks_calls]
-   state premises on the calls that [DE.add_parameters_with_unknown_types]
-   makes for each parameter, in the order of the compiler's text. They are
-   predicates written for these proofs, not transcriptions of that text as
-   functions (PROVENANCE.md has the row). This file has the MIT header of an
-   original file: are more credits owed? *)
+(* CR mshinwell: [gunknown_types_made_calls] and
+   [gunknown_fold_asks_calls] ask the calls of
+   [DE.add_parameters_with_unknown_types] for each parameter in the
+   order of the compiler's text. It is a predicate of these proofs, and
+   not a transcription of that text as a function (PROVENANCE.md has the
+   row). This file has the MIT header of an original file: are more
+   credits owed? *)
 
 (* [DE.add_parameters_with_unknown_types] adds the parameters of a continuation
    to an environment at the unknown types of their subkinds. This file defines
@@ -394,6 +395,8 @@ Section Unknown_types_premise.
     /\ NoDup params
     /\ Forall (fun x => Typing_env.mem None tenv (Name_var x) = false)
          params
+    (* CR-someday mshinwell: When there is a parameter, this premise leaves
+       out runs whose machine width is not 64 bits. *)
     /\ (params <> [] -> det_mw (de_text s denv) = mw64)
     /\ gunknown_types_asks_calls denv params' s.
 

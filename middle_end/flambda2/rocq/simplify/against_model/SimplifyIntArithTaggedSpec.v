@@ -26,12 +26,10 @@
  ******************************************************************************)
 
 
-(* The theorem here, proved in SimplifyIntArithTaggedProofs.v, is about
-   [Tagged_arith.simplify], the function [simplify] of
-   [Binary_int_arith_tagged_immediate] (Simplify_binary_primitive.v), which
-   simplifies the integer arithmetic of two tagged immediates. README.md
-   explains the terms reading, contract, model, Rocq text of Simplify and
-   [if_returns].
+(* [Tagged_arith.simplify] simplifies binary arithmetic on tagged immediates.
+   It is [Binary_int_arith_tagged_immediate.simplify] in
+   Simplify_binary_primitive.v. The proof is in SimplifyIntArithTaggedProofs.v.
+   README.md explains the common terms.
 
    If the function returns a result [r], then some decision [a] is a reading
    of [r] ([result_reads], SimplifyReadingsSpec.v), and [decision_correct]

@@ -25,27 +25,16 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACT OF THE CALL THAT IS TIMED: one claim about the compiler
-   that the theorem about [compute_handler_env] in the case that
-   starts from the environment of the fork
-   (SimplifyJoinHandlerJoinSpec.v) takes, for the side on which a
-   join is made, beside the groups that the theorems before it take.
-   ONE NEW GROUP: [timed_calls]. It changes no other group.
+(* The statements about [compute_handler_env] in SimplifyJoinHandlerJoinSpec.v
+   and SimplifyJoinHandlerJoinNWaySpec.v assume [timed_calls]. When the
+   handler environment is built from the environment at the fork (the
+   [Let_cont]), [compute_handler_env] uses [Profile.record_call] on the
+   branch that makes a join. README.md explains the terms contract and Rocq
+   text of Simplify.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. The field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under the tree of this commit (utils/ is at
-   its root).
-
-   THE FIELD IS NO CLAIM THAT A FUNCTION RETURNS. It says what holds
-   of what a function returns, wherever it returns.
-   LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The group has one field, an unproved claim about [Profile.record_call] of
+   the compiler. The field cites the lines of utils/profile.ml that were
+   read; this file transcribes none of them. *)
 
 From Stdlib Require Import ZArith List String.
 From Simplify Require Import Port_monad Kit_laws.
@@ -58,21 +47,11 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record timed_calls : Prop := {
-  (* [Profile.record_call] returns only what its function returns:
-     what holds of what the function returns on the unit value,
-     wherever it returns, holds of what the call returns. *)
-  (* ASSUMED. Read: utils/profile.ml 105 to 142 (it calls the function
-     once and returns its result: with no timer where the profile has
-     no column, 105 to 106; under a timer otherwise). Tested: by a test
-     outside this tree, on 27 November 2026: the compiler's
-     [Profile.record_call] against the function alone, on 3 functions
-     built by hand, with [accumulate] absent, true and false: the same
-     value or the same exception in 9 of 9, the function called once
-     in 9; a control (another function) differs. ONLY THE BRANCH WITH
-     NO TIMER WAS EXERCISED: the profile had no column in that process
-     (by a reading of the text: the columns are none at the start and
-     the test sets none; the test does not print it). Not a
-     run of Simplify on a term. *)
+  (* If every value that [f] returns on the unit value satisfies [Q], so does
+     every value that [Profile.record_call] returns on [f]. Evidence:
+     utils/profile.ml lines 105 to 142 call the function once and return its
+     result, with no timer when the list of profile columns is empty (lines
+     105 to 106) and under a timer otherwise. *)
   record_call_returns :
     forall (A : Type) (accumulate : option bool) (name : string)
       (f : unit -> M A) (Q : A -> Prop),

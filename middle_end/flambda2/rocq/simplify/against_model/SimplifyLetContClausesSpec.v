@@ -35,102 +35,31 @@
    function (PROVENANCE.md has the row). This file has the MIT header of
    an original file: are more credits owed? *)
 
-(* THE CLAUSES OF A [Let_cont] THAT IS NOT RECURSIVE IN THE ONE CHOICE OF
-   THE INDUCTION OVER A TERM (SimplifyExprInductionSpec.v): how such a
-   term reads ([let_cont_reads_clause]) and what it asks of its run on
-   the way down ([let_cont_asks_clause]). Definitions, and one
-   statement: the clause of [asks] gives more of a larger predicate
-   for the terms inside ([let_cont_asks_monotone_statement], proved in
-   SimplifyLetContClausesProofs.v). The case of the induction at these
-   clauses is stated in SimplifyLetContDownSpec.v.
+(* This file defines the clauses of the induction over a term
+   (SimplifyExprInductionSpec.v) at a [Let_cont] that is not recursive, at
+   the one choice of its parameters: the clause of [reads]
+   ([let_cont_reads_clause]) and the clause of [asks]
+   ([let_cont_asks_clause]). SimplifyLetContDownSpec.v states the case of
+   the induction at these clauses. README.md explains the terms reading,
+   the way down, the choice, nest of premises on calls and covered.
 
-   THE CLAUSE OF [reads]: [Expr.descr] answers a [Let_cont] that is
-   not recursive. The parts are read where they are simplified, in
-   the clause of [asks].
+   The clause of [asks] is a nest over the calls of [simplify_let_cont]
+   (Simplify_let_cont_expr.v) on one branch of its text: the continuation
+   has one inlinable use, and the handler is simplified under the
+   environment of that use. The nest follows the text in the compiler's
+   order: [Expr.descr], then the three traces of
+   SimplifyLetContToBodyTraceSpec.v (up to the call on the body),
+   SimplifyLetContToHandlerTraceSpec.v (up to the call on the handler) and
+   SimplifyLetContToEndTraceSpec.v (up to the call of the [down_to_up]),
+   taken by name. It writes out no call of the text itself. For every
+   trace, it says what holds where the trace ends. The outer call is the
+   call of the way down on the [Let_cont], at the state [s]; the
+   continuation made is the one that the text gets by opening the binders
+   of the [Let_cont].
 
-   THE CLAUSE OF [asks] IS A NEST OVER THE CALLS OF THE PATH OF THE
-   TEXT, asked from the state of the outer call. The path: the text of
-   [simplify_let_cont] opens the binders and calls the simplifier on
-   THE BODY (the first part of the walk,
-   SimplifyLetContToBodyTraceSpec.v); the callback of the body reads
-   the uses of the continuation, calls
-   [Join_points.compute_handler_env] and calls the simplifier on THE
-   HANDLER (the second part, SimplifyLetContToHandlerTraceSpec.v);
-   the callback of the handler ends at the [down_to_up] given (the
-   third part, SimplifyLetContToEndTraceSpec.v). ONE BRANCH OF THE
-   TEXT: the continuation has one use, and the handler is simplified
-   under the environment of that use. The nest is no record of one
-   run: it says, of EVERY trace (the computations returned as the
-   trace says), what holds where the trace ends; it does not say
-   that there is a trace.
-   - AT THE CALL ON THE BODY ([body_asks]), of every first trace from
-     the state after [Expr.descr] on the [Let_cont] that it
-     answered: the opening reads as a variant of the term
-     ([lc_opening]), whose continuation is the reading of the one
-     made; the parameters have no repeat and the kinds of the
-     metadata; the body and the handler are covered; code is closed
-     in every variant of the body; the free variables of every
-     variant of the handler may occur in terms under the environment;
-     the environment is well formed and is still what the accumulator
-     reads as; NO USE IS RECORDED; and the pre-condition of the body
-     ([reads] and the predicate for the terms inside, under a
-     metadata that has the handler's at the continuation made).
-   - AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK
-     ([after_body_asks]): the four conditions of the second part of
-     the walk, each of which selects a branch of the run.
-   - AT THE CALL ON THE HANDLER ([handler_asks]), of every second
-     trace: whatever is recorded for the continuation made is ONE
-     use; its environment knows no parameter; THE ACCUMULATOR OF THE
-     HANDLER READS AS AN ENVIRONMENT MADE OF THAT USE (the
-     [use_made], SimplifyJoinUseEnvSpec.v); no use is recorded; and
-     the pre-condition of the handler under that environment.
-   - AT WHATEVER THE HANDLER'S [down_post] HANDS ITS CALLBACK
-     ([after_handler_asks]): the two conditions of the third part of
-     the walk.
-   - AT THE CALL OF THE [down_to_up] ([end_asks]), of every third
-     trace: the state has [ok], is one that the state where the
-     handler's [down_post] handed stays to, and holds what is handed;
-     the uses of a continuation held at the outer call are
-     those after the body and then those after the handler; [kept]
-     holds from the outer call; and the simplified expression has the
-     data of the [Let_cont] of the opening around the variants of
-     which the two simplified expressions have the data.
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state; none is shown of a run of the
-   compiler here:
-   - the seven conditions that select the branch: the replay answers
-     [Still_recording] ([let_cont_asks_clause]); not lifting out of
-     a continuation, the uses are recorded, the sort is
-     [Normal_or_exn], the join's answer says "a single inlinable
-     use" ([after_body_asks]); no lifted continuation, no
-     specialization ([after_handler_asks]). A run of another branch
-     is left out;
-   - NO USE IS RECORDED AT THE OUTER CALL for a continuation held
-     there ([let_cont_asks_clause]): a condition on the caller;
-   - the two claims on declared constructors of the second part
-     ([create_answers_record],
-     [create_non_recursive_answers_constructor]);
-   - THE ENVIRONMENT OF THE HANDLER, A CONDITION TO BE DISCHARGED.
-     That the accumulator of the handler's call reads as an
-     environment made of the one use is what the theorem of
-     [compute_handler_env] at one inlinable use concludes of the
-     environment that it answers
-     (SimplifyJoinHandlerOneUseMadeSpec.v, over the contracts). That
-     theorem at the states of record is [handler_one_use_made]
-     (SimplifyJoinHandlerOneUseMadeStatesSpec.v). NOTHING HERE APPLIES
-     IT: the conclusion is taken as a condition of the call, to be
-     derived from that theorem; the clause is then to ask it no longer;
-   - every reading of the model in the nest: of the opening, of the
-     uses, of the accumulators, and THE DATA OF THE [Let_cont] at the
-     end, which is of every [in_work] (the data of a [Let_cont] is
-     not fixed here).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   [let_cont_asks_monotone_statement], proved in
+   SimplifyLetContClausesProofs.v, says that the clause of [asks] is
+   monotone in [A], what it asks of the terms inside. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -147,7 +76,7 @@ From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyJoinUseEnvSpec SimplifyExprInductionSpec.
 From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec.
-(* The names of the states, last. *)
+(* The files that define the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -176,10 +105,10 @@ Local Abbreviation asks_type :=
 (* 1. The clause of [reads]                                                 *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [reads] AT A [Let_cont] THAT IS NOT RECURSIVE: from
-   the states with [ok] after [s] that hold the expression, what
-   [Expr.descr] answers is a [Let_cont] that is not recursive. The
-   parts are read where they are simplified: in the clause of
+(* The clause of [reads] at a [Let_cont] that is not recursive: from the
+   states with [ok] after [s] that hold the expression, if [Expr.descr]
+   returns, it answers a [Let_cont] that is not recursive. The readings of
+   the parts are asked where they are simplified, in the clause of
    [asks]. *)
 Definition let_cont_reads_clause (St : states) (s : ocaml_state)
     (expr : FlE) : Prop :=
@@ -192,13 +121,13 @@ Definition let_cont_reads_clause (St : states) (s : ocaml_state)
              (lc_term handler occurrences traps can_be_lifted)).
 
 (* ======================================================================== *)
-(* 2. What the opening reads as                                             *)
+(* 2. The opening of the [Let_cont]                                         *)
 (* ======================================================================== *)
 
-(* WHAT THE OPENING OF THE [Let_cont] READS AS: the continuation, the
-   parameters with their kinds, the metadata and the term of the
-   handler, the body; and the metadata under which the body is
-   simplified. *)
+(* The parts of the opening of the [Let_cont], as terms and values of the
+   model: the continuation, the parameters with their kinds and subkinds,
+   the metadata and the term of the handler, the body, and the metadata of
+   the handlers under which the body is simplified. *)
 Record lc_opening : Type := {
   lo_k : continuation;
   lo_params : list variable;
@@ -215,15 +144,16 @@ Definition lo_term (o : lc_opening) (handler body : FlambdaModel.expr)
   Let_cont_non_recursive (lo_k o)
     (Handler (lo_params o) (lo_metadata o) handler) body.
 
-(* WHAT THE BODY IS SIMPLIFIED AT: the body of the opening, under the
-   environment of the outer call, no use recorded, the metadata of
-   the opening. *)
+(* What the way down is given for the body: the body of the opening, the
+   typing environment [tenv] of the outer call, no recorded use, and the
+   metadata of the opening. *)
 Definition body_world (tenv : Typing_env.t) (o : lc_opening) : down_world :=
   {| dw_term := lo_body o; dw_tenv := tenv; dw_old := fun _ => [];
      dw_metadata_of := lo_metadata_of o |}.
 
-(* WHAT THE HANDLER IS SIMPLIFIED AT: the handler of the opening,
-   under an environment [target], no use recorded, a metadata. *)
+(* What the way down is given for the handler: the handler of the opening,
+   a typing environment [target], no recorded use, and the metadata
+   [metadata_h]. *)
 Definition handler_world (target : Typing_env.t) (o : lc_opening)
     (metadata_h : Kc -> handler_metadata) : down_world :=
   {| dw_term := lo_handler o; dw_tenv := target; dw_old := fun _ => [];
@@ -233,15 +163,16 @@ Definition handler_world (target : Typing_env.t) (o : lc_opening)
 (* 3. The nest of the clause of [asks]                                      *)
 (* ======================================================================== *)
 
-(* AT THE CALL OF THE [down_to_up], of a third trace [et]: after the
-   body handed [s0], [dacc0], [se0] and the handler, simplified
-   under [target], handed [s3], [dacc3], [se3]. The state where the
-   trace ends has [ok], is one that [s3] stays to, and holds what is
-   handed;
-   THE USES of a continuation held at the outer call are those after
-   the body and then those after the handler; [kept] holds from the
-   outer call; THE DATA of the [Let_cont] of the opening, around the
-   variants of which the two simplified expressions have the data. *)
+(* At the call of the [down_to_up], after a third trace [et]; [s0], [dacc0]
+   and [se0] are what the body handed its callback, and [s3], [dacc3] and
+   [se3] what the handler, simplified under [target], handed. The state where
+   [et] ends has [ok], comes after [s3] and holds what is handed. If
+   [uses_of] gives a continuation held at [s] the uses [us_b] after the body
+   and [us_h] after the handler, it gives it [us_b] followed by [us_h] where
+   [et] ends. [kept] holds from the outer call. For all variants
+   (alpha-equivalent terms, [variant]) of the body and the handler of which
+   the two simplified expressions have the data ([term_data]), the
+   expression handed has the data of their [Let_cont]. *)
 Definition end_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -267,10 +198,10 @@ Definition end_asks (St : states) (Rs : ocaml_state -> readings)
        term_data (Rs (hd_s e)) (Xs (hd_s e)) (Ss (hd_s e)) (Wks (hd_s e))
          good (lo_term o handler'' body'') tenv (hd_se e).
 
-(* AT WHATEVER THE HANDLER'S [down_post] HANDS ITS CALLBACK, after a
-   first trace [tr] and a second trace [ht]: the two conditions of the
-   third part of the walk, at the fuel of the first trace; and
-   [end_asks] of every third trace from there. *)
+(* For what the way down on the handler may hand its callback
+   ([down_post]), after a first trace [tr] and a second trace [ht]: the two
+   conditions of the third trace that select the branch, at the fuel of
+   [tr], and [end_asks] of every third trace from there. *)
 Definition after_handler_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -286,6 +217,9 @@ Definition after_handler_asks (St : states) (Rs : ocaml_state -> readings)
     down_post St Rs Xs Ss Wks good uses_of kept
       (handler_world target o metadata_h) (ht_u34 ht) (ht_dacc_h ht)
       (th_hexpr (bt_head tr)) s3 dacc3 se3 ->
+    (* CR-someday mshinwell: [no_lifted_at] and [not_specializing_at] leave
+       out the runs in which the callback finds lifted continuations after
+       the handler, or takes the branch of specialization. *)
     no_lifted_at tr ht n dacc3 se3 s3
     /\ not_specializing_at tr ht n dacc3 se3 s3
     /\ forall et : end_trace,
@@ -294,16 +228,16 @@ Definition after_handler_asks (St : states) (Rs : ocaml_state -> readings)
          end_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv o s0 dacc0
            se0 target s3 dacc3 se3 et.
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht], after the body
-   handed [s0], [dacc0], [se0]. For a use (an environment and
-   arguments), an environment [target] and a metadata: WHATEVER
-   [uses_of] SAYS IS RECORDED FOR THE CONTINUATION MADE, in the
-   accumulator handed, IS THAT ONE USE; its environment knows no
-   parameter; [target] IS MADE OF THE USE ([use_made]); the handler
-   reads; THE ACCUMULATOR OF THE CALL READS AS [target], which fits;
-   no use is recorded; the terms inside ask ([A]) under a metadata
-   that has the given one at every continuation held at the outer
-   call; and [after_handler_asks]. *)
+(* At the call on the handler, after a second trace [ht], for some use (an
+   environment [tenv_use] and arguments [args]), environment [target] and
+   metadata [metadata_h]: every list of uses that [uses_of] gives, after
+   the body, for the continuation made is that one use; [tenv_use] does not
+   bind the parameters; [target] is made of the use ([use_made],
+   SimplifyJoinUseEnvSpec.v); the handler has a reading; the accumulator of
+   the call has [target] as a reading, of which [typing_env_fits] holds, and
+   records no use; [A] holds of the handler under [metadata_h], which agrees
+   with [metadata_of] at the continuations held at [s]; and
+   [after_handler_asks] holds. *)
 Definition handler_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -331,10 +265,10 @@ Definition handler_asks (St : states) (Rs : ocaml_state -> readings)
     /\ after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv tr o
          s0 dacc0 se0 ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, after a first
-   trace [tr]: the four conditions of the second part of the walk, at
-   the fuel of the first trace; and [handler_asks] of every second
-   trace from there. *)
+(* For what the way down on the body may hand its callback ([down_post]),
+   after a first trace [tr]: the four conditions of the second trace that
+   select the branch, at the fuel of [tr], and [handler_asks] of every
+   second trace from there. *)
 Definition after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -348,6 +282,11 @@ Definition after_body_asks (St : states) (Rs : ocaml_state -> readings)
     stays St (bt_t26 tr) s0 ->
     down_post St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
       (bt_t26 tr) (bt_dacc_body tr) (th_body (bt_head tr)) s0 dacc0 se0 ->
+    (* CR-someday mshinwell: [not_lifting_at], [uses_recorded_at],
+       [sort_normal_at] and [single_inlinable_at] leave out the runs in
+       which Simplify is lifting out of a continuation, the lookup of the
+       uses returns [None], the sort is not [Normal_or_exn], or the join
+       does not report a single inlinable use. *)
     not_lifting_at n dacc0 s0
     /\ uses_recorded_at tr n dacc0 se0 s0
     /\ sort_normal_at tr n dacc0 se0 s0
@@ -359,17 +298,17 @@ Definition after_body_asks (St : states) (Rs : ocaml_state -> readings)
          handler_asks St Rs Xs Ss Wks good uses_of kept reads A s dacc tenv
            metadata_of tr o s0 dacc0 se0 ht.
 
-(* AT THE CALL ON THE BODY, of a first trace [tr] of the outer call at
-   the state [s]: THE OPENING READS AS A VARIANT OF THE TERM, whose
-   continuation is the reading of the one made; the parameters have no
-   repeat and the kinds of the metadata; the body and the handler are
-   covered, the body reads; code is closed in every variant of the
-   body; the free variables of every variant of the handler may occur
-   in terms under [tenv]; [tenv] is well formed and is still what the
-   accumulator reads as; NO USE IS RECORDED; the terms inside ask
-   ([A]) of the body, under a metadata that has the handler's at the
-   continuation made and the given one at every continuation held at
-   the outer call. *)
+(* At the call on the body, after a first trace [tr] of the outer call:
+   [e_m] is a variant of the [Let_cont] of the opening [o], and [lo_k] of
+   [o] is the reading of the continuation made. The names of the parameters
+   are distinct, and the kinds and subkinds of [lo_kinds] are those of the
+   metadata; the body and the handler are covered; code is closed in every
+   variant of the body; the free variables of every variant of the handler
+   may occur in terms under [tenv]; [tenv] is well formed, and the
+   accumulator of the body has it as a reading and records no use; the body
+   has a reading, and [A] holds of it under [lo_metadata_of], which gives the
+   handler's metadata at the continuation made and agrees with [metadata_of]
+   at those held at [s]. *)
 Definition body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
@@ -399,9 +338,10 @@ Definition body_asks (St : states) (Rs : ocaml_state -> readings)
   /\ lo_metadata_of o (th_cont (bt_head tr)) = lo_metadata o
   /\ forall k : Kc, held St s k -> lo_metadata_of o k = metadata_of k.
 
-(* OF A FIRST TRACE, WHOLE: the two claims on declared constructors of
-   the second part of the walk; and, for some opening, [body_asks] and
-   [after_body_asks]. *)
+(* What the clause asks of a first trace: the two claims on declared
+   constructors [create_answers_record] and
+   [create_non_recursive_answers_constructor], and, for some opening,
+   [body_asks] and [after_body_asks]. *)
 Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -421,16 +361,16 @@ Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
 (* 4. The clause of [asks]                                                  *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE; [A] is
-   what the terms inside ask. NO USE IS RECORDED AT THE OUTER CALL:
-   whatever [uses_of] says is recorded there, for a continuation held
-   there, is no use. And from the states with [ok] after [s] that
-   hold the expression, where [Expr.descr] answers a [Let_cont] that
-   is not recursive, at the state [s1] after it, for every
-   [down_to_up] and every fuel: the replay answers [Still_recording]
-   ([still_recording_from]); and every first trace at that fuel, from
-   [s1], on that [Let_cont], with [trace_holds] and
-   [trace_end_held], has [trace_asks]. *)
+(* The clause of [asks] at a [Let_cont] that is not recursive; [A] is what
+   the terms inside ask. Every list of uses that [uses_of] gives a
+   continuation held at [s] at the outer call is empty. From the states with
+   [ok] after [s] that hold the expression, if [Expr.descr] answers a
+   [Let_cont] that is not recursive, then at the state [s1] after it, for
+   every [down_to_up] and fuel, if the trace reaches the call of the replay
+   and it returns, its answer is [Still_recording] ([still_recording_from]),
+   and every first trace from [s1] at that fuel on
+   that [Let_cont], with [trace_holds] and [trace_end_held], satisfies
+   [trace_asks]. *)
 Definition let_cont_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -439,6 +379,9 @@ Definition let_cont_asks_clause (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
     (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out the outer calls at which
+     [uses_of] gives a continuation held at [s] a list of uses that is not
+     empty. *)
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -449,6 +392,8 @@ Definition let_cont_asks_clause (St : states)
             = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
+            (* CR-someday mshinwell: [still_recording_from] leaves out the
+               runs in which the replay answers [Replayed]. *)
             still_recording_from St c n s1
               (lc_term handler occurrences traps can_be_lifted)
             /\ forall tr : body_trace,
@@ -462,8 +407,8 @@ Definition let_cont_asks_clause (St : states)
                    s dacc tenv metadata_of
                    (Let_cont_non_recursive k_m h_m body_m) tr).
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
-   the handler only, and only positively, not in an implication antecedent. *)
+(* The clause of [asks] is monotone in [A]: [A] occurs in it only at the
+   body and the handler, and only positively. *)
 Definition let_cont_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

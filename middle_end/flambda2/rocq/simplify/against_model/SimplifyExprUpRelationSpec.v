@@ -114,9 +114,6 @@ Definition uacc_relates (R : readings) (X : expr_readings)
     (* [k] stays and its rewrite drops arguments by [mask]: as where [k] stays,
        but the rebuilt term leaves with the values that [mask] keeps. [accepts]
        tests all the values against the metadata of the handler of the term. *)
-    (* CR-someday mshinwell: A rewrite with extra parameters or arguments has
-       no mask under [rewrite_reads], so none of the clauses on the answers
-       applies to that entry. *)
     /\ (forall mask : list bool,
           stays_dropping X W uacc k mask ->
           (after vars w o

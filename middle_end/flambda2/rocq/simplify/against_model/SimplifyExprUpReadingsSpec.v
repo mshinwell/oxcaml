@@ -162,9 +162,6 @@ Definition unreachable (X : expr_readings)
    continuation that stays, [after] allows only that the rebuilt term leaves
    as the term does, with the same world; at an exit by an unreachable
    continuation, it allows only [Fails]. *)
-(* CR-someday mshinwell: [uacc_answers] has no clause for a continuation
-   with a shortcut or a rewrite of its arguments, or whose handler is to be
-   inlined in place. *)
 Definition uacc_answers (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=

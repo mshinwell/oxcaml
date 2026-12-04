@@ -29,9 +29,8 @@
    [DE.add_parameters_with_unknown_types] (SimplifyJoinUnknownTypesSpec.v)
    assumes, in addition to the groups that the theorems about the definition
    of the parameters of a continuation and about the environment of a use
-   assume. It adds two groups, [unknown_types_texts] and [two_lists], and
-   changes no other group. README.md explains the terms contract and Rocq
-   text of Simplify.
+   assume. It declares two groups, [unknown_types_texts] and [two_lists].
+   README.md explains the terms contract and Rocq text of Simplify.
 
    The fields are unproved claims about the compiler. The field of
    [unknown_types_texts] says that a declared function of the downwards

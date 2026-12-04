@@ -26,25 +26,26 @@
  ******************************************************************************)
 
 
-(* A WITNESS, NOT A RESULT ABOUT SIMPLIFY: a closed instance that shows
-   that premises of the theorem of the way up where the handler is
-   inlined at its one use (SimplifyApplyContInlineSpec.v) can hold
-   together. The premises said of the model's terms, environments and
-   answers hold of one instance with one parameter and one argument, a
-   constant. It is not a run of Simplify. For the premises said of the
-   compiler's data (the readings, the accumulator, the environment's
-   entry) no closed instance is provided here. Tests call the
-   compiler's functions on states that they build and decide sampled
-   facts of them: that is neither a run of Simplify on a term nor a
-   discharge of the contracts or of the premises together.
+(* The statement here, [inline_instance_statement], gives one closed
+   instance at which several premises of
+   [rebuild_apply_cont_inlined_statement] (SimplifyApplyContInlineSpec.v)
+   hold together: premises about the model's terms, typing environments
+   and answers, which say how the rebuilt term may end where the term
+   exits. It is not a run of Simplify. README.md explains the term model.
 
-   THE INSTANCE: the parameter 1 with the argument the tagged immediate
-   0, of kind [Value]; the handler and the rebuilt handler the
-   application of the continuation 2 to no argument; the answers
-   [answers_same]; the start of the handler under the empty typing
-   environment, with the property that every valuation has. The mask of
-   Simplify's text keeps the one parameter. Any [good] and any [tenv]
-   at the application.
+   In the instance, the one parameter is the variable 1 and its argument
+   is the constant tagged immediate 0, of kind [Value]. The handler and
+   the rebuilt handler are the application of the continuation 2 to no
+   arguments. The answers are [answers_same]: the rebuilt term leaves by
+   the same exit as the term. The start of the handler is taken under the
+   empty typing environment with [good_always], which every valuation
+   satisfies.
+
+   For every [good] and [tenv] at the application, the statement
+   concludes that [own_mask] keeps the parameter, that the parameters are
+   distinct and no kept parameter is free in a kept argument, and that
+   [application_starts], [answers_stable] and [rebuilt_under]
+   (FlambdaModelExitsSpec.v) hold of the instance.
 
    The proofs are in SimplifyApplyContInstancesProofs.v. This file
    follows no file of the compiler. *)

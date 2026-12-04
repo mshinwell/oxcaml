@@ -25,29 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* [the_answers_ok] OF A RECURSIVE [Let_cont] GOES INSIDE, AT THE ONE
-   CHOICE OF THE INDUCTION OVER A TERM (SimplifyExprCorrectBaseSpec.v):
-   a statement for four of the conditions that the clause of
-   [asks_up] of a recursive [Let_cont] asks
-   (SimplifyLetContRecursiveUpClausesSpec.v). The statement only; the
-   proof is in SimplifyLetContRecursiveAnswersProofs.v.
+(* The statement here is about the model alone. It passes the condition
+   [the_answers_ok] on answers, used at the choice, from a recursive
+   [Let_cont] to its handlers and its body, and gives four of the conditions
+   that the clause of [asks_up] for a recursive [Let_cont] asks. It is proved
+   in SimplifyLetContRecursiveAnswersProofs.v; [the_answers_ok] is defined in
+   SimplifyExprCorrectBaseSpec.v and the clause in
+   SimplifyLetContRecursiveUpClausesSpec.v. README.md explains the terms
+   model and the choice.
 
-   WHAT IS STATED ([let_cont_rec_answers_ok_inside_statement]). Where
-   [the_answers_ok] holds of a recursive [Let_cont] under some
-   answers:
-   - the answers avoid each continuation of the group
-     ([answers_avoid]);
-   - the answers are stable in the parameters of each handler of the
-     group ([answers_stable]);
-   - [the_answers_ok] holds of the term of each handler, and of the
-     body, UNDER THE ANSWERS INSIDE ([rec_answers_inside]: those
-     answers but for the exits by the continuations of the group,
-     where the rebuilt term leaves as the term does).
-   No premise beside [the_answers_ok] of the [Let_cont]. From the
-   [answers_same_among_stable_statement] and
-   [answers_same_among_avoid_statement] (FlambdaModelExitsSpec.v):
-   [the_answers_ok] of this choice says that the answers avoid every
-   continuation that the term binds, at its top or inside.
+   Answers ([answers], FlambdaModelExitsSpec.v) say what the rebuilt term
+   may do where the term leaves. Suppose [the_answers_ok] holds of a
+   recursive [Let_cont] under [after]. For each continuation [k] of the
+   group, where the term exits by another continuation, [after] allows a
+   rebuilt exit by [k] only if it allows every ending for that exit
+   ([answers_avoid]). Binding values to the parameters of a handler leaves
+   the allowed endings unchanged ([answers_stable]). And [the_answers_ok]
+   holds of each handler and of the body under [rec_answers_inside]: these
+   answers agree with [after] except at exits by a continuation of the
+   group, where the rebuilt term leaves as the term does.
 
    This file follows no file of the compiler. *)
 
@@ -58,7 +54,7 @@ From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContRecursiveUpClausesSpec.
 From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 
-(* [the_answers_ok] GOES INSIDE a recursive [Let_cont]. *)
+(* [hs] is the group of handlers and [b] the body of the [Let_cont]. *)
 Definition let_cont_rec_answers_ok_inside_statement : Prop :=
   forall
     (hs : list (FlambdaModel.continuation * FlambdaModel.continuation_handler))

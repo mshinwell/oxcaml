@@ -26,15 +26,19 @@
  ******************************************************************************)
 
 
-(* THE BASE OF THE ONE CHOICE OF THE INDUCTION OVER A TERM: the types of
-   the clauses, the reading of a call of [Expr.descr], and the parts of
-   the choice that no clause reads through a predicate for the terms
-   inside ([the_uses_of], [the_kept], [the_acc_ok], [the_answers_ok]).
-   The files of the clauses of each case Require this one; the choice
-   (SimplifyExprCorrectSpec.v) Requires them. Definitions only. The
-   provisional parts are listed in the head of SimplifyExprCorrectSpec.v.
+(* This file defines the base of the choice for the induction over a term:
+   the types of the clauses, [descr_then] for a call of [Expr.descr], and
+   four parts of the choice, [the_uses_of], [the_kept], [the_acc_ok] and
+   [the_answers_ok]. For the last it defines the lists of variables and the
+   continuations that a term binds. It ends with eight laws of the readings.
 
-   This file follows no file of the compiler. *)
+   The files of the clauses of each case require this file, and the choice
+   (SimplifyExprCorrectSpec.v) requires them. The head of
+   SimplifyExprCorrectSpec.v lists the parts of the choice that are
+   provisional. This file follows no file of the compiler.
+
+   README.md explains the terms reading, model, Rocq text of Simplify,
+   induction over a term and choice. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -54,8 +58,8 @@ Definition reads_type : Type :=
   ocaml_state -> Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr ->
   Prop.
 
-(* From the states with [ok] after [s] that hold [expr], what
-   [Expr.descr] answers has [P] at the state after it. *)
+(* Wherever [Expr.descr expr] returns from a state with [ok] that comes
+   after [s] and holds [expr], its answer has [P] at the state after it. *)
 Definition descr_then (St : states) (s : ocaml_state)
     (expr : Simplify.decl.Flambda.Expr.t)
     (P : Simplify.decl.Flambda.expr_descr -> ocaml_state -> Prop)
@@ -73,25 +77,28 @@ Definition asks_up_type : Type :=
   FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
   FlambdaModel.expr -> Prop.
 
-(* The uses of a continuation: the [uses_read] widened by the
-   use of a call ([uses_read_wide], SimplifyApplyClausesSpec.v), at the
-   readings of the state. *)
+(* [uses] are readings of the uses that [dacc] records for [k], at the
+   readings of [s] ([uses_read_wide], SimplifyApplyClausesSpec.v): each by
+   [use_reads] or as the use of a call ([use_reads_declared]). *)
 Definition the_uses_of (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
     (k : Simplify.decl.Continuation.t) (uses : uses_type) : Prop :=
   SimplifyApplyClausesSpec.uses_read_wide (Rs s) (Xs s) dacc k uses.
 
-(* PROVISIONAL: every two accumulators. *)
+(* Provisional: [the_kept] relates any two accumulators. *)
 Definition the_kept (s : ocaml_state) (dacc : DA.t) (s1 : ocaml_state)
     (dacc1 : DA.t) : Prop :=
   True.
 
-(* THE UPWARDS ACCUMULATORS OF THE WAY UP: under the readings of the
-   state, the text of the accumulator has no lifted constant and the
-   unboxing rewrites no [Let] (the two fields are the empty ones). Word
-   for word the [acc_text_ok] of SimplifyLetRebuildSpec.v, at [Xs s]. *)
+(* At the readings of [s], the text of the upwards accumulator [uacc] has
+   no lifted constant and the unboxing rewrites no [Let]: [acc_text_ok]
+   (SimplifyLetRebuildSpec.v) at [Xs s]. *)
 Definition the_acc_ok (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
     (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
+  (* CR-someday mshinwell: The way up asks this of its input accumulator
+     ([up_pre], SimplifyExprInductionSpec.v), so it leaves out runs whose
+     accumulator has a lifted constant or a rewrite of a [Let] by the
+     unboxing. *)
   Simplify.env.Upwards_acc.lifted_constants (ua_text (Xs s) uacc)
   = Simplify.decl.Lifted_constant_state.empty
   /\ Simplify.decl.Flow_types.Mutable_unboxing_result.let_rewrites
@@ -99,9 +106,9 @@ Definition the_acc_ok (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
           (Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)))
      = Simplify.decl.Named_rewrite_id.Map.empty.
 
-(* THE LISTS OF VARIABLES THAT A TERM BINDS, at any depth: the variable
-   of a [Let], the parameters of a handler, the variables of a set of
-   closures. *)
+(* [binds_list e l]: [l] is the singleton of the variable of a [Let], the
+   parameters of a handler or the variables of a set of closures, in [e] or
+   in a body or handler inside it; at a [Let_static] only the body counts. *)
 Inductive binds_list : FlambdaModel.expr -> list FlambdaModel.variable ->
     Prop :=
 | Binds_let x kind d b : binds_list (FlambdaModel.Let x kind d b) [x]
@@ -137,8 +144,8 @@ Inductive binds_list : FlambdaModel.expr -> list FlambdaModel.variable ->
 | Binds_static_body bs b l :
     binds_list b l -> binds_list (FlambdaModel.Let_static bs b) l.
 
-(* A continuation that a term binds, at its top or inside it (the
-   constructors of [binds_list], read for continuations). *)
+(* [binds_cont e k]: a [Let_cont] in [e] binds [k], at the top of [e] or
+   in a body or handler that [binds_list] goes through. *)
 Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
     Prop :=
 | Binds_cont_let_body x kind d b k :
@@ -167,11 +174,12 @@ Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
 | Binds_cont_static_body bs b k' :
     binds_cont b k' -> binds_cont (FlambdaModel.Let_static bs b) k'.
 
-(* WHAT THE RULES OF THE MODEL ASK OF THE ANSWERS AROUND A TERM: they
-   permit every ending where the run fails (the
-   [answers_fail_any]), are stable at every list of variables that the
-   term binds (the [answers_stable]), and avoid every
-   continuation that the term binds (the [answers_avoid]). *)
+(* What the rules of the model ask of the answers [after] around [e_m], the
+   ways in which the rebuilt term may end after an exit. Where [after]
+   permits failure at an exit, it permits every ending there. Binding a list
+   of variables that [e_m] binds does not change what it permits. Where it
+   permits, at an exit by another continuation, to leave by one that [e_m]
+   binds, it permits every ending there. *)
 Definition the_answers_ok (e_m : FlambdaModel.expr)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   FlambdaModelExitsSpec.answers_fail_any after
@@ -180,32 +188,31 @@ Definition the_answers_ok (e_m : FlambdaModel.expr)
   /\ (forall k : FlambdaModel.continuation,
         binds_cont e_m k -> FlambdaModelExitsSpec.answers_avoid k after).
 
-(* EIGHT LAWS OF THE READINGS, NOT PREMISES OF THE INDUCTION: a case
-   that needs one takes it as its own premise, ASSUMED. Each is the
-   PLAIN form, the same at every state; the cases of the way up take
-   this form. None for [cont_of]. The last four read the bound variable
-   of a [Let], an entry of the table of variables, which only grows
-   (int_ids.ml 486 to 506): true of the compiler IF variables are read
-   by their ids. *)
+(* Eight laws of the readings, each saying that a reading is the same at
+   any two states. They are not premises of the induction: a case that
+   needs one assumes it. The last four concern a variable, its kind, and the
+   variable and name mode of a bound variable. The compiler looks up the
+   kind of a variable in its table of variables (identifiers/int_ids.ml,
+   line 486), where a variable is created (lines 492 to 506). *)
 
-(* True of the compiler: an accumulator is read with no table. *)
+(* It holds of the compiler: the reading of an accumulator uses no table. *)
 Definition ua_text_stable (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s s' : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t),
     ua_text (Xs s) uacc = ua_text (Xs s') uacc.
 
-(* True of the compiler IF variables and simples are read by their ids
-   (read through the tables, only a weaker form is). *)
+(* It holds of the compiler if variables and simples are given readings by
+   their ids; for readings through the tables, only a weaker form holds. *)
 Definition rebuilt_of_stable (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s s' : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t),
     rebuilt_of (Xs s) re = rebuilt_of (Xs s') re.
 
-(* True of the compiler IF variables are read by their ids (read through
-   the table of variables, only a weaker form is). *)
+(* It holds of the compiler if variables are given readings by their ids;
+   for readings through the table of variables, only a weaker form holds. *)
 Definition names_of_stable (Us : ocaml_state -> up_readings) : Prop :=
   forall (s s' : ocaml_state) (no : Simplify.decl.Name_occurrences.t),
     names_of (Us s) no = names_of (Us s') no.
 
-(* True of the compiler: whether terms are rebuilt is a boolean. *)
+(* It holds of the compiler: whether terms are rebuilt is a boolean. *)
 Definition art_rebuilds_stable (Is : ocaml_state -> inline_readings)
     : Prop :=
   forall (s s' : ocaml_state) (a : Simplify.decl.Are_rebuilding_terms.t),

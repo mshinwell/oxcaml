@@ -26,21 +26,22 @@
  ******************************************************************************)
 
 
-(* CR mshinwell: [fold_left_map2_aux_text] and [fold_left_map2_text]
-   transcribe the function [fold_left_map2] of Misc.Stdlib.List, lines 272 to
-   281 of utils/misc.ml (Git blob 27ccd231f2cb331577a549cb4fc83c825fb9ef87).
-   That file is under the compiler's licence: LGPL-2.1 with the special
-   exception on linking (the file LICENSE at the root of this repository).
-   The claim and the comments are written for these proofs, and the header
-   above is the MIT header of this folder. Which notice should this mixed file
-   carry: the header of utils/misc.ml, this one, or both, each with its own
-   scope? *)
+(* CR mshinwell: fold_left_map2_aux_text and fold_left_map2_text
+   transcribe utils/misc.ml (272-281, the function fold_left_map2 of
+   Misc.Stdlib.List; Git blob
+   27ccd231f2cb331577a549cb4fc83c825fb9ef87), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The remainder is
+   written for these proofs: the claim and the comments. The head
+   above is the MIT head of this folder. For this mixed file, which
+   notice should it carry: the donor's head, this one, or both with
+   separately scoped notices? *)
 
 (* This file states a contract of text for the declared function
    [Misc.Stdlib.List.fold_left_map2] of utils/misc.ml: the claim that it runs
    as a Rocq text given here, at every input, fuel and state. README.md
    explains the terms contract, declared function, reading and Rocq text of
-   Simplify. The file has no theorem.
+   Simplify.
 
    [fold_left_map2_aux_text] and [fold_left_map2_text] are the text: they
    transcribe lines 272 to 281 of utils/misc.ml in the monad of the Rocq text

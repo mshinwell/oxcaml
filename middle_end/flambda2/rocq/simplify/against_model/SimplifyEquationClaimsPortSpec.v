@@ -25,17 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CLAIM OF THE ADDING OF AN EQUATION
-   ([T.Typing_env.add_equation]) AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT:
-   the claim in the form of the states ([equation_claims]), the
-   instance of the form over a machine at the declared call
-   ([port_equation_claims]: [gequation_claims] of
-   SimplifyEquationClaimsSpec.v at [port_machine], the codes of the
-   declared types and the readings of each state), and that the two
-   are one ([port_equation_claims_iff_statement]). THE PREMISE "THIS
-   EQUATION KEEPS", the same way: [equation_keeps_calls], its
-   instance [port_equation_keeps_calls] and
-   [port_equation_keeps_calls_iff_statement].
+(* This file states two things about [T.Typing_env.add_equation] at the
+   machine of the Rocq text of Simplify ([port_machine]): the contract
+   [equation_claims] on what the call returns, and the premise
+   [equation_keeps_calls] that the call keeps the typing environment.
+   Each is written in the form of the states, and again as the instance of
+   its form over a machine (SimplifyEquationClaimsSpec.v) at
+   [port_machine], at the codes of the declared types and the reading of
+   each state. Two statements say that the two forms are equivalent:
+   - [port_equation_claims_iff_statement], for the contract;
+   - [port_equation_keeps_calls_iff_statement], for the premise.
+
+   The field of [equation_claims] is an unproved claim. README.md explains
+   the terms reading, contract, Rocq text of Simplify, codes, the form of
+   the states and over a machine.
 
    This file follows no file of the compiler. *)
 
@@ -54,23 +57,25 @@ From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyMachineReadingsSpec
   SimplifyEquationClaimsSpec.
 
-(* THE CLAIM IS ASSUMED, NOT PROVED. *)
+(* This is the contract on [T.Typing_env.add_equation], in the form of
+   the states. *)
 Record equation_claims (St : states) (Rs : ocaml_state -> readings)
     {D : Type} (tn : table_view Simplify.decl.Name.t D)
     (nr : D -> name -> Prop) : Prop := {
-  (* ONE CLAIM ON [T.Typing_env.add_equation]. On what is asked of an
-     equation (the environment and the type read and fit, the name
-     reads through the view of the names, at the state of the call),
-     THERE IS an environment of the model that the environment
-     answered reads as, at the state after, that loses no valuation
-     in which the name has a value of the type, and in which the same
-     simples may occur in terms. *)
-  (* ASSUMED. The evidence of three fields of the group [environments]
-     ([equation_answer_reads], [equation_ok], [equation_terms],
-     SimplifyTypingEnvContractsSpec.v), which say the last two parts
-     of EVERY environment that the answer reads as: in this form they
-     give this claim, and this claim does not give them. OF A VARIABLE
-     OF ANOTHER UNIT: the head of SimplifyEquationClaimsSpec.v. *)
+  (* Take a return of [T.Typing_env.add_equation te nm ty] from an [ok]
+     state that holds its inputs, at which [te], [nm] and [ty] have the
+     readings [tenv], [n] and [t] ([nm] through the view [tn]), with
+     [typing_env_fits] of [tenv] and [type_fits] of [t]. Then the answer
+     has a reading [tenv'] at the state after, with two properties. For
+     each valuation that meets the conditions below and gives [n] a value
+     of type [t], there is one that agrees with it on the variables that
+     [tenv] binds ([extended_from]), satisfies [tenv'] strictly and meets
+     [tags_of_blocks]. And [tenv'] has the same simples as [tenv] at the
+     normal name mode. *)
+  (* Evidence: that of the fields [equation_answer_reads], [equation_ok]
+     and [equation_terms] of [environments]
+     (SimplifyTypingEnvContractsSpec.v). They are stated at one reading
+     [R] and say the two properties of every reading of the answer. *)
   equation_ok :
     forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
       (nm : Simplify.decl.Name.t)
@@ -106,7 +111,8 @@ Record equation_claims (St : states) (Rs : ocaml_state -> readings)
                       (Some FlambdaBindingTime.Name_mode.normal) tenv s0)
 }.
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* This is [gequation_claims] at [port_machine], for the declared
+   [T.Typing_env.add_equation]. *)
 Definition port_equation_claims (St : states)
     (Rs : ocaml_state -> readings) {D : Type}
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop)
@@ -118,17 +124,17 @@ Definition port_equation_claims (St : states)
     (fun s => port_readings (Rs s)) tn nr
     Simplify.decl.Flambda2_types.Typing_env.add_equation.
 
-(* THE INSTANCE IS THE CLAIM IN THE FORM OF THE STATES. *)
+(* [port_equation_claims] is equivalent to [equation_claims]. *)
 Definition port_equation_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     port_equation_claims St Rs tn nr <-> equation_claims St Rs tn nr.
 
-(* THE PREMISE "THIS EQUATION KEEPS", for every unit that takes it:
-   asked from the states that follow [s0]. The environment given is
-   read at the state of the call, the one answered at the state
-   after. A PREMISE, OF EVERY READING BEFORE AND OF EVERY READING
-   AFTER. *)
+(* The premise that [T.Typing_env.add_equation] keeps the typing
+   environment ([later_ok]): from every [ok] state after [s0] that holds
+   the inputs, if the call returns, [typing_env_kept] relates every
+   reading of [te] at the state of the call to every reading of the
+   answer at the state after. *)
 Definition equation_keeps_calls (St : states) (Rs : ocaml_state -> readings)
     (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (nm : Simplify.decl.Name.t)
@@ -141,7 +147,8 @@ Definition equation_keeps_calls (St : states) (Rs : ocaml_state -> readings)
          env_reads (Rs s') te' tenv' ->
          typing_env_kept tenv tenv').
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* This is [gequation_keeps_calls] at [port_machine], for the declared
+   [T.Typing_env.add_equation]. *)
 Definition port_equation_keeps_calls (St : states)
     (Rs : ocaml_state -> readings)
     (te : Simplify.decl.Flambda2_types.Typing_env.t)
@@ -154,7 +161,8 @@ Definition port_equation_keeps_calls (St : states)
     (fun s => port_readings (Rs s))
     Simplify.decl.Flambda2_types.Typing_env.add_equation te nm ty s0.
 
-(* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
+(* [port_equation_keeps_calls] is equivalent to
+   [equation_keeps_calls]. *)
 Definition port_equation_keeps_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (te : Simplify.decl.Flambda2_types.Typing_env.t)

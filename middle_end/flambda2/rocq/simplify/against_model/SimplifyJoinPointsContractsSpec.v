@@ -25,14 +25,12 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* This file declares the contracts of the join at a join point. The
-   theorems about [join] and about the cases of [compute_handler_env] in
-   which a join is made (Join_points.v) assume them, in addition to the
-   groups that the theorems before them assume. The file adds one group,
-   [join_calls], and one definition, [runs_as]; it changes no other group.
-   README.md explains the terms contract and Rocq text of Simplify, and
-   says, at the words "WHICH JOIN AND WHICH MEET", which join and which
-   meet are meant here.
+(* This file defines [runs_as] and declares the group of contracts
+   [join_calls]. The theorems about [join] and about the cases of
+   [compute_handler_env] in which a join is made (Join_points.v) assume
+   [join_calls] together with other groups. README.md explains the terms
+   contract and Rocq text of Simplify, and says, at the words "WHICH JOIN
+   AND WHICH MEET", which join and which meet are meant here.
 
    The fields of [join_calls] are unproved claims about functions of the
    compiler. Each says what holds of a result of a function wherever the

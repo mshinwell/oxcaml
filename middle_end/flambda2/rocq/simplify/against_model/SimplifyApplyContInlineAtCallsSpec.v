@@ -39,153 +39,30 @@
    that text as a function (PROVENANCE.md has the row). This file has
    the MIT header of an original file: are more credits owed? *)
 
-(* THE HANDLER OF A CONTINUATION INLINED AT A USE, WITH THE EQUALITY OF
-   SIMPLES ASKED AT THE CALLS OF THE USE ALONE: the walk of
-   [inline_linearly_used_continuation] and of the text of
-   [rebuild_apply_cont] before it (Simplify_apply_cont_expr.v), at one
-   fuel and one state.
+(* The statements here, proved in SimplifyApplyContInlineAtCallsProofs.v,
+   are about [inline_linearly_used_continuation] and [rebuild_apply_cont]
+   (Simplify_apply_cont_expr.v), where the handler of a linearly used
+   continuation is inlined at its use. README.md explains the terms reading,
+   contract, model, Rocq text of Simplify, nest of premises on calls, states
+   of record, anchored, [if_returns] and claim of text.
 
-   THE TWO LAYERS. THIS FILE IS THE LAYER OF THE WALK. It names no
-   case of the induction over a term. It has the nest
-   [own_arguments_calls], the premise [inlined_use_own_calls], the
-   statement that the claim gives the premise, and the two statements
-   of the walk, [inline_at_calls_statement] and
-   [rebuild_ac_dropped_inlined_at_calls_statement]. THE LAYER OF THE
-   CASE is SimplifyApplyContUpAtCallsSpec.v: one statement,
-   [simplify_apply_cont_up_at_calls_statement], which concludes the
-   way up of an [Apply_cont] of the induction and takes what this
-   file defines.
-
-   WHAT IT ANSWERS. The claim [simple_equal_is_equality]
-   (SimplifyExprInlineContractsSpec.v) says that [Simple.equal] of
-   two simples that read is the equality of what they read as, OF
-   EACH PAIR OF SIMPLES and in the form of all states. THAT CLAIM IS
-   RECORDED AS NOT HOLDING OF THE COMPILER (README.md, the section
-   CLAIMS THAT DO NOT HOLD OF THE COMPILER, the entry THE EQUALITY OF
-   SIMPLES THAT READ AS POISON). Of the proofs of the text of
-   Simplify, one lemma applies it: [inline_core]
-   (SimplifyApplyContInlineProofs.v); each statement over
-   that lemma takes it for that lemma. Where the
-   handler of a continuation is inlined at a use, the text of
-   [inline_linearly_used_continuation] (Simplify_apply_cont_expr.v 77
-   and 78; simplify/simplify_apply_cont_expr.ml 48) calls
-   [Simple.var] on the variable of a parameter and then
-   [Simple.equal] on the argument and what that call answered, for
-   each parameter. That lemma, and the lemma over it that the way up
-   of an [Apply_cont] takes ([rebuild_ac_dropped_inlined_acc],
-   SimplifyApplyContUpCorrectProofs.v), are in the form of all
-   states. HERE EACH OF THE TWO IS STATED AT ONE FUEL AND ONE STATE
-   with [ok] of the states of record that holds the inputs, AND THE
-   CLAIM IS NOT TAKEN: what is asked of [Simple.equal] is asked AT
-   THOSE CALLS, from the states of the run, as [own_argument_calls]
-   (SimplifySimpleEqualCallsPortSpec.v) asks it. Each call of the
-   text before the test is a call of the list of record
-   (SimplifyTextCallsSpec.v) and keeps the states of record: the
-   proofs show it, and no statement of this file takes a premise
-   for it.
-
-   WHAT IS HERE.
-   - [own_arguments_calls]: THE CALLS OF THE TEXT ON THE PAIRS, ONE
-     PAIR AFTER THE OTHER, from the state [s0]. For the variable of a
-     parameter and an argument: [own_argument_calls] from [s0]; and
-     where [Simple.var] returns and then [Simple.equal] returns, the
-     same of the pairs after this one, from the state after.
-   - [inlined_use_own_calls]: THE PREMISE. Of each [Apply_cont] whose
-     continuation the environment of the accumulator has as linearly
-     used and inlinable, with the parameters of that entry, and from
-     each state with [ok] that holds the accumulator and the
-     [Apply_cont]: the calls on the variables of the parameters and
-     the arguments are as [own_arguments_calls] asks.
-   - [simple_equal_is_equality_gives_inlined_use_own_calls_statement]:
-     at a reading that is the same at each state, the claim gives the
-     premise.
-   - [inline_at_calls_statement]: what the lemma [inline_core]
-     concludes of [inline_linearly_used_continuation], at one fuel
-     and one state with [ok] that holds the accumulator, the
-     parameters and the [Apply_cont], where the calls on the pairs
-     are, from that state, as [own_arguments_calls] asks at the one
-     reading. It takes the claim of text [listlabels_map2_text_claim]
-     (SimplifyListMap2TextSpec.v), and not [simple_equal_is_equality].
-   - [rebuild_ac_dropped_inlined_at_calls_statement]: what the lemma
-     [rebuild_ac_dropped_inlined_acc] says of the text of
-     [rebuild_apply_cont] where the handler is inlined at the use
-     under a rewrite that reads as a mask, at one fuel and one state
-     with [ok] that holds the arguments, the rewrite id, the
-     [Apply_cont] and the accumulator. It takes the premise
-     [inlined_use_own_calls] at the states of record and at the one
-     reading, and the claim of text, in the place of
-     [simple_equal_is_equality R]. [ac_acc_same] of that file is
-     written out.
-   The statements are proved in SimplifyApplyContInlineAtCallsProofs.v.
-
-   WHAT THE PREMISE SAYS OF A RUN, IN THE WORDS OF ITS DEFINITION.
-   Take an accumulator [uacc] and an [Apply_cont] [t], and a state
-   [s0] with [ok] of the record of states that holds the two. Where
-   the reading [X] gives, for the continuation of [t] in the
-   environment of [uacc], an entry that is linearly used and
-   inlinable with the parameters [bp]: for the variable [v] of the
-   parameter in front and the argument [arg] in front,
-   [own_argument_calls] from [s0] (at each state with [ok] that
-   stays from [s0] and holds [v], WHERE THE RUN OF THE CALL
-   [Simple.var v] FROM THAT STATE RETURNS a simple, the call of
-   [Simple.equal] on [arg] and that simple, from the state after,
-   answers [true] exactly where [arg] reads as the variable that
-   the simple reads as; the head of
-   SimplifySimpleEqualCallsPortSpec.v says it in full). And where
-   those two calls return, the same of the variable and the argument
-   after them, from the state at which [Simple.equal] returned; and
-   so on to the end of the shorter list. The variables are those
-   that the reading [I] gives for the parameters ([bp_var] of each
-   element of [bps_list]); the arguments are those that [X] reads
-   in [t] ([ac_parts]). [t] is the [Apply_cont] that the text gives
-   to [inline_linearly_used_continuation]: the one of the use after
-   its rewrite. NOTHING IS ASKED where a call raises or is out of
-   fuel, nor of a call between the pairs.
-
-   WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known. Of
-   [own_argument_calls]: the head of
-   SimplifySimpleEqualCallsPortSpec.v, at the words WHAT MAY NOT HOLD
-   OF A CALL OF THE COMPILER. Of the claim of text: the head of
-   SimplifyListMap2TextSpec.v, at the words of this paragraph. Of
-   the groups that the two statements of the walk take, as the
-   lemmas take them, this file says nothing. No sentence of
-   this file says what the model shows.
-
-   TESTED: NOT YET, of the premise as it is stated here. The head of
-   SimplifySimpleEqualCallsPortSpec.v says what a count at the call
-   could be.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows the premise of a
-      call of the compiler.
-   2. THE PREMISE IS OF EACH ACCUMULATOR, EACH [Apply_cont] AND EACH
-      STATE AS ITS DEFINITION SAYS, and not of the uses of a run
-      only; and [later_ok] asks each call at EACH state with [ok]
-      that stays from its anchor and holds the inputs.
-   3. ONE READING, THE SAME AT EACH STATE, as in the lemmas in the tree.
-      The other premises of the two statements of the walk are the
-      groups, in the form of all states: the statements are
-      in the form of the states for the premise on the calls only.
-   4. THE STATES ARE THE STATES OF RECORD ([record_states starts]),
-      and no other record of states: that each call before the test
-      keeps the states is shown of the list of record.
-   5. WHAT THE FUNCTION GIVEN AT THE END DOES
-      ([after_rebuild]) is asked in the form of all states, as the
-      lemma in the tree asks it.
-   6. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE CLAIM.
-
-   WHERE THE TEXT IS FROM. [inline_at_calls_statement] is the text of
-   the statement of the lemma [inline_core], and
-   [rebuild_ac_dropped_inlined_at_calls_statement] the text of the
-   statement of the lemma [rebuild_ac_dropped_inlined_acc], each
-   with the changes said above. [own_arguments_calls] has the shape
-   of [fold_meets_calls] (SimplifyFoldMeetsStatesSpec.v); the calls
-   that it asks are the two calls of the text that
-   [own_argument_calls] asks, of each pair in the order of the two
-   lists.
-   No function of the compiler is transcribed here. The calls asked
-   by [own_arguments_calls] have the order of Simplify's Rocq text
-   for each pair, visited in list order, as the CR above says. *)
+   The lemmas [inline_core] and [rebuild_ac_dropped_inlined_acc] assume the
+   claim [simple_equal_is_equality] of SimplifyExprInlineContractsSpec.v:
+   where [Simple.equal] on two simples with readings returns, it answers
+   whether the readings are equal. README.md records that claim as not
+   holding of the compiler, in its entry on the equality of simples whose
+   readings are poison. [inline_at_calls_statement] and
+   [rebuild_ac_dropped_inlined_at_calls_statement] are the statements of
+   these lemmas (SimplifyApplyContInlineProofs.v and
+   SimplifyApplyContUpCorrectProofs.v) at one fuel and one state of record,
+   with the claim replaced by [listlabels_map2_text_claim] and a premise on
+   the calls of [Simple.equal] that the text makes on the parameters and
+   arguments of the inlined use. The calls of the text before those keep the
+   states of record, as the proofs show. By
+   [simple_equal_is_equality_gives_inlined_use_own_calls_statement], the
+   claim gives the premise when every state has the reading of the claim.
+   SimplifyApplyContUpAtCallsSpec.v uses these definitions for the way up of
+   an [Apply_cont]. No function of the compiler is transcribed here. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -215,14 +92,10 @@ Import ListNotations.
 (* 1. The calls of the text on the pairs of an inlined use                  *)
 (* ======================================================================== *)
 
-(* THE CALLS OF THE TEXT ON THE PAIRS, ONE PAIR AFTER THE OTHER, from
-   the state [s0]: of the variables [vs] of the parameters and the
-   arguments [args]. For the variable and the argument in front,
-   [own_argument_calls] from [s0]; and where [Simple.var] returns and
-   then [Simple.equal] returns, the same of the two rests, from the
-   state after. A PREMISE ON THE CALLS OF A STATEMENT, AND NO CLAIM
-   OF A GROUP. *)
-(* ASSUMED where a statement takes it. Not shown. *)
+(* [own_argument_calls] of each variable of [vs] and argument of [args], in
+   order, each call asked at every later [ok] state that holds its inputs:
+   anchored at [s0], then where [Simple.equal] on the pair before returned.
+   It has the form of [fold_meets_calls] (SimplifyFoldMeetsStatesSpec.v). *)
 Fixpoint own_arguments_calls (St : states) (Rs : ocaml_state -> readings)
     (vs : list Simplify.decl.Variable_.t)
     (args : list Simplify.decl.Simple.t) (s0 : ocaml_state)
@@ -237,13 +110,9 @@ Fixpoint own_arguments_calls (St : states) (Rs : ocaml_state -> readings)
   | _, _ => True
   end.
 
-(* THE PREMISE: of each [Apply_cont] [t] whose continuation the
-   environment of [uacc] has as linearly used and inlinable, with the
-   parameters [bp] of that entry, from each state with [ok] that
-   holds [uacc] and [t], the calls on the variables of [bp] and the
-   arguments of [t]. *)
-(* ASSUMED where a statement takes it. Tested: not yet (the head of
-   this file). *)
+(* Suppose an [ok] state holds [uacc] and [t], and the continuation of [t]
+   has a linearly used, inlinable entry in [uacc]. The entry's parameter
+   variables and [t]'s arguments must satisfy [own_arguments_calls] there. *)
 Definition inlined_use_own_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (I : inline_readings) : Prop :=
@@ -264,8 +133,8 @@ Definition inlined_use_own_calls (St : states)
 (* 2. From the claim, at a reading that is the same at each state           *)
 (* ======================================================================== *)
 
-(* THE CLAIM [simple_equal_is_equality] GIVES THE PREMISE, where the
-   reading of each state is the reading of the claim. *)
+(* The claim gives the premise where every state has the reading of the
+   claim. *)
 Definition simple_equal_is_equality_gives_inlined_use_own_calls_statement
     : Prop :=
   forall R : readings,
@@ -278,15 +147,9 @@ Definition simple_equal_is_equality_gives_inlined_use_own_calls_statement
 (* 3. The walk                                                              *)
 (* ======================================================================== *)
 
-(* [inline_linearly_used_continuation] AT ONE FUEL AND ONE STATE: from
-   a state with [ok] of the states of record that holds the
-   accumulator, the parameters and the [Apply_cont], where the calls
-   on the pairs are from that state as [own_arguments_calls] asks,
-   where the run returns: what the lemma [inline_core] concludes (the
-   lists of the parameters and of the arguments have one length; the
-   term answered reads as the [Let]s of the parameters that are not
-   their own arguments, around the handler; the names answered read
-   as the free variables of that term). *)
+(* Where the run returns, the two lists have the same length, the term
+   answered has as reading the handler under a [Let] for each parameter whose
+   argument is not its own variable, and the names its free variables. *)
 Definition inline_at_calls_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings),
@@ -334,11 +197,10 @@ Definition inline_at_calls_statement : Prop :=
            end)
         any_exn n s.
 
-(* THE TEXT OF [rebuild_apply_cont] WHERE THE HANDLER IS INLINED AT THE
-   USE UNDER A REWRITE THAT READS AS A MASK, AT ONE FUEL AND ONE STATE:
-   the statement of the lemma [rebuild_ac_dropped_inlined_acc], from a
-   state with [ok] of the states of record that holds the arguments,
-   the rewrite id, the [Apply_cont] and the accumulator. *)
+(* For a handler inlined at a use under a rewrite with the reading [mask]:
+   if [after_rebuild] gives a result in [Q] wherever it returns on the inputs
+   of its premise ([ac_acc_same] written out), so does [rebuild_apply_cont]
+   from [s] at [n]. *)
 Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (W : rewrite_readings),

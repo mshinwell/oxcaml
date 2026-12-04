@@ -46,103 +46,30 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE CLAUSE OF THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND
-   WHOSE HANDLER IS KEPT, WITH THE ENVIRONMENT OF THE HANDLER SAID AS
-   THE TARGET OF A JOIN THAT HAS THE CONTRACT OF A JOIN AND NO
-   ANALYSIS. Definitions and two statements; the proofs are in
-   SimplifyLetContKeptJoinContractClausesProofs.v.
+(* This file defines a clause of [asks], the predicate that says what is
+   assumed at the call on a term, for a [Let_cont] that is not recursive and
+   whose handler is kept. It states two theorems about the clause, proved in
+   SimplifyLetContKeptJoinContractClausesProofs.v. README.md explains the
+   terms reading, model and Rocq text of Simplify, and says which join and
+   which meet the file means.
 
-   WHICH JOIN. The contract ([join_result_admits_uses],
-   FlambdaModelJoinContractSpec.v) is ONE NAMED PART of the clause,
-   asked of the run; nothing here gives it. It is PROVED FOR THE
-   N-WAY JOIN (the theorem [types_join_contract_sound], whose
-   statement is in SimplifyTypesJoinContractSpec.v, under its
-   premises); THE BINARY
-   JOIN, WHICH IS THE DEFAULT, IS NOT MODELLED. The clause does
-   not change with the join that is modelled: it names no analysis,
-   and the binary join answers none.
+   The clause is [let_cont_kept_join_asks_clause] of
+   SimplifyLetContKeptJoinClausesSpec.v with two parts replaced, so that it
+   names no analysis, which the binary join does not give: the contract of a
+   join, [join_result_admits_uses], replaces [join_guarantees_on], and
+   [target_good_of_contract] replaces [target_good]. The contract is proved
+   for the n-way join, under the premises of [types_join_contract_sound]
+   (SimplifyTypesJoinContractSpec.v).
 
-   WHY. The clause [let_cont_kept_join_asks_clause]
-   (SimplifyLetContKeptJoinClausesSpec.v) asks, where a join is made,
-   [join_guarantees_on] of the target and an analysis and
-   [target_good] of that analysis ([handler_env_joined]). The clause
-   here is that clause, word for word, with
-   [handler_env_joined_contract] in the place of
-   [handler_env_joined]: no analysis, [join_result_admits_uses] in
-   the place of [join_guarantees_on], [target_good_of_contract]
-   (FlambdaModelJoinContractExitsSpec.v) in the place of
-   [target_good]. The side with no join is [handler_env_unjoined] of
-   that file, by its name. The rest of the nest is that of the kept
-   clause.
-
-   WHAT IS STATED.
-   1. [let_cont_kept_join_contract_asks_gives_statement]: at the
-      states of record, where the reading of a continuation held
-      follows the states and [use_good] gives [good], THE CLAUSE HERE
-      GIVES [let_cont_kept_asks_clause]
-      (SimplifyLetContKeptClausesSpec.v). So a choice whose arm of
-      [asks] at such a [Let_cont] gives this clause (or the clause
-      of the inlined form) has the case of the way down by
-      [let_cont_both_down] (SimplifyLetContBothDownSpec.v).
-   2. [let_cont_kept_join_contract_asks_monotone_statement].
-
-   HOW IT STANDS TO THE CLAUSE OF SimplifyLetContKeptJoinClausesSpec.v.
-   Both give the kept clause. NEITHER IS PROVED FROM THE OTHER:
-   - of the join this clause asks LESS: the contract, and not the
-     addendum on an analysis ([join_guarantees_on] is the two,
-     FlambdaModelJoinContractSpec.v);
-   - of [good] this clause asks MORE: [target_good_of_contract]
-     supposes of the valuation of the target what the contract gives
-     and not the definitions of an analysis, so it is to hold of more
-     valuations than [target_good] is.
-   That clause stays as it is; no file of another folder changes.
-
-   WHAT IS THEN SHOWN, AND WHAT STAYS ASKED. SHOWN, by 1: the
-   [exits_admit] that the kept clause asks, for every list of outer
-   places, from the exits that the body's [down_post] has. ASKED IN
-   ITS PLACE, of the run, and shown by nothing here:
-   - what [uses_of] says is recorded for the continuation made is
-     the applications (in the reverse order of the list given to
-     the join, where a join is made);
-   - the environment of the outer call knows no parameter;
-   - WITH A JOIN: the source is the environment of the outer call
-     with the parameters defined, and is well formed; the
-     environment for each application is made of it ([use_made]);
-     the inputs of the model's join have that source and those uses
-     with their identifiers; THE CONTRACT OF THE JOIN
-     ([join_result_admits_uses] on the runs with values); and
-     [target_good_of_contract] at [good];
-   - WITH NO JOIN: [handler_made]; and that a valuation that is
-     [good] at the environment of an application has [use_good] at
-     the environment of the outer call.
-   [params_defined], [use_made] and [handler_made] are what the
-   statement of [compute_handler_env] concludes
-   (SimplifyJoinHandlerJoinSpec.v), of the environment that the
-   answer of the join reads as. NOTHING HERE APPLIES THAT STATEMENT,
-   and nothing here applies the statement of the contract for the
-   n-way join ([types_join_contract_sound]; the head of
-   SimplifyLetContKeptJoinContractSpec.v says what is known of it).
-   And between the answer of the join and the call on the handler
-   the text calls three more functions on the environment
-   ([DE.with_code_age_relation], [DE.bump_current_level_scope],
-   [Unbox_continuation_params.make_decisions]) and puts it in the
-   accumulator. THAT THE ACCUMULATOR OF THE HANDLER'S CALL READS AS
-   THAT SAME [target] STAYS ASKED, as in the kept clause.
-   STILL ASKED AS IN THE KEPT CLAUSE: the eight conditions that
-   select the branch; that [target] keeps the environment of the
-   outer call; every reading; the data at the end.
-
-   REACH IS NOT GAINED. No run is shown here to have this clause.
-   What changes is the form of what is asked where a join is made:
-   a premise that a statement of the binary join could also
-   conclude.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   - [let_cont_kept_join_contract_asks_gives_statement]: at the states that
+     the calls of [list_of_record] reach from the starts ([record_states]),
+     if each continuation held at a state keeps its reading at the states
+     that [stays] relates to it, and [use_good] gives [good], the clause
+     gives [let_cont_kept_asks_clause] (SimplifyLetContKeptClausesSpec.v).
+     This gives the kept alternative of the premise on [asks] of
+     [let_cont_both_down] (SimplifyLetContBothDownSpec.v).
+   - [let_cont_kept_join_contract_asks_monotone_statement]: if the clause
+     holds with [A], it holds with any [A'] that [A] implies. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -196,34 +123,15 @@ Local Abbreviation asks_type :=
    FlambdaModel.expr -> Prop).
 
 (* ======================================================================== *)
-(* 1. The nest of the clause of [asks], with the contract of a join         *)
+(* 1. The parts of the clause of [asks], with the contract of a join        *)
 (* ======================================================================== *)
 
-(* THE ENVIRONMENT OF THE HANDLER IS THE TARGET OF A JOIN OF THE
-   ENVIRONMENTS MADE OF THE USES, FOR A JOIN THAT HAS THE CONTRACT
-   ALONE, after the body handed [s0], [dacc0]. It is
-   [handler_env_joined] of SimplifyLetContKeptJoinClausesSpec.v, word
-   for word, but its two last parts, and no analysis is named. For
-   the applications of the continuation (an environment and arguments
-   each, in the order of the compiler's list of uses), an identifier
-   and an environment for each, and inputs of the model's join:
-   - WHATEVER [uses_of] SAYS IS RECORDED FOR THE CONTINUATION MADE, in
-     the accumulator handed, IS THOSE APPLICATIONS IN THE REVERSE
-     ORDER;
-   - the environment of the outer call knows no parameter;
-   - the source of the inputs is that environment with the parameters
-     defined ([params_defined]) and is well formed;
-   - the environment for each application is made of it
-     ([use_made]);
-   - the uses of the inputs are those environments with their
-     identifiers, in the reverse order;
-   - [target] has the contract of a join on the runs with values
-     ([join_result_admits_uses], FlambdaModelJoinContractSpec.v), IN
-     THE PLACE OF [join_guarantees_on];
-   - what that contract gives of the valuation of the target gives
-     [good] of it ([target_good_of_contract],
-     FlambdaModelJoinContractExitsSpec.v), IN THE PLACE OF
-     [target_good]. *)
+(* The environment [target] meets the contract of a join of the environments
+   made of the recorded uses ([join_result_admits_uses],
+   FlambdaModelJoinContractSpec.v). [target_good_of_contract]
+   (FlambdaModelJoinContractExitsSpec.v) asks [good] of every valuation of
+   [target] that the contract gives, not only of those that agree with the
+   definitions of an analysis. *)
 Definition handler_env_joined_contract (good : good_type)
     (uses_of : uses_of_type) (tenv : Typing_env.t) (tr : body_trace)
     (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
@@ -251,18 +159,12 @@ Definition handler_env_joined_contract (good : good_type)
     /\ target_good_of_contract good use_good good (lo_params o)
          (rev applications) inputs target.
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht] on the arm of a
-   handler that is kept: [kept_handler_asks] of
-   SimplifyLetContKeptClausesSpec.v with, in the place of its first
-   part (every exit of the body by the continuation admits
-   [target]): [target] is the target of a join of the environments
-   of the uses, for a join that has the contract alone
-   ([handler_env_joined_contract]), OR is made with no join
-   ([handler_env_unjoined], SimplifyLetContKeptJoinClausesSpec.v).
-   Nothing is asked of the variant of the body. It is
-   [kept_handler_join_asks] of that file with
-   [handler_env_joined_contract] in the place of
-   [handler_env_joined]. *)
+(* The conditions at the call on the handler, for a second trace [ht], are
+   [kept_handler_join_asks] (SimplifyLetContKeptJoinClausesSpec.v) with
+   [handler_env_joined_contract] in the place of [handler_env_joined]. Like
+   [kept_handler_asks], they assume [accumulator_reads] of the handler's
+   accumulator and [target], after three more functions of the text have run
+   on the environment. *)
 Definition kept_handler_join_contract_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -292,8 +194,11 @@ Definition kept_handler_join_contract_asks (St : states)
     /\ kept_after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv
          tr o s0 dacc0 body'' ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK:
-   [kept_after_body_asks] with [kept_handler_join_contract_asks]. *)
+(* For every result of the body at which [down_post_at] holds, at a state
+   with [ok] and [stays], the four conditions below hold, and
+   [kept_handler_join_contract_asks] holds of each second trace from there.
+   This is [kept_after_body_asks] (SimplifyLetContKeptClausesSpec.v) with
+   [kept_handler_join_contract_asks] in the place of [kept_handler_asks]. *)
 Definition kept_after_body_join_contract_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -308,6 +213,10 @@ Definition kept_after_body_join_contract_asks (St : states)
     stays St (bt_t26 tr) s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
       (bt_t26 tr) (bt_dacc_body tr) s0 dacc0 se0 body'' ->
+    (* CR-someday mshinwell: These four conditions leave out runs in which
+       [DA.are_lifting_conts] answers lifting out, [get_continuation_uses]
+       answers [None], [Continuation.sort] answers a sort other than
+       [Normal_or_exn], or the join answers a single inlinable use. *)
     not_lifting_at n dacc0 s0
     /\ uses_recorded_at tr n dacc0 se0 s0
     /\ sort_normal_at tr n dacc0 se0 s0
@@ -319,8 +228,9 @@ Definition kept_after_body_join_contract_asks (St : states)
          kept_handler_join_contract_asks St Rs Xs Ss Wks good uses_of kept
            reads A s dacc tenv metadata_of tr o s0 dacc0 body'' ht.
 
-(* OF A FIRST TRACE, WHOLE: [kept_trace_asks] with
-   [kept_after_body_join_contract_asks]. *)
+(* The conditions on a whole first trace are [kept_trace_asks] with
+   [kept_after_body_join_contract_asks] in the place of
+   [kept_after_body_asks]. *)
 Definition kept_trace_join_contract_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -331,6 +241,8 @@ Definition kept_trace_join_contract_asks (St : states)
     (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
+  (* CR-someday mshinwell: This clause leaves out a kept handler that is an
+     exception handler. *)
   /\ th_is_exn (bt_head tr) = false
   /\ exists o : lc_opening,
        body_asks St Rs Xs covered uses_of reads A s tenv metadata_of e_m tr o
@@ -341,13 +253,9 @@ Definition kept_trace_join_contract_asks (St : states)
 (* 2. The clause of [asks], with the contract of a join                     *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE, WHOSE
-   HANDLER IS KEPT AND SIMPLIFIED UNDER THE TARGET OF A JOIN OF THE
-   ENVIRONMENTS OF ITS USES, FOR A JOIN THAT HAS THE CONTRACT ALONE,
-   OR UNDER AN ENVIRONMENT MADE WITH NO JOIN:
-   [let_cont_kept_asks_clause] of SimplifyLetContKeptClausesSpec.v
-   with [kept_trace_join_contract_asks] in the place of
-   [kept_trace_asks]. *)
+(* The clause of [asks] is [let_cont_kept_asks_clause]
+   (SimplifyLetContKeptClausesSpec.v) with [kept_trace_join_contract_asks]
+   in the place of [kept_trace_asks]. *)
 Definition let_cont_kept_join_contract_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -366,6 +274,9 @@ Definition let_cont_kept_join_contract_asks_clause (St : states)
             = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
+            (* CR-someday mshinwell: This leaves out runs in which
+               [Replay_history.replay_continuation_mapping] answers
+               [Replayed]. *)
             still_recording_from St c n s1
               (lc_term handler occurrences traps can_be_lifted)
             /\ forall tr : body_trace,
@@ -383,16 +294,10 @@ Definition let_cont_kept_join_contract_asks_clause (St : states)
 (* 3. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE CLAUSE WITH THE CONTRACT GIVES THE CLAUSE OF THE KEPT FORM, at
-   the states of record, where the reading of a continuation held
-   follows the states and [use_good] gives [good]: what the kept
-   clause asks of the exits of the body ([exits_admit], for every
-   list of outer places) follows from the exits that the body's
-   [down_post] has and from [handler_env_joined_contract], by
-   [join_contract_of_uses_reversed_admits]
-   (SimplifyLetContKeptJoinContractSpec.v), or from
-   [handler_env_unjoined], by [handler_made_admits]
-   (SimplifyLetContKeptJoinSpec.v). *)
+(* Under the premises below, the clause gives the kept clause: each exit of
+   the body by the continuation admits [target], for every list of outer
+   places that [outers_known] accepts. The proof uses
+   [join_contract_of_uses_reversed_admits] and [handler_made_admits]. *)
 Definition let_cont_kept_join_contract_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -413,7 +318,7 @@ Definition let_cont_kept_join_contract_asks_gives_statement : Prop :=
       let_cont_kept_asks_clause St Rs Xs Ss Wks good covered uses_of kept
         reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* THE CLAUSE WITH THE CONTRACT GIVES MORE OF A LARGER [A]. *)
+(* If the clause holds with [A], it holds with any [A'] that [A] implies. *)
 Definition let_cont_kept_join_contract_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

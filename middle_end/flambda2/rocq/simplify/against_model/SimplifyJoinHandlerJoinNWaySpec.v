@@ -39,82 +39,31 @@
    text as a function (PROVENANCE.md has the row). This file has the
    MIT header of an original file: are more credits owed? *)
 
-(* THE ENVIRONMENT OF A HANDLER MADE FROM THE ENVIRONMENT OF THE FORK,
-   UNDER THE N-WAY JOIN: a statement of [compute_handler_env] of
-   Simplify (Join_points.v), beside SimplifyJoinHandlerJoinSpec.v,
-   which it follows line for line but on the side where a join is
-   made: there the join of typing environments answers no analysis;
-   here it answers one, as the n-way join does (types/join_levels.ml 46
-   to 58).
+(* The theorem here, proved in SimplifyJoinHandlerJoinNWayProofs.v, is about
+   [compute_handler_env] (Join_points.v), which makes the environment of a
+   handler from the environment at the fork, the [Let_cont] whose body holds
+   the uses. It is about the n-way join, whose join of typing environments
+   answers an analysis (types/join_levels.ml 46 to 58). The compiler runs
+   it, with the meet of types/meet_and_n_way_join.ml, where
+   Flambda_features.join_algorithm () answers N_way; by default it runs the
+   binary join of types/join_levels_old.ml and the meet of
+   types/meet_and_join.ml, which the model does not have. README.md explains
+   the terms reading, contract, model and Rocq text of Simplify.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way.
+   If the function returns, its result is not marked as a single inlinable
+   use, its extra parameters and arguments are those given, and the typing
+   environment of its handler's environment has a reading [target]. Either
+   there are two uses or more and [handler_made] holds of [target]
+   (SimplifyJoinHandlerNoJoinSpec.v), or [joined] holds of a source,
+   environments for the uses, [target] and an analysis. The source is [tenv]
+   with the parameters defined ([params_defined]), and the environment of
+   each use is made from its application ([use_made]).
 
-   WHICH CASE: every case but the one inlinable use of a continuation
-   that is not recursive ([not_one_inlinable]); with no use or one,
-   the join is made; with two uses or more, by cases on what the flag
-   of the join at join points reads as ([flag_asks]), as in
-   SimplifyJoinHandlerJoinSpec.v.
-
-   WHAT IS ASKED WHERE THE JOIN IS MADE ([join_side_n_way]): the uses
-   fit their applications ([uses_fit]); and, wherever the definition of
-   the parameters returns on the environment of the fork after the
-   lifted constants, the premises of the statement of [join] under the
-   n-way join (SimplifyJoinPointsJoinNWaySpec.v) hold of what it
-   returned: the extra arguments "Ok", no equation of a common
-   subexpression propagated, the join of typing environments answering
-   an analysis and an environment that read as the model's, related by
-   [joined] to every reading of the source and of the uses, and THE
-   ANALYSIS CREATING NO VARIABLE AT THE JOIN, so that no extra
-   parameter is added (a run that creates one is NOT COVERED). Where
-   no join is made, what SimplifyJoinHandlerJoinSpec.v asks
-   ([no_join_side]).
-
-   THE STATEMENT. Under the readings, the sixteen groups of
-   contracts that it shows and all the premises: if the typing
-   environment of the fork reads as [tenv] and the parameters as
-   [params] and [kinds], then, IF THE FUNCTION RETURNS, the result is
-   not the case of one inlinable use, has the extra parameters and
-   arguments that were given, and the typing environment of its
-   environment for the handler reads as an environment [target] of the
-   model of which one of two things holds:
-   - NO JOIN: there are two uses or more, and [target] has
-     [handler_made] (SimplifyJoinHandlerNoJoinSpec.v);
-   - A JOIN: there are a source, an environment for each use and an
-     analysis, of the model, such that the source is [tenv] with the
-     parameters defined ([params_defined]), the environment for each
-     use is made of its application ([use_made]), and [joined] holds
-     of the source, those environments, [target] and the analysis.
-   THE STATEMENT IS TRUE OF EVERY RELATION [joined], ALSO OF ONE THAT
-   NOTHING HAS: what a join answers is in the premise, and [joined] is
-   what a statement that uses this one supposes of the answer
-   (SimplifyTypesJoinGuaranteesOnSpec.v gives one: the contract of a
-   join on the runs with values, of inputs whose uses are those
-   environments in the reverse order). WHICH OF THE TWO HOLDS IS NOT
-   SAID.
-
-   NOT COVERED, beside what SimplifyJoinHandlerJoinSpec.v says is not:
-   an analysis that creates a variable at the join; the three calls on
-   nothing added of SimplifyJoinPointsJoinNWaySpec.v
-   ([no_extra_params] of [EPA.empty], [empty_extension_keeps],
-   [concat_empty]) are premises.
-
-   NOT SAID: that the function returns; which of the two things holds;
-   anything of the other fields of the environment of the handler,
-   among them the analysis that it is given, and of [escapes].
-
-   The proofs are in SimplifyJoinHandlerJoinNWayProofs.v. This file
-   follows no file of the compiler; its premises name the calls that
-   SimplifyJoinHandlerJoinSpec.v and SimplifyJoinPointsJoinNWaySpec.v
-   name, each as a property of what a declared call returns. NO
-   PROGRAM OF THE TEXT IS WRITTEN HERE. *)
+   The theorem assumes sixteen groups of contracts, a reading [tenv] of the
+   fork's typing environment with [typing_env_fits], [params_read] of the
+   parameters, that the parameter variables are distinct and that [tenv] does
+   not bind them, and premises on declared calls, listed at the statement.
+   [joined] is a parameter, assumed of readings of what the join answers. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -141,16 +90,10 @@ Import ListNotations.
 (* 1. The premises about the calls                                          *)
 (* ======================================================================== *)
 
-(* WHAT IS ASKED WHERE THE JOIN IS MADE, UNDER THE N-WAY JOIN: A PART
-   OF THE PREMISE BELOW. The uses fit their applications; and,
-   wherever the definition of the parameters returns, on the
-   environment of the fork after the lifted constants, the premises of
-   the statement of [join] about its calls hold of what it returned
-   (SimplifyJoinPointsJoinNWaySpec.v), the answer with this property:
-   [joined] holds of every source that the environment with the
-   parameters defined reads as, of every list of environments that
-   the environments made for the uses read as, of the answer and of
-   the reading of the analysis. *)
+(* What is asked where the join is made: [uses_fit], and four conditions
+   wherever DE.define_parameters returns. One is that, wherever the join
+   returns, it answers an environment and an analysis with readings of which
+   [joined] holds, for every reading of the source and of the uses. *)
 Definition join_side_n_way (R : readings) (X : expr_readings)
     (J : join_readings)
     (an_reads :
@@ -177,7 +120,12 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
        (Simplify.decl.Downwards_env.define_parameters false denv2
           params')
        (fun denv3 =>
+          (* CR-someday mshinwell: This conjunct leaves out the runs in which
+             the extra arguments of some use are invalid. *)
           extra_args_ok extra use_envs
+          (* CR-someday mshinwell: This conjunct leaves out the runs in which
+             the join of the equations of common subexpressions answers some
+             equations. *)
           /\ cse_join_nothing X denv3 use_envs params'
           /\ at_the_join_call cut_after denv3 params' lifted extra
                (join_call_answers_with_analysis an_reads R X denv3 use_envs
@@ -187,13 +135,18 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
                        env_reads R (denv_typing_env X denv3) source ->
                        use_envs_read R X use_envs use_ms ->
                        joined source use_ms target analysis_m))
+          (* CR-someday mshinwell: This conjunct leaves out the runs in which
+             the analysis that the join answers creates a variable at the
+             join. *)
           /\ at_the_join_call cut_after denv3 params' lifted extra
                (no_variable_created X denv3 use_envs)).
 
-(* WHAT IS ASKED OF THE CALLS: A PREMISE, NOT COVERED BY A CONTRACT.
-   IT IS NO RECORD OF ONE RUN. [handler_asks]
-   (SimplifyJoinHandlerJoinSpec.v) with [join_side_n_way] where the
-   join is made. *)
+(* The premise on what the declared calls of [compute_handler_env] return:
+   [handler_asks] (SimplifyJoinHandlerJoinSpec.v), with [join_side_n_way]
+   where the join is made. [flag_asks] asks [join_side_n_way] with no use or
+   one, and with two uses or more it asks [join_side_n_way] where the flag
+   of the join at join points is true and [no_join_side] where it is
+   false. *)
 Definition handler_asks_n_way (R : readings) (X : expr_readings)
     (J : join_readings)
     (an_reads :
@@ -222,6 +175,9 @@ Definition handler_asks_n_way (R : readings) (X : expr_readings)
               (Simplify.decl.Downwards_env.add_lifted_constant_state None
                  denv1 lifted)
               (fun denv2 =>
+                 (* CR-someday mshinwell: This conjunct leaves out the runs
+                    in which the addition of the lifted constants loses a
+                    reading of the typing environment. *)
                  (forall tenv : Typing_env.t,
                     env_reads R (denv_typing_env X denv1) tenv ->
                     env_reads R (denv_typing_env X denv2) tenv)
@@ -235,28 +191,9 @@ Definition handler_asks_n_way (R : readings) (X : expr_readings)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE PREMISES, EACH BY ITS NAME. THE SIXTEEN GROUPS OF CONTRACTS,
-   each a record of ASSUMED claims about declared calls of the
-   compiler's text, at the readings that it takes, described in its
-   file: [environments] (SimplifyTypingEnvContractsSpec.v);
-   [parameters] (SimplifyJoinContractsSpec.v); [definitions]
-   (SimplifyBindingSpec.v); [parameter_variables], [denv_texts] and
-   [folds] (SimplifyJoinDefineContractsSpec.v); [use_texts] and
-   [use_denv_texts] (SimplifyJoinUseEnvContractsSpec.v); [two_lists]
-   and [unknown_types_texts] (SimplifyJoinUnknownTypesContractsSpec.v);
-   [maps] and [handler_texts] (SimplifyJoinHandlerContractsSpec.v);
-   [typing_env_texts] and [param_definitions]
-   (SimplifyJoinHandlerOneUseContractsSpec.v); [join_calls]
-   (SimplifyJoinPointsContractsSpec.v); [timed_calls]
-   (SimplifyJoinHandlerJoinContractsSpec.v). THEN: [good] gives
-   [use_good]; THE READINGS OF THE INPUTS: the typing environment of
-   the fork reads as [tenv] and the parameters as [params] and [kinds]
-   ([params_read], SimplifyJoinReadingsSpec.v); [typing_env_fits] of
-   [tenv]; the parameters distinct and unknown to [tenv]; AND THE
-   PREMISES NOT COVERED BY A CONTRACT, each stated by what declared
-   calls return: [not_one_inlinable]; [no_extra_params] of the extra
-   parameters given and of [EPA.empty]; [empty_extension_keeps];
-   [concat_empty]; [handler_asks_n_way]. *)
+(* The premises on declared calls are [not_one_inlinable],
+   [no_extra_params] of the extra parameters given and of the empty ones,
+   [empty_extension_keeps], [concat_empty] and [handler_asks_n_way]. *)
 Definition compute_handler_env_at_fork_n_way_correct_statement : Prop :=
   forall (R : readings) (X : expr_readings) (J : join_readings),
     environments R (name_of J) (subkind_of X) ->
@@ -301,7 +238,11 @@ Definition compute_handler_env_at_fork_n_way_correct_statement : Prop :=
         NoDup params ->
         Forall (fun x => Typing_env.mem None tenv (Name_var x) = false)
           params ->
+        (* CR-someday mshinwell: This premise leaves out the one inlinable use
+           of a continuation that is not recursive. *)
         not_one_inlinable is_recursive uses ->
+        (* CR-someday mshinwell: This premise leaves out the runs in which the
+           extra parameters and arguments given hold a parameter. *)
         no_extra_params J extra ->
         no_extra_params J
           Simplify.decl.Continuation_extra_params_and_args.empty ->

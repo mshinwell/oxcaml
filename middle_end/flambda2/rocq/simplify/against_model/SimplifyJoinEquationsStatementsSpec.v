@@ -26,181 +26,31 @@
  ******************************************************************************)
 
 
-(* A DRAFT, ON THE KIT OF CODES, BASE 5: THE TWO STATEMENTS OF THE UNIT
-   OF THE EQUATIONS ON THE PARAMETERS OF A CONTINUATION AT A USE, AT
-   THE STATES OF RECORD, AND EACH AGAIN WITH ITS WHOLE PREMISE AS ONE
-   DEFINITION OVER A MACHINE. Proved in
-   SimplifyJoinEquationsStatementsProofs.v (the first, the second
-   and the forms with the one premise, in three parts of that
-   file). THE EXAMPLE of the unit is
-   SimplifyJoinEquationsJointExample.v: the whole premise of each
-   statement holds at a toy machine. Nothing there is of the
-   compiler, and the statements are not applied there.
+(* The statements here, proved in SimplifyJoinEquationsStatementsProofs.v,
+   are about [add_equations_on_params] (Join_points.v), which adds to a
+   typing environment the equations on the parameters of a continuation at
+   a use. README.md explains the terms reading, contract, held, states of
+   record and nest of premises on calls, and which join and meet are meant.
 
-   THE STATEMENTS IN THE TREE THAT THIS UNIT STATES AGAIN, under new names;
-   they stay as they are:
-   - [add_equations_on_params_statement] (SimplifyJoinEquationsSpec.v),
-     stated again as [equations_on_params_states_statement] and
-     [equations_on_params_machine_statement];
-   - [add_equations_on_params_names_statement]
-     (SimplifyJoinUseEnvSpec.v), stated again as
-     [equations_names_states_statement] and
-     [equations_names_machine_statement].
-   What they take is stated again too: of the group
-   [environments] (SimplifyTypingEnvContractsSpec.v) the claims of a
-   meet, of the adding of an equation and of the unknown type of a
-   subkind; the group [parameters]
-   (SimplifyJoinContractsSpec.v); the premises [loop_asks]
-   (SimplifyJoinEquationsSpec.v) and [loop_adds_no_name]
-   (SimplifyJoinUseEnvSpec.v), as the two nests. ONE PART OF THOSE
-   CLAIMS IS STATED AGAIN AS A PREMISE OF THE FIRST NEST AND AS NO
-   CLAIM: that a meet and an equation keep the simples at the normal
-   name mode (the fields [meet_terms] and [equation_terms] of
-   [environments]).
+   [equations_on_params_states_statement] and
+   [equations_names_states_statement] are forms, at the states of record, of
+   [add_equations_on_params_statement] (SimplifyJoinEquationsSpec.v) and
+   [add_equations_on_params_names_statement] (SimplifyJoinUseEnvSpec.v).
+   From every state of record that holds the inputs and satisfies the start
+   condition, if the function returns an environment, that environment has
+   at the state after a reading [tenv'] such that [equations_added] holds
+   of [tenv], the reading of the given environment, and [tenv']; in the
+   second statement [tenv'] also knows no name that [tenv] does not know
+   ([no_new_name]).
 
-   WHAT THEY ARE: the statements of the same two names of a form
-   before the codes, WHICH THIS TREE HAS NOT, with these changes.
-   - THE START CONDITION is one definition ([equations_start],
-     [equations_names_start], SimplifyJoinEquationsStatesSpec.v), and
-     its nests are in the form of a call after another: each call
-     asked only from the states that follow its anchor, the first
-     from those that follow the state of the call of the text.
-   - THE GROUPS are taken in the form of the states ([meet_claims],
-     [subkind_claims], SimplifyEnvironmentsPortSpec.v;
-     [equation_sound_claims], SimplifyTermsCallsPortSpec.v;
-     [parameter_claims], SimplifyJoinParametersPortSpec.v). Each is
-     its instance of the form over a machine (proved in the files of
-     proofs beside those three). The claim of a meet and the claim
-     of the unknown type of a subkind are IN THE FORM OF ONE
-     WITNESS. THE GROUP OF A MEET HAS TWO FIELDS: of an answer [Ok],
-     that it loses no value AND that in the valuation given back no
-     name under a [Get_tag] relation of what is read holds an
-     immediate; and what an answer [Bottom] says. The two
-     other claims of a meet that the group had (the alias on the
-     left; what a meet with the type of one constant keeps) are in a
-     group apart ([meet_kept_claims]), which no statement of this
-     file takes; [fold_meets_states_statement] of
-     SimplifyFoldMeetsStatesSpec.v takes it.
-     NEITHER THE GROUP OF A MEET NOR THAT OF AN EQUATION SAYS
-     ANYTHING OF THE SIMPLES AT THE NORMAL NAME MODE:
-     [meet_witness_ok] had that part and has it no more, and
-     [equation_sound_claims] is [equation_claims]
-     (SimplifyEquationClaimsPortSpec.v) without it. It is asked of
-     the calls of the first nest.
-   - THE LAWS. ONE LAW OF THE READINGS IS TAKEN, under the kit's
-     name: [type_env_follow] (SimplifyStatesSpec.v), of two parts:
-     the reading of a type held, and the readings of an environment
-     held, are the same at a later state. The proofs use both, to
-     carry a reading along the walk, and no other law of the
-     readings. THE KIT'S GROUP [state_laws] GIVES IT
-     ([laws_give_type_env_follow_statement], proved), so a caller
-     that holds the group can use the statements. [view_follows] of
-     the view of the variables and of the view of the names: to
-     carry what an identifier reads as to a later state. The laws of
-     [stays] and that the calls of the walk keep the states are not
-     premises: at the states of record they are proved
-     ([reached_stays_laws]; each call is in the list).
-
-   THE FORMS WITH THE ONE PREMISE. [port_equations_premise] and
-   [port_equations_names_premise] are the instances, at the machine
-   of Simplify's Rocq text, of the one definition over a machine
-   ([gequations_premise], [gequations_names_premise],
-   SimplifyJoinEquationsPremiseSpec.v): the law, the two views, the
-   four groups, [ok] of the state of the call, that it holds the
-   inputs, and the start condition. In
-   [equations_on_params_machine_statement] and
-   [equations_names_machine_statement] that instance is the one
-   premise: NO PREMISE IS IN A FORM OVER [M]. Each is the statement
-   at the states of record, premise by premise
-   ([equations_machine_statement_iff_statement],
-   [equations_names_machine_statement_iff_statement], proved). THE
-   COMPUTATION AND THE CONCLUSION ARE AT THE MACHINE OF THE TEXT:
-   these are not statements of every machine, and the Example shows
-   the premise at a toy, not a conclusion.
-
-   NO RUN OF A CALL IS ASKED AT EVERY STATE WITHOUT A GUARD.
-   - The claims of the groups are asked from the states with [ok]
-     that hold the inputs of the call, at every fuel, where the call
-     returns.
-   - The nests are asked from the states with [ok] that follow an
-     anchor and hold the inputs. What they ask of a meet and of an
-     equation ("keeps" and "keeps the simples at the normal name
-     mode"; in the second nest "no new name") is OF
-     EVERY READING of the environment given at the state of the call
-     and OF EVERY READING of the answer at the state after: at those
-     states, and at no other. The anchor of the meet is the state
-     after the unknown type of the subkind was answered; that of the
-     equation, the state after the meet, after the bottom type, or
-     after the test of the subkind (the head of
-     SimplifyJoinEquationsMachineSpec.v).
-   - The law of the readings ([type_env_follow]) is of two states of
-     which one follows the other, and of a value held at the first.
-     THE TWO LAWS OF THE VIEWS ([view_follows]) HAVE NO SUCH GUARD:
-     each is of two states of which one follows the other and of
-     EVERY entry that the view reads at the first, held or not, at a
-     state with [ok] or not. They ask nothing of the run of a call.
-   - The start condition is of the state of the call of the text.
-   - TWO READINGS ARE OF NO STATE: [X], of which only [subkind_of] is
-     used (what a declared kind with a subkind reads as), and [J]
-     (the list of the parameters; the variable and the kind with a
-     subkind of a parameter). They are functions of values: no call
-     is asked through them.
-   THE STATEMENTS TAKE NO GROUP IN ITS FORM IN THE TREE, no premise on the
-   width of an accumulator (the width is a level of the nest), no
-   reading of an accumulator and no claim of text.
-
-   THE PREMISES HERE AGAINST THOSE OF THE FORM BEFORE THE CODES. The
-   groups ask for one witness where those asked of every reading of
-   an answer: that the forms of every reading give the forms of one
-   witness is proved over a machine
-   (SimplifyEnvironmentsMachineProofs.v). The nests ask of fewer
-   states: that the premises of the form before give these nests is
-   NOT PROVED. THE FIRST NEST ASKS ONE THING THAT THE GROUPS HERE DO
-   NOT SAY: of each meet and each equation of the nest, that it
-   keeps the simples at the normal name mode, OF EVERY READING. That
-   the claims of every reading of a meet (the form before,
-   [gmeet_every_claims]) give that premise of a meet at each anchor
-   is proved over a machine ([gmeet_all_give_terms_calls],
-   SimplifyTermsCallsProofs.v); that the claim of an equation with
-   its three parts ([gequation_claims]) gives that premise of an
-   equation is proved under two conditions
-   ([gequation_claims_give_terms_calls], the same file), and
-   without them it is NOT PROVED.
-
-   WHAT A STATEMENT SAYS. From every state of record that holds the
-   environment, the parameters and the types given, and at which the
-   start condition holds: if the function returns, THERE IS an
-   environment of the model that the environment answered reads as,
-   AT THE STATE AFTER, to which the equations were added
-   ([equations_added], SimplifyJoinEquationsSpec.v); in the second
-   statement, one that also knows no name that the environment
-   given did not ([no_new_name], SimplifyJoinUseEnvSpec.v). NEITHER
-   SAYS that the function returns, nor anything of another reading
-   of the environment answered. A STATEMENT FROM STARTS THAT REACH
-   NOTHING SAYS NOTHING. What the nests ask of a meet and of an
-   equation are premises of EVERY reading; the second nest asks of a
-   meet what is KNOWN FALSE OF SOME MEETS (the head of
-   SimplifyJoinEquationsStatesSpec.v): where a premise is not met,
-   the statement says nothing. THE FIRST NEST ASKS OF EACH MEET AND
-   EACH EQUATION OF THE LOOP THAT IT KEEPS THE SIMPLES AT THE NORMAL
-   NAME MODE, which README.md records as not holding of an equation
-   and of a meet after the current unit changes (the section
-   "Claims that do not hold of the compiler"; the head of
-   SimplifyJoinEquationsStatesSpec.v). NOTHING SHOWS IT OF THE
-   CALLS OF THE LOOP IN A RUN OF THE COMPILER. Tested: by a count
-   on runs, which found no call against it where it asked it and
-   which is not the premise: the head of
-   SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT ON
-   RUNS FOUND AT THE CALLS OF THE LOOP, has the counts and what
-   they do not show. OF THE SECOND NEST THE SAME ITEM HAS A SECOND
-   COUNT: under the reading of that count a name is added at some
-   calls of the equations, and by the compiler's own membership at
-   no call.
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The start condition of the first statement, [equations_start]
+   (SimplifyJoinEquationsStatesSpec.v), asks readings of the inputs at the
+   call, [equations_inputs_fit] and the nest [loop_asks_calls]; that of the
+   second, [equations_names_start], also asks [loop_adds_no_name_calls].
+   Both statements also assume [type_env_follow], [view_follows] of both
+   views, and the groups of contracts [meet_claims], [subkind_claims],
+   [equation_sound_claims] and [parameter_claims]. The two statements at
+   the machine of the text take all these premises as one definition. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -220,9 +70,9 @@ From SimplifyAgainstModel Require Export SimplifyJoinEquationsSpec
   SimplifyStateLawsMachineSpec SimplifyJoinEquationsStatesSpec.
 Import ListNotations.
 
-(* THE KIT'S GROUP OF THE LAWS GIVES THE ONE LAW THAT THE TWO STATEMENTS
-   TAKE: two of the five parts of its field [follows]. So a caller
-   that holds [state_laws] can use them. *)
+(* [type_env_follow], the law of the readings that the statements below
+   assume, is two of the five parts of the field [follows] of
+   [state_laws]. So a caller that has [state_laws] can use them. *)
 Definition laws_give_type_env_follow_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
@@ -236,7 +86,7 @@ Definition laws_give_type_env_follow_statement : Prop :=
                 M Simplify.decl.Flambda2_types.t),
     state_laws St Rs tc cr tn nr alias_of -> type_env_follow St Rs.
 
-(* THE FIRST STATEMENT: the equations are added. *)
+(* The first statement: the equations are added. *)
 Definition equations_on_params_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -265,7 +115,7 @@ Definition equations_on_params_states_statement : Prop :=
              env_reads (Rs s') te' tenv'
              /\ equations_added tenv params kinds args tenv').
 
-(* THE SECOND STATEMENT: and no name is added. *)
+(* The second statement: as the first, and no name becomes known. *)
 Definition equations_names_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -299,11 +149,9 @@ Definition equations_names_states_statement : Prop :=
 (* The statements with the whole premise over a machine                     *)
 (* ======================================================================== *)
 
-(* WHAT BOTH STATEMENTS TAKE OF THE LAWS AND OF THE CLAIMS, AT THE
-   MACHINE OF THE TEXT: the instance of [gequations_groups]
-   (SimplifyJoinEquationsPremiseSpec.v) at the codes of the declared
-   types, the readings of each state, the readings of the parameters
-   of the folder, the two views and the declared calls. *)
+(* The instance of [gequations_groups] (SimplifyJoinEquationsPremiseSpec.v)
+   at the machine of the text: what both statements assume of the laws and
+   the contracts. *)
 Definition port_equations_groups (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
@@ -329,8 +177,8 @@ Definition port_equations_groups (St : states)
     Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation.
 
-(* THE INSTANCE IS WHAT THE STATEMENTS AT THE STATES OF RECORD TAKE,
-   premise by premise. *)
+(* [port_equations_groups] is equivalent to the laws and the groups of
+   contracts that the first two statements take. *)
 Definition port_equations_groups_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv Dn : Type)
@@ -344,12 +192,9 @@ Definition port_equations_groups_iff_statement : Prop :=
         /\ subkind_claims St Rs (subkind_of X)
         /\ parameter_claims St Rs X J tv vr tnm nmr.
 
-(* THE WHOLE PREMISE OF THE FIRST STATEMENT AT THE MACHINE OF THE TEXT:
-   the instance of the one definition over a machine
-   ([gequations_premise], SimplifyJoinEquationsPremiseSpec.v) at the
-   codes of the declared types, the readings of each state, the
-   readings of the parameters of the folder, the two views and the
-   declared calls. *)
+(* The instance of [gequations_premise] (SimplifyJoinEquationsPremiseSpec.v)
+   at the machine of the text: the laws and the groups, [ok] of the state
+   [s] of the call, that [s] holds the inputs, and the start condition. *)
 Definition port_equations_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
@@ -381,8 +226,8 @@ Definition port_equations_premise (St : states)
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
-(* THE WHOLE PREMISE OF THE SECOND STATEMENT AT THE MACHINE OF THE
-   TEXT: the instance of [gequations_names_premise]. *)
+(* The same for the second statement: the instance of
+   [gequations_names_premise]. *)
 Definition port_equations_names_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
@@ -414,8 +259,8 @@ Definition port_equations_names_premise (St : states)
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
-(* THE FIRST STATEMENT WITH THAT DEFINITION AS ITS ONE PREMISE: no
-   premise of it is in a form over [M]. *)
+(* The first statement, with [port_equations_premise] as its one
+   premise. *)
 Definition equations_on_params_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -438,12 +283,13 @@ Definition equations_on_params_machine_statement : Prop :=
            /\ equations_added tenv params kinds args tenv')
       any_exn n s.
 
-(* The two forms of the first statement are one. *)
+(* The two forms of the first statement are equivalent. *)
 Definition equations_machine_statement_iff_statement : Prop :=
   equations_on_params_machine_statement
   <-> equations_on_params_states_statement.
 
-(* THE SECOND STATEMENT WITH ITS WHOLE PREMISE AS ITS ONE PREMISE. *)
+(* The second statement, with [port_equations_names_premise] as its one
+   premise. *)
 Definition equations_names_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -467,6 +313,6 @@ Definition equations_names_machine_statement : Prop :=
            /\ no_new_name tenv tenv')
       any_exn n s.
 
-(* The two forms of the second statement are one. *)
+(* The two forms of the second statement are equivalent. *)
 Definition equations_names_machine_statement_iff_statement : Prop :=
   equations_names_machine_statement <-> equations_names_states_statement.

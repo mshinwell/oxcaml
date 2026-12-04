@@ -26,18 +26,19 @@
  ******************************************************************************)
 
 
-(* CR mshinwell: [apply_cont_down_calls] is a premise on four of the calls
-   that the Rocq text of [simplify_apply_cont] makes
-   (Simplify_apply_cont_expr.v lines 248, 249, 257 and 258;
-   simplify/simplify_apply_cont_expr.ml lines 178, 186 and 185), in their
-   order in that text: [AC.args], [S.simplify_simples] on the arguments
-   returned, [DA.denv] and [AC.continuation]. From the state after, it asks
-   what [record_use_calls] (SimplifyRecordUseStatesSpec.v) asks of the
-   record of the use (line 259; line 184). It does not ask the call of
-   [apply_cont_use_kind] between them (line 252; line 181). It is a
-   predicate of these proofs, a nest of [later_ok], and not a transcription
-   of that text as a function (PROVENANCE.md has the row). This file has the
-   MIT header of an original file: are more credits owed? *)
+(* CR mshinwell: [apply_cont_down_calls] asks four selected calls of
+   the text of [simplify_apply_cont] (Simplify_apply_cont_expr.v 248,
+   249, 257 and 258; simplify/simplify_apply_cont_expr.ml 178, 186
+   and 185), in their order in that Rocq text: [AC.args], then
+   [S.simplify_simples] on the arguments answered, then [DA.denv]
+   and [AC.continuation]; and, from the state after, what
+   [record_use_calls] (SimplifyRecordUseStatesSpec.v) asks of the
+   record of the use (259; 184). The intervening call of
+   [apply_cont_use_kind] (252; 181) is not asked by this nest.
+   It is a predicate of these proofs (a nest of [later_ok]), and not
+   a transcription of that text as a function (PROVENANCE.md has
+   the row). This file has the MIT header of an original file: are
+   more credits owed? *)
 
 (* The theorem here, proved in SimplifyApplyContDownCallsProofs.v, is about
    [simplify_apply_cont] (Simplify_apply_cont_expr.v lines 243 to 277;
@@ -52,11 +53,9 @@
    reached from those starts by any sequence of listed calls on held inputs.
    It starts from a state [s0] that satisfies [ok] and
    holds ([held]) the accumulator and the [Apply_cont], with one reading [R]
-   at every state. It does not assume the groups [simples] and
-   [environments], nor the lemma's premises [use_width_is_64] and
-   [fold_meets_keep]. In their place it assumes [apply_cont_down_calls] at
-   [s0], and two fields of [simples] as [normal_mode_claim] and
-   [fold_right_text_claim]. It also assumes [fold_left_map2_text_claim],
+   at every state. It assumes [apply_cont_down_calls] at [s0], and two
+   fields of [simples] as [normal_mode_claim] and [fold_right_text_claim].
+   It also assumes [fold_left_map2_text_claim],
    [list_rev_claim], [readings_follow], [cue_update_keeps] and
    [cue_parts_held].
 

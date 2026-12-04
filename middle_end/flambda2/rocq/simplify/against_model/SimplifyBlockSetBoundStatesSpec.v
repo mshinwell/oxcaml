@@ -25,6 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* CR mshinwell: the field [bound_type_tagged_zero_ok] asks two calls,
+   the number 0 at a width and then the type of one tagged immediate, in
+   the order in which the compiler's text of the unit result makes them.
+   It is a predicate of these proofs, and not a transcription of that
+   text as a function (PROVENANCE.md has the row). This file has the MIT
+   header of an original file: are more credits owed? *)
+
 (* The theorem here is about [simplify_block_set] (Simplify_binary_primitive.v),
    which simplifies a store to a field of a block whose result a [Let] binds.
    It restates [simplify_block_set_binds_statement] (SimplifyBlockSetSpec.v,
@@ -50,13 +57,6 @@
    three unproved claims of [block_set_bound_claims] and the claims on binding
    a variable that [block_set_bound_premise] lists. This file follows no file
    of the compiler. *)
-
-(* CR mshinwell: The field [bound_type_tagged_zero_ok] states two calls, the
-   number 0 at a width and then the type of one tagged immediate, in the order
-   in which the compiler's text of the unit result makes them. It is a
-   predicate of these proofs, not a transcription of that text as a function
-   (PROVENANCE.md has the row). This file has the MIT header of an original
-   file: are more credits owed? *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.

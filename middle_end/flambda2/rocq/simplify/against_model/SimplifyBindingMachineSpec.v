@@ -26,73 +26,27 @@
  ******************************************************************************)
 
 
-(* THE BINDING OF THE VARIABLE OF A RESULT, OVER A MACHINE: the two
-   claims of text that are the unit's own, and THE WHOLE PREMISE OF
-   THE THEOREM AS ONE CONJUNCTION ([gbinding_premise]). The theorem is
-   [add_variable_starts_carried] of SimplifyBindingStatesSpec.v
-   ([add_variable_starts_states], which concludes less, is a
-   corollary of it); its statement over the machine of the text takes
-   the instance of this conjunction as its one premise.
+(* This file defines [gbinding_premise]: over a machine, the premise of
+   the theorem about binding the variable of a result with
+   [DA.add_variable], as one conjunction. SimplifyBindingStatesSpec.v
+   states the theorem ([add_variable_starts_carried_statement]); there
+   the instance of the conjunction at the machine of the text,
+   [port_binding_premise], is the one premise of
+   [add_variable_starts_machine_statement]. SimplifyBindingJointExample.v
+   gives an instance at a toy machine.
+   README.md explains the terms reading, contract, claim of text, held,
+   over a machine and machine of the text.
 
-   WHAT IS HERE.
-   1. THE UNIT'S OWN TWO CLAIMS OF TEXT ([gbinding_text_claims]): the
-      adding of a variable to an accumulator, and to an environment,
-      each runs as its text, in the form [gruns_as_text] of
-      SimplifyMachineSpec.v. The text of a declared value is read at
-      a state [sx]. EACH CLAIM IS OF EVERY FUEL AND EVERY STATE, AND
-      OF THE TEXT READ AT ANY STATE [sx]. At the instance of
-      Simplify's Rocq text the text is a function of that text; at a
-      toy it is a computation of the toy.
-      THE TWO CLAIMS OF TEXT OF A VALUE that the unit takes too (the
-      environment of an accumulator, the typing environment of an
-      environment) are not stated here: they are the group
-      [gvalue_text_claims] of SimplifyValueTextsMachineSpec.v.
-   2. WHAT IS ASKED OF THE MODEL'S VALUES ALONE
-      ([binding_model_premises]): the nine premises of the theorem
-      that are of no machine, no state and no reading.
-   3. THE WHOLE PREMISE ([gbinding_premise]), of the inputs of a call
-      and of the state [s] of that call:
-      - TWO LAWS OF THE STATES, AND NOT THE FIFTEEN: the reading of a
-        type and of an environment follows the states
-        ([gtype_env_follow], SimplifyStateLawsMachineSpec.v), the two
-        that the proof uses. The group of the fifteen laws
-        ([gstate_laws]) gives them and is not taken;
-      - THE TEXT OF A VALUE HELD IS HELD, of the two texts that the
-        proof reads: the text of an accumulator and the text of an
-        environment ([creading_held], the same file), each read at a
-        state;
-      - the two claims of text of a value and the unit's own two;
-      - the claims about calls: the name of a variable and the kind
-        of a type ([gname_kind_claims],
-        SimplifyNameKindMachineSpec.v); THE DEFINITION, ITS JOINED
-        FIELD ALONE ([gdefinition_joined],
-        SimplifyDefinitionsMachineSpec.v): the group of the
-        definitions has two fields, and the other one (a bound
-        variable made reads as its variable) is not used by the proof
-        and is not taken; the adding of an equation
-        ([gequation_claims], SimplifyEquationClaimsSpec.v);
-      - what is asked of the model's values alone;
-      - of the state of the call: it has [gok], it holds the
-        accumulator, the bound variable and the type, and THE START
-        CONDITION: the typing environment of the text of the
-        accumulator, read at that state, reads there as [tenv]; the
-        type reads there as [ty_m]; the bound variable reads as [x_m]
-        from the states after it ([gbound_variable_reads]).
-      THE TYPING ENVIRONMENT OF AN ACCUMULATOR is the composition of
-      the readings of the claims of text of a value: the typing
-      environment of the text of the environment of the text of the
-      accumulator. NO CALL IS IN THAT READING OF AN ACCUMULATOR, AND NO
-      CONJUNCT NAMES THE FIELD [r_accumulator] OF THE READINGS. At the
-      Rocq text that field is the reading in the tree of an accumulator,
-      which is two declared calls asked at every fuel and from every
-      state; the law that says that it follows the states is one of
-      the fifteen and is not among the two that are taken. The record
-      of readings that an instance gives still has the field; no
-      conjunct reads it.
+   1. [gbinding_text_claims]: the claims of text of this file, that adding
+      a variable to an accumulator, and to an environment, runs as its
+      text.
+   2. [binding_model_premises]: the nine premises of the theorem that
+      speak of the model's values only.
+   3. [gbinding_premise]: the whole premise, of the inputs of a call and
+      of the state of the call.
 
-   NOTHING HERE IS PROVED OF THE COMPILER. THE INSTANCE AT SIMPLIFY'S
-   ROCQ TEXT is in SimplifyBindingStatesSpec.v; an instance at a toy
-   that has a maker is in SimplifyBindingJointExample.v.
+   The laws and claims that [gbinding_premise] takes are unproved; the
+   theorem assumes them.
 
    This file follows no file of the compiler. *)
 
@@ -114,10 +68,8 @@ Import ListNotations.
 (* 1. The unit's own two claims of text                                     *)
 (* ======================================================================== *)
 
-(* [da_text] and [de_text]: the text of an accumulator and of an
-   environment, read at a state. Of each claim, a call and THE TEXT
-   THAT IT RUNS AS. The calls: the adding of a variable to an
-   accumulator; the adding of a variable to an environment. *)
+(* [da_text sx] and [de_text sx] give the text of an accumulator and of an
+   environment at the state [sx]. *)
 Record gbinding_text_claims (MC : machine)
     {Dacc DaccT Denv DenvT BVar Ty : Type}
     (da_text : m_state MC -> Dacc -> DaccT)
@@ -127,14 +79,16 @@ Record gbinding_text_claims (MC : machine)
     (de_add_variable : Denv -> BVar -> Ty -> m_comp MC Denv)
     (de_add_variable_text : DenvT -> BVar -> Ty -> m_comp MC DenvT)
     : Prop := {
-  (* The adding of a variable to an accumulator runs as its text. The
-     [text_da_add_variable]. *)
+  (* Adding a variable to an accumulator runs as its text, for the text
+     at any state [sx]: [text_da_add_variable] (SimplifyBindingSpec.v)
+     over a machine. *)
   g_text_da_add_variable :
     forall (sx : m_state MC) (dacc : Dacc) (x : BVar) (ty : Ty),
       gruns_as_text MC (da_add_variable dacc x ty) (da_text sx)
         (da_add_variable_text (da_text sx dacc) x ty);
-  (* The adding of a variable to an environment runs as its text. The
-     [text_de_add_variable]. *)
+  (* Adding a variable to an environment runs as its text, for the text
+     at any state [sx]: [text_de_add_variable] (SimplifyBindingSpec.v)
+     over a machine. *)
   g_text_de_add_variable :
     forall (sx : m_state MC) (denv : Denv) (x : BVar) (ty : Ty),
       gruns_as_text MC (de_add_variable denv x ty) (de_text sx)
@@ -145,11 +99,9 @@ Record gbinding_text_claims (MC : machine)
 (* 2. What is asked of the model's values alone                             *)
 (* ======================================================================== *)
 
-(* The nine premises of the theorem that are of the model alone: of
-   the environment [tenv] of the [Let], the variable [x_m] that it
-   binds, the type [ty_m] that Simplify gives the variable, and the
-   defining expression [d]. Each is a definition of
-   SimplifyBindingSpec.v or of the model, used as it is. *)
+(* The nine premises of the theorem that speak only of the model's
+   values: of the typing environment [tenv], the variable [x_m] that the
+   [Let] binds, the type [ty_m] that Simplify gives it, and [d]. *)
 Definition binding_model_premises
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
@@ -181,14 +133,15 @@ Section Binding_premise.
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
   Context (St : gstates).
-  (* The codes: of the types of the readings; of a kind, a name, a
-     variable and a bound name; of an environment; of the texts of an
-     accumulator and of an environment. *)
+  (* The codes: of the types that the readings interpret; of a kind, a
+     name, a variable and a bound name; of an environment; of the texts
+     of an accumulator and of an environment. *)
   Context
     (dacc_c te_c ty_c smp_c bvar_c kd_c nm_c vr_c bname_c denv_c dat_c
        det_c : code).
   Context (ND Mode : Type).
-  (* The readings and the view of the names. *)
+  (* The readings at a state, the view of the table of names, and the
+     readings of a variable and of a kind. *)
   Context
     (Rs : m_state MC ->
           greadings (El dacc_c) (El te_c) (El ty_c) (El smp_c) (El bvar_c))
@@ -197,12 +150,15 @@ Section Binding_premise.
     (kind_of : El kd_c -> flambda_kind).
   (* The normal name mode. *)
   Context (normal : Mode).
-  (* The texts. *)
+  (* The texts at a state, the environment that the text of an
+     accumulator has, and the typing environment that [de_te] gives an
+     environment at a state. *)
   Context (da_text : m_state MC -> El dacc_c -> El dat_c)
     (de_text : m_state MC -> El denv_c -> El det_c)
     (text_denv : El dat_c -> El denv_c)
     (de_te : m_state MC -> El denv_c -> El te_c).
-  (* The calls of the claims of text, and the two texts. *)
+  (* The calls of the claims of text, and the texts of adding a
+     variable. *)
   Context (da_denv : El dacc_c -> m_comp MC (El denv_c))
     (de_typing_env : El denv_c -> m_comp MC (El te_c))
     (da_add_variable :
@@ -223,15 +179,16 @@ Section Binding_premise.
        El te_c -> El bname_c -> El kd_c -> m_comp MC (El te_c))
     (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c)).
 
-  (* THE TYPING ENVIRONMENT OF AN ACCUMULATOR, read at a state: the
-     typing environment of the text of the environment of the text of
-     the accumulator. *)
+  (* The typing environment of an accumulator at the state [sx]: [de_te sx]
+     of the environment of its text. It makes no call; no conjunct of
+     [gbinding_premise] uses the field [r_accumulator] of the readings. *)
   Definition gaccumulator_te (sx : m_state MC) (dacc : El dacc_c)
       : El te_c :=
     de_te sx (text_denv (da_text sx dacc)).
 
-  (* THE WHOLE PREMISE OF THE THEOREM, of the inputs of a call of the
-     text and of the state [s] of that call. *)
+  (* The whole premise of the theorem, of the inputs of a call and of its
+     state [s]. Of the laws of the states it takes only [gtype_env_follow],
+     and of the claims about definitions only [gdefinition_joined]. *)
   Definition gbinding_premise
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : El dacc_c) (x : El bvar_c) (ty : El ty_c)

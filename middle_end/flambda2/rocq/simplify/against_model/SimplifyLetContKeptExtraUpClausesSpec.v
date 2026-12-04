@@ -25,25 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: The clause [let_cont_kept_extra_asks_up_clause], with
-   [up_kept_extra_handler_asks] and the two definitions before it, is a nest
-   of conditions over the calls of the way up of a [Let_cont] that is not
-   recursive and whose handler is kept (Simplify_let_cont_expr.v): the
-   station [handler_station] of SimplifyLetContRebuildCallsSpec.v, then the
+(* CR mshinwell: the clause [let_cont_kept_extra_asks_up_clause], with
+   [up_kept_extra_handler_asks] and the two definitions before it, is
+   a nest over the calls of the way up of a [Let_cont] that is not
+   recursive and is kept (Simplify_let_cont_expr.v): the station
+   [handler_station] of SimplifyLetContRebuildCallsSpec.v and the
    three stations and the two conditions of
-   SimplifyLetContKeptRebuildCallsSpec.v, named in the order of the path of
-   that text. It writes out no call of that text itself: the calls are in
-   the stations, whose files have their own CR. One definition
-   ([up_kept_extra_end_asks]) names two functions of the text of the
-   accumulator ([Upwards_acc.creation_dacc], [Upwards_acc.flow_result]),
-   each in an equation. It is a predicate used by these proofs, not a
-   transcription of that text as a function. Simplify_let_cont_expr.v
-   follows middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the compiler's
-   licence (LGPL-2.1 with the special exception on linking, in the file
-   LICENSE at the root of this repository), while this file has the MIT
-   header of this folder. Which notice should this file carry: the header
-   of the source, this one, or both, with separately scoped notices? *)
+   SimplifyLetContKeptRebuildCallsSpec.v, taken by name, in the order
+   of the path of that text. It writes out no call of that text
+   itself (the calls are in the stations, whose files have their own
+   CR). ONE DEFINITION ([up_kept_extra_end_asks]) names two functions
+   of the text of the accumulator ([Upwards_acc.creation_dacc],
+   [Upwards_acc.flow_result]), each in an equation. It is a predicate
+   of these proofs, and no transcription of that text as a function.
+   That file follows
+   middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
 
 (* This file defines the clauses of the way up (Simplify's upward pass) for a
    [Let_cont] that is not recursive and whose handler is kept and may gain

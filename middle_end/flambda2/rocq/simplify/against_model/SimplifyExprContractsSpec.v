@@ -26,59 +26,31 @@
  ******************************************************************************)
 
 
-(* THE CONTRACTS OF AN EXPRESSION: the claims about the compiler that a
-   theorem about a function of Simplify on expressions takes, under the
-   readings of SimplifyReadingsSpec.v and SimplifyExprReadingsSpec.v.
-   They continue SimplifyContractsSpec.v, IN FIVE NEW GROUPS, and change
-   nothing of it: [texts], [cmaps], [apply_conts], [simplified],
-   [library]. A theorem takes the groups that its proof
-   uses, and its statement shows them.
+(* This file declares five groups of contracts for the theorems about the
+   functions of Simplify on expressions, in addition to those of
+   SimplifyContractsSpec.v: [texts], [cmaps], [apply_conts], [simplified]
+   and [library]. The first four take the expression readings of
+   SimplifyExprReadingsSpec.v; [library] takes no reading. The fields are
+   unproved claims about the compiler, and a theorem assumes the groups that
+   its proof uses. README.md explains the terms reading, contract, claim of
+   text and Rocq text of Simplify.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what it
-   says and one line of evidence that begins ASSUMED. The lines of the
-   OCaml original are under middle_end/flambda2/ of the tree; the lines
-   of the Rocq text of Simplify, under its folder.
+   The Rocq text of Simplify calls declared functions on accumulators and
+   environments. A field of [texts] says that such a function runs as its
+   Rocq text ([runs_as_text]), through a reading such as [da_text] of a
+   declared accumulator as the record of env/Downwards_acc.v; what the
+   function does is then proved from the text. The texts follow, in
+   simplify/: env/downwards_acc.ml 114, 120 and 135 to 140;
+   env/continuation_uses_env.ml 65 to 109; env/continuation_uses.ml 27 and
+   39 to 59; env/one_continuation_use.ml 20 to 27; env/downwards_env.ml 284
+   and 542; simplify_simple.ml 57 to 65. OCaml paths are relative to
+   middle_end/flambda2/, except stdlib/ and utils/ at the root of the tree;
+   Rocq paths are relative to middle_end/flambda2/rocq/simplify/.
 
-   THE TEXTS. The accumulators and the environments are declared names
-   where Simplify calls them, and they have a Rocq text (env/). A field
-   of [texts] says that a declared function RUNS AS ITS TEXT through the
-   readings [*_text]: what the text returns, read so, the declared
-   function returns ([runs_as_text]). What the function does is then
-   PROVED from the text. The evidence of such a field is that the text
-   follows, definition by definition, the compiler's file that the
-   declared name stands for. WHAT WAS CHECKED: the Rocq text of each
-   function of [texts] was read beside its OCaml original, line for
-   line, for this file (simplify/env/downwards_acc.ml 114, 120 and 135
-   to 140; continuation_uses_env.ml 65 to 109; continuation_uses.ml 27
-   and 39 to 59; one_continuation_use.ml 20 to 27; downwards_env.ml 284
-   and 542; simplify_simple.ml 57 to 65): they do the same. NOT CHECKED:
-   the functions that those texts call, which are declared names with
-   contracts of their own; that the readings [*_text] are the
-   compiler's values field for field (no test converts an accumulator).
-
-   THE MAPS ([cmaps]). A declared map of continuations is read as a find
-   function ([cmap_find]). The laws assumed: [find_opt] answers it;
-   [update] at [k] holds at [k] what the function returns on what the
-   map held there, and elsewhere what the map held; no two continuations
-   read as one. They take for granted that two continuations that the
-   compiler's map takes as one key are one value of the declared type
-   (a continuation of the compiler is a number).
-
-   WHAT WAS TESTED, of every field of this file and of
-   SimplifyExprUpContractsSpec.v: none fails a run of the tests of the
-   contracts. For a field that says a function runs as its text, the
-   compiler's function and the OCaml extracted from its Rocq text were
-   called on the same inputs and what they return compared word for
-   word; they agree, also where neither returns (the same exception).
-   LIMITS of that evidence: one OCaml state, the inputs tried, the
-   extraction trusted; not every fuel and every state. Five fields
-   ([cont_of_injective], [cmap_find_opt], [ac_get_continuation],
-   [ac_get_args], [ac_import_continuation]) hold under the readings that
-   the test uses (the compiler's own getters) and by reading the
-   source, and a run says nothing of them; under an ARBITRARY reading
-   [X] nothing is shown, and every one of them STAYS ASSUMED.
-
-   LIMITS: those of SimplifyContractsSpec.v. *)
+   A declared map of continuations has a reading as a find function,
+   [cmap_find]. The fields of [cmaps] take for granted that two
+   continuations that the compiler's map takes as one key are one value of
+   the declared type: a continuation of the compiler is a number. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
@@ -100,17 +72,16 @@ From SimplifyAgainstModel Require Export SimplifyContractsSpec
   SimplifyExprReadingsSpec.
 Import ListNotations.
 
-(* A declared computation runs as a text through a reading: with every
-   fuel and from every state, the declared computation, followed by the
-   reading of what it returns, ends as the text ends (the form of
-   contracts/List.v of the Rocq text of Simplify, with a reading). *)
+(* At every fuel and from every state, the run of [m], with [read] applied
+   to what it returns, ends as the run of [text] ends. This is the form of
+   contracts/List.v of the Rocq text of Simplify, with a reading. *)
 Definition runs_as_text {A C : Type} (m : M A) (read : A -> C) (text : M C)
     : Prop :=
   forall (n : nat) (s : ocaml_state),
     run (bind m (fun a => ret (read a))) n s = run text n s.
 
-(* The result of [simplify_simples] of the declaration, as the record of
-   the text. *)
+(* This gives the declared result of [simplify_simples] as the record of its
+   text, with the same simples and types. *)
 Definition simples_result_text
     (r : Simplify.decl.Simplify_simple.simplify_simples_result)
     : Simplify.Simplify_simple.simplify_simples_result :=
@@ -124,22 +95,16 @@ Definition simples_result_text
 (* ======================================================================== *)
 
 Record texts (X : expr_readings) : Prop := {
-  (* [DA.denv] is the projection of its field. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 162 to 165 (the projection);
-     the original: simplify/env/downwards_acc.ml 114.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [DA.denv] runs as the projection of the text's record. Text:
+     env/Downwards_acc.v 162 to 165; OCaml: simplify/env/downwards_acc.ml
+     114. *)
   text_da_denv :
     forall dacc : Simplify.decl.Downwards_acc.t,
       runs_as_text (Simplify.decl.Downwards_acc.denv dacc) (fun d => d)
         (ret (Simplify.env.Downwards_acc.denv (da_text X dacc)));
-  (* [DA.record_continuation_use] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 281 to 291; the original:
-     simplify/env/downwards_acc.ml 135 to 140.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [DA.record_continuation_use] runs as its text. Text:
+     env/Downwards_acc.v 281 to 291; OCaml: simplify/env/downwards_acc.ml
+     135 to 140. *)
   text_da_record_continuation_use :
     forall (dacc : Simplify.decl.Downwards_acc.t)
       (k : Simplify.decl.Continuation.t)
@@ -152,46 +117,32 @@ Record texts (X : expr_readings) : Prop := {
         (fun p => (da_text X (fst p), snd p))
         (Simplify.env.Downwards_acc.record_continuation_use
            (da_text X dacc) k kind denv tys);
-  (* [DA.map_flow_acc] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 204 to 208; the original:
-     simplify/env/downwards_acc.ml 120.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [DA.map_flow_acc] runs as its text. Text: env/Downwards_acc.v 204 to
+     208; OCaml: simplify/env/downwards_acc.ml 120. *)
   text_da_map_flow_acc :
     forall (dacc : Simplify.decl.Downwards_acc.t)
       (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
       runs_as_text (Simplify.decl.Downwards_acc.map_flow_acc dacc f)
         (da_text X)
         (Simplify.env.Downwards_acc.map_flow_acc (da_text X dacc) f);
-  (* [DE.typing_env] is the projection of its field. *)
-  (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
-     the original: simplify/env/downwards_env.ml 284.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [DE.typing_env] runs as the projection of the text's record. Text:
+     env/Downwards_env.v 186 to 200; OCaml: simplify/env/downwards_env.ml
+     284. *)
   text_de_typing_env :
     forall denv : Simplify.decl.Downwards_env.t,
       runs_as_text (Simplify.decl.Downwards_env.typing_env denv)
         (fun te => te) (ret (denv_typing_env X denv));
-  (* [DE.with_typing_env] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
-     simplify/env/downwards_env.ml 542.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [DE.with_typing_env] runs as its text. Text: env/Downwards_env.v 1166
+     to 1169; OCaml: simplify/env/downwards_env.ml 542. *)
   text_de_with_typing_env :
     forall (denv : Simplify.decl.Downwards_env.t)
       (te : Simplify.decl.Flambda2_types.Typing_env.t),
       runs_as_text (Simplify.decl.Downwards_env.with_typing_env denv te)
         (de_text X)
         (Simplify.env.Downwards_env.with_typing_env (de_text X denv) te);
-  (* [CUE.record_continuation_use] runs as its text. *)
-  (* ASSUMED. Text: env/Continuation_uses_env.v 184 to 191; the
-     original: simplify/env/continuation_uses_env.ml 106 to 109.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [CUE.record_continuation_use] runs as its text. Text:
+     env/Continuation_uses_env.v 184 to 191; OCaml:
+     simplify/env/continuation_uses_env.ml 106 to 109. *)
   text_cue_record_continuation_use :
     forall (cue : Simplify.decl.Continuation_uses_env.t)
       (k : Simplify.decl.Continuation.t)
@@ -204,35 +155,26 @@ Record texts (X : expr_readings) : Prop := {
         (fun p => (cue_text X (fst p), snd p))
         (Simplify.env.Continuation_uses_env.record_continuation_use
            (cue_text X cue) k kind denv tys);
-  (* [Continuation_uses.create] runs as its text. *)
-  (* ASSUMED. Text: env/Continuation_uses.v 48 to 51; the original:
-     simplify/env/continuation_uses.ml 27.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [Continuation_uses.create] runs as its text. Text:
+     env/Continuation_uses.v 48 to 51; OCaml:
+     simplify/env/continuation_uses.ml 27. *)
   text_cu_create :
     forall (k : Simplify.decl.Continuation.t)
       (arity : Simplify.decl.Flambda_arity.t_Unarized),
       runs_as_text (Simplify.decl.Continuation_uses.create k arity)
         (cu_text X) (Simplify.env.Continuation_uses.create k arity);
-  (* [Continuation_uses.add_use] runs as its text. *)
-  (* ASSUMED. Text: env/Continuation_uses.v 77 to 112; the original:
-     simplify/env/continuation_uses.ml 39 to 59.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [Continuation_uses.add_use] runs as its text. Text:
+     env/Continuation_uses.v 77 to 112; OCaml:
+     simplify/env/continuation_uses.ml 39 to 59. *)
   text_cu_add_use :
     forall (cu : Simplify.decl.Continuation_uses.t)
       (u : Simplify.decl.One_continuation_use.t),
       runs_as_text (Simplify.decl.Continuation_uses.add_use cu u)
         (cu_text X)
         (Simplify.env.Continuation_uses.add_use (cu_text X cu) u);
-  (* [One_continuation_use.create] runs as its text. *)
-  (* ASSUMED. Text: env/One_continuation_use.v 46 to 50; the original:
-     simplify/env/one_continuation_use.ml 27.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [One_continuation_use.create] runs as its text. Text:
+     env/One_continuation_use.v 46 to 50; OCaml:
+     simplify/env/one_continuation_use.ml 27. *)
   text_ocu_create :
     forall (kind : Simplify.decl.Continuation_use_kind.t)
       (denv : Simplify.decl.Downwards_env.t)
@@ -242,12 +184,9 @@ Record texts (X : expr_readings) : Prop := {
         (Simplify.decl.One_continuation_use.create kind denv id tys)
         (ocu_text X)
         (Simplify.env.One_continuation_use.create kind denv id tys);
-  (* [Simplify_simple.simplify_simples] runs as its text. *)
-  (* ASSUMED. Text: Simplify_simple.v 100 to 108; the original:
-     simplify/simplify_simple.ml 57 to 65.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head). *)
+  (* [Simplify_simple.simplify_simples] runs as its text. Text:
+     Simplify_simple.v 100 to 108; OCaml: simplify/simplify_simple.ml 57 to
+     65. *)
   text_simplify_simples :
     forall (dacc : Simplify.decl.Downwards_acc.t)
       (simples : list Simplify.decl.Simple.t),
@@ -262,47 +201,24 @@ Record texts (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record cmaps (X : expr_readings) : Prop := {
-  (* No two continuations read as one. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml (a continuation is a number
-     of the compiler); the model's continuations are numbers too. NONE:
-     no test converts them. *)
+  (* Two continuations with the same reading [cont_of] are equal.
+     Evidence: identifiers/int_ids.ml, where a continuation of the compiler
+     is a number; the model's continuations are numbers too. *)
   cont_of_injective :
     forall k k' : Simplify.decl.Continuation.t,
       cont_of X k = cont_of X k' -> k = k';
-  (* [find_opt] answers what the map holds. *)
-  (* ASSUMED. The maps of continuations are those of
-     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
-     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
-     algorithms/patricia_tree.ml 1742 to 1745 (find_opt), with 1260 to
-     1270 (find_tree).
-     Tested outside this tree (test 92): 104 pairs of a map and a
-     continuation built by hand (13 maps of 0 to 6 bindings, among them
-     the empty map and the union of a map with itself; 8
-     continuations), the answer read against the bindings of the map:
-     104 hold, none against it; the control (the value at another
-     continuation) fails on 404 of 404. NOT TRIED: two continuations
-     that compare equal and differ; maps of more than six bindings;
-     continuations of another compilation unit. *)
+  (* [find_opt] answers what [cmap_find] gives for the map at [k].
+     Evidence: identifiers/continuation.ml 164 to 166;
+     algorithms/patricia_tree.ml 2186 to 2189, 2244 to 2245, 1742 to 1745
+     and 1260 to 1270. *)
   cmap_find_opt :
     forall (A : Type) (k : Simplify.decl.Continuation.t)
       (m : Simplify.decl.Continuation.Map.t A),
       runs_as_text (Simplify.decl.Continuation.Map.find_opt k m)
         (fun o => o) (ret (cmap_find X A m k));
-  (* [update] at [k]: the map returned holds at [k] what the function
-     returned on what the map held there. *)
-  (* ASSUMED. The maps of continuations are those of
-     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
-     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
-     algorithms/patricia_tree.ml 769 to 776 (update), with 737 to 767
-     (update_tree).
-     Tested outside this tree (test 92): 520 cases (the 104 pairs of the
-     field [cmap_find_opt], 5 functions that record their calls): at
-     the continuation, the map returned holds what the function answered
-     on what the map held, in 520, none against it, the function called
-     exactly once, on what the map held, in 520; the control (against
-     what the map held) fails on 351 of 351. NOT TRIED: two
-     continuations that compare equal and differ; maps of more than six
-     bindings; a function that raises. *)
+  (* If every value that [f] returns on what [m] holds at [k] satisfies
+     [P], so does what the map returned by [update] holds at [k].
+     Evidence: algorithms/patricia_tree.ml 769 to 776 and 737 to 767. *)
   cmap_update_here :
     forall (A : Type) (k : Simplify.decl.Continuation.t)
       (f : option A -> M (option A))
@@ -310,14 +226,9 @@ Record cmaps (X : expr_readings) : Prop := {
       if_returns (f (cmap_find X A m k)) P ->
       if_returns (Simplify.decl.Continuation.Map.update k f m)
         (fun m' => P (cmap_find X A m' k));
-  (* [update] at [k] keeps what the map holds elsewhere. *)
-  (* ASSUMED. As the field before this one: algorithms/patricia_tree.ml
-     769 to 776 (update), with 737 to 767 (update_tree).
-     Tested outside this tree (test 92): on the same 520 cases, at each
-     of the 7 other continuations the map returned holds what the map
-     given held, in 520, none against it; the control (asked at the
-     continuation itself too) fails on 351 of 351. NOT TRIED: as the
-     field before this one. *)
+  (* If [update] at [k] returns a map, the map holds at every other
+     continuation what [m] holds there. Evidence: as for
+     [cmap_update_here]. *)
   cmap_update_elsewhere :
     forall (A : Type) (k : Simplify.decl.Continuation.t)
       (f : option A -> M (option A))
@@ -333,9 +244,9 @@ Record cmaps (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record apply_conts (X : expr_readings) : Prop := {
-  (* The getters of [Flambda.Apply_cont] answer the parts. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (the record and its
-     projections). *)
+  (* The getters of the continuation and of the arguments of
+     [Flambda.Apply_cont] answer those parts of [ac_parts]. Evidence:
+     terms/apply_cont_expr.ml, the record and its projections. *)
   ac_get_continuation :
     forall ac : Simplify.decl.Apply_cont_expr.t,
       runs_as_text (Simplify.decl.Flambda.Apply_cont.continuation ac)
@@ -344,8 +255,8 @@ Record apply_conts (X : expr_readings) : Prop := {
     forall ac : Simplify.decl.Apply_cont_expr.t,
       runs_as_text (Simplify.decl.Flambda.Apply_cont.args ac)
         (fun a => a) (ret (snd (fst (ac_parts X ac))));
-  (* [with_debuginfo] keeps the parts. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (with_debuginfo). *)
+  (* [with_debuginfo] keeps the parts that [ac_parts] gives. Evidence:
+     terms/apply_cont_expr.ml ([with_debuginfo]). *)
   ac_with_debuginfo :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (dbg : Simplify.decl.Debuginfo.t),
@@ -359,9 +270,8 @@ Record apply_conts (X : expr_readings) : Prop := {
 
 Record simplified (X : expr_readings) : Prop := {
   (* [SE.simplified_apply_cont] makes the simplified expression of an
-     [Apply_cont] and nothing around it. *)
-  (* ASSUMED. Read: simplify/simplified_expr.ml (simplified_apply_cont);
-     its text: Simplified_expr.v. *)
+     [Apply_cont] and nothing around it ([is_simplified_apply_cont]).
+     Evidence: simplify/simplified_expr.ml; its text: Simplified_expr.v. *)
   se_simplified_apply_cont :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
@@ -376,16 +286,15 @@ Record simplified (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record library : Prop := {
-  (* [Printexc.raise_with_backtrace] does not return. *)
-  (* ASSUMED. The contract of contracts/Printexc.v of the Rocq text of
-     Simplify; read: stdlib/printexc.ml (raise_with_backtrace). *)
+  (* [Printexc.raise_with_backtrace] does not return: the contract of
+     contracts/Printexc.v of the Rocq text of Simplify. Evidence:
+     stdlib/printexc.ml ([raise_with_backtrace]). *)
   raise_again : Simplify.contracts.Printexc.raise_with_backtrace_raises;
-  (* [Misc.Stdlib.List.fold_left_map2]: it returns only on two lists of
-     one length, and what holds of the start and is kept by each call,
-     from the first elements on, holds of what is returned. [inv] is of
-     the elements gone through (two prefixes), of the value reached and
-     of the results so far. *)
-  (* ASSUMED. Read: utils/misc.ml (fold_left_map2). *)
+  (* If [Misc.Stdlib.List.fold_left_map2] returns, the lists have equal
+     length. If [inv] holds at the start and each call of [f] that returns
+     keeps it, [inv] holds of the two lists, the final accumulator and the
+     results. [inv] takes two prefixes, an accumulator and the results so
+     far. Evidence: utils/misc.ml. *)
   fold_left_map2_inv :
     forall (Acc A B Res : Type) (f : Acc -> A -> B -> M (Acc * Res))
       (acc : Acc) (la : list A) (lb : list B)

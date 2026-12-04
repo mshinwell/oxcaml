@@ -26,11 +26,10 @@
  ******************************************************************************)
 
 (* This file gives two definitions about the typing environment after a
-   [Let], and no theorem. It follows no file of the compiler and names nothing
-   of the Rocq text of Simplify. It stands apart so that the theorem about
-   binding a variable (SimplifyBindingFullySpec.v) and the files after it can
-   use the definitions without the forms of a [Let]. README.md explains the
-   terms model, Rocq text of Simplify, the way down, [good] and [good'].
+   [Let]. It stands apart so that the theorem about binding a variable
+   (SimplifyBindingFullySpec.v) and the files after it can use the
+   definitions without the forms of a [Let]. README.md explains the terms
+   model, the way down, [good] and [good'].
 
    - [knows_names_of tenv tenv'] says that [tenv'] binds every name that
      [tenv] binds, regardless of name mode. The way down asks that the

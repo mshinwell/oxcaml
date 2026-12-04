@@ -34,8 +34,8 @@
    text of Simplify. UA, UE, DA, EB and RE stand for the modules
    Upwards_acc, Upwards_env, Downwards_acc, Expr_builder and Rebuilt_expr.
 
-   The file adds two groups to those of SimplifyExprContractsSpec.v and
-   changes none of them. Their fields are unproved claims.
+   This file declares two groups of contracts. Their fields are unproved
+   claims.
    - [up_texts]: declared functions of the accumulators, of the upwards
      environment and of [Expr_builder] that run as their Rocq texts. A
      declared function runs as its text ([runs_as_text],

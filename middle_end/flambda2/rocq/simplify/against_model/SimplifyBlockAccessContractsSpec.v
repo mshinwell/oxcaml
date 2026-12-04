@@ -29,8 +29,8 @@
 (* This file defines what the theorems of SimplifyMutableBlockLoadSpec.v and
    SimplifyBlockSetSpec.v need about the load and the store of a field of a
    block, with the group of contracts [block_access] that they assume beside
-   the groups of the interface. It states no theorem. README.md explains the
-   terms reading, contract, model and Rocq text of Simplify.
+   the groups of the interface. README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
    Section 1 declares the readings of a tag, of a number of the target and
    of the mark of a store ([block_readings]); the compiler's types of these
@@ -47,10 +47,9 @@
    functions. The first five constrain what a call returns, if it returns.
    The last two say that [SPR.create_unknown] and [SPR.create_unit] run as
    their Rocq text ([runs_as_text]), which calls [DA.add_variable]; the
-   theorems rest on [add_variable_starts] (SimplifyBindingSpec.v) and use
-   these claims, not [make_unknown] (SimplifyUnaryContractsSpec.v). The text
-   then calls the declared [Simplified_named.create], hence [named_of_term];
-   [make_result] and [flag_of_create], about [SPR.create], are not used. *)
+   theorems use [add_variable_starts] (SimplifyBindingSpec.v) for that call.
+   The text then calls the declared [Simplified_named.create], for which
+   [named_of_term] gives the result term. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.

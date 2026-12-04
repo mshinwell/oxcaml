@@ -46,105 +46,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS KEPT, WHERE NO JOIN IS MADE: THE STATEMENT OF
-   [compute_handler_env] APPLIED AT THE CALL OF THE TRACE. Definitions
-   and four statements; the proofs are in
-   SimplifyLetContKeptNoJoinProofs.v.
+(* This file defines [let_cont_kept_no_join_asks_clause], the clause of [asks]
+   in the induction over a term (SimplifyExprInductionSpec.v) for a [Let_cont]
+   that is not recursive and whose handler is kept, where no join is made:
+   there are two uses or more, the flag of join points is off, and the
+   handler's environment is that of the [Let_cont] with the parameters at the
+   unknown types of their subkinds. At the call of the join, the clause asks
+   [handler_no_join_asks], the premises of [handler_no_join_machine_statement]
+   (SimplifyJoinHandlerNoJoinStatesSpec.v) other than its laws and claims and
+   those that [handler_end_held] gives. Where a reading [target] of the handler
+   environment that the join answers satisfies [handler_made], it asks that the
+   accumulator of the call on the handler have [target] as a reading. A trace
+   records the calls of one part of the text's path. README.md explains the
+   terms reading, accumulator, contract and Rocq text of Simplify.
 
-   WHICH RUNS. With two uses or more the text of
-   [Join_points.compute_handler_env] reads the flag of the join at
-   join points; where it is off, no join is made, and the handler is
-   simplified under the environment of the [Let_cont] with the
-   parameters at the unknown types of their subkinds. The
-   statement in the tree of that case at the states of record is
-   [handler_no_join_machine_statement]
-   (SimplifyJoinHandlerNoJoinStatesSpec.v), of the TEXT of the
-   function: if it returns, the typing environment of the text of
-   the environment that it answers reads, at the state after, as an
-   environment that has [handler_made].
-
-   WHAT IS STATED.
-   1. [kept_no_join_at_trace_statement]: THAT STATEMENT AT THE
-      DECLARED CALL OF A SECOND TRACE on the arm of a handler that is
-      kept (SimplifyLetContToKeptHandlerTraceSpec.v), by the contract
-      that the declared function answers as its text
-      ([handler_env_texts], SimplifyJoinHandlerTextSpec.v). That the
-      state of the call has [ok] and holds what the call is given is
-      had from the trace.
-   2. [let_cont_kept_no_join_asks_gives_statement]: a clause of
-      [asks] in which the conditions on the caller of the
-      statement in the tree are asked at that call
-      ([let_cont_kept_no_join_asks_clause]) GIVES the clause with
-      the environment of the handler said
-      ([let_cont_kept_join_asks_clause],
-      SimplifyLetContKeptJoinClausesSpec.v), on its side with no
-      join.
-   3. [let_cont_kept_no_join_asks_gives_kept_statement]: so it gives
-      the clause of the kept form ([let_cont_kept_asks_clause]).
-   4. [let_cont_kept_no_join_asks_monotone_statement].
-
-   WHAT IS THEN SHOWN, beside what SimplifyLetContKeptJoinClausesSpec.v
-   shows: [handler_made] of an environment that the answer of the
-   join reads as; and from it, that this environment keeps the
-   environment of the outer call ([typing_env_kept]), that what may
-   occur in terms under that one may under it, and that it fits.
-
-   WHAT STAYS ASKED, of the run, at the call on the handler
-   ([kept_handler_no_join_asks]):
-   - THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE, at the call
-     of the join ([handler_no_join_asks]): two uses or more; THE FLAG
-     OF THE JOIN AT JOIN POINTS IS OFF, from the states after that
-     call; no extra parameter; the nest of the calls inside the
-     function ([no_join_asks_calls]); and the start: the typing
-     environment of the text of the environment of the fork reads
-     as the environment of the outer call, the parameters read as
-     those of the opening with their kinds, that environment fits
-     and knows no parameter, the parameters are distinct;
-   - what [uses_of] says is recorded for the continuation made is
-     the applications; a valuation that is [good] at the environment
-     of an application has [use_good] at the environment of the
-     outer call;
-   - OF EVERY ENVIRONMENT THAT THE ANSWER OF THE JOIN READS AS, at the
-     state after its call, and that has [handler_made]: THE
-     ACCUMULATOR OF THE CALL ON THE HANDLER READS AS IT. Between the
-     two the text calls [DE.with_code_age_relation],
-     [DE.bump_current_level_scope] and
-     [Unbox_continuation_params.make_decisions] on the environment
-     and puts it in the accumulator; nothing here says what those
-     calls do;
-   - as in the kept clause: the eight conditions that select the
-     branch, every other reading, the data at the end.
-
-   WHAT THE STATEMENTS TAKE AS PREMISES, beside the clause: ONE
-   CONTRACT, ASSUMED ([handler_env_texts]: the declared
-   [compute_handler_env] answers as its text); THE LAWS AND THE
-   CLAIMS OF THE STATEMENT IN THE TREE ([no_join_groups]: its head says
-   which are assumed); in 3, [reading_follows] and that [use_good]
-   gives [good]. The readings [X], [J] and the two views of the
-   tables are arguments. REACH IS NOT GAINED HERE: among those claims
-   is the claim of an equation without the simples
-   ([port_equation_sound_claims], through [unknown_types_groups]);
-   and the clause asks, in the nest of the calls inside the
-   function ([no_join_asks_calls], which has the nest of the
-   parameters given the unknown types), that each equation of that
-   nest keeps the simples at the normal name mode. The head of
-   SimplifyJoinUnknownTypesStatesSpec.v says that the form in the tree
-   of that premise is recorded as false of the compiler
-   ([equation_terms] of [environments]) and that nothing shows it
-   of those equations in a run.
-
-   NOT COVERED HERE: a run in which a join is made (the clause of
-   SimplifyLetContKeptJoinClausesSpec.v asks the guarantee of the
-   join: proved for the n-way join; the binary join, which is the
-   default, is not modelled); a kept exception handler.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The proofs are in SimplifyLetContKeptNoJoinProofs.v. Statements 1 to 3, at
+   [record_states], assume [handler_env_texts] (the declared
+   [compute_handler_env] runs as its text) and [no_join_groups].
+   1. [kept_no_join_at_trace_statement]: under [handler_no_join_asks], the
+      join's handler environment has a reading satisfying [handler_made].
+   2. [let_cont_kept_no_join_asks_gives_statement]: the clause implies
+      [let_cont_kept_join_asks_clause] (SimplifyLetContKeptJoinClausesSpec.v).
+   3. [let_cont_kept_no_join_asks_gives_kept_statement]: given also
+      [reading_follows] and that [use_good] implies [good], it implies
+      [let_cont_kept_asks_clause].
+   4. [let_cont_kept_no_join_asks_monotone_statement]: monotone in [A]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -171,7 +97,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToEndTraceSpec SimplifyLetContClausesSpec
   SimplifyLetContRecursiveClausesSpec SimplifyLetContKeptClausesSpec
   SimplifyLetContKeptJoinClausesSpec.
-(* The names of the states, last. *)
+(* The modules that name the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -198,27 +124,12 @@ Local Abbreviation asks_type :=
    FlambdaModel.expr -> Prop).
 
 (* ======================================================================== *)
-(* 1. The statement in the tree of the function where no join is made, at the    *)
-(*    declared call of a trace                                              *)
+(* 1. The statement where no join is made, at the call of a trace            *)
 (* ======================================================================== *)
 
-(* THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE
-   ([handler_no_join_machine_statement],
-   SimplifyJoinHandlerNoJoinStatesSpec.v), AT THE CALL OF THE JOIN OF A
-   PREPARATION ([join_computation]: no replay history, no scope to
-   cut after, the uses of the continuation, not recursive, the
-   environment of the fork, the constants lifted, the parameters, the
-   extra parameters and arguments of the lifting), from the state
-   [hp_u18] of that call. They are the parts of its whole premise
-   but the laws and the claims, that the state has [ok] and what it
-   holds: there are two uses or more; the flag of the join at join
-   points is off ([join_flag_off_from]); there is no extra parameter
-   ([no_extra_params_from]); the nest of the calls
-   ([no_join_asks_calls]); and the start ([no_join_start]: the
-   typing environment of the text of the environment of the fork
-   reads as [tenv], the parameters read as those of the opening with
-   their kinds, [tenv] fits, the parameters are distinct and [tenv]
-   knows none of them). *)
+(* These are the premises of [handler_no_join_machine_statement] other than
+   its laws and claims, [ok] and the held inputs, at the state [hp_u18] of
+   the declared call of the join in a second trace ([join_computation]). *)
 Definition handler_no_join_asks (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv : Type}
@@ -227,6 +138,11 @@ Definition handler_no_join_asks (St : states) (Rs : ocaml_state -> readings)
     (o : lc_opening) (pp : handler_prep) : Prop :=
   let md := hp_mid pp in
   2 <= Datatypes.length (hm_use_list md)
+  (* CR-someday mshinwell: This conjunct leaves out runs that make a join,
+     in the clause that [let_cont_kept_no_join_asks_monotone_statement] and
+     [let_cont_kept_no_join_env_asks_gives_statement]
+     (SimplifyLetContKeptNoJoinEnvSpec.v) conclude with. The model covers
+     the n-way join, not the default binary join. *)
   /\ join_flag_off_from St (hp_u18 pp)
   /\ no_extra_params_from St J (hp_lifted_epa pp) (hp_u18 pp)
   /\ no_join_asks_calls St Rs Xs J None (hp_env_at_fork pp)
@@ -234,15 +150,11 @@ Definition handler_no_join_asks (St : states) (Rs : ocaml_state -> readings)
   /\ no_join_start Rs X Xs J tv vr (hp_env_at_fork pp)
        (th_params (bt_head tr)) tenv (lo_params o) (lo_kinds o) (hp_u18 pp).
 
-(* THE STATEMENT IN THE TREE AT THE DECLARED CALL OF A SECOND TRACE ON THE ARM
-   OF A HANDLER THAT IS KEPT, at the states of record. Under the
-   contract that the declared [compute_handler_env] answers as its
-   text ([handler_env_texts], SimplifyJoinHandlerTextSpec.v) and the
-   laws and the claims of the statement in the tree ([no_join_groups]):
-   where the conditions above hold at the call of the join of the
-   trace, the typing environment of the text of the environment that
-   the join answered reads, at the state after the call, as an
-   environment of the model that has [handler_made]. *)
+(* At [record_states], under [handler_env_texts] and [no_join_groups]: if a
+   second trace satisfies [kept_handler_trace_holds], [handler_end_held] and
+   [handler_no_join_asks], the typing environment of the handler environment
+   that the join answers has, at the state [ht_u19] after the call, a
+   reading that satisfies [handler_made]. *)
 Definition kept_no_join_at_trace_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -268,19 +180,14 @@ Definition kept_no_join_at_trace_statement : Prop :=
 (* 2. The nest of the clause of [asks], with no join                        *)
 (* ======================================================================== *)
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht] on the arm of a
-   handler that is kept, WHERE NO JOIN IS MADE. For the applications
-   of the continuation and a metadata: the conditions on the caller
-   of the statement in the tree ([handler_no_join_asks]); whatever
-   [uses_of] says is recorded for the continuation made is those
-   applications; a valuation that is [good] at the environment of an
-   application has [use_good] at the environment of the outer call;
-   the metadata has the given one at every continuation held at the
-   outer call; and, OF EVERY ENVIRONMENT [target] THAT THE ANSWER OF
-   THE JOIN READS AS, at the state after its call, AND THAT HAS
-   [handler_made]: the handler reads; THE ACCUMULATOR OF THE CALL ON
-   THE HANDLER READS AS [target]; no use is recorded; the terms
-   inside ask ([A]); and [kept_after_handler_asks]. *)
+(* At the call on the handler of a second trace [ht], there are applications
+   and [metadata_h] such that [handler_no_join_asks] holds, every list that
+   [uses_of] relates to the continuation after the body is the applications,
+   and [good] at an application implies [use_good] at [tenv]. Where a reading
+   [target] of the handler environment that the join answers satisfies
+   [handler_made], the accumulator of the call on the handler has [target] as
+   a reading, the handler asks [A] under [metadata_h], and
+   [kept_after_handler_asks] holds. *)
 Definition kept_handler_no_join_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
@@ -315,8 +222,9 @@ Definition kept_handler_no_join_asks (St : states)
          /\ kept_after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc
               tenv tr o s0 dacc0 body'' ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK:
-   [kept_after_body_asks] with [kept_handler_no_join_asks]. *)
+(* At whatever the body's [down_post] hands its callback, this is
+   [kept_after_body_asks] (SimplifyLetContKeptClausesSpec.v) with
+   [kept_handler_no_join_asks] in the place of [kept_handler_asks]. *)
 Definition kept_after_body_no_join_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
@@ -345,8 +253,8 @@ Definition kept_after_body_no_join_asks (St : states)
          kept_handler_no_join_asks St Rs X Xs J tv vr Ss Wks good uses_of
            kept reads A s dacc tenv metadata_of tr o s0 dacc0 body'' ht.
 
-(* OF A FIRST TRACE, WHOLE: [kept_trace_asks] with
-   [kept_after_body_no_join_asks]. *)
+(* For a whole first trace, this is [kept_trace_asks] with
+   [kept_after_body_no_join_asks] in the place of [kept_after_body_asks]. *)
 Definition kept_trace_no_join_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
@@ -359,6 +267,11 @@ Definition kept_trace_no_join_asks (St : states)
     (e_m : FlambdaModel.expr) (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
+  (* CR-someday mshinwell: This conjunct leaves out kept exception handlers,
+     in the clause that [let_cont_kept_no_join_asks_monotone_statement] and
+     [let_cont_kept_no_join_env_asks_gives_statement]
+     (SimplifyLetContKeptNoJoinEnvSpec.v) conclude with.
+     SimplifyLetContKeptExnClausesSpec.v states a separate clause for them. *)
   /\ th_is_exn (bt_head tr) = false
   /\ exists o : lc_opening,
        body_asks St Rs Xs covered uses_of reads A s tenv metadata_of e_m tr o
@@ -369,13 +282,11 @@ Definition kept_trace_no_join_asks (St : states)
 (* 3. The clause of [asks], with no join                                    *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE, WHOSE
-   HANDLER IS KEPT AND SIMPLIFIED UNDER AN ENVIRONMENT MADE WITH NO
-   JOIN: [let_cont_kept_asks_clause] of
-   SimplifyLetContKeptClausesSpec.v with [kept_trace_no_join_asks]
-   in the place of [kept_trace_asks]. The readings of the
-   statement in the tree that the induction does not have ([X], [J], [tv],
-   [vr]) are arguments. *)
+(* The clause of [asks] at a [Let_cont] that is not recursive and whose
+   handler is kept under an environment made with no join. It is
+   [let_cont_kept_asks_clause] with [kept_trace_no_join_asks] in the place
+   of [kept_trace_asks]. [X], [J] and the view [tv] with [vr], which the
+   induction does not have, are arguments. *)
 Definition let_cont_kept_no_join_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
@@ -414,12 +325,10 @@ Definition let_cont_kept_no_join_asks_clause (St : states)
 (* 4. The statements of the clause                                          *)
 (* ======================================================================== *)
 
-(* THE CLAUSE WITH NO JOIN GIVES THE CLAUSE WITH THE ENVIRONMENT OF THE
-   HANDLER SAID ([let_cont_kept_join_asks_clause],
-   SimplifyLetContKeptJoinClausesSpec.v, on its side with no join),
-   at the states of record, under the contract of the text of
-   [compute_handler_env] and the laws and the claims of the statement in
-   the tree. *)
+(* At [record_states], under [handler_env_texts] and [no_join_groups], the
+   clause implies [let_cont_kept_join_asks_clause]
+   (SimplifyLetContKeptJoinClausesSpec.v) by its arm with no join,
+   [handler_env_unjoined]. *)
 Definition let_cont_kept_no_join_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -445,10 +354,10 @@ Definition let_cont_kept_no_join_asks_gives_statement : Prop :=
       let_cont_kept_join_asks_clause St Rs Xs Ss Wks good covered uses_of
         kept reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* SO IT GIVES THE CLAUSE OF THE KEPT FORM, with the two premises more
-   of [let_cont_kept_join_asks_gives_statement]: the reading of a
-   continuation held follows the states, and [use_good] gives
-   [good]. *)
+(* With the two premises more of [let_cont_kept_join_asks_gives_statement],
+   that the readings of the continuations held follow the states
+   ([reading_follows]) and that [use_good] implies [good], the clause
+   implies [let_cont_kept_asks_clause]. *)
 Definition let_cont_kept_no_join_asks_gives_kept_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -477,7 +386,8 @@ Definition let_cont_kept_no_join_asks_gives_kept_statement : Prop :=
       let_cont_kept_asks_clause St Rs Xs Ss Wks good covered uses_of kept
         reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* THE CLAUSE WITH NO JOIN GIVES MORE OF A LARGER [A]. *)
+(* If [A] implies [A'] everywhere, the clause at [A] implies the clause at
+   [A']. *)
 Definition let_cont_kept_no_join_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv : Type)

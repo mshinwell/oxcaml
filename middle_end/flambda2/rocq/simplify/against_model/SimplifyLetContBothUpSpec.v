@@ -25,42 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE, WITH THE TWO FORMS
-   OF ITS DATA: THE CASE OF THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v) for a choice whose data of such a
-   [Let_cont] are the inlined form OR the kept form. The statements
-   only; the proofs are in SimplifyLetContBothUpProofs.v.
+(* The statements here, proved in SimplifyLetContBothUpProofs.v, are about
+   the way up through [rebuild_expr] at a [Let_cont] that is not recursive.
+   The second gives the case of the induction over a term
+   (SimplifyExprInductionSpec.v) for a choice in which the data of such a
+   [Let_cont] have one of two forms: the inlined form [let_cont_data_of]
+   (SimplifyLetContUpClausesSpec.v), where the handler has the mark "a single
+   inlinable use", or the kept form [let_cont_kept_data_of]
+   (SimplifyLetContKeptUpClausesSpec.v), where it does not.
 
-   WHAT IS STATED, at the states of record.
-   1. ONE RUN, AT THE INLINED FORM ([let_cont_up_run_statement]): the
-      statement of one run of SimplifyLetContKeptUpSpec.v with the
-      data [let_cont_data_of] and the clause
-      [let_cont_asks_up_clause] (SimplifyLetContUpClausesSpec.v: one
-      handler with the mark "a single inlinable use", a count of zero
-      of the continuation in the rebuilt body). It is what the proof
-      of [let_cont_up] (SimplifyLetContUpProofs.v) shows of one run,
-      stated by itself; that file is not changed.
-   2. THE PREMISE [up_case] OF THE INDUCTION AT [is_let_cont]
-      ([let_cont_both_up_statement]): for every data of a [Let_cont]
-      that give [let_cont_data_of] or [let_cont_kept_data_of], and
-      every [asks_up] that gives the two clauses at such a term. From
-      1 and from the run of the kept form ([let_cont_kept_up_run]).
-   THE TWO CLAUSES MAY BE ASKED TOGETHER: each says something of the
-   parts that the simplified expression reads as only where they are
-   of its form (the handler with the mark, or without it), and the
-   parts are one reading of the expression.
+   Both statements assume [simplified_eliminator] at every state and the
+   claims [let_cont_eliminators] and [rebuild_let_cont_text]
+   (SimplifyLetContRebuildCallsSpec.v). The induction case also assumes
+   [answers_ok_gives_kept]: the answers avoid the bound continuation and are
+   stable in the handler's parameters. It asks both clauses of [asks_up];
+   they can hold together, since the inlined clause constrains a reading of
+   the simplified expression only where its handler has the mark, and the
+   kept clause only where it does not.
 
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) HAS THE TWO FORMS: its
-   data are one form OR the other, its arm of [asks_up] is the two
-   clauses, and its case of the way up of a [Let_cont] applies
-   [let_cont_both_up]. NOTHING HERE IS OF THE WAY DOWN,
-   whose clause asks "a single inlinable use".
-
-   THE PREMISES: those of [let_cont_kept_up_statement]
-   (SimplifyLetContKeptUpSpec.v).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   README.md explains the terms reading, the way up, the induction over a
+   term and the states of record. This file follows no file of the
+   compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -75,7 +60,7 @@ From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptUpSpec.
-(* The names of the states, last. *)
+(* The files that give the names of the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -87,11 +72,9 @@ Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
-(* ONE RUN OF THE WAY UP AT A [Let_cont] WHOSE HANDLER IS INLINED AT
-   ITS ONE USE, at the states of record: the statement of one run of
-   SimplifyLetContKeptUpSpec.v, with the data [let_cont_data_of] and
-   the clause [let_cont_asks_up_clause] of
-   SimplifyLetContUpClausesSpec.v in the place of the kept ones. *)
+(* One run of the way up at a [Let_cont] of the inlined form: where
+   [rebuild_expr] returns, the [after_rebuild] given returns the same at the
+   same fuel from a later state with [ok], on a result where [up_post] holds. *)
 Definition let_cont_up_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -141,12 +124,9 @@ Definition let_cont_up_run_statement : Prop :=
           /\ up_post St Xs Us good acc_ok w s se uacc s1 re uacc1
           /\ run (after_rebuild re uacc1) n s1 = Returned out s'.
 
-(* THE WAY UP AT A [Let_cont] THAT IS NOT RECURSIVE, WHERE THE DATA OF
-   SUCH A [Let_cont] GIVE ONE OF THE TWO FORMS, at the states of
-   record: for every data of a [Let_cont] that give
-   [let_cont_data_of] or [let_cont_kept_data_of], and every [asks_up]
-   that gives the two clauses at such a term, the premise [up_case]
-   of the induction at [is_let_cont]. *)
+(* The premise [up_case] of the induction at [is_let_cont], at the states of
+   record, for data of a [Let_cont] of either form and an [asks_up] that gives
+   both clauses at such a term. *)
 Definition let_cont_both_up_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -172,14 +152,14 @@ Definition let_cont_both_up_statement : Prop :=
     let_cont_eliminators ->
     rebuild_let_cont_text ->
     answers_ok_gives_kept answers_ok ->
-    (* The data of a [Let_cont] give one of the two forms. *)
+    (* The data of a [Let_cont] have one of the two forms. *)
     (forall (s : ocaml_state) (D_h D_b : inner_data) (tenv : Typing_env.t)
        (k : continuation) (h : continuation_handler)
        (body : FlambdaModel.expr) (se : SEt),
        let_cont_data (Wks s) D_h D_b tenv k h body se ->
        let_cont_data_of (Xs s) D_h D_b tenv k h body se
        \/ let_cont_kept_data_of (Xs s) good D_h D_b tenv k h body se) ->
-    (* [asks_up] gives the two clauses. *)
+    (* [asks_up] gives both clauses. *)
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
        (k_m : continuation) (h_m : continuation_handler)
        (body_m : FlambdaModel.expr),

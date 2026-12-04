@@ -27,74 +27,29 @@
 
 
 
-(* THE CALLER OF THE EQUATIONS ON
-   THE PARAMETERS OF A CONTINUATION, THE ENVIRONMENT OF A USE
-   ([compute_use_env_with_ids]): ITS WHOLE PREMISE UP TO THE
-   EQUATIONS, WITH WHAT THE DEFINITION OF THE PARAMETERS TAKES OF THE
-   LAWS AND OF THE CLAIMS IN THE PLACE OF THE OWED STATEMENT
-   ([guse_env_premise_with_definition]), as one definition over a
-   machine and over codes. THE START OF THE DEFINITION IS NOT ASKED: the
-   owed statement has it as its hypotheses, and the proof of the
-   caller gives it. NOTHING IS PROVED HERE
-   (SimplifyJoinUseEnvDefinePremiseLemmas.v).
+(* This file states that, where [gdefine_params_gives] holds of the machine,
+   the premise [guse_env_premise_with_definition] of
+   [compute_use_env_with_ids] (Join_points.v), the function of the Rocq text
+   of Simplify that computes the environment at a use of a continuation,
+   gives the premise [guse_env_premise] (SimplifyJoinUseEnvPremiseSpec.v).
+   Each is the whole premise of the function up to its call of
+   [add_equations_on_params], over a machine and codes. README.md explains
+   the terms machine, codes and Rocq text of Simplify.
 
-   WHAT CHANGED AGAINST [guse_env_premise]
-   (SimplifyJoinUseEnvPremiseSpec.v), which stays as it is.
-   - LOST: [gdefine_params_gives], THE PREMISE THAT STOOD FOR A UNIT:
-     what the theorem of the definition of the parameters had to
-     give. The definition of the parameters is now on this kit, and
-     its theorem gives it at Simplify's Rocq text
-     ([define_params_gives], SimplifyJoinDefineStatesProofs.v).
-   - GAINED: [gdefine_groups] (SimplifyJoinDefineMachineSpec.v), the
-     eight parts of what that unit takes of the laws and of the
-     claims, each ASSUMED:
-     * the law of the readings ([gtype_env_follow]) and that the view
-       of the variables follows the states ([gview_follows]): THE
-       CALLER HAD BOTH ALREADY, in [gequations_groups];
-     * the group of the parameters ([gparameter_claims]): THE CALLER
-       HAD IT ALREADY, there too;
-     * FIVE THAT ARE NEW TO THE CALLER: the record of the text of an
-       environment held is held; the reading of a variable at a
-       state is the reading through the view
-       ([gvariables_by_view]); the group of a
-       definition ([gdefinitions_claims], two fields); the variable
-       of a parameter ([gparam_variable_claims], one field); the two
-       claims of text of the definition ([gdefine_text_claims], two
-       fields, in the form local to that unit).
-     So three parts are in the conjunction twice. Nothing is asked
-     twice of the compiler by that: each is one claim.
-   - THE READINGS AND THE CALLS THAT COME WITH THEM: the reading [Vs]
-     of a variable at a state; the reading [de_text] of an
-     environment as the record of its text, and the projection
-     [det_te] of its typing environment; the six calls of a
-     definition and of the variable of a parameter; the text of the
-     definition and its two folds. THE IDENTIFIER OF A VARIABLE IS NOW
-     [El] OF A CODE (it was an ordinary type): the making of a bound
-     variable asks it held.
-   - THE READING OF THE TYPING ENVIRONMENT OF THE TEXT OF AN
-     ENVIRONMENT IS NO LONGER GIVEN: it is the projection of the
-     record of the text ([guse_de_te]). The laws of the texts, the
-     keeping of the replay history and the start of the caller are
-     of that reading.
-   NOT CHANGED: what is asked of the state of the caller's call (ok;
-   that it holds the history given, the parameters and the use; the
-   start with its nest, [guse_env_start]); the four other parts of
-   the groups.
+   [guse_env_premise] assumes [gdefine_params_gives], the statement that the
+   theorem about [DE.define_parameters] gives. The premise of this file
+   assumes instead the laws and claims that this theorem takes
+   ([gdefine_groups], SimplifyJoinDefineMachineSpec.v), three of which are
+   also in [gequations_groups]. It does not assume the conditions at the
+   entry of [DE.define_parameters]: [gdefine_params_gives] takes them as
+   hypotheses, and the proof about the caller establishes them. The premise
+   of this file takes the typing environment of a text as [guse_de_te].
 
-   WHAT IS STATED HERE ([guse_definition_gives_premise_statement]),
-   over any machine: WHERE THE OWED STATEMENT HOLDS OF THE MACHINE
-   ([gdefine_params_gives], now a fact to be given and no part of the
-   premise), THE NEW PREMISE GIVES THE OLD ONE, of the same inputs
-   and the same state. So the two theorems of the composition
-   (SimplifyJoinUseEnvPremiseLemmas.v) apply to the new premise
-   wherever the owed statement is a theorem: at Simplify's Rocq text
-   by the theorem of the definition; at the toy of the Example
-   (SimplifyJoinHandlerOneUseJointExample.v) by a lemma of the model
-   alone. OVER AN ARBITRARY MACHINE NOTHING GIVES THE OWED STATEMENT:
-   the theorem of the definition walks the text of Simplify's
-   function, and the theorem stated here does not use the eight
-   parts.
-
+   The statement is [guse_definition_gives_premise_statement], proved in
+   SimplifyJoinUseEnvDefinePremiseLemmas.v. At the states of record,
+   [define_params_gives] (SimplifyJoinDefineStatesProofs.v) gives
+   [gdefine_params_gives] from [gdefine_groups]. The toy machine of
+   SimplifyJoinHandlerOneUseJointExample.v satisfies [gdefine_params_gives].
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
@@ -186,7 +141,7 @@ Section UseDefinePremise.
   Variable create_var : El bvar_c -> m_comp MC (El bname_c).
   Variable add_definition :
     El te_c -> El bname_c -> El kd_c -> m_comp MC (El te_c).
-  (* The text of the definition, the fold of the text and the fold
+  (* The text of the definition, the fold of that text and the fold
      from the first element. *)
   Variable define_text :
     bool -> El det_c -> El bps_c -> m_comp MC (El det_c).
@@ -195,15 +150,14 @@ Section UseDefinePremise.
   Variable fold_text :
     bool -> El det_c -> list (El bp_c) -> m_comp MC (El det_c).
 
-  (* THE TYPING ENVIRONMENT OF THE TEXT OF AN ENVIRONMENT, at a state:
-     the projection of the record of the text. *)
+  (* The typing environment of the text of an environment at a state: the
+     projection [det_te] of the record of that text. *)
   Definition guse_de_te (s : m_state MC) (denv : El denv_c) : El te_c :=
     det_te (de_text s denv).
 
-  (* WHAT THE CALLER TAKES OF THE LAWS AND OF THE CLAIMS: what the
-     equations take; the four parts that the caller adds; and what
-     the definition of the parameters takes, IN THE PLACE OF THE OWED
-     STATEMENT. *)
+  (* The laws and claims that the caller takes: those of the equations,
+     the three parts that the caller adds, and, instead of
+     [gdefine_params_gives], those of the definition of the parameters. *)
   Definition guse_env_groups_with_definition : Prop :=
     gequations_groups O El_o O1 El_o1 MC St te_c ty_c bps_c bp_c nm_c ks_c
       kd_c mw_c am_c dacc_c smp_c bvar_c (El var_c) Dv Dn Rs Jr tv vr tn nr
@@ -222,10 +176,9 @@ Section UseDefinePremise.
          bv_var bv_name_mode create_var add_definition define_parameters
          define_text fold fold_text.
 
-  (* THE WHOLE PREMISE OF THE CALLER, UP TO THE EQUATIONS, WITH WHAT THE
-     DEFINITION TAKES: of the inputs of a call of the caller and of
-     the state [s] of that call. The start is the start of
-     [guse_env_premise], at the reading [guse_de_te]. *)
+  (* The premise of the caller up to the equations, at a call with these
+     inputs from the state [s]. Its start is
+     [guse_env_start] (SimplifyJoinUseEnvPremiseSpec.v) with [guse_de_te]. *)
   Definition guse_env_premise_with_definition
       (replay : option (El rh_c * bool)) (params' : El bps_c)
       (use : El use_c) (tenv_use : Typing_env.t) (args : list simple)
@@ -243,8 +196,9 @@ Section UseDefinePremise.
          arg_types with_replay_history define_parameters replay params'
          use tenv_use args params kinds s.
 
-  (* WHERE THE OWED STATEMENT HOLDS OF THE MACHINE, THE NEW PREMISE GIVES
-     THE OLD ONE, of the same inputs and the same state. *)
+  (* Where [gdefine_params_gives] holds of the machine,
+     [guse_env_premise_with_definition] gives [guse_env_premise], of the
+     same inputs and the same state. *)
   Definition guse_definition_gives_premise_statement : Prop :=
     gdefine_params_gives O El_o O1 El_o1 MC St te_c ty_c bps_c bp_c ks_c
       dacc_c smp_c bvar_c denv_c (El var_c) Dv Rs Jr tv vr subkind_of

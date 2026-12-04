@@ -26,397 +26,31 @@
  ******************************************************************************)
 
 
-(* SIMPLIFY_EXPR IS CORRECT, AT THE ONE CHOICE OF THE INDUCTION OVER A
-   TERM. The statement of the induction (SimplifyExprInductionSpec.v)
-   is for every [covered], [reads], [asks], [uses_of], [kept],
-   [answers_of], [answers_ok], [asks_up],
-   [acc_ok] and data of a [Let], a [Let_cont], an [Apply] and a
-   [Let_static] ([in_work]); its 16 premises meet only where they are
-   proved at ONE choice of them. THIS FILE NAMES THAT CHOICE, the same
-   for the 16, and states the induction at it
-   ([simplify_expr_correct_statement]). Every case is proved at this
-   choice. The readings ([Rs], [Xs], [Ss], [Gs] of the statics of the
-   case of [Let_static], [Us], [Ws], [Is], [Iu] of the use of an
-   entry to inline, [Ps] of the uses of a continuation whose rewrite
-   adds extra arguments, [PRp] and [PRt] of a primitive and a term that
-   such a use binds) and the property [good] of the exits stay
-   arguments: a case takes the groups of claims on them that its
-   theorem in the tree takes.
+(* This file states the induction over a term (SimplifyExprInductionSpec.v)
+   at the choice: one value of its parameters for all sixteen premises. The
+   choice gives the terms covered ([the_covered]), when a term of the model
+   is a reading of a term of the Rocq text ([the_reads]), what a term asks of
+   its run on the way down ([the_asks]) and on the way up ([the_asks_up]),
+   the data of the cases ([the_work]) and the relation of an upwards
+   accumulator to the answers ([the_answers_of]). The readings and [good]
+   remain parameters. README.md explains the terms reading, model, Rocq text
+   of Simplify, the way down, the way up, the induction over a term and the
+   choice, and which join and meet of types the statements are about.
 
-   WHICH JOIN AND WHICH MEET. The model has the n-way join and the meet of
-   types/meet_and_n_way_join.ml only. So this file's statements and the cases
-   they are made of, where they are about a join or a meet of types, or about an
-   equation added to a typing environment, are about Simplify as it runs them,
-   which it does together where Flambda_features.join_algorithm () answers
-   N_way: for example with -flambda2-join-algorithm n-way, or with
-   -flambda2-match-in-match. THE DEFAULT FLAGS, at every optimisation level, run
-   instead the binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements are not
-   about the compiler run that way. NO STATEMENT HAS THE CHOICE OF THE JOIN
-   ALGORITHM AS A PREMISE: the statements take premises on the calls of
-   [T.meet], [T.Typing_env.add_equation] and [T.cut_and_n_way_join], and what
-   can give those premises is the model's meet and join. TWO STATEMENTS OF THIS
-   FOLDER, NOT CASES OF THIS FILE, ARE, WHERE A JOIN IS MADE, OF A RETURN OF THE
-   JOIN WITH NO ANALYSIS, WHICH THE N-WAY JOIN DOES NOT GIVE: [join_points_join]
-   and [compute_handler_env_at_fork]; under the join that the model has they say
-   nothing of such a return (the heads of SimplifyJoinPointsJoinSpec.v and
-   SimplifyJoinHandlerJoinSpec.v).
-
-   HOW THIS HEAD SPEAKS OF WHAT A NAMED PREDICATE, CLAUSE OR CLAIM ASKS
-   OR GIVES: it names SOME OF WHAT IT ASKS OR GIVES, NOT ALL, unless it
-   says that it names all; the whole is the definition. Where a comment
-   above a definition of this file says what it asks, it names the
-   whole of it, conjunct by conjunct, or says which parts it names.
-
-   WHERE THE CASES FIT TOGETHER. A [Let_cont] that is not recursive has
-   three forms, on the way down and on the way up: the branch of a single
-   inlinable use (the handler put at its one use, no [Let_cont] left), the
-   [Let_cont] kept, and the [Let_cont] kept whose handler has extra
-   parameters (below) ([the_asks] and [the_work] hold the three;
-   [the_asks_up] holds the first and, in one clause, the other two). The
-   [Apply_cont] at the one use of the first is in the way up of an
-   [Apply_cont] where its rewrite reads as a mask and its use is the one
-   that the relation names ([inlined_here]); the relation
-   ([the_answers_of]) owes, for the handler, a start at the parameters
-   that the mask keeps (SimplifyLetContAnswersAtUseSpec.v). An
-   [Apply_cont] to the continuation of the second is in it where the
-   rewrite of that continuation (by a reading of the text one is recorded)
-   reads as a mask. An [Apply_cont] to a continuation whose rewrite adds
-   extra arguments (by a reading of the text, the unboxing of the
-   parameters of a [Let_cont] kept, and the flow analysis, record such
-   rewrites) is in the way up of an [Apply_cont] where that continuation
-   stays or is unreachable ([extra_here]); there the relation
-   ([the_answers_of], SimplifyLetContAnswersExtraSpec.v; its part
-   [extra_answers_related] of SimplifyExprExtraUseReadingsSpec.v, at each
-   continuation whose rewrite reads as two masks) owes, WHERE THE
-   CONTINUATION STAYS ([stays_kept]), for some metadata, some [passes]
-   and some answers, answers of the model's leaf with extra arguments
-   ([answers_masked_at]) weaker than those given and, at each use that
-   the reading [Ps] names, what may be passed for the extra parameters
-   there ([passes_at_use]), with [passes] and those answers stable at
-   each variable of the [Let]s of that use; and WHERE IT IS UNREACHABLE
-   ([unreachable_kept]), answers that permit every ending at the exits by
-   it. THAT IS NOT SHOWN AT ANY
-   ACCUMULATOR: it is owed where the answers of a [Let_cont] with extra
-   parameters are made, by a statement of what the extra arguments are
-   (the aliases of the flow analysis; the unboxing). A DISCHARGE OF
-   [extra_here] WHERE THE CONTINUATION STAYS ALSO OWES, ON THE RUN, WHAT
-   NOTHING SHOWS: that the canonical elements of the environment of the
-   application have their values also under the environment inside the
-   [Let]s (where it is unreachable, this is not asked). ITS REACH: of the
-   primitives of a [New_let_binding], only an immutable [Block_load] of
-   [Values] is read by a reading of the tree ([block_load_reads]); at the
-   calls of [make_rewrite] the primitives are mostly [Untag_immediate] (by
-   a count on the standard library and the tests). A [Let_cont] kept whose
-   handler has extra parameters is a third form: on the way down
-   [let_cont_kept_extra_asks_clause]
-   (SimplifyLetContKeptExtraClausesSpec.v), in [the_work]
-   [let_cont_kept_extra_data_of]
-   (SimplifyLetContKeptExtraUpClausesSpec.v), and on the way up
-   [let_cont_kept_or_extra_asks_up_clause]
-   (SimplifyLetContKeptOrExtraUpClausesSpec.v) IN THE PLACE of the clause
-   of the kept form: the kept clause with the data of the kept form, or
-   the clause with extra parameters. ONE DIRECTION ONLY, AND UNDER
-   PREMISES ([let_cont_two_clauses_give_statement], the same file): with
-   the claim of the eliminators ([let_cont_eliminators]), where at the
-   state the data of every [Let_cont] of [Wks] are those of the inlined
-   form or of the kept form ([let_cont_data_of] or
-   [let_cont_kept_data_of]), and the simplified expression has the data
-   of the term ([term_data]), the inlined clause and the clause of the
-   kept form, at that [Wks], give the inlined clause and this clause. It
-   gives no converse and discharges neither clause. What the environment
-   of the handler admits at the exits by the continuation, with what may
-   be passed for the extra parameters ([exits_admit_masked]), is ASKED
-   there and shown nowhere. They fit together also on the terms made of a [Let]
-   of a simple or a primitive, a [Let_static] of the class of its case
-   (one symbol, one constant that is no code, kept), a recursive
-   [Let_cont] of one group, a kept [Apply], an [Apply_cont] to a
-   continuation that stays, a [Switch] and [Invalid]. Where the body of a
-   [Let_cont] lifts a constant, the handler's environment may know the
-   symbol of the constant where the environment of the use does not (by a
-   count on the standard library and the tests, only where the [Let_cont]
-   is not at the top level of the unit; at 45 of 10212 calls of the form
-   of a single inlinable use in the standard library): there the condition
-   that this form asks of the handler's environment ([use_made]: it knows
-   the names of the use and the parameters and no other) cannot be had,
-   since a premise of the statement that gives it fails (that adding the
-   constants lifted after the fork keeps every earlier reading), and such
-   a term is outside that form. For the kept form, at the calls that make
-   a join, the handler's environment may also know the symbol of a
-   constant lifted after the fork, which the environment at the fork does
-   not know, and at some of them no environment of a use knows it (by a
-   count on the same runs). The condition that this form asks of the
-   handler's environment ([exits_admit], FlambdaModelExitsSpec.v, asked by
-   SimplifyLetContKeptClausesSpec.v) is that at every exit of the body by
-   the continuation a valuation satisfies it at the static environment of
-   that exit. Nothing here shows that the static environment of such an
-   exit binds the symbol as the handler's environment says; where it does
-   not, the condition is not had, and the term is outside the kept form.
-   The condition is not tested on such a run.
-
-   WHAT THE CHOICE SHUTS OUT TODAY, the terms that the theorem does
-   not cover yet:
-   - [the_covered]: every term of the model but [Let_set_of_closures]
-     and a [Let_static] out of [let_static_class]
-     (SimplifyLetStaticCaseSpec.v: one symbol bound to a block, a boxed
-     number, an immutable string or an immutable array of values), AT
-     THE ROOT. HEREDITARILY: [reads_clause], [asks_clause] and
-     [asks_up_clause] are False at [Let_set_of_closures], so a clause
-     that asks [A] of a term inside (the body of a [Let], say) shuts out
-     such a term inside;
-   - [the_reads] ([reads_clause]): an expression reads as an
-     [Apply_cont], a [Switch] or [Invalid] of the model where
-     [Expr.descr] answers that constructor and its parts read by the
-     readings ([apply_cont_reads], [switch_reads]; any message
-     of [Invalid]); as an [Apply] by [reads_apply]
-     (SimplifyApplyClausesSpec.v: its call reads, of the kind
-     [Indirect_unknown_arity] or [Indirect_known_arity] of no code id:
-     no direct call, no method call, no C call); as a [Let] by
-     [let_reads_arm] (SimplifyLetClausesSpec.v: one bound variable,
-     read at the normal mode, and the body, through the opening, of a
-     variant of the term); as a [Let_static] by [let_static_reads_arm]
-     (SimplifyLetStaticCaseSpec.v: the pattern [Static] and a group of
-     [Static_consts] that read as the bindings, of the class, and the
-     body); as a [Let_cont] that is not recursive by
-     [let_cont_reads_clause] (SimplifyLetContClausesSpec.v: [Expr.descr]
-     answers a non-recursive [Let_cont]; its parts are read in its
-     asks); as a recursive [Let_cont] by [let_cont_rec_reads_clause]
-     (SimplifyLetContRecursiveClausesSpec.v: [Expr.descr] answers a
-     recursive [Let_cont]);
-   - [the_asks] of a recursive [Let_cont] ([let_cont_rec_asks_clause],
-     SimplifyLetContRecursiveClausesSpec.v): of each continuation held
-     at the state of the outer call, no use is recorded at that call;
-     the replay answers [Still_recording]; and an opening has
-     [rec_body_asks] and [rec_after_body_asks] (the head of that file);
-   - [the_asks] of a [Let_cont] that is not recursive
-     ([let_cont_asks_clause], SimplifyLetContClausesSpec.v): of each
-     continuation held at the state of the outer call, no use is
-     recorded at that call; the replay answers [Still_recording]; and
-     every first trace of the text, from the call to the body, the
-     handler and the end, has [trace_asks], with the body and the
-     handler asking [A]; it shuts out a use recorded at the call of a
-     continuation held at its state, a Replayed or lifted [Let_cont],
-     no use, two uses or more, or one use not inlinable, a sort other
-     than Normal_or_exn, continuations lifted after the handler,
-     specialisation (the head of that file); it does not ask that the
-     handler be no exception handler (its traces carry the flag), and
-     [to_handler_same_run_statement] (SimplifyLetContToHandlerTraceSpec.v)
-     concludes, under its premises, of a run whose callback of the body
-     returned, that the handler is not one; THE
-     ENVIRONMENT OF THE HANDLER IS A CONDITION TO BE DISCHARGED (the
-     [use_made] of the one use, to be derived from a theorem of
-     [compute_handler_env]); OR [let_cont_kept_asks_clause]
-     (SimplifyLetContKeptClausesSpec.v): the same (of each continuation
-     held at the state of the outer call, no use recorded at that
-     call), with [kept_trace_asks] in the place of [trace_asks]: in the
-     place of the one use, an environment of the handler at which the
-     exits of the body by the continuation are accepted, and the data
-     at the end around that body, ASKED (the head of that file); it
-     shuts out an exception handler kept; OR
-     [let_cont_kept_extra_asks_clause]
-     (SimplifyLetContKeptExtraClausesSpec.v: the kept clause, with the
-     same of the uses at the outer call, and with [exits_admit_masked]
-     in the place of [exits_admit], at some extra parameters and what
-     may be passed for them, ASKED);
-   - [the_asks] of a [Let] ([let_asks_arm], SimplifyLetClausesSpec.v):
-     what [simplify_named] answers binds as the model's binding
-     ([named_binds_as]); after a result, [let_after_result]: the
-     accumulator that goes to the body reads as one environment that
-     follows the [Let], and the body asks [A]; after an Invalid answer,
-     the uses read the same at every later state;
-   - [the_asks] of a [Let_static] ([let_static_asks_arm],
-     SimplifyLetStaticCaseSpec.v): what [simplify_named] answers is a
-     result, and after it [let_static_after_result]: claim (1) of that
-     file (the group rebuilt to one of the same values), the
-     accumulator that goes to the body at the toplevel of the unit and
-     reading as one environment at which claim (2) holds (the
-     environment follows the group), and the body asks [A];
-   - [the_asks] of an [Apply] ([asks_apply], SimplifyApplyClausesSpec.v:
-     [kept_class]): an indirect call, of unknown arity or of a known
-     arity with no code id; the callee and the arguments in the
-     environment; the callee's type gives nothing (its meets need a
-     meet: [callee_type_gives_nothing]); the arities recorded for its
-     return and its exception continuation read as the metadata of
-     their handlers, of the kinds of the call;
-   - [the_asks] of a [Switch] ([asks_switch]): what the
-     [simplify_switch_down_within] takes of its start (the scrutinee
-     and the arguments of the arms in the environment, the scrutinee a
-     naked immediate, the arity of each arm recorded as its handler's,
-     the arms of the run, no extension in the environment);
-   RESTRICTIONS OF THE PROVED CASES, as their statements read: the ways
-   down of a [Let] and of a [Let_static] are at readings indexed by the
-   state, as here (SimplifyLetCorrectSpec.v,
-   SimplifyLetStaticCorrectSpec.v); the ways down of an [Apply_cont]
-   and of a [Switch] fix [Rs], [Xs] and [Ss] each to one reading, the
-   same at every state, and keep [Gs], [Us], [Ws], [Is], [Iu], [Ps],
-   [PRp] and [PRt] indexed (SimplifyApplyContCorrectSpec.v,
-   SimplifySwitchCorrectSpec.v); the ways up of a [Let], an [Apply], an
-   [Apply_cont] and a [Switch] fix [Rs], [Xs], [Ss], [Us], [Ws] and
-   [Is] so, and keep [Gs], [Iu], [Ps], [PRp] and [PRt] indexed
-   (SimplifyLetCorrectSpec.v, where the way up of a [Let] is from that
-   of [Invalid] at the same readings, SimplifyApplyUpCorrectSpec.v,
-   SimplifyApplyContUpCorrectSpec.v, where the way up of an
-   [Apply_cont] asks [extra_let_texts] at [PRp] and [PRt] of every
-   state, SimplifySwitchUpCorrectSpec.v); the way up of a [Let_static]
-   fixes [Gs] also, and keeps [Iu], [Ps], [PRp] and [PRt] indexed
-   (SimplifyLetStaticCorrectSpec.v). The other readings that a case
-   takes are as its own statement has them. The statement
-   [simplify_expr_correct_statement] is of every family of readings,
-   from the 16 premises at that family; neither it nor the statements
-   of the cases give one family at which the 16 are all had.
-   PROVISIONAL CLAUSES, each to be replaced in this file by the clause
-   of its case (and each proved case proved again where it changes):
-   - [the_asks]: the [Apply_cont] asks what the
-     [simplify_apply_cont_within] takes of its start; [Invalid] asks
-     nothing;
-   - [the_asks_up] of an [Apply] ([asks_up_apply],
-     SimplifyApplyClausesSpec.v): a simplified [Apply] and nothing
-     around it, with a use id, its return continuation staying or with
-     a rewrite that keeps every parameter and adds none
-     ([return_stays]), that use specialised to no continuation, its
-     exception continuation staying, terms rebuilt;
-   - [the_asks_up] of an [Apply_cont] ([asks_up_apply_cont]): no trap
-     action, no use specialised, and what the
-     [rebuild_apply_cont_up] takes of the run, or the
-     [rebuild_ac_dropped_inlined] ([inlined_here]: the handler inlined
-     at this use, under a rewrite that reads as a mask, the use linked
-     to the entry by its rewrite identifier), or the
-     [rebuild_apply_cont_dropping] (a continuation that stays or is
-     unreachable, with a rewrite that reads as a mask), or
-     [rebuild_apply_cont_extra_lets] (SimplifyApplyContExtraLetSpec.v)
-     or [rebuild_apply_cont_extra_unreachable]
-     (SimplifyApplyContExtraSpec.v) ([extra_here]: a continuation that
-     stays or is unreachable, with a rewrite that adds extra arguments):
-     A TRAP ACTION, A SHORTCUT, A REWRITE THAT READS AS NEITHER, A
-     HANDLER INLINED WITH NO REWRITE OR UNDER A REWRITE THAT ADDS EXTRA
-     ARGUMENTS, AN UNREACHABLE CONTINUATION WITH AN EXTRA ARGUMENT THAT
-     IS A NEW [Let], AN EXTRA ARGUMENT THAT IS A NEW [Let] UNUSED (kept
-     for another extra argument), ONE WITH NAMED ARGUMENTS, A PARAMETER
-     OR AN EXTRA PARAMETER USED AS AN INVARIANT, AND A NEW [Let] OF A
-     PRIMITIVE THAT [PRp] DOES NOT READ ARE SHUT OUT;
-   - [the_asks_up] of a [Switch] ([asks_up_switch]): what the
-     [rebuild_switch_kept] takes of the run; THE [Switch] SIMPLIFIED TO
-     THE [Apply_cont] OF ITS ONE ARM IS SHUT OUT (PROVISIONAL, to come
-     with the way up of an [Apply_cont]);
-   - [the_asks_up] of a [Let] ([let_asks_up_arm],
-     SimplifyLetClausesSpec.v), where the simplified expression has the
-     shape [Simplified_let] (of another shape the arm asks nothing),
-     whatever the bindings to place: the variable is not among the
-     names of the accumulator, no constant is lifted from the defining
-     expression, no phantom [Let] is made, terms are rebuilt, and the
-     body asks [A] at every environment that the [Let] starts
-     ([let_starts]); and, only where the bindings to place are one kept
-     binding of one variable, its variable reads as the [Let]'s at the
-     normal mode and of its kind, and the free names of its term read.
-     Dropping does not free a [Let] of the arm: of that shape, all of it
-     but the reading of the one kept binding is asked, whatever the
-     bindings to place. [rebuild_let_one_binding_statement]
-     (SimplifyLetRebuildSpec.v) is of one kept binding of one variable
-     only: where the run of [rebuild_let] returns, it gives the [Let]
-     rebuilt or its body alone, the latter where the term does not
-     change the heap ([named_changes_heap] false) and the variable is
-     not among the names of the accumulator;
-   - [the_asks_up] of a [Let_static] ([let_static_asks_up_arm],
-     SimplifyLetStaticCaseSpec.v), where the simplified expression has
-     the shape [Simplified_let]: for every reading [bs'] of the
-     constants lifted from the defining expression and every
-     accumulator whose text has the flow result of the accumulator at
-     which the rebuilding starts, the fold of
-     [keep_lifted_constant_only_if_used] at that accumulator, where it
-     returns, returns what reads as [bs'] (THE DROPPED [Let_static] IS
-     SHUT OUT; of a fold that does not return nothing is asked); and,
-     apart from it, terms are rebuilt, and the body asks [A] at every
-     environment at which claim (2) of that file holds
-     ([env_follows_group]);
-   - [the_asks_up] of a recursive [Let_cont]
-     ([let_cont_rec_asks_up_clause],
-     SimplifyLetContRecursiveUpClausesSpec.v; the head of that file
-     says what it asks of a run) and of a [Let_cont] that is not
-     recursive, its two clauses: [let_cont_asks_up_clause]
-     (SimplifyLetContUpClausesSpec.v: code is closed in the body, and
-     [up_handler_asks] of what the first calls return; one handler with
-     the mark "a single inlinable use", a count of zero of the
-     continuation in the rebuilt body; the reading of the accumulator in
-     which the text has entered the rebuilt handler is A CONDITION TO BE
-     DISCHARGED) and [let_cont_kept_or_extra_asks_up_clause]
-     (SimplifyLetContKeptOrExtraUpClausesSpec.v: the clause
-     [let_cont_kept_asks_up_clause] of SimplifyLetContKeptUpClausesSpec.v
-     with the data of the kept form, or the clause with extra parameters
-     [let_cont_kept_extra_asks_up_clause] of
-     SimplifyLetContKeptExtraUpClausesSpec.v; their heads say what they
-     ask of a run);
-   - [the_asks_up] of [Invalid]: nothing (True); of
-     [Let_set_of_closures]: False;
-   - [the_kept]: every two accumulators, True in the post (the
-     theorems in the tree take any [kept] that their calls keep);
-   - [the_answers_of]: [answers_related_extra]
-     (SimplifyLetContAnswersExtraSpec.v), which is
-     [extra_answers_related] (SimplifyExprExtraUseReadingsSpec.v: at a
-     continuation whose rewrite reads as two masks, where it stays, for
-     some metadata, some [passes] and some answers, the answers of the
-     model's leaf [answers_masked_at] weaker than those given and, at
-     each use that the reading [Ps] names, what may be passed there,
-     with [passes] and those answers stable at each variable of the
-     [Let]s of that use; where it is unreachable, every ending at the
-     exits by it; the link of that use to the [Apply_cont] is
-     [extra_here]) and
-     [answers_related_at_use] (SimplifyLetContAnswersAtUseSpec.v):
-     [answers_related_unchanged]
-     (SimplifyLetContAnswersUnchangedSpec.v: the [uacc_relates]
-     with the case of a rewrite that keeps every parameter and adds
-     none, [uacc_relates_unchanged] of SimplifyExprRewriteUnchangedSpec.v)
-     and, of each inlinable entry, for SOME environment [target] of the
-     handler and SOME environment of a use [tenv_use] and arguments:
-     the application at [tenv_use] and those arguments starts the
-     handler at [target], and the term of the entry is a rebuilding of
-     the handler's body under [target]; where the reading of uses [Iu]
-     names a use of the entry, the application at that use starts the
-     handler at the same [target]; where the rewrite reads as a mask,
-     the parameters and kinds of the entry are those that it keeps,
-     and, for each mask that it reads as, for SOME environment
-     [target_k] of that mask (chosen before the use that [Iu] names),
-     the term of the entry is a rebuilding of the handler's body under
-     [target_k], and the application at the use that [Iu] names, at the
-     arguments that the mask keeps, starts the handler at the
-     parameters kept, at [target_k]. The link of that use to the [Apply_cont]
-     rebuilt at its own way up is [inlined_here];
-   NOT PROVISIONAL: [the_answers_ok] (the answers permit every ending
-   where the run fails, are stable at every list of variables that the
-   term binds and avoid every continuation that it binds);
-   [the_uses_of], the [uses_read] widened by
-   the use of a call ([uses_read_wide], SimplifyApplyClausesSpec.v),
-   at the readings of the state; [the_acc_ok]: the text of the
-   accumulator has no lifted constant and the unboxing rewrites no
-   [Let] ([acc_text_ok], SimplifyLetRebuildSpec.v); [the_work]: of a
-   [Let], [let_data_at] (SimplifyLetClausesSpec.v); of an [Apply],
-   [apply_kept_data] (SimplifyApplyClausesSpec.v); of a [Let_static],
-   [let_static_data_at] (SimplifyLetStaticCaseSpec.v); of a [Let_cont]
-   that is not recursive, [let_cont_data_of], [let_cont_kept_data_of] or
-   [let_cont_kept_extra_data_of] (SimplifyLetContUpClausesSpec.v,
-   SimplifyLetContKeptUpClausesSpec.v,
-   SimplifyLetContKeptExtraUpClausesSpec.v);
-   of a recursive one, [let_cont_rec_data_of]
-   (SimplifyLetContRecursiveUpClausesSpec.v: the simplified expression
-   reads as one recursive group and the rest, with the data of the
-   body).
-
-   THE RECURSION. In [reads_clause], the arms of a [Let] and of a
-   [Let_static] take the predicate for the terms inside ([A], of the
-   body); in [asks_clause] and [asks_up_clause], so do those of a
-   [Let], a [Let_static], the two [Let_cont]s and the recursive
-   [Let_cont]; the others take none. What a term asks and
-   how it reads speak of the terms inside it (the body of a [Let] asks
-   what it asks at the state where it is simplified), and a term inside
-   is read through an opening:
-   not a sub-term of the term, so not a [Fixpoint]. [the_reads],
-   [the_asks] and [the_asks_up] are each the GREATEST predicate that
-   satisfies its clauses ([gfp]: the union of the predicates that
-   their clauses keep); a clause takes the predicate for the terms
-   inside as its argument. Where the clauses are monotone (proved for
-   each, SimplifyExprCorrectProofs.v), the predicate is a fixed point of
-   them ([gfp_unfold_statement], [gfp_fold_statement]).
-
-   This file follows no file of the compiler. *)
+   [the_reads], [the_asks] and [the_asks_up] are greatest fixed points
+   ([gfp]) of their clauses, since a term inside another is reached through
+   an opening, not as a sub-term. SimplifyExprCorrectProofs.v proves:
+   - [gfp_unfold_statement], [gfp_fold_statement]: where the clauses are
+     monotone, [gfp] is a fixed point of them;
+   - [the_covered_in_eight_statement]: the terms covered are of the eight
+     constructors of the induction;
+   - [simplify_expr_correct_statement]: from the sixteen premises, both ways
+     hold at every fuel;
+   - [reads_step_monotone_statement], [asks_step_monotone_statement] and
+     [asks_up_step_monotone_statement]: the clauses are monotone.
+   The theorems of the sixteen cases prove the premises, each under its own
+   premises, seven of them only where some of the readings are the same at
+   every state. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
@@ -444,14 +78,15 @@ From SimplifyAgainstModel Require FlambdaModelExitsSpec
 From SimplifyAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 Import ListNotations.
 
-(* The readings of the statics of the case of [Let_static], and of
-   the use of an entry to inline. *)
+(* The types of the readings of the static bindings of a [Let_static]
+   (SimplifyLetStaticCaseSpec.v) and of the use of an entry to inline. *)
 Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
-(* The readings of the uses of a continuation whose rewrite adds extra
-   arguments (SimplifyExprExtraUseReadingsSpec.v), of a primitive and of
-   a term (SimplifyApplyContExtraLetSpec.v), and the [Let]s of the
-   model. *)
+(* The types of the readings of the uses of a continuation whose rewrite
+   adds extra arguments (SimplifyExprExtraUseReadingsSpec.v), and of a
+   primitive and of a term (SimplifyApplyContExtraLetSpec.v); then the type
+   of a binding of a [Let] of the model: a variable, a kind and a defining
+   term. *)
 Local Abbreviation PUt := SimplifyExprExtraUseReadingsSpec.extra_use_readings.
 Local Abbreviation PRPt :=
   (Simplify.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
@@ -465,23 +100,22 @@ Local Abbreviation Lt :=
 (* 1. The greatest predicate that satisfies its clauses                     *)
 (* ======================================================================== *)
 
-(* The union of the predicates that [F] keeps. *)
+(* The union of the predicates [P] such that [F P] holds wherever [P]
+   holds. *)
 Definition gfp {T : Type} (F : (T -> Prop) -> T -> Prop) (t : T) : Prop :=
   exists P : T -> Prop, (forall u : T, P u -> F P u) /\ P t.
 
-(* [F] gives more of a larger predicate. *)
+(* [F] is monotone: if [P] implies [P'], then [F P] implies [F P']. *)
 Definition clauses_monotone {T : Type} (F : (T -> Prop) -> T -> Prop) : Prop :=
   forall P P' : T -> Prop,
     (forall u : T, P u -> P' u) -> forall u : T, F P u -> F P' u.
 
-(* Where [F] is monotone ([clauses_monotone]: it gives more of a larger
-   predicate), [gfp F] satisfies its clauses... *)
+(* Where [F] is monotone, [gfp F] satisfies its clauses... *)
 Definition gfp_unfold_statement : Prop :=
   forall (T : Type) (F : (T -> Prop) -> T -> Prop),
     clauses_monotone F -> forall t : T, gfp F t -> F (gfp F) t.
 
-(* ... and, where [F] is monotone ([clauses_monotone]), holds where its
-   clauses hold of it. *)
+(* ... and holds wherever its clauses hold of it. *)
 Definition gfp_fold_statement : Prop :=
   forall (T : Type) (F : (T -> Prop) -> T -> Prop),
     clauses_monotone F -> forall t : T, F (gfp F) t -> gfp F t.
@@ -490,25 +124,37 @@ Definition gfp_fold_statement : Prop :=
 (* 2. The terms covered                                                     *)
 (* ======================================================================== *)
 
+(* The terms that the choice covers. *)
 Definition the_covered (e_m : FlambdaModel.expr) : Prop :=
   match e_m with
+  (* CR-someday mshinwell: The choice leaves out [Let_set_of_closures] and
+     the [Let_static]s outside [let_static_class]. Since [reads_clause],
+     [asks_clause] and [asks_up_clause] are [False] at
+     [Let_set_of_closures], a term that holds one inside is left out too,
+     where a clause asks [A] of the term inside. *)
   | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-  (* The class of the case of [Let_static]
-     (SimplifyLetStaticCaseSpec.v). *)
+  (* The [Let_static]s that its case covers (SimplifyLetStaticCaseSpec.v):
+     one symbol bound to a block, a boxed number, an immutable string or an
+     immutable array of values. *)
   | FlambdaModel.Let_static bs _ =>
     SimplifyLetStaticCaseSpec.let_static_class bs
   | _ => True
   end.
 
-(* They are of the eight constructors. *)
+(* The terms covered are of the eight constructors of the induction
+   ([in_eight]). *)
 Definition the_covered_in_eight_statement : Prop := in_eight the_covered.
 
 (* ======================================================================== *)
 (* 3. The reading of an expression                                          *)
 (* ======================================================================== *)
 
-(* THE CLAUSES, by the constructor of the term; [A] reads the terms
-   inside. *)
+(* The clauses of [the_reads], by the constructor of the model's term;
+   [A] is the predicate for the terms inside. For [Apply_cont], [Switch]
+   and [Invalid], every return of [Expr.descr] covered by [descr_then] must
+   have the matching constructor. The first two cases require
+   [apply_cont_reads] and [switch_reads], respectively; [Invalid] accepts
+   any message. *)
 Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -532,11 +178,11 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
   (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b
-  (* The clause of the [Let_cont]s
+  (* The clause of a [Let_cont] that is not recursive
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive _ _ _ =>
     SimplifyLetContClausesSpec.let_cont_reads_clause St s expr
-  (* The clause of the [Let_cont]s
+  (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive _ _ =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_reads_clause St s expr
@@ -575,15 +221,18 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
 (* 4. What a term asks of its run, on the way down                          *)
 (* ======================================================================== *)
 
-(* The data of a [Let], a [Let_cont], an [Apply] and a [Let_static]: of
-   the [Let], [let_data_at] (SimplifyLetClausesSpec.v); of the [Apply],
-   [apply_kept_data] (SimplifyApplyClausesSpec.v); of a [Let_cont] that is
-   not recursive, [let_cont_data_of] (SimplifyLetContUpClausesSpec.v),
-   [let_cont_kept_data_of] (SimplifyLetContKeptUpClausesSpec.v) or
-   [let_cont_kept_extra_data_of]
-   (SimplifyLetContKeptExtraUpClausesSpec.v); of a recursive [Let_cont],
-   [let_cont_rec_data_of] (SimplifyLetContRecursiveUpClausesSpec.v); of a
-   [Let_static], [let_static_data_at] (SimplifyLetStaticCaseSpec.v). *)
+(* The data of the cases, at the readings of the state: of a [Let],
+   [let_data_at] (SimplifyLetClausesSpec.v); of an [Apply],
+   [apply_kept_data] (SimplifyApplyClausesSpec.v); of a [Let_static],
+   [let_static_data_at] (SimplifyLetStaticCaseSpec.v); of a recursive
+   [Let_cont], [let_cont_rec_data_of]
+   (SimplifyLetContRecursiveUpClausesSpec.v). A [Let_cont] that is not
+   recursive has three forms: the inlined form, whose handler is put at its
+   one use ([let_cont_data_of], SimplifyLetContUpClausesSpec.v); the kept
+   form ([let_cont_kept_data_of], SimplifyLetContKeptUpClausesSpec.v); and
+   the kept form whose handler has extra parameters
+   ([let_cont_kept_extra_data_of],
+   SimplifyLetContKeptExtraUpClausesSpec.v). *)
 Definition the_work (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Gs : ocaml_state -> GRt) (good : good_type)
@@ -609,18 +258,12 @@ Definition asks_args : Type :=
   * (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
   * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr.
 
-(* THE CLAUSE OF AN [Apply_cont]: what the
-   [simplify_apply_cont_within] takes of its start, read at the state
-   after [Expr.descr], of the [Apply_cont] that it answers. Its five
-   conjuncts (where one is named, these words name some of what it asks;
-   the whole is its definition): the machine of the run is of 64 bits
-   ([use_width_is_64]); every argument of the model's term is in the
-   environment at the normal mode; the arity recorded for the
-   continuation reads as the kinds and the subkinds of the parameters of
-   its metadata ([arity_recorded_as]); the arguments are of the kinds of
-   those parameters ([args_of_kinds]); the meets of the types of the
-   arguments with the subkinds of that arity keep them
-   ([fold_meets_keep]). *)
+(* The clause of an [Apply_cont]: what [simplify_apply_cont_within] needs
+   of its start, at the state after [Expr.descr]. Wherever the getter of
+   the machine width returns, it answers 64 bits ([use_width_is_64]); the
+   arguments of the model's term are in the
+   environment at the normal name mode, and [arity_recorded_as],
+   [args_of_kinds] and [fold_meets_keep] hold. *)
 Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -631,6 +274,8 @@ Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
   descr_then St s expr (fun d s1 =>
     forall ac : Simplify.decl.Apply_cont_expr.t,
       d = Simplify.decl.Flambda.Apply_cont ac ->
+      (* CR-someday mshinwell: This conjunct leaves out runs in which the
+         getter of the machine width answers a width other than 64 bits. *)
       use_width_is_64 (Xs s1) dacc
       /\ Forall
            (fun arg_m =>
@@ -645,19 +290,13 @@ Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
               (metadata_of (fst (fst (ac_parts (Xs s1) ac)))))
       /\ fold_meets_keep (Rs s1) (Xs s1) dacc ac).
 
-(* THE CLAUSE OF A [Switch]: what the
-   [simplify_switch_down_within] (SimplifySwitchWithinSpec.v) takes of
-   its start beyond what the start of every term gives and the premises
-   on its relation [kept] (which [fun _ _ => True] has), read at the
-   state after [Expr.descr], of the [Switch] that it answers. Its six
-   conjuncts (where one is named, these words name some of what it asks;
-   the whole is its definition): no extension in the environment
-   ([no_extensions]); the scrutinee in the environment at the normal
-   mode; the scrutinee a naked immediate; the arguments of every arm of
-   the model in the environment at the normal mode; the arity recorded
-   for the continuation of each arm of the [Switch] read as that of its
-   metadata ([arity_recorded_as]); the arms of the run ([arms_run_ok],
-   SimplifySwitchSpec.v). *)
+(* The clause of a [Switch]: what [simplify_switch_down_within]
+   (SimplifySwitchWithinSpec.v) needs of its start beyond what every start
+   gives, at the state after [Expr.descr]. The environment has no
+   extensions ([no_extensions]); the scrutinee, a naked immediate, and the
+   arguments of every arm of the model's term are in it at the normal name
+   mode; [arity_recorded_as] holds of the continuation of each arm; and
+   [arms_run_ok] (SimplifySwitchSpec.v) holds. *)
 Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (s : ocaml_state) (dacc : DA.t)
@@ -669,6 +308,9 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
   descr_then St s expr (fun d s1 =>
     forall sw : Simplify.decl.Flambda.Switch.t,
       d = Simplify.decl.Flambda.Switch sw ->
+      (* CR-someday mshinwell: This conjunct leaves out typing environments
+         with extensions, which a meet or a join of variants of several
+         cases, or an unboxing, can make (see [no_extensions]). *)
       SimplifyTypingEnvContractsSpec.no_extensions tenv
       /\ FlambdaTypingEnv.Typing_env.mem_simple
            (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
@@ -694,7 +336,8 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
       /\ SimplifySwitchSpec.arms_run_ok (Rs s1) (Xs s1) (Ss s1) dacc sw
            metadata_of).
 
-(* THE CLAUSES; [A] is what the terms inside ask. *)
+(* The clauses of [the_asks], by the constructor of the model's term; [A]
+   is what the terms inside ask. *)
 Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -715,25 +358,25 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv
       metadata_of expr x kind d b
-  (* The clause of the [Let_cont]s
+  (* The clause of the inlined form of a [Let_cont] that is not recursive
      (SimplifyLetContClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k h b
-    (* The clause of the kept form
+    (* Or the clause of the kept form
        (SimplifyLetContKeptClausesSpec.v). *)
     \/ SimplifyLetContKeptClausesSpec.let_cont_kept_asks_clause St Rs Xs Ss
          (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
          the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k
          h b
-    (* The clause of the kept form with extra parameters
+    (* Or the clause of the kept form with extra parameters
        (SimplifyLetContKeptExtraClausesSpec.v). *)
     \/ SimplifyLetContKeptExtraClausesSpec.let_cont_kept_extra_asks_clause St
          Rs Xs Ss (the_work St Rs Xs Gs good) good the_covered
          (the_uses_of Rs Xs) the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv
          metadata_of expr k h b
-  (* The clause of the [Let_cont]s
+  (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_asks_clause St Rs Xs Ss
@@ -786,46 +429,21 @@ Definition asks_up_args : Type :=
   * FlambdaTypingEnv.Typing_env.t * Simplify.decl.Simplified_expr.t
   * FlambdaModel.expr.
 
-(* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS:
-   [answers_related_extra] (SimplifyLetContAnswersExtraSpec.v), which is
-   [answers_related_at_use] and [extra_answers_related], at the readings
-   of the state.
-   [extra_answers_related] (SimplifyExprExtraUseReadingsSpec.v): at each
-   continuation whose rewrite reads as two masks, of the original and of
-   the extra parameters ([rewrite_reads_extra]): WHERE IT STAYS
-   ([stays_kept]), for some metadata, some [passes] and some answers,
-   the answers of the model's leaf ([answers_masked_at]) weaker than
-   those given and, at each use that [Ps] names, what may be passed
-   there ([passes_at_use]), with [passes] and those answers stable at
-   each variable of the [Let]s of that use; WHERE IT IS UNREACHABLE
-   ([unreachable_kept]), answers that permit every ending at the exits
-   by it.
-   [answers_related_at_use] (SimplifyLetContAnswersAtUseSpec.v): for
-   some map [handler_of] of the continuations to handlers of the model,
-   [uacc_relates_unchanged] at it (SimplifyExprRewriteUnchangedSpec.v:
-   the relation [uacc_relates] and, at a continuation whose
-   rewrite keeps every parameter and adds none, the relation of the case
-   of [Switch]; these words name some of what it asks, the
-   whole is its definition); and, of each inlinable entry
-   ([inlined_to]: its parameters, their kinds and its rebuilt handler),
-   for SOME environment [target] of the handler and SOME environment of
-   a use and arguments: the application at them starts the handler at
-   [target]; the answers are stable at the handler's parameters; the
-   term of the entry is a rebuilding of the handler's body under
-   [target]; where no rewrite is recorded for the continuation, the
-   parameters and the kinds of the entry are the handler's; where the
-   rewrite reads as a mask, they are those that the mask keeps; where
-   the reading of uses [Iu] names a use of the entry, the application
-   at that use starts the handler at [target]; and, for each mask that
-   the rewrite reads as, for SOME metadata that the mask keeps and SOME
-   environment [target_k]: the handler's parameters are distinct, the
-   answers are stable at the parameters kept, the term of the entry is
-   a rebuilding of the handler's body under [target_k], and the
-   application at the use that [Iu] names, at the arguments that the
-   mask keeps, starts the handler at the parameters kept, with that
-   metadata, under [target_k]. The link of a use that [Iu] names to the
-   [Apply_cont] is [inlined_here]; that of a use that [Ps] names,
-   [extra_here]. *)
+(* The relation of an upwards accumulator to the answers, at the readings
+   of the state: [answers_related_extra] (SimplifyLetContAnswersExtraSpec.v),
+   which is [answers_related_at_use] and [extra_answers_related].
+   [answers_related_at_use] (SimplifyLetContAnswersAtUseSpec.v) relates the
+   accumulator to handlers of the model and gives, for each inlinable
+   entry, an environment [target] of its handler at which an application
+   starts the handler and under which the entry's term is a rebuilding of
+   the handler's body. [extra_answers_related]
+   (SimplifyExprExtraUseReadingsSpec.v) gives, at each continuation whose
+   rewrite has two masks as a reading, of the original and of the extra
+   parameters ([rewrite_reads_extra]), where it stays, answers of the model's
+   leaf ([answers_masked_at]) weaker than those given and what may be
+   passed for the extra parameters at each use that [Ps] names; where it
+   is unreachable, answers that permit every ending at its exits.
+   [inlined_here] and [extra_here] link those uses to the [Apply_cont]. *)
 Definition the_answers_of (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -837,43 +455,13 @@ Definition the_answers_of (Rs : ocaml_state -> readings)
   SimplifyLetContAnswersExtraSpec.answers_related_extra Rs Xs Us Ws Is Iu Ps
     good s uacc tenv after.
 
-(* THE CLAUSE OF A [Switch] ON THE WAY UP: the simplified expression is
-   a [Switch] and nothing around it, with data [data] (PROVISIONAL: THIS
-   SHUTS OUT THE [Switch] SIMPLIFIED TO THE [Apply_cont] OF ITS ONE ARM,
-   to come with the way up of an [Apply_cont]); and what the
-   [rebuild_switch_kept] (SimplifySwitchKeptSpec.v) takes of the run
-   beyond the readings, the data and the accumulator, all of it:
-   - no arm of the model has a trap action;
-   - [arm_up_kept_ok] (SimplifySwitchKeptSpec.v) of each arm of the
-     data, which asks four things of an arm whose [Apply_cont] goes to
-     [k]: no use of it is specialised ([specialised_to] of [k] and of
-     the arm's rewrite identifier is [None]); [k] stays (it is not
-     inlinable, or a return or exception continuation) or is
-     unreachable ([Invalid]), with no shortcut, and with no rewrite or
-     with one that reads as a mask ([stays_kept], [unreachable_kept]);
-     every mask that the rewrite of
-     [k] reads as ([rewrite_mask]) has the length of the arguments of
-     the arm's [Apply_cont] (of the masks that there are; not that there
-     is one); and, for every handler, where [k] is in the environment as
-     [Non_inlinable_zero_arity] of [Known handler] ([cont_in_env]),
-     [Rebuilt_expr.to_apply_cont] of that handler answers [None]
-     wherever it returns (not that it returns);
-   - [merge_fails_kept] (the same file) of the data: of the arms of the
-     data that stay ([stays_kept_filtered]), in their order, where there
-     is one at least and all go to one continuation, of the arguments
-     that their rewrites keep as the merge makes them
-     ([merge_args_kept]), and of every machine width and every set of
-     required names that the two getters may answer ([answer_of]):
-     either some argument is one that [recognize_mergeable_argument]
-     answers [None] for wherever it returns, or there are fewer than
-     three such arms, there is an argument, and of each argument it
-     answers, wherever it returns, [None], an affine argument or a
-     lookup table;
-   - [rebuilds_terms] (SimplifySwitchUpSpec.v) of the accumulator:
-     wherever the text of [UA.are_rebuilding_terms] returns for it, and
-     then wherever [do_rebuild_terms] returns on what it answered, the
-     answer is [true] (an obligation on every answer, not that the
-     calls return). *)
+(* The clause of a [Switch] on the way up: the simplified expression is a
+   [Switch] with nothing around it, whose data is [data], and what
+   [rebuild_switch_kept] (SimplifySwitchKeptSpec.v) needs of the run beyond
+   the readings, the data and the accumulator: no arm of the model's term
+   has a trap action, [arm_up_kept_ok] holds of each arm of the data and
+   [merge_fails_kept] of the data (both in SimplifySwitchKeptSpec.v), and
+   [rebuilds_terms] (SimplifySwitchUpSpec.v) holds of the accumulator. *)
 Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
@@ -882,6 +470,10 @@ Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
   exists (data : Simplify.decl.Simplified_expr.simplified_switch_)
     (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
+    (* CR-someday mshinwell: On entry to rebuilding, this clause leaves out
+       a [Switch] already simplified to the [Apply_cont] of its one arm. It
+       also leaves out a [Switch] of the model with a trap action on an
+       arm. *)
     se_parts (Xs s) se
     = (Simplify.decl.Simplified_expr.Simplified_terminator,
        Simplify.decl.Simplified_expr.Simplified_switch data, removed,
@@ -897,22 +489,17 @@ Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     /\ SimplifySwitchKeptSpec.merge_fails_kept (Xs s) (Ws s) (Ss s) uacc data
     /\ SimplifySwitchUpSpec.rebuilds_terms (Xs s) uacc.
 
-(* THE HANDLER OF [k] IS INLINED AT THIS USE, with a rewrite that reads
-   as a mask: what the [rebuild_ac_dropped_inlined]
-   (SimplifyApplyContDropInlineSpec.v) takes of the run beyond the
-   readings, the data, the accumulator and what the relation gives:
-   no shortcut; the use of the entry that the reading of uses names is
-   this [Apply_cont] (its rewrite identifier, the environment [tenv]
-   and the arguments of the model's term); the accumulator rebuilds
-   terms ([uacc_rebuilds]); and, for some mask, parameters, kinds and
-   handler: the rewrite reads as the mask ([rewrite_mask]); the upwards
-   environment has for [k] a handler to inline at its one use, whose
-   parameters read as those, of those kinds, rebuilt as that handler,
-   its free names read ([inlined_to]); the mask has an entry for each
-   argument of the model's term; the parameters are distinct; and,
-   wherever the arguments that the mask keeps read as simples of the
-   model, no parameter that has its [Let] (its argument is not its own
-   variable: [own_mask]) is free in an argument that has its [Let]. *)
+(* The handler of [k] is inlined at this use, under a rewrite that has a
+   mask as a reading: what [rebuild_ac_dropped_inlined]
+   (SimplifyApplyContDropInlineSpec.v) needs of the run beyond the
+   readings, the data, the accumulator and the relation. There is no
+   shortcut; the use of the entry that [Iu] names is this [Apply_cont]
+   ([inlined_use]); the accumulator rebuilds terms ([uacc_rebuilds]); and,
+   for some mask, parameters, kinds and handler, [rewrite_mask] and
+   [inlined_to] hold, the mask has one entry for each argument, the
+   parameters are distinct, and, for any readings of the arguments that
+   the mask keeps, no parameter that [own_mask] selects is free in the
+   arguments that it selects. *)
 Definition inlined_here (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -948,41 +535,20 @@ Definition inlined_here (Rs : ocaml_state -> readings)
                       (SimplifyExprInlineReadingsSpec.own_mask params args_m)
                       args_m)).
 
-(* THE [Apply_cont] WHOSE CONTINUATION HAS A REWRITE THAT ADDS EXTRA
-   ARGUMENTS: no shortcut; and, for some rewrite, masks [mask] and
-   [extra_mask] and extra arguments [extra_m] of the model: the rewrite
-   of the continuation is that one and reads as [mask], one for each
-   original parameter, and [extra_mask], one for each extra one, each
-   usage used or unused, none an invariant ([rewrite_reads_extra]); the
-   arguments of the model's term are as many as [mask], and [extra_m]
-   as [extra_mask]; and EITHER, for some [Let]s and environment
-   [tenv_in], the continuation stays ([stays_kept]: it is not
-   inlinable, or a return or exception continuation), the extra
-   arguments of this use read ([use_extra_lets]: for the use the
-   rewrite records extra arguments, not Invalid, one for each of
-   [extra_m]: each a simple in scope that reads as it, with no [Let],
-   or a new variable bound to a primitive that [PRp] reads, the
-   variable passed and its [Let] given; the [Let]s are those, in their
-   order; each that has a [Let] is kept by [extra_mask]; none with
-   named arguments), the accumulator rebuilds terms, the reading of the
-   uses at this continuation and identifier ([extra_use]) is this use
-   (the environment [tenv_in] inside the [Let]s, the arguments, the
-   extra arguments and the [Let]s), the [Let]s start [tenv_in] from
-   [tenv] ([lets_start], the last outermost: each gives a value of its
-   kind and starts the next environment), the canonical elements of
-   [tenv] have their values also under [tenv_in] (A CONDITION ON THE
-   RUN THAT NOTHING SHOWS), and no variable of a [Let] is free in the
-   application (what [rebuild_apply_cont_extra_lets] of
-   SimplifyApplyContExtraLetSpec.v takes of the run beyond the
-   readings, the accumulator and the relation); OR the continuation is
-   unreachable ([unreachable_kept]: it is [Invalid] in the environment)
-   and every extra argument of this use is in scope ([use_extras]: for
-   the use the rewrite records extra arguments, not Invalid, one for
-   each of [extra_m], each in scope and reading as it; what
-   [rebuild_apply_cont_extra_unreachable] of SimplifyApplyContExtraSpec.v
-   takes). What may be passed for the extra parameters, the answers of
-   the model's leaf and the answers where the continuation is
-   unreachable are the relation's ([extra_answers_related]). *)
+(* An [Apply_cont] whose continuation has no shortcut and a rewrite that
+   has two masks as a reading ([rewrite_reads_extra]: one of the original
+   parameters and one of the extra parameters, none an invariant); the
+   arguments of the model's term and the extra arguments [extra_m] match
+   the two masks in length. Either the continuation stays ([stays_kept]),
+   the extra arguments of this use and their new [Let]s have readings
+   ([use_extra_lets]), the accumulator rebuilds terms, the use that [Ps]
+   names is this one ([extra_use]), the [Let]s start [tenv_in] from [tenv]
+   ([lets_start]) and no variable of a [Let] is free in the application,
+   as [rebuild_apply_cont_extra_lets] (SimplifyApplyContExtraLetSpec.v)
+   needs; or the continuation is unreachable ([unreachable_kept]) and the
+   extra arguments are in scope ([use_extras]), as
+   [rebuild_apply_cont_extra_unreachable] (SimplifyApplyContExtraSpec.v)
+   needs. *)
 Definition extra_here (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -1011,6 +577,10 @@ Definition extra_here (Rs : ocaml_state -> readings)
                  = Some (tenv_in, FlambdaModel.ac_args ac_m, extra_m, lets)
               /\ SimplifyApplyContExtraLetSpec.lets_start good tenv (rev lets)
                    tenv_in
+              (* CR-someday mshinwell: This conjunct asks that each simple
+                 and its canonical element in [tenv] have the same value at
+                 every [good] start under [tenv_in] ([simple_as]): a
+                 condition on the run that nothing shows. *)
               /\ (forall s1 s2 : FlambdaModel.simple,
                     FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s1
                       s2 ->
@@ -1025,29 +595,19 @@ Definition extra_here (Rs : ocaml_state -> readings)
                /\ SimplifyApplyContExtraSpec.use_extras (Rs s) (Ws s) rw id
                     extra_m)).
 
-(* THE CLAUSE OF AN [Apply_cont] ON THE WAY UP: what the
-   [rebuild_apply_cont_up] (SimplifyApplyContUpSpec.v), the
-   [rebuild_apply_cont_dropping] (SimplifyApplyContDropSpec.v), the
-   [rebuild_ac_dropped_inlined], [rebuild_apply_cont_extra_lets]
-   (SimplifyApplyContExtraLetSpec.v) or
-   [rebuild_apply_cont_extra_unreachable] (SimplifyApplyContExtraSpec.v)
-   takes of the run beyond the readings, the data and the accumulator:
-   no trap action; and of every [Apply_cont] that the simplified
-   expression is, with nothing around it, at its arguments and rewrite
-   identifier ([is_simplified_apply_cont]): no use of it is specialised
-   ([specialised_to] of its continuation and that identifier is
-   [None]), and its continuation stays (it is not inlinable, or a
-   return or exception continuation) or is unreachable ([Invalid]),
-   with no shortcut and no rewrite ([stays], [unreachable]), or does so
-   with no shortcut and a rewrite that reads as a mask
-   ([stays_dropping], [unreachable_dropping]), or has its handler
-   inlined at this use ([inlined_here]), or has a rewrite that adds
-   extra arguments ([extra_here]) (THIS SHUTS
-   OUT A TRAP ACTION, A SHORTCUT, A REWRITE THAT READS AS NEITHER, A
-   HANDLER INLINED WITH NO REWRITE OR UNDER A REWRITE THAT ADDS EXTRA
-   ARGUMENTS, AN UNREACHABLE CONTINUATION WITH AN EXTRA ARGUMENT THAT
-   IS A [New_let_binding], AND AN EXTRA ARGUMENT OF ANOTHER KIND: what
-   [use_extra_lets] does not read). *)
+(* The clause of an [Apply_cont] on the way up: what
+   [rebuild_apply_cont_up] (SimplifyApplyContUpSpec.v),
+   [rebuild_apply_cont_dropping] (SimplifyApplyContDropSpec.v),
+   [rebuild_ac_dropped_inlined], [rebuild_apply_cont_extra_lets] or
+   [rebuild_apply_cont_extra_unreachable] needs of the run beyond the
+   readings, the data and the accumulator. There is no trap action. For
+   each [Apply_cont] that the simplified expression is, with its arguments
+   and rewrite identifier ([is_simplified_apply_cont]), the use at that
+   identifier is not specialised ([specialised_to]), and either the
+   continuation stays or is unreachable with no shortcut, with no rewrite
+   ([stays], [unreachable]) or a rewrite that has a mask as a reading
+   ([stays_dropping], [unreachable_dropping]), or [inlined_here] or
+   [extra_here] holds. *)
 Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -1058,6 +618,12 @@ Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (se : Simplify.decl.Simplified_expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
+  (* CR-someday mshinwell: This clause leaves out an [Apply_cont] of the
+     model with a trap action. For an [Apply_cont] that the simplified
+     expression is, it leaves out a specialised use, a shortcut, a rewrite
+     with neither of the readings below, a handler inlined under no rewrite
+     that has a mask as a reading, and an unreachable continuation with an
+     extra argument that is a [New_let_binding]. *)
   FlambdaModel.ac_trap_action ac_m = None
   /\ forall (ac : Simplify.decl.Apply_cont_expr.t)
        (args : list Simplify.decl.Simple.t)
@@ -1077,10 +643,8 @@ Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
            \/ extra_here Rs Xs Ws Is Ps PRp good s uacc tenv
                  (fst (fst (ac_parts (Xs s) ac))) id ac_m).
 
-(* THE CLAUSES; [A] is what the terms inside ask. PROVISIONAL, each but
-   those of the [Let], the [Let_static], the two [Let_cont]s, the
-   [Apply], the [Apply_cont] and the [Switch]: the clause of the case
-   ([Invalid]: True). *)
+(* The clauses of [the_asks_up], by the constructor of the model's term;
+   [A] is what the terms inside ask. *)
 Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -1096,14 +660,14 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   match e_m with
-  (* The clause of the [Let_cont]s
+  (* The clause of the inlined form of a [Let_cont] that is not recursive
      (SimplifyLetContUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok (the_acc_ok Xs)
       A s uacc tenv se k h b
-    (* The clause of the kept form, with or without extra parameters
+    (* And the clause of the kept form, with or without extra parameters
        (SimplifyLetContKeptOrExtraUpClausesSpec.v). *)
     /\ SimplifyLetContKeptOrExtraUpClausesSpec
          .let_cont_kept_or_extra_asks_up_clause St Rs Xs
@@ -1111,7 +675,7 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
          (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok
          (the_acc_ok Xs)
          A s uacc tenv se k h b
-  (* The clause of the [Let_cont]s
+  (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveUpClausesSpec.v). *)
   | FlambdaModel.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_asks_up_clause St Rs
@@ -1180,20 +744,8 @@ Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
 (* 7. The induction at the one choice                                       *)
 (* ======================================================================== *)
 
-(* NO CLOSED CHECK OF THE PRE-CONDITION. This is said of every statement
-   of this folder that concludes [correct_down_case] or
-   [correct_up_case] below. No Rocq check in this folder shows that the
-   whole pre-condition of such a statement holds of some state at which
-   it is used, and none can be made here: the pre-condition asks that
-   values of declared types be held ([DA.t], [UA.t], [Flambda.Expr.t],
-   [Simplified_expr.t]: Parameters of decl/ with no closed value), and
-   it speaks of runs of declared functions ([Expr.descr], [DA.denv],
-   ...) that Rocq does not compute. Of its clauses, two have a closed
-   check in the tree: [typing_env_fits], at environments of the model
-   (FlambdaModelFitsWitnessProofs.v), and [the_answers_ok], at
-   [answers_same] (FlambdaModelExitsProofs.v). *)
-
-(* The premise of the way down at one constructor, at the choice. *)
+(* The premise of the way down at the constructor that [is_c] selects, at
+   the choice ([down_case]). *)
 Definition correct_down_case (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -1213,7 +765,8 @@ Definition correct_down_case (starts : run_start -> Prop)
     (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (the_acc_ok Xs) is_c.
 
-(* The premise of the way up at one constructor, at the choice. *)
+(* The premise of the way up at the constructor that [is_c] selects, at
+   the choice ([up_case]). *)
 Definition correct_up_case (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -1233,7 +786,7 @@ Definition correct_up_case (starts : run_start -> Prop)
     (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (the_acc_ok Xs) is_c.
 
-(* The two ways at one fuel, at the choice. *)
+(* Both ways at the fuel [f], at the choice ([both_at]). *)
 Definition correct_both_at (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
@@ -1253,12 +806,9 @@ Definition correct_both_at (starts : run_start -> Prop)
     (the_asks_up (record_states starts) Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (the_acc_ok Xs) f.
 
-(* THE INDUCTION AT THE ONE CHOICE: from the 16 premises at it, the two
-   ways at every fuel. The premises: [correct_down_case] (the premise of
-   the way down at one constructor, at the choice) and [correct_up_case]
-   (that of the way up), each at the eight constructors [is_let],
-   [is_let_cont], [is_let_cont_recursive], [is_apply], [is_apply_cont],
-   [is_switch], [is_invalid] and [is_let_static]. *)
+(* The induction at the choice: from the sixteen premises,
+   [correct_down_case] and [correct_up_case] at each of the eight
+   constructors, both ways hold at every fuel. *)
 Definition simplify_expr_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

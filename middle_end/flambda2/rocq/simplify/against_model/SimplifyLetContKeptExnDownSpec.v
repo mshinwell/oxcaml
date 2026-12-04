@@ -37,8 +37,7 @@
    (SimplifyLetContKeptExnClausesSpec.v). If the run returns, a run of
    [down_to_up] at the same fuel of the run returns the same value and
    final state, from a state with [ok] that is the first state or a later
-   one ([stays]), on an accumulator and an expression at which [down_post]
-   holds.
+   one ([stays]), on an accumulator and an expression satisfying [down_post].
 
    [let_cont_three_down_statement] gives the case [down_case] at
    [is_let_cont] of the induction over a term (SimplifyExprInductionSpec.v).

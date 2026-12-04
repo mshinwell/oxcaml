@@ -25,24 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE PARAMETERS OF A CONTINUATION: the claims about
-   the compiler that the theorems about the functions of Join_points.v
-   take, beside the groups of SimplifyContractsSpec.v,
-   SimplifyExprContractsSpec.v and SimplifyTypingEnvContractsSpec.v,
-   under the readings of SimplifyJoinReadingsSpec.v. ONE NEW GROUP,
-   [parameters]. It changes no other group.
+(* This file declares the group of contracts [parameters], about the
+   parameters of a continuation. Some theorems about the functions of
+   Join_points.v assume it, alongside contracts from other files. Its
+   fields use the readings [J] of SimplifyJoinReadingsSpec.v. These give
+   the list of the parameters of a continuation, and the variable and the
+   kind with a subkind of each parameter. README.md explains the terms
+   contract, declared function, reading and [if_returns].
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED: READ (lines of
-   the OCaml original) or NONE. Evidence is not a proof. A file without
-   a folder before it is under middle_end/flambda2/ of the tree of this
-   commit.
+   The five fields are unproved claims about declared functions of the
+   compiler. Each constrains what a call returns, if it returns.
 
-   NO FIELD SAYS THAT A FUNCTION RETURNS. LIMITS: those of
-   SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   Each field cites the lines of the OCaml source that were read, in files
+   under middle_end/flambda2/ at this commit. The file does not follow a
+   compiler source file and takes no line from one. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
@@ -56,56 +52,44 @@ Import ListNotations.
 
 Record parameters (R : readings) (X : expr_readings) (J : join_readings)
     : Prop := {
-  (* [Bound_parameters.to_list] returns the parameters. *)
-  (* ASSUMED. Read: bound_identifiers/bound_parameters.ml 19 and 45
-     (the type is the list, and the function returns it). Tested,
-     outside the tree: on 400 lists of 0 to 6 parameters, read as the
-     list that the parameters were made of. *)
+  (* [Bound_parameters.to_list params'] returns [params_of J params'].
+     Read: bound_identifiers/bound_parameters.ml 19 and 45 (the
+     type is the list, and the function returns it). *)
   params_to_list :
     forall params' : Simplify.decl.Bound_parameters.t,
       if_returns (Simplify.decl.Bound_parameters.to_list params')
         (fun l => l = params_of J params');
-  (* [Bound_parameter.name] returns a name that reads as the variable
-     of the parameter. *)
-  (* ASSUMED. Read: bound_identifiers/bound_parameter.ml 19 to 23, 71
-     and 75 (the name of the variable of the record). Tested, outside
-     the tree: on 1197 parameters, the name read by the converter of
-     the tests, which Rocq does not have. *)
+  (* [Bound_parameter.name] returns a name whose reading is the variable
+     [param_var J p] of the parameter. Read:
+     bound_identifiers/bound_parameter.ml 19 to 23, 71 and 75 (the name of
+     the variable of the record). *)
   param_name :
     forall p : Simplify.decl.Bound_parameter.t,
       if_returns (Simplify.decl.Bound_parameter.name p)
         (fun nm =>
            name_of J nm
            = Some (FlambdaTypeGrammar.Name_var (param_var J p)));
-  (* [Bound_parameter.kind] returns the kind with a subkind of the
-     parameter. *)
-  (* ASSUMED. Read: bound_identifiers/bound_parameter.ml 79 (the field
-     of the record). Tested, outside the tree: on 1197 parameters, of
-     24 kinds with a subkind. *)
+  (* [Bound_parameter.kind] returns the kind with a subkind that
+     [param_parts J] gives the parameter. Read:
+     bound_identifiers/bound_parameter.ml 79 (the field of the record). *)
   param_kind :
     forall p : Simplify.decl.Bound_parameter.t,
       if_returns (Simplify.decl.Bound_parameter.kind p)
         (fun ks => ks = snd (param_parts J p));
-  (* [K.With_subkind.kind] of a kind with a subkind that reads returns
-     a kind that reads as the kind of the reading. *)
-  (* ASSUMED. Read: kinds/flambda_kind.ml 904 (the field of the
-     record). NONE for the reading: that [subkind_of] reads the kind
-     from that field. A test cannot tell: the reading of a test takes
-     the kind from this function. *)
+  (* If a kind with a subkind has the reading [(k, sk)] by [subkind_of],
+     [K.With_subkind.kind] returns a kind whose reading by [kind_of] is
+     [k]. Read: kinds/flambda_kind.ml 904 (the field of the record). *)
   subkind_kind :
     forall (ks : K.With_subkind.t) (k : FlambdaKindModel.flambda_kind)
       (sk : FlambdaKindModel.param_subkind),
       subkind_of X ks = Some (k, sk) ->
       if_returns (K.With_subkind.kind ks) (fun k' => kind_of k' = k);
-  (* [T.bottom] returns a type that reads as the model's bottom type
-     of the kind. *)
-  (* ASSUMED. Read: types/grammar/more_type_creators.ml 44 to 60 (the
-     bottom type of each kind); the model: rocq/types/grammar/
-     FlambdaTypeGrammar.v, [bottom]. The reading: the converter of the
-     tests reads [Bottom] in a type as the model's
-     (tests/semantics/types/type_converter.ml 478 to 480), which Rocq
-     does not have. Tested, outside the tree: at the 15 kinds, with
-     that converter. *)
+  (* [T.bottom k'] returns a type whose reading is the model's bottom type
+     of the kind [kind_of k']. Read: types/grammar/more_type_creators.ml 44
+     to 60 (the bottom type of each kind); in the model, [bottom] in
+     rocq/types/grammar/FlambdaTypeGrammar.v. The converter of the tests
+     maps the compiler's [Bottom] constructor to the model's [Bottom]
+     (tests/semantics/types/type_converter.ml 478 to 480). *)
   bottom_reads :
     forall k' : K.t,
       if_returns (T.bottom k')

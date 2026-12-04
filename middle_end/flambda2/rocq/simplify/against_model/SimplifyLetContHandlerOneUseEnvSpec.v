@@ -46,60 +46,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE USE: THE
-   CLAUSE WITHOUT THE READING OF THE ACCUMULATOR OF THE CALL ON THE
-   HANDLER. Definitions and two statements; the proofs are in
-   SimplifyLetContHandlerOneUseEnvProofs.v.
+(* This file is about the way down of a [Let_cont] that is not recursive
+   and whose handler is simplified under the environment of its one
+   inlinable use, in [simplify_let_cont] (Simplify_let_cont_expr.v). It
+   defines a clause of [asks] for that case and states two theorems about
+   it, proved in SimplifyLetContHandlerOneUseEnvProofs.v. README.md
+   explains the terms reading, asks, claim of text, nest, states of record
+   and the way down, and says at the words "WHICH JOIN AND WHICH MEET"
+   which join and meet are meant.
 
-   WHY. The clause [let_cont_one_use_asks_clause]
-   (SimplifyLetContHandlerOneUseSpec.v) asks, of every environment
-   that the answer of the join reads as and that has [use_made],
-   that the accumulator of the call on the handler reads as it. That
-   is what [handler_accumulator_reads_statement]
-   (SimplifyLetContHandlerReadsSpec.v) shows of a second trace. So
-   the clause of this file is that clause WITHOUT THAT CONDITION,
-   and nothing else of it is changed.
+   The clause [let_cont_one_use_env_asks_clause] is
+   [let_cont_one_use_asks_clause] (SimplifyLetContHandlerOneUseSpec.v)
+   without one condition. The latter asks, for each reading of the typing
+   environment that the join answers that satisfies [use_made], that the
+   accumulator of the call on the handler has that reading. Of a second
+   trace, [handler_accumulator_reads_statement]
+   (SimplifyLetContHandlerReadsSpec.v) states that this accumulator has
+   every reading of that typing environment. A first trace
+   (SimplifyLetContToBodyTraceSpec.v) follows the calls of the text up to
+   the call on the body; a second trace (SimplifyLetContToHandlerTraceSpec.v)
+   follows them from the callback of the body to the call on the handler.
 
-   WHAT IS STATED.
-   1. [let_cont_one_use_env_asks_gives_statement]: the clause gives
-      [let_cont_one_use_asks_clause], at the states of record.
-   2. [let_cont_one_use_env_asks_monotone_statement].
-
-   WHAT THE FIRST STATEMENT TAKES, the premises of
-   [handler_accumulator_reads_statement]; the head of
-   SimplifyLetContHandlerReadsSpec.v says each:
-   - three laws of the readings;
-   - FIVE CLAIMS OF TEXT, ASSUMED: two on the environment
-     ([handler_denv_texts]) and three on the accumulator
-     ([handler_dacc_texts]); and the claims of text of
-     [DA.denv] and [DE.typing_env] at the reading of every state;
-   - the two assumed keepings of the second trace;
-   - THE TWO CLAIMS ON THE TYPING ENVIRONMENT, ASSUMED AT THE TWO
-     CALLS OF EVERY SECOND TRACE ([handler_env_claims_at]): where
-     [T.Typing_env.with_code_age_relation] and
-     [T.Typing_env.bump_current_level_scope] return there, the
-     environment answered reads as every environment of the model
-     that the one given read as. THEY REQUIRE THIS PRESERVATION AT
-     THOSE CALLS; THEY DO NOT SAY IN GENERAL WHAT THE READING
-     RETAINS OF THE TWO FIELDS. The head of
-     SimplifyLetContHandlerEnvCallsSpec.v says what was read, and
-     WHAT WAS TESTED OF THEM: OF ONE READING, WHICH DEPENDS ON NEITHER;
-     A READING THAT CARRIES EITHER IS NOT TESTED.
-
-   REACH IS NOT GAINED HERE. What [let_cont_one_use_asks_clause]
-   asks beside the condition taken away stays asked, as its head
-   says: above all the packaged premise of the environment of a
-   use, whole, of which that head says that parts are recorded as
-   false of the compiler in the form in the tree. WHAT THE LINK IS FOR:
-   the reading of the accumulator of the call on the handler is
-   derived, under the premises above, and asked no longer.
-
-   This file follows no file of the compiler beside what the CR
-   above says.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   - [let_cont_one_use_env_asks_gives_statement]: at the states of record,
+     the clause gives [let_cont_one_use_asks_clause].
+   - [let_cont_one_use_env_asks_monotone_statement]: the clause is
+     monotone in [A], the premise on the terms inside. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -125,7 +96,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContClausesSpec SimplifyLetContHandlerOneUseSpec
   SimplifyLetContHandlerEnvCallsSpec SimplifyLetContHandlerStatesSpec
   SimplifyLetContHandlerReadsSpec.
-(* The names of the states, last. *)
+(* The modules that name the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -152,14 +123,12 @@ Local Abbreviation asks_type :=
    FlambdaModel.expr -> Prop).
 
 (* ======================================================================== *)
-(* 1. The nest of the clause, without the reading of the accumulator of     *)
-(*    the call on the handler                                               *)
+(* 1. The nest of the clause                                                *)
 (* ======================================================================== *)
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht]:
-   [handler_of_one_use_asks] of SimplifyLetContHandlerOneUseSpec.v
-   WITHOUT ITS CONDITION THAT THE ACCUMULATOR OF THE CALL ON THE
-   HANDLER READS AS [target]. *)
+(* At the call on the handler of a second trace [ht], this is
+   [handler_of_one_use_asks] (SimplifyLetContHandlerOneUseSpec.v) without
+   its conjunct [accumulator_reads] of the accumulator of that call. *)
 Definition handler_of_one_use_env_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -195,8 +164,10 @@ Definition handler_of_one_use_env_asks (St : states)
          /\ after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv
               tr o s0 dacc0 se0 ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK:
-   [after_body_asks] with [handler_of_one_use_env_asks]. *)
+(* For every state with [ok] after [bt_t26] of the first trace, and every
+   accumulator and simplified expression that satisfy the body's [down_post]
+   there, this asks [after_body_asks] (SimplifyLetContClausesSpec.v) with
+   [handler_of_one_use_env_asks] in the place of [handler_asks]. *)
 Definition after_body_one_use_env_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -226,8 +197,9 @@ Definition after_body_one_use_env_asks (St : states)
          handler_of_one_use_env_asks St Rs X Xs J tv vr tnm nmr Vs Ss Wks good
            uses_of kept reads A s dacc tenv metadata_of tr o s0 dacc0 se0 ht.
 
-(* OF A FIRST TRACE, WHOLE: [trace_asks] with
-   [after_body_one_use_env_asks]. *)
+(* Of a whole first trace [tr], this is [trace_asks]
+   (SimplifyLetContClausesSpec.v) with [after_body_one_use_env_asks] in the
+   place of [after_body_asks]. *)
 Definition trace_one_use_env_asks (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
@@ -252,12 +224,9 @@ Definition trace_one_use_env_asks (St : states) (Rs : ocaml_state -> readings)
 (* 2. The clause of [asks]                                                  *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE
-   HANDLER IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE
-   USE, WITHOUT THE READING OF THE ACCUMULATOR OF THE CALL ON THE
-   HANDLER: [let_cont_one_use_asks_clause] of
-   SimplifyLetContHandlerOneUseSpec.v with [trace_one_use_env_asks]
-   in the place of [trace_one_use_asks]. *)
+(* The clause of [asks] is [let_cont_one_use_asks_clause]
+   (SimplifyLetContHandlerOneUseSpec.v) with [trace_one_use_env_asks] in the
+   place of [trace_one_use_asks]. *)
 Definition let_cont_one_use_env_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -295,16 +264,13 @@ Definition let_cont_one_use_env_asks_clause (St : states)
                    (Let_cont_non_recursive k_m h_m body_m) tr).
 
 (* ======================================================================== *)
-(* 3. The statements of the clause                                          *)
+(* 3. The theorems about the clause                                         *)
 (* ======================================================================== *)
 
-(* THE CLAUSE GIVES THE CLAUSE THAT ASKS THE READING
-   ([let_cont_one_use_asks_clause]), at the states of record: under
-   the three laws of the readings, the claims of text, the two
-   keepings of the second trace and the two claims on the typing
-   environment at the calls of the traces (the premises of
-   [handler_accumulator_reads_statement],
-   SimplifyLetContHandlerReadsSpec.v). *)
+(* At the states of record, the clause gives [let_cont_one_use_asks_clause].
+   The theorem assumes three laws of the readings, claims of text, two
+   keepings of the second trace and [handler_env_claims_at]
+   (SimplifyLetContHandlerReadsSpec.v). *)
 Definition let_cont_one_use_env_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -339,7 +305,8 @@ Definition let_cont_one_use_env_asks_gives_statement : Prop :=
         covered uses_of kept reads A s dacc tenv metadata_of expr k_m h_m
         body_m.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]. *)
+(* If [A] implies [A'] everywhere, the clause at [A] gives the clause at
+   [A']. *)
 Definition let_cont_one_use_env_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)

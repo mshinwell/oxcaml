@@ -26,94 +26,31 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont] WITH A TRAP ACTION. THIS THEOREM
-   USES THE MACHINE OF semantics/FlambdaSemanticsSpec.v, WHICH GOES BY
-   CONTINUATION NAMES, DOES NOT EXECUTE TRAP ACTIONS AND HAS NO STACK OF
-   EXCEPTION HANDLERS. THE MODEL ALSO HAS A MACHINE WITH A STACK OF
-   EXCEPTION HANDLERS AND CALLS (wellformed/FlambdaTrapSpec.v). The
-   theorem [stack_agrees] (wellformed/FlambdaTrapProofs.v,
-   [stack_agrees_statement]) equates the behaviours of the two machines
-   for an expression whose binders are distinct ([binders_distinct]) and
-   that passes [traps_well_formed]: it starts with empty variable,
-   continuation and static environments, an empty heap and [no_reads],
-   and the stack machine initially has the unit's exception handler
-   installed. This relates the two model machines, not the backend's
-   generated code. THIS THEOREM ABOUT SIMPLIFY DOES NOT ESTABLISH THOSE
-   TWO CHECKS FOR THE REBUILT UNIT; ITS NAME-BASED GUARANTEE ALONE DOES
-   NOT SHOW THAT THE TRAP ACTION KEPT OR CLEARED IS CORRECT FOR THE
-   STACK MACHINE. The unreachable branch reads an unreachable
-   continuation as the first unit of the way up does, and changes with
-   it when the model's reading changes.
+(* The theorem here, proved in SimplifyApplyContTrapProofs.v, is about
+   [rebuild_apply_cont] of Simplify_apply_cont_expr.v at an [Apply_cont] that
+   may have a trap action, which Simplify keeps, or clears where its handler
+   is not in the upwards environment or was demoted
+   ([clear_demoted_trap_action]). The semantics used here
+   (semantics/FlambdaSemanticsSpec.v) goes by continuation names and does not
+   execute trap actions. README.md explains the terms reading, contract, model
+   and Rocq text of Simplify. This file follows no file of the compiler.
 
-   It is the statement of [rebuild_apply_cont] of Simplify
-   (Simplify_apply_cont_expr.v) where the application may have a trap
-   action, which Simplify keeps, or clears where its handler is not in
-   the upwards environment or was demoted
-   ([clear_demoted_trap_action]); the application is not a raise in
-   the compiler's sense ([Apply_cont.is_raise]: a [Pop] of the handler
-   that it applies, with a raise kind or not), so that
-   [patch_unused_exn_bucket] does nothing.
-
-   Under the readings, the groups of contracts and ALL the premises that
-   it shows (not a raise, no specialised use, no shortcut, no rewrite,
-   no handler inlined in place): let Simplify's data describe the
-   model's [ac_m] under [tenv] (SimplifyExprReadingsSpec.v,
-   [apply_cont_described]), the accumulator read as [after] and its
-   free names as [names]. Let [after_rebuild] give [Q] on return for
-   every rebuilt term that reads as a term [e'] that is a rebuilding of
-   [ac_m] under [tenv] and [after] (FlambdaModelExitsSpec.rebuilt_under),
-   and every accumulator whose upwards environment and creation
-   accumulator are those of [uacc] and whose free names are [names] and
-   those of [e']. Then [rebuild_apply_cont] gives [Q] on return.
-   Nothing says that [after_rebuild] is called, nor anything of a run
-   that fails. [rebuilt_under] IS RELATIVE TO [after] and to starts with
-   [good], with closed static code and in range; it is not by itself
-   that [e'] refines [ac_m] (SimplifyApplyContUpSpec.v says what more a
-   refinement asks). WHERE THE CONTINUATION IS UNREACHABLE, the branch
-   of Simplify's text builds [Invalid], and [uacc_answers] says that
-   [after] permits only [Fails] at its exits; that does not prove that
-   the continuation is unreachable.
-
-   It covers an application without a trap action too; the first unit
-   of the way up (SimplifyApplyContUpSpec.v) states that case with fewer
-   contracts.
-
-   NOT COVERED, each by a premise of the statement: a raise (a [Pop] of
-   the handler that the application applies); a use that the
-   specialisation map sends to another continuation; a continuation
-   with a shortcut, with a rewrite of its arguments, or whose handler
-   is inlined in place.
-
-   WHERE [rebuild_apply_cont] STOPS, nothing is said ("if it returns"):
-   at the fatal error of [UE.find_continuation] for a continuation that
-   the environment does not know; at an exception of a declared
-   function that it calls. NOT SAID: that it returns. The limits of
-   every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: reach not shown; it can reach only the return or exception
-   continuation of a function or of the unit (it asks no rewrite, and
-   Simplify records a rewrite for every continuation whose [Let_cont]
-   handler it rebuilds). The table of reach outside this tree has no row
-   for it.
-
-   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
-   claim that it assumes has a witness in which the compiler returns, at
-   a store that is well typed and whose table entry for a handle of an
-   auxiliary simple holds a bare constant. The fixed reading reads that
-   handle as a variable, and gives the readings of structure, of names
-   and of substitution that the witness needs. No history of the
-   compiler's public calls is shown to make that particular store; a
-   reading that refuses flagged simples excludes it. This does not say
-   that no history of public calls can give a witness against the claim.
-   The formal statement has no explicit guard requiring an admitted
-   public-call history.
-
-   The proofs are in SimplifyApplyContTrapProofs.v. The statement takes
-   the form of that of SimplifyApplyContUpSpec.v, with the group
-   [traps] added and the premise of no trap action replaced by that of
-   no raise. It was written from Simplify's Rocq text, which it names;
-   no implementation of the compiler is written out in it. *)
+   The theorem assumes five groups of contracts, [traps] among them, and the
+   premises of the statement. By [apply_cont_described], [ac] has the model's
+   [ac_m] as a reading and [args] have canonical elements of the arguments of
+   [ac_m] under [tenv] as readings. The application is assumed not to be a
+   raise in the sense of [Apply_cont.is_raise], so [patch_unused_exn_bucket]
+   does nothing. By [uacc_answers], [after] permits only the same exit for a
+   continuation that stays. For a continuation with an [Invalid] entry and no
+   shortcut or rewrite, it permits only [Fails]. By [uacc_names], the free
+   names of [uacc] have [names] as a reading. Last, take a rebuilt term [re]
+   with a reading [e'], where [rebuilt_under] (FlambdaModelExitsSpec.v) holds
+   of [ac_m] and [e'] under [tenv] and [after], and an accumulator [uacc']
+   with the upwards environment and creation accumulator of [uacc], whose free
+   names have [names] and those of [e'] as a reading. The theorem assumes that
+   if [after_rebuild] returns on [re] and [uacc'], [Q] holds of its result.
+   Under all these premises, [Q] holds of any result that [rebuild_apply_cont]
+   returns. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -145,11 +82,22 @@ Definition rebuild_apply_cont_trap_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: This premise leaves out a raise: an application
+         whose trap action is a [Pop] of the handler that it applies. *)
       (forall (h : Simplify.decl.Continuation.t)
          (rk : option Simplify.decl.Trap_action.Raise_kind.t),
          snd (ac_parts X ac) = Some (Simplify.decl.Trap_action.Pop h rk)
          -> h <> fst (fst (ac_parts X ac))) ->
+      (* CR-someday mshinwell: This premise leaves out a use that the
+         specialisation map sends to another continuation. *)
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
+      (* CR-someday mshinwell: This premise leaves out a continuation with a
+         shortcut, with a rewrite of its arguments, or whose handler is
+         inlined in place. Simplify records a rewrite for every continuation
+         whose [Let_cont] handler it rebuilds ([add_apply_cont_rewrite] in
+         Simplify_let_cont_expr.v), so on compiler runs this premise can hold
+         only for the return or exception continuation of a function or of
+         the unit. *)
       stays X uacc (fst (fst (ac_parts X ac)))
       \/ unreachable X uacc (fst (fst (ac_parts X ac))) ->
       uacc_answers X uacc after ->

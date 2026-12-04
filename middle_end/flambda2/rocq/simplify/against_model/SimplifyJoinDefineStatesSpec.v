@@ -32,128 +32,31 @@
 
 
 
-(* THE PARAMETERS OF A
-   CONTINUATION, DEFINED IN AN ENVIRONMENT, AT SIMPLIFY'S ROCQ TEXT:
-   the statement of the declared [DE.define_parameters], for either
-   value of its flag [extra], with its whole premise as one
-   definition ([port_define_premise], the instance of
-   [gdefine_premise] of SimplifyJoinDefineMachineSpec.v), and THE
-   SAME IN THE FORM THAT THE ENVIRONMENT OF A USE ASKS
-   ([define_params_gives_statement]: the groups give
-   [gdefine_params_gives] of SimplifyJoinUseEnvPremiseSpec.v at the
-   machine of the text, where the flag is false). NOTHING IS PROVED
-   HERE.
-   (SimplifyJoinDefineStatesProofs.v has the proofs of the two
-   statements of section 3 and of the statement of section 4 and,
-   in its first part, those of four small statements of
-   sections 1 and 2: that the text is the fold; that the two forms
-   of the claims of text are one, two statements; and that the laws
-   and the claims are the eight parts named at the machine of the
-   text.)
+(* The theorems here, proved in SimplifyJoinDefineStatesProofs.v, are about the
+   declared [DE.define_parameters], which defines the parameters of a
+   continuation in a downwards environment, for either value of its flag
+   [extra]. Its Rocq text (env/Downwards_env.v, following
+   simplify/env/downwards_env.ml 479 to 486) folds a function over the
+   parameters; [define_step] is that function of the text, written here.
+   README.md explains the common terms.
 
-   IT IS [define_parameters_states_statement] OF THE FORM BEFORE
-   THE CODES, WHICH THIS TREE HAS NOT, STATED AGAIN ON THE KIT OF
-   CODES. The statement
-   [define_parameters_statement] (SimplifyJoinDefineSpec.v), which
-   asks each claim at every state, stays as it is.
+   [define_params_machine_statement] starts from a state [s] of record that
+   holds the environment [denv] and the parameters. There the typing
+   environment in [port_de_text Xs s denv], the record of the text of [denv],
+   has [tenv] as a reading, and the parameters have the readings [params] and
+   [kinds]. If the function returns, the typing environment of the text of its
+   answer has, at the state after, a reading [tenv'] in which the parameters
+   are defined ([params_defined], SimplifyJoinDefineSpec.v). The theorem
+   assumes [port_define_premise]: laws of the states and groups of contracts on
+   the calls of the text, including [define_text_claims], whose fields are
+   unproved claims. It also assumes the conditions above on [s],
+   [typing_env_fits] of [tenv], and distinct parameters not bound by [tenv].
 
-   IN ONE SENTENCE: from a state of record that holds the environment
-   and the parameters, at which the typing environment of the text
-   of the environment reads as [tenv] and the parameters read as
-   [params] and [kinds], IF THE FUNCTION RETURNS, the typing
-   environment of the text of what it returns reads, AT THE STATE
-   AFTER, as an environment [tenv'] of the model that has
-   [params_defined] (SimplifyJoinDefineSpec.v, not changed): it
-   keeps [tenv]; the names that it knows are those of [tenv] and the
-   parameters; the simples that may occur in terms are those of
-   [tenv] and the parameters; and a valuation that satisfies [tenv]
-   strictly, with the parameters bound to values of their kinds,
-   satisfies [tenv'] strictly.
-
-   WHAT THE MOVE FROM THE KIT BEFORE THE CODES CHANGED.
-   - THE PREMISE IS ONE DEFINITION, over a machine and over codes,
-     and the statement takes its instance at the machine of the
-     text, the codes of the declared types and the declared calls.
-     Before, the statement took eight premises one by one, and
-     three of the model. The three of the model are now in the
-     start of the premise.
-   - THE LAWS ARE FEWER. [state_laws] (many fields) is now the kit's
-     [gtype_env_follow] (two; the proof uses only that the readings
-     of an environment held follow the states).
-     [text_held_laws] (nine fields) is now ONE law: the record of
-     the text of an environment held is held.
-   - THE GROUP OF A DEFINITION IS THE ONE OVER CODES OF OTHER FILES
-     (SimplifyDefinitionsMachineSpec.v, with
-     SimplifyDefinitionsMachineProofs.v,
-     SimplifyDefinitionsStatesSpec.v and
-     SimplifyDefinitionsStatesProofs.v), AND IT ASKS LESS THAN THE
-     ONE BEFORE THE CODES: it has two fields where that one had
-     eight. The name of a variable and the kind of a type are in
-     another group, which this statement does not take. The five
-     fields of the definition (a reading of the environment
-     answered exists; EVERY reading has each of four properties)
-     are ONE field: ONE reading has the four. The five give the
-     one, and the one does not give the five. The proof uses both
-     fields of the group: the walk makes the bound variable.
-   - THE CLAIM OF THE FOLD IS NARROWER AND GUARDED: of the one family
-     of functions that the text gives the declared [List.fold_left]
-     ([define_step], one for each flag), from the states with [ok]
-     that hold the record of the text and the list. It was of every
-     state, every type and every function. [define_step] is that
-     function of the text, written here; that the text IS the list
-     of the parameters and then the declared fold of it is
-     [define_text_is_fold_statement], proved by computation.
-   - THE CONCLUSION IS ALSO GIVEN IN THE FORM THAT THE CALLER TAKES AS
-     A PREMISE TODAY ([gdefine_params_gives]), so that the cut of
-     the caller can take this unit's theorem in its place.
-   NOT CHANGED: what is concluded; the readings (every reading at a
-   state; the variable of a parameter through the view [tv] of the
-   table of variables, at the state of the call; a kind with a
-   subkind by one reading [X] of no state); the group of the
-   parameters and the group of the variable of a parameter, but for
-   the codes; that no "keeps" is assumed of any call.
-
-   THE TWO CLAIMS OF TEXT, in the form of the states
-   ([define_text_claims]; the instance of the form over a machine
-   is [port_define_text_claims], and that the two are one is
-   [port_define_text_claims_iff_statement]):
-   - [DE.define_parameters], where it returns from a state that
-     holds the environment and the parameters, returns as its text;
-   - the declared [List.fold_left], AT THE FUNCTION OF THE TEXT,
-     where it returns from a state that holds the record and the
-     list, returns as the fold from the first element (the
-     [fold_of_list]; no fold is written here).
-   EACH IS ASSUMED. NO INSTANCE IS ESTABLISHED FOR THESE DECLARED
-   FUNCTIONS. THE FORM OF THE TWO ([returns_as_text]) IS LOCAL TO THIS
-   UNIT: SimplifyReturnsAsTextSpec.v says how it differs from the
-   guarded form of an earlier version of the kit.
-   EACH FOLLOWS FROM A CLAIM OF THE KIT'S FORM, ASKED AT EVERY FUEL AND
-   FROM EVERY STATE ([define_text_gives_statement]): that
-   [DE.define_parameters] runs as its text, the text of the
-   environment read at any state (the
-   [text_de_define_parameters], SimplifyJoinDefineContractsSpec.v,
-   with the reading of a state), with the law that the text of an
-   environment held follows the states; and that the fold of the
-   text runs as the fold from the first element. THE STATEMENT OF THE
-   UNIT TAKES THE TWO GUARDED FORMS, not those.
-
-   NOT SAID: that the function returns. An empty stack of the
-   variables defined by scope can make it stop: on the branch that
-   is neither [extra] nor a lifted variable. NOR AT WHICH KIND
-   [tenv'] HAS EACH PARAMETER. Nothing is said of the other fields
-   of the environment answered. Nothing of the names: the view
-   [tnm] of the table of names is an argument of the group of the
-   parameters only, and the proof uses no claim that reads a name.
-
-   REACH IS NOT SHOWN. The statement is of a call from a state of
-   record that holds the environment and the parameters. That
-   Simplify calls the function from such a state is not proved
-   here: the statement of a caller has to give it.
-
-   This file follows no file of the compiler. It names one function
-   of Simplify's Rocq text and declared calls, each by its name;
-   [define_step] has the text of the function that the text gives
-   the fold. *)
+   [define_params_gives_statement] gives the same for the flag false, in the
+   form [gdefine_params_gives] (SimplifyJoinUseEnvPremiseSpec.v) that the
+   environment of a use takes as a premise. [define_text_gives_statement]
+   derives the two claims of text from [expr_state_laws] and claims asked at
+   every fuel and state. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -182,12 +85,9 @@ Import ListNotations.
 (* 1. The texts                                                             *)
 (* ======================================================================== *)
 
-(* THE FUNCTION THAT THE TEXT OF [DE.define_parameters] GIVES THE FOLD
-   (env/Downwards_env.v, in [define_parameters]): the variable and
-   the debugging identifier of the parameter; the bound variable
-   made of them at the normal mode; the kind of the kind with a
-   subkind of the parameter; then the definition of that bound
-   variable in the record of the text. *)
+(* The function that [define_parameters] of env/Downwards_env.v gives the fold:
+   it makes the bound variable of the parameter at the normal name mode and
+   defines it, at the parameter's kind, in the record of the text. *)
 Definition define_step (extra : bool) (t : Simplify.env.Downwards_env.t)
     (param : Simplify.decl.Bound_parameter.t)
     : M Simplify.env.Downwards_env.t :=
@@ -202,18 +102,16 @@ Definition define_step (extra : bool) (t : Simplify.env.Downwards_env.t)
   let! tmp3 := K.With_subkind.kind tmp2 in
   Simplify.env.Downwards_env.define_variable0 extra t var tmp3.
 
-(* THE FOLD OF THE TEXT: the declared [List.fold_left] of that function,
-   from a record of the text, over a list of parameters. *)
+(* The fold of the text is the declared [List.fold_left] of [define_step], from
+   a record of the text, over a list of parameters. *)
 Definition define_fold (extra : bool) (t : Simplify.env.Downwards_env.t)
     (l : list Simplify.decl.Bound_parameter.t)
     : M Simplify.env.Downwards_env.t :=
   Simplify.decl.List.fold_left (define_step extra) t l.
 
-(* THE FOLD FROM THE FIRST ELEMENT: the fold of a list
-   ([fold_of_list], SimplifyContractsSpec.v: the function on the first
-   element and the start, then the fold of the rest from what it
-   returns), of that function with its two arguments in the order of
-   that fold. No fold is written in this unit. *)
+(* [define_fold_text] is the fold from the first element ([fold_of_list],
+   SimplifyContractsSpec.v) of [define_step], with its two arguments in the
+   order of that fold. *)
 Definition define_fold_text (extra : bool)
     (t : Simplify.env.Downwards_env.t)
     (l : list Simplify.decl.Bound_parameter.t)
@@ -221,8 +119,8 @@ Definition define_fold_text (extra : bool)
   SimplifyContractsSpec.fold_of_list
     (fun param t' => define_step extra t' param) l t.
 
-(* The text of [DE.define_parameters] is the list of the parameters,
-   then the fold of the text over it. *)
+(* The text of [DE.define_parameters] makes the list of the parameters, then
+   runs [define_fold] over it. *)
 Definition define_text_is_fold_statement : Prop :=
   forall (extra : bool) (t : Simplify.env.Downwards_env.t)
     (params : Simplify.decl.Bound_parameters.t),
@@ -230,30 +128,24 @@ Definition define_text_is_fold_statement : Prop :=
     = bind (Simplify.decl.Bound_parameters.to_list params)
         (fun l => define_fold extra t l).
 
-(* The record of the text of an environment, read at a state. *)
+(* The record of the text of a declared environment [denv]: the environment
+   of the Rocq text that the readings of the state [s] give it. *)
 Definition port_de_text (Xs : ocaml_state -> expr_readings)
     (s : ocaml_state) (denv : Simplify.decl.Downwards_env.t)
     : Simplify.env.Downwards_env.t :=
   de_text (Xs s) denv.
 
-(* THE TWO CLAIMS OF TEXT, in the form of the states. *)
+(* The two claims of text, in the form [returns_as_text]
+   (SimplifyReturnsAsTextSpec.v): where a call returns [a] at [s'] from a state
+   with [ok] that holds its inputs, its text returns there the reading of [a]
+   at [s']. *)
 Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
     : Prop := {
-  (* [DE.define_parameters], where it returns from a state that holds
-     the environment and the parameters, returns as its text: the
-     text on the record of the text of the environment, read at the
-     state of the call, returns the record of the text of the
-     environment answered, read at the state after. *)
-  (* ASSUMED. Text: env/Downwards_env.v, [define_parameters] and
-     [define_variable0], which it calls; the original:
-     simplify/env/downwards_env.ml 479 to 486 and 196 to 232. Tested,
-     of the claim [text_de_define_parameters] of every state, outside
-     this tree: the compiler's function and the OCaml that Rocq
-     extracts from the text answer the same environment, on 224 and
-     on 132 inputs. EVERY TEST WAS OF ONE STATE AND ONE READING: none
-     read the answer by a reading of the state after. MAY FAIL IF, at
-     a call from such a state that returns, the reading of an
-     environment is not compatible with the record of the text. *)
+  (* Where [DE.define_parameters] returns, its text, run on the record of
+     the text of [denv] at the state of the call, returns the record of the
+     text of the answer at the state after. Text: env/Downwards_env.v,
+     [define_parameters] and [define_variable0], which it calls; the
+     original: simplify/env/downwards_env.ml 479 to 486 and 196 to 232. *)
   define_parameters_as_text :
     forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
       (params : Simplify.decl.Bound_parameters.t),
@@ -263,17 +155,9 @@ Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
         (fun s =>
            Simplify.env.Downwards_env.define_parameters extra
              (port_de_text Xs s denv) params);
-  (* The declared [List.fold_left], AT THE FUNCTION OF THE TEXT, where
-     it returns from a state that holds the record of the text and
-     the list, returns as the fold from the first element, with the
-     same fuel. *)
-  (* ASSUMED. Read: stdlib/list.ml 126 to 129. Tested, of the claim
-     [fold_left_inv] of every state, outside this tree: on 15 folds (5
-     lists of up to 100 elements, 3 functions) it answers what a fold
-     from the first element on answers, and calls the function on the
-     elements in their order. THE WORDS OF THAT TEST DO NOT SAY THAT
-     THIS FUNCTION WAS AMONG THE THREE. Not with every fuel and from
-     every state. *)
+  (* Where the declared [List.fold_left] of [define_step] returns, the fold
+     from the first element returns the same, with the same fuel. Read:
+     stdlib/list.ml 126 to 129. *)
   define_fold_as_text :
     forall (extra : bool) (t : Simplify.env.Downwards_env.t)
       (l : list Simplify.decl.Bound_parameter.t),
@@ -285,8 +169,8 @@ Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
 (* 2. The instances at the machine of the text                              *)
 (* ======================================================================== *)
 
-(* The instance of the form over a machine of the two claims of
-   text. *)
+(* This is [gdefine_text_claims] (SimplifyJoinDefineMachineSpec.v) at the
+   machine of the text. *)
 Definition port_define_text_claims (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   gdefine_text_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -298,12 +182,13 @@ Definition port_define_text_claims (St : states)
     Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text.
 
-(* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
+(* The two forms of the claims of text are equivalent. *)
 Definition port_define_text_claims_iff_statement : Prop :=
   forall (St : states) (Xs : ocaml_state -> expr_readings),
     port_define_text_claims St Xs <-> define_text_claims St Xs.
 
-(* The variable of a parameter, at the declared call. *)
+(* This is [gparam_variable_claims] (SimplifyJoinDefineMachineSpec.v), the
+   claim on the variable of a parameter, at the machine of the text. *)
 Definition port_param_variable_claims (St : states) (J : join_readings)
     : Prop :=
   gparam_variable_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -312,14 +197,9 @@ Definition port_param_variable_claims (St : states) (J : join_readings)
     (dcode_of K.With_subkind.t) (port_param_readings J)
     Simplify.decl.Bound_parameter.var_and_uid.
 
-(* THE LAWS AND THE CLAIMS, AT THE MACHINE OF THE TEXT: the instance of
-   [gdefine_groups] (SimplifyJoinDefineMachineSpec.v) at the codes of
-   the declared types, the readings of each state, the readings of
-   the parameters of the folder, the two views, the reading of a
-   variable at a state, the record of the text of an environment,
-   and the declared calls. THE READINGS OF A SUBKIND AND OF A KIND ARE
-   OF NO STATE. Its eight parts by their names:
-   [port_define_groups_parts_statement], below. *)
+(* This is [gdefine_groups] (SimplifyJoinDefineMachineSpec.v), the laws and
+   contracts of the premise, at the machine of the text. The readings of a
+   subkind and of a kind do not depend on the state. *)
 Definition port_define_groups (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
@@ -354,8 +234,9 @@ Definition port_define_groups (St : states) (Rs : ocaml_state -> readings)
     Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text.
 
-(* The law of the text and the premise on the reading of a variable,
-   at the machine of the text. *)
+(* At the machine of the text: the law that a state with [ok] that holds an
+   environment holds its record of the text, and [gvariables_by_view], the
+   premise on the reading of a variable. *)
 Definition port_de_text_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   creading_held St (dcode_of Simplify.decl.Downwards_env.t)
@@ -367,14 +248,9 @@ Definition port_variables_by_view (St : states) {Dv : Type}
     (vr : Dv -> variable -> Prop) : Prop :=
   gvariables_by_view opaque0 El_o0 opaque1 El_o1 port_machine St Vs tv vr.
 
-(* THE EIGHT PARTS OF THE LAWS AND THE CLAIMS, BY THEIR NAMES AT THE
-   MACHINE OF THE TEXT: the kit's law of the readings; the law of the
-   text; that the view of the variables follows the states; the
-   premise on the reading of a variable; the instance
-   ([port_definitions_claims], SimplifyDefinitionsStatesSpec.v)
-   of the claims of a definition; the instances of the claims of the
-   parameters, of the variable of a parameter and of the two claims
-   of text. *)
+(* [port_define_groups] is the conjunction of its eight parts, each named at
+   the machine of the text; [port_definitions_claims] is in
+   SimplifyDefinitionsStatesSpec.v. *)
 Definition port_define_groups_parts_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -392,10 +268,9 @@ Definition port_define_groups_parts_statement : Prop :=
          /\ port_param_variable_claims St J
          /\ port_define_text_claims St Xs).
 
-(* THE WHOLE PREMISE, AT THE MACHINE OF THE TEXT: the instance of
-   [gdefine_premise], of the inputs of a call and of the state [s] of
-   that call. Its start reads the typing environment of the record
-   of the text (the projection [typing_env] of the text). *)
+(* [gdefine_premise] at the machine of the text, of the inputs of a call and
+   of its state [s]. Its start takes the typing environment of the record of
+   the text by the projection [typing_env]. *)
 Definition port_define_premise (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
@@ -435,10 +310,9 @@ Definition port_define_premise (St : states) (Rs : ocaml_state -> readings)
     Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text denv params' tenv params kinds s.
 
-(* WHAT THE ENVIRONMENT OF A USE TAKES OF THIS UNIT TODAY, AS A PREMISE:
-   the instance of [gdefine_params_gives]
-   (SimplifyJoinUseEnvPremiseSpec.v) at the machine of the text. It
-   is of the flag false. *)
+(* [gdefine_params_gives] (SimplifyJoinUseEnvPremiseSpec.v), which the
+   environment of a use takes as a premise, at the machine of the text. It
+   is about the flag false. *)
 Definition port_define_params_gives (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
@@ -460,8 +334,8 @@ Definition port_define_params_gives (St : states)
 (* 3. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE STATEMENT, AT THE STATES OF RECORD, WITH ITS WHOLE PREMISE AS ITS
-   ONE PREMISE, for either value of the flag. *)
+(* The main theorem is stated at the states of record, for either value of the
+   flag, with [port_define_premise] as its one premise. *)
 Definition define_params_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -483,9 +357,9 @@ Definition define_params_machine_statement : Prop :=
            /\ params_defined tenv params (map fst kinds) tenv')
       any_exn n s.
 
-(* THE SAME IN THE FORM THAT THE ENVIRONMENT OF A USE ASKS: at the states
-   of record, the laws and the claims give what that statement takes
-   as a premise. *)
+(* At the states of record, the laws and the contracts of the premise give
+   [port_define_params_gives], the premise that the environment of a use
+   takes. *)
 Definition define_params_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -501,13 +375,9 @@ Definition define_params_gives_statement : Prop :=
 (* 4. The two claims of text, from claims asked at every state              *)
 (* ======================================================================== *)
 
-(* [DE.define_parameters] runs as its text, the text of the environment
-   read at any state [sx]. *)
-(* ASSUMED, where a statement takes it. ASKED AT EVERY FUEL AND FROM
-   EVERY STATE. It is the [text_de_define_parameters]
-   (SimplifyJoinDefineContractsSpec.v) with the reading of a state;
-   the evidence and the limits are those of that claim: EVERY TEST
-   WAS OF ONE STATE AND ONE READING. *)
+(* [DE.define_parameters] runs as its text, on the record of the text that
+   the readings of any state [sx] give. It is [text_de_define_parameters]
+   (SimplifyJoinDefineContractsSpec.v) with the readings of a state. *)
 Definition define_parameters_text (Xs : ocaml_state -> expr_readings)
     : Prop :=
   forall (sx : ocaml_state) (extra : bool)
@@ -519,23 +389,17 @@ Definition define_parameters_text (Xs : ocaml_state -> expr_readings)
       (Simplify.env.Downwards_env.define_parameters extra
          (de_text (Xs sx) denv) params).
 
-(* The fold of the text runs as the fold from the first element. *)
-(* ASSUMED, where a statement takes it. ASKED AT EVERY FUEL AND FROM
-   EVERY STATE, of the one family of functions of the text. Read:
-   stdlib/list.ml 126 to 129. The evidence is that of the
-   [fold_left_inv] (SimplifyJoinDefineContractsSpec.v), with its
-   limits; THE WORDS OF ITS TEST DO NOT SAY THAT THIS FUNCTION WAS
-   AMONG THE THREE. *)
+(* The fold of the text runs as the fold from the first element. Read:
+   stdlib/list.ml 126 to 129, as for [fold_left_inv]
+   (SimplifyJoinDefineContractsSpec.v). *)
 Definition define_fold_runs_as_text : Prop :=
   forall (extra : bool) (t : Simplify.env.Downwards_env.t)
     (l : list Simplify.decl.Bound_parameter.t),
     runs_as_text (define_fold extra t l) (fun r => r)
       (define_fold_text extra t l).
 
-(* THE TWO GIVE THE TWO GUARDED CLAIMS, at the states of record, with
-   the kit's laws of the readings of expressions (of which the proof
-   uses that the text of an environment held follows the states). No
-   converse is stated. *)
+(* At the states of record, the two claims above and [expr_state_laws] give
+   the two claims of text of [define_text_claims]. *)
 Definition define_text_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings),

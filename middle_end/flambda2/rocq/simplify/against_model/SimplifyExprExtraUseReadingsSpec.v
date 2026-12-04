@@ -26,45 +26,27 @@
  ******************************************************************************)
 
 
-(* THE USES OF A CONTINUATION WHOSE REWRITE ADDS EXTRA ARGUMENTS: A
-   READING, AND WHAT THE ANSWERS OWE AT SUCH A CONTINUATION. Definitions
-   only; no statement, no law.
+(* Definitions for the uses of a continuation whose rewrite adds extra
+   arguments: an optional reading for each use ([extra_use_readings]), and
+   what the answers owe at such a continuation ([extra_answers_related]).
+   The file has no theorem, follows no file of the compiler and names no
+   function of the Rocq text of Simplify. README.md explains the terms
+   reading, the way up and Rocq text of Simplify. The answers ([answers],
+   FlambdaModelExitsSpec.v) say how the rebuilt term may end where the term
+   leaves.
 
-   WHY. The leaf of an [Apply_cont] whose rewrite adds extra arguments
-   (SimplifyApplyContExtraSpec.v, SimplifyApplyContExtraLetSpec.v)
-   takes the model's [passes_at_use] at the environment of the
-   application and at its extra arguments. What may be passed for the
-   extra parameters ([passes]) is chosen where the answers of the
-   [Let_cont] are made, which does not see the application; and such a
-   continuation has many uses. So each use is named by a reading, by
-   the continuation and the rewrite identifier of the use (the key of
-   the extra arguments of the rewrite: [Apply_cont_rewrite.extra_args]).
+   When the environment keeps the continuation, the statements in
+   SimplifyApplyContExtraSpec.v and SimplifyApplyContExtraLetSpec.v ask
+   [passes_at_use] at the application's environment and extra arguments.
+   The [Let_cont] chooses what values the extra parameters may receive
+   ([passes]). A continuation can have several uses. At an upwards
+   accumulator, the reading looks up a use by its continuation and rewrite
+   identifier. The identifier is the key in [Apply_cont_rewrite.extra_args].
 
-   THE RECORD [extra_use_readings]: its one field is a FUNCTION. MEANT:
-   for a continuation and a rewrite identifier of a use of it, the
-   environment of the application inside the [Let]s that the rewrite
-   puts around it, the arguments of the application and its extra
-   arguments as the model's, and those [Let]s, in the order of the
-   extra arguments. NO LAW IS ASKED OF IT: the clause of the way up of
-   an [Apply_cont] asks that the reading at its own continuation and
-   identifier is of its own environment, arguments, extra arguments
-   and [Let]s.
-
-   THE DEFINITION [extra_answers_related]: at the accumulator, for each
-   continuation whose rewrite reads as two masks
-   ([rewrite_reads_extra]), where it stays ([stays_kept]): SOME
-   metadata, [passes] and answers [after0] such that the answers of
-   the model's leaf, [answers_masked_at] at the places
-   [places_of mask extra_mask], are weaker than [after]; and at each
-   use that the reading names, [passes_at_use] at the application of
-   the continuation to the arguments read, with no trap action, at the
-   environment read, and [passes] and [after0] stable at each variable
-   of its [Let]s. Where it is unreachable ([unreachable_kept]): [after]
-   permits every ending at the exits by it.
-
-   This file follows no file of the compiler: it names predicates and
-   readings of these proofs and no function of the Rocq text of
-   Simplify. *)
+   For a kept continuation, binding any one variable of the added [Let]s
+   must preserve [passes] and the answers [after0]. If the environment
+   marks the continuation Invalid, [after] must permit every ending at an
+   exit by that continuation. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
@@ -83,10 +65,12 @@ Local Abbreviation Lt :=
   (FlambdaModel.variable * FlambdaKindModel.flambda_kind
    * FlambdaModel.named)%type.
 
+(* In the kept extra-argument case, the way up of an [Apply_cont]
+   requires a reading that matches this application. *)
 Record extra_use_readings : Type := {
-  (* A use of a continuation, by its rewrite identifier, if it reads:
-     the environment inside its [Let]s, its arguments, its extra
-     arguments and its [Let]s. *)
+  (* A reading gives the typing environment inside the added [Let]s, the
+     model arguments and extra arguments, and the [Let]s in extra-argument
+     order. *)
   extra_use :
     Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     Simplify.decl.Apply_cont_rewrite_id.t ->
@@ -95,8 +79,10 @@ Record extra_use_readings : Type := {
        * list FlambdaModel.simple * list Lt)
 }.
 
-(* WHAT THE ANSWERS OWE AT A CONTINUATION WHOSE REWRITE ADDS EXTRA
-   ARGUMENTS (above). *)
+(* At each continuation whose rewrite has a reading as two masks: for
+   [stays_kept], some metadata, [passes] and [after0] must satisfy
+   [answers_weaker] from the masked answers to [after]. Each use with a
+   reading must satisfy [passes_at_use] for the application without a trap. *)
 Definition extra_answers_related (X : expr_readings)
     (W : rewrite_readings) (P : extra_use_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->

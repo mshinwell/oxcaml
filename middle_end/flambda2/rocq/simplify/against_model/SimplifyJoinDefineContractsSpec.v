@@ -25,36 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE DEFINITION OF THE PARAMETERS: the claims about
-   the compiler that the theorem about [DE.define_parameters]
-   (SimplifyJoinDefineSpec.v) takes, beside the group [parameters] of
-   SimplifyJoinContractsSpec.v and the group [definitions] of
-   SimplifyBindingSpec.v. THREE NEW GROUPS: [denv_texts], [folds],
-   [parameter_variables]. They change no other group.
+(* This file declares three groups of contracts that the theorem about
+   [DE.define_parameters] assumes; its statement is
+   [define_parameters_statement] of SimplifyJoinDefineSpec.v. The theorem
+   also assumes the groups [parameters] of SimplifyJoinContractsSpec.v and
+   [definitions] of SimplifyBindingSpec.v. README.md explains the terms
+   contract, declared function, reading, Rocq text of Simplify,
+   [if_returns] and claim of text.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree of
-   this commit (stdlib/ is at its root); the lines of the Rocq text of
-   Simplify, under its folder.
+   - [denv_texts]: [DE.define_parameters] runs as its Rocq text, through
+     the reading [de_text] of downwards environments as the records of the
+     text ([runs_as_text], SimplifyExprContractsSpec.v). What the function
+     does is then proved from the text.
+   - [folds]: if an invariant holds at the start and each step keeps it,
+     it holds of any value that [List.fold_left] returns.
+   - [parameter_variables]: if [Bound_parameter.var_and_uid] returns a
+     pair, its first component is the variable of the parameter.
 
-   THE TEXT. As in SimplifyExprContractsSpec.v: a declared function of
-   an environment RUNS AS ITS TEXT through the reading [de_text]
-   ([runs_as_text] of that file); what the function does is then proved
-   from the text. WHAT WAS CHECKED: the Rocq text of the function of
-   [denv_texts], and of [define_variable0] that it calls, was read
-   beside its OCaml original, line for line, for this file: they do the
-   same. NOT CHECKED: the other functions that those texts call, which
-   are declared names with contracts of their own; that the reading
-   [de_text] is the compiler's value field for field.
-
-   NO FIELD IS A GENERAL CLAIM THAT A FUNCTION RETURNS. A field that
-   says that a declared function runs as its text says that it ends as
-   the text ends: so it returns where the text returns, and no more.
-   LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   The fields are unproved claims about declared functions of the
+   compiler. Each cites the lines of the OCaml source that were read, under
+   middle_end/flambda2/ at this commit or in stdlib/ at the root of the
+   tree; [denv_texts] also cites the lines of the Rocq text of Simplify,
+   under its folder. The file does not follow a compiler source file and
+   takes no line from one. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -70,21 +63,11 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record denv_texts (X : expr_readings) : Prop := {
-  (* [DE.define_parameters] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1019 to 1029, and 439 to 487
-     for [define_variable0], which it calls; the original:
-     simplify/env/downwards_env.ml 479 to 486 and 196 to 232.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head).
-     Tested, outside the tree: the compiler's function and the OCaml
-     that Rocq extracts from the text answer the same environment,
-     word for word. A first run: 224 inputs (8 lists of parameters,
-     both values of [extra]), on environments that were few distinct
-     values. A second run: 132 inputs, on 11 environments that are
-     each another value (6 lists of parameters, both values of
-     [extra]); in 5 of them neither returns. One state of OCaml; the
-     extraction is trusted. *)
+  (* [DE.define_parameters] runs as its text, through the reading
+     [de_text X] of downwards environments. Read, line for line: the text
+     env/Downwards_env.v 1019 to 1029, and 439 to 487 for
+     [define_variable0], which it calls, beside the original
+     simplify/env/downwards_env.ml 479 to 486 and 196 to 232. *)
   text_de_define_parameters :
     forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
       (params : Simplify.decl.Bound_parameters.t),
@@ -100,15 +83,10 @@ Record denv_texts (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record folds : Prop := {
-  (* [List.fold_left]: what holds of the start and is kept by each
-     call, from the first element on, holds of what is returned. [inv]
-     is of the elements gone through and of the value reached. *)
-  (* ASSUMED. Read: stdlib/list.ml 126 to 129. Tested, outside the
-     tree: on 15 folds (5 lists of up to 100 elements, 3 functions) it
-     answers what a fold from the first element on answers, and calls
-     the function on the elements in their order; a function that
-     raises at its third call stops it there. Not with every fuel and
-     from every state. *)
+  (* [inv] is an invariant of the elements gone through and of the value
+     reached. If it holds at the start and each call of [f] keeps it, it
+     holds of what [List.fold_left] returns. Read: stdlib/list.ml 126 to
+     129. *)
   fold_left_inv :
     forall (Acc A : Type) (f : Acc -> A -> M Acc) (acc : Acc) (l : list A)
       (inv : list A -> Acc -> Prop),
@@ -125,12 +103,10 @@ Record folds : Prop := {
 (* ======================================================================== *)
 
 Record parameter_variables (J : join_readings) : Prop := {
-  (* [Bound_parameter.var_and_uid] returns the variable of the
-     parameter, with its debugging identifier, which is not read. *)
-  (* ASSUMED. Read: bound_identifiers/bound_parameter.ml 19 to 23 and
-     73 (the two fields of the record). Tested, outside the tree: on
-     120 parameters of 6 kinds, the first part is the variable that
-     the parameter was made of. *)
+  (* The variable in the pair that [Bound_parameter.var_and_uid p] returns
+     is the one that [param_parts J] gives [p]. Read:
+     bound_identifiers/bound_parameter.ml 19 to 23 and 73 (the record, and
+     the two of its fields that the function returns). *)
   param_var_and_uid :
     forall p : Simplify.decl.Bound_parameter.t,
       if_returns (Simplify.decl.Bound_parameter.var_and_uid p)

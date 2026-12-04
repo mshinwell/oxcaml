@@ -48,9 +48,7 @@
       reading the use that the model's rule of a call makes
       ([use_reads_declared]).
    5. [asks_up_apply]: what an [Apply] asks on the way up, the upwards
-      traversal that rebuilds the term.
-
-   This file follows no file of the compiler. *)
+      traversal that rebuilds the term. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec.

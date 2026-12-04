@@ -25,13 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: The field [g_type_tagged_zero] of [gblock_set_claims]
-   asks for two calls, the number 0 at a width and then the type of one
-   tagged immediate, in the order in which the compiler's text of
-   [SPR.create_unit] makes them. It is a predicate written for these
-   proofs, not a transcription of that text as a function (PROVENANCE.md
-   has the row). This file has the MIT header of an original file: are
-   more credits owed? *)
+(* CR mshinwell: one field of the group [gblock_set_claims] asks two
+   calls, the number 0 at a width and then the type of one tagged
+   immediate, in the order in which the compiler's text of the unit
+   result makes them. It is a predicate of these proofs, and not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits
+   owed? *)
 
 (* This file defines [gblock_set_bound_premise]: the whole premise, as one
    conjunction, of the theorem about [simplify_block_set]

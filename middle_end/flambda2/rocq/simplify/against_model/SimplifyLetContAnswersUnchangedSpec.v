@@ -25,39 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE RELATION OF AN ACCUMULATOR AND THE ANSWERS FOR THE ONE CHOICE OF
-   THE INDUCTION OVER A TERM, WITH THE CASE OF A REWRITE THAT CHANGES
-   NOTHING. A definition and one statement; the proof is in
+(* This file defines [answers_related_unchanged], a variant of the relation
+   [answers_related] (SimplifyLetContUpClausesSpec.v) of an upwards
+   accumulator and the answers that the choice of the induction over a term
+   uses. The answers ([answers], FlambdaModelExitsSpec.v) say what the
+   rebuilt term may do where the term leaves. The file names no function of
+   the Rocq text of Simplify and follows no file of the compiler. README.md
+   explains the terms the choice, the induction over a term, the way up and
+   the Rocq text of Simplify. The proof is in
    SimplifyLetContAnswersUnchangedProofs.v.
 
-   WHY. The relation of the choice ([answers_related] of
-   SimplifyLetContUpClausesSpec.v) takes the [uacc_relates],
-   which says nothing of a continuation that has a rewrite with extra
-   parameters, all unused (SimplifyExprRewriteUnchangedSpec.v says why
-   the text treats such a continuation as one with no rewrite). The
-   way up of a kept [Apply] needs the relation to say there what it
-   says where the continuation stays.
+   The way up of a kept [Apply] uses the stronger relation for a return
+   continuation with no shortcut and a rewrite that marks every original
+   parameter used and every extra parameter unused. For such a rewrite,
+   [rewrite_fixed_arity_continuation0] (Expr_builder.v) checks the arity
+   before it takes the branch for no rewrite.
 
-   THE DEFINITION ([answers_related_unchanged]) is [answers_related]
-   with [uacc_relates_unchanged] of SimplifyExprRewriteUnchangedSpec.v
-   (the relation in the tree AND its case of a continuation that stays
-   unchanged) in the place of [uacc_relates], FOR THE SAME MAP OF THE
-   HANDLERS; what an inlinable entry owes is as it was. No
-   definition in the tree changes.
-
-   THE STATEMENT ([answers_related_unchanged_gives_statement]): the new
-   relation gives [answers_related]. So a case of the way up that
-   takes [answers_related] of the accumulator given may take the new
-   relation.
-
-   WHAT IS NOT HERE. NOTHING GIVES THE NEW RELATION OF AN ACCUMULATOR
-   OF A RUN. The clauses of the way up of a [Let_cont] ask the relation
-   of the choice at the accumulators inside (a condition to be
-   discharged); who discharges them owes the new case too. The way up
-   of a [Let_cont] whose continuation is kept is not written.
-
-   This file follows no file of the compiler: it names predicates of
-   these proofs and no function of the Rocq text of Simplify. *)
+   [uacc_relates_unchanged] includes [uacc_relates]. If the continuation
+   has no shortcut, has such a rewrite and its entry is non-inlinable or
+   marks a return or exception continuation, the answers obey the same
+   rule as for a continuation that stays: if its handler accepts the exit
+   values, they permit only the same exit world; otherwise they permit
+   every ending. Both relations use the same map of handlers, and the
+   condition on inlinable entries is the same as in [answers_related].
+   [answers_related_unchanged_gives_statement] says that
+   [answers_related_unchanged] implies [answers_related]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -68,7 +60,7 @@ From Simplify.decl Require Continuation Upwards_acc.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec.
-(* The names of the states, last. *)
+(* The names of the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -76,10 +68,8 @@ Import ListNotations.
 Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
-(* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO WHERE A REWRITE
-   CHANGES NOTHING, AND EACH INLINABLE ENTRY HAS WHAT THE WAY UP OF ITS
-   APPLICATION TAKES: [answers_related], with
-   [uacc_relates_unchanged] for the same map [handler_of]. *)
+(* This is [answers_related] with [uacc_relates_unchanged] in the place of
+   [uacc_relates], for the same map [handler_of]. *)
 Definition answers_related_unchanged (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -100,7 +90,7 @@ Definition answers_related_unchanged (Rs : ocaml_state -> readings)
            /\ rebuilt_under good target after (handler_body (handler_of k))
                 handler'.
 
-(* THE NEW RELATION GIVES THE RELATION OF THE CHOICE. *)
+(* The new relation gives [answers_related]. *)
 Definition answers_related_unchanged_gives_statement : Prop :=
   forall (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)

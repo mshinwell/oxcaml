@@ -25,115 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CHOICE AT EVERY CHOICE OF THE CLAUSES AT A DIRECT CALL. The choice
-   of SimplifyExprCorrectSpec.v ([the_reads], [the_work], [the_asks],
-   [the_asks_up]) gives every [Apply] the clauses of
-   SimplifyApplyClausesSpec.v, which are those of the calls that are not
-   direct. This file gives the same four families at a record [D] of
-   clauses ([direct_clauses]): at an [Apply] whose call [d_is D] picks,
-   the clauses of [D]; the reading and asking arms of a [Let] on the way
-   down are also fields of [D]; the other arms keep the clauses in the tree.
-   A case proved here for
-   every [D] is, at [D_none] (which picks no call), the case in the tree at
-   the choice in the tree; at the [D] of a direct call (where [d_is] reads the
-   model's call kind as [Direct]), the same case at the choice that reads
-   a direct call by its own clauses.
+(* This file states the choice of the induction over a term at a record [D]
+   of clauses at a direct call ([direct_clauses]). The choice of
+   SimplifyExprCorrectSpec.v ([the_reads], [the_asks], [the_asks_up], and
+   [the_work], which gives the data of terms) gives every [Apply] the clauses
+   of SimplifyApplyClausesSpec.v, which are those of calls that are not
+   direct. The four families here differ in two places: at an [Apply] whose
+   call [d_is D] picks, they take the clauses of [D], and at a [Let] on the
+   way down, the arms of the reading and of the premises are fields of [D].
+   The other arms use the same clauses with the families at [D]. [d_is] may
+   pick any call of the model, direct or not.
 
-   THE FIELDS OF [D], in the compiler's terms. At a call that [d_is D]
-   picks: [d_reads] is what the term that [simplify_expr] is given must
-   be read as, there ([reads_clause]'s arm); [d_asks] what the way down
-   asks of the downwards accumulator, the typing environment and the
-   metadata of the continuations, there ([asks_clause]'s arm); [d_data]
-   what the data of the call is that [simplify_apply] hands to the way up
-   ([the_work]'s [apply_data]); [d_asks_up] what the way up asks of the
-   upwards accumulator and the simplified expression, there
-   ([asks_up_clause]'s arm).
-   THE FIELDS ARE UNIFORM: each takes what its clause has in scope at its
-   arm: the states, the readings of the state that the clause takes,
-   [good] where it takes it, the families of the choice that the arm can
-   pass (the reading family and the data, [the_reads_gen] and
-   [the_work_gen] at [D], to an asking clause; the data to an asking-up
-   clause), and the predicate of the recursion (the reading, the asking
-   or the asking up of the terms inside). A field that does not use an
-   argument ignores it. So a clause at a picked call can read, ask and
-   ask up of a term that is not a part of the call (the body that
-   Simplify inlines there), and a later case needs no change of the
-   record. [d_data] takes the switch readings and the work, as the
-   asking-up clause does (below, THE DATA AT A PICKED CALL). [d_is] is a
-   test of the model's call alone: the
-   four families split on it alike, and a choice by the state is made
-   within the fields (below).
-   EACH FIELD'S MONOTONICITY IN ITS PREDICATE OF THE RECURSION IS A FIELD
-   ([d_reads_mono], [d_asks_mono], [d_asks_up_mono], [d_data_mono], and
-   of the [Let] below), and it is the one law of [D] that a proof uses:
-   by it the four steps are monotone at every [D]
-   ([reads_step_gen_monotone_statement] and the three after it). Being a
-   field, it is proved where [D] is made and is no premise of a statement
-   at every [D]. No law is asked of the families passed: they are fixed
-   in a step, and a clause may read them where a law in them would be
-   false (the asking arm of a [Let] at its opening reads the reading
-   family in a premise). Otherwise a field may say anything of its
-   arguments. [D] is one record for a whole statement; it may be built
-   from the readings and the states of the statement ([D] is quantified
-   first, and an instance takes it at them).
-   THE ARMS OF A [Let] ON THE WAY DOWN ARE FIELDS TOO ([d_let_reads],
-   [d_let_asks]), with their monotonicity ([d_let_reads_mono],
-   [d_let_asks_mono]): at [D_none] the arms of SimplifyLetClausesSpec.v
-   and their lemmas (SimplifyLetArmsMonoProofs.v), so that a reading of
-   a [Let] at its opening may stand in their place. A case that opens the
-   arms of a [Let] is stated at [with_landed_let D] (the arms of today
-   and the other fields of [D]); every other case is at every [D].
-   THE CALLS PICKED are any calls of the model ([d_is] is any test of the
-   model's call, direct or not), and a picked call has the clauses of [D]
-   alone. Where one call of the model may take two clauses (a call read
-   as an indirect call of the model, which Simplify keeps indirect where
-   the type of its callee is not known and makes direct where it is), an
-   instance gives its fields as disjunctions: the clause of
-   SimplifyApplyClausesSpec.v (whose arguments an instance has) or its
-   own. The [Apply] arm here is not "the clause in the tree or [D]'s": that
-   would not be the clause in the tree by conversion at [D_none], which the
-   agreement below asks.
+   At [D_none], which picks no call, the four families are equal by
+   conversion to those of SimplifyExprCorrectSpec.v, so a case proved for
+   every [D] gives the corresponding case at [D_none]. The data at a picked
+   call is a greatest fixed point ([the_work_gen]), because the body that
+   Simplify inlines at the call is not a part of the [Apply], and no
+   recursion on the term reaches it.
 
-   THE DATA AT A PICKED CALL. The data of a term ([term_data]) is
-   defined by recursion on the term: the data of a [Let] is made of the
-   data of its body, and so on. At an inlined call that is not enough.
-   The simplified expression that the way down hands on is that of the
-   inlined body, and the data must speak of that body; but the body is
-   not a part of the [Apply]: it comes from the code that the call
-   calls. So no recursion on the term reaches it. The data at the calls
-   that [d_is D] picks is therefore a fixed point: of all the families
-   of data at those calls that are closed under one step (each data of
-   the family is a data that [d_data D] gives at the work whose arm at
-   the picked calls is the family itself), the largest one
-   ([data_step_gen], [the_work_gen]). The step is monotone by
-   [d_data_mono] and by the monotonicity of the fields in the tree of the
-   work (SimplifyDataMonoProofs.v). A proof uses it in two ways only: the
-   way down shows the data of a picked call by one step of [d_data D] at
-   the work at [D] ("fold", [apply_data_fold_statement]); the way up
-   reads [d_data D] at the work at [D] from the data of a picked call
-   ("unfold", [apply_data_unfold_statement]). No principle of
-   coinduction is used. At [D_none] no call is picked, the fixed point
-   is never reached, and the work is the one in the tree by conversion.
-
-   WHAT [D] DOES NOT GIVE. If [d_reads D] is [False] at a picked call,
-   the reading step at that [Apply] is [False]. This is not a statement
-   excluding every term that contains such a call. The cases are
-   conditional on the reading and asking premises and do not supply them
-   for a run at a chosen [D]. The theorem in
-   SimplifyExprCorrectAtOneReadingSpec.v specializes the choice in the tree
-   to constant readings under its premises; it does not supply an
-   instance for arbitrary [D].
-
-   THE ARMS IN THE TREE ARE REPEATED HERE, word for word, with the general
-   families in the place of the ones in the tree: a family is a [gfp] of a
-   [match] on the constructor, and the general family is today's BY
-   CONVERSION at [D_none] only where its [match] has the same arms. The
-   agreement is stated and proved for each of the four families
-   ([the_reads_gen_none_statement] and the three after it, by
-   reflexivity), so that a change of a arm in the tree that is not made here
-   stops the build. No definition in the tree is changed.
-
-   This file follows no file of the compiler. *)
+   The statements, proved in SimplifyExprGeneralChoiceProofs.v, are the
+   agreement at [D_none] ([the_reads_gen_none_statement] and the three after
+   it), the monotonicity of the steps at every [D], fold and unfold of the
+   data at a picked call, and the monotonicity of the other fields of the
+   work at [D]. README.md explains the terms choice, induction over a term,
+   way down and way up. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -166,10 +81,6 @@ Local Abbreviation PRTt :=
 (* 1. The clauses at the calls that a record picks                          *)
 (* ======================================================================== *)
 
-(* [d_is]: the calls that get the clauses of the record; the next four:
-   the clauses there, each at the predicate of the recursion (the data at
-   the work); the next four: their monotonicity in it; the last four: the
-   arms of a [Let] on the way down and their monotonicity (the head). *)
 (* The arguments that the clauses have in scope at their arms. *)
 Local Abbreviation RsT := (ocaml_state -> readings).
 Local Abbreviation XsT := (ocaml_state -> expr_readings).
@@ -195,11 +106,9 @@ Local Abbreviation LETm :=
   (FlambdaModel.variable -> FlambdaKindModel.flambda_kind ->
    FlambdaModel.named -> FlambdaModel.expr -> Prop).
 
-(* [d_is]: the calls that get the clauses of the record. Each clause
-   after it takes what its arm has in scope (the states, the readings,
-   [good], the families that the arm passes, the predicate of the
-   recursion); each law, its monotonicity in that predicate (the
-   head). *)
+(* [d_is] picks the calls that take the clauses of [D]. The fields ending in
+   mono state that the clauses are monotone; [d_data_mono] varies only
+   [apply_data], in a work that satisfies [work_mono]. *)
 Record direct_clauses : Type := {
   d_is : APm -> bool;
   d_reads :
@@ -270,9 +179,9 @@ Record direct_clauses : Type := {
         d_let_asks St Rs Xs Ss Gs good Bd Wk A' s dacc tenv md expr x kind d b
 }.
 
-(* THE CLAUSES THAT ASK NOTHING OF A DIRECT CALL: no call is picked (the
-   four clauses at a call are then never read); the arms of a [Let] are
-   those of SimplifyLetClausesSpec.v, with their lemmas. *)
+(* The record that picks no call, so that its four clauses at a call are
+   never used. Its arms of a [Let] are those of SimplifyLetClausesSpec.v,
+   with their lemmas of monotonicity. *)
 Definition D_none : direct_clauses :=
   {| d_is := fun _ => false;
      d_reads := fun _ _ _ _ _ _ _ _ _ => False;
@@ -293,7 +202,8 @@ Definition D_none : direct_clauses :=
      d_let_asks_mono := fun St Rs Xs _ _ good _ _ =>
        SimplifyLetArmsMonoProofs.let_asks_arm_mono St Rs Xs good |}.
 
-(* [D] with the arms of a [Let] of today (those of [D_none]). *)
+(* [D] with the arms of a [Let] of [D_none]. A case that opens the arms of a
+   [Let] is stated at this record. *)
 Definition with_landed_let (D : direct_clauses) : direct_clauses :=
   {| d_is := d_is D; d_reads := d_reads D; d_asks := d_asks D;
      d_data := d_data D; d_asks_up := d_asks_up D;
@@ -371,14 +281,9 @@ Definition the_reads_gen (D : direct_clauses)
     : Prop :=
   gfp (reads_step_gen D St Rs Xs Ss Gs) (s, expr, e_m).
 
-(* THE DATA AT [D]. At a call that [d_is D] picks, the data is the
-   greatest family of data closed under one step ([data_step_gen]): the
-   step asks [d_data D] at the work whose arm at the picked calls is the
-   family itself ([work_with_gen]); the other arms are the ones in the tree.
-   So the data of an inlined call may ask the data of the inlined body,
-   which is not a part of the call, at the same work. [the_work_gen] is
-   [work_with_gen] at that family, written out so that its fields reduce
-   as the ones in the tree do. *)
+(* At picked calls, [work_with_gen] gives [apply_data] from a given family;
+   [the_work_gen] gives the greatest family whose members all satisfy
+   [data_step_gen] at that family itself. *)
 Definition data_args : Type :=
   ocaml_state * FlambdaTypingEnv.Typing_env.t * FlambdaModel.apply_expr
   * Simplify.decl.Simplified_expr.t.
@@ -629,8 +534,8 @@ Definition the_asks_up_gen (D : direct_clauses)
   gfp (asks_up_step_gen D St Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (s, uacc, tenv, se, e_m).
 
-(* The premise of the way down at one constructor, at the choice at [D]
-   (the [correct_down_case] at [D]). *)
+(* The premise of the way down at one constructor, at the choice at [D]:
+   [correct_down_case] with the families at [D]. *)
 Definition correct_down_case_gen (D : direct_clauses)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Ss : ocaml_state -> switch_readings)
@@ -671,7 +576,7 @@ Definition correct_up_case_gen (D : direct_clauses)
     (the_acc_ok Xs) is_c.
 
 (* ======================================================================== *)
-(* 3. At [D_none], the families in the tree                                      *)
+(* 3. At [D_none], the families in the tree                                 *)
 (* ======================================================================== *)
 
 Definition the_reads_gen_none_statement : Prop :=
@@ -734,16 +639,16 @@ Definition asks_up_step_gen_monotone_statement : Prop :=
 (* 5. The data at a picked call: the fixed point                            *)
 (* ======================================================================== *)
 
-(* The step of the data is monotone at every [D] (by [d_data_mono] and
-   the monotonicity of the fields in the tree, SimplifyDataMonoProofs.v). *)
+(* The step of the data is monotone at every [D], by [d_data_mono] and the
+   monotonicity of the fields of [the_work] (SimplifyDataMonoProofs.v). *)
 Definition data_step_gen_monotone_statement : Prop :=
   forall (D : direct_clauses) (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt) (good : good_type),
     clauses_monotone (data_step_gen D St Rs Xs Ss Gs good).
 
-(* THE WAY DOWN USES THIS ("fold"): at a picked call, [d_data D] at the
-   work at [D] is the data of the call at the work at [D]. *)
+(* At a picked call, [d_data D] at the work at [D] gives the data of the
+   call at that work. The way down uses this (fold). *)
 Definition apply_data_fold_statement : Prop :=
   forall (D : direct_clauses) (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Ss : ocaml_state -> switch_readings)
@@ -755,7 +660,8 @@ Definition apply_data_fold_statement : Prop :=
       ap_m se ->
     apply_data (the_work_gen D St Rs Xs Ss Gs good s) tenv ap_m se.
 
-(* THE WAY UP USES THIS ("unfold"): the other way. *)
+(* The converse of [apply_data_fold_statement]. The way up uses it
+   (unfold). *)
 Definition apply_data_unfold_statement : Prop :=
   forall (D : direct_clauses) (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Ss : ocaml_state -> switch_readings)
@@ -767,8 +673,8 @@ Definition apply_data_unfold_statement : Prop :=
     d_data D St Rs Xs Ss Gs good (the_work_gen D St Rs Xs Ss Gs good) s tenv
       ap_m se.
 
-(* The four other fields of the work at [D] are monotone (those of the
-   work in the tree). *)
+(* The four other fields of the work at [D], those of [the_work], are
+   monotone. *)
 Definition the_work_gen_fields_mono_statement : Prop :=
   forall (D : direct_clauses) (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Ss : ocaml_state -> switch_readings)

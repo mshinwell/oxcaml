@@ -26,81 +26,30 @@
  ******************************************************************************)
 
 
-(* THE MEET OF AN ARM OF A [Switch] AT ONE CALL, WITH EACH PREMISE ON
-   THE MEET ASKED OF THAT CALL ALONE.
+(* The theorems here are about the call of [T.meet] that Simplify makes for
+   one arm on the way down of a [Switch]: the meet of the scrutinee's type
+   with the type of the arm's discriminant. README.md explains the terms
+   reading, the form of the states and anchored premises.
 
-   WHAT IT ANSWERS. [arm_meet_states_statement]
-   (SimplifyArmMeetCallsPortSpec.v) takes the group [meet_claims],
-   which is of each call of the meet (THE LIMITS, 5, of the head of
-   that file): where a field of the group is false of one call, that
-   statement says nothing. HERE THE TWO FIELDS OF THE GROUP ARE TAKEN
-   AT THE CALL OF THE ARM ALONE, as premises on that call.
+   [arm_meet_at_call_statement] concludes what [arm_meet_states_statement]
+   (SimplifyArmMeetCallsPortSpec.v) concludes. Where the meet answers
+   [Bottom], the arm is not taken ([arm_not_taken]). Where it answers an
+   environment, that environment has a reading [tenv_d] such that a run
+   starts under [tenv_d] from each start at which the scrutinee has the
+   value of the discriminant ([arm_starts]), and [tenv_d] keeps the
+   environment given ([typing_env_kept]). [arm_meet_states_statement]
+   takes the group [meet_claims] (SimplifyEnvironmentsPortSpec.v) of every
+   call of the meet; this theorem takes its two fields on this call alone, as
+   [meet_witness_calls] and [meet_bottom_calls]
+   (SimplifyMeetClaimsCallsPortSpec.v). It also assumes [meet_kept_calls]
+   (SimplifyArmMeetCallsPortSpec.v) and [meet_terms_calls]
+   (SimplifyTermsCallsPortSpec.v) of this call, and [good_meet_valued] and
+   [good_kept_by_meets] (SimplifyApplyContSpec.v) of [good].
 
-   WHAT IS HERE.
-   - [arm_meet_at_call_statement]: the conclusion of
-     [arm_meet_states_statement], word for word, from FOUR PREMISES ON
-     THE CALL and the two properties of [good]. The four:
-     [meet_witness_calls] and [meet_bottom_calls]
-     (SimplifyMeetClaimsCallsPortSpec.v), [meet_kept_calls]
-     (SimplifyArmMeetCallsPortSpec.v) and [meet_terms_calls]
-     (SimplifyTermsCallsPortSpec.v).
-   - [arm_meet_at_call_gives_states_statement]: this statement gives
-     [arm_meet_states_statement]. So it asks no more of the meet than
-     that one; and it asks nothing of another call of the meet.
-   The statements are proved in SimplifyArmMeetAtCallProofs.v.
-
-   WHAT THE STATEMENT TAKES AND SAYS. What it says is what
-   [arm_meet_states_statement] says, and the head of
-   SimplifyArmMeetCallsPortSpec.v says it in the words of its
-   definition: one call [T.meet te ty sty], asked from a state [s0];
-   the readings of what is given are at the state of the call, the
-   reading of what is answered at the state after; nothing is said
-   where the run raises or is out of fuel, nor where the environment
-   read has a type with an extension that has an equation.
-   What it takes of the meet is the four premises, EACH OF THIS CALL,
-   each said in the words of its definition in the head of its file.
-   EACH IS ASSUMED WHERE THE STATEMENT TAKES IT; NONE IS PROVED HERE.
-   [good_meet_valued] and [good_kept_by_meets]
-   (SimplifyApplyContSpec.v) are of the property [good] of the
-   starts, as the lemma [arm_meet_w] takes them.
-
-   WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known: of each
-   premise, the head of its file.
-   - [meet_terms_calls] is the sentence, at a call, of a field that
-     IS RECORDED AS NOT HOLDING OF THE COMPILER (README.md, the
-     section CLAIMS THAT DO NOT HOLD OF THE COMPILER, the entry AN
-     EQUATION OR A MEET AFTER THE CURRENT UNIT CHANGES).
-   - THE MEET IS ASSUMED: the paragraph of that name in the head of
-     SimplifyArmMeetCallsPortSpec.v. What it says of [meet_claims] is
-     to be read here of the two premises [meet_witness_calls] and
-     [meet_bottom_calls], OF THIS CALL.
-   - WHAT A COUNT ON RUNS FOUND AT THIS CALL: the head of
-     SimplifyArmMeetCallsPortSpec.v, at the words WHAT A COUNT ON
-     RUNS FOUND AT THE MEET OF AN ARM. It is of [meet_terms_calls]
-     only. NOTHING WAS COUNTED of the three other premises.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows a premise of a call
-      of the compiler.
-   2. ONE CALL. The statement is of the meet of one arm. The fold
-      over the arms, the action of an arm and the way down of the
-      [Switch] in the form of the states are not here.
-   3. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION OVER A
-      TERM.
-   4. WHAT IS GAINED OVER [arm_meet_states_statement] IS ONLY THIS:
-      where a field of [meet_claims] is false of ANOTHER call of the
-      meet, that statement says nothing, and this one still speaks
-      of this call. Each premise is still of each fuel and of each
-      state with [ok] that [s0] stays to and that holds the inputs,
-      and not of the states of a run only.
-
-   WHERE THE TEXT IS FROM. The premises on the readings and the
-   conclusion of [arm_meet_at_call_statement] are those of
-   [arm_meet_states_statement] (SimplifyArmMeetCallsPortSpec.v),
-   which repeats the statement of the lemma [arm_meet_w]
-   (SimplifySwitchWithinProofs.v), written for these proofs. The
-   statement asks ONE call of the text, and no order of calls.
-   No function of the compiler is transcribed in this file. *)
+   Its premises on the readings and its conclusion are those of
+   [arm_meet_states_statement], which repeats the lemma [arm_meet_w]
+   (SimplifySwitchWithinProofs.v). No function of the compiler is
+   transcribed here; the proofs are in SimplifyArmMeetAtCallProofs.v. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -124,12 +73,10 @@ From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMeetClaimsCallsSpec SimplifyMeetClaimsCallsPortSpec.
 Import ListNotations.
 
-(* THE MEET OF ONE ARM AT ONE CALL, FROM FOUR PREMISES ON THAT CALL:
-   the conclusion of [arm_meet_states_statement]
-   (SimplifyArmMeetCallsPortSpec.v), from the states that [s0] stays
-   to, with the reading of the state of the call for the environment
-   and the two types given and the reading of the state after for
-   the environment answered. *)
+(* At every fuel, wherever [T.meet te ty sty] returns from a state with [ok]
+   that comes after [s0] and holds [te], [ty] and [sty], the conclusion holds
+   for readings of the inputs at that state; in the [Ok] case the environment
+   answered has a reading at the state after. *)
 Definition arm_meet_at_call_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (good : Typing_env.t -> static_env -> env -> Prop),
@@ -145,6 +92,10 @@ Definition arm_meet_at_call_statement : Prop :=
              (ty_m : flambda_type) (d : Z),
              env_reads (Rs s) te tenv ->
              typing_env_fits tenv ->
+             (* CR-someday mshinwell: This premise leaves out a reading [tenv]
+                that has a type with an extension that has an equation. The
+                comment on [no_extensions] (SimplifyTypingEnvContractsSpec.v)
+                says which environments have one. *)
              no_extensions tenv ->
              Typing_env.mem_simple (Some Name_mode.normal) tenv s_m = true ->
              simple_of_kind tenv s_m (Naked_number Kind_naked_immediate) ->
@@ -171,6 +122,7 @@ Definition arm_meet_at_call_statement : Prop :=
                  /\ typing_env_kept tenv tenv_d
              end).
 
-(* THIS STATEMENT GIVES THE ONE THAT TAKES THE GROUP [meet_claims]. *)
+(* [arm_meet_at_call_statement] gives [arm_meet_states_statement], so it
+   asks no more of the meet than that statement. *)
 Definition arm_meet_at_call_gives_states_statement : Prop :=
   arm_meet_at_call_statement -> arm_meet_states_statement.

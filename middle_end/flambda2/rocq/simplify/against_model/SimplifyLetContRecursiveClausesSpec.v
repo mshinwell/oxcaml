@@ -48,108 +48,29 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE CLAUSES OF A RECURSIVE [Let_cont] IN THE ONE CHOICE OF THE
-   INDUCTION OVER A TERM (SimplifyExprInductionSpec.v): how such a term
-   reads ([let_cont_rec_reads_clause]) and what it asks of its run on
-   the way down ([let_cont_rec_asks_clause]). Definitions, and one
-   statement: the clause of [asks] gives more of a larger predicate
-   for the terms inside ([let_cont_rec_asks_monotone_statement],
-   proved in SimplifyLetContRecursiveClausesProofs.v). The case of the
-   induction at these clauses is stated in
-   SimplifyLetContRecursiveDownSpec.v.
+(* This file gives the clauses of a recursive [Let_cont] in the choice of the
+   induction over a term (SimplifyExprInductionSpec.v): the clause of [reads]
+   ([let_cont_rec_reads_clause]) and the clause of [asks]
+   ([let_cont_rec_asks_clause]), which says what the way down asks of its run
+   on such a term. SimplifyLetContRecursiveDownSpec.v states the case of the
+   induction at these clauses. README.md explains the terms model, Rocq text
+   of Simplify, reading, the choice, the way down, nest of premises on calls,
+   held, [ok] and [stays].
 
-   THE CLAUSE OF [reads]: [Expr.descr] answers a recursive [Let_cont].
-   The parts are read where they are simplified, in the clause of
-   [asks].
+   The clause of [asks] is a nest over the stations of
+   SimplifyLetContRecursiveCallsSpec.v, in the order of the path of
+   [simplify_let_cont] (Simplify_let_cont_expr.v) on a recursive [Let_cont],
+   asked from the state of the outer call. A station there says that the
+   computations of one stretch of the text return, each from the state where
+   the one before ends. The nest says what holds of whatever values they
+   return, not that they return. It recurs on the fuel of the loop of
+   [simplify_recursive_handlers]; a turn ([rec_turn]) is one pass of that
+   loop, which simplifies one handler. A variant of a term is an
+   alpha-equivalent term ([variant]).
 
-   THE CLAUSE OF [asks] IS A NEST OVER THE CALLS OF THE PATH OF THE
-   TEXT (the stations of SimplifyLetContRecursiveCallsSpec.v), asked
-   from the state of the outer call. It is no record of one run: it
-   says, of EVERY values that the computations of a station returned,
-   what holds there; it does not say that they returned.
-   - AT THE CALL ON THE BODY ([rec_body_asks]): the opening reads as
-     a variant of the term ([rec_opening]: the group and the body);
-     the continuations of the group are distinct; the state has [ok], is
-     one that the state of the outer call stays to, and holds what the
-     simplifier is given; the environment is well formed and is still
-     what the accumulator reads as; NO USE IS RECORDED; and the
-     pre-condition of the body.
-   - AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, WITH THE
-     VARIANT OF THE BODY THAT IT IS OF NAMED ([rec_after_body_asks],
-     by [down_post_at]): the accumulator is not lifting a
-     continuation out (a condition that selects a branch); and at the
-     state where the loop is first called, [rec_loop_asks] for that
-     variant.
-   - AT A CALL OF THE LOOP ([rec_loop_asks]), BY RECURSION ON THE
-     LOOP'S FUEL, with the turns made so far ([rec_turn]: for each,
-     the continuation taken, the environment of its handler, what the
-     simplifier was given and what it handed, and the variant of the
-     handler's term that its [down_post] is of):
-     . two conditions that select a branch where no continuation is
-       left (no lifted continuation, no specialization), AT EVERY
-       FUEL OF THE LOOP: with them the statement of the calls says
-       that a call of the loop out of its fuel does not return;
-     . WHERE THE LOOP TAKES A CONTINUATION ([rec_turn_asks]): it reads
-       as a continuation of the group; the state of the call on the
-       handler has [ok], is one that the state of that call of the loop
-       stays to, and holds what is given; THE
-       ACCUMULATOR OF THE HANDLER READS AS AN ENVIRONMENT [target],
-       which keeps the environment of the [Let_cont]
-       ([typing_env_kept]) and under which every simple that may
-       occur in terms under that one may occur in terms; no use is
-       recorded; the pre-condition of the handler under [target];
-       and at whatever the handler's [down_post] hands, at the state of
-       the next call of the loop: [ok], a state that the state where it
-       handed stays to, and [rec_loop_asks] one unit of fuel lower, with
-       this turn added;
-     . WHERE NONE IS LEFT ([rec_end_asks]): the state of the call of the
-       [down_to_up] has [ok], is one that the state of the last call of
-       the loop stays to, and holds what is handed; THE USES of a
-       continuation held at the outer call are those after the body and
-       then those after each handler, in the order of the turns; [kept]
-       holds from the outer call; and, for the group in which the term
-       of each handler simplified is the variant of its turn
-       ([handlers_after]) around THE VARIANT OF
-       THE BODY THAT ITS [down_post] IS OF: THE DATA of that
-       [Let_cont]; its code is closed; and
-       EVERY ENTRY INTO A HANDLER THAT WAS SIMPLIFIED STARTS IT UNDER
-       ITS ENVIRONMENT (the model's [entries_admit], with every list
-       of outer places kept), where a handler has the environment of
-       its turn and a handler that was not simplified has none
-       ([target_after]).
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state; none is shown of a run of the
-   compiler here:
-   - the four conditions that select the branch
-     (SimplifyLetContRecursiveCallsSpec.v);
-   - NO USE IS RECORDED AT THE OUTER CALL for a continuation held
-     there: a condition on the caller;
-   - EVERY FACT OF THE STATES along the path ([ok], after, held): the
-     calls are stated with no fact of the states, because the path
-     makes calls with functions of the text that the list of record
-     has not;
-   - THE ENVIRONMENT OF EACH HANDLER ([target]) and THE ENTRIES
-     ([entries_admit]): CONDITIONS TO BE DISCHARGED. The text makes
-     the handler's environment of the environment common to the
-     handlers with the handler's parameters at unknown types; that
-     the accumulator reads as an environment under which every entry
-     starts the handler is not shown here. The statements of
-     FlambdaModelEntriesSpec.v are for that;
-   - every reading of the model in the nest, and THE DATA OF THE
-     [Let_cont] at the end, which is of every [in_work].
-   NOT COVERED: a run of another branch; a group of which a handler
-   is an exception handler (the text asserts that there is none).
-
-   THE END IS ASKED OF ONE VARIANT, not of
-   every variant of the body that has the data of the simplified
-   body: of the one variant that the body's [down_post] is
-   of, because who discharges the clause has the exits of that variant
-   only (a reading made for the example).
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE STATIONS IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   The one statement, [let_cont_rec_asks_monotone_statement], is proved in
+   SimplifyLetContRecursiveClausesProofs.v: if [A] implies [A'] at every
+   input, the clause of [asks] at [A] implies the clause at [A']. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -165,7 +86,7 @@ From Simplify.decl Require Continuation Downwards_acc Flambda
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRecursiveCallsSpec.
-(* The names of the states, last. *)
+(* The modules that name the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -200,9 +121,9 @@ Local Abbreviation asks_type :=
 (* 1. The clause of [reads]                                                 *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [reads] AT A RECURSIVE [Let_cont]: from the states
-   with [ok] after [s] that hold the expression, what [Expr.descr]
-   answers is a recursive [Let_cont]. *)
+(* The clause of [reads] at a recursive [Let_cont]: where [Expr.descr]
+   returns, from a state with [ok] after [s] that holds the expression, it
+   answers a recursive [Let_cont]. *)
 Definition let_cont_rec_reads_clause (St : states) (s : ocaml_state)
     (expr : FlE) : Prop :=
   later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -216,26 +137,25 @@ Definition let_cont_rec_reads_clause (St : states) (s : ocaml_state)
 (* 2. The opening, the turns, and the group after the turns                 *)
 (* ======================================================================== *)
 
-(* WHAT THE OPENING OF THE [Let_cont] READS AS: the group, the body,
-   and the metadata under which the body is simplified. *)
+(* The model's terms for the opening of the [Let_cont]: the group of
+   handlers, the body, and the metadata under which the body is simplified. *)
 Record rec_opening : Type := {
   ro_handlers : group_type;
   ro_body : FlambdaModel.expr;
   ro_metadata_of : Kc -> handler_metadata
 }.
 
-(* WHAT THE BODY IS SIMPLIFIED AT. *)
+(* What the way down of the body is given: its term, [tenv], no earlier
+   use, and the metadata of the opening. *)
 Definition rec_body_world (tenv : Typing_env.t) (o : rec_opening)
     : down_world :=
   {| dw_term := ro_body o; dw_tenv := tenv; dw_old := fun _ => [];
      dw_metadata_of := ro_metadata_of o |}.
 
-(* ONE TURN OF THE LOOP: the continuation taken ([rt_cont]) and how it
-   reads ([rt_k]); the term of its handler ([rt_expr]) and how it
-   reads ([rt_term]); the environment and the metadata under which it
-   is simplified; the state and the accumulator of the call on it;
-   the state, the accumulator and the simplified expression that it
-   handed; and the variant of its term that its [down_post] is of. *)
+(* One turn of the loop: the continuation taken and its handler's term, each
+   with its reading; the handler's environment and metadata; the state and
+   accumulator at the call on it; what its way down passes to its callback;
+   and the variant of the handler's term of which its [down_post] holds. *)
 Record rec_turn : Type := {
   rt_cont : Kc;
   rt_k : continuation;
@@ -251,13 +171,13 @@ Record rec_turn : Type := {
   rt_variant : FlambdaModel.expr
 }.
 
-(* WHAT THE HANDLER OF A TURN IS SIMPLIFIED AT. *)
+(* What the way down of the handler of a turn is given. *)
 Definition rec_turn_world (t : rec_turn) : down_world :=
   {| dw_term := rt_term t; dw_tenv := rt_target t; dw_old := fun _ => [];
      dw_metadata_of := rt_metadata_of t |}.
 
-(* [down_post] (SimplifyExprInductionSpec.v) WITH THE VARIANT NAMED:
-   [down_post] is what is held and, for some variant, the rest. *)
+(* [down_post] (SimplifyExprInductionSpec.v) with its variant [e_m'] given:
+   [down_post] says what [down_post_at] says, for some variant. *)
 Definition down_post_at (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -276,7 +196,8 @@ Definition down_post_at (St : states) (Rs : ocaml_state -> readings)
   /\ kept s dacc s1 dacc1
   /\ term_data (Rs s1) (Xs s1) (Ss s1) (Wks s1) good e_m' (dw_tenv w) se.
 
-(* What the handler of a turn handed, with the variant of the turn. *)
+(* [down_post_at] of a turn: what the way down of its handler gives its
+   callback, at the variant of the turn. *)
 Definition rec_turn_post (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -294,8 +215,8 @@ Fixpoint turn_of (k : continuation) (hist : list rec_turn)
   | t :: l => if Pos.eqb (rt_k t) k then Some t else turn_of k l
   end.
 
-(* THE GROUP AFTER THE TURNS: the term of a handler that has a turn is
-   the variant of that turn; the others are as they were. *)
+(* The group after the turns: the term of a handler that has a turn is the
+   variant of that turn; the other handlers are unchanged. *)
 Definition handler_after (hist : list rec_turn)
     (kh : continuation * continuation_handler)
     : continuation * continuation_handler :=
@@ -313,8 +234,8 @@ Definition handlers_after (hist : list rec_turn) (hs : group_type)
     : group_type :=
   map (handler_after hist) hs.
 
-(* THE ENVIRONMENTS AFTER THE TURNS: a continuation that has a turn
-   has the environment of that turn; another has none. *)
+(* The environments after the turns: a continuation that has a turn has
+   the environment of that turn; any other has none. *)
 Definition target_after (hist : list rec_turn) (k : continuation)
     : option Typing_env.t :=
   match turn_of k hist with
@@ -326,10 +247,9 @@ Definition target_after (hist : list rec_turn) (k : continuation)
 (* 3. The nest of the clause of [asks]                                      *)
 (* ======================================================================== *)
 
-(* WHAT THE PATH HAS AFTER THE BODY AND KEEPS THROUGH THE LOOP: the
-   values of [rec_handlers_station] that the stations of the loop
-   read, with the parts of the opening of the text and the simplified
-   body. *)
+(* What the path has after the body and keeps through the loop: the values
+   given by [rec_handlers_station] that the stations of the loop use, the
+   parts of the opening, and the simplified body. *)
 Record rec_context : Type := {
   rc_ip : BPs;
   rc_chs : ORHs;
@@ -345,10 +265,9 @@ Record rec_context : Type := {
   rc_common : DEt
 }.
 
-(* AT THE CALL OF THE [down_to_up], at the state [x], from a call of
-   the loop at the state [xl] with the turns [hist], after the body
-   handed [s0], [dacc0], [se0], its [down_post] being of the variant
-   [body'']. *)
+(* What is asked at the call of the [down_to_up], at the state [x], after a
+   call of the loop at [xl] with the turns [hist]. [body''] is the variant of
+   the body of which the body's [down_post] holds. *)
 Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -376,11 +295,16 @@ Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
          = true
       /\ forall outers : list (Typing_env.t * env),
            outers_known tenv outers ->
+           (* CR-someday mshinwell: The clause leaves out a run in which an
+              entry into a handler of the group does not start it under the
+              environment of its turn, or enters a handler that has no turn
+              ([entries_admit]). FlambdaModelEntriesSpec.v holds the
+              statements for the entries. *)
            entries_admit (within_all good outers) tenv (target_after hist)
              (handlers_after hist (ro_handlers o)) body'').
 
-(* WHERE THE LOOP TAKES A CONTINUATION, at a call of the loop at the
-   state [xl] with the turns [hist]; [next] is what the next call of
+(* What is asked where the loop takes a continuation, at a call of the loop
+   at the state [xl] with the turns [hist]; [next] is what the next call of
    the loop asks. *)
 Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -412,6 +336,8 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
       /\ held St x2 (dacc_h, hh)
       /\ covered h_m
       /\ reads x2 hh h_m
+      (* CR-someday mshinwell: The clause leaves out a turn for which the
+         handler's accumulator has no reading [target] that keeps [tenv]. *)
       /\ accumulator_reads (Rs x2) dacc_h target
       /\ typing_env_kept tenv target
       /\ (forall k : Kc, uses_of x2 dacc_h k [])
@@ -447,10 +373,10 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
              /\ stays St y0 y
              /\ next (hist ++ [t]) c1 cue1 reach2 done1 hs1 dacc_l1 y.
 
-(* AT A CALL OF THE LOOP, at the state [xl], with the turns [hist] and
-   the loop's fuel [fl]. Of a call out of that fuel, the two
-   conditions only: with them the statement of the calls says that
-   such a call does not return. *)
+(* What is asked at a call of the loop at the state [xl], with the turns
+   [hist] and the loop's fuel [fl]. Out of that fuel only the two conditions
+   are asked; with them SimplifyLetContRecursiveCallsSpec.v says that the call
+   does not return. *)
 Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -463,6 +389,9 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state)
     {struct fl} : Prop :=
+  (* CR-someday mshinwell: At either fuel, where no continuation is left, the
+     clause leaves out a run in which a continuation was lifted, or in which
+     the one simplified handler of the group is to be specialized. *)
   match fl with
   | Out =>
     no_lifted_continuation_at (rc_alc_prev cx) reach dacc_l n xl
@@ -486,13 +415,10 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
            dacc0 se0 body'' hist xl x dacc_e se_e
   end.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, after the
-   call on the body at the state [vb], FOR THE VARIANT [body''] OF THE
-   BODY THAT IT IS OF ([down_post_at]): the accumulator is not lifting
-   a continuation out; and at the state [w] where the loop is first
-   called, which has [ok] and is one that the state where the body
-   handed stays to: [rec_loop_asks] at the loop's fuel, with no turn,
-   for that variant. *)
+(* What is asked after the call on the body at [vb], for whatever its
+   [down_post] gives the callback and the variant [body''] of which it holds:
+   [not_lifting_out_at], and [rec_loop_asks] with no turn at the first call
+   of the loop. *)
 Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -508,6 +434,9 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     stays St vb s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (rec_body_world tenv o) vb
       dacc_b s0 dacc0 se0 body'' ->
+    (* CR-someday mshinwell: The clause leaves out a run in which the
+       accumulator given to the body's callback is lifting a continuation
+       out. *)
     not_lifting_out_at dacc0 n s0
     /\ forall (g : fuel) (dacc_c : DAt) (consts_b : LCSt) (cue_b : CUEt)
          (alc_prev : ALCx.t) (all_conts used : KSx.t) (iepa : EPAt)
@@ -525,8 +454,8 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
                  rc_common := common |}
               g [] consts_b cue_b used KSx.empty KMx.empty dacc_h0 w.
 
-(* AT THE CALL ON THE BODY, at the state [vb], on the accumulator
-   [dacc_b] and the term [body] of the text. *)
+(* What is asked at the call on the body, at the state [vb], with the
+   accumulator [dacc_b] and the term [body] of the text. *)
 Definition rec_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
@@ -551,14 +480,10 @@ Definition rec_body_asks (St : states) (Rs : ocaml_state -> readings)
 (* 4. The clause of [asks]                                                  *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A RECURSIVE [Let_cont]; [A] is what the
-   terms inside ask. NO USE IS RECORDED AT THE OUTER CALL: whatever
-   [uses_of] says is recorded there, for a continuation held there, is
-   no use. And from the states with [ok] after [s] that hold the
-   expression, where [Expr.descr] answers a recursive [Let_cont], at
-   the state [s1] after it, for every fuel: the replay answers
-   [Still_recording] ([still_recording_at]); and whatever the
-   computations to the body returned, there is an opening with
+(* The clause of [asks] at a recursive [Let_cont]; [A] is the premise that it
+   asks of the terms inside. Where [Expr.descr] answers a recursive
+   [Let_cont], the clause asks [still_recording_at] at every fuel. For each
+   result of the stations up to the body, some opening must satisfy
    [rec_body_asks] and [rec_after_body_asks]. *)
 Definition let_cont_rec_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -568,6 +493,9 @@ Definition let_cont_rec_asks_clause (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE)
     (handlers_m : group_type) (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: The clause leaves out an outer call at which
+     [uses_of] gives a nonempty list of uses for a continuation held at
+     [s]. *)
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -576,6 +504,8 @@ Definition let_cont_rec_asks_clause (St : states)
             d
             = Simplify.decl.Flambda.Let_cont
                 (Simplify.decl.Flambda.Recursive handlers) ->
+            (* CR-someday mshinwell: The clause leaves out a run in which
+               the replay returns an answer other than [Still_recording]. *)
             still_recording_at dacc handlers n s1
             /\ forall (ip : BPs) (body : FlE) (chs : ORHs) (dacc1 : DAt)
                  (plc : LCSt) (cbl : bool) (dj denv_b : DEt) (rh : RHx.t)
@@ -591,8 +521,9 @@ Definition let_cont_rec_asks_clause (St : states)
                         uses_of kept reads A s dacc tenv metadata_of n o ip
                         chs dj plc dacc_b body vb).
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
-   the handlers only, and only positively, not in an implication antecedent. *)
+(* If [A] implies [A'] everywhere, the clause of [asks] at [A] implies the
+   clause at [A']: [A] occurs in the clause only positively, at the body and
+   at the handlers. *)
 Definition let_cont_rec_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

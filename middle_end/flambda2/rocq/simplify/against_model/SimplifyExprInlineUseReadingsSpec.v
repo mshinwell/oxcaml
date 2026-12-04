@@ -25,30 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE USE OF A CONTINUATION WHOSE HANDLER IS TO BE INLINED: a reading
-   that the compiler's data does not give.
+(* This file declares [inline_use_readings], a reading of the one use of a
+   continuation whose handler Simplify inlines on the way up. README.md
+   explains the terms reading, model, the way down and the way up.
 
-   WHY. The entry [Linearly_used_and_inlinable] of the upwards
-   environment (Continuation_in_env.v) holds the parameters, the rebuilt
-   handler, its free names and its cost: no identifier of its one use and
-   no environment of it. At the [Apply_cont] that is that use, the
-   accumulator of creation holds no use of the continuation any more;
-   what stands is that the simplified handler has one rewrite identifier,
-   that of this [Apply_cont] (a test outside this tree, test 16). So the
-   way up names the use by a reading.
+   The entry [Linearly_used_and_inlinable] of the upwards environment
+   (Continuation_in_env.v) holds no identifier and no environment of that
+   use. At the use, the downward accumulator of creation ([creation_dacc])
+   no longer holds a use of the continuation. Statements about the way up
+   use [inlined_use] to identify that use when the reading is present.
 
-   THE RECORD [inline_use_readings], beside [inline_readings]
-   (SimplifyExprInlineReadingsSpec.v), which it does not change; indexed
-   by the state where it is used, as the other readings are. Its one
-   field is a FUNCTION. MEANT: for a continuation that has an entry to
-   inline in the upwards environment of the accumulator, the rewrite
-   identifier of its one use, and the typing environment and the
-   arguments that the way down read at that use, as the model's. NO LAW
-   IS ASKED OF IT HERE: a statement that uses it says what it asks (the
-   relation of the answers, that the application of the model at that
-   environment and those arguments starts the handler; a clause of the
-   way up, that the reading is of its own identifier, environment and
-   arguments). If it reads nothing, those statements say nothing. *)
+   The record has no laws. Statements take a record at each state, as they
+   take the other readings, and each statement says what it requires of
+   the record, for example [answers_related_at_use]
+   (SimplifyLetContAnswersAtUseSpec.v). *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -56,8 +46,9 @@ From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify.decl Require Apply_cont_rewrite_id Continuation Upwards_acc.
 
 Record inline_use_readings : Type := {
-  (* The use of the entry to inline of a continuation, if it reads: its
-     rewrite identifier, the environment and the arguments read at it. *)
+  (* When present, the rewrite identifier of the one use of a continuation
+     with an entry to inline, and readings in the model of the typing
+     environment and the arguments of that use on the way down. *)
   inlined_use :
     Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     option

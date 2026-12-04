@@ -25,97 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE EQUATIONS ON THE PARAMETERS OF A CONTINUATION AT A USE: the
-   statement of [add_equations_on_params] of Simplify (Join_points.v),
-   the loop that gives each parameter, in the environment of a use, the
-   type of its argument met with the unknown type of its subkind.
+(* The theorem here, proved in SimplifyJoinEquationsProofs.v, is about
+   [add_equations_on_params] (Join_points.v), the loop of Simplify that adds
+   an equation for each parameter of a continuation at a use. Where the
+   subkind of the parameter has useful information, the loop first meets
+   the type of the argument with the unknown type of that subkind. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify,
+   and, at "which join and which meet", the join and meet meant here.
 
-   THE STATEMENT. Under the readings (SimplifyReadingsSpec.v,
-   SimplifyExprReadingsSpec.v, SimplifyJoinReadingsSpec.v), the two
-   groups of contracts that it shows and ALL THE PREMISES OF THE
-   STATEMENT: if the environment reads as [tenv], the parameters as
-   [params] and [kinds], and the types as aliases of the arguments
-   [args], then, IF THE FUNCTION RETURNS, the environment returned
-   reads as an environment [tenv'] of the model that has
-   [equations_added]: [tenv'] keeps [tenv]; the same simples may occur
-   in terms; and a valuation OF WHICH FOUR THINGS ARE SUPPOSED gives a
-   valuation that agrees with it on what [tenv] knew, satisfies [tenv']
-   strictly, and in which no name under a [Get_tag] relation of [tenv']
-   holds an immediate. THE FOUR THINGS SUPPOSED OF THE VALUATION: the
-   static environment is valid; the valuation satisfies [tenv]
-   strictly; no name under a [Get_tag] relation of [tenv] holds an
-   immediate in it; and each parameter holds in it the value of its
-   argument, which is of the kind of the parameter and of its subkind.
+   If the loop returns an environment, that environment has a reading
+   [tenv'] such that [equations_added] holds: [tenv'] keeps [tenv], and a
+   valuation that satisfies [tenv] strictly, in which each parameter holds
+   the value of its argument, gives one that satisfies [tenv'] strictly,
+   under the conditions that [equations_added] states.
 
-   WHAT NO CONTRACT COVERS IS A PREMISE THAT THE STATEMENT SHOWS:
-   - the environment fits, it knows the parameters, and the type of
-     each argument fits it and is of the kind of its parameter
-     ([equations_inputs_fit]): so ill-kinded code is shut out, and
-     there are as many types as parameters;
-   - WHAT IS ASKED OF THE CALLS OF THE LOOP ([loop_asks]). IT IS NO
-     RECORD OF ONE RUN: of each call that the loop makes, from the
-     environment that the call before it answered, it asks a property
-     WHEREVER THAT CALL RETURNS, with every fuel and from every state.
-     It does not say that a call returns, nor that the loop ends. The
-     properties: where the loop asks an environment the width of the
-     machine, the answer is the 64-bit one; and THE ENVIRONMENT AFTER
-     EACH MEET AND EACH EQUATION STILL FITS ([meet_keeps] and
-     [equation_keeps] of SimplifyTypingEnvContractsSpec.v, for that
-     call): no field claims what a meet with the unknown type of a
-     subkind keeps, nor what an equation keeps, and of a meet of
-     several cases it is known false of the compiler under the flag of
-     the n-way join.
-     THE WIDTH IS ASKED ONLY WHERE THE LOOP ASKS IT: for a parameter
-     whose subkind says something. A loop over no parameter, or over
-     parameters of which none has such a subkind, is not shut out on a
-     32-bit build.
+   The theorem assumes the groups of contracts [environments]
+   (SimplifyTypingEnvContractsSpec.v) and [parameters]
+   (SimplifyJoinContractsSpec.v). It assumes that [tenv] is a reading of the
+   environment given, that the parameters have the readings [params] and
+   [kinds] ([params_read]), and that each argument type has a reading that
+   is an alias of the simple at its place in [args] ([arg_types_read]). It
+   also assumes [equations_inputs_fit] and [loop_asks], below.
 
-   WHERE A MEET OF THE LOOP ANSWERS [Bottom] the compiler gives the
-   parameter the bottom type, and the statement holds there too: the
-   environment returned reads and keeps [tenv], and, by the claim of a
-   meet that is bottom, NO VALUATION HAS THE FOUR THINGS SUPPOSED. That
-   is said of those valuations only, not of every run of the compiler
-   in which a meet answers [Bottom].
-
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
-   [environments] (coverage and conditions: the input environment, which
-   fits, with its one variable in its own cache, the name and the type
-   of the equation, and a faithful reading of the modes of the
-   environment answered), which fails as specified in its entry
-   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
-   reading outside an entry's coverage and conditions is not classified
-   by that entry; another entry may still apply.
-
-   ON RUNS: reach not shown. The table of reach (a count outside this
-   tree, version 8, 27 November 2026) has no row for this function.
-   (No run of Simplify on a term is recorded in which the premises
-   hold together. What was checked, on states built for a test:
-   selected projections of some premises, as they were observed
-   there, one at a time; no premise that is over every fuel and
-   state is validated by it. OUTSIDE, by the premises: a use whose
-   arguments have types that are not aliases of simples, as the use
-   that a call records for its exception continuation has, and for
-   its return continuation where the result types of the callee are
-   not known and the callee returns at least one value; a loop that
-   asks the width of the machine where it is not of 64 bits; a loop
-   of which a meet or an equation answers, from some state, an
-   environment that does not fit.)
-
-   NOT SAID: that the function returns (it stops where there are more
-   parameters than types). NOR THAT [tenv'] KNOWS NO VARIABLE THAT
-   [tenv] DID NOT (a meet of the loop may define a variable that exists
-   only in types), which the join asks of a use. THE LIMITS of every
-   theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   The proofs are in SimplifyJoinEquationsProofs.v. This file follows
-   no file of the compiler; [loop_asks] names, in their order, the
-   calls of the loop in the Rocq text of Simplify (Join_points.v 389 to
-   437; the OCaml original: simplify/join_points.ml 267 to 301).
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   This file follows no file of the compiler. [loop_asks] names the calls
+   of the loop in their order in the Rocq text of Simplify (Join_points.v
+   389 to 437; the OCaml original: simplify/join_points.ml 267 to 301). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -136,37 +70,27 @@ Import ListNotations.
 (* 1. The premises on the inputs                                            *)
 (* ======================================================================== *)
 
-(* The inputs are such as the claims of a meet and of an equation speak
-   of: the environment fits; it knows each parameter; and each type,
-   as it reads, fits the environment and is of the kind of the
-   parameter at its place. *)
+(* The inputs of the loop: [typing_env_fits] holds of [tenv], [tenv] binds
+   each parameter, and each reading of each type fits [tenv] and has the
+   kind of its parameter. *)
 Definition equations_inputs_fit (R : readings) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (tys : list T.t) : Prop :=
   typing_env_fits tenv
   /\ Forall (fun x => Typing_env.mem None tenv (Name_var x) = true) params
+  (* CR-someday mshinwell: This conjunct leaves out inputs in which the
+     numbers of argument types and of parameters differ, or a reading of an
+     argument type does not fit [tenv] or has another kind than its
+     parameter. *)
   /\ Forall2
        (fun ty k =>
           forall t : flambda_type,
             type_reads R ty t -> type_fits tenv t /\ kind t = fst k)
        tys kinds.
 
-(* WHAT IS ASKED OF THE CALLS OF THE LOOP: A PREMISE, NOT COVERED BY A
-   CONTRACT. It follows the loop, parameter by parameter (Join_points.v,
-   [add_equations_on_params]), and speaks of the calls that the loop
-   makes and of no other. IT IS NO RECORD OF ONE RUN: each property is
-   asked of a call wherever that call returns, with every fuel and from
-   every state ([if_returns]), and the calls that follow are asked from
-   whatever it returns. It does not say that a call returns. For a
-   parameter whose subkind says something: the environment answers the
-   64-bit width (the claims of [T.unknown_with_subkind] are of that
-   width only; of another parameter the width is not asked); the meet
-   of the unknown type of the subkind with the type of the argument
-   keeps ([meet_keeps]); then the equation on the name of the parameter
-   (of the type answered, or of the bottom type where the meet is
-   [Bottom]) keeps ([equation_keeps]). For another parameter, the
-   equation of the type of the argument keeps. And so on, from the
-   environment that the equation answers. *)
+(* The premises on the calls of the loop, each asked by [if_returns]: every
+   equation has [equation_keeps], and at a parameter whose subkind has useful
+   information the width is 64 bits and the meet has [meet_keeps]. *)
 Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     {struct params} : Prop :=
@@ -175,6 +99,11 @@ Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
     let step :=
       fun (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) =>
+        (* CR-someday mshinwell: This conjunct and [meet_keeps] below leave
+           out runs in which an equation or a meet of the loop does not keep
+           the environment given. Under the flag of the n-way join, some
+           meets with a type of several cases are known not to keep it (the
+           head of SimplifyTypingEnvContractsSpec.v, point 2). *)
         equation_keeps R te1 nm ty1
         /\ if_returns (T.Typing_env.add_equation te1 nm ty1)
              (fun te' => loop_asks R te' params tys)
@@ -191,6 +120,10 @@ Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
                        (fun raw_kind =>
                           if_returns (T.Typing_env.machine_width te)
                             (fun width =>
+                               (* CR-someday mshinwell: This conjunct
+                                  leaves out runs whose machine width is
+                                  not 64 bits, at a parameter for which
+                                  [has_useful_subkind_info] is true. *)
                                width
                                = Simplify.decl.Target_system
                                  .Machine_width.mk_Sixty_four
@@ -220,9 +153,8 @@ Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
 (* 2. What the loop gives                                                   *)
 (* ======================================================================== *)
 
-(* Each parameter holds, in the valuation, the value of its argument,
-   and that value is of the kind of the parameter and of its
-   subkind. *)
+(* Each parameter holds, in the valuation, the value of its argument, and
+   that value is of the kind of the parameter and of its subkind. *)
 Definition params_hold (statics : static_env) (valuation : env)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (args : list simple) : Prop :=
@@ -232,15 +164,11 @@ Definition params_hold (statics : static_env) (valuation : env)
     /\ map kind_of_value vs = map fst kinds
     /\ values_of_subkinds statics vs (map snd kinds) = true.
 
-(* WHAT THE LOOP MAKES OF AN ENVIRONMENT. [tenv'] keeps [tenv]
-   ([typing_env_kept], rocq/types/meet/FlambdaMeetKeepsSpec.v); the
-   same simples may occur in terms; and a valuation of which four
-   things are supposed (the static environment is valid; it satisfies
-   [tenv] strictly; no name under a [Get_tag] relation of [tenv] holds
-   an immediate in it; the parameters hold the values of the
-   arguments, [params_hold]) gives a valuation that agrees with it on
-   what [tenv] knew, satisfies [tenv'] strictly and in which no name
-   under a [Get_tag] relation of [tenv'] holds an immediate. *)
+(* [tenv'] keeps [tenv] ([typing_env_kept]), and the same simples may occur
+   in terms. A valuation under the four premises below gives one that agrees
+   with it on the variables that [tenv] binds, satisfies [tenv'] strictly,
+   and in which no name under a [Get_tag] relation of [tenv'] holds an
+   immediate ([tags_of_blocks]). *)
 Definition equations_added (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (tenv' : Typing_env.t) : Prop :=
@@ -274,6 +202,11 @@ Definition add_equations_on_params_statement : Prop :=
       (kinds : list (flambda_kind * param_subkind)) (args : list simple),
       env_reads R te tenv ->
       params_read X J params' params kinds ->
+      (* CR-someday mshinwell: This premise leaves out uses whose argument
+         types are not aliases of simples, such as the use that a call
+         records for its exception continuation, and the use for its return
+         continuation where the result types of the callee are not known and
+         the callee returns at least one value. *)
       arg_types_read R tys args ->
       equations_inputs_fit R tenv params kinds tys ->
       loop_asks R te (params_of J params') tys ->

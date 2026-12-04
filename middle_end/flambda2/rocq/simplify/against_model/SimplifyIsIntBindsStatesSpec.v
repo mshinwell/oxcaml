@@ -32,132 +32,31 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
-   (SimplifyBindingStatesSpec.v). [Is_int] FOR THE [Let]
-   ([simplify_is_int] of Simplify's Rocq text,
-   Simplify_unary_primitive.v 352): THE TWO STATEMENTS AT THE STATES OF
-   RECORD THAT STATE AGAIN THE LANDED [simplify_is_int_binds] AND
-   [simplify_is_int_cases] (SimplifyUnaryBindsProofs.v 836 and 1205):
-   rows 111 and 129 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT
-   SIMPLIFY WHICH THIS TREE HAS NOT; a number with no name beside it
-   names nothing in this tree). They are proved in
-   SimplifyIsIntBindsStatesProofs.v, and the four bridges of section 3
-   in the first part of that file. EACH OF THE TWO IS NARROWED AGAINST
-   THE ROW IN THE TREE BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
-   ([constant_alias_is_tagged]), as rows 169, 170 and 130 (the right
-   decision of [Is_int] and of [Get_tag];
-   SimplifyIsIntGetTagStatesSpec.v has [is_int_simplify], the narrowed
-   claim on the prover and its guard).
+(* The theorems here are about [simplify_is_int] (Simplify_unary_primitive.v
+   352), the simplification of [Is_int]. They restate [simplify_is_int_binds]
+   and [simplify_is_int_cases] (SimplifyUnaryBindsProofs.v) over the states
+   reached from the starts of Simplify, with readings that depend on the
+   state. README.md explains the terms reading, contract, model and Rocq text
+   of Simplify; the proofs are in SimplifyIsIntBindsStatesProofs.v.
 
-   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
-   not name: 91 [opaque_identity_binds_statement]
-   (SimplifyUnaryBindsSpec.v); 108 [reinterp_tagged_int64_binds], 109
-   [simplify_tag_immediate_binds], 110 [simplify_box_number_binds], 128
-   [reinterp_tagged_int64_cases], 130 [simplify_get_tag_cases]
-   (SimplifyUnaryBindsProofs.v); 169 [simplify_is_int_correct], 170
-   [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v). For 92
-   to 99 no statement in the tree is given here;
-   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
-   [unary_arith_binds_states]
-   (SimplifyUnaryArithBindsFullStatesProofs.v).
+   Without [variant_only], the function calls [DA.add_variable] with the type
+   made by [T.this_naked_immediate] if [T.prove_is_int] proves a boolean, and
+   [SPR.create_unknown] otherwise. With [variant_only], it passes
+   [TE.add_is_int_relation] to [simplify_relational_primitive].
 
-   THE FUNCTION ([is_int_simplify]). WITH [variant_only]: the
-   relational primitive ([DA.map_denv], then [SPR.create] with the
-   flag true). WITHOUT: [DA.typing_env] of the accumulator;
-   [T.prove_is_int] of it and the type of the argument; BY THE ANSWER.
-   It proves a boolean: [DA.denv], [DE.machine_width],
-   [Target_ocaml_int.bool_], [T.this_naked_immediate] of the number,
-   [DA.add_variable] of the variable with that type, [SPR.create] with
-   the flag false. It does not know: [SPR.create_unknown] at
-   [K.naked_immediate].
+   Each of the two theorems starts from a reached state that satisfies
+   [typed_binds_start] and holds [dacc], [term], [arg_ty], [x] and, in the
+   second, [arg]. If the function returns a result [r], [result_binds_states]
+   (SimplifyUnaryArithBindsFullStatesSpec.v) and [does_not_reify] hold of [r]
+   at the readings of the state after. With [variant_only], the second
+   theorem allows instead that the term is kept.
 
-   THE TWO STATEMENTS. [d] is the model's term ([unary_term])
-   and the kind is the one in the tree ([unary_kind]: the kind of the
-   naked immediates, [is_int_binds_kinds_statement]). UNDER the eight
-   premises of the theorem of the binding and the
-   eight claims of [is_int_binds_claims]; where the model's argument
-   is typed [ty_m] in [tenv] (the [argument_typed]), [ty_m] is
-   a well-formed input of the model's prover (the premise in the tree) and
-   has the narrowing premise, and the five conditions of no state on
-   the model's values hold ([binds_premises_states]); FROM A STATE WITH
-   [typed_binds_start] (the start of rows 109 and 110,
-   SimplifyBoxTagBindsStatesSpec.v):
-   - ROW 111 ([variant_only] false), from a state of record with [ok]
-     that holds the accumulator, the term, the type of the argument
-     and the variable: IF THE FUNCTION RETURNS a result at a state,
-     [result_binds_states] at the readings of that state AND the
-     [does_not_reify].
-   - ROW 129 (any [variant_only]), where the term is a primitive, from
-     a state that holds THE ARGUMENT too (the kit's entry of the site
-     of [DA.map_denv] is on it): that, OR [variant_only] is true and
-     the term is kept ([kept_type_not_read]: NOT COVERED, as in the tree).
-
-   WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
-   THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said at the field whose text it is (named below at each claim).
-   [is_int_binds_claims], eight:
-   - [ib_typing_env], [ib_prove] (the narrowed claim on the prover,
-     at the two booleans), [ib_this_bool] (a nest), [ib_make_result]:
-     the texts of four of the six claims of row 169.
-   - [ib_flag]: [SPR.create], IF IT RETURNS a result that is not
-     rewritten, returns one whose flag is the flag given
-     ([result_flag_is]). The text of [flag_of_create_ok].
-   - [ib_type_unknown]: [T.unknown] AT [K.naked_immediate], IF IT
-     RETURNS, returns a type that reads, at the state after, as the
-     model's unknown type of the naked immediates. Narrower than
-     [type_unknown_ok] (SimplifyUnaryGroupsStatesSpec.v), which gives it
-     WITH the law of the reading of the constant [K.naked_immediate].
-   - [ib_create_unknown_adds]: [SPR.create_unknown] AT
-     [K.naked_immediate]: every guarded property of a normal return
-     of the composite ([T.unknown] of the kind, then
-     [DA.add_variable]) holds of the accumulator of the result that
-     [SPR.create_unknown] returns, IF IT RETURNS, between the state of
-     the call and the state after. IT DOES NOT ASSERT THAT THE TWO RUN
-     ALIKE, nor that either returns. The text of
-     [create_unknown_adds_ok] at that one kind.
-   - [ib_unknown_flag]: the flag of that result is false. The text of
-     [flag_of_create_unknown_ok] at that one kind.
-   NO CLAIM ON [DA.add_variable] IS IN THE RECORD (row 169 has one).
-   Here that call goes by the theorem of the binding
-   ([add_variable_starts_carried]), UNDER ITS EIGHT PREMISES, EACH
-   ASSUMED, as rows 108 to 110 and 128.
-   THE THEOREM IS USED HERE AT TWO KINDS OF TYPE:
-   - IN THE ARM WHERE THE PROVER PROVES A BOOLEAN: THE ALIAS TYPE OF THE
-     NAKED 1 OR 0, which shows one constant AND IS AN
-     ALIAS.
-     The addendum says that by their texts the
-     claims of the theorem are meant there, and that evidence there
-     is not known.
-   - IN THE ARM WHERE IT DOES NOT KNOW: the unknown type of the naked
-     immediates, inside the composite, as rows 91, 108 and 128 use
-     the theorem at an unknown type.
-
-   LIMITS THAT GO WITH THE STATEMENTS.
-   - THE NARROWING: the calls whose argument's model type is the alias
-     of a constant that is no tagged immediate are outside the
-     statements. NOTHING IS PROVED OF THEM.
-   - [result_binds_states] is the [result_binds] with the
-     accumulator read through its text, as in rows 91 to 99, 108 to
-     110 and 128. NO COROLLARY WITH THE [result_binds] ITSELF IS
-     STATED HERE.
-   - No reading or holding of the argument is required in row 111;
-     row 129 asks that the state holds it, and no reading of it. The
-     premises relate the type of the argument to [ty_m] and type the
-     MODEL'S argument; they do not say that the argument reads as
-     the model's. The start asks that the term reads as [d] at every
-     later state with [ok] that holds it.
-   - THE RELATIONAL CASE OF ROW 129 IS NOT COVERED, as in the tree: of it the
-     statement says that the term is kept, and NOTHING OF THE TYPE
-     THAT THE VARIABLE GETS NOR OF THE ACCUMULATOR.
-   - NOTHING IS CONCLUDED OF THE ENVIRONMENT BEING KEPT, so no premise
-     on the run that an equation keeps the environment is taken.
-   - Nothing says that the function returns, nor anything of an
-     exception or of a run out of fuel.
-
-   NOT IN THIS FOLDER: the forms over a machine and their
-   equivalences; an Example.
-
-   This file follows no file of the compiler. *)
+   The theorems assume the eight premises of [add_variable_starts_carried]
+   (SimplifyBindingStatesSpec.v) for [DA.add_variable], and
+   [is_int_binds_claims], whose fields are unproved claims on the other calls.
+   They assume [argument_typed] of [arg_m] and [ty_m], that [ty_m] is a
+   well-formed input of the model's prover and satisfies
+   [constant_alias_is_tagged], and [binds_premises_states]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -180,34 +79,52 @@ Import ListNotations.
 (* 1. The claims                                                            *)
 (* ======================================================================== *)
 
-(* THE EIGHT CLAIMS OF ROWS 111 AND 129 THAT ARE NOT OF THE BINDING. The
-   first four are four of the six claims of row 169
-   ([is_int_correct_claims]); the fifth is the claim on the flag of
-   [SPR.create]; the last three are of [SPR.create_unknown] AT
-   [K.naked_immediate]. *)
+(* The record holds the claims on the calls of [simplify_is_int] other than
+   [DA.add_variable], each about calls from states with [ok] that hold their
+   inputs. The first four are also claims of [is_int_correct_claims]. *)
 Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
+  (* If [DA.typing_env] returns an environment, it has at the state after each
+     reading that the typing environment of the Rocq record of the accumulator
+     has at the state of the call ([typing_env_reads_text]). *)
   ib_typing_env : typing_env_reads_text St Rs Xs;
+  (* At each boolean [b] ([prove_is_int_narrow]): if [T.prove_is_int] proves
+     [b] of inputs whose readings are a well-formed input of the model that
+     satisfies [prover_guard], the model's prover proves [b] too. *)
   ib_prove : forall b : bool, prove_is_int_narrow St Rs b;
+  (* If [Target_ocaml_int.bool_] returns the number [i] of [b], then a type
+     that [T.this_naked_immediate i] returns, from a later state with [ok] that
+     holds [i], has the reading [bool_type b] at the state after. *)
   ib_this_bool :
     forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
       if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
         (fun _ i s1 =>
            later_ok St s1 i (T.this_naked_immediate i)
              (fun _ ty s'' => type_reads (Rs s'') ty (bool_type b)));
+  (* A result that [SPR.create] returns is neither rewritten nor Invalid and
+     has the accumulator given. If the term given is a simple or a primitive,
+     the result holds it ([result_made_of]). *)
   ib_make_result :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
         (SPR.create term try_reify dacc)
         (fun _ r _ => result_made_of r term dacc);
+  (* If [SPR.create] returns a result that is not rewritten, its flag is the
+     flag given. This is [flag_of_create_ok]
+     (SimplifyDefinitionsStatesSpec.v). *)
   ib_flag :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
         (SPR.create term try_reify dacc)
         (fun _ r _ => result_flag_is r try_reify);
+  (* If [T.unknown] at [K.naked_immediate] returns a type, that type has the
+     reading [naked_immediate_unknown] at the state after. *)
   ib_type_unknown :
     if_returns_ok St K.naked_immediate (T.unknown K.naked_immediate)
       (fun _ ty s' => type_reads (Rs s') ty naked_immediate_unknown);
+  (* At [K.naked_immediate], suppose [Q] holds whenever [port_unknown_then_add]
+     returns. If [SPR.create_unknown] returns [r] from [s] at [s'], some [dacc']
+     satisfies [port_result_is r term dacc'] and [Q s dacc' s']. *)
   ib_create_unknown_adds :
     forall (dacc : DA.t) (x : Bound_var.t) (term : Named.t)
       (Q : ocaml_state -> DA.t -> ocaml_state -> Prop),
@@ -217,6 +134,8 @@ Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
         (SPR.create_unknown dacc x K.naked_immediate term)
         (fun s r s' =>
            exists dacc' : DA.t, port_result_is r term dacc' /\ Q s dacc' s');
+  (* If [SPR.create_unknown] at [K.naked_immediate] returns a result that is
+     not rewritten, its flag is false ([flag_of_create_unknown_ok]). *)
   ib_unknown_flag :
     forall (dacc : DA.t) (x : Bound_var.t) (term : Named.t),
       if_returns_ok St (dacc, x, K.naked_immediate, term)
@@ -228,8 +147,7 @@ Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
 (* 2. The two statements                                                    *)
 (* ======================================================================== *)
 
-(* Row 111: [simplify_is_int_binds], WHERE THE TYPE OF THE ARGUMENT IS NOT
-   THE ALIAS OF A CONSTANT OTHER THAN A TAGGED IMMEDIATE. *)
+(* This restates [simplify_is_int_binds], without [variant_only]. *)
 Definition simplify_is_int_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -254,6 +172,10 @@ Definition simplify_is_int_binds_states_statement : Prop :=
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
       FlambdaProversSpec.well_formed_input tenv ty_m ->
+      (* CR-someday mshinwell: This premise, which [simplify_is_int_binds] does
+         not take, leaves out arguments whose type in the model is the alias of
+         a constant other than a tagged immediate. The next theorem takes it
+         too. *)
       constant_alias_is_tagged ty_m ->
       binds_premises_states good good' tenv x_m d
         (SimplifyUnaryBindsSpec.unary_kind u) ->
@@ -267,7 +189,8 @@ Definition simplify_is_int_binds_states_statement : Prop :=
              (SimplifyUnaryBindsSpec.unary_kind u) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
-(* Row 129: [simplify_is_int_cases], under the same narrowing. *)
+(* This restates [simplify_is_int_cases], with or without [variant_only], for
+   a term that is a primitive. *)
 Definition simplify_is_int_cases_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -305,6 +228,10 @@ Definition simplify_is_int_cases_states_statement : Prop :=
            (result_binds_states good good' (Rs s') (Xs s') x_m
               (SimplifyUnaryBindsSpec.unary_kind u) tenv d r
             /\ SimplifyResultBindsSpec.does_not_reify r)
+           (* CR-someday mshinwell: With [variant_only], the theorem does not
+              show [result_binds_states]: [kept_type_not_read]
+              (SimplifyUnaryPrimitivesSpec.v) constrains neither the type that
+              the variable gets nor the accumulator. *)
            \/ (variant_only = true
                /\ SimplifyUnaryPrimitivesSpec.kept_type_not_read term r)).
 
@@ -312,8 +239,8 @@ Definition simplify_is_int_cases_states_statement : Prop :=
 (* 3. Bridges (statements)                                                  *)
 (* ======================================================================== *)
 
-(* The kind of the [Let], of the two alias types and of the unknown
-   type: the kind of the naked immediates. *)
+(* The kind of the [Let], of [bool_type] and of [naked_immediate_unknown] is
+   that of naked immediates. *)
 Definition is_int_binds_kinds_statement : Prop :=
   (forall variant_only : bool,
      SimplifyUnaryBindsSpec.unary_kind
@@ -325,15 +252,14 @@ Definition is_int_binds_kinds_statement : Prop :=
   /\ FlambdaTypeGrammar.kind naked_immediate_unknown
      = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate.
 
-(* THE TYPES AT WHICH THE PROOFS USE THE THEOREM OF THE BINDING ARE THE
-   [is_int_types]: the alias type of 1 or of 0, and the unknown
-   type of the naked immediates. *)
+(* [bool_type] and [naked_immediate_unknown], the types at which the proofs
+   use the theorem on binding the variable, satisfy [is_int_types]. *)
 Definition is_int_binds_types_statement : Prop :=
   (forall b : bool, SimplifyUnaryBindsSpec.is_int_types (bool_type b))
   /\ SimplifyUnaryBindsSpec.is_int_types naked_immediate_unknown.
 
-(* The groups, and the claim on [DA.typing_env], give the eight
-   claims. One way. *)
+(* The groups of contracts named here, with [typing_env_reads_text], give
+   [is_int_binds_claims]. *)
 Definition groups_give_is_int_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -342,10 +268,9 @@ Definition groups_give_is_int_binds_claims_statement : Prop :=
     result_flags_claims St -> typing_env_reads_text St Rs Xs ->
     is_int_binds_claims St Rs Xs.
 
-(* THE CLAIMS OF ROW 169 GIVE FOUR OF THE EIGHT: the claims on
-   [DA.typing_env], on the prover, on [Target_ocaml_int.bool_] with
-   [T.this_naked_immediate], and on [SPR.create] (the result made).
-   The other four are given as premises. One way. *)
+(* [is_int_correct_claims] gives four fields of [is_int_binds_claims]:
+   [ib_typing_env], [ib_prove], [ib_this_bool] and [ib_make_result]. The other
+   groups named here give the other four. *)
 Definition correct_claims_give_is_int_binds_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

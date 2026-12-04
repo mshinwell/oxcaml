@@ -25,15 +25,15 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: [one_use_asks_symbols_calls] states conditions on three
-   calls that [compute_handler_env] makes, in the order of the compiler's
-   text ([compute_use_env_with_ids], DE.with_typing_env and
+(* CR mshinwell: [one_use_asks_symbols_calls] asks three calls of
+   [compute_handler_env] in the order of the compiler's text
+   ([compute_use_env_with_ids], DE.with_typing_env,
    DE.add_lifted_constant_state; middle_end/flambda2/simplify/
    join_points.ml, lines 329 to 361), as [one_use_asks_calls] of
-   SimplifyJoinHandlerOneUseStatesSpec.v does. It is a predicate of these
-   proofs, not a transcription of that text as a function (PROVENANCE.md
-   has the row). This file has the MIT header of an original file: are
-   more credits owed? *)
+   SimplifyJoinHandlerOneUseStatesSpec.v does. It is a predicate of
+   these proofs, not a transcription of that text as a function
+   (PROVENANCE.md has the row). This file has the MIT header of an
+   original file: are more credits owed? *)
 
 (* The theorem here, proved in
    SimplifyJoinHandlerOneUseMadeWithStatesProofs.v, is about

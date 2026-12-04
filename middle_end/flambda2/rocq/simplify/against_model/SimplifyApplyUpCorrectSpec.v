@@ -25,97 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF AN [Apply] IN THE INDUCTION OVER A TERM, AT ONE CLASS
-   OF CALLS: the premise [up_case .. is_apply] of the induction
-   (SimplifyExprInductionSpec.v), where an [Apply] has the data of
-   [apply_kept_data] and asks [asks_up_apply]
-   (SimplifyApplyClausesSpec.v) ([apply_up_general_statement]); and so
-   the premise at the one choice, [correct_up_case .. is_apply] of
-   SimplifyExprCorrectSpec.v ([simplify_apply_up_correct_statement]).
-   Statements only; the proofs are in SimplifyApplyUpCorrectProofs.v.
+(* This file states the way up of an [Apply] in the induction over a term
+   (SimplifyExprInductionSpec.v), for one class of calls; the proofs are in
+   SimplifyApplyUpCorrectProofs.v. README.md explains the terms reading,
+   contract, the way up, the induction over a term, the choice and [stays].
 
-   AT THE CALLS OF A PREDICATE ([apply_up_at_statement]): the first
-   statement with its premises on the data and on the asking only at
-   the calls of a predicate [Q], and the case at the [Apply]s whose call
-   is of [Q]. At [Q] every call it gives the first statement (which is
-   proved from it); the way up of the calls that a record of clauses at
-   a direct call does not pick, at the choice at that record
-   (SimplifyExprGeneralChoiceSpec.v), whose data and asking are the
-   ones in the tree only there, is to be had from it.
+   [apply_up_general_statement] gives the premise [up_case .. is_apply] of
+   the induction, when the data of an [Apply] implies [apply_kept_data] and
+   what it asks on the way up implies [asks_up_apply]
+   (SimplifyApplyClausesSpec.v). [apply_up_at_statement] gives the same for
+   the [Apply]s whose call satisfies [Q], from those two premises at such
+   calls only, and [simplify_apply_up_correct_statement] gives the premise
+   [correct_up_case .. is_apply] at the choice (SimplifyExprCorrectSpec.v).
 
-   THE READINGS: the readings [R], [X], [S], [U], [W] and [I] are FIXED,
-   the same at every state (each statement takes them as [fun _ => ..]).
-   The others are families of the state: the data [Wks] in the first
-   statement; [Gs], [Iu], [Ps], [PRp] and [PRt] in the second, which
-   holds at every one of them.
+   The class is [asks_up_apply]: the simplified expression is a call with
+   nothing around it and a use [id] of its return continuation; a
+   continuation whose reading is the model's return continuation satisfies
+   [return_stays], and its use [id] is specialised to no continuation; a
+   continuation whose reading is the model's exception continuation stays;
+   and the accumulator rebuilds terms ([rebuilds_terms]). A continuation
+   satisfies [return_stays] when it stays, or when it meets the conditions
+   of [stays] except that it has a rewrite under which every original
+   parameter is used and every extra one unused ([stays_unchanged]).
 
-   THE CLASS ON THE WAY UP ([asks_up_apply]): the simplified expression
-   is a call and nothing around it ([Simplified_terminator]) with a use
-   [id] of its return continuation ([use_id] is [Some id]); a
-   continuation that reads as the return continuation of the model's
-   call stays or has a rewrite that keeps every parameter and adds none
-   ([return_stays]), and its use [id] is specialised to no continuation;
-   a continuation that reads as the exception continuation stays; and
-   the accumulator rebuilds terms ([rebuilds_terms]).
-   Here a continuation STAYS ([stays]): it has no shortcut, no
-   rewrite, and its entry in the environment is a non-inlinable
-   continuation (of zero arity or not) or a toplevel, function return
-   or exception continuation. It HAS A REWRITE THAT KEEPS EVERY
-   PARAMETER AND ADDS NONE ([stays_unchanged]): it has no shortcut, a
-   rewrite whose original parameters are all used and whose extra
-   parameters are all unused ([rewrite_does_nothing]), and an entry of
-   one of those same three forms. The accumulator REBUILDS TERMS: where
-   [UA.are_rebuilding_terms] of its text returns, and then
-   [do_rebuild_terms] of that, the answer is [true].
-
-   THE TEXT WALKED: [rebuild_expr] at a simplified call and nothing
-   around it: [SE.match_t], the local [rebuild_lets_and_let_conts] at
-   [Simplified_terminator], [rebuild_terminator] at [Simplified_apply],
-   the declared [rebuild_apply], as its text (Simplify_apply_expr.v
-   304 to 333): [update_exn_continuation_extra_args],
-   [Flambda_arity.unarize_t], [EB.rewrite_fixed_arity_apply]; then the
-   continuation of [rebuild_expr]: [UA.notify_removed],
-   [RE.mark_as_cold] where the call is cold, and [after_rebuild].
-
-   THE RESULT: the rebuilt term reads as the call that the data says
-   does as the model's call does, with its two continuations; so, by
-   the model's FlambdaModelCallsProofs.apply_rebuilt_as, it is a
-   rebuilding of the model's call under the answers, whose exits by
-   the two continuations leave as the call does
-   (SimplifyExprUpRelationSpec.uacc_relates at [stays], or, for the
-   return continuation with a rewrite that keeps every parameter and
-   adds none, SimplifyExprRewriteUnchangedSpec.relates_unchanged).
-   That is the route of the proof; what the statement gives is the
-   whole of [up_case] of SimplifyExprInductionSpec.v at [is_apply].
-
-   THE PREMISES:
-   - [apply_up_claims], each field ASSUMED: claims on declared
-     functions ([rebuild_apply] runs as its text;
-     [update_exn_continuation_extra_args] answers the call given where
-     the call reads as the model's call at a state from which the
-     state of the call stays and the exception continuation has no
-     rewrite;
-     [EB.rewrite_fixed_arity_apply], where the call reads as the
-     model's call from a state that the state of the call stays
-     from, its return continuation stays or has a rewrite that keeps
-     every parameter and adds none, its exception continuation stays
-     (each as THE CLASS above says), the use is specialised to none
-     and the accumulator rebuilds terms, answers a term that reads as
-     the call, an accumulator
-     with the upwards environment, the creation accumulator and the
-     two fields of [acc_same] of the one given, and free names grown
-     by those of the call ([au_rewrite_apply]);
-     [UA.notify_removed] changes only the cost metrics;
-     [RE.mark_as_cold] keeps the reading) and a law of the states (the
-     parts of a held simplified call are held);
-   - [simplified_eliminator], the group of [SE.match_t];
-   - of the arguments of the induction: the data of an [Apply] is that
-     of [apply_kept_data], it asks [asks_up_apply], the answers are
-     related to the accumulator by [uacc_relates_unchanged] at some
-     [handler_of], and [acc_ok] reads only the two fields that
-     [acc_same] compares, and no state.
-
-   This file follows no file of the compiler. *)
+   The statements assume the unproved claims of [apply_up_claims] and the
+   group [simplified_eliminator] (SimplifyExprFormsSpec.v). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
@@ -142,21 +76,25 @@ Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
 (* 1. The claims                                                            *)
 (* ======================================================================== *)
 
-(* The two fields of the text of an upwards accumulator that the
-   choice's [the_acc_ok] reads are those of another. *)
+(* The lifted constants and the flow result of the text of [uacc'] are
+   those of [uacc]: the two fields that [the_acc_ok] of the choice looks
+   at. *)
 Definition acc_same (X : expr_readings) (uacc uacc' : UAt) : Prop :=
   Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc')
   = Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc)
   /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
      = Simplify.env.Upwards_acc.flow_result (ua_text X uacc).
 
-(* THE CLAIMS, each ASSUMED. *)
+(* The claims on the declared calls that [rebuild_expr] makes at a
+   simplified call with nothing around it, through [SE.match_t],
+   [rebuild_terminator] and the text of [rebuild_apply], and one law of the
+   states. *)
 Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) : Prop := {
-  (* The declared [rebuild_apply] runs as its text. *)
-  (* ASSUMED. Read: decl/Simplify_apply_expr.v declares the function of
-     Simplify_apply_expr.v 304 to 333, which follows
-     simplify/simplify_apply_expr.ml 199 to 222. *)
+  (* The declared [rebuild_apply] runs as its text. Evidence:
+     decl/Simplify_apply_expr.v declares the function of
+     Simplify_apply_expr.v lines 304 to 333, which follows
+     simplify/simplify_apply_expr.ml lines 199 to 222. *)
   au_text_rebuild_apply :
     forall (sa : Simplify.decl.Simplified_expr.simplified_apply_)
       (uacc : UAt)
@@ -167,14 +105,10 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
         (fun p => p)
         (Simplify.Simplify_apply_expr.rebuild_apply sa uacc
            after_rebuild);
-  (* THE PARTS OF A HELD SIMPLIFIED CALL ARE HELD: at a state with
-     [ok] that holds a simplified expression whose terminator is a
-     call (with any [Let]s and [Let_cont]s around it): the four fields
-     of the call that the text reads, and the count of removed
-     operations.
-     A LAW OF THE STATES, in the form of the Switch's
-     [switch_parts_held]. *)
-  (* ASSUMED. *)
+  (* This is a law of the states, of the form of [switch_parts_held]: a
+     state with [ok] that holds a simplified expression whose terminator is
+     a call, with any [Let]s and [Let_cont]s around it, holds the four
+     fields of the call that the text uses and the removed operations. *)
   au_parts_held :
     forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
       (lets :
@@ -191,13 +125,14 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
          Simplify.decl.Simplified_expr.exn_cont_use_id sa,
          Simplify.decl.Simplified_expr.result_arity sa)
       /\ held St s removed;
-  (* [update_exn_continuation_extra_args] answers the call given where
-     the call reads as the model's call at a state from which the state
-     of the call stays, and the handler of its exception continuation
-     has no rewrite. *)
-  (* ASSUMED. Read: simplify/simplify_common.ml
-     (update_exn_continuation_extra_args: [find_apply_cont_rewrite] of
-     the handler; [None] answers the call). *)
+  (* Suppose that the call has the reading [ap_m] at a state [s0], that the
+     state of the call comes after [s0], and that a continuation whose
+     reading is the exception continuation of [ap_m] has no rewrite in
+     [uacc]. Then, from a state with [ok] that holds its inputs, if
+     [update_exn_continuation_extra_args] returns, it answers the call
+     given. Evidence: simplify/simplify_common.ml
+     (update_exn_continuation_extra_args looks up [find_apply_cont_rewrite]
+     of the handler; [None] answers the call). *)
   au_update_exn :
     forall (uacc : UAt) (id : Simplify.decl.Apply_cont_rewrite_id.t)
       (apply : Simplify.decl.Apply_expr.t),
@@ -212,26 +147,22 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
              cont_of X h = FlambdaModel.ap_exn_continuation ap_m ->
              SimplifyExprUpReadingsSpec.rewrite_of X uacc h = None ->
              r = apply);
-  (* [EB.rewrite_fixed_arity_apply] at a use [id] of the return
-     continuation, where the call reads as the model's call at a state
-     from which the state of the call stays, the return continuation
-     of the call stays or
-     has a rewrite that keeps every parameter and adds none
-     ([return_stays]: [stays] or [stays_unchanged], with their guards
-     as the head of this file says; such a rewrite takes the branch of
-     no rewrite of [rewrite_fixed_arity_continuation0]), its exception
-     continuation stays ([stays]), the use is specialised to none, and
-     the accumulator rebuilds terms:
-     the term answered reads as the call as it reads; the upwards
-     environment and the creation accumulator are those given; the two
-     fields of [acc_same] are those given; the free names grow by those
-     of the call. *)
-  (* ASSUMED. Read: simplify/expr_builder.ml 775 to 800
+  (* Suppose that the call has the reading [ap_m] at a state [s0], that the
+     state of the call comes after [s0], and that the continuations and the
+     accumulator are as the class of the head comment asks. Then, from a
+     state with [ok] that holds its inputs, if [EB.rewrite_fixed_arity_apply]
+     at the use [id] returns, the term answered has the reading [Apply ap_m].
+     The accumulator answered keeps the upwards environment, the creation
+     accumulator and the two fields of [acc_same] of [uacc], and its free
+     names are those of [uacc] with the free variables of the call.
+     Evidence: simplify/expr_builder.ml lines 775 to 800
      (rewrite_fixed_arity_apply) and 621 to 741
-     (rewrite_fixed_arity_continuation0: no rewrite and no
-     specialisation answer [This_continuation] of the alias, and no
-     shortcut is no alias); [apply_exn_continuation_aliases] (no
-     shortcut answers the continuation); [make_apply]
+     (rewrite_fixed_arity_continuation0: with no rewrite and no
+     specialisation it answers [This_continuation] of the alias, and with no
+     shortcut there is no alias; for a rewrite under which every original
+     parameter is used and every extra one unused, it does the same after a
+     check of the arity); [apply_exn_continuation_aliases] (with
+     no shortcut it answers the continuation); [make_apply]
      ([UA.add_free_names] of [Apply.free_names], [UA.notify_added],
      [RE.create_apply]). *)
   au_rewrite_apply :
@@ -267,9 +198,9 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
                     (names
                      ++ FlambdaBindersSpec.free_variables_of_expr
                           (FlambdaModel.Apply ap_m)));
-  (* [UA.notify_removed] changes only the cost metrics (the form of the
-     Switch's [text_ua_notify_removed]). *)
-  (* ASSUMED. Read: simplify/env/upwards_acc.ml (notify_removed). *)
+  (* Where [UA.notify_removed] returns, it changes only the cost metrics of
+     the accumulator. Evidence: simplify/env/upwards_acc.ml
+     (notify_removed). *)
   au_notify_removed :
     forall (op : Simplify.decl.Removed_operations.t) (uacc : UAt),
       if_returns (Simplify.decl.Upwards_acc.notify_removed op uacc)
@@ -278,9 +209,9 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
              ua_text X uacc1
              = Simplify.env.Upwards_acc.update_cost_metrics
                  (ua_text X uacc) cm);
-  (* [RE.mark_as_cold] keeps the reading of a rebuilt term (the form of
-     the [re_mark_as_cold]). *)
-  (* ASSUMED. Read: simplify/rebuilt_expr.ml (mark_as_cold). *)
+  (* [RE.mark_as_cold] keeps the reading of a rebuilt term; the claim has
+     the form of [re_mark_as_cold] (SimplifyExprInlineContractsSpec.v).
+     Evidence: simplify/rebuilt_expr.ml (mark_as_cold). *)
   au_mark_as_cold :
     forall (re : REt) (e : FlambdaModel.expr),
       SimplifyExprUpReadingsSpec.rebuilt_reads X re e ->
@@ -292,8 +223,12 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE WAY UP OF AN [Apply] AT THE CLASS, at the fixed readings [R],
-   [X], [S], [U], [W] and [I], and at data [Wks] of the state. *)
+(* This statement gives the way up of an [Apply] of the class. Besides the
+   claims, it assumes of the parameters of the induction that the data of an
+   [Apply] implies [apply_kept_data], that what it asks on the way up
+   implies [asks_up_apply], that each answer of [answers_of] satisfies
+   [uacc_relates_unchanged] for some [handler_of], and that [acc_ok]
+   depends on no state and only on the two fields of [acc_same]. *)
 Definition apply_up_general_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (Wks : ocaml_state -> in_work) (U : up_readings)
@@ -335,9 +270,9 @@ Definition apply_up_general_statement : Prop :=
       (fun _ => U) (fun _ => W) (fun _ => I) good covered uses_of kept reads
       asks answers_of answers_ok asks_up acc_ok is_apply.
 
-(* THE WAY UP OF AN [Apply] AT THE CALLS OF [Q]: the statement above with
-   its premises on the data and on the asking only at the calls of [Q];
-   the case at the [Apply]s whose call is of [Q]. *)
+(* This statement is [apply_up_general_statement] with the premises on the
+   data and on what is asked only at the calls of [Q], for the [Apply]s
+   whose call satisfies [Q]. *)
 Definition apply_up_at_statement : Prop :=
   forall (Q : FlambdaModel.apply_expr -> Prop)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)
@@ -383,18 +318,11 @@ Definition apply_up_at_statement : Prop :=
       asks answers_of answers_ok asks_up acc_ok
       (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ Q ap_m).
 
-(* THE WAY UP OF AN [Apply] AT THE CLASS, AT THE ONE CHOICE: the
-   premise [correct_up_case .. is_apply] of SimplifyExprCorrectSpec.v,
-   at the fixed readings [R], [X], [S], [U], [W] and [I], and at every
-   family of the state [Gs], [Iu], [Ps], [PRp] and [PRt], from the
-   claims ([apply_up_claims]) and [simplified_eliminator]. The four
-   other premises of the statement above are the choice's: the data of
-   an [Apply] of [the_work] is [apply_kept_data], the arm of an [Apply]
-   of [asks_up_clause] is [asks_up_apply], [the_answers_of] gives
-   [uacc_relates_unchanged] at some [handler_of] (by
-   SimplifyLetContAnswersExtraProofs.answers_related_extra_gives and
-   the first conjunct of [answers_related_at_use]), and [the_acc_ok]
-   reads the two fields of [acc_same] and no state. *)
+(* The premise [correct_up_case .. is_apply] of SimplifyExprCorrectSpec.v,
+   for every [Gs], [Iu], [Ps], [PRp] and [PRt], which depend on the state.
+   The four premises of [apply_up_general_statement] on the parameters of
+   the induction hold at the choice, so the statement assumes only the
+   claims and [simplified_eliminator]. *)
 Definition simplify_apply_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings)

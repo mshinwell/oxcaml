@@ -48,8 +48,7 @@
    - [the_work_fields_mono_statement]: so [the_work] satisfies [work_mono];
    - [term_data_apply_mono_statement]: at a work that satisfies
      [work_mono], a larger field of an [Apply] gives larger data at every
-     term.
-   The file follows no file of the compiler. *)
+     term. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyExprFormsSpec

@@ -25,19 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: One definition of this file, [at_the_join_call], states
-   calls of the compiler's text in their order: the calls by which [join]
-   reaches the join of typing environments (the getter of the scope of the
-   fork, the symbols of the constants lifted after the fork, the choice of
-   the scope to cut after, and the extra parameters and their appending to
-   the parameters; middle_end/flambda2/simplify/join_points.ml, lines 134
-   to 137 and 166 to 173), as [join_answers] of SimplifyJoinPointsJoinSpec.v
-   does. [no_variable_created], [creates_no_variable],
-   [empty_extension_keeps] and [concat_empty] each name one declared call
-   and say what it returns. They are statements of these proofs, not a
-   transcription of that text as a function (PROVENANCE.md has the row).
-   This file has the MIT header of an original file: are more credits
-   owed? *)
+(* CR mshinwell: one definition of this file says calls of the
+   compiler's text in their order: [at_the_join_call] is of the calls
+   by which [join] reaches the join of typing environments (the getter
+   of the scope of the fork, the symbols of the constants lifted after
+   the fork, the choice of the scope to cut after, the extra parameters
+   and their appending to the parameters;
+   middle_end/flambda2/simplify/join_points.ml, lines 134 to 137 and
+   166 to 173), as [join_answers] of SimplifyJoinPointsJoinSpec.v is.
+   [no_variable_created], [creates_no_variable], [empty_extension_keeps]
+   and [concat_empty] each name one declared call and say what it
+   returns. They are statements of these proofs, not a transcription of
+   that text as a function (PROVENANCE.md has the row). This file has
+   the MIT header of an original file: are more credits owed? *)
 
 (* The theorem here, proved in SimplifyJoinPointsJoinNWayProofs.v, is about
    [join] (Join_points.v), which makes the environment of a join point's

@@ -48,9 +48,7 @@
    the field [g_meet_alias_left] and the group [gsubkind_claims], whose
    one field is [g_subkind_type_ok]. The proofs are in
    SimplifyAliasSubkindCallsProofs.v and the forms at the machine of the
-   Rocq text of Simplify in SimplifyAliasSubkindCallsPortSpec.v. The form
-   of the file follows SimplifyMeetClaimsCallsSpec.v, and no function of
-   the compiler is transcribed here. *)
+   Rocq text of Simplify in SimplifyAliasSubkindCallsPortSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

@@ -33,164 +33,31 @@
    owed? *)
 
 
-(* THE CALLER OF THE UNIT OF THE
-   EQUATIONS ON THE PARAMETERS OF A CONTINUATION: THE ENVIRONMENT OF A
-   USE ([compute_use_env_with_ids], Join_points.v 441 to 458 of
-   Simplify's Rocq text; the compiler's join_points.ml 305 to 315).
-   THE WHOLE PREMISE OF THE CALLER, UP TO THE CALL OF THE EQUATIONS,
-   AS ONE DEFINITION OVER A MACHINE AND OVER CODES
-   ([guse_env_premise]), and THE STATEMENT OF THE COMPOSITION
-   ([guse_gives_equations_premise_statement]): the caller's premise,
-   at the state of the caller's call, gives the whole premise of the
-   second statement of the equations ([gequations_names_premise],
-   SimplifyJoinEquationsPremiseSpec.v, which has that of the first)
-   AT THE STATE AT WHICH THE EQUATIONS ARE CALLED. NOTHING IS PROVED
-   HERE (SimplifyJoinUseEnvPremiseLemmas.v).
+(* This file is about [compute_use_env_with_ids] (Join_points.v lines 441 to 458
+   of the Rocq text of Simplify; join_points.ml lines 305 to 315), which
+   computes the environment of a use of a continuation, passing to
+   [DE.map_typing_env] a function that calls [add_equations_on_params], the
+   equations on the parameters. README.md explains the terms reading, contract,
+   Rocq text of Simplify, over a machine, the machine of the text, codes, held,
+   [stays], nest of premises on calls, anchored, keeps the states and states of
+   record.
 
-   NOT A WHOLE UNIT, FOR THESE REASONS.
-   - THE STATEMENT OF THE CALLER ITSELF IS NOT IN THIS FILE: what it
-     concludes of the environment that it answers, and its proof at
-     the machine of the text, are in SimplifyJoinUseEnvPortSpec.v and
-     SimplifyJoinUseEnvPortProofs.v. This file has the part that ends
-     where the equations start.
-   - ONE PREMISE STANDS FOR A UNIT ([gdefine_params_gives]): the
-     statement of the definition of the parameters
-     ([DE.define_parameters]). It is taken here in one definition,
-     as what that unit's theorem has to give. (It is proved on this
-     kit: at the machine
-     of Simplify's Rocq text and the states of record the theorem
-     [define_params_gives], SimplifyJoinDefineStatesProofs.v, gives
-     this statement from the laws and the claims that the
-     definition takes.)
-   - WHERE THE EQUATIONS ARE CALLED IS NOT SAID BY A CALL OF THE LIST:
-     the text gives [DE.map_typing_env] a function, and that function
-     calls the types of the arguments of the use and then the
-     equations. A walk does not step into a declared call. That the
-     declared call runs that function, from the state of its call,
-     on the typing environment of the text of the environment given,
-     is a CLAIM OF TEXT of [DE.map_typing_env], asked at every fuel
-     and every state (SimplifyJoinUseEnvTextsSpec.v). The statement
-     of the composition is OF that state and of that environment: it
-     takes the runs of the four calls before the equations as given,
-     and the claim of text is not among its premises.
-     THE SECOND STATEMENT
-     ([guse_site_gives_equations_premise_statement]) is of the call
-     that is given the function. In place of the run of the types
-     of the arguments it takes the run of that call, and, AS A
-     PREMISE, THE PART OF THE CLAIM OF TEXT THAT IT USES, WITH A GUARD
-     ([guse_map_runs_function]: asked only from the states with
-     [gok] that hold the inputs, and only where the call returns).
-     It gives the same, and that the equations returned, at the
-     state after the call, the typing environment of the text of
-     the environment that the call answered.
-
-   WHAT "THE COMPOSITION" MEANS HERE, IN THREE LISTS. THE CONDITIONS
-   THAT THE EQUATIONS ASK OF THEIR CALLS ARE NOT DISCHARGED BY THE
-   CALLER: THEY ARE RELAYED.
-   1. WHAT THE CALLER GIVES THE EQUATIONS BY ITS OWN WALK (from its
-      own start and the keeping of its four calls):
-      - [gok] of the state at which the equations are called;
-      - that the parameters and the types answered are held there,
-        and that the environment that the definition answered is
-        held at the state after the definition;
-      - that the parameters read there (with the law of the view of
-        the variables, a field of the groups);
-      - that the types answered read there as aliases of the
-        arguments (with the claim of the types of a use and the
-        laws of the texts, below);
-      - the kinds of the types, among the inputs that fit.
-   2. WHAT IT GIVES ONLY THROUGH A NAMED PREMISE:
-      - through THE OWED STATEMENT OF THE DEFINITION OF THE PARAMETERS
-        ([gdefine_params_gives]): that the typing environment given
-        to the equations reads as an environment of the model; that
-        this environment fits and has the parameters; that the
-        types fit it;
-      - through THE KEEPING OF THE TYPING ENVIRONMENT BY THE REPLAY
-        HISTORY ([gwith_replay_keeps_te]) and the claim of the
-        environment of a use ([g_use_env_at_use]): the start of that
-        owed statement;
-      - through THE FIVE LAWS OF THE TEXTS ([guse_text_laws]): that
-        the typing environment of the text of an environment held is
-        held (the held frame of the equations has it), and that the
-        readings of a text follow the states or give values held;
-      - through the claim of the types of a use ([g_use_arg_types]):
-        that the types answered are those of the text of the use.
-   3. WHAT IT ONLY HANDS ON TO ITS OWN CALLER:
-      - THE GROUPS of the equations ([gequations_groups]: the law of
-        the readings, the two laws of the views, the four groups of
-        claims), a part of the caller's groups;
-      - THE TWO NESTS OF THE EQUATIONS, the innermost level of the
-        caller's own nest: every condition that the equations ask
-        of a meet, of an equation and of their other calls.
-   THE FIRST STATEMENT IS ABOUT SUPPLIED RETURNS: it takes four runs
-   that return, each with its own fuel, and the states between
-   them. It is not a completed execution of the caller. That the
-   four calls keep the states, and that [gstays] is reflexive and
-   transitive, are premises of the statements BESIDE
-   [guse_env_premise]; so is, for the second statement, the guarded
-   part of the claim of text. NEITHER STATEMENT APPLIES THE THEOREM OF
-   THE EQUATIONS. The premise that each argument may occur in terms
-   under the environment of the use (in [guse_inputs_fit]) is not
-   used by the two theorems of the composition; the caller's own
-   statement uses it (SimplifyJoinUseEnvPortSpec.v).
-
-   THE CALLS BEFORE THE EQUATIONS, in the order of the text: the
-   environment of the use ([env_at_use]); the replay history is set
-   ([with_replay_history]); the parameters are defined
-   ([define_parameters]); then, inside the function given to
-   [DE.map_typing_env], the types of the arguments of the use
-   ([arg_types]). The equations are then called on the typing
-   environment of the text of the environment that the definition of
-   the parameters answered, READ AT THE STATE AFTER THAT DEFINITION
-   ([de_te s3 denv2]), on the parameters, and on the types answered.
-
-   THE READINGS OF A TEXT, each of a state: [de_te], the typing
-   environment of the text of an environment; [u_env] and [u_tys],
-   the environment and the types of the arguments of the text of a
-   use. THEIR ANSWERS ARE VALUES OF THE MACHINE.
-
-   WHAT THE CALLER'S PREMISE IS MADE OF ([guse_env_premise]).
-   - [guse_env_groups]:
-     * [gequations_groups], what the equations take of the laws and
-       of the claims, handed on unchanged;
-     * [guse_parts_claims]: the two calls on a use answer the parts
-       of its text, read at the state of the call;
-     * [guse_text_laws]: five laws of the three readings of a text
-       (two follow the states; three give a value held);
-     * [gwith_replay_keeps_te]: the call that sets the replay
-       history answers an environment whose text, read at the state
-       after, has the typing environment of the text of the
-       environment given, read at the state of the call;
-     * [gdefine_params_gives]: THE OWED STATEMENT of the definition
-       of the parameters.
-   - Of the state [s] of the caller's call: [gok], that it holds the
-     history given, the parameters and the use, and THE START
-     CONDITION ([guse_env_start]): the typing environment of the
-     text of the environment of the text of the use reads; the types
-     of the text of the use read as aliases of the arguments; the
-     parameters read; the inputs fit ([guse_inputs_fit]: the text of
-     the [use_inputs_fit], SimplifyJoinUseEnvSpec.v, with the
-     readings over a machine); and THE NEST ([guse_asks_calls]).
-   THE NEST: each of the four calls asked by [glater_ok] from the
-   states that follow the state after the call before, the first
-   from those that follow [s]; AT ITS INNERMOST LEVEL THE TWO NESTS OF
-   THE EQUATIONS ([gloop_asks_calls], [gloop_adds_no_name_calls]),
-   anchored at the state after the types of the arguments were
-   answered. THE CALLER DOES NOT ESTABLISH THE NESTS OF THE EQUATIONS:
-   they are premises on calls (of every reading), and the caller's
-   start carries them to the equations.
-
-   NO RUN OF A CALL IS ASKED AT EVERY STATE WITHOUT A GUARD IN THIS
-   FILE: the claims are asked from the states with [gok] that hold
-   the inputs ([guse_map_runs_function] too), the levels of the nest
-   from the states that follow an anchor. The laws of the readings
-   of a text are of a value held; the laws of the views have no such
-   guard.
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   [guse_env_premise] is the premise of the caller up to the call of the
+   equations, over a machine and over codes; its claims are unproved, and
+   [gdefine_params_gives] stands for the statement of [DE.define_parameters].
+   Two statements, proved in SimplifyJoinUseEnvPremiseLemmas.v, say that this
+   premise at the state of the caller's call gives the whole premise of the
+   second statement of the equations, [gequations_names_premise]
+   (SimplifyJoinEquationsPremiseSpec.v), where the equations are called. Both
+   assume that the four calls before the equations keep the states and that
+   [gstays] is reflexive and transitive.
+   [guse_gives_equations_premise_statement] takes four runs of these calls that
+   return; [guse_site_gives_equations_premise_statement] takes the run of the
+   call of [DE.map_typing_env] in place of the last and assumes
+   [guse_map_runs_function]. The caller passes on the nests of premises of the
+   equations and does not establish them. Its own statement is in
+   SimplifyJoinUseEnvPortSpec.v. [guse_asks_calls] states the calls of those
+   lines in order; the rest follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -238,7 +105,10 @@ Section UsePremise.
   Variable nr : Dn -> FlambdaTypeGrammar.name -> Prop.
   Variable subkind_of : El ks_c -> option (flambda_kind * param_subkind).
   Variable kind_of : El kd_c -> flambda_kind.
-  (* The readings of a text, each of a state. *)
+  (* The text of a declared environment or use is the Rocq record that stands
+     for it at a state. [de_te] gives the typing environment of the text of an
+     environment; [u_env] and [u_tys] give the environment and the argument
+     types of the text of a use. *)
   Variable de_te : m_state MC -> El denv_c -> El te_c.
   Variable u_env : m_state MC -> El use_c -> El denv_c.
   Variable u_tys : m_state MC -> El use_c -> list (El ty_c).
@@ -265,11 +135,9 @@ Section UsePremise.
     option (El rh_c * bool) -> El denv_c -> m_comp MC (El denv_c).
   Variable define_parameters :
     bool -> El denv_c -> El bps_c -> m_comp MC (El denv_c).
-  (* The call that is given the function (at the text:
-     [DE.map_typing_env], given the function of the text, on whether
-     the continuation is recursive, the parameters, the use and the
-     environment), and the equations (at the text:
-     [add_equations_on_params]). *)
+  (* At the Rocq text, [map_site] is [DE.map_typing_env] given the function of
+     the text, on the recursion flag, the parameters, the use and the
+     environment, and [add_eqs] is [add_equations_on_params]. *)
   Variable map_site :
     bool -> El bps_c -> El use_c -> El denv_c -> m_comp MC (El denv_c).
   Variable add_eqs :
@@ -279,13 +147,10 @@ Section UsePremise.
   (* 1. The claims and the laws that the caller adds                        *)
   (* ====================================================================== *)
 
-  (* THE TWO PARTS OF A USE: each of the two calls on a use, from a
-     state with [gok] that holds the use, answers the part of the
-     text of the use, READ AT THE STATE OF THE CALL. *)
-  (* ASSUMED, each. The evidence is that of the fields [use_env_at_use]
-     and [use_arg_types] of the group [use_texts]
-     (SimplifyJoinUseEnvContractsSpec.v), with their limits, and is
-     not repeated here. *)
+  (* From a state with [gok] that holds the use, each of the two calls on a use,
+     if it returns, answers the part of the text of the use at the state of the
+     call. The evidence is that of [use_env_at_use] and [use_arg_types]
+     (SimplifyJoinUseEnvContractsSpec.v). *)
   Record guse_parts_claims : Prop := {
     g_use_env_at_use :
       forall use : El use_c,
@@ -297,16 +162,10 @@ Section UsePremise.
           (fun s tys _ => tys = u_tys s use)
   }.
 
-  (* THE LAWS OF THE THREE READINGS OF A TEXT THAT THE COMPOSITION USES.
-     The typing environment of the text of an environment held, and
-     the types of the arguments of the text of a use held, are the
-     same at a later state. The typing environment of the text of an
-     environment held, and the environment and the types of the
-     arguments of the text of a use held, are held. *)
-  (* ASSUMED, each. At Simplify's Rocq text they come from the kit's
-     groups of the readings of expressions that follow and of the
-     texts held, with a projection of the text that is a value of
-     the list. *)
+  (* For an environment or a use held at a state, the typing environment of the
+     text of the environment and the argument types of the text of the use are
+     the same at a later state; at a state with [gok], these and the environment
+     of the text of the use are held. *)
   Record guse_text_laws : Prop := {
     g_de_te_follows : creading_follows St denv_c de_te;
     g_u_tys_follows : creading_follows St use_c u_tys;
@@ -315,35 +174,26 @@ Section UsePremise.
     g_u_tys_held : creading_held St use_c (c_list ty_c) u_tys
   }.
 
-  (* THE CALL THAT SETS THE REPLAY HISTORY KEEPS THE TYPING ENVIRONMENT
-     OF THE TEXT: from a state with [gok] that holds the history
-     given and the environment, the text of the environment answered,
-     read at the state after, has the typing environment of the text
-     of the environment given, read at the state of the call. *)
-  (* ASSUMED. At Simplify's Rocq text it comes from the claim of text
-     of [DE.with_replay_history] (SimplifyJoinUseEnvTextsSpec.v),
-     which is asked at every fuel and state, with the law that the
-     text of an environment held follows the states. *)
+  (* From a state with [gok] that holds the history and the environment, if the
+     call that sets the replay history returns, the typing environment of the
+     text of its answer at the state after is that of the text of the
+     environment given at the state of the call. At the states of record it
+     follows from [with_replay_history_text] and [expr_state_laws]
+     (SimplifyJoinUseEnvTextsSpec.v). *)
   Definition gwith_replay_keeps_te : Prop :=
     forall (replay : option (El rh_c * bool)) (denv : El denv_c),
       gif_returns_ok St (replay, denv) (with_replay_history replay denv)
         (fun s denv' s' => de_te s' denv' = de_te s denv).
 
-  (* THE OWED STATEMENT OF THE DEFINITION OF THE PARAMETERS, in one
-     definition: what the theorem of that unit will have to give, for
-     this composition and for the rest of the caller. From a state
-     with [gok] that holds the environment and the parameters, at
-     which the typing environment of the text of the environment
-     reads as [tenv] and the parameters read: if the call returns,
-     the typing environment of the text of the environment answered
-     READS, AT THE STATE AFTER, as an environment of the model in
-     which the parameters are defined ([params_defined],
-     SimplifyJoinDefineSpec.v). The premises on the model's side are
-     those of the statement [define_parameters_statement]. *)
-  (* A PREMISE THAT STANDS FOR A UNIT: NOT A CLAIM ABOUT ONE CALL OF THE
-     COMPILER. (The theorem of the definition of the parameters is
-     on this kit: [define_params_gives],
-     SimplifyJoinDefineStatesProofs.v.) *)
+  (* Suppose [typing_env_fits] holds of [tenv], the parameters are distinct and
+     [tenv] binds none of them. The starting state must have [gok], hold [denv]
+     and [params'], and give their typing environment and parameters the stated
+     readings. If [define_parameters false denv params'] returns, the typing
+     environment of its answer has a reading [tenv1] at the return state such
+     that [params_defined tenv params (map fst kinds) tenv1] holds
+     (SimplifyJoinDefineSpec.v). [define_params_gives]
+     (SimplifyJoinDefineStatesProofs.v) proves it at the machine of the text and
+     the states of record, assuming [port_define_groups]. *)
   Definition gdefine_params_gives : Prop :=
     forall (denv : El denv_c) (params' : El bps_c) (tenv : Typing_env.t)
       (params : list variable)
@@ -367,12 +217,12 @@ Section UsePremise.
   (* 2. The start of the caller                                             *)
   (* ====================================================================== *)
 
-  (* THE PREMISES ON THE INPUTS: the text of the [use_inputs_fit]
-     (SimplifyJoinUseEnvSpec.v), with the readings over a machine. The
-     environment of the use fits; the parameters are distinct, and it
-     knows none of them; each argument may occur in terms under it;
-     and each type, as it reads at the state, fits it and is of the
-     kind of the parameter at its place. *)
+  (* The premises on the inputs, as in [use_inputs_fit]
+     (SimplifyJoinUseEnvSpec.v) but over a machine: the environment of the use
+     satisfies [typing_env_fits] and binds none of the parameters, which are
+     distinct; [Typing_env.mem_simple] holds of each argument at the normal name
+     mode; and each reading of a type at [s] satisfies [type_fits] and has the
+     kind of its parameter. *)
   Definition guse_inputs_fit (s : m_state MC) (tenv_use : Typing_env.t)
       (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple)
@@ -394,16 +244,12 @@ Section UsePremise.
               type_fits tenv_use t /\ FlambdaTypeGrammar.kind t = fst k)
          tys kinds.
 
-  (* THE NEST OF THE CALLER, UP TO THE EQUATIONS, asked from the states
-     that follow [s0]: the environment of the use; the replay history
-     set on what it answered; the parameters defined in what that
-     answered; the types of the arguments of the use; and then THE
-     TWO NESTS OF THE EQUATIONS, on the typing environment of the text
-     of the environment that the definition answered, READ AT THE
-     STATE AFTER THE DEFINITION, on the parameters and on the types
-     answered, anchored at the state after the types were answered.
-     IT IS NO RECORD OF ONE RUN, and it does not say that a call
-     returns. *)
+  (* The nest of the caller up to the equations, anchored at [s0]: the
+     environment at the use, [denv0]; the replay history set on [denv0], giving
+     [denv1]; the parameters defined in [denv1], giving [denv2]; the argument
+     types of the use; then the two nests of the equations, anchored at the
+     state after the argument types, on the typing environment of the text of
+     [denv2] at the state after the definition. *)
   Definition guse_asks_calls (replay : option (El rh_c * bool))
       (params' : El bps_c) (use : El use_c) (s0 : m_state MC) : Prop :=
     glater_ok St s0 use (env_at_use use)
@@ -430,11 +276,10 @@ Section UsePremise.
                              add_equation (de_te s3 denv2)
                              (r_params Jr params') tys s4)))).
 
-  (* THE START CONDITION OF THE CALLER, of the state [s] of its call:
-     the use reads (the typing environment of the text of its
-     environment as [tenv_use], the types of its text as aliases of
-     the arguments [args]); the parameters read; the inputs fit; and
-     the nest, asked from the states that follow [s]. *)
+  (* The start condition of the caller at the state [s] of its call: a reading
+     [tenv_use] of the typing environment of the use, readings of the argument
+     types of the use that are aliases of [args], readings of the parameters,
+     [guse_inputs_fit], and the nest anchored at [s]. *)
   Definition guse_env_start (replay : option (El rh_c * bool))
       (params' : El bps_c) (use : El use_c) (tenv_use : Typing_env.t)
       (args : list simple) (params : list variable)
@@ -452,8 +297,9 @@ Section UsePremise.
   (* 3. The whole premise of the caller, up to the equations                *)
   (* ====================================================================== *)
 
-  (* WHAT THE CALLER TAKES OF THE LAWS AND OF THE CLAIMS: what the
-     equations take, and what the caller adds. *)
+  (* The claims and laws that the caller takes: those of the equations, and
+     [guse_parts_claims], [guse_text_laws], [gwith_replay_keeps_te] and
+     [gdefine_params_gives]. *)
   Definition guse_env_groups : Prop :=
     gequations_groups O El_o O1 El_o1 MC St te_c ty_c bps_c bp_c nm_c ks_c
       kd_c mw_c am_c dacc_c smp_c bvar_c V Dv Dn Rs Jr tv vr tn nr
@@ -464,8 +310,8 @@ Section UsePremise.
     /\ gwith_replay_keeps_te
     /\ gdefine_params_gives.
 
-  (* THE WHOLE PREMISE OF THE CALLER, UP TO THE EQUATIONS, of the inputs
-     of a call of the caller and of the state [s] of that call. *)
+  (* The whole premise of the caller up to the equations, at the state [s] of
+     its call. *)
   Definition guse_env_premise (replay : option (El rh_c * bool))
       (params' : El bps_c) (use : El use_c) (tenv_use : Typing_env.t)
       (args : list simple) (params : list variable)
@@ -480,10 +326,9 @@ Section UsePremise.
   (* 4. The composition                                                     *)
   (* ====================================================================== *)
 
-  (* THE FOUR CALLS BEFORE THE EQUATIONS KEEP THE STATES. Not a premise
-     of the caller at the states of record, where each is a call of
-     the list; over a machine it is a premise of the statement
-     below. *)
+  (* The four calls before the equations keep the states. At the states of
+     record each is a call of the list of record; over a machine the statements
+     below assume it. *)
   Definition guse_calls_keep : Prop :=
     (forall use : El use_c, gcall_keeps St use (env_at_use use))
     /\ (forall use : El use_c, gcall_keeps St use (arg_types use))
@@ -493,22 +338,12 @@ Section UsePremise.
           gcall_keeps St (denv, params')
             (define_parameters false denv params')).
 
-  (* THE COMPOSITION: THE CALLER'S PREMISE GIVES THE PREMISE OF THE
-     EQUATIONS AT THE STATE AT WHICH THEY ARE CALLED. Over any machine
-     and record of states whose [gstays] is reflexive and transitive
-     and whose four calls keep: where the caller's whole premise
-     holds at [s0], and the four calls return one after the other
-     (the environment of the use from [s0]; the replay history from
-     the state after; the definition of the parameters from the
-     state after that; the types of the arguments from the state
-     after that, [s3], which is the state at which the text of
-     [DE.map_typing_env] calls the function given), THERE IS an
-     environment [tenv1] of the model in which the parameters are
-     defined, and THE WHOLE PREMISE OF THE SECOND STATEMENT OF THE
-     EQUATIONS HOLDS, of the typing environment of the text of the
-     environment that the definition answered, read at [s3], of the
-     parameters and of the types answered, AT THE STATE [s4] AFTER
-     THE TYPES WERE ANSWERED. *)
+  (* If the caller's whole premise holds at [s0] and the four calls before the
+     equations return one after the other, then for some [tenv1] in which the
+     parameters are defined, the whole premise of the second statement of the
+     equations holds at the state [s4] after the argument types, of the typing
+     environment of the text of the definition's answer at [s3], the state where
+     the run of the argument types starts. *)
   Definition guse_gives_equations_premise_statement : Prop :=
     cstays_laws St ->
     guse_calls_keep ->
@@ -538,24 +373,13 @@ Section UsePremise.
   (* 5. Where the equations are called                                      *)
   (* ====================================================================== *)
 
-  (* THE CALL THAT IS GIVEN THE FUNCTION RUNS THE FUNCTION: from a state
-     with [gok] that holds its inputs, WHERE IT RETURNS, the types of
-     the arguments of the use were answered from the state of the
-     call, the equations then returned, from the state after, on the
-     typing environment of the text of the environment given (read
-     at the state of the call), and the typing environment of the
-     text of the environment answered, read at the state after, is
-     what the equations answered; the state after the call is the
-     state after the equations. At every fuel, the same for the three
-     runs. *)
-  (* ASSUMED. THIS IS THE PART OF A CLAIM OF TEXT THAT THE COMPOSITION
-     USES. At Simplify's Rocq text it comes from the claim that
-     [DE.map_typing_env] runs as its text at the function that the
-     text gives it ([use_map_typing_env_text],
-     SimplifyJoinUseEnvTextsSpec.v), which is asked at every fuel and
-     every state, with the law that the text of an environment held
-     follows the states. It says nothing of a run that raises or
-     runs out of fuel, nor of the other fields of the text. *)
+  (* From a state with [gok] that holds its inputs, if the call given the
+     function returns at a fuel, then at that fuel [arg_types] returns from the
+     same state and the equations then return, on the typing environment of the
+     text of the environment given; the call ends where they end, and the typing
+     environment of the text of its answer is theirs. At the states of record it
+     follows from [use_map_typing_env_text] and [expr_state_laws]
+     (SimplifyJoinUseEnvTextsSpec.v). *)
   Definition guse_map_runs_function : Prop :=
     forall (is_recursive : bool) (params' : El bps_c) (use : El use_c)
       (denv denv' : El denv_c) (n : nat) (s s' : m_state MC),
@@ -568,15 +392,11 @@ Section UsePremise.
            = GReturned te' s'
         /\ de_te s' denv' = te'.
 
-  (* THE COMPOSITION, AT THE CALL THAT IS GIVEN THE FUNCTION. Where the
-     caller's whole premise holds at [s0], the first three calls
-     return one after the other, and the call that is given the
-     function returns from the state after the definition of the
-     parameters: THE EQUATIONS WERE CALLED, on the typing environment
-     of the text of the environment that the definition answered, at
-     a state [s4] AT WHICH THEIR WHOLE PREMISE HOLDS, and they
-     returned what the typing environment of the text of the
-     environment answered is. *)
+  (* As [guse_gives_equations_premise_statement], with the run of the call given
+     the function in place of that of the argument types: the argument types
+     return at a state [s4] at which the whole premise of the second statement
+     of the equations holds, and the equations, called there, return the typing
+     environment of the text of the answer of the call. *)
   Definition guse_site_gives_equations_premise_statement : Prop :=
     cstays_laws St ->
     guse_calls_keep ->

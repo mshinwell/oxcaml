@@ -48,9 +48,7 @@
 
    The bodies repeat those of the contracts, with [later_ok] in the place of
    [if_returns_ok], and with the inputs of the model, and the kind and
-   subkind, bound at the return rather than before the run. The form follows
-   [meet_witness_calls] and [port_meet_witness_calls]
-   (SimplifyMeetClaimsCallsPortSpec.v). *)
+   subkind, bound at the return rather than before the run. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -130,8 +128,6 @@ Definition subkind_type_witness_calls (St : states)
        Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
     (fun _ ty s' =>
        forall (k : flambda_kind) (sk : param_subkind),
-         (* CR-someday mshinwell: When [subkind_of ks] is [None], this
-            premise gives no witness for the returned type. *)
          subkind_of ks = Some (k, sk) ->
          exists t : flambda_type,
            type_reads (Rs s') ty t

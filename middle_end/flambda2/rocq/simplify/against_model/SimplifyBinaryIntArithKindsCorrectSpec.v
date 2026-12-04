@@ -38,109 +38,30 @@
    call, not in their order. This file has the MIT header of an original
    file: are more credits owed? *)
 
-(* THE ARITHMETIC OF TWO INTEGERS THAT ARE NOT TAGGED IMMEDIATES, IN THE
-   FORM OF THE STATES: [Binary_arith_like.simplify] at
-   [Int_ops_for_binary_arith] of the six modules of naked integers
-   (Simplify_binary_primitive.v 1018 to 1029: [Binary_int_arith_naked_
-   immediate], [_int8], [_int16], [_int32], [_int64], [_nativeint]).
-   One statement of the function over the module's declared calls
-   ([binary_int_arith_kind_correct]) and its six instances.
+(* The statements here, proved in SimplifyBinaryIntArithKindsCorrectProofs.v,
+   are about [Binary_arith_like.simplify] at the module
+   Int_ops_for_binary_arith of each of the six kinds of naked integers
+   (Simplify_binary_primitive.v, lines 1018 to 1029). They are stated in the
+   form of the states, at the states of record. README.md explains these
+   terms and the terms reading, contract, model and Rocq text of Simplify.
 
-   WHAT THE STATEMENT CONCLUDES ([arith_kind_result]). Of the states of
-   record ([record_states starts], SimplifyTextCallsSpec.v), from a state
-   [s0] with [ok] that holds the inputs and satisfies the start
-   condition: IF THE TEXT RETURNS a result [r] at the state [s'], then
-   [r] is not [Rewritten], and
-   - where it is Invalid, the model's term [d] has no value in [tenv]
-     ([never_runs]);
-   - where it is Ok, its flag [try_reify] is false; its term reads, at
-     [s'], as a term [d'] of the model ([arith_kinds_term_reads]) and
-     [d] runs as [d'] in [tenv] ([runs_as]); and the accumulator of the
-     result is one that [DA.add_variable] answered, in a call of the
-     text after [s0], at a type that reads as a type of the model that
-     has the kind of the module, fits [tenv], has its free variables in
-     scope and that every value of [d] has ([arith_type_ok]): the
-     property [Q] that the premise of that call gives holds of it, and
-     the state after that call comes before [s'].
-   [d] is the model's arithmetic at the module's kind [km] on what the
-   two arguments read as.
+   [binary_int_arith_kind_correct] is the statement for one module, over its
+   declared calls; the six statements at the end of the file take it at each
+   module. From a state [s0] with [ok] that holds the inputs and satisfies
+   [arith_kind_start], if the function returns a result at a state [s'],
+   [arith_kind_result] holds of it: the result is not [Rewritten]. If it is
+   Invalid, [d] has no value in any state that strictly satisfies [tenv].
+   Otherwise the result's term has a reading [d'] with [runs_as tenv d d'],
+   and [Q] relates a state after [s0], the result's accumulator and a state
+   that [s'] comes after. [d] is the model's arithmetic at the module's kind
+   on the readings of the two arguments.
 
-   THE BINDING IS A PREMISE, NOT A THEOREM HERE. The premise on
-   [DA.add_variable] is a nest ([add_variable_gives]): from every state
-   with [ok] after [s0] that holds the accumulator, the variable and a
-   type, where the call returns and the type read at the state of the
-   call is one of [arith_type_ok], [Q] holds. [Q] is the caller's: the
-   theorem of the binding in the form of the states
-   ([add_variable_starts_states], SimplifyBindingStatesProofs.v)
-   gives the [Q] that the [Let] starts; that composition is
-   not here.
-
-   THE READINGS. Of the values of the compiler at each state ([Rs]),
-   of its expressions at each state ([Xs]) as in the tree; of the numbers of
-   the module ONE READING FOR EVERY STATE ([Nk], over the module's
-   types of numbers, of sets and of sets of pairs): a number is a value
-   of OCaml that holds no identifier. Of a term ([arith_kinds_term_reads]):
-   a simple; the arithmetic of two integers of any kind; the complement
-   of one integer of any kind. Defined here; no reading in the tree has the
-   arithmetic of the naked integers.
-
-   THE PREMISES.
-   - THE LAW: the readings follow the states ([readings_follow],
-     SimplifyStatesSpec.v).
-   - THE TWO CLAIMS OF TEXT OF A VALUE at every state
-     ([value_text_claims], SimplifyValueTextsStatesSpec.v): [DA.denv] and
-     [DE.typing_env] answer the fields of the texts.
-   - THE NUMBERS AND THEIR SETS, at every state ([arith_kind_numbers],
-     [arith_kind_sets]), and the two functions of lists ([lists],
-     SimplifyContractsSpec.v): claims of the module's declared functions
-     of numbers, in the form of the groups [numbers] and [sets]
-     at the width of the kind of the model. A function of numbers reads
-     no table.
-   - THE MAKERS ([arith_kind_makers]): claims of the declared calls that
-     make a term, a type or a simple, each from the states with [ok]
-     that hold its inputs, read at the state after; and of the four
-     that make a term or a result, which are pure at every state.
-   - THE TWO COMPARISONS that the set of the possible results calls
-     ([arith_kind_compares]): pure at every state; 0 only on equal
-     values.
-   - WHAT IS HELD ([arith_kind_held]): the numbers of a set held and the
-     pairs of a set of pairs held are held; the kind of the results of
-     the module is held.
-   - THE PROVER ([arith_kind_prover]), in THE SHAPE OF A CLAIM ON A
-     PROVER THROUGH THE MEET ([through_meet_claim]): from every state
-     with [ok] that holds its inputs, where it returns, its answer read
-     at the state after is COVERED by what the model's prover answers
-     ([kind_prover]) at the inputs read at the state before: where it
-     answers a set, every number that the model's answer allows is read
-     from a number of the set; where it answers Invalid, the model's
-     answer allows none ([numbers_covered]). NOTHING IS ASKED OF AN
-     ANSWER [Need_meet].
-   - THE KINDS, equalities of no state: [K_Standard_int_or_float_to_kind]
-     gives the kind of that name ([result_kind_is]); and, of each
-     instance, its two declared kinds are its constructors.
-   - THE START CONDITION ([arith_kind_start]), of the state [s0]: the
-     typing environment of the text of the accumulator reads as [tenv];
-     the two arguments and their two types read; the term reads as [d]
-     at the later states that hold it; the machine width that
-     [DE.machine_width] answers after [s0] is the 64-bit one; the
-     numbers of a set that the prover answers after [s0] fit and read
-     in the range of the kind; and the nest of [DA.add_variable].
-   - THE MODEL'S PREMISES of FlambdaModelIntArithKindsSpec.v, beside:
-     [tenv] fits ([typing_env_fits]: the alias type of an argument fits
-     it); the two arguments are typed in [tenv] at their two types
-     ([argument_typed]), which are well formed inputs and of the kind of
-     the module.
-   NO CLAIM THAT A CALL KEEPS THE STATES IS TAKEN: the calls of the
-   walk are calls of the list of record. NOT ASSUMED: a claim on
-   [Rebuilt_expr.create_apply_cont] or [Rebuilt_expr.create_switch].
-
-   WHAT IS NOT SAID: the tagged immediates (SimplifyIntArithTaggedSpec.v
-   and its restatements); the shifts and the comparisons; the [Let]
-   (see THE BINDING); a 32-bit target; a run out of fuel or that
-   raises.
-
-   The proofs are in SimplifyBinaryIntArithKindsCorrectProofs.v. This
-   file follows no file of the compiler. *)
+   The theorem assumes the contracts of section 3, [lists],
+   [readings_follow] and [value_text_claims]. It assumes [typing_env_fits]
+   of [tenv], and that each argument is typed in [tenv] ([argument_typed])
+   at a type that is a well formed input of the module's kind. [Q] is a
+   parameter: [arith_kind_start] assumes that the calls of
+   [DA.add_variable] give it ([add_variable_gives]). *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -175,9 +96,9 @@ Module SN := Simplify.decl.Simplified_named.
 (* 1. The reading of a term                                                 *)
 (* ======================================================================== *)
 
-(* A primitive of the compiler reads as the model's: the arithmetic of two
-   integers of any kind, and the complement of one, on simples that
-   read. *)
+(* A reading of a primitive of the compiler as a term of the model: the
+   arithmetic of two integers of any kind, or the complement of one, on
+   simples with readings. Other primitives have none. *)
 Definition arith_kinds_prim_reads (R : readings) (prim : P.t) (d : named)
     : Prop :=
   match prim with
@@ -196,8 +117,8 @@ Definition arith_kinds_prim_reads (R : readings) (prim : P.t) (d : named)
   | _ => False
   end.
 
-(* A simplified term reads as the model's: a simple, or a primitive that
-   reads. The debugging information is not read. *)
+(* A reading of a simplified term: a simple, or a primitive as in
+   [arith_kinds_prim_reads]. The debugging information is ignored. *)
 Definition arith_kinds_term_reads (R : readings)
     (t : SN.simplified_named) (d : named) : Prop :=
   match t with
@@ -207,8 +128,7 @@ Definition arith_kinds_term_reads (R : readings)
   | SN.Set_of_closures _ _ | SN.Rec_info _ => False
   end.
 
-(* A term that Simplify is given reads as the model's, in the same
-   way. *)
+(* The same reading, of a term given to Simplify. *)
 Definition arith_kinds_named_reads (R : readings) (term : Named.t)
     (d : named) : Prop :=
   match term with
@@ -225,11 +145,11 @@ Definition arith_kinds_named_reads (R : readings) (term : Named.t)
 (* 2. The declared calls of a module of integers                            *)
 (* ======================================================================== *)
 
-(* What the text calls of the module [I] of [Int_ops_for_binary_arith]
-   ([I.Num] and its sets, the prover, the type and the term of numbers,
-   the two declared kinds) and the type that its [unknown] answers. The
-   types are those of three codes: of the numbers, of their sets, of the
-   sets of their pairs. *)
+(* The declared calls that the text makes of the module of
+   Int_ops_for_binary_arith: its numbers and their sets, the prover, the
+   type of a set and the term of a number, the two declared kinds, and the
+   type that [unknown] answers. [cn], [cs] and [cp] are the codes of the
+   numbers, of their sets and of the sets of their pairs. *)
 Record arith_kind_ops (cn cs cp : dcode) : Type := {
   ko_zero : TS.Machine_width.t -> M (dEl cn);
   ko_one : TS.Machine_width.t -> M (dEl cn);
@@ -297,15 +217,16 @@ Section Claims.
 
   Context {cn cs cp : dcode} (o : arith_kind_ops cn cs cp).
 
-  (* The reading of the numbers of the module, of every state. *)
+  (* A reading of the module's numbers and sets, the same at every state:
+     a number holds no identifier. *)
   Context (Nk : gnum_readings (dEl cn) (dEl cs) (dEl cp)).
 
-  (* The width of the kind of the model. *)
+  (* The width of the model's kind. *)
   Context (w : Z).
 
-  (* A function that answers a number, on two numbers that fit and read
-     in range: the number answered fits and reads as the model's
-     result. *)
+  (* On two numbers that fit ([n_fits]) and whose readings are in range,
+     if [f] returns a number, it fits and its reading is the model's result
+     of [op]. *)
   Definition sound_at (f : dEl cn -> dEl cn -> M (dEl cn))
       (op : P.binary_int_arith_op) : Prop :=
     forall a b : dEl cn,
@@ -319,8 +240,8 @@ Section Claims.
                 (n_value Nk b)
               = Some (n_value Nk c)).
 
-  (* A function that may answer no number, on two such numbers: a number
-     answered fits and reads as the model's result. *)
+  (* The same for a function that may answer no number: a number that it
+     answers fits and its reading is the model's result. *)
   Definition some_sound_at (f : dEl cn -> dEl cn -> M (option (dEl cn)))
       (op : P.binary_int_arith_op) : Prop :=
     forall a b : dEl cn,
@@ -336,7 +257,7 @@ Section Claims.
                   (n_value Nk b)
                 = Some (n_value Nk c)).
 
-  (* The same: where no number is answered, the model has no result. *)
+  (* Where such a function answers no number, the model has no result. *)
   Definition none_at (f : dEl cn -> dEl cn -> M (option (dEl cn)))
       (op : P.binary_int_arith_op) : Prop :=
     forall a b : dEl cn,
@@ -350,12 +271,11 @@ Section Claims.
              (n_value Nk b)
            = None).
 
-  (* THE NUMBERS, at every state: the group [numbers]
-     (SimplifyContractsSpec.v) over the module's functions, at the
-     width [w]. ASSUMED. Read: simplify/number_adjuncts.ml, the module
-     of the kind (its [Num] at 201 to 229 and the functions of its
-     numbers' module of numbers/: one_bit_fewer.ml,
-     numeric_types.ml); the model: its decision D14. *)
+  (* The group [numbers] (SimplifyContractsSpec.v) for the module's
+     functions of numbers, at the width [w], at every state. Evidence read:
+     simplify/number_adjuncts.ml, the module of the kind (its [Num], lines
+     201 to 229, and the functions of numbers/one_bit_fewer.ml and
+     numeric_types.ml); of the model, decision D14 (DECISIONS.md). *)
   Record arith_kind_numbers : Prop := {
     kn_zero :
       constant_reads_as (n_value Nk) (n_fits Nk)
@@ -387,10 +307,10 @@ Section Claims.
     kn_umod_none : none_at (ko_umod o) (P.Mod Scalar.Signedness.Unsigned)
   }.
 
-  (* THE SETS, at every state: the group [sets] over the
-     module's sets, with the product said both ways (its pairs are those
-     of the two sets, and no other). ASSUMED. Read: stdlib/set.ml 385 to 388;
-     algorithms/container_types.ml 268 to 270 and 316 to 319. *)
+  (* The group [sets] for the module's sets, at every state, with the cross
+     product stated both ways: its pairs are those of the two sets and no
+     others. Evidence read: stdlib/set.ml lines 385 to 388;
+     algorithms/container_types.ml lines 268 to 270 and 316 to 319. *)
   Record arith_kind_sets : Prop := {
     ks_fold :
       forall (A : Type) (f : dEl cn -> A -> M A) (s : dEl cs) (init : A)
@@ -434,19 +354,20 @@ Section Claims.
 
   Context (St : states) (Rs : ocaml_state -> readings) (km : standard_int).
 
-  (* THE MAKERS, each from the states with [ok] that hold its inputs,
-     read at the state after. ASSUMED. Read: simplify/number_adjuncts.ml
-     (the module of the kind: [term_unboxed], [these_unboxed],
-     [Num.to_const]); term_basics/simple.ml 52 to 53;
-     identifiers/reg_width_const.ml; kinds/flambda_kind.ml
+  (* The declared calls that make a term, a type or a simple, each from the
+     states with [ok] that hold its inputs, with readings at the state
+     after; and four calls that are pure at every state. Evidence read:
+     simplify/number_adjuncts.ml (the module of the kind: [term_unboxed],
+     [these_unboxed], [Num.to_const]); term_basics/simple.ml lines 52 to
+     53; identifiers/reg_width_const.ml; kinds/flambda_kind.ml
      ([Standard_int.to_kind]); types/grammar/type_grammar.ml
      ([alias_type_of]); terms/flambda.ml ([Named.create_simple],
-     [create_prim]); terms/flambda_primitive.ml 2698 to 2760
-     ([compare]); simplify/simplify_primitive_result.ml 27 to 39. *)
+     [create_prim]); terms/flambda_primitive.ml lines 2698 to 2760
+     ([compare]); simplify/simplify_primitive_result.ml lines 27 to 39. *)
   Record arith_kind_makers : Prop := {
-    (* The term of a number that fits is the term of a simple, held at
-       the state after, that reads as the constant of the kind of that
-       number. *)
+    (* The term of a number that fits is the term of a simple, held at the
+       state after, whose reading is the model's constant of that number
+       at the kind [km]. *)
     km_term :
       forall i : dEl cn,
         if_returns_ok St i (ko_term o i)
@@ -457,8 +378,10 @@ Section Claims.
                /\ held St s' v
                /\ simple_reads (Rs s') v
                     (FlambdaModel.Const (const_of_int km (n_value Nk i))));
-    (* The simple of the constant of a number that fits reads as the
-       constant of the kind of that number. *)
+    (* The simple of the constant of a number that fits has as a reading
+       the model's constant of that number. The premise is on the two calls
+       by which the module's [these] makes the simple of the one number of
+       a set (simplify/simplify_binary_primitive.ml, line 317). *)
     km_const :
       forall i : dEl cn,
         if_returns_ok St i
@@ -467,29 +390,28 @@ Section Claims.
              n_fits Nk i ->
              simple_reads (Rs s') v
                (FlambdaModel.Const (const_of_int km (n_value Nk i))));
-    (* The type of a set reads as the type of the numbers of its
-       contents, at the kind. *)
+    (* The type of a set has as a reading the model's type of the numbers
+       of its contents, at the kind. *)
     km_these :
       forall s : dEl cs,
         if_returns_ok St s (ko_these o s)
           (fun _ ty s' =>
              type_reads (Rs s') ty
                (these_of_kind km (map (n_value Nk) (n_contents Nk s))));
-    (* The type that [unknown] answers reads, at every state with [ok],
-       as the type of every number of the kind. *)
+    (* At every state with [ok], the type that [unknown] answers has as a
+       reading the model's type of every number of the kind. *)
     km_any :
       forall s : ocaml_state,
         ok St s -> type_reads (Rs s) (ko_any o) (any_of_kind km);
-    (* [K.Standard_int.to_kind] gives the kind of that name. *)
+    (* [K.Standard_int.to_kind] gives the kind of the same name. *)
     km_to_kind :
       forall sk : K.Standard_int.t,
         if_returns_ok St sk (K.Standard_int.to_kind sk)
           (fun _ kd _ =>
              kind_of_compiler kd
              = kind_of_standard_int (standard_int_of_compiler sk));
-    (* The simple of the integer 0, at the 64-bit width and at the kind
-       of the integers of the kind, reads as the constant 0 of the
-       kind. *)
+    (* The simple of the integer 0, at the 64-bit width and at the kind of
+       [km], has as a reading the model's constant 0 of [km]. *)
     km_zero :
       forall (mw : TS.Machine_width.t) (kd : K.t),
         if_returns_ok St (mw, kd) (Simple.const_int_of_kind mw kd 0)
@@ -497,8 +419,8 @@ Section Claims.
              mw = TS.Machine_width.mk_Sixty_four ->
              kind_of_compiler kd = kind_of_standard_int km ->
              simple_reads (Rs s') v (FlambdaModel.Const (const_of_int km 0)));
-    (* The alias type of a simple reads as the model's alias type of
-       what the simple reads as, at the kind. *)
+    (* The alias type of a simple has as a reading the model's alias type,
+       at the kind, of any reading of the simple. *)
     km_alias :
       forall (kd : K.t) (v : Simple.t),
         if_returns_ok St (kd, v) (T.alias_type_of kd v)
@@ -507,10 +429,10 @@ Section Claims.
                simple_reads (Rs s') v m ->
                type_reads (Rs s') ty
                  (alias_type_of (kind_of_compiler kd) m));
-    (* THE FOUR THAT FOLLOW ARE PURE: of every state, they never raise
-       and leave the state as it was. [Named.create_simple] and
+    (* The four calls that follow are pure: at every state they never raise
+       and leave the state as it is. [Named.create_simple] and
        [Named.create_prim] return the term of the simple or of the
-       primitive with the debugging information. *)
+       primitive with its debugging information. *)
     km_create_simple :
       forall v : Simple.t,
         pure_if_returns (Named.create_simple v)
@@ -519,8 +441,8 @@ Section Claims.
       forall (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
         pure_if_returns (Named.create_prim prim dbg)
           (fun t => t = Simplify.decl.Flambda.Prim prim dbg);
-    (* [SPR.create]: a result that is not Invalid, with the term given,
-       the flag given and the accumulator given. *)
+    (* If [SPR.create] returns, it gives an Ok result with the given flag
+       and accumulator. For a simple or primitive, it keeps the term. *)
     km_create :
       forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
         pure_if_returns (SPR.create term try_reify dacc)
@@ -536,7 +458,7 @@ Section Claims.
                   end
              | SN.Rewritten _ => False
              end);
-    (* [SPR.create_invalid]: a result that is Invalid. *)
+    (* [SPR.create_invalid] returns an Invalid result. *)
     km_create_invalid :
       forall dacc : DA.t,
         pure_if_returns (SPR.create_invalid dacc)
@@ -549,11 +471,11 @@ Section Claims.
              end)
   }.
 
-  (* THE TWO COMPARISONS that the set of the possible results calls,
-     at every state: each never raises, leaves the state as it was, and
-     answers 0 only on two equal values. ASSUMED. Read:
+  (* The two comparisons that the computation of the set of possible
+     results calls: at every state each never raises, leaves the state as
+     it is, and answers 0 only on two equal values. Evidence read:
      term_basics/simple.ml ([compare], of the identifiers);
-     terms/flambda_primitive.ml 2698 to 2760. *)
+     terms/flambda_primitive.ml lines 2698 to 2760. *)
   Record arith_kind_compares : Prop := {
     kc_simple :
       forall a b : Simple.t,
@@ -563,13 +485,10 @@ Section Claims.
         pure_if_returns (P.compare p1 p2) (fun c => c = 0 -> p1 = p2)
   }.
 
-  (* WHAT IS HELD, laws of the states of record: the numbers of a set
-     held and the pairs of a set of pairs held are held (the law
-     that the elements of a set are its contents, [g_contents_by_elements]
-     of SimplifyStateLawsMachineSpec.v, at the tagged immediates, with
-     the elements a call of the list); and the kind of the results of
-     the module, a value that holds no identifier, at every state with
-     [ok]. ASSUMED. *)
+  (* Laws of what a state holds: a state with [ok] that holds a set holds
+     its numbers, and one that holds a set of pairs holds its pairs; every
+     state with [ok] holds the kind of the module's results, a value with no
+     identifier. *)
   Record arith_kind_held : Prop := {
     kh_contents :
       forall (s : ocaml_state) (nums : dEl cs) (c : dEl cn),
@@ -583,10 +502,11 @@ Section Claims.
         ok St s -> held St s (SBP.K_Standard_int_or_float_to_kind (ko_kind o))
   }.
 
-  (* WHAT AN ANSWER OF THE PROVER IS COVERED BY: where it is a set, every
-     number of the width that the model's answer allows is read from a
-     number of the set; where it is Invalid, the model's answer allows
-     none. Nothing is asked of [Need_meet]. *)
+  (* When an answer of the prover is covered by the model's answer
+     [answer_m]: if it is a set, every number of the width [w] that
+     [answer_m] allows ([possible_of_answer]) is the reading of a number of
+     the set; if it is Invalid, [answer_m] allows no number. An answer
+     [Need_meet] is always covered. *)
   Definition numbers_covered
       (answer_m : option (Meet_shortcut.t (list Z)))
       (answer : T.meet_shortcut (dEl cs)) : Prop :=
@@ -611,12 +531,11 @@ Arguments arith_kind_compares : clear implicits.
 Arguments arith_kind_held {cn cs cp} o Nk St.
 Arguments numbers_covered {cn cs cp} Nk w answer_m answer.
 
-(* THE SHAPE OF A CLAIM ON A PROVER THROUGH THE MEET, one for every such
-   call: from every state with [ok] that holds the input [x], where the
-   call returns, for every input of the model that [x] reads as at the
-   state before, the answer is covered, at the state after, by what the
-   model's prover answers there. [input_reads] and [covered] are the
-   claim's own; [model] is the model's prover. *)
+(* The form of a contract on a prover that goes through the meet: from every
+   state with [ok] that holds the input [x], if the call returns, then for
+   every reading [xm] of [x] at the state before, [covered] relates the
+   model's answer [model xm] to the answer, with the readings of the state
+   after. *)
 Definition through_meet_claim (St : states) (Rs : ocaml_state -> readings)
     {X A Xm Am : Type} {CX : dcoded X} (call : X -> M A)
     (model : Xm -> Am) (input_reads : readings -> X -> Xm -> Prop)
@@ -627,18 +546,18 @@ Definition through_meet_claim (St : states) (Rs : ocaml_state -> readings)
          forall xm : Xm,
            input_reads (Rs s) x xm -> covered (Rs s') (model xm) a).
 
-(* The inputs of a prover of numbers read: the environment and the type,
-   which is a well formed input. *)
+(* A reading of the inputs of a prover of numbers: of the environment and of
+   the type, where the type is a well formed input in the environment. *)
 Definition prover_input_reads (R : readings) (x : T.Typing_env.t * T.t)
     (xm : Typing_env.t * flambda_type) : Prop :=
   env_reads R (fst x) (fst xm)
   /\ type_reads R (snd x) (snd xm)
   /\ well_formed_input (fst xm) (snd xm).
 
-(* THE CLAIM OF THE PROVER OF THE MODULE, in that shape, at the model's
-   prover of the kind. ASSUMED. Read: simplify/number_adjuncts.ml (the
-   module's [unboxed_prover]); types/provers.ml ([meet_naked_immediates],
-   [meet_naked_number]). *)
+(* The contract on the module's prover, in that form, against the model's
+   prover of the kind ([kind_prover]) and with [numbers_covered]. Evidence
+   read: simplify/number_adjuncts.ml (the module's [unboxed_prover]);
+   types/provers.ml ([meet_naked_immediates], [meet_naked_number]). *)
 Definition arith_kind_prover {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
     (Nk : gnum_readings (dEl cn) (dEl cs) (dEl cp)) (St : states)
     (Rs : ocaml_state -> readings) (km : standard_int) : Prop :=
@@ -650,9 +569,9 @@ Definition arith_kind_prover {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
     (fun _ answer_m answer =>
        numbers_covered Nk (int_width km) answer_m answer).
 
-(* [K_Standard_int_or_float_to_kind] gives the kind of that name. An
-   equality of no state. ASSUMED. Read: kinds/flambda_kind.ml 1327 to
-   1337. *)
+(* [K_Standard_int_or_float_to_kind] gives the kind of the same name. The
+   claim depends on no state. Evidence read: kinds/flambda_kind.ml lines
+   1327 to 1337. *)
 Definition result_kind_is : Prop :=
   forall k : K.Standard_int_or_float.t,
     kind_of_compiler (SBP.K_Standard_int_or_float_to_kind k)
@@ -662,9 +581,11 @@ Definition result_kind_is : Prop :=
 (* 4. The start condition and the conclusion                                *)
 (* ======================================================================== *)
 
-(* THE TYPES THAT THE FUNCTION MAY GIVE THE VARIABLE, as the theorem of
-   the binding takes them: of the kind, fitting [tenv], with their free
-   variables in scope, and had by every value of [d]. *)
+(* The condition on the type of the result variable under which
+   [add_variable_gives] promises [Q]: the type has the kind [kind_m], fits
+   [tenv] ([type_fits]), has its free variables in scope, and every value
+   that [d] gives in a state that strictly satisfies [tenv] satisfies the
+   type ([runs_typed]). *)
 Definition arith_type_ok (tenv : Typing_env.t) (d : named)
     (kind_m : flambda_kind) (ty_m : flambda_type) : Prop :=
   FlambdaTypeGrammar.kind ty_m = kind_m
@@ -673,11 +594,11 @@ Definition arith_type_ok (tenv : Typing_env.t) (d : named)
         In y (free_variables ty_m) -> in_scope_in_terms tenv y)
   /\ runs_typed tenv d ty_m.
 
-(* THE NEST OF [DA.add_variable]: from every state with [ok] after [s0]
-   that holds the accumulator, the variable and a type, where the call
-   returns and the type reads, at the state of the call, as a type that
-   [arith_type_ok] admits, [Q] holds of the state of the call, the
-   accumulator answered and the state after. *)
+(* The premise on [DA.add_variable]: from every state with [ok] that comes
+   after [s0] and holds the accumulator, the variable and a type [ty], if
+   the call returns an accumulator [dacc'] and a reading of [ty] at the
+   state of the call satisfies [arith_type_ok], then [Q] holds of the state
+   of the call, [dacc'] and the state after. *)
 Definition add_variable_gives (St : states) (Rs : ocaml_state -> readings)
     (dacc : DA.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (kind_m : flambda_kind) (Q : ocaml_state -> DA.t -> ocaml_state -> Prop)
@@ -689,7 +610,13 @@ Definition add_variable_gives (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s) ty ty_m -> arith_type_ok tenv d kind_m ty_m ->
            Q s dacc' s').
 
-(* THE START CONDITION, of the state [s0] of the call of the text. *)
+(* The start condition, of the state [s0] at which the function is called:
+   [tenv] is a reading of the typing environment of the accumulator's text
+   ([accumulator_typing_env]); the arguments and their types have the
+   readings [arg1_m], [ty1_m], [arg2_m] and [ty2_m]; at every later state
+   with [ok] that holds [term], [d] is a reading of [term]; and the calls
+   made after [s0] satisfy the premises below, including
+   [add_variable_gives]. *)
 Definition arith_kind_start {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
     (Nk : gnum_readings (dEl cn) (dEl cs) (dEl cp)) (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -707,6 +634,11 @@ Definition arith_kind_start {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
   /\ (forall s : ocaml_state,
         ok St s -> stays St s0 s -> held St s term ->
         arith_kinds_named_reads (Rs s) term d)
+  (* CR-someday mshinwell: The start condition excludes [s0] if, at a later
+     state with [ok] that holds the call's inputs, [DE.machine_width]
+     returns a width other than 64 bits or the prover returns a set
+     containing a number that does not fit or whose reading is out of
+     range. *)
   /\ (let denv :=
         Simplify.env.Downwards_acc.denv (da_text (Xs s0) dacc) in
       later_ok St s0 denv (DE.machine_width denv)
@@ -722,8 +654,12 @@ Definition arith_kind_start {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
                  /\ in_range (int_width km) (n_value Nk c) = true))
   /\ add_variable_gives St Rs dacc x tenv d (kind_of_standard_int km) Q s0.
 
-(* WHAT THE STATEMENT CONCLUDES OF A RESULT [r] AT THE STATE [s'], from
-   the state [s0]. *)
+(* The conclusion about a result [r] at the state [s'], for the call at
+   [s0]: [r] is not [Rewritten]. If it is Invalid, [d] has no value in any
+   state that strictly satisfies [tenv]. Otherwise its flag [try_reify] is
+   false, its term has at [s'] a reading [d'] with [runs_as tenv d d'], and
+   [Q] holds of a state [s1] after [s0], the result's accumulator, and a
+   state [s1'] that [s'] comes after. *)
 Definition arith_kind_result (St : states) (Rs : ocaml_state -> readings)
     (tenv : Typing_env.t) (d : named)
     (Q : ocaml_state -> DA.t -> ocaml_state -> Prop) (s0 : ocaml_state)
@@ -748,10 +684,10 @@ Definition arith_kind_result (St : states) (Rs : ocaml_state -> readings)
 (* 5. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE STATEMENT OF ONE MODULE: its declared calls [o], the reading [Nk]
-   of its numbers, the model's kind [km], and the instance [simplify] of
-   [Binary_arith_like] at it. [d] is the model's arithmetic at [km] on
-   what the two arguments read as. *)
+(* The statement for one module: its declared calls [o], the model's kind
+   [km], and the function [simplify] of [Binary_arith_like] at the module.
+   [Nk] is a reading of the module's numbers, and [d] is the model's
+   arithmetic at [km] on the readings of the two arguments. *)
 Definition binary_int_arith_kind_correct {cn cs cp : dcode}
     (o : arith_kind_ops cn cs cp) (km : standard_int)
     (simplify :
@@ -801,8 +737,8 @@ Definition binary_int_arith_kind_correct {cn cs cp : dcode}
 (* 6. The six instances                                                     *)
 (* ======================================================================== *)
 
-(* The declared calls of each module, by their names in decl/, at the
-   codes of its types of numbers, of sets and of sets of pairs. *)
+(* For each module: the codes of its numbers, of its sets and of its sets
+   of pairs, and its declared calls, by their names in decl/. *)
 Definition num_code_naked_immediates : dcode :=
   dcode_of NAI.For_naked_immediates.Num.t.
 Definition set_code_naked_immediates : dcode :=
@@ -1035,10 +971,11 @@ Definition ops_nativeints :
     (* ko_int_kind *) NAI.For_nativeints.standard_int_kind
     (* ko_any *) T.any_naked_nativeint.
 
-(* THE SIX STATEMENTS. Each takes the two equalities that give the
-   module's two declared kinds (the field of [kind_contracts],
-   SimplifyUnaryKindsContractsSpec.v, for the first), then the statement
-   of the module at the model's kind of that name. *)
+(* The six statements. Each takes as premises the two equalities that give
+   the module's two declared kinds, and states
+   [binary_int_arith_kind_correct] at the model's kind of the same name. For
+   each module, the first equality is also a field of [kind_contracts]
+   (SimplifyUnaryKindsContractsSpec.v). *)
 Definition binary_int_arith_naked_immediate_correct_statement : Prop :=
   NAI.For_naked_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_immediate ->

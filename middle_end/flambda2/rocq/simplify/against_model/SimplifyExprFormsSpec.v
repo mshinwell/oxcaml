@@ -25,151 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE FORMS OF THE STATEMENTS ABOUT THE FUNCTIONS OF SIMPLIFY ON
-   EXPRESSIONS, shared by the statement of [simplify_expr] and of
-   [rebuild_expr] (Simplify_expr.v) and by the statements of each
-   constructor. THREE DEFINITIONS, and the forms that a statement of one
-   constructor takes. NO STATEMENT, AND ONE GROUP OF CLAIMS
-   ([simplified_eliminator], below): the rest only defines.
+(* The forms of the statements about the functions of Simplify on
+   expressions, shared by the statements of [simplify_expr] and
+   [rebuild_expr] (Simplify_expr.v) and by the statement of each
+   constructor. The file states no theorem. README.md explains the terms
+   reading, contract, covered, the accumulator, the way down and the way up.
 
-   1. [term_data]: WHAT A SIMPLIFIED EXPRESSION SAYS OF A TERM OF THE
-      MODEL, under an environment, BY THE CONSTRUCTOR OF THE TERM. Of an
-      [Apply_cont] it is the data of the theorem
-      ([apply_cont_data], SimplifyApplyContSpec.v); of a [Switch], that
-      of its theorem ([switch_described], SimplifySwitchSpec.v);
-      of [Invalid], that the expression is the terminator Invalid. Of a
-      [Let], a [Let_cont] (non-recursive or recursive) and an [Apply] it
-      is an argument, one field of [in_work] for each: each is given the
-      data of the terms inside (the body, the handlers); so is it of a
-      [Let_static] (its body).
-      Of a [Let_set_of_closures] it is False: NOT COVERED.
-   2. [down]: THE WAY DOWN. A function [simplify] (the shape
-      of [simplify_expr] at a fuel) satisfies [down] at the terms that
-      [covered] admits if: for every term [e_m] that the expression reads
-      as ([reads]), every accumulator that reads as [tenv] (which fits)
-      with uses read as [old], and every [down_to_up] that gives [Q]
-      wherever, for SOME VARIANT [e_m'] of [e_m] ([variant]), the new
-      uses of each continuation SHOW THE EXITS of [e_m'] and the
-      expression answered describes [e_m'] ([data]), the function
-      gives [Q]; under what the constructor asks of the run ([asks]).
-      THE EXITS ARE SHOWN AT EVERY PROPERTY THAT IS [good] SEEN FROM
-      OUTER PLACES ([exits_shown_all], FlambdaModelExitsSpec.v): for
-      every list of outer places that [tenv] knows, at [within_all good
-      outers]. The empty list is the exits at [good]; the place of a
-      [Let_cont] put in front is what the model's rules of its handler
-      ask of the body. AND THE ENVIRONMENT OF EACH NEW USE KEEPS [tenv]
-      ([uses_know]): it is kept from [tenv] as the meet keeps an
-      environment (the model's [typing_env_kept]: it fits, what fits
-      [tenv] fits it, a simple keeps its kind, every name known stays
-      known), and every simple that may occur in terms under [tenv]
-      may occur in terms under it. AND [kept] RELATES THE
-      ACCUMULATOR GIVEN AND THE ONE HANDED ON (below). The theorems in the tree of an
-      [Apply_cont] and of a [Switch] show the exits at [good] only: the
-      steps at those constructors take stronger statements of them,
-      each in a file of its constructor.
-      A VARIANT, because a [Let] that [Let.pattern_match] opens shows a
-      fresh variable, and the parameters of a handler are opened fresh
-      too: the run speaks of the term with those names. [variant] IS
-      ONE RELATION, FIXED HERE: the model's alpha_equivalent
-      (nominal/FlambdaAlphaSpec.v), reflexive and a congruence (its
-      rule Alpha_context); at the top its soundness and the model's
-      refinement of equivalent terms carry the refinement of the
-      variant to the term.
-   3. [up]: THE WAY UP, in the form of the theorems in the tree of the way
-      up. A function [rebuild] (the shape of [rebuild_expr] at a fuel)
-      satisfies [up] if: of a simplified expression that describes
-      [e_m] ([data]), under an upwards accumulator that has the
-      property [acc_ok], is related to the answers [after]
-      ([answers_of]) and has the free names [names], and an
-      [after_rebuild] that gives [Q] of every term rebuilt that is a
-      right rebuilding of [e_m] ([rebuilt_under]) under every
-      accumulator that has [acc_ok] (and the three things below), the
-      function gives [Q]; under what the constructor asks of the way up
-      ([asks_up]).
-   4. THE FORM OF A STATEMENT OF ONE CONSTRUCTOR ([down_step],
-      [up_step]): given that [simplify_expr] (resp. [rebuild_expr]) at
-      every fuel below [f] satisfies [down] (resp. [up]) at the terms
-      that [covered] admits, it satisfies it at [f] at the terms of that
-      constructor. The statement of the top then goes by induction on
-      the fuel; a run that is out of fuel proves nothing.
+   - [term_data] is what a simplified expression says of a term of the
+     model, by the constructor of the term.
+   - [down] is the form of the way down and [up] the form of the way up,
+     each at the terms that the parameter [covered] admits.
+   - [down_step] and [up_step] are the form of the statement of one
+     constructor: if [simplify_expr] (or [rebuild_expr]) satisfies the form
+     at the covered terms at every fuel below [f], it satisfies it at [f] at
+     the covered terms of that constructor. A statement of the two functions
+     on every covered term then goes by induction on the fuel.
 
-   [answers_of] IS AN ARGUMENT TOO: the relation between an upwards
-   accumulator and the answers of the model at the continuations that
-   it has an entry for (one case for each kind of entry: it stays, it is
-   unreachable, its rewrite drops arguments, a shortcut is recorded,
-   its handler is inlinable). The [uacc_relates]
-   (SimplifyExprUpRelationSpec.v) is that relation, with a case for
-   each kind of entry; the [uacc_answers] is it at its first two
-   cases. A statement that takes these forms names the relation that it
-   takes.
-   [answers_ok] IS AN ARGUMENT TOO: what the rules of the model ask of
-   the answers around a term, which the relation does not give (that
-   they permit every ending where the run fails, avoid the
-   continuations and are stable in the variables that are not in scope
-   of the term: answers_fail_any, answers_avoid, answers_stable of
-   FlambdaModelExitsSpec.v). At the top it is of [answers_same]; a unit
-   that rebuilds a term inside shows it of the answers inside.
+   The forms take as parameters the reading of an expression of the
+   compiler as a term of the model ([reads]), which is a relation since a
+   [Let] that [Let.pattern_match] opens shows a fresh variable; what each
+   constructor asks of its run on the way down and on the way up ([asks],
+   [asks_up]); and the parameters explained at [down] and [up].
 
-   ONE GROUP OF CLAIMS, [simplified_eliminator], 1 field: the
-   eliminator of a simplified expression runs its function on the parts
-   that [se_parts] reads; for the way up, which opens a simplified
-   expression with it. ASSUMED, NOT PROVED, with one line of what it
-   says and one line of evidence that begins ASSUMED.
-
-   [uses_of] IS AN ARGUMENT TOO, of [down]: the reading of the uses that
-   an accumulator has recorded for a continuation. The
-   [uses_read] reads only uses whose argument types are aliases of
-   simples; the uses of a call carry unknown types, or aliases of
-   variables bound in types only. So the reading is a parameter; the
-   theorems in the tree take [uses_read].
-
-   [kept] IS AN ARGUMENT TOO, of [down]: a relation between the
-   accumulator that the function is given and the one that it hands to
-   [down_to_up], told to [down_to_up] with the uses ([kept dacc
-   dacc']). The way down of a [Let_cont] reads that accumulator, not
-   only its uses (whether continuations are lifted, its lifted
-   constants, the arities that it has recorded), and the unit of the
-   [Let_cont] chooses the relation that it needs. A statement of one
-   constructor holds FOR EVERY [kept] under premises on it: that it is
-   reflexive ([kept_refl]), transitive ([kept_trans]) where the
-   function makes two calls on the accumulator in a row, and kept by
-   each declared call on the accumulator that the function makes
-   ([kept_by], one premise for each call, each from any state). A
-   statement that needs none of it takes [kept] as [fun _ _ => True].
-
-   [acc_ok] IS AN ARGUMENT TOO, of [up]: a property of an upwards
-   accumulator, asked of the one that the function is given and told to
-   [after_rebuild] of each one that the function hands on. WHY: of the
-   accumulator that the rebuilding hands on, [up] says three things
-   only (the upwards environment and the creation accumulator of the
-   one given; the free names). A step that reads more of the
-   accumulator that the rebuilding of a term inside hands back (the
-   way up of a [Let] reads the name modes of the free names, the lifted
-   constants, the rewrites of the unboxing) has to ask what it reads of
-   EVERY accumulator with those three things. They do not give the
-   other properties that such a step may need, and such a premise may
-   be false of some accumulators that have them. With [acc_ok], a step
-   asks such premises only of accumulators that have [acc_ok]. A
-   statement of one constructor holds FOR EVERY [acc_ok] under
-   premises that the calls by which it makes the accumulator that it
-   hands on keep [acc_ok], as one of the way down is of every [kept];
-   the top chooses [acc_ok] and shows it of the first accumulator. A
-   PROPERTY, NOT A RELATION: no step is known to need how the
-   accumulator handed on relates to the one given. AT [acc_always],
-   WHICH HOLDS OF EVERY ACCUMULATOR, THE FORM IS THAT OF BEFORE
-   [acc_ok]: the hypothesis [acc_ok uacc] and the premise
-   [acc_ok uacc'] are [True]. A statement that needs none of it takes
-   [acc_always].
-
-   [reads], [asks], [asks_up] and [covered] are ARGUMENTS: the reading
-   of an expression of the compiler as a term of the model is not
-   defined here (a [Let] that [Let.pattern_match] opens shows a fresh
-   variable, so a reading is a relation and not a function), nor what
-   each constructor asks of its run. A statement that takes these forms
-   names them.
-
-   This file follows no file of the compiler: it names functions of the
-   Rocq text of Simplify and writes out none of them. *)
+   The file declares one contract, [simplified_eliminator], whose field is
+   an unproved claim. It follows no file of the compiler: it names
+   functions of the Rocq text of Simplify and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
@@ -200,7 +80,7 @@ Definition is_simplified_invalid (X : expr_readings)
        Simplify.decl.Simplified_expr.Simplified_invalid inv, removed,
        is_cold).
 
-(* THE TERMS OF EACH CONSTRUCTOR. *)
+(* The terms of each constructor. *)
 Definition is_let (e_m : FlambdaModel.expr) : Prop :=
   exists x kind d body, e_m = FlambdaModel.Let x kind d body.
 
@@ -224,15 +104,15 @@ Definition is_switch (e_m : FlambdaModel.expr) : Prop :=
 Definition is_invalid (e_m : FlambdaModel.expr) : Prop :=
   e_m = FlambdaModel.Invalid.
 
-(* What the data of a term inside says: under an environment, of a
-   simplified expression. *)
+(* What the data of a term inside says of a simplified expression, under
+   a typing environment. *)
 Definition inner_data : Type :=
   FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
   Prop.
 
-(* THE DATA OF A TERM OF EACH OF THOSE CONSTRUCTORS, AN ARGUMENT: one
-   field for each constructor, each given the data of the terms inside
-   it. *)
+(* The data of a [Let], a [Let_cont], a recursive [Let_cont], an [Apply]
+   and a [Let_static], a parameter: one field for each constructor, each
+   given the data of the terms inside it. *)
 Record in_work : Type := {
   (* [Let x kind named body], given the data of [body]. *)
   let_data :
@@ -268,7 +148,11 @@ Definition handler_term (h : FlambdaModel.continuation_handler)
     : FlambdaModel.expr :=
   match h with FlambdaModel.Handler _ _ e => e end.
 
-(* THE DATA OF A TERM, by its constructor. *)
+(* The data of a term, by its constructor: for an [Apply_cont],
+   [apply_cont_data] (SimplifyApplyContSpec.v); for a [Switch],
+   [switch_described] (SimplifySwitchSpec.v); for [Invalid],
+   [is_simplified_invalid]; for the constructors of the fields of [W], those
+   fields. *)
 Fixpoint term_data (R : readings) (X : expr_readings)
     (S : switch_readings) (W : in_work)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
@@ -303,6 +187,8 @@ Fixpoint term_data (R : readings) (X : expr_readings)
     | FlambdaModel.Switch s_m arms_m =>
       switch_described R X S good tenv s_m arms_m se
     | FlambdaModel.Invalid => is_simplified_invalid X se
+    (* CR-someday mshinwell: [term_data] gives no description of a
+       [Let_set_of_closures]. *)
     | FlambdaModel.Let_set_of_closures _ _ _ _ => False
     | FlambdaModel.Let_static bindings body =>
       let_static_data W (term_data R X S W good body) tenv bindings se
@@ -312,16 +198,19 @@ Fixpoint term_data (R : readings) (X : expr_readings)
 (* 2. The way down                                                          *)
 (* ======================================================================== *)
 
-(* THE VARIANTS OF A TERM: the model's alpha-equivalence. *)
+(* The variants of a term: the model's alpha-equivalence. [down] speaks of
+   a variant because a [Let] that [Let.pattern_match] opens shows a fresh
+   variable, and the parameters of a handler are opened fresh too. At the
+   top, the soundness of alpha-equivalence and the model's refinement of
+   equivalent terms carry the refinement of the variant to the term. *)
 Definition variant : FlambdaModel.expr -> FlambdaModel.expr -> Prop :=
   FlambdaAlphaSpec.alpha_equivalent.
 
-(* THE ENVIRONMENT OF EACH USE KEEPS [tenv]: [typing_env_kept] of the
-   model (FlambdaMeetKeepsSpec.v), whose last part is that every name
-   that [tenv] knows it knows; and every simple that may occur in terms
-   under [tenv] (bound at the normal mode) may occur in terms under
-   it, which [typing_env_kept] does not say (it speaks of names at any
-   mode). *)
+(* The typing environment of each use keeps [tenv] ([typing_env_kept],
+   FlambdaMeetKeepsSpec.v), and every simple that may occur in terms under
+   [tenv] ([mem_simple] at the normal name mode) may occur in terms under
+   it. The name-membership test in [typing_env_kept] does not specify a
+   name mode. *)
 Definition uses_know (tenv : FlambdaTypingEnv.Typing_env.t)
     (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
     : Prop :=
@@ -336,7 +225,14 @@ Definition uses_know (tenv : FlambdaTypingEnv.Typing_env.t)
              = true))
     uses.
 
-(* THE PREMISES ON [kept] THAT A STATEMENT OF ONE CONSTRUCTOR TAKES. *)
+(* [kept] is a parameter of [down]: a relation between the accumulator
+   that the function is given and the one that it hands to [down_to_up],
+   since the way down of a [Let_cont] looks at that accumulator, not only at
+   its uses. A statement of one constructor holds for every [kept], under
+   the premises that it is reflexive ([kept_refl]), transitive
+   ([kept_trans]) where the function makes two calls on the accumulator in
+   a row, and kept by each declared call on the accumulator that the
+   function makes ([kept_by]). *)
 Definition kept_refl (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall dacc : DA.t, kept dacc dacc.
 
@@ -344,9 +240,9 @@ Definition kept_trans (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall dacc1 dacc2 dacc3 : DA.t,
     kept dacc1 dacc2 -> kept dacc2 dacc3 -> kept dacc1 dacc3.
 
-(* A call [m] made on [dacc], wherever it returns, answers an
-   accumulator ([acc_of] of its answer) related to [dacc] by [kept]. A
-   premise on one declared call, from any state. *)
+(* If the call [m] on [dacc] returns, [kept] relates [dacc] to the
+   accumulator [acc_of] of its answer. It is a premise on one declared
+   call, at every fuel and from every state. *)
 Definition kept_by {A : Type} (kept : DA.t -> DA.t -> Prop) (dacc : DA.t)
     (m : M A) (acc_of : A -> DA.t) : Prop :=
   if_returns m (fun a => kept dacc (acc_of a)).
@@ -358,7 +254,21 @@ Definition down_function : Type :=
     Simplify.decl.Simplified_expr.t ->
   M (Simplify.decl.Simplified_expr.t * DA.t).
 
-(* THE WAY DOWN, at the terms that [covered] admits. *)
+(* The way down, at the terms that [covered] admits. Assume [reads]
+   relates the expression to [e_m], [dacc] has a reading [tenv]
+   ([accumulator_reads]) that satisfies [typing_env_fits], [old k] is a
+   reading by [uses_of] of the uses of each continuation [k], and [asks]
+   holds. Assume [down_to_up] gives [Q] on every [dacc'] and [se] such
+   that, for some variant [e_m'] of [e_m], the uses of each continuation
+   [k] in [dacc'] have a reading [new ++ old k] where [new] satisfies
+   [exits_shown_all] and [uses_know], [kept dacc dacc'] holds, and [data]
+   holds of [se] at [e_m']. Then [simplify] gives [Q]. A function gives
+   [Q] when [Q] holds of what it returns, if it returns.
+
+   [uses_of] is a parameter because [uses_read]
+   (SimplifyExprReadingsSpec.v) gives a reading only to uses whose argument
+   types are aliases of simples, and the uses of a call carry unknown types
+   or aliases of variables bound only in types. *)
 Definition down (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
@@ -409,22 +319,13 @@ Definition down (R : readings) (X : expr_readings)
 (* 3. The way up                                                            *)
 (* ======================================================================== *)
 
-(* THE ELIMINATOR OF A SIMPLIFIED EXPRESSION runs its function on the
-   parts that [se_parts] reads. *)
+(* The eliminator of a simplified expression runs its function on the
+   parts of the expression that [se_parts] gives. *)
 Record simplified_eliminator (X : expr_readings) : Prop := {
   (* [SE.match_t se f] runs as [f] on the four parts of [se]. *)
-  (* ASSUMED. Read: decl/Simplified_expr.v 82 to 83 (the extraction is
-     the record pattern of the four fields) and simplify/
-     simplified_expr.ml (the type). MAY FAIL IF [se_parts] reads the parts
-     wrongly. Tested: by a test outside this tree, on 27 November 2026:
-     the text that the extraction puts for [match_t], applied to what
-     the compiler's [simplify_expr] answers on 8 terms built by hand
-     (Apply_conts, Lets of primitives and of a simple, nested Lets, a
-     Switch of two arms, an Invalid; none cold), the parts read by the
-     four fields of the record: [f] gets the four fields, is called
-     once, and an exception of [f] passes, in 8 of 8; two controls (the
-     first two parts swapped; the terminator of another expression) are
-     seen. Not a run of Simplify on a unit. *)
+  (* Evidence: decl/Simplified_expr.v lines 82 to 83, where the extraction
+     is the record pattern of the four fields, and
+     simplify/simplified_expr.ml (the type). *)
   match_t_parts :
     forall (A : Type) (se : Simplify.decl.Simplified_expr.t)
       (f : Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_ ->
@@ -437,8 +338,9 @@ Record simplified_eliminator (X : expr_readings) : Prop := {
           (let '(l, t, r, c) := se_parts X se in f l t r c) n s
 }.
 
-(* THE PROPERTY OF AN UPWARDS ACCUMULATOR THAT ALWAYS HOLDS: at it,
-   [up] is the form without [acc_ok]. *)
+(* The property of an upwards accumulator that always holds: at it,
+   [acc_ok uacc] and [acc_ok uacc'] in [up] are [True]. A statement that
+   needs no [acc_ok] takes [acc_always]. *)
 Definition acc_always : Simplify.decl.Upwards_acc.t -> Prop :=
   fun _ => True.
 
@@ -448,7 +350,25 @@ Definition up_function : Type :=
   Simplify.decl.Simplify_common.after_rebuild ->
   M (Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t).
 
-(* THE WAY UP, at the terms that [covered] admits. *)
+(* The way up, at the terms that [covered] admits. Assume [data] holds of
+   [se] at [e_m], [uacc] has [acc_ok], [answers_of] relates it to the
+   answers [after], its free names have the reading [names], and [asks_up]
+   and [answers_ok] hold. Assume [after_rebuild] gives [Q] on every rebuilt
+   term with a reading [e'] that satisfies [rebuilt_under], and every
+   accumulator [uacc'] with [acc_ok], the upwards environment and creation
+   accumulator of [uacc], and as free names [names] and those of [e']. Then
+   [rebuild] gives [Q].
+
+   [answers_of] relates an upwards accumulator to the answers of the model
+   at the continuations for which it has an entry; [uacc_relates]
+   (SimplifyExprUpRelationSpec.v) is one such relation. [answers_ok] is
+   what the model's rules ask of those answers and [answers_of] does not
+   give; [the_answers_ok] (SimplifyExprCorrectBaseSpec.v) is one choice.
+
+   With [acc_ok], a statement that looks at more of [uacc'] than [up] gives,
+   as the way up of a [Let] does, assumes it only of accumulators with
+   [acc_ok]. A statement of one constructor holds for every [acc_ok] that
+   the calls making [uacc'] keep. *)
 Definition up (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
@@ -501,7 +421,7 @@ Inductive below (f' : fuel) : fuel -> Prop :=
 | Below_one : below f' (More f')
 | Below_more : forall f : fuel, below f' f -> below f' (More f).
 
-(* THE WAY DOWN AT ONE CONSTRUCTOR ([is_c] says which terms are of it):
+(* The way down at one constructor ([is_c] says which terms are of it):
    if [simplify_expr] at every fuel below [f] satisfies [down] at the
    terms that [covered] admits, it satisfies [down] at [f] at those of
    them that are of the constructor. *)
@@ -528,7 +448,7 @@ Definition down_step (R : readings) (X : expr_readings)
     down R X good (fun e_m => covered e_m /\ is_c e_m) uses_of kept reads
       asks data (Simplify.Simplify_expr.simplify_expr f).
 
-(* THE WAY UP AT ONE CONSTRUCTOR, in the same form, of [rebuild_expr]. *)
+(* The way up at one constructor, in the same form, of [rebuild_expr]. *)
 Definition up_step (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)

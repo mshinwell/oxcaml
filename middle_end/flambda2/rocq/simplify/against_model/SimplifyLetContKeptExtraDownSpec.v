@@ -40,8 +40,8 @@
       the induction over a term (SimplifyExprInductionSpec.v) at
       [is_let_cont], for every [asks] that gives the clause of the inlined
       form or this clause. It is [let_cont_both_down_statement] of
-      SimplifyLetContBothDownSpec.v with the second clause changed. As the
-      clause of the kept form implies this one
+      SimplifyLetContBothDownSpec.v with this clause as its second
+      clause. As the clause of the kept form implies this one
       ([let_cont_kept_asks_gives_extra_statement]), the second statement
       also covers every [asks] that gives the clause of the inlined form
       or that of the kept form.
@@ -126,7 +126,8 @@ Definition let_cont_kept_extra_down_run_statement : Prop :=
        If the declared [simplify_let_cont] returns, its Rocq text returns
        the same result and state at the same fuel. If any of the three
        computations returns, its final state is [ok], holds the result
-       and every previously held value, and follows the start by [stays]. *)
+       and every value that the start holds, and follows the start by
+       [stays]. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->

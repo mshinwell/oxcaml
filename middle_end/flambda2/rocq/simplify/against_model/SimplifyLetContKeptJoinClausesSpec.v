@@ -25,22 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: The clause [let_cont_kept_join_asks_clause] names the call
-   [Expr.descr] of [simplify_expr] (Simplify_expr.v). The definitions that it
-   nests ([kept_trace_join_asks], [kept_after_body_join_asks] and
-   [kept_handler_join_asks]) follow the path of the text of
-   [simplify_let_cont] (Simplify_let_cont_expr.v) through the three traces of
-   SimplifyLetContToBodyTraceSpec.v, SimplifyLetContToKeptHandlerTraceSpec.v
-   and SimplifyLetContToEndTraceSpec.v, named in the order of that text. They
-   write out no call of [simplify_let_cont] (the calls are in the traces,
-   whose files have their own CR), and they are predicates for these proofs,
-   not a transcription of the text. Simplify_let_cont_expr.v follows
+(* CR mshinwell: the clause [let_cont_kept_join_asks_clause], with
+   [kept_trace_join_asks] and the two definitions of the nest before
+   it ([kept_handler_join_asks], [kept_after_body_join_asks]), is a
+   nest over the way of the text of [simplify_let_cont]
+   (Simplify_let_cont_expr.v): the call [Expr.descr], then the three
+   traces of the files SimplifyLetContToBodyTraceSpec.v,
+   SimplifyLetContToKeptHandlerTraceSpec.v and
+   SimplifyLetContToEndTraceSpec.v, taken by name, in the order of
+   that text. It writes out no call of that text itself (the calls
+   are in the traces, whose files have their own CR). It is a
+   predicate of these proofs, and no transcription of that text as a
+   function. That file follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the compiler's
-   licence: LGPL-2.1 with the special exception on linking (the file LICENSE
-   at the root of this repository). The header above is the MIT header of
-   this folder. Which notice should this file carry: the header of the donor,
-   this one, or both, each with its own scope? *)
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
 
 (* This file defines [let_cont_kept_join_asks_clause], the clause of [asks]
    in the induction over a term (SimplifyExprInductionSpec.v) for a

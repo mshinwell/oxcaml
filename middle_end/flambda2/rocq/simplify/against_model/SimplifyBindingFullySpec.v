@@ -26,74 +26,30 @@
  ******************************************************************************)
 
 
-(* THE BINDING OF THE VARIABLE OF A RESULT, IN THE FORM THAT A [Let]
-   TAKES WITH NO PREMISE OF ITS OWN ON THE ENVIRONMENT AFTER: one more
-   statement of [DA.add_variable] of Simplify, STRONGER than the one of
-   SimplifyBindingSpec.v ([add_variable_starts_statement]), which
-   follows from it. It is proved (SimplifyBindingFullyProofs.v), under
-   the premises of that statement AND NO OTHER, and with the groups of
-   claims of that file AND NO OTHER: this file has no claim of its
-   own.
+(* The theorem here, proved in SimplifyBindingFullyProofs.v, is about
+   [DA.add_variable], which binds the variable of a result before the body
+   of its [Let]. It is a stronger form of [add_variable_starts_statement]
+   (SimplifyBindingSpec.v), which follows from it. README.md explains the
+   terms reading, contract, the accumulator and [typing_env_kept].
 
-   WHY. The statements of a [Let] (SimplifyLetDownSpec.v,
-   SimplifyLetUpSpec.v) ask, of the environment that follows the
-   [Let], more than the theorem of SimplifyBindingSpec.v gives, and
-   say that the chain of theorems below them owes it. This is the
-   first theorem of that chain. Four things are more.
-   - ONE ENVIRONMENT FOR EVERY LIST OF OUTER PLACES. The theorem of
-     SimplifyBindingSpec.v gives, for two properties of the valuation,
-     SOME environment that the accumulator returned reads as and that
-     follows the [Let] at the two ([let_starts]). The way down of the
-     top says the exits of a term with every list of outer places
-     kept, so a [Let] needs [let_starts] at the two properties with
-     any such list kept, OF THE ONE ENVIRONMENT THAT ITS BODY IS RUN
-     UNDER ([let_starts_all], SimplifyEnvironmentAfterSpec.v). Here:
-     one environment, and [let_starts_all] of it.
-   - WHAT THE ENVIRONMENT KEEPS ([typing_env_kept],
-     FlambdaMeetKeepsSpec.v): it fits ([typing_env_fits]); what fitted
-     the environment before, was of a kind in it or was known to it,
-     is so in this one. So it knows every name that the environment
-     before knows ([knows_names_of]).
-   - THE VARIABLE MAY OCCUR IN TERMS under that environment
-     ([in_scope_in_terms], FlambdaTypingEnvSpec.v): the environment
-     knows it at the normal name mode. [typing_env_kept] does not
-     give this: the environment given does not know the variable.
-   - THE RECORD OF THE USES OF CONTINUATIONS of the accumulator
-     returned is that of the accumulator given ([cue_of],
-     SimplifyExprReadingsSpec.v). So every reading of the uses that
-     reads that record and nothing else reads the same uses.
+   The statements about a [Let] need one environment for the body that works
+   for every list of outer places allowed by [outers_known]: each outer
+   environment is well formed, and [tenv] binds every variable that it binds.
+   Each place pairs its environment with a valuation. A start must strictly
+   satisfy that environment and agree with the valuation on the variables
+   that may occur in terms there ([within_all], FlambdaModelExitsSpec.v).
 
-   WHAT IT DOES NOT SAY, as the statement of SimplifyBindingSpec.v:
-   which environment of the model the accumulator reads as; that
-   [DA.add_variable] returns.
+   If [DA.add_variable] returns, its accumulator has the same record of
+   continuation uses as [dacc] ([cue_of]). It has a reading [tenv'] that
+   keeps [tenv] and under which the variable may occur in terms. For this
+   same [tenv'], [let_starts] holds with [good] and [good'] strengthened by
+   every such list ([let_starts_all], SimplifyEnvironmentAfterSpec.v).
 
-   THE PREMISES are those of [add_variable_starts_statement], word for
-   word: see the head of SimplifyBindingSpec.v for each, and for what
-   was observed of them on test calls. THE THREE ON THE TWO PROPERTIES
-   ([good_valid], [type_tags_hold], [good_kept_by_binding]) ARE ASKED
-   OF THE TWO PROPERTIES GIVEN, NOT OF THE PROPERTIES WITH A LIST
-   KEPT: the proof shows that they hold of those.
-
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
-   [environments] (coverage and conditions: the input environment, which
-   fits, with its one variable in its own cache, the name and the type
-   of the equation, and a faithful reading of the modes of the
-   environment answered), which fails as specified in its entry
-   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
-   reading outside an entry's coverage and conditions is not classified
-   by that entry; another entry may still apply.
-
-   ON RUNS: reach not shown. By a count outside this tree (version 7 of
-   the table of reach, row add_variable_starts), on runs of Simplify on
-   the tree's test units the premises that it checks hold together on
-   12021 of the 12473 calls of [DA.add_variable] that it checked (of
-   15493; [type_fits] and [binding_keeps] in part). On the others the
-   environment or the type does not read as one of the model's. It does
-   not check [runs_typed] nor the three premises on the two properties.
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify, and writes out none of them. *)
+   The premises and the groups of contracts are those of
+   [add_variable_starts_statement] (see the head comment of
+   SimplifyBindingSpec.v); this file adds no contract. [good_valid],
+   [type_tags_hold] and [good_kept_by_binding] are asked of [good] and
+   [good'] only, not of the properties with a list of outer places. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -110,10 +66,9 @@ From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyExprReadingsSpec SimplifyEnvironmentAfterSpec.
 Import ListNotations.
 
-(* [d] is the defining expression of the [Let] that binds the variable;
-   [ty] is the type that Simplify gives the variable, which reads as
-   [ty_m]; the kind of the [Let] is the kind of that type. The
-   premises are those of [add_variable_starts_statement]. *)
+(* [d] is the defining expression of the [Let] that binds the variable, and
+   [ty] the type that Simplify gives the variable, with the reading [ty_m];
+   the kind of the [Let] is that of [ty_m]. *)
 Definition add_variable_starts_fully_statement : Prop :=
   forall (R : readings) (X : expr_readings)
     (name_of : Simplify.decl.Name.t -> option name)

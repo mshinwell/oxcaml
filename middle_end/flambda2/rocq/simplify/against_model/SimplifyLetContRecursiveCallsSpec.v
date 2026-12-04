@@ -46,98 +46,29 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A RECURSIVE [Let_cont]: THE CALLS THAT THE TEXT
-   MAKES, from the text of [simplify_let_cont] (Simplify_let_cont_expr.v
-   of the Rocq text) on a recursive [Let_cont] to the call of the
-   [down_to_up] given. Proved:
-   SimplifyLetContRecursiveCallsProofs.v.
+(* The two statements here, proved in SimplifyLetContRecursiveCallsProofs.v,
+   list the calls that the Rocq text of Simplify makes on the way down of a
+   recursive [Let_cont], from [simplify_let_cont] (Simplify_let_cont_expr.v)
+   to the call of the [down_to_up] that it is given. README.md explains the
+   terms Rocq text of Simplify, the way down, fuel and answers.
+   [simplify_single_recursive_handler_calls_statement] is about one call of
+   [simplify_single_recursive_handler], with any continuation [K];
+   [simplify_let_cont_recursive_calls_statement] is about the whole path.
 
-   NO FACT OF THE STATES AND NO READING OF THE MODEL: the statements
-   have no record of states. Each says, of computations of the text,
-   that each RETURNED, at one execution fuel, from the state where the
-   one before ended. One way, of normal returns; nothing of a raise or
-   of a run out of fuel; no converse.
-
-   THE PATH, in the order of the text.
-   1. TO THE BODY ([rec_prefix_station], twenty-one computations;
-      [rec_body_station], six): the handlers are opened and made a
-      recursive group; the scopes and the costs of the environment are
-      set as for every [Let_cont]; the arities of the continuations
-      are recorded. Then the simplifier is called on the body, with a
-      callback of the text.
-   2. FROM THE BODY TO THE LOOP ([rec_handlers_station], twenty-three
-      computations), wherever that callback returns: the uses of the
-      continuations of the group in the body are read; the environment
-      common to the handlers is made by [prepare_dacc_for_handlers]
-      (ONE computation here: its text is not stepped through). Then
-      the loop of [simplify_recursive_handlers] is called on the
-      continuations that the body uses.
-   3. ONE TURN OF THE LOOP, wherever the loop is called. The loop
-      takes the least continuation of the set that it is given.
-      - WHERE THERE IS ONE ([rec_pick_station], three computations;
-        [rec_enter_station], twenty-one): the handler's environment is
-        the common one with the handler's parameters AT UNKNOWN TYPES;
-        the simplifier is called on the handler's term, with a
-        callback of the text; wherever that callback returns
-        ([rec_exit_station], seven computations; [rec_next_station],
-        six), the continuations of the group that the handler uses and
-        that are not simplified yet are added to the set, and THE LOOP
-        IS CALLED AGAIN, one unit of its fuel lower.
-      - WHERE THERE IS NONE ([rec_end_prefix_station], three
-        computations; [not_specialized], one or three;
-        [rec_end_station], nine): the simplified expression of the
-        [Let_cont] is made of the handlers simplified (sorted by
-        [sort_handlers], ONE computation here), and the [down_to_up]
-        given is called.
-
-   THE CALLBACKS AND THE LOOP ARE THOSE OF THE TEXT, AND ARE NOT
-   WRITTEN OUT: the statement says that there are two callbacks and a
-   loop function with which the calls returned the same, and what
-   holds wherever each returns. In the proof each is the closure that
-   the text has there.
-
-   TWO STATEMENTS.
-   - [simplify_single_recursive_handler_calls_statement]: the calls of
-     [simplify_single_recursive_handler] to the simplifier on the
-     handler's term, and from the callback of that call to the
-     continuation given, WHICH IS ANY FUNCTION.
-   - [simplify_let_cont_recursive_calls_statement]: the whole path.
-
-   THE PREMISES.
-   - A CLAIM, ASSUMED ([create_recursive_answers_constructor]): where
-     the declared [Original_handlers.create_recursive] returns, it
-     answers the constructor [Recursive] of its four arguments.
-   - FOUR CONDITIONS THAT SELECT ONE BRANCH OF THE RUN, each at the
-     actual call: the replay answers [Still_recording]
-     ([still_recording_at]); the accumulator after the body is not
-     lifting a continuation out ([not_lifting_out_at]); no
-     continuation was lifted after the handlers
-     ([no_lifted_continuation_at]); where the group has one
-     simplified handler, it is not to be specialized
-     ([no_specialization_at]).
-   LEFT OUT: a run in which one of the four fails; the text of
-   [prepare_dacc_for_handlers] and of [sort_handlers]; everything of
-   the way up.
-
-   THE FUEL. The callback of the body holds the fuel of the run of
-   the outer call, read by the text before the body goes down; the
-   functions from that callback to the loop each take one unit of it.
-   The statement says of the loop's fuel only that each turn takes
-   one unit ([fl = More g']) and that the next call is at the rest.
-
-   THE NAMES IN THE STATIONS: a value that only the station reads is
-   [v1], [v2], ...; a state inside it is [s1], [s2], .... The stations
-   were made from the hypotheses of the proof by a script; the proof
-   checks each against the text.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text:
-   [simplify_let_cont] 2722, [split_recursive_let_cont] 319,
-   [simplify_let_cont0] 2542, [after_downwards_traversal_of_body]
-   2461, [simplify_handlers] 2257 (its arm of a recursive group from
-   2400), [simplify_recursive_handlers] 2167,
-   [simplify_single_recursive_handler] 2089, [simplify_handler] 2049,
-   [after_downwards_traversal_of_body_and_handlers] 1809,
-   [specialize_continuation_if_needed] 1730. *)
+   The second statement assumes the claim
+   [create_recursive_answers_constructor] and [still_recording_at]. Where
+   [simplify_let_cont] returns, its run goes to a call of the simplifier on
+   the body, with the same answer. Wherever the callback of the body returns
+   under [not_lifting_out_at], its run goes to a call of the loop of
+   [simplify_recursive_handlers], with the same answer. Wherever a call of
+   the loop returns under [no_lifted_continuation_at] and
+   [no_specialization_at], it takes one unit of the loop's fuel, and either
+   finds no continuation left and calls the [down_to_up], or takes the least
+   continuation left and calls the simplifier on its handler's term; wherever
+   the callback of that call returns, the loop is called again at the rest
+   of the fuel, with the same answer. The callbacks and the loop function are
+   those of the text and are not written out: the statements say that some
+   exist with which the calls return the same answer. *)
 
 From Stdlib Require Import ZArith List Bool.
 From Simplify Require Import Port_monad Kit_laws.
@@ -172,10 +103,10 @@ Local Abbreviation UDt :=
 Local Abbreviation dtu_type :=
   (Simplify.decl.Simplify_common.down_to_up SEt).
 
-(* The type of the loop of [simplify_recursive_handlers]: its fuel,
-   the constants lifted after the fork, the uses so far, the
-   continuations to simplify, those simplified, the handlers
-   simplified, the accumulator. *)
+(* The type of the loop of [simplify_recursive_handlers]. Its arguments are
+   its fuel, the constants lifted after the fork, the uses so far, the
+   continuations to simplify, those simplified, the simplified handlers and
+   the accumulator. *)
 Definition loop_type : Type :=
   fuel -> LCSt -> CUEt -> KSx.t -> KSx.t -> KMx.t HADT -> DAt ->
   M (SEt * DAt).
@@ -184,11 +115,10 @@ Definition loop_type : Type :=
 (* 1. The claim, and three values that the text makes                       *)
 (* ======================================================================== *)
 
-(* A CLAIM, ASSUMED. Where the declared
-   [Original_handlers.create_recursive] returns, it answers the
-   constructor [Recursive] of its four arguments. Read:
-   decl/Original_handlers.v, where the type is the compiler's
-   (private) variant and the function is a declaration. *)
+(* The claim that the second statement assumes: where the declared
+   [Original_handlers.create_recursive] returns, it answers the constructor
+   [Recursive] of its four arguments. decl/Original_handlers.v declares the
+   function, and the type is the compiler's private variant. *)
 Definition create_recursive_answers_constructor : Prop :=
   forall (ip : BPs) (lp : Simplify.decl.Lifted_cont_params.t)
     (chs : ORHs) (cbl : bool) (n : nat) (s : ocaml_state) (oh : OHx.t)
@@ -196,13 +126,13 @@ Definition create_recursive_answers_constructor : Prop :=
     run (OHx.create_recursive ip lp chs cbl) n s = Returned oh s' ->
     oh = OHx.Recursive ip lp chs cbl.
 
-(* The recursive group that the text makes of the handlers opened: no
-   lifted parameter, and it can be lifted. *)
+(* The recursive group that the text makes of the handlers: it has no lifted
+   parameter, and it can be lifted. *)
 Definition rec_handlers (ip : BPs) (chs : ORHs) : OHx.t :=
   OHx.Recursive ip Simplify.decl.Lifted_cont_params.empty chs true.
 
-(* The record that the text makes where the loop has no continuation
-   left (lines 2209 to 2222). *)
+(* The record that the text makes where the loop has no continuation left
+   (lines 2209 to 2222 of Simplify_let_cont_expr.v). *)
 Definition rec_data (dj : DEt) (plc : LCSt) (ip : BPs) (chs : ORHs)
     (cue_b : CUEt) (dacc_c : DAt) (se_b : SEt) (cue : CUEt)
     (consts_b c : LCSt) (iepa : EPAt) (hs : KMx.t HADT)
@@ -222,8 +152,8 @@ Definition rec_data (dj : DEt) (plc : LCSt) (ip : BPs) (chs : ORHs)
      LCx.invariant_extra_params_and_args := iepa;
      LCx.handlers := hs |}.
 
-(* The record that the text makes of a handler simplified (lines 2152
-   to 2159). *)
+(* The record that the text makes of a simplified handler (lines 2152 to
+   2159). *)
 Definition rec_rebuild (hp : BPs) (hh : FlE) (hc : bool) (se_h : SEt)
     (cold : bool) (used1 : KSx.t) (decisions : UDt) : HADT :=
   {| LCx.original :=
@@ -242,13 +172,25 @@ Definition rec_rebuild (hp : BPs) (hh : FlE) (hc : bool) (se_h : SEt)
 (* 2. The stations                                                          *)
 (* ======================================================================== *)
 
-(* TO THE REPLAY: twenty-one computations at the fuel [n] from the
-   state [s], each from the state where the one before ended. The
-   handlers are opened ([ip]: the invariant parameters; [body]) and
-   made one group ([chs]); the lifted constants are taken out of the
-   accumulator ([dacc1], [plc]); the environment of the join ([dj])
-   and that of the body ([denv_b]) are made; the replay history of
-   the environment of the body is read ([rh]). *)
+(* A station lists computations of the text in its order, each of which
+   returns from the state where the one before it ends, at one fuel of the
+   run: the number that [run] is given, apart from the fuels of type [fuel]
+   that functions of the text take. In a station, [v1], [v2], ... are values
+   and [s1], [s2], ... states used only there. The stations follow these
+   functions of Simplify_let_cont_expr.v, which start at the lines given:
+   [simplify_let_cont] 2722, [split_recursive_let_cont] 319,
+   [simplify_let_cont0] 2542, [after_downwards_traversal_of_body] 2461,
+   [simplify_handlers] 2257 (its arm of a recursive group from 2400),
+   [simplify_recursive_handlers] 2167, [simplify_single_recursive_handler]
+   2089, [simplify_handler] 2049,
+   [after_downwards_traversal_of_body_and_handlers] 1809 and
+   [specialize_continuation_if_needed] 1730. *)
+
+(* To the replay: twenty-one computations at the fuel [n] from the state [s].
+   They open the handlers into [ip], [body] and the group [chs], take the
+   lifted constants [plc] out of the accumulator ([dacc1]), make the
+   environments [dj] of the join and [denv_b] of the body, and fetch the
+   replay history [rh] of [denv_b]. *)
 Definition rec_prefix_station (dacc : decl.Downwards_acc.t) (handlers :
     Flambda.Recursive_let_cont_handlers.t) (n : nat) (s : ocaml_state) (ip :
     Bound_parameters.t) (body : Flambda.expr) (chs : Continuation.Lmap.t
@@ -305,10 +247,9 @@ Definition rec_prefix_station (dacc : decl.Downwards_acc.t) (handlers :
        Returned denv_b s20
     /\ run (Simplify_import.DE.replay_history denv_b) n s20 = Returned rh v.
 
-(* FROM THE REPLAY TO THE BODY: six computations from the state [v].
-   The replay answers [Still_recording]; the environment of the body
-   and the arities of the group are put in the accumulator
-   ([dacc_b]). *)
+(* From the replay to the body: six computations from the state [v]. The
+   replay answers [Still_recording], and the environment of the body and the
+   arities of the group are put in the accumulator ([dacc_b]). *)
 Definition rec_body_station (ip : Bound_parameters.t) (chs :
     Continuation.Lmap.t decl.One_recursive_handler.t) (dacc1 :
     Simplify_import.DA.t) (cbl : bool) (denv_b : Simplify_import.DE.t) (rh :
@@ -327,16 +268,15 @@ Definition rec_body_station (ip : Bound_parameters.t) (chs :
     /\ run (Simplify_import.DA.with_continuation_uses_env v2 v4) n s5 =
        Returned dacc_b vb.
 
-(* FROM THE BODY TO THE LOOP: twenty-three computations at the fuel
-   [m] from the state [w0], on the accumulator [dacc_ab] that the
-   callback of the body is given. [dacc_c]: that accumulator with its
-   lifted constants taken out ([consts_b]); [cue_b]: its uses;
-   [alc_prev]: what it says of lifting; [all_conts]: the
-   continuations of the group; [used]: those that the body uses;
-   [iepa]: the extra parameters of the invariant parameters;
-   [common]: the environment common to the handlers; [dacc_h0]: the
-   accumulator that the loop is given. [prepare_dacc_for_handlers] is
-   run at the fuel [More g]. *)
+(* From the body to the loop: twenty-three computations at the fuel [m] from
+   the state [w0], on the accumulator [dacc_ab] given to the callback of the
+   body. [dacc_c] is [dacc_ab] without its lifted constants [consts_b];
+   [cue_b] is its uses and [alc_prev] what it says of lifting; [used] is the
+   set of the continuations [all_conts] of the group that the body uses;
+   [iepa] holds the extra parameters and arguments computed for the invariant
+   parameters; [common] is the environment of the handlers and [dacc_h0] the
+   accumulator given to the loop. [prepare_dacc_for_handlers] is one
+   computation here, at the fuel [More g]. *)
 Definition rec_handlers_station (ip : Bound_parameters.t) (chs :
     Continuation.Lmap.t decl.One_recursive_handler.t) (dj :
     Simplify_import.DE.t) (g : fuel) (dacc_ab : Simplify_import.DA.t) (m :
@@ -387,10 +327,10 @@ Definition rec_handlers_station (ip : Bound_parameters.t) (chs :
     /\ run (Simplify_import.DA.denv dacc_h0) m s21 = Returned common s22
     /\ run (assert_ (negb v14)) m s22 = Returned v18 w.
 
-(* THE LOOP TAKES A CONTINUATION: three computations at the fuel [p]
-   from the state [x0]. [cont] is the least of [reach]; [reach1] is
-   [reach] without it; its handler of the group has the parameters
-   [hp], the term [hh] and the mark [hc]. *)
+(* The loop takes a continuation: three computations at the fuel [p] from the
+   state [x0]. [cont] is the least element of [reach], [reach1] is [reach]
+   without it, and its handler in the group has the parameters [hp], the term
+   [hh] and the mark of coldness [hc]. *)
 Definition rec_pick_station (chs : Continuation.Lmap.t
     decl.One_recursive_handler.t) (reach : Continuation.Set_.t) (p : nat) (x0
     : ocaml_state) (cont : Continuation.Set_.elt) (reach1 :
@@ -402,12 +342,11 @@ Definition rec_pick_station (chs : Continuation.Lmap.t
     /\ run (Continuation.Lmap.find cont chs) p s2 = Returned {| ORHx.params :=
        hp; ORHx.handler := hh; ORHx.is_cold := hc |} x1.
 
-(* TO THE HANDLER'S TERM: twenty-one computations from the state
-   [x1]. The handler's environment is [common] with the parameters
-   [hp] AT UNKNOWN TYPES, the lifted constants [c] and the code age
-   relation of the accumulator; the unboxing decisions are made
-   ([decisions]); the uses are reset and the flow analysis enters the
-   continuation ([dacc_h]). *)
+(* To the handler's term: twenty-one computations from the state [x1]. They
+   add the parameters [hp] to [common] at unknown types, give [cold], make
+   the unboxing decisions [decisions], put the environment that
+   [make_decisions] returns in [dacc], reset the uses and enter [cont] in the
+   flow analysis, which gives [dacc_h]. *)
 Definition rec_enter_station (common : decl.Downwards_env.t) (c :
     Simplify_import.LCS.t) (dacc : Simplify_import.DA.t) (ip :
     Bound_parameters.t) (cont : Continuation.Set_.elt) (hp :
@@ -449,12 +388,11 @@ Definition rec_enter_station (common : decl.Downwards_env.t) (c :
     /\ run (Simplify_import.DA.map_flow_acc v17 v19) p s20 = Returned dacc_h
        x2.
 
-(* FROM THE HANDLER'S TERM: seven computations at the fuel [q] from
-   the state [y0], on the accumulator [dacc_ah] that the callback of
-   the handler is given. The flow analysis leaves the continuation
-   ([dacc_x]); the uses in the handler are marked not inlinable and
-   joined to the uses so far ([cue1]); [used1]: the continuations of
-   the group that the handler uses. *)
+(* From the handler's term: seven computations at the fuel [q] from the state
+   [y0], on the accumulator [dacc_ah] given to the callback of the handler.
+   The flow analysis leaves [cont] ([dacc_x]); the uses in the handler are
+   marked non-inlinable and joined to [cue] ([cue1]); [used1] is the set of
+   the continuations of the group that the handler uses. *)
 Definition rec_exit_station (cont : Continuation.Set_.elt) (cue :
     Simplify_import.CUE.t) (all_conts : Continuation.Set_.t) (dacc_ah :
     decl.Downwards_acc.t) (q : nat) (y0 : ocaml_state) (dacc_x :
@@ -472,12 +410,11 @@ Definition rec_exit_station (cont : Continuation.Set_.elt) (cue :
        s6
     /\ run (Continuation.Set_.inter all_conts v4) q s6 = Returned used1 y1.
 
-(* TO THE NEXT TURN: six computations from the state [y1]. The lifted
-   constants are taken out ([dacc_l1], joined to [c]: [c1]); [cont]
-   is added to those simplified ([done1]); the continuations that the
-   handler uses and that are not simplified are added to those to
-   simplify ([reach2]); the handler simplified is added to the
-   handlers ([hs1]). *)
+(* To the next turn: six computations from the state [y1]. [dacc_l1] is
+   [dacc_x] without its lifted constants, and [c1] is [c] joined with them;
+   [done1] adds [cont] to those simplified; [reach2] adds to [reach1] the
+   continuations that the handler uses and that are not simplified yet; [hs1]
+   adds the simplified handler to [hs]. *)
 Definition rec_next_station (c : Simplify_import.LCS.t) (done :
     Continuation.Set_.t) (hs : Continuation.Map.t
     LCx.handler_after_downwards_traversal) (cont : Continuation.Set_.elt)
@@ -499,10 +436,10 @@ Definition rec_next_station (c : Simplify_import.LCS.t) (done :
     /\ run (Continuation.Map.add cont (rec_rebuild hp hh hc se_h cold used1
        decisions) hs) q s5 = Returned hs1 y.
 
-(* THE LOOP HAS NO CONTINUATION LEFT: three computations at the fuel
-   [p] from the state [x0]. [KSx.min_elt_opt] answers none; the
-   accumulator is given back what it said of lifting, and its lifted
-   continuations are taken out: there is none ([dacc_e0]). *)
+(* The loop has no continuation left: three computations at the fuel [p] from
+   the state [x0]. [KSx.min_elt_opt] answers none; the accumulator gets back
+   [alc_prev], and its lifted continuations, of which there are none, are
+   taken out ([dacc_e0]). *)
 Definition rec_end_prefix_station (alc_prev : decl.Are_lifting_conts.t) (reach
     : Continuation.Set_.t) (dacc_l : Simplify_import.DA.t) (p : nat) (x0 :
     ocaml_state) (dacc_e0 : Simplify_import.DA.t) (x1 : ocaml_state) : Prop :=
@@ -513,12 +450,11 @@ Definition rec_end_prefix_station (alc_prev : decl.Are_lifting_conts.t) (reach
     /\ run (Simplify_import.DA.get_and_clear_lifted_continuations v1) p s2 =
        Returned (dacc_e0, []) x1.
 
-(* TO THE END, from the state [x2]: nine computations. The lifted
-   constants are put back; the uses of the continuations of the group
-   are taken out of the uses; each handler simplified is made a
-   handler to rebuild; the handlers are sorted; the simplified
-   expression of the [Let_cont] is made ([se_e]) of the simplified
-   body [se_b]. *)
+(* To the end: nine computations from the state [x2]. The lifted constants
+   are put back; the uses of the continuations in [hs] are removed; each
+   simplified handler is made a handler to rebuild; the handlers are sorted
+   by one computation, [sort_handlers]; and the simplified expression [se_e]
+   of the [Let_cont] is made with the simplified body [se_b]. *)
 Definition rec_end_station (dj : Simplify_import.DE.t) (plc :
     decl.Lifted_constant_state.t) (ip : Bound_parameters.t) (chs :
     Continuation.Lmap.t decl.One_recursive_handler.t) (cue_b :
@@ -565,9 +501,9 @@ Definition rec_end_station (dj : Simplify_import.DE.t) (plc :
 (* 3. The conditions that select a branch                                   *)
 (* ======================================================================== *)
 
-(* At the actual call (the computations of [rec_prefix_station] before
-   it), where [Replay_history.replay_continuation_mapping] returns, it
-   answers [Still_recording]. *)
+(* After the computations of [rec_prefix_station], where
+   [Replay_history.replay_continuation_mapping] returns, it answers
+   [Still_recording]. *)
 Definition still_recording_at (dacc : DAt)
     (handlers : Simplify.decl.Flambda.Recursive_let_cont_handlers.t)
     (n : nat) (s : ocaml_state) : Prop :=
@@ -579,18 +515,17 @@ Definition still_recording_at (dacc : DAt)
       run (RHx.replay_continuation_mapping rh) n v = Returned r v' ->
       r = RHx.Still_recording.
 
-(* Where [DA.are_lifting_conts] returns on the accumulator that the
-   callback of the body is given, it does not answer
-   [Lifting_out_of]. *)
+(* Where [DA.are_lifting_conts] returns on the accumulator given to the
+   callback of the body, it does not answer [Lifting_out_of]. *)
 Definition not_lifting_out_at (dacc_ab : DAt) (m : nat) (w0 : ocaml_state)
     : Prop :=
   forall (alc : ALCx.t) (w : ocaml_state) (k : Kc),
     run (DAx.are_lifting_conts dacc_ab) m w0 = Returned alc w ->
     alc <> ALCx.Lifting_out_of k.
 
-(* At a call of the loop with no continuation left: where
-   [DA.get_and_clear_lifted_continuations] returns, it answers no
-   lifted continuation. *)
+(* At a call of the loop with no continuation left, where
+   [DA.get_and_clear_lifted_continuations] returns, it answers no lifted
+   continuation. *)
 Definition no_lifted_continuation_at (alc_prev : ALCx.t) (reach : KSx.t)
     (dacc_l : DAt) (p : nat) (x0 : ocaml_state) : Prop :=
   forall (s1 : ocaml_state) (d1 : DAt) (s2 : ocaml_state) (d2 : DAt)
@@ -601,11 +536,10 @@ Definition no_lifted_continuation_at (alc_prev : ALCx.t) (reach : KSx.t)
     = Returned (d2, l) x1 ->
     l = [].
 
-(* THE GROUP IS NOT SPECIALIZED: [Continuation.Map.get_singleton] of
-   the handlers simplified answers none; or it answers one, and the
-   test of the text, whether its continuation is among those to
-   specialize, answers false. From the state [x1] to the state
-   [x2]. *)
+(* The group is not specialized, from the state [x1] to the state [x2]:
+   [Continuation.Map.get_singleton] of the simplified handlers answers none,
+   or it answers one, and the test of the text, whether its continuation is
+   among those to specialize, answers false. *)
 Definition not_specialized (hs : KMx.t HADT) (dacc_e0 : DAt) (p : nat)
     (x1 x2 : ocaml_state) : Prop :=
   run (KMx.get_singleton hs) p x1 = Returned None x2
@@ -615,10 +549,9 @@ Definition not_specialized (hs : KMx.t HADT) (dacc_e0 : DAt) (p : nat)
        /\ run (DAx.continuations_to_specialize dacc_e0) p s1 = Returned st s2
        /\ run (KSx.mem sc st) p s2 = Returned false x2.
 
-(* At a call of the loop with no continuation left (the computations
-   of [rec_end_prefix_station] before it): where the group has one
-   handler simplified and the test of the text returns, it answers
-   false. *)
+(* At a call of the loop with no continuation left, after the computations
+   of [rec_end_prefix_station]: where the group has one simplified handler
+   and the test of the text returns, it answers false. *)
 Definition no_specialization_at (alc_prev : ALCx.t) (reach : KSx.t)
     (hs : KMx.t HADT) (dacc_l : DAt) (p : nat) (x0 : ocaml_state) : Prop :=
   forall (dacc_e0 : DAt) (x1 : ocaml_state) (sc : Kc) (sh : HADT)
@@ -634,8 +567,11 @@ Definition no_specialization_at (alc_prev : ALCx.t) (reach : KSx.t)
 (* 4. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE CALLS OF [simplify_single_recursive_handler], at any fuel [gk]
-   of it, any continuation [K] given and the simplifier at a fuel. *)
+(* Wherever [simplify_single_recursive_handler] returns, at any fuel [gk] and
+   with the simplifier at any fuel [f1], its run is [rec_enter_station] and
+   then the simplifier on the handler's term with a callback [cbh], with the
+   same answer; wherever [cbh] returns, its run is [rec_exit_station] and
+   then [K], with the same answer. *)
 Definition simplify_single_recursive_handler_calls_statement : Prop :=
   forall (gk f1 : fuel) (cue : CUEt) (ip : BPs) (c : LCSt)
     (all_conts : KSx.t) (common : DEt) (dacc : DAt) (cont : Kc) (hp : BPs)
@@ -667,14 +603,17 @@ Definition simplify_single_recursive_handler_calls_statement : Prop :=
                   q y1
                 = Returned r3 t3.
 
-(* THE CALLS OF THE WAY DOWN OF A RECURSIVE [Let_cont], IN ONE
-   STATEMENT. *)
+(* The calls on the body of a recursive [Let_cont], on its handlers and on
+   the [down_to_up] given, under the conditions of return and of branch at
+   each step, as the head comment says. *)
 Definition simplify_let_cont_recursive_calls_statement : Prop :=
   forall (f1 : fuel) (dacc : DAt)
     (handlers : Simplify.decl.Flambda.Recursive_let_cont_handlers.t)
     (dtu : dtu_type) (n : nat) (s : ocaml_state) (out : SEt * DAt)
     (s' : ocaml_state),
     create_recursive_answers_constructor ->
+    (* CR-someday mshinwell: This premise leaves out the runs in which the
+       replay history of the body's environment answers [Replayed]. *)
     still_recording_at dacc handlers n s ->
     run
       (LCx.simplify_let_cont (Simplify.Simplify_expr.simplify_expr f1)
@@ -692,6 +631,9 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
          = Returned out s'
       /\ forall (dacc_ab : DAt) (se_b : SEt) (m : nat) (w0 : ocaml_state)
            (r1 : SEt * DAt) (t1 : ocaml_state),
+           (* CR-someday mshinwell: This premise leaves out the runs in which
+              the accumulator given to the callback of the body is lifting a
+              continuation out ([Lifting_out_of]). *)
            not_lifting_out_at dacc_ab m w0 ->
            run (cb1 dacc_ab se_b) m w0 = Returned r1 t1 ->
            exists (g : fuel) (dacc_c : DAt) (consts_b : LCSt) (cue_b : CUEt)
@@ -708,6 +650,10 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
                   (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt)
                   (p : nat) (x0 : ocaml_state) (r2 : SEt * DAt)
                   (t2 : ocaml_state),
+                  (* CR-someday mshinwell: These two premises leave out the
+                     calls of the loop with no continuation left at which a
+                     continuation was lifted, or at which the group has one
+                     simplified handler that is to be specialized. *)
                   no_lifted_continuation_at alc_prev reach dacc_l p x0 ->
                   no_specialization_at alc_prev reach hs dacc_l p x0 ->
                   run (LOOP fl c cue reach done hs dacc_l) p x0

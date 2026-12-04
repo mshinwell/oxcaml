@@ -25,22 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: The clause [let_cont_kept_exn_asks_clause] names the call
-   [Expr.descr] of [simplify_expr] (Simplify_expr.v). It and the four
-   definitions before it then name the three traces of
+(* CR mshinwell: the clause [let_cont_kept_exn_asks_clause], with
+   [kept_exn_trace_asks] and the three definitions of the nest before
+   it ([kept_exn_after_handler_asks], [kept_exn_handler_asks],
+   [kept_exn_after_body_asks]), is a nest over the way of the text of
+   [simplify_let_cont] (Simplify_let_cont_expr.v): the call
+   [Expr.descr], then the three traces of the files
    SimplifyLetContToBodyTraceSpec.v,
    SimplifyLetContToKeptExnHandlerTraceSpec.v and
-   SimplifyLetContToEndExnTraceSpec.v, in the order of the calls of
-   [simplify_let_cont] (Simplify_let_cont_expr.v). They write out none of
-   those calls, which are in the traces, whose files have their own CR;
-   they are predicates, not a transcription of the text.
-   Simplify_let_cont_expr.v follows
+   SimplifyLetContToEndExnTraceSpec.v, taken by name, in the order of
+   that text. It writes out no call of that text itself (the calls
+   are in the traces, whose files have their own CR). It is a
+   predicate of these proofs, and no transcription of that text as a
+   function. That file follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), which is under the compiler's
-   licence (LGPL-2.1 with the special exception on linking; see the file
-   LICENSE at the root of this repository), while the header above is the
-   MIT header of this folder. Which notice should this file carry: the
-   compiler's, this one, or both, each with its own scope? *)
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
 
 (* This file defines [let_cont_kept_exn_asks_clause]: the clause of [asks],
    what a term asks of its run on the way down in the induction over a term

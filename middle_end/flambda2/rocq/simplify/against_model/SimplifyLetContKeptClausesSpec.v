@@ -25,22 +25,24 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: [let_cont_kept_asks_clause] and the five definitions
-   before it, from [kept_end_asks] to [kept_trace_asks], name the caller's
-   [Expr.descr], then follow [simplify_let_cont] (Simplify_let_cont_expr.v)
-   through the traces of SimplifyLetContToBodyTraceSpec.v,
+(* CR mshinwell: the clause [let_cont_kept_asks_clause], with
+   [kept_trace_asks] and the four definitions before it, is a nest
+   over the way of the text of [simplify_let_cont]
+   (Simplify_let_cont_expr.v): the call [Expr.descr], then the three
+   traces of the files SimplifyLetContToBodyTraceSpec.v,
    SimplifyLetContToKeptHandlerTraceSpec.v and
-   SimplifyLetContToEndTraceSpec.v, named in the order of that text. They
-   write out none of the calls inside [simplify_let_cont], which are in the
-   traces, whose files have their own CR. They are a predicate of these
-   proofs, not a transcription of that text as a function.
-   Simplify_let_cont_expr.v follows
+   SimplifyLetContToEndTraceSpec.v, taken by name, in the order of
+   that text. It writes out no call of that text itself (the calls
+   are in the traces, whose files have their own CR). It is a
+   predicate of these proofs, and no transcription of that text as a
+   function. That file follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), which is under the
-   compiler's licence (LGPL-2.1 with the special exception on linking; see
-   the file LICENSE at the root of this repository). The header above is
-   the MIT header of this folder. Which notice should this file carry: that
-   of the source, this one, or both, each with its own scope? *)
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The head above
+   is the MIT head of this folder. Which notice should this file
+   carry: the donor's head, this one, or both with separately scoped
+   notices? *)
 
 (* This file defines [let_cont_kept_asks_clause], the clause of the
    induction over a term (SimplifyExprInductionSpec.v) for a [Let_cont]
@@ -62,9 +64,7 @@
    Every exit of the body by the continuation must admit the handler's
    environment [target] ([exits_admit]): with values that the handler
    accepts bound to its parameters, the exit starts the handler under
-   [target]. Nothing here applies [joined_exits_admit]
-   (FlambdaModelJoinExitsSpec.v), which gives this at a join under its own
-   premises. README.md explains the terms reading, accumulator and Rocq
+   [target]. README.md explains the terms reading, accumulator and Rocq
    text of Simplify, and which join and which meet are meant. *)
 
 From Stdlib Require Import ZArith List.

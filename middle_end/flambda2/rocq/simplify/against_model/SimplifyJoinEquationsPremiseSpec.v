@@ -26,53 +26,31 @@
  ******************************************************************************)
 
 
-(* A DRAFT, ON THE KIT OF CODES. THE WHOLE PREMISE OF EACH OF THE TWO
-   STATEMENTS OF THE UNIT OF THE EQUATIONS ON THE PARAMETERS OF A
-   CONTINUATION, AS ONE DEFINITION OVER A MACHINE AND OVER CODES
-   ([gequations_premise], [gequations_names_premise]), so that the
-   statements are said with no premise in a form over the machine of
-   Simplify's Rocq text ([equations_on_params_machine_statement],
-   [equations_names_machine_statement],
-   SimplifyJoinEquationsStatementsSpec.v), and so that the Example
-   (SimplifyJoinEquationsJointExample.v) shows the whole premise at
-   a toy machine. NOTHING IS PROVED HERE.
+(* This file defines the whole premise of each of the two statements about
+   [add_equations_on_params] (Join_points.v), which adds to a typing
+   environment the equations on the parameters of a continuation:
+   [gequations_premise] for the first and [gequations_names_premise] for
+   the second. Each is the one premise of its statement at the machine of
+   the text: [equations_on_params_machine_statement] and
+   [equations_names_machine_statement] in
+   SimplifyJoinEquationsStatementsSpec.v. The premises range over a machine
+   and over codes, so that SimplifyJoinEquationsJointExample.v can show them
+   at a toy machine. Nothing is proved here. README.md explains the terms
+   reading, codes, over a machine, held, ok, stays, anchored and nest of
+   premises on calls.
 
-   WHAT A PREMISE IS MADE OF.
-   - [gequations_groups]: what both statements take of the laws and
-     of the claims: the law of the readings; that the two views
-     follow the states ([gview_follows], of the kit); the claims of
-     a meet ([gmeet_claims]), of the adding of an equation
-     ([gequation_sound_claims], SimplifyTermsCallsSpec.v: the claim
-     [gequation_claims] of SimplifyEquationClaimsSpec.v without its
-     part of the simples at the normal name mode, which is asked of
-     the calls of the first nest), of the unknown type of a subkind
-     ([gsubkind_claims]) and of the parameters ([gparameter_claims]).
-     THE LAW OF THE READINGS IS ITS FIRST PART, in the kit's form over
-     a machine ([gtype_env_follow], SimplifyStateLawsMachineSpec.v):
-     the reading of a type held and the readings of an environment
-     held are the same at a later state. For that form the readings
-     are over codes: the types of an accumulator, of a simple and of
-     a bound variable, which the unit does not read, are [El] of
-     three codes that the definitions take.
-   - Of the state [s] of the call of the text: it has [gok], it holds
-     the inputs, and THE START CONDITION ([gequations_start];
-     [gequations_names_start] for the second statement): the
-     environment reads, the parameters read ([gparams_read_at]: the
-     variable of each through the view of the variables, at that
-     state), the types of the arguments read as aliases
-     ([garg_types_read]), the inputs fit ([gequations_inputs_fit]),
-     and THE NEST ([gloop_asks_calls]; and [gloop_adds_no_name_calls]
-     for the second), asked from the states that follow [s].
-   The three definitions of what is read at the start have the text
-   of [params_read_at] (SimplifyJoinEquationsStatesSpec.v), of the
-   [arg_types_read] (SimplifyExprReadingsSpec.v) and of the
-   [equations_inputs_fit] (SimplifyJoinEquationsSpec.v), with
-   the readings over a machine.
+   A premise has two parts. The first, [gequations_groups], holds the laws
+   and the contracts that both statements assume. The second is about the
+   state [s] of the call: [s] has [gok], holds the inputs and satisfies the
+   start condition, [gequations_start] for the first statement and
+   [gequations_names_start] for the second. The start condition gives, at
+   [s], a reading [tenv] of the environment and readings of the parameters
+   and of the argument types, and asks [gequations_inputs_fit] of them. It
+   ends with a nest of premises on the calls of the loop: the first call is
+   anchored at [s], and each later call at the state after the call before.
 
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   README.md says, at the words "WHICH JOIN AND WHICH MEET", which join and
+   which meet this file means. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -104,6 +82,9 @@ Section Premise.
 
   Variable St : gstates.
   Variables te_c ty_c bps_c bp_c nm_c ks_c kd_c mw_c am_c : code.
+  (* [gtype_env_follow] takes readings over codes, so these three codes give
+     the types of the accumulator, of simples and of bound variables; the
+     statements here use no reading of them. *)
   Variables dacc_c smp_c bvar_c : code.
   Variables V Dv Dn : Type.
   Variable Rs :
@@ -133,13 +114,12 @@ Section Premise.
     El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c).
 
   (* ====================================================================== *)
-  (* 1. What is read at the start                                           *)
+  (* 1. The readings at the start                                           *)
   (* ====================================================================== *)
 
-  (* THE PARAMETERS READ, AT A STATE, as the variables [params], in
-     their order, and as the kinds and the subkinds [kinds], one for
-     each: the variable of each parameter is read through the view of
-     the table of variables, at that state. *)
+  (* At [s], the parameters [params'] have the variables [params] as
+     readings through the view [tv], in order, and [subkind_of] maps
+     their kinds with subkinds to [kinds], as in [params_read_at]. *)
   Definition gparams_read_at (s : m_state MC) (params' : El bps_c)
       (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) : Prop :=
@@ -148,7 +128,9 @@ Section Premise.
     /\ Forall2 (fun p k => subkind_of (r_param_ks Jr p) = Some k)
          (r_params Jr params') kinds.
 
-  (* The types read, at a state, as the aliases of the arguments. *)
+  (* At [s], each type of [tys] has a reading whose alias is the argument at
+     its place in [args]: [arg_types_read] (SimplifyExprReadingsSpec.v)
+     over a machine. *)
   Definition garg_types_read (s : m_state MC) (tys : list (El ty_c))
       (args : list simple) : Prop :=
     Forall2
@@ -157,19 +139,27 @@ Section Premise.
            r_type (Rs s) ty = Some ty_m /\ get_alias_opt ty_m = Some s_m)
       tys args.
 
-  (* The inputs fit: the environment; the parameters are defined in
-     it; what each type reads as fits it and is of the kind of its
-     parameter. *)
+  (* [typing_env_fits] holds of [tenv], which binds each variable of
+     [params], and the reading at [s] of each type, if any, fits [tenv]
+     ([type_fits]) and has the kind at its place in [kinds]. *)
   Definition gequations_inputs_fit (s : m_state MC) (tenv : Typing_env.t)
       (params : list variable)
       (kinds : list (flambda_kind * param_subkind))
       (tys : list (El ty_c)) : Prop :=
     typing_env_fits tenv
     /\ Forall (fun x => Typing_env.mem None tenv (Name_var x) = true) params
+    (* CR-someday mshinwell: This asks one kind for each argument type, so
+       it leaves out a call with more argument types than parameters, which
+       the loop of Join_points.v accepts for a recursive continuation. *)
     /\ Forall2
          (fun ty k =>
             forall t : flambda_type,
               r_type (Rs s) ty = Some t ->
+              (* CR-someday mshinwell: [type_fits] does not hold, and so the
+                 start is left out, for a reading of the start environment
+                 that has no entry for a symbol of another compilation unit
+                 that an argument type names
+                 (SimplifyJoinEquationsMachineSpec.v, at the first nest). *)
               type_fits tenv t /\ FlambdaTypeGrammar.kind t = fst k)
          tys kinds.
 
@@ -177,8 +167,9 @@ Section Premise.
   (* 2. The start conditions                                                *)
   (* ====================================================================== *)
 
-  (* THE START CONDITION OF THE FIRST STATEMENT, of the state [s] of
-     the call of the text. *)
+  (* This is the start condition of the first statement, at the state [s]
+     of the call: [tenv] is a reading of [te], the three conditions above
+     hold, and so does the nest [gloop_asks_calls] of the calls of the loop. *)
   Definition gequations_start (te : El te_c) (params' : El bps_c)
       (tys : list (El ty_c)) (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple)
@@ -193,8 +184,9 @@ Section Premise.
          unknown_with_subkind meet bottom add_equation te
          (r_params Jr params') tys s.
 
-  (* THE START CONDITION OF THE SECOND STATEMENT: that of the first,
-     and the second nest. *)
+  (* This is the start condition of the second statement: that of the
+     first, and the nest [gloop_adds_no_name_calls], which asks that the
+     meets and the equations add no name. *)
   Definition gequations_names_start (te : El te_c) (params' : El bps_c)
       (tys : list (El ty_c)) (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple)
@@ -210,7 +202,9 @@ Section Premise.
   (* 3. The whole premises                                                  *)
   (* ====================================================================== *)
 
-  (* WHAT BOTH STATEMENTS TAKE OF THE LAWS AND OF THE CLAIMS. *)
+  (* These are the laws and contracts that both statements assume. Here
+     [gequation_sound_claims] is [gequation_claims] without its part on
+     keeping the simples at the normal name mode; the first nest asks it. *)
   Definition gequations_groups : Prop :=
     gtype_env_follow O El_o O1 El_o1 MC dacc_c te_c ty_c smp_c bvar_c St Rs
     /\ gview_follows St tv
@@ -224,8 +218,8 @@ Section Premise.
          vr tn nr subkind_of kind_of to_list name kind kind_of_subkind
          bottom.
 
-  (* THE WHOLE PREMISE OF THE FIRST STATEMENT, of the inputs of a call
-     of the text and of the state [s] of that call. *)
+  (* This is the whole premise of the first statement, about the inputs of
+     a call and the state [s] of that call. *)
   Definition gequations_premise (te : El te_c) (params' : El bps_c)
       (tys : list (El ty_c)) (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple)
@@ -235,7 +229,7 @@ Section Premise.
     /\ gheld St s (te, params', tys)
     /\ gequations_start te params' tys tenv params kinds args s.
 
-  (* THE WHOLE PREMISE OF THE SECOND STATEMENT. *)
+  (* This is the whole premise of the second statement. *)
   Definition gequations_names_premise (te : El te_c) (params' : El bps_c)
       (tys : list (El ty_c)) (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple)

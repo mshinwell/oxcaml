@@ -25,83 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE RELATION OF AN ACCUMULATOR AND THE ANSWERS, WITH WHAT IS OWED
-   AT A CONTINUATION WHOSE REWRITE ADDS EXTRA ARGUMENTS. A definition
-   and two statements; the proofs are in
-   SimplifyLetContAnswersExtraProofs.v.
+(* This file defines [answers_related_extra], a relation of an upwards
+   accumulator and the answers, and states two theorems, proved in
+   SimplifyLetContAnswersExtraProofs.v, that the relation gives each of its
+   two parts. It follows no file of the compiler. README.md explains the
+   terms reading, model and the way up.
 
-   WHY. SimplifyApplyContExtraSpec.v has two statements of the way up
-   of an [Apply_cont] whose rewrite adds extra arguments. One is of a
-   continuation that stays ([rebuild_apply_cont_extra_statement]):
-   among its premises is [passes_at_use] at the use, and among what
-   it hands on is that the rebuilt term is a rebuilding of the
-   application under the answers of the model's leaf with extra
-   arguments ([answers_masked_at]). The other is of a continuation
-   that is unreachable
-   ([rebuild_apply_cont_extra_unreachable_statement]): among its
-   premises is that the answers permit every ending at the exits by
-   the continuation. [extra_answers_related] of
-   SimplifyExprExtraUseReadingsSpec.v is a relation of an accumulator
-   and the answers with one branch for each. IT HAS TWO BRANCHES,
-   EACH UNDER ITS OWN GUARD. For every continuation for which the
-   upwards environment of the accumulator holds a rewrite
-   ([rewrite_of]) and every two masks that the rewrite reads as
-   ([rewrite_reads_extra]):
-   - WHERE THE CONTINUATION STAYS ([stays_kept]: what the upwards
-     environment of the accumulator holds for it, [cont_in_env], is
-     [Non_inlinable_zero_arity], [Non_inlinable_non_zero_arity] or
-     [Toplevel_or_function_return_or_exn_continuation]): there are
-     one metadata, one [passes] and one answers [after0], the same
-     for all the uses, with [answers_weaker]
-     (SimplifyExprUpRelationSpec.v) from the answers of the model's
-     leaf with extra arguments ([answers_masked_at] at the
-     continuation, the metadata, the two masks, the places
-     [places_of] of the two masks, [passes] and [after0]) to the
-     answers given; and, at each use that the reading [extra_use]
-     names, [passes_at_use], at [good], of that metadata, the second
-     mask and [passes], at the application of the continuation to the
-     arguments read, with no trap action, at the environment and the
-     extra arguments read; and, at each variable of the [Let]s read
-     at that use, [passes_stable] of [passes] and [answers_stable] of
-     [after0];
-   - WHERE IT IS UNREACHABLE ([unreachable_kept]: what that
-     environment holds for it is [Invalid]): the answers given permit
-     every ending at every exit by the continuation. This branch has
-     no metadata, no [passes], no answers of the model's leaf and no
-     use.
-   It has no third branch: at a continuation that neither stays nor
-   is unreachable, both branches hold of any answers.
-
-   The files of the relation [answers_related_at_use]
-   (SimplifyLetContAnswersAtUseSpec.v,
-   SimplifyLetContAnswersUnchangedSpec.v,
-   SimplifyLetContUpClausesSpec.v) do not name [passes_at_use]. The
-   definition here ([answers_related_extra]) is
-   [answers_related_at_use] and [extra_answers_related] together, at
-   the readings of the state; the readings of the uses with extra
-   arguments ([Ps]) are one more argument, after the readings of
-   uses ([Iu]).
-
-   THE TWO STATEMENTS: the new relation gives
-   [answers_related_at_use], so what is shown from that relation is
-   shown from this one; and it gives [extra_answers_related] at the
-   readings of the state.
-
-   WHAT NO STATEMENT OF THIS FILE SHOWS: that the new conjunct
-   ([extra_answers_related]) holds at some accumulator, in either
-   branch. OF THE BRANCH WHERE THE CONTINUATION STAYS: where a
-   [Let_cont] keeps its handler with extra parameters, the branch is
-   owed where the answers of the [Let_cont] are made: the metadata,
-   [passes] and [after0] with [answers_weaker], and, at each use
-   that the reading names, [passes_at_use], by what the extra
-   arguments are at that use, and the two stabilities; this file
-   says nothing of what the extra arguments are. OF THE BRANCH WHERE
-   IT IS UNREACHABLE: this file shows of no answers that they permit
-   every ending at every exit by the continuation.
-
-   This file follows no file of the compiler: it names predicates
-   and readings of these proofs and no function of the Rocq text of
-   Simplify. *)
+   The relation is [answers_related_at_use]
+   (SimplifyLetContAnswersAtUseSpec.v) together with [extra_answers_related]
+   (SimplifyExprExtraUseReadingsSpec.v), in which [Ps] is a reading of the
+   uses of continuations whose rewrites add extra arguments. It is about each
+   continuation with a rewrite in the upwards environment, and the masks of
+   its parameters and of its extra parameters that [rewrite_reads_extra]
+   relates to that rewrite. Where the continuation stays ([stays_kept]: it
+   is not inlinable, or is a return or exception continuation), there are
+   metadata, [passes] (what may be passed for the extra parameters) and
+   answers [after0], for all uses at once, such that: the given answers
+   permit every ending that the leaf answers [answers_masked_at] permit, and
+   at each exit where the given answers permit some ending but not [Fails],
+   the leaf answers permit one too ([answers_weaker]); and at each use that
+   [Ps] names, [passes_at_use] holds and [passes] and [after0] are stable at
+   each variable of the [Let]s of the use. Where the continuation is
+   unreachable ([unreachable_kept]), the given answers permit every ending
+   at its exits. The first branch gives premises of
+   [rebuild_apply_cont_extra_statement] (SimplifyApplyContExtraSpec.v), the
+   second of [rebuild_apply_cont_extra_unreachable_statement]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -115,31 +63,16 @@ From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyExprInlineUseReadingsSpec
   SimplifyLetContAnswersAtUseSpec SimplifyExprExtraUseReadingsSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
 Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 
-(* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO AT A CONTINUATION
-   WHOSE REWRITE ADDS EXTRA ARGUMENTS: [answers_related_at_use]
-   (SimplifyLetContAnswersAtUseSpec.v) AND [extra_answers_related]
-   (SimplifyExprExtraUseReadingsSpec.v) at the readings of the state.
-   The second has TWO BRANCHES, for each continuation for which the
-   upwards environment of the accumulator holds a rewrite and each
-   two masks that the rewrite reads as ([rewrite_reads_extra]). WHERE
-   THE CONTINUATION STAYS ([stays_kept]): one metadata, one [passes]
-   and one answers [after0] with [answers_weaker] from the answers
-   of the model's leaf with extra arguments ([answers_masked_at], of
-   [passes] and [after0]) to the answers given, and, at each use
-   that the reading of such uses names, what may be passed there
-   ([passes_at_use]) and, at each variable of the [Let]s of that
-   use, [passes_stable] of [passes] and [answers_stable] of
-   [after0]. WHERE IT IS UNREACHABLE ([unreachable_kept]): the
-   answers given permit every ending at every exit by it. The head
-   has each branch with its arguments. The readings of such uses
-   ([Ps]) are one more argument, after the readings of uses. *)
+(* [answers_related_at_use] and, at the readings of the state [s],
+   [extra_answers_related]. [Ps] gives the uses of continuations whose
+   rewrites add extra arguments. *)
 Definition answers_related_extra (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -151,8 +84,7 @@ Definition answers_related_extra (Rs : ocaml_state -> readings)
   answers_related_at_use Rs Xs Us Ws Is Iu good s uacc tenv after
   /\ extra_answers_related (Xs s) (Ws s) (Ps s) good uacc after.
 
-(* THE NEW RELATION GIVES [answers_related_at_use], at every reading
-   of the uses with extra arguments. *)
+(* The relation gives [answers_related_at_use], whatever [Ps]. *)
 Definition answers_related_extra_gives_statement : Prop :=
   forall (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
@@ -163,11 +95,7 @@ Definition answers_related_extra_gives_statement : Prop :=
     answers_related_extra Rs Xs Us Ws Is Iu Ps good s uacc tenv after ->
     answers_related_at_use Rs Xs Us Ws Is Iu good s uacc tenv after.
 
-(* THE NEW RELATION GIVES WHAT THE ANSWERS OWE AT A CONTINUATION WHOSE
-   REWRITE ADDS EXTRA ARGUMENTS ([extra_answers_related]: its two
-   branches, each under its guard), at the readings of the state: the
-   form in which the way up of an [Apply_cont] under such a rewrite
-   takes it. *)
+(* The relation gives [extra_answers_related] at the readings of the state. *)
 Definition answers_related_extra_gives_extra_statement : Prop :=
   forall (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)

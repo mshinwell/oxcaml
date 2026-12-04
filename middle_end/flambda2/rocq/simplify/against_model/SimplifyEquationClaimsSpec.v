@@ -25,58 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ONE FORM OF THE CLAIM OF THE ADDING OF AN
-   EQUATION ([T.Typing_env.add_equation]) OVER A MACHINE, for every
-   unit that takes it. ONE FIELD, ONE WITNESS: where the call returns
-   and what is asked holds at the state of the call, THERE IS ONE
-   reading of the environment answered, at the state after, that
-   loses no valuation AND keeps the membership of every simple at the
-   normal name mode.
-   - [gequation_asked]: what is asked at the state of the call: the
-     environment reads; the name reads THROUGH THE VIEW OF THE NAMES;
-     the type reads; the environment fits; the type fits it.
-   - [gequation_claims]: the group, of one field.
-   - [gequation_keeps_calls]: THE PREMISE "THIS EQUATION KEEPS", in
-     the form of a call after another, for every unit that takes
-     it. It is a premise on the calls of a statement, and no claim
-     of the group.
-   IT IS A CLAIM OF A RETURN ONLY. What else a statement needs of the
-   environment answered (that it is kept, that no name is added) is a
-   premise on the calls of that statement, of EVERY reading after:
-   the one witness of this field does not give such a premise.
-   A NAME IS READ THROUGH A VIEW. [greads_at tn nr s nm n] says that
-   the view gives the name [nm] a description at the state [s] and
-   that [nr] relates that description to [n]. [nr] IS A RELATION: a
-   description may be related to several names of the model, or to
-   none, and the field speaks of EVERY name that is related. At the
-   view made of a reading that answers at most one name
-   ([gnames_view Ns]), with the equality of names for [nr], it is
-   [Ns s nm = Some n] ([gnames_view_reads_statement], proved in
-   SimplifyEquationClaimsProofs.v).
-   OF A VARIABLE OF ANOTHER UNIT. The compiler's [replace_equation]
-   gives a variable whose unit is not the current unit a binding at
-   the name mode of types (types/env/typing_env.ml 794 to 807). WHERE
-   a call of the adding of an equation returns through that branch,
-   on a variable that the environment given binds at the normal mode,
-   from a state at which the inputs read as [gequation_asked] says
-   with its two conditions of fit, AND WHERE THE READING OF THE
-   ENVIRONMENT GIVEN HAS THE MODEL'S VARIABLE THAT CORRESPONDS TO IT
-   AT THE NORMAL MODE (the compiler's binding at the normal mode
-   does not give this by itself: a reading of an environment need
-   not keep the compiler's name modes): a reading of the environment
-   answered that keeps the compiler's name modes does not bind that
-   variable at the normal mode; it does not keep the membership of
-   that variable, and is no witness of this field. IF EVERY reading
-   of the environment answered that the readings allow loses that
-   membership, the field has no witness there; whether that is so is
-   not shown. This says when the modes leave no witness, and not
-   when the field holds: a reading that does not keep the modes may
-   fail the field in another way. That a state of a record of states
-   holds such inputs is not shown either. The field is meant for the
-   states at which there is a witness. Nothing is proved in this
-   file.
+(* This file declares, over a machine, the contract on
+   [T.Typing_env.add_equation], which adds an equation on a name to a typing
+   environment. README.md explains the terms contract, reading, over a
+   machine and the form of the states. The one field of [gequation_claims],
+   [g_equation_ok], is an unproved claim.
 
-   This file follows no file of the compiler. *)
+   - [gequation_asked]: what the field asks at the state of the call.
+   - [g_equation_ok]: if the call returns from a state with [ok] that holds
+     its inputs and at which [gequation_asked] holds, the environment
+     answered has, at the state after, a reading [tenv'] with the same
+     members at the normal name mode as [tenv], the reading of the
+     environment given, and into which valuations of [tenv] extend under
+     the conditions that the field states. It promises no return. For a
+     variable of another unit, the compiler's [replace_equation] binds the
+     variable at the name mode of types (types/env/typing_env.ml 794 to 807).
+   - [gequation_keeps_calls]: the premise that the equation keeps the
+     environment, for every reading before and after the call. Statements
+     take it as a premise on their calls; the field does not imply it.
+
+   A name has a reading through a view ([greads_at tn nr s nm n]) when the
+   view [tn] gives [nm] a description at [s] and the relation [nr] relates
+   it to [n]; a description may be related to several names or to none.
+   [gnames_view_reads_statement], proved in SimplifyEquationClaimsProofs.v,
+   says what [greads_at] is at the view [gnames_view]. *)
 
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -89,20 +61,22 @@ From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyMachineReadingsSpec.
 
-(* THE VIEW MADE OF A READING OF NAMES THAT ANSWERS AT MOST ONE NAME:
-   the description of a name is the name that the reading answers. *)
+(* The view made of a reading of names that answers at most one name: the
+   description of a name is the name that the reading answers. *)
 Definition gnames_view {MC : machine} {Nm : Type}
     (Ns : m_state MC -> Nm -> option name) : gtable_view MC Nm name :=
   Build_gtable_view MC Nm name Ns.
 
-(* Through that view, with the equality of names, a name reads as
-   [n] exactly where the reading answers [n]. *)
+(* Through that view, with the equality of names as the relation, [nm] has
+   the reading [n] exactly where [Ns] answers [n] for it. *)
 Definition gnames_view_reads_statement : Prop :=
   forall (MC : machine) (Nm : Type) (Ns : m_state MC -> Nm -> option name)
     (s : m_state MC) (nm : Nm) (n : name),
     greads_at (gnames_view Ns) (@eq name) s nm n <-> Ns s nm = Some n.
 
-(* WHAT IS ASKED at the state [s] of the call. *)
+(* What [g_equation_ok] asks at the state [s] of the call: [tenv] is a
+   reading of [te], [nm] has the reading [n] through [tn] and [nr], [ty] has
+   the reading [t], and [typing_env_fits tenv] and [type_fits tenv t] hold. *)
 Definition gequation_asked {MC : machine} {Dacc Te Ty Smp BVar Nm D : Type}
     (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
     (tn : gtable_view MC Nm D) (nr : D -> name -> Prop) (s : m_state MC)
@@ -131,6 +105,12 @@ Section Equation_claims.
       (tn : gtable_view MC (El nm_c) D) (nr : D -> name -> Prop)
       (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c))
       : Prop := {
+    (* The reading [tenv'] of the environment answered has the same members
+       at the normal name mode as [tenv]. With valid statics, a valuation that
+       satisfies [tenv] strictly, gives [n] a value of type [t] and meets
+       [tags_of_blocks] and [type_tags_of_blocks] agrees, on the variables
+       that [tenv] binds, with one that satisfies [tenv'] strictly and meets
+       [tags_of_blocks]. *)
     g_equation_ok :
       forall (te : El te_c) (nm : El nm_c) (ty : El ty_c)
         (tenv : Typing_env.t) (n : name) (t : flambda_type),
@@ -159,12 +139,10 @@ Section Equation_claims.
                         (Some FlambdaBindingTime.Name_mode.normal) tenv s0)
   }.
 
-  (* THE PREMISE "THIS EQUATION KEEPS": asked from the states that
-     follow [s0]. The environment given is read at the state of the
-     call, the one answered at the state after. A PREMISE, OF EVERY
-     READING BEFORE AND OF EVERY READING AFTER: where a reading
-     after is not kept, the premise is not met and a theorem that
-     takes it says nothing. *)
+  (* Where the call returns from a state that comes after [s0], has [ok] and
+     holds the inputs, [typing_env_kept] relates every reading of the
+     environment given, at that state, to every reading of the environment
+     answered, at the state after. *)
   Definition gequation_keeps_calls (St : gstates MC)
       (te_c nm_c ty_c : code) {Dacc Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)

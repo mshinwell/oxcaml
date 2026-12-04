@@ -34,36 +34,25 @@
    header of an original file: are more credits owed? *)
 
 
-(* THE CLAUSES OF A [Let] AT THE FIXED PARAMETERS OF THE INDUCTION
-   (SimplifyExprCorrectSpec.v): the arm of a [Let] of [reads_clause], of
-   [asks_clause] and of [asks_up_clause], and the field [let_data] of
-   [the_work]. Definitions only; SimplifyExprCorrectSpec.v Requires
-   this file.
+(* This file defines the clauses of a [Let] at the choice of
+   SimplifyExprCorrectSpec.v, which requires it: the arms of a [Let] of
+   [reads_clause], [asks_clause] and [asks_up_clause], and the field
+   [let_data] of [the_work]. It has definitions only. README.md explains the
+   terms reading, choice, way down, way up and the form of the states.
 
-   THE OPENING. [Let.pattern_match] gives its function a pattern and a
-   body that it makes (fresh names); its first-order instance
-   [open_let] (the function that returns what it is given) is the
-   call of which the clauses speak, from the state after
-   [Expr.descr].
+   - [let_reads_arm]: when a term has the reading of a [Let] of the model.
+   - [let_asks_arm], with [let_after_result]: what the way down of a [Let]
+     asks of the calls of its text in Simplify_let_expr.v.
+   - [let_data_at]: what a simplified [Let] says of the term, as in
+     [let_described] (SimplifyLetDownSpec.v).
+   - [let_asks_up_arm]: what the way up of a simplified [Let] asks.
 
-   THE READINGS AT A STATE. What is read of the opening (the bound
-   variable, through the reading of simples; the body, by the
-   predicate for the terms inside) is read at each state with [ok] that
-   the state after the opening stays to ([from_on]): the body is
-   simplified at a later state, and its simplified [Let] is described at
-   a later one.
-
-   THE WAY UP ([let_asks_up_arm]). Of a simplified [Let] of one binding
-   kept, at the state and the accumulator at which its rebuilding
-   starts (the body is rebuilt first, from the same state and
-   accumulator): the variable reads as [x] at the normal mode and the
-   kind of the [Let]; [x] is
-   not among the names of the accumulator (what is rebuilt after the
-   [Let] does not use it); no lifted constant comes from the defining
-   expression; no phantom [Let] is made (the flag is off); terms are
-   rebuilt; the free names of the kept term read as those of what it
-   reads as; and the body asks [A] at every environment that follows
-   the [Let]. A simplified Invalid asks nothing here.
+   The opening of a [Let] is a call of [open_let], from any state with [ok]
+   that comes after the return of [Expr.descr] and holds the [Let]. The
+   readings of its bound variable and its body are taken at every state with
+   [ok] that comes after the state where the opening returns ([from_on]): the
+   body is simplified at a later state, and its simplified [Let] is described
+   at a later one still.
 
    This file follows no file of the compiler. *)
 
@@ -80,20 +69,22 @@ From SimplifyAgainstModel Require Import SimplifyExprCorrectBaseSpec
   SimplifyLetDownSpec SimplifyResultBindsSpec.
 Import ListNotations.
 
-(* The first-order instance of the opening of a [Let]. *)
+(* The opening of a [Let]: [Let.pattern_match] with the function that returns
+   the pattern and the body, with fresh names, that it is given. *)
 Definition open_let (le : Simplify.decl.Flambda.Let.t)
     : M (Simplify.decl.Bound_pattern.t
          * Simplify.decl.Flambda.Expr.t) :=
   Simplify.decl.Flambda.Let.pattern_match le (fun p b => ret (p, b)).
 
-(* [P] at each state with [ok] that [s] stays to. *)
+(* [P] holds at every state with [ok] that comes after [s]. *)
 Definition from_on (St : states) (s : ocaml_state)
     (P : ocaml_state -> Prop) : Prop :=
   forall s' : ocaml_state,
     SimplifyStatesSpec.ok St s' -> SimplifyStatesSpec.stays St s s' -> P s'.
 
-(* A bound variable reads as [x] under [R]: its variable, as a simple,
-   reads as the model's variable [x]; its mode is normal. *)
+(* The bound variable [xb] has the reading [x] under [R]: if the calls return,
+   its variable, as a simple, has the reading [Var x], and its name mode is
+   normal. *)
 Definition var_reads_at (R : readings)
     (xb : Simplify.decl.Bound_var.t) (x : FlambdaModel.variable)
     : Prop :=
@@ -101,14 +92,16 @@ Definition var_reads_at (R : readings)
     (fun v =>
        if_returns (Simplify.decl.Simple.var v)
          (fun sv => simple_reads R sv (FlambdaModel.Var x)))
+  (* CR-someday mshinwell: This conjunct leaves out a [Let] whose bound
+     variable has a name mode other than normal. *)
   /\ if_returns (Simplify.decl.Bound_var.name_mode xb)
        (fun m => m = Simplify.decl.Name_mode.normal).
 
-(* THE ARM OF A [Let] OF [reads_clause]: [Expr.descr] answers a [Let];
-   its opening gives one bound variable [xb] and a body; for some [x']
-   and [b'], the [Let] of [x'] and [b'] is a variant of the term, and at
-   each state with [ok] that the state after the opening stays to, [xb]
-   reads as [x'] and the body reads as [b'] ([A]). *)
+(* The arm of a [Let] of [reads_clause]. Where they return, [Expr.descr]
+   answers a [Let] and its opening gives one bound variable [xb] and a body;
+   for some [x'] and [b'] such that [Let x' kind d b'] is alpha-equivalent to
+   the term, at every state with [ok] after the opening, [xb] has the reading
+   [x'] and the body has the reading [b'] by [A]. *)
 Definition let_reads_arm (St : states) (Rs : ocaml_state -> readings)
     (A : reads_type) (s : ocaml_state)
     (expr : Simplify.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
@@ -127,16 +120,14 @@ Definition let_reads_arm (St : states) (Rs : ocaml_state -> readings)
              /\ from_on St s2 (fun s3 =>
                   var_reads_at (Rs s3) xb x' /\ A s3 (snd opened) b'))).
 
-(* AFTER A RESULT [r] OF [simplify_named], on the calls of the text
-   from the state [s5] at which it returned: [SNR.dacc] answers
-   [dacc1]; the lifted constants set aside are put back; the record of
-   the data flow is mapped, WITH EVERY FUNCTION. The accumulator
-   [dacc3] that goes to the body: for ONE environment [tenv'] that
-   keeps [tenv], with what may occur in terms, and that follows the
-   [Let] with every list of outer places kept, at each state with [ok]
-   that the state after the calls that make it stays to, it reads as
-   [tenv'], its uses of each continuation are those of [dacc]
-   at [s], and the body asks of its run what [A] says. *)
+(* What the way down asks after [simplify_named] returns a result [r] at
+   [s5]. Each call that follows, up to [DA.map_flow_acc] at every function
+   given to it, is taken from every later state with [ok] that holds its
+   inputs. Where that last call returns the accumulator [dacc3] of the body,
+   some [tenv'] keeps [tenv] ([typing_env_kept] and [terms_kept]) and
+   satisfies [let_starts_all]. At every state with [ok] after it, [dacc3] has
+   [tenv'] as a reading and has the uses of each continuation that [dacc] has
+   at [s], and the body asks [A]. *)
 Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
@@ -174,17 +165,14 @@ Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
                                 the_uses_of Rs Xs s9 dacc3 k u)
                           /\ A s9 dacc3 tenv' metadata_of body b')))).
 
-(* THE ARM OF A [Let] OF [asks_clause]: for what [Expr.descr] answers,
-   every opening of one bound variable, every [x'] and [b'] of which
-   the [Let] is a variant of the term: from the state after
-   [DA.get_and_clear_lifted_constants] and [Let.defining_expr], what
-   the declared [simplify_named] answers, with the function for the
-   bodies of functions of the text at every fuel, is, at each state with
-   [ok] that the state after that answer stays to, [named_binds_as] at
-   the reading of the kept term of that state; and after a result,
-   [let_after_result]; after an Invalid answer, the uses of [dacc] read
-   the same at each state with [ok] that the state after that answer
-   stays to. *)
+(* The arm of a [Let] of [asks_clause]. For every opening of one bound
+   variable, and every [x'] and [b'] such that [Let x' kind d b'] is
+   alpha-equivalent to the term, it asks of the calls that follow, up to
+   [simplify_named] with [simplify_function_body] at every fuel, that the
+   answer satisfies [named_binds_as] at the reading [result_term_reads] of
+   every state with [ok] after it. After a result, it asks [let_after_result];
+   after an Invalid answer, it asks that [dacc] has at every such state the
+   uses of each continuation that it has at [s]. *)
 Definition let_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
@@ -237,12 +225,10 @@ Definition let_asks_arm (St : states) (Rs : ocaml_state -> readings)
                               | _ => True
                               end))))).
 
-(* THE FIELD [let_data] OF [the_work] AT A STATE [s]: the
-   [let_described] (SimplifyLetDownSpec.v) at the readings of the
-   state, with the variable read through the simples
-   ([var_reads_at]) and the kept term read by [result_term_reads];
-   and the simplified body is held at [s] (the way up rebuilds it from
-   there). *)
+(* The field [let_data] of [the_work] at a state [s]: [let_described]
+   (SimplifyLetDownSpec.v) at the readings [R] and [X], with [var_reads_at] for
+   the variable and [result_term_reads] for the kept term, and, where [se] is
+   not Invalid, with the simplified body held at [s]. *)
 Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
     (X : expr_readings) (good : good_type) (inner : inner_data)
     (tenv : FlambdaTypingEnv.Typing_env.t) (x : FlambdaModel.variable)
@@ -263,6 +249,8 @@ Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
        = (SE.Simplified_let sde rest, terminator, removed, is_cold)
        /\ se_parts X se_body = (rest, terminator, removed, is_cold)
        /\ held St s se_body
+       (* CR-someday mshinwell: This conjunct leaves out a simplified [Let]
+          whose bindings to place are not one kept binding of one variable. *)
        /\ SE.bindings_to_place sde
           = [Simplify.decl.Simplified_named.Keep_binding
                (Simplify.decl.Bound_pattern.Singleton xb) sn original]
@@ -273,9 +261,16 @@ Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
        /\ FlambdaModelExitsSpec.let_starts good good tenv x kind d tenv'
        /\ inner tenv' se_body.
 
-(* THE ARM OF A [Let] OF [asks_up_clause], of the simplified expression
-   [se] of [Let x kind d b], at the state [s] and the accumulator [uacc]
-   at which its rebuilding starts. [A] is what the body asks. *)
+(* The arm of a [Let] of [asks_up_clause], at the state [s] and accumulator
+   [uacc] at which the rebuilding of [se] starts. If [se] begins with a
+   simplified [Let], [x] is not among the names of [uacc], no constant is
+   lifted from the defining expression, [generate_phantom_lets] answers false
+   and the answer of [are_rebuilding_terms] satisfies [art_rebuilds] of [I],
+   where they return, and the simplified body asks [A] at every [tenv'] that
+   follows the [Let] ([let_starts]). If the bindings to place are one kept
+   binding of one variable, that variable has the reading [x] at the normal
+   name mode and the kind [kind], and [names_read] holds of the free names of
+   its term and the free variables of each reading of the term. *)
 Definition let_asks_up_arm (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (good : good_type)
     (A : asks_up_type) (s : ocaml_state)
@@ -290,6 +285,11 @@ Definition let_asks_up_arm (R : readings) (X : expr_readings)
     (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se = (SE.Simplified_let sde rest, terminator, removed, is_cold)
     ->
+    (* CR-someday mshinwell: These conjuncts leave out a simplified [Let]
+       whose rebuilding starts with [x] among the names of [uacc], with
+       constants lifted from its defining expression, with [true] answered by
+       [generate_phantom_lets], or with an answer of [are_rebuilding_terms]
+       that [art_rebuilds] does not hold of. *)
     ~ In x (names_of U
               (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc)))
     /\ SE.lifted_constants_from_defining_expr sde

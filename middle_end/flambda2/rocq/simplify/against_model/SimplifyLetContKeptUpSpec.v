@@ -25,64 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE AND IS KEPT: THE
-   CASE OF THE INDUCTION OVER A TERM (SimplifyExprInductionSpec.v), at
-   the clauses of SimplifyLetContKeptUpClausesSpec.v. The statements
-   only; the proofs are in SimplifyLetContKeptUpProofs.v.
+(* This file states the way up of a [Let_cont] that is not recursive and
+   whose handler is kept: the handler does not have the mark "a single
+   inlinable use", and [rebuild_expr], through [rebuild_let_cont], makes the
+   [Let_cont] again. This is the case [up_case] at [is_let_cont] of the
+   induction over a term, at the clauses of SimplifyLetContKeptUpClausesSpec.v;
+   the proofs are in SimplifyLetContKeptUpProofs.v. README.md explains the
+   terms reading, model, Rocq text of Simplify, the way up, the induction over
+   a term and the states of record.
 
-   WHAT IS STATED, at the states of record.
-   1. ONE RUN ([let_cont_kept_up_run_statement]). Where
-      [rebuild_expr] at every fuel below [f] goes up rightly
-      ([up_below]): where a run of [rebuild_expr] at [f] RETURNS [out]
-      at [s'], from a state with [ok] that holds the arguments, on a
-      simplified expression that has the data [let_cont_kept_data_of] of
-      the [Let_cont] and of which the clause
-      [let_cont_kept_asks_up_clause] holds (at [asks_up] itself for the
-      terms inside), with what the way up is given of the accumulator
-      and the answers: [out] and [s'] are what a run of the
-      [after_rebuild] given returns, at the same fuel of the run, from a
-      state with [ok] that the state at which [rebuild_expr] is called
-      stays to (that state or one after it), on a rebuilt expression and
-      an accumulator of which [up_post] holds. The statement does not
-      say that [rebuild_expr] called the [after_rebuild], nor how often.
-   2. THE PREMISE [up_case] OF THE INDUCTION AT [is_let_cont]
-      ([let_cont_kept_up_statement]), from 1: for every data of a
-      [Let_cont] that give [let_cont_kept_data_of] and every
-      [asks_up] that gives the clause. It is the form of
-      [let_cont_up_statement] (SimplifyLetContUpSpec.v) with the kept
-      form in the place of the inlined one, SO IT IS OF A CHOICE
-      WHOSE EVERY [Let_cont] THAT IS NOT RECURSIVE HAS THE KEPT DATA.
-      The form of one run (1) is stated so that a choice with the two
-      forms can take each at its data.
-   NOT SAID: that [rebuild_expr] returns; anything of a run that
-   raises or is out of fuel.
+   [let_cont_kept_up_run_statement] is about one run of [rebuild_expr].
+   [let_cont_kept_up_statement] gives [up_case] from it, assuming that the
+   data of every [Let_cont] that is not recursive are of the kept form
+   ([let_cont_kept_data_of]). It is [let_cont_up_statement]
+   (SimplifyLetContUpSpec.v) with the kept form in place of the inlined one.
+   A choice with several forms of [Let_cont] can use the statement of one
+   run for the kept form. The rebuilt term is a rebuilding of the [Let_cont]
+   by the model's rule [let_cont_kept_rebuilt_statement]
+   (FlambdaModelExitsSpec.v).
 
-   WHAT IS SHOWN, AND FROM WHAT. The term rebuilt is the [Let_cont]
-   that the text makes, as the clause says that it reads. That it is
-   a rebuilding of the [Let_cont] of the term under the answers given
-   is the model's rule of a [Let_cont] that stays
-   ([let_cont_kept_rebuilt], FlambdaModelExitsSpec.v), applied to:
-   what the hypothesis of the induction says of the body under the
-   answers of the body; what the clause asks at the end of the
-   handler made; [exits_admit] of the data; and the two properties
-   of the answers below. ONE BRANCH OF THE TEXT: one handler without
-   the mark "a single inlinable use", which stays, and a [Let_cont]
-   that is made. WHAT THE CLAUSE TAKES is said in the head of
-   SimplifyLetContKeptUpClausesSpec.v: above all the five things of
-   the [Let_cont] made, CONDITIONS TO BE DISCHARGED.
+   Both statements assume [simplified_eliminator] at the readings of every
+   state, the claims [let_cont_eliminators] and [rebuild_let_cont_text] of
+   SimplifyLetContRebuildCallsSpec.v, and [answers_ok_gives_kept] below.
 
-   THE PREMISES OF THE TWO STATEMENTS beside the data and the clause:
-   the group [simplified_eliminator] at the readings of every
-   state; TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM,
-   ASSUMED ([rebuild_let_cont_text]), of
-   SimplifyLetContRebuildCallsSpec.v; and [answers_ok_gives_kept]:
-   [answers_ok] of such a [Let_cont] gives that the answers avoid
-   its continuation and are stable in the parameters of its handler
-   (two premises of the model's rule; at [the_answers_ok] of the one
-   choice it is proved, SimplifyLetContKeptAnswersSpec.v).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -108,10 +74,9 @@ Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
-(* WHAT [answers_ok] OF A [Let_cont] THAT IS NOT RECURSIVE GIVES, A
-   PREMISE OF THE TWO STATEMENTS: the answers avoid its continuation
-   and are stable in the parameters of its handler (two premises of
-   the model's rule). *)
+(* [answers_ok] of a [Let_cont] that is not recursive gives [answers_avoid] of
+   its continuation and [answers_stable] of its handler's parameters, two
+   premises of [let_cont_kept_rebuilt_statement]. *)
 Definition answers_ok_gives_kept
     (answers_ok : FlambdaModel.expr -> answers -> Prop) : Prop :=
   forall (k : continuation) (h : continuation_handler)
@@ -119,18 +84,11 @@ Definition answers_ok_gives_kept
     answers_ok (Let_cont_non_recursive k h body) after ->
     answers_avoid k after /\ answers_stable (handler_params h) after.
 
-(* ONE RUN OF THE WAY UP AT A [Let_cont] THAT IS KEPT, at the states of
-   record: where [rebuild_expr] at every fuel below [f] goes up rightly:
-   where a run of [rebuild_expr] at [f] RETURNS [out] at [s'], from a
-   state with [ok] that holds the arguments, on a simplified expression
-   that has the data [let_cont_kept_data_of] of the [Let_cont] and of
-   which the clause [let_cont_kept_asks_up_clause] holds, with the
-   accumulator related to the answers: [out] and [s'] are what a run of
-   the [after_rebuild] given returns, at the same fuel of the run, from
-   a state with [ok] that the state at which [rebuild_expr] is called
-   stays to (that state or one after it), on a rebuilt expression and an
-   accumulator of which [up_post] holds. The statement does not say that
-   [rebuild_expr] called the [after_rebuild], nor how often. *)
+(* One run, at the states of record. Under the premises below, if the run of
+   [rebuild_expr f] at fuel [n] from [s] returns [out] at [s'], then there are
+   a state [s1] with [ok] that comes after [s], and [re] and [uacc1] of which
+   [up_post] holds at [s1], such that the run of [after_rebuild re uacc1] at
+   fuel [n] from [s1] returns [out] at [s']. *)
 Definition let_cont_kept_up_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -181,11 +139,10 @@ Definition let_cont_kept_up_run_statement : Prop :=
           /\ up_post St Xs Us good acc_ok w s se uacc s1 re uacc1
           /\ run (after_rebuild re uacc1) n s1 = Returned out s'.
 
-(* THE WAY UP AT A [Let_cont] THAT IS NOT RECURSIVE, WHERE EVERY SUCH
-   [Let_cont] IS KEPT, at the states of record: for every data of a
-   [Let_cont] that give [let_cont_kept_data_of] and every [asks_up]
-   that gives the clause at such a term, the premise [up_case] of the
-   induction at [is_let_cont]. *)
+(* The premise [up_case] of the induction holds at [is_let_cont], at the
+   states of record, if the data of every [Let_cont] give
+   [let_cont_kept_data_of] and [asks_up] gives
+   [let_cont_kept_asks_up_clause]. *)
 Definition let_cont_kept_up_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

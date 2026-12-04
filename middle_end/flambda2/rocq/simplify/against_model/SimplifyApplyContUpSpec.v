@@ -26,75 +26,30 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont], FIRST UNIT: the statement of
-   [rebuild_apply_cont] of Simplify (Simplify_apply_cont_expr.v), in the
-   form of a theorem about a function of Simplify on expressions.
+(* The theorem here, proved in SimplifyApplyContUpProofs.v, is about
+   [rebuild_apply_cont] (Simplify_apply_cont_expr.v) on the way up of an
+   [Apply_cont] whose continuation stays or is unreachable. README.md explains
+   the terms reading, contract, model, Rocq text of Simplify, the way up,
+   [if_returns] and [stays]. This file follows no file of the compiler.
 
-   Under the readings (SimplifyExprReadingsSpec.v,
-   SimplifyExprUpReadingsSpec.v), the groups of contracts and ALL the
-   premises that it shows (no trap action, no specialised use, no
-   shortcut, no rewrite, no handler inlined in place): let Simplify's
-   data describe the model's [ac_m] under [tenv]
-   (SimplifyExprReadingsSpec.v, [apply_cont_described]), the
-   accumulator read as [after] and its free names as [names]. Let
-   [after_rebuild] give [Q] on return for every rebuilt term that reads
-   as a term [e'] that is a rebuilding of [ac_m] under [tenv] and
-   [after] (FlambdaModelExitsSpec.rebuilt_under), and every accumulator
-   whose upwards environment and creation accumulator are those of
-   [uacc] and whose free names are [names] and those of [e']. Then
-   [rebuild_apply_cont] gives [Q] on return. Nothing says that
-   [after_rebuild] is called, nor anything of a run that fails.
-   [rebuilt_under] IS RELATIVE TO [after], the answers that the
-   accumulator reads as, and to starts with [good], with closed static
-   code and in range ([start_in_range]): [e'] ends as [after] says of
-   the exits of [ac_m]. It is not by itself that [e'] refines [ac_m]:
-   with [answers_same] and closed code of both terms it gives a
-   refinement RESTRICTED TO STARTS IN RANGE, and the rules that carry
-   it to a unit ask in addition that the numbers of the source are in
-   range (the general one also a witness of [starts]). WHERE THE
-   CONTINUATION IS UNREACHABLE, the branch of Simplify's text builds
-   [Invalid], and [uacc_answers] says that [after] permits only [Fails]
-   at its exits; that does not prove that the continuation is
-   unreachable, nor that a run fails or ends.
-
-   NOT COVERED, each by a premise of the statement: an [Apply_cont] with
-   a trap action; a use that the specialisation map sends to another
-   continuation; a continuation with a shortcut, with a rewrite of its
-   arguments, or whose handler is inlined in place. So the continuation
-   stays or is unreachable (SimplifyExprUpReadingsSpec.v).
-
-   WHERE [rebuild_apply_cont] STOPS, nothing is said ("if it returns"):
-   at the fatal error of [UE.find_continuation] for a continuation that
-   the environment does not know; at an exception of a declared
-   function that it calls. NOT SAID: that it returns. The limits of
-   every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: reach not shown; it can reach only the return or exception
-   continuation of a function or of the unit (it asks no rewrite, and
-   Simplify records a rewrite for every continuation whose [Let_cont]
-   handler it rebuilds). On runs of Simplify on the tree's test units,
-   the premises that a run decides hold together on 1980 of 5433
-   checked calls (a count outside this tree: a table of reach, version
-   7); [uacc_names] is decided in part only, and
-   [uacc_answers], what is asked of [after_rebuild] and of [Q] for
-   every state, and the claims of the groups of contracts are decided
-   by no run.
-
-   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
-   claim that it assumes has a witness in which the compiler returns, at
-   a store that is well typed and whose table entry for a handle of an
-   auxiliary simple holds a bare constant. The fixed reading reads that
-   handle as a variable, and gives the readings of structure, of names
-   and of substitution that the witness needs. No history of the
-   compiler's public calls is shown to make that particular store; a
-   reading that refuses flagged simples excludes it. This does not say
-   that no history of public calls can give a witness against the claim.
-   The formal statement has no explicit guard requiring an admitted
-   public-call history.
-
-   The proofs are in SimplifyApplyContUpProofs.v. This file follows no
-   file of the compiler. *)
+   The theorem assumes four groups of contracts and the premises of the
+   statement. By [apply_cont_described], [ac] has the model's [ac_m] as a
+   reading and [args] have canonical elements of the arguments of [ac_m] under
+   [tenv] as readings. The [Apply_cont] has no trap action, the specialisation
+   map holds no continuation for the use [id], and the continuation either stays
+   or is [unreachable]; an unreachable continuation has no shortcut, no rewrite
+   and an [Invalid] entry. By [uacc_answers], at an exit by a continuation that
+   stays, [after] permits only that the rebuilt term leaves as the term does,
+   and at an exit by an unreachable one only [Fails]. By [uacc_names], the free
+   names of [uacc] have [names] as a reading. Last, the theorem assumes that [Q]
+   holds of any result of [after_rebuild] on a rebuilt term [re] and an
+   accumulator [uacc'], where [re] has a reading [e'] that satisfies
+   [rebuilt_under] for [ac_m] and [after] (FlambdaModelExitsSpec.v). This
+   relates the endings of [e'] to the exits of [ac_m] from [good] starts under
+   [tenv] in range and with closed static code. The accumulator [uacc'] has the
+   upwards environment and creation accumulator of [uacc], and its free names
+   have [names] and those of [e'] as a reading. Then [Q] holds of any result
+   that [rebuild_apply_cont] returns. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -126,6 +81,14 @@ Definition rebuild_apply_cont_up_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The next three premises leave out an
+         [Apply_cont] with a trap action, a use that the specialisation map
+         sends to another continuation, and a continuation with a shortcut, a
+         rewrite of its arguments or a handler inlined in place. Simplify
+         records a rewrite for every continuation whose [Let_cont] handler it
+         rebuilds, so in a run of Simplify the premises can hold together only
+         at an [Apply_cont] to the return or exception continuation of a
+         function or of the unit. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       stays X uacc (fst (fst (ac_parts X ac)))

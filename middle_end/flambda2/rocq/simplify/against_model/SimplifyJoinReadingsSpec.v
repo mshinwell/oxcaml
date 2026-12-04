@@ -29,7 +29,7 @@
    the functions of Simplify that make the environment of a handler
    (Join_points.v). README.md explains the terms reading, contract, model and
    Rocq text of Simplify. The file adds to the readings of
-   SimplifyExprReadingsSpec.v and changes none of them.
+   SimplifyExprReadingsSpec.v.
 
    The Rocq text of Simplify leaves the types of the compiler's variables,
    names and bound parameters abstract. The record [join_readings] gives

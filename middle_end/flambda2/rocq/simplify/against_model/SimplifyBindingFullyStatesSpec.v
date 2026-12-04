@@ -32,79 +32,31 @@
    header of an original file: are more credits owed? *)
 
 
-(* THE BINDING OF THE VARIABLE OF A RESULT, IN THE FORM THAT A [Let]
-   TAKES, ASKED FROM THE STATES REACHED: the statements of
-   SimplifyBindingFullySpec.v ([add_variable_starts_fully]) and of
-   SimplifyBindingTermsSpec.v ([add_variable_keeps_terms]) stated
-   again, at the states of record, in the form of
-   SimplifyBindingStatesSpec.v. The theorems in the tree stay as they are.
+(* The theorems stated here are about [DA.add_variable], which binds the
+   result variable of a [Let] in the downward accumulator. They restate
+   [add_variable_starts_fully_statement] (SimplifyBindingFullySpec.v) and
+   [add_variable_keeps_terms_statement] (SimplifyBindingTermsSpec.v) at the
+   states of record ([record_states]), in the form of the states of
+   SimplifyBindingStatesSpec.v; SimplifyBindingFullyStatesProofs.v proves
+   them. README.md explains the terms reading, accumulator, form of the
+   states, states of record, nest of premises on calls and over a machine.
 
-   THE STATEMENTS OF THIS FILE.
-   - [add_variable_keeps_terms_carried_statement]: THE THEOREM. What
-     the theorem of SimplifyBindingStatesSpec.v
-     ([add_variable_starts_carried]) concludes, AND MORE. THE RECORD OF
-     THE USES of continuations of the accumulator answered, read at
-     the state after, is that of the accumulator given, read at the
-     state of the call. And, of the ONE environment [tenv'] that the
-     typing environment of the text of the accumulator answered reads
-     as at the state after: it keeps the environment given
-     ([typing_env_kept], whose first part is that it fits); what may
-     occur in terms under that one may occur in terms under it
-     ([terms_kept]); the variable may occur in terms under it; the
-     accumulator answered reads as it at every later state; and it
-     follows the [Let] at the two properties with any list of outer
-     places kept ([let_starts_all]). These are the five parts that
-     the two statements in the tree say of the environment, word for
-     word, and the reading at the later states.
-   - [add_variable_starts_fully_states_statement]: the statement that
-     concludes what the [add_variable_starts_fully] concludes
-     (without [terms_kept] and the later states). A COROLLARY.
-   - [add_variable_keeps_terms_machine_statement]: the theorem with
-     ONE PREMISE, the instance at the machine of the text of the
-     conjunction [gbinding_fully_premise]
-     (SimplifyBindingFullyMachineSpec.v). It is the theorem
-     ([binding_fully_machine_statement_iff_statement]).
+   - [add_variable_keeps_terms_carried_statement], the theorem. The
+     accumulator that the call returns keeps the record of the uses of
+     continuations ([uses_kept_states]). Its typing environment has a
+     reading [tenv'], at the state after and every later state, that keeps
+     [tenv] ([typing_env_kept]) and has at the normal name mode every simple
+     that [tenv] has at that mode ([terms_kept]). [x_m] may occur in terms
+     under [tenv'], and [let_starts_all] holds for every list of outer places
+     known to [tenv].
+   - [add_variable_starts_fully_states_statement], a corollary, concludes
+     the same without [terms_kept] and the readings at later states.
+   - [add_variable_keeps_terms_machine_statement] takes the one premise
+     [port_binding_fully_premise] and is equivalent to the theorem.
 
-   WHAT A CALLER MUST GIVE THAT THE THEOREM OF THE BINDING DID NOT ASK.
-   - THE NEST [binding_keeps_after], of the state of the call: what
-     the equation of the binding answers keeps the environment that
-     the definition answered. It is the premise
-     [binding_keeps] (SimplifyBindingSpec.v) with each of its six
-     calls asked FROM THE STATES OF RECORD AFTER THE STATE WHERE THE ONE
-     BEFORE ENDED, that hold its inputs, the first from the states
-     after the state of the call; the typing environment given to
-     the definition is that of the text of the accumulator read at
-     the state of the call; what the equation keeps is read with the
-     two states of its call. The premise in the tree is of every fuel and
-     every state at each call. NO CLAIM GIVES IT: the like is known
-     false of some meets (the head of SimplifyBindingSpec.v), so it
-     is a premise of the call and no field of a group. It does not
-     say that a call returns.
-     IT IS THE DEBT THAT THE THEOREM OF THE BINDING LEFT TO A CALLER:
-     that this equation keeps. Without it nothing says that the
-     environment answered fits; with it the conclusion has
-     [typing_env_kept], whose first part is that it fits.
-   - TWO LAWS OF TEXTS, for the record of the uses only: the text of
-     an accumulator held, and the text of a record of uses held,
-     read the same at a later state ([da_text_follows] and
-     [cue_text_follows] of the group [expr_state_laws],
-     SimplifyExprStateLawsSpec.v, taken alone: the group is not
-     taken).
-   NOTHING ELSE IS ADDED: the other premises are those of
-   [add_variable_starts_carried], word for word.
-
-   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
-   the model the accumulator reads as; that [DA.add_variable]
-   returns. And: that the type that a later find answers for the
-   variable is the type given.
-
-   REACH: reach not shown. No count of the premises of these on a run
-   of the compiler exists.
-
-   The proofs are in SimplifyBindingFullyStatesProofs.v (the two
-   equivalences in its first part). This file follows no file of the
-   compiler: it names the functions of the Rocq text of Simplify, and
-   writes out none of them. *)
+   The theorem takes the premises of [add_variable_starts_carried_statement]
+   and three more: the laws [da_text_follows] and [cue_text_follows]
+   (SimplifyExprStateLawsSpec.v) and the nest [binding_keeps_after]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -126,15 +78,16 @@ Import ListNotations.
 (* 1. The nest, and the record of the uses                                  *)
 (* ======================================================================== *)
 
-(* WHAT THE EQUATION ANSWERS KEEPS THE ENVIRONMENT THAT THE DEFINITION
-   ANSWERED, as a nest over the six calls that the text of
-   [DA.add_variable] makes on [x] and [ty] ([binding_keeps] of
-   SimplifyBindingSpec.v), each asked from the states of record after
-   the state where the one before ended, the first from the states
-   after [s0]. The typing environment given to the definition is that
-   of the text of the accumulator READ AT [s0]. The environment given
-   to the equation is read at the state of that call, the environment
-   answered at the state after. *)
+(* The premise [binding_keeps] (SimplifyBindingSpec.v) as a nest over the
+   six calls that the text of [DA.add_variable] makes on [x] and [ty]. Each
+   call is asked from the states with [ok] that come after the end of the
+   call before and hold its inputs; the first, from those that come after
+   [s0]. The definition is given the typing environment of [dacc] as its
+   text has it at [s0] ([accumulator_typing_env]). Every reading of the
+   environment returned by the equation, at the state after, keeps every
+   reading of the environment given to it, at the state of that call. It is
+   a premise and not a contract because a like claim is known to be false
+   of some meets (SimplifyBindingSpec.v). *)
 Definition binding_keeps_after (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (dacc : Simplify.decl.Downwards_acc.t)
@@ -160,9 +113,8 @@ Definition binding_keeps_after (St : states) (Rs : ocaml_state -> readings)
                                   env_reads (Rs s') te'' tenv' ->
                                   typing_env_kept tenv tenv')))))).
 
-(* THE INSTANCE OF THE NEST OVER A MACHINE ([gbinding_keeps_after],
-   SimplifyBindingFullyMachineSpec.v), at the declared calls and the
-   two functions of the text. *)
+(* The instance of [gbinding_keeps_after] (SimplifyBindingFullyMachineSpec.v)
+   at the machine of the text and its declared calls. *)
 Definition port_binding_keeps_after (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (dacc : Simplify.decl.Downwards_acc.t)
@@ -184,7 +136,7 @@ Definition port_binding_keeps_after (St : states)
     Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation dacc x ty s0.
 
-(* The instance is the nest in the form of the states. *)
+(* The instance and [binding_keeps_after] are equivalent. *)
 Definition port_binding_keeps_after_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -193,8 +145,8 @@ Definition port_binding_keeps_after_iff_statement : Prop :=
     port_binding_keeps_after St Rs Xs dacc x ty s0
     <-> binding_keeps_after St Rs Xs dacc x ty s0.
 
-(* THE RECORD OF THE USES OF CONTINUATIONS IS THE SAME: that of
-   [dacc'], read at [s'], is that of [dacc], read at [s]. *)
+(* The record of the uses of continuations of [dacc'] at [s'] is that of
+   [dacc] at [s] ([cue_of]). *)
 Definition uses_kept_states (Xs : ocaml_state -> expr_readings)
     (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
     (s' : ocaml_state) (dacc' : Simplify.decl.Downwards_acc.t) : Prop :=
@@ -204,13 +156,13 @@ Definition uses_kept_states (Xs : ocaml_state -> expr_readings)
 (* 2. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE THEOREM. [d] is the defining expression of the [Let] that binds
-   the variable; [ty] is the type that Simplify gives the variable,
-   which reads as [ty_m] at the state of the call; the kind of the
-   [Let] is the kind of that type. The premises are those of
-   [add_variable_starts_carried_statement], the two laws of the texts
-   for the record of the uses, and the nest at the state of the
-   call. *)
+(* [d] is the defining expression of the [Let] that binds the variable, and
+   [ty] is the type that Simplify gives the variable; the theorem assumes
+   that [ty] has the reading [ty_m] at the state of the call. The kind of
+   the [Let] is that of [ty_m].
+   The premises are those of [add_variable_starts_carried_statement], the
+   two laws [reading_follows] of the texts of accumulators and of records of
+   uses, and [binding_keeps_after] at the state of the call. *)
 Definition add_variable_keeps_terms_carried_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -249,6 +201,11 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
            env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv
            /\ type_reads (Rs s) ty ty_m
            /\ bound_variable_reads_after (record_states starts) Vs s x x_m
+           (* CR-someday mshinwell: This premise leaves out the runs in which a
+              reading of the environment that the equation of
+              [DA.add_variable] returns does not keep a reading of the one
+              that it is given. The corollary and [port_binding_fully_premise]
+              take the same premise. *)
            /\ binding_keeps_after (record_states starts) Rs Xs dacc x ty s)
         (dacc, x, ty)
         (Simplify.decl.Downwards_acc.add_variable dacc x ty)
@@ -266,11 +223,9 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
                 /\ let_starts_all good good' tenv x_m
                      (FlambdaTypeGrammar.kind ty_m) d tenv').
 
-(* THE STATEMENT THAT CONCLUDES WHAT THE
-   [add_variable_starts_fully] CONCLUDES: the same premises; of the
-   environment, the reading at the state after, that it keeps the
-   environment given, that the variable is in scope and
-   [let_starts_all]. A COROLLARY OF THE THEOREM. *)
+(* A corollary of the theorem, with the same premises. Its conclusion is
+   that of the theorem without [terms_kept] and the readings at later
+   states. *)
 Definition add_variable_starts_fully_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -325,13 +280,12 @@ Definition add_variable_starts_fully_states_statement : Prop :=
 (* 3. The statement over a machine                                          *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE OF THE THEOREM AT THE MACHINE OF THE TEXT: the
-   instance of the one conjunction over a machine
-   ([gbinding_fully_premise], SimplifyBindingFullyMachineSpec.v) at
-   the codes of the declared types and of the two records of the
-   text, the readings of each state, the declared normal mode, the
-   declared calls and the two functions of the text. Its first
-   conjunct is [port_binding_premise] of SimplifyBindingStatesSpec.v. *)
+(* The instance of [gbinding_fully_premise]
+   (SimplifyBindingFullyMachineSpec.v) at the machine of the text: at the
+   codes of the declared types and of the two records of the text, the
+   readings of each state, the declared normal mode and the declared calls.
+   Its first conjunct is [port_binding_premise] of
+   SimplifyBindingStatesSpec.v. *)
 Definition port_binding_fully_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
@@ -370,8 +324,9 @@ Definition port_binding_fully_premise (St : states)
     Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation good good' dacc x ty tenv x_m ty_m d s.
 
-(* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
-   of it is in a form over [M]. *)
+(* The theorem with [port_binding_fully_premise] at the state [s] as its one
+   premise, and its conclusion stated by [wp] at the fuel [n] from [s]. No
+   premise is stated over the monad [M]. *)
 Definition add_variable_keeps_terms_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -402,7 +357,7 @@ Definition add_variable_keeps_terms_machine_statement : Prop :=
                    (FlambdaTypeGrammar.kind ty_m) d tenv')
       any_exn n s.
 
-(* The statement over a machine and the theorem are one. *)
+(* The statement over a machine and the theorem are equivalent. *)
 Definition binding_fully_machine_statement_iff_statement : Prop :=
   add_variable_keeps_terms_machine_statement
   <-> add_variable_keeps_terms_carried_statement.

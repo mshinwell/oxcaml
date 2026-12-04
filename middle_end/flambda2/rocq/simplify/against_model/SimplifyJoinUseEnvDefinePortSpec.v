@@ -41,14 +41,14 @@
    which the theorem [define_params_gives] (SimplifyJoinDefineStatesProofs.v)
    proves it.
    - [use_definition_gives_premise_statement]: at the states of record, the
-     new premise gives the old one, [port_use_env_premise].
+     premise here gives that of the caller, [port_use_env_premise].
    - [use_env_with_definition_statement]: [use_env_machine_statement] with the
-     new premise. On return, the first component is an environment. In the
+     premise here. On return, the first component is an environment. In the
      final state its [port_de_te] has a model reading that satisfies
      [use_made] (SimplifyJoinUseEnvSpec.v).
    - [use_env_text_with_definition_statement]: the same, from the claim of
      text of [DE.map_typing_env] itself.
-   Like the old premise, the new one assumes the groups of the equations
+   Like [port_use_env_premise], it assumes the groups of the equations
    [add_equations_on_params], and the conditions that they ask of their calls
    are the innermost level of its nest of premises on calls. This file
    follows no file of the compiler. *)
@@ -205,8 +205,8 @@ Definition port_use_env_whole_premise_with_definition (St : states)
 (* 2. The statements                                                        *)
 (* ======================================================================== *)
 
-(* At the states of record, the new premise gives the old one, of the same
-   inputs and the same state; the proof takes the statement of
+(* At the states of record, the premise here gives [port_use_env_premise],
+   of the same inputs and the same state; the proof takes the statement of
    [DE.define_parameters] from [define_params_gives]. *)
 Definition use_definition_gives_premise_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
@@ -226,7 +226,7 @@ Definition use_definition_gives_premise_statement : Prop :=
     port_use_env_premise (record_states starts) Rs X Xs J tv vr tnm nmr
       replay params' use tenv_use args params kinds s.
 
-(* The caller's statement at the states of record, with the new premise. *)
+(* The caller's statement at the states of record, with the premise here. *)
 Definition use_env_with_definition_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)

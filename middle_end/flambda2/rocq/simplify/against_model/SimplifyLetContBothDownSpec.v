@@ -25,49 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE, WITH THE TWO
-   FORMS OF ITS CLAUSE: THE CASE OF THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v) for a choice whose [asks] gives, at
-   such a [Let_cont], the clause of the inlined form OR the clause of
-   the kept form. The statements only; the proofs are in
-   SimplifyLetContBothDownProofs.v.
+(* The way down of a [Let_cont] that is not recursive, whose handler is
+   put at its one use (the inlined form) or kept (the kept form): the case
+   [down_case] of the induction over a term (SimplifyExprInductionSpec.v)
+   at [is_let_cont], for an [asks] that gives the clause of one form or of
+   the other. The proofs are in SimplifyLetContBothDownProofs.v. README.md
+   explains the terms the way down, the induction over a term, the states
+   of record, the claim of text, [ok] and [stays], and which join and which
+   meet are meant.
 
-   WHAT IS STATED, at the states of record.
-   1. ONE RUN, AT THE INLINED FORM ([let_cont_down_run_statement]):
-      the statement of one run of SimplifyLetContKeptDownSpec.v with
-      the clause [let_cont_asks_clause]
-      (SimplifyLetContClausesSpec.v: the join's answer says "a single
-      inlinable use", and the handler is simplified under an
-      environment made of that use). It is what the proof of
-      [let_cont_down] (SimplifyLetContDownProofs.v) shows of one run,
-      stated by itself; that file is not changed.
-   2. THE PREMISE [down_case] OF THE INDUCTION AT [is_let_cont]
-      ([let_cont_both_down_statement]): for every [reads] that gives
-      the clause of [reads] and every [asks] that gives ONE OF THE
-      TWO CLAUSES at such a term. From 1 and from the run of the
-      kept form ([let_cont_kept_down_run]).
-   WHY "OR", WHERE THE CASE OF THE WAY UP ASKS ITS TWO CLAUSES
-   TOGETHER (SimplifyLetContBothUpSpec.v): each clause of the way
-   down asks, of the call of the join on its path, where that call
-   returns, what its answer says ("a single inlinable use" in one,
-   not that in the other). The two do not hold together of a path
-   where that call returns. So who gives the clause says which form
-   the run of the term takes.
+   [let_cont_down_run_statement] is one run at the inlined form: where
+   [simplify_expr] returns, it returns what [down_to_up] returns from a
+   later state with [ok], on an accumulator and a simplified expression of
+   which [down_post] holds. [let_cont_both_down_statement] is the case,
+   from that run and from [let_cont_kept_down_run_statement]. [asks] gives
+   one clause or the other because each asks something of the answer of
+   the call of the join, where that call returns: the inlined form asks
+   that it says "a single inlinable use", the kept form that it does not.
 
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) HAS THE TWO FORMS: its
-   arm of [asks] at a [Let_cont] that is not recursive is one clause
-   OR the other, and its case of the way down of a [Let_cont]
-   (SimplifyLetContCorrectProofs.v) applies [let_cont_both_down].
-
-   THE PREMISES: those of [let_cont_down_statement]
-   (SimplifyLetContDownSpec.v) and the third keeping of
-   [let_cont_kept_down_statement] (SimplifyLetContKeptDownSpec.v).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   At the states of record, both statements share these premises with
+   [let_cont_down_statement] (SimplifyLetContDownSpec.v): the reading of a
+   held continuation is the same at later states; [use_good]
+   (SimplifyJoinUseEnvSpec.v) implies [good]; [let_cont_text]; and two
+   computations keep the states where they return ([enter_flow_keeps],
+   [lifting_fold_keeps]). The second also assumes this of a third
+   ([lifting_types_keep], SimplifyLetContToKeptHandlerTraceSpec.v). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -88,7 +70,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToEndTraceSpec SimplifyLetContClausesSpec
   SimplifyLetContKeptClausesSpec SimplifyLetContDownSpec
   SimplifyLetContKeptDownSpec.
-(* The names of the states, last. *)
+(* The modules that name the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -117,12 +99,10 @@ Local Abbreviation asks_type :=
 (* 1. One run at the inlined form                                           *)
 (* ======================================================================== *)
 
-(* ONE RUN OF THE WAY DOWN AT A [Let_cont] WHOSE HANDLER IS PUT AT ITS
-   ONE USE, at the states of record: the statement of one run of
-   SimplifyLetContKeptDownSpec.v, with the clause
-   [let_cont_asks_clause] of SimplifyLetContClausesSpec.v in the
-   place of the kept one, the premise that [use_good] gives [good],
-   and without the third keeping. *)
+(* One run at the inlined form: [let_cont_kept_down_run_statement]
+   (SimplifyLetContKeptDownSpec.v) with [let_cont_asks_clause]
+   (SimplifyLetContClausesSpec.v) in place of the kept clause, the premise
+   that [use_good] implies [good], and no [lifting_types_keep]. *)
 Definition let_cont_down_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -140,12 +120,12 @@ Definition let_cont_down_run_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading of a held continuation is the same at later states. *)
     reading_follows St (fun s => cont_of (Xs s)) ->
-    (* [use_good] gives [good]. *)
+    (* [use_good] implies [good]. *)
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        use_good tenv statics valuation -> good tenv statics valuation) ->
-    (* The claim of text and the two keepings. *)
+    (* The claim of text; two computations keep the states on return. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
@@ -178,12 +158,9 @@ Definition let_cont_down_run_statement : Prop :=
 (* 2. The case with the two forms                                           *)
 (* ======================================================================== *)
 
-(* THE WAY DOWN AT A [Let_cont] THAT IS NOT RECURSIVE, WHERE [asks]
-   GIVES ONE OF THE TWO CLAUSES, at the states of record: for every
-   [reads] that gives the clause of [reads] and every [asks] that
-   gives, at such a term, the clause of the inlined form OR the
-   clause of the kept form, the premise [down_case] of the induction
-   at [is_let_cont]. *)
+(* At a non-recursive [Let_cont], [reads] must imply [let_cont_reads_clause]
+   and [asks] must imply [let_cont_asks_clause] or [let_cont_kept_asks_clause].
+   The conclusion is [down_case] at [is_let_cont]. *)
 Definition let_cont_both_down_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -201,17 +178,17 @@ Definition let_cont_both_down_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading of a held continuation is the same at later states. *)
     reading_follows St (fun s => cont_of (Xs s)) ->
-    (* [use_good] gives [good]. *)
+    (* [use_good] implies [good]. *)
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        use_good tenv statics valuation -> good tenv statics valuation) ->
-    (* The claim of text and the three keepings. *)
+    (* The claim of text; three computations keep the states on return. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
     lifting_types_keep St ->
-    (* [reads] gives its clause; [asks] gives one of the two. *)
+    (* Both implications concern non-recursive [Let_cont] terms. *)
     (forall (s : ocaml_state) (expr : FlE) (e_m : FlambdaModel.expr),
        is_let_cont e_m -> reads s expr e_m ->
        let_cont_reads_clause St s expr) ->

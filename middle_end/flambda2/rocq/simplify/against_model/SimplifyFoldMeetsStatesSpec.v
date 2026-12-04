@@ -26,19 +26,22 @@
  ******************************************************************************)
 
 
-(* CR mshinwell: [meets_fold_step] writes out in the monad the callback that
-   [add_continuation_use] of env/Continuation_uses_env.v (lines 155 to 161)
-   gives to [Misc.Stdlib.List.fold_left_map2]. That text follows lines 81 to
-   88 of middle_end/flambda2/simplify/env/continuation_uses_env.ml (Git blob
-   6e36ec2883044b77c7c9897d3bca57c0e6083a5b), a file under the compiler's
-   licence: LGPL-2.1 with the special exception on linking (the file LICENSE
-   at the root of this repository). The definition writes out the calls of
-   [T.unknown_with_subkind] and [T.meet] and the results of both branches,
-   and [runs_as_meets_fold_step] states a claim about that body. The head and
-   PROVENANCE.md credit the predicates of this project that the file reuses.
-   The header above is the MIT header of this folder. Which notice should
-   this mixed file carry: the header of the donor, this one, or both, each
-   with its own scope? *)
+(* CR mshinwell: [meets_fold_step] writes out in the monad the
+   callback given to [Misc.Stdlib.List.fold_left_map2] in
+   [add_continuation_use] of env/Continuation_uses_env.v (lines 155
+   to 161). That text follows
+   middle_end/flambda2/simplify/env/continuation_uses_env.ml
+   (lines 81 to 88; Git blob
+   6e36ec2883044b77c7c9897d3bca57c0e6083a5b), a file under the
+   compiler's licence (LGPL-2.1 with the special exception on linking,
+   the file LICENSE at the root of this repository). The definition
+   writes the calls of [T.unknown_with_subkind] and [T.meet] and the
+   results of both branches; [runs_as_meets_fold_step] states a claim
+   about that body. The head and PROVENANCE.md credit the project
+   predicates reused elsewhere in this file. The head above is the
+   MIT head of this folder. For this mixed file, which notice should
+   it carry: the donor's head, this one, or both with separately
+   scoped notices? *)
 
 (* The theorems here, proved in SimplifyFoldMeetsStatesProofs.v, are about the
    fold in [add_continuation_use] (env/Continuation_uses_env.v, which follows
@@ -51,24 +54,20 @@
    [fold_meets_states_statement]: if the fold returns, the environment
    answered has a reading [tenv_u] with [meets_chain good tenv tenv_u args_m
    kinds], and the types answered have readings that are aliases of [args_m].
-   It assumes:
-   - premises on the inputs and their readings, and [fold_meets_calls];
-   - the claims [fold_left_map2_text_claim] and [list_rev_claim] that the
-     declared fold and [List.rev] run as Rocq texts;
-   - [type_env_follow], and the groups [subkind_claims], [meet_claims] and
-     [meet_kept_claims], of which the proof takes [subkind_type_witness_ok],
-     [meet_witness_ok] and [meet_alias_left_ok];
-   - premises on [good] and on the function given.
+   It assumes premises on the inputs, their readings and [good]; the claims
+   [fold_left_map2_text_claim] and [list_rev_claim] that the declared fold and
+   [List.rev] run as Rocq texts; [type_env_follow]; the groups
+   [subkind_claims], [meet_claims] and [meet_kept_claims], of which the proof
+   takes [subkind_type_witness_ok], [meet_witness_ok] and [meet_alias_left_ok];
+   that the function given runs as [meets_fold_step]; and [fold_meets_calls].
    [fold_meets_keeps_statement]: the fold keeps the states of the record.
    [environments_give_fold_meets_calls_statement]: for any record of states
    and a reading that is the same at each state, the group [environments] and
    [subkind_meets_keep] give [fold_meets_calls].
-
    [fold_meets_calls] follows the last three levels of [loop_asks_calls]
    (SimplifyJoinEquationsStatesSpec.v) and [subkind_meets_keep]
-   (SimplifyApplyContSpec.v). Section 3 re-expresses [values_fit],
-   [chain_kept] and [met_chain] of SimplifyApplyContProofs.v. Apart from
-   [meets_fold_step], the file follows no file of the compiler. *)
+   (SimplifyApplyContSpec.v). Section 3 re-expresses [values_fit], [chain_kept]
+   and [met_chain] of SimplifyApplyContProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

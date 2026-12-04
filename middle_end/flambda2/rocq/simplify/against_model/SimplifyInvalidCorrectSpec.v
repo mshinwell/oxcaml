@@ -40,74 +40,31 @@
    This file has the MIT header of an original file: are more credits owed? *)
 
 
-(* THE CASE [Invalid] OF THE INDUCTION OVER A TERM, AT THE ONE CHOICE
-   (SimplifyExprCorrectSpec.v): the premises [correct_down_case] and
-   [correct_up_case] at [is_invalid], from the groups of claims below.
-   Statements only; the proofs are in SimplifyInvalidCorrectProofs.v.
+(* The case [Invalid] of the induction over a term, at the choice of
+   SimplifyExprCorrectSpec.v: [correct_down_case] and [correct_up_case] at
+   [is_invalid]. The proofs are in SimplifyInvalidCorrectProofs.v. README.md
+   explains the terms reading, contract, Rocq text of Simplify, induction over a
+   term, choice, way down, way up and states of record.
 
-   THE WAY DOWN ([simplify_invalid_down_correct_statement]). At a term read as
-   [Invalid], the text of [simplify_expr] (Simplify_expr.v 261 to 284)
-   asks [Expr.descr], which answers [Invalid message] (the reading of
-   the choice), then the declared [Simplified_expr.simplified_invalid]
-   of [Invalid.Message message], and calls [down_to_up] on the
-   accumulator given and its answer. So, where the run of
-   [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run
-   of the [down_to_up] given returns, at the same fuel of the run, from a state
-   with [ok] that the state at which [simplify_expr] is called stays to (that
-   state or one after it), on values at which [down_post] holds. The proof of
-   [simplify_invalid_down_correct_gen], whose instance at the choice that picks
-   no call is the theorem in the tree, finds them as the text has them: the
-   accumulator given, held there; no new use of any continuation (the model's
-   [Invalid] has no exit); and a simplified expression that is the terminator
-   Invalid alone (the claim [se_simplified_invalid] of [let_results],
-   SimplifyLetDownSpec.v, at the readings of the state). The statement does not
-   say that [simplify_expr] called the [down_to_up], nor how often.
-   THE PREMISES: the [let_results] at the readings of every
-   state; and that the reading of the uses of a continuation of a held
-   accumulator, that of the choice, follows the states from a state
-   with [ok] ([uses_follow]),
-   A LAW OF THE
-   READINGS AT A STATE, ASSUMED, not a claim of a call: owed by the
-   laws that the readings follow the states
-   (SimplifyExprStateLawsSpec.v, [expr_state_laws], and the readings of
-   types and simples, [readings_follow]), from which it is not derived
-   here.
+   On the way down, [simplify_expr] (Simplify_expr.v, lines 261 to 284) passes
+   the accumulator and the result of the declared
+   [Simplified_expr.simplified_invalid] to [down_to_up]. On the way up,
+   [rebuild_expr] (lines 66 to 106) opens a simplified expression that is the
+   terminator Invalid alone and calls the declared
+   [Expr_builder.rebuild_invalid] with a continuation that calls
+   [UA.notify_removed] on the count of removed operations, [RE.mark_as_cold] if
+   the expression is cold, and [after_rebuild].
 
-   THE WAY UP ([simplify_invalid_up_correct_statement]). Of a simplified
-   expression that is the terminator Invalid alone, the text of
-   [rebuild_expr] (Simplify_expr.v 66 to 106) opens it
-   ([Simplified_expr.match_t]), goes to its terminator, and asks the
-   declared [Expr_builder.rebuild_invalid] with a continuation that asks
-   [UA.notify_removed] of the count of removed operations, then
-   [RE.mark_as_cold] where the expression is cold, then [after_rebuild].
-   So, where the run of [rebuild_expr] RETURNS [out] at [s'], [out] and [s']
-   are what a run of the [after_rebuild] given returns, at the same fuel of
-   the run, from a state with [ok] that the state at which [rebuild_expr] is
-   called stays to (that state or one after it), on values at which
-   [up_post] holds. The proof of [simplify_invalid_up_correct_gen], whose
-   instance at the choice that picks no call is the theorem in the tree, finds
-   them as the text has them: a term that reads as the model's [Invalid] (a
-   rebuilding of [Invalid] under every answers: the model's [wrong_rebuilt],
-   [invalid_wrong]) and an accumulator whose upwards environment, creation
-   accumulator and free names are those of the one given (the text of
-   [notify_removed] changes only the cost metrics). The statement does not
-   say that [rebuild_expr] called the [after_rebuild], nor how often.
-   THE PREMISES: the [simplified_eliminator] and [inline_terms]
-   (for [re_mark_as_cold]) at the readings of every state; THE GROUP
-   [invalid_up_texts], NEW, at the readings of every state:
-   [rebuild_invalid] runs as its text, what [RE.create_invalid] answers
-   reads as [Invalid], and (the field [text_ua_notify_removed] of
-   [switches_up], SimplifySwitchUpContractsSpec.v, word for word)
-   [notify_removed] runs as its text; and TWO LAWS OF THE STATES, NEW,
-   ASSUMED: [invalid_parts_held] (at a state with [ok], the parts that
-   [se_parts] reads of a held terminator Invalid are held: the reason
-   and the count of removed operations), [up_reads_follow] (from a state
-   with [ok] that holds an upwards accumulator, at every later state:
-   its environment, its creation accumulator and the result of its flow
-   are the same; its free names and the choice's [the_acc_ok] of it are
-   carried forward, where they hold at the first state).
+   Given [down_below] or [up_below], [simplify_invalid_down_correct_statement]
+   and [simplify_invalid_up_correct_statement] conclude: if the function returns
+   from a state with [ok] at which [down_pre] or [up_pre] holds, its
+   continuation, run at the same fuel of the run from some state with [ok] that
+   comes after the first and on some values at which [down_post] or [up_post]
+   holds, returns the same value and state.
 
-   This file follows no file of the compiler. *)
+   The fields of [invalid_up_texts] are unproved claims, and so are the laws
+   [uses_follow], [invalid_parts_held] and [up_reads_follow]. This file
+   follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Continuation Downwards_acc Expr_builder
@@ -118,9 +75,10 @@ From SimplifyAgainstModel Require SimplifyLetDownSpec
 From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
-(* THE READING OF THE USES OF THE CHOICE FOLLOWS THE STATES: of an
-   accumulator and a continuation held at [s], a state with [ok], the
-   uses read at [s] are read at every later state. *)
+(* If a state [s] with [ok] holds an accumulator and a continuation, every list
+   of uses that [the_uses_of] gives the continuation in that accumulator at [s]
+   is also given at every state after [s]. It is not derived here from
+   [expr_state_laws] or [readings_follow]. *)
 Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s s' : ocaml_state) (dacc : DA.t)
@@ -128,10 +86,8 @@ Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
     ok St s -> SimplifyStatesSpec.stays St s s' -> held St s (dacc, k) ->
     the_uses_of Rs Xs s dacc k uses -> the_uses_of Rs Xs s' dacc k uses.
 
-(* THE WAY DOWN OF [Invalid], at the one choice, from [let_results] at
-   the readings of every state and [uses_follow] (from a state with
-   [ok], of an accumulator and a continuation held there, the uses read
-   there are read at every later state). *)
+(* The way down of [Invalid] at the choice. It assumes [let_results] at the
+   readings of every state, and [uses_follow] at the states of record. *)
 Definition simplify_invalid_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -150,9 +106,9 @@ Definition simplify_invalid_down_correct_statement : Prop :=
     uses_follow (record_states starts) Rs Xs ->
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good is_invalid.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* The statement above at every choice of the clauses at a direct call
+   (SimplifyExprGeneralChoiceSpec.v), with the same premises; at [D_none],
+   which picks no call, it is the statement above. *)
 Definition simplify_invalid_down_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
@@ -173,14 +129,12 @@ Definition simplify_invalid_down_correct_gen_statement : Prop :=
     SimplifyExprGeneralChoiceSpec.correct_down_case_gen D starts Rs Xs Ss Gs Us
       Ws Is Iu Ps PRp PRt good is_invalid.
 
-(* THE CLAIMS OF THE WAY UP OF [Invalid], under the reading [X]. *)
+(* Claims about the declared calls of the way up of [Invalid], under the
+   reading [X]. *)
 Record invalid_up_texts (X : expr_readings) : Prop := {
-  (* [Expr_builder.rebuild_invalid] runs as its text: [RE.create_invalid]
-     of the reason, then the continuation on the term and the
-     accumulator given. *)
-  (* ASSUMED. Text: Expr_builder.v 747 to 750; the original:
-     simplify/expr_builder.ml (rebuild_invalid). MAY FAIL IF the
-     declared function does more than its text. Not tested. *)
+  (* [Expr_builder.rebuild_invalid] runs as its text, lines 747 to 750 of
+     Expr_builder.v (rebuild_invalid of simplify/expr_builder.ml):
+     [RE.create_invalid] of the reason, then the continuation. *)
   text_eb_rebuild_invalid :
     forall (uacc : Simplify.decl.Upwards_acc.t)
       (reason : Simplify.decl.Flambda.Invalid.t)
@@ -192,15 +146,14 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
       run (Simplify.decl.Expr_builder.rebuild_invalid uacc reason k) n s
       = run (bind (Simplify.decl.Rebuilt_expr.create_invalid reason)
                (fun re => k re uacc)) n s;
-  (* What [RE.create_invalid] answers reads as the model's [Invalid]. *)
-  (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_invalid). MAY FAIL
-     IF the reading of a rebuilt term does not read an invalid term as
-     [Invalid]. Not tested. *)
+  (* What [RE.create_invalid] returns has the model's [Invalid] as a reading.
+     The compiler's function is create_invalid of simplify/rebuilt_expr.ml. *)
   re_create_invalid :
     forall reason : Simplify.decl.Flambda.Invalid.t,
       if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
         (fun re => rebuilt_reads X re FlambdaModel.Invalid);
-  (* The field [text_ua_notify_removed] of [switches_up]
+  (* [UA.notify_removed] runs as its text. This is the field
+     [text_ua_notify_removed] of [switches_up]
      (SimplifySwitchUpContractsSpec.v), word for word. *)
   text_ua_notify_removed :
     forall (op : Simplify.decl.Removed_operations.t)
@@ -210,9 +163,9 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
         (Simplify.env.Upwards_acc.notify_removed op (ua_text X uacc))
 }.
 
-(* THE PARTS THAT [se_parts] READS OF A HELD TERMINATOR INVALID ARE
-   HELD, AT A STATE WITH [ok]: its reason and its count of removed
-   operations. A LAW OF THE STATES, ASSUMED. *)
+(* At a state with [ok] that holds a simplified expression whose terminator, by
+   [se_parts], is Invalid, the state holds its reason and its count of removed
+   operations. *)
 Definition invalid_parts_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
@@ -225,11 +178,10 @@ Definition invalid_parts_held (St : states)
        removed, is_cold) ->
     held St s reason /\ held St s removed.
 
-(* THE READINGS OF A HELD UPWARDS ACCUMULATOR FOLLOW THE STATES, from a
-   state with [ok] to every later state: its environment, its creation
-   accumulator and the result of its flow are the same; its free names
-   and what the choice's [the_acc_ok] reads of it are carried forward.
-   A LAW OF THE READINGS AT A STATE, ASSUMED. *)
+(* If a state [s] with [ok] holds an upwards accumulator, then at every state
+   after [s] it has the same [ue_of], creation accumulator and result of the
+   flow, its names by [uacc_names] at [s] are still its names, and [the_acc_ok]
+   still holds if it held at [s]. *)
 Definition up_reads_follow (St : states)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     : Prop :=
@@ -245,15 +197,9 @@ Definition up_reads_follow (St : states)
           uacc_names (Xs s') (Us s') uacc names)
     /\ (the_acc_ok Xs s uacc -> the_acc_ok Xs s' uacc).
 
-(* THE WAY UP OF [Invalid], at the one choice, from
-   [simplified_eliminator], [inline_terms] and [invalid_up_texts] at the
-   readings of every state, and the two laws of the states
-   [invalid_parts_held] (at a state with [ok], the parts that
-   [se_parts] reads of a held terminator Invalid are held) and
-   [up_reads_follow] (from a state with [ok] that holds an upwards
-   accumulator, at every later state: its environment, its creation
-   accumulator and the result of its flow are the same; its free names
-   and the choice's [the_acc_ok] of it are carried forward). *)
+(* The way up of [Invalid] at the choice. It assumes [simplified_eliminator],
+   [inline_terms] and [invalid_up_texts] at the readings of every state, and
+   [invalid_parts_held] and [up_reads_follow] at the states of record. *)
 Definition simplify_invalid_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -277,9 +223,9 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     up_reads_follow (record_states starts) Xs Us ->
     correct_up_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good is_invalid.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* The statement above at every choice of the clauses at a direct call
+   (SimplifyExprGeneralChoiceSpec.v), with the same premises; at [D_none],
+   which picks no call, it is the statement above. *)
 Definition simplify_invalid_up_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)

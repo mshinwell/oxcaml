@@ -25,13 +25,15 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE INDUCTION AT THE CHOICE AT EVERY RECORD [D] OF CLAUSES AT A DIRECT
-   CALL (SimplifyExprGeneralChoiceSpec.v): the statement
-   [simplify_expr_correct_statement] of SimplifyExprCorrectSpec.v, with
-   the 16 premises and the conclusion at the choice at [D]. At [D_none]
-   its families are those of that statement
-   (SimplifyExprGeneralChoiceSpec.v). Statements only; the proof is in
-   SimplifyExprGeneralCorrectProofs.v.
+(* This file states [simplify_expr_correct_gen_statement] for every record
+   [D] of type [direct_clauses] (SimplifyExprGeneralChoiceSpec.v). It takes
+   the 16 case premises and the conclusion of [simplify_expr_correct_statement]
+   (SimplifyExprCorrectSpec.v) at the choice specified by [D]. [D] gives the
+   clauses of the [Apply] terms whose call [d_is D] picks, and the arms of a
+   [Let] on the way down. At [D_none], which picks no call, the families of
+   the choice are those of [simplify_expr_correct_statement]. The proof is in
+   SimplifyExprGeneralCorrectProofs.v. README.md explains the terms the
+   choice, the way down and the way up.
 
    This file follows no file of the compiler. *)
 
@@ -50,7 +52,8 @@ Local Abbreviation PRPt :=
 Local Abbreviation PRTt :=
   (Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
 
-(* The two ways at one fuel, at the choice at [D]. *)
+(* This is [both_at] (SimplifyExprInductionSpec.v) for [simplify_expr] and
+   [rebuild_expr] at the fuel [f], at the choice specified by [D]. *)
 Definition correct_both_at_gen (D : direct_clauses)
     (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -72,7 +75,8 @@ Definition correct_both_at_gen (D : direct_clauses)
        PRt good)
     (the_acc_ok Xs) f.
 
-(* THE INDUCTION AT THE CHOICE AT [D]. *)
+(* The induction at the choice specified by [D]: the premises of both ways
+   at the eight constructors give [correct_both_at_gen] at every fuel. *)
 Definition simplify_expr_correct_gen_statement : Prop :=
   forall (D : direct_clauses) (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings)

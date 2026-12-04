@@ -26,104 +26,30 @@
  ******************************************************************************)
 
 
-(* WHAT A MEET KEEPS WHERE ONE OF THE TWO TYPES IS THE TYPE OF ONE
-   CONSTANT, ASKED AT ONE CALL OF A RUN: the form over a machine.
+(* This file states, over a machine, a premise on one call of the meet
+   [T.meet] in a run, and a theorem that derives it from the claims of the
+   meet. README.md explains the terms reading, contract, over a machine, the
+   form of the states, anchored, [ok], held and [stays].
 
-   WHAT IT ANSWERS. The field [meet_kept] of the group [environments]
-   (SimplifyTypingEnvContractsSpec.v) says of [T.meet], AT ALL STATES
-   AND FOR ONE READING THAT NO STATE INDEXES: on inputs of which the
-   claims of a meet speak ([meet_asked]), where the meet answers a
-   type and an environment, where no type of the environment given
-   and neither type met has an extension and one of the two types is
-   the type of one constant, EACH reading of the two has: the
-   environment answered keeps the one given ([typing_env_kept]), the
-   type answered fits it, and is of the kind of the types met. The
-   proofs of the way down of a [Switch] take that field at the meet
-   of the type of the scrutinee with the type of the discriminant of
-   an arm ([arm_meet_w], SimplifySwitchWithinProofs.v; [arm_meet],
-   SimplifySwitchProofs.v).
+   The contract [meet_kept] of the group [environments]
+   (SimplifyTypingEnvContractsSpec.v) is stated at one reading for all
+   states. Suppose that the inputs have readings [tenv], [t1] and [t2] such
+   that [typing_env_fits] holds of [tenv] and both types fit [tenv] and have
+   one kind ([meet_asked]); that no type bound in [tenv] and neither input
+   type has an extension with an equation; and that one input type is an
+   alias of a constant. Then, if the meet returns a type and an environment,
+   for every pair of readings [t] and [tenv'] of these, [tenv'] keeps [tenv]
+   ([typing_env_kept]), [t] fits [tenv'] and [t] has the kind of [t1].
 
-   WHAT IS HERE. The sentence AS A PREMISE ON ONE CALL, in the form
-   of a call after another ([glater_ok]), WITH THE READING OF THE
-   STATE OF THE CALL for what is given and each reading of the state
-   after for what is answered, as [gmeet_terms_calls]
-   (SimplifyTermsCallsSpec.v) is for the field [meet_terms].
-   - [gmeet_kept_guarded], [gmeet_kept_calls]: the premise.
-   The statement is proved in SimplifyArmMeetCallsProofs.v. The form
-   at the machine of Simplify's Rocq text and what the premise gives
-   at the meet of an arm are in SimplifyArmMeetCallsPortSpec.v.
-
-   WHAT THE PREMISE SAYS OF A RUN, IN THE WORDS OF ITS DEFINITION.
-   [gmeet_kept_calls St ... te ty1 ty2 s0] is of THIS call of the
-   meet, on the environment [te] and the types [ty1] and [ty2]. At
-   each fuel and at each state [s] with [ok] that holds the three and
-   that the state [s0] stays to ([gstays St s0 s]): WHERE THE RUN OF
-   THE CALL FROM [s] RETURNS an answer at a state [s'], for each
-   reading AT [s] of the three as an environment and two types of the
-   model that are inputs of which the claims of a meet speak
-   ([gmeet_asked]), where the answer is a type and an environment,
-   for each reading of the two AT [s'], where no type of the
-   environment given and neither type met has an extension and one
-   of the two types is the type of one constant: the environment
-   answered keeps the one given, the type answered fits it, and has
-   the kind of what [ty1] reads as.
-   NOTHING IS ASKED where the run raises or is out of fuel, where the
-   answer is [Bottom], where a reading asked is not there, nor where
-   a type has an extension or neither type is the type of one
-   constant.
-   [s0] IS A STATE THAT THE USER OF THE PREMISE GIVES: in a nest of
-   calls it is the state at which the call before returned. [gstays]
-   is the relation of the record of states [St]; the premise does not
-   say that [s] is another state than [s0].
-
-   WHAT MAY NOT HOLD OF A CALL OF THE COMPILER, as far as it is known.
-   - THE PREMISE IS OF EACH READING of the answer at the state after,
-     as the field is. A reading that reads the environment answered
-     as an environment that does not keep the one given makes it
-     false. Nothing here says which readings a statement is used at.
-   - WITHOUT THE CONDITIONS THE SENTENCE IS KNOWN FALSE: of a type of
-     several cases and where a type has an extension (the comment at
-     the field [meet_kept] and the head of
-     SimplifyTypingEnvContractsSpec.v, 2). The premise asks nothing
-     there.
-   - WITH THE CONDITIONS: no case is recorded in README.md (the
-     section CLAIMS THAT DO NOT HOLD OF THE COMPILER) against the
-     field [meet_kept]; the comment at the field says "NOT KNOWN FALSE
-     with the premises; NOT PROVED", and what was tested of it.
-
-   TESTED: NOT YET, of the premise as it is stated here. What the
-   comment at the field says was tested is of meets in environments
-   made for the test, and not of the calls of a run of Simplify. At
-   the meet of an arm of a [Switch], the head of
-   SimplifyArmMeetCallsPortSpec.v says what a count on runs found,
-   and that it is not of this premise.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows the premise of a
-      call of the compiler.
-   2. THE PREMISE IS OF EACH STATE WITH [ok] THAT [s0] STAYS TO AND
-      THAT HOLDS THE INPUTS, AND NOT OF THE STATES OF A RUN ONLY.
-   3. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE FIELD. The
-      statements in the tree take the group [environments] at ONE reading,
-      the same at all states, as they did.
-   4. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION. The
-      helper statements that take a definition of this file: that
-      of this file and those of
-      SimplifyArmMeetCallsPortSpec.v.
-
-   WHERE THE TEXT IS FROM. The body of [gmeet_kept_guarded] repeats
-   the body of [gok_answers] at the predicate of the field
-   [ge_meet_kept] of [gmeet_every_claims]
-   (SimplifyEnvironmentsMachineSpec.v), which is the field
-   [meet_kept] over a machine. The form of the two definitions and of
-   the statement follows [gmeet_terms_kept], [gmeet_terms_calls] and
-   [gmeet_all_give_terms_calls_statement] (SimplifyTermsCallsSpec.v).
-   Of the same field, [gmeet_every_gives_kept]
-   (SimplifyEnvironmentsMachineProofs.v) says that
-   [gmeet_every_claims] gives the claims of one reading
-   ([gmeet_kept_claims]); no statement goes the other way, and the
-   premise here is of each reading.
-   No function of the compiler is transcribed in this file. *)
+   [gmeet_kept_calls] says the same of one call, anchored at a state, with
+   the readings [Rs s] of the state [s] of the call for the inputs and
+   [Rs s'] of the state [s'] after it for the outputs.
+   [gmeet_all_give_kept_calls_statement] derives it from the claims of each
+   reading; it is proved in SimplifyArmMeetCallsProofs.v.
+   SimplifyArmMeetCallsPortSpec.v states the premise at the machine of the
+   Rocq text of Simplify. The definitions and the statement follow those of
+   SimplifyTermsCallsSpec.v for [meet_terms]. No function of the compiler is
+   transcribed here. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -145,11 +71,9 @@ Import ListNotations.
 (* 1. The premise on a call of the meet                                     *)
 (* ======================================================================== *)
 
-(* OF ONE RETURN OF THE MEET, from [s] to [s']: on what is asked of a
-   meet at [s], where it answers a type and an environment, each
-   reading at [s'] of the two has what the field [meet_kept] says,
-   under the conditions of that field. The body of [gok_answers] at
-   the predicate of [ge_meet_kept]. *)
+(* This is the sentence of [meet_kept] for one return of the meet from [s]
+   to [s'], with [Rs s] for the inputs and [Rs s'] for the outputs. It is the
+   body of [gok_answers] at the predicate of [ge_meet_kept]. *)
 Definition gmeet_kept_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -176,10 +100,9 @@ Definition gmeet_kept_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
       typing_env_kept tenv tenv' /\ type_fits tenv' t
       /\ FlambdaTypeGrammar.kind t = FlambdaTypeGrammar.kind t1.
 
-(* THE PREMISE "THIS MEET KEEPS THE ENVIRONMENT, WHERE NO TYPE HAS AN
-   EXTENSION AND ONE OF THE TWO IS THE TYPE OF ONE CONSTANT": asked
-   from the states that [s0] stays to. A PREMISE ON THE CALLS OF A
-   STATEMENT, AND NO CLAIM OF A GROUP. *)
+(* At every fuel and every state with [ok] that comes after [s0] and holds
+   [te], [ty1] and [ty2], if [meet te ty1 ty2] returns, [gmeet_kept_guarded]
+   holds of the return. It is a premise of statements, not a contract. *)
 Definition gmeet_kept_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -201,8 +124,8 @@ Definition gmeet_kept_calls (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 2. What is proved of the premise                                         *)
 (* ======================================================================== *)
 
-(* THE CLAIMS OF EACH READING ([gmeet_every_claims], by its field
-   [ge_meet_kept]) GIVE THE PREMISE AT EACH [s0]. *)
+(* The claims of each reading ([gmeet_every_claims], through its field
+   [ge_meet_kept]) give the premise [gmeet_kept_calls] at every [s0]. *)
 Definition gmeet_all_give_kept_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)

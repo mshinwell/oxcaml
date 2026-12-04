@@ -25,94 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE RELATION OF AN ACCUMULATOR AND THE ANSWERS FOR THE ONE CHOICE OF
-   THE INDUCTION OVER A TERM, WITH WHAT AN INLINABLE ENTRY OWES AT ITS
-   ONE USE. A definition and one statement; the proof is in
-   SimplifyLetContAnswersAtUseProofs.v.
+(* This file defines [answers_related_at_use], a relation of an upwards
+   accumulator and the answers [after] for the choice of the induction over
+   a term, and states that it gives [answers_related_unchanged]
+   (SimplifyLetContAnswersUnchangedSpec.v) at every reading of uses. The
+   answers say how the rebuilt term may end at each exit of the term
+   ([answers], FlambdaModelExitsSpec.v). The proof is in
+   SimplifyLetContAnswersAtUseProofs.v. README.md explains the terms reading,
+   model, the choice and the induction over a term.
 
-   WHY. The relation before this one ([answers_related_unchanged] of
-   SimplifyLetContAnswersUnchangedSpec.v, after [answers_related] of
-   SimplifyLetContUpClausesSpec.v) says, of a continuation that the
-   upwards environment has a handler to inline for, that SOME
-   environment of a use and SOME arguments start the handler. The way
-   up of the application that is that use has its own environment and
-   its own arguments, and the rule of an application inlined
-   ([rebuild_apply_cont_inlined], SimplifyApplyContInlineSpec.v) takes
-   that the application starts the handler AT THOSE. Nothing ties the
-   two. The exits of the application do not: the variables of a use in
-   the model's [exits_shown] are some variables, not those of the
-   machine at the exit. And the compiler's data do not name the use at
-   the way up: the entry holds no identifier and no environment, and
-   the accumulator of creation has no use of the continuation left
-   (by a count on the standard library and the tests: at every such
-   application; what stands there is that the simplified handler
-   has one rewrite identifier, that of the application).
+   For a handler to inline at its one use ([inlined_to]),
+   [answers_related_unchanged] requires [application_starts] for some typing
+   environment and arguments. The way up of the application at that use
+   needs it for its own environment and arguments
+   ([rebuild_apply_cont_inlined], SimplifyApplyContInlineSpec.v). The
+   compiler's entry holds no identifier or environment of the use. If the
+   reading of uses [inlined_use] (SimplifyExprInlineUseReadingsSpec.v) gives
+   a rewrite identifier, a typing environment of the model and arguments,
+   the new relation requires [application_starts] at that environment and
+   those arguments.
 
-   SO THE USE IS NAMED BY A READING: [inlined_use] of
-   SimplifyExprInlineUseReadingsSpec.v, for a continuation that has an
-   entry to inline: the rewrite identifier of its one use, with the
-   environment and the arguments that the way down read at that use,
-   as the model's. No law is asked of it there.
-
-   THE DEFINITION ([answers_related_at_use]) is
-   [answers_related_unchanged] with four more things owed by an
-   inlinable entry; the first three are FOR THE SAME ENVIRONMENT OF
-   THE HANDLER.
-   - Where the reading names a use of the entry, the application at
-     the environment and the arguments of that use starts the
-     handler. The readings of uses ([Iu]) are one more argument, after
-     the readings of entries. The way up of an application may then
-     ask, as its own condition, that the reading at its continuation
-     is of its own identifier, environment and arguments.
-   - WHERE NO REWRITE IS RECORDED FOR THE CONTINUATION, THE PARAMETERS
-     AND THE KINDS OF THE ENTRY ARE THOSE OF THE MODEL'S HANDLER
-     ([handler_of], which is inside the relation). The rule in the tree of
-     an application inlined and the bridge [relates_through]
-     take the entry at the parameters and the kinds of that handler; a
-     clause outside the relation has no name for it, and reads the
-     entry at some parameters and kinds. This part is asked for that
-     rule and that bridge.
-   - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK
-     ([rewrite_mask]), the parameters and the kinds of the entry are
-     those of the model's handler that the mask keeps. It is for the
-     rule in the tree of an application inlined under a rewrite that
-     drops arguments ([rebuild_ac_dropped_inlined],
-     SimplifyApplyContDropInlineSpec.v); a rewrite that does nothing
-     reads as the mask that keeps every parameter. By a reading of
-     the text, a rewrite is recorded for the continuation of a
-     [Let_cont] before its entry, so the case of no rewrite may be
-     that of no entry of a run.
-   - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK, THE START
-     AND THE REBUILDING AT THE PARAMETERS KEPT. For some metadata that
-     are the handler's kept by the mask ([metadata_kept],
-     FlambdaModelParamsDroppedSpec.v) and SOME ENVIRONMENT
-     [target_k], which need not be the environment above: the
-     parameters of the model's handler are distinct; the answers are
-     stable at the parameters kept; the term of the entry is a
-     rebuilding of the handler's body under [target_k]; and, where
-     the reading names a use of the entry, the application at the
-     environment of that use and at the arguments that the mask
-     keeps starts the handler at the parameters kept and those
-     metadata, under [target_k]. It is what the rule
-     [rebuild_ac_dropped_inlined] and the bridge
-     [relates_dropped_inlined] (SimplifyExprUpRelationRwSpec.v) take
-     beside the third thing. It is asked BESIDE the start at all the
-     parameters; nothing here derives one from the other. This part
-     is asked for the rule and the bridge that the sentence before
-     names.
-
-   THE STATEMENT ([answers_related_at_use_gives_statement]): the new
-   relation gives [answers_related_unchanged], at every reading of
-   uses.
-
-   WHAT IS NOT HERE. NOTHING GIVES THE NEW RELATION OF AN ACCUMULATOR
-   OF A RUN. The reading is of no datum of the compiler: where it
-   reads nothing the new part says nothing, and nothing here shows
-   that a reading with the meaning above exists along a run.
-
-   This file follows no file of the compiler: it names predicates and
-   readings of these proofs and no function of the Rocq text of
-   Simplify. *)
+   With no rewrite, the entry has the model handler's parameters and kinds.
+   With a mask, it has those the mask keeps, and [application_starts] holds
+   for the kept arguments of any use the reading gives. These clauses serve
+   [rebuild_apply_cont_inlined], [rebuild_ac_dropped_inlined] and their
+   bridges [relates_through] and [relates_dropped_inlined]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -128,7 +65,7 @@ From SimplifyAgainstModel Require FlambdaModelParamsDroppedSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyExprInlineUseReadingsSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -136,23 +73,9 @@ Import ListNotations.
 Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
-(* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO WHERE A REWRITE
-   CHANGES NOTHING, AND EACH INLINABLE ENTRY HAS WHAT THE WAY UP OF ITS
-   APPLICATION TAKES, AT ITS ONE USE: [answers_related_unchanged] and,
-   for the same environment [target] of the handler: where no rewrite
-   is recorded for the continuation, the parameters and the kinds of
-   the entry are those of the model's handler; where its rewrite reads
-   as a mask, they are those that the mask keeps; where the reading
-   of uses names a use of the entry (a rewrite identifier, an
-   environment and arguments), the application at that environment
-   and those arguments starts the handler. AND, for every mask that
-   the rewrite reads as, for some metadata kept by the mask and some
-   environment [target_k]: the parameters of the handler are
-   distinct, the answers are stable at the parameters kept, the term
-   of the entry is a rebuilding of the handler's body under
-   [target_k], and the application at the environment of the use
-   named and the arguments that the mask keeps starts the handler at
-   the parameters kept, under [target_k]. *)
+(* [uacc] is related to [after] as in [answers_related_unchanged], and
+   each entry [k] to inline, with parameters [kept_params], kinds [kept_kinds]
+   and rebuilt handler [handler'], satisfies the clauses below. *)
 Definition answers_related_at_use (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
@@ -173,10 +96,14 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
            /\ answers_stable (handler_params (handler_of k)) after
            /\ rebuilt_under good target after (handler_body (handler_of k))
                 handler'
+           (* With no rewrite for [k], the entry has the parameters and kinds
+              of the model's handler. *)
            /\ (rewrite_of (Xs s) uacc k = None ->
                kept_params = handler_params (handler_of k)
                /\ kept_kinds
                   = hm_params_kinds (handler_metadata_of (handler_of k)))
+           (* Under a rewrite whose reading is [mask] ([rewrite_mask]), it has
+              those that [mask] keeps. *)
            /\ (forall mask : list bool,
                  rewrite_mask (Xs s) (Ws s) uacc k mask ->
                  kept_params = keep mask (handler_params (handler_of k))
@@ -184,6 +111,8 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                     = keep mask
                         (hm_params_kinds
                            (handler_metadata_of (handler_of k))))
+           (* If [Iu] gives a use of [k], [application_starts] holds at its
+              environment and arguments, with [target]. *)
            /\ (forall (rid : Simplify.decl.Apply_cont_rewrite_id.t)
                  (tenv_a : Typing_env.t) (args_a : list simple),
                  inlined_use (Iu s) uacc k = Some (rid, tenv_a, args_a) ->
@@ -191,6 +120,12 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                    (handler_params (handler_of k))
                    (handler_metadata_of (handler_of k)) tenv_a args_a
                    target)
+           (* Under a rewrite whose reading is [mask], for metadata [md_k] that
+              [mask] keeps ([metadata_kept]) and some [target_k]: the
+              handler's parameters are distinct, [answers_stable] holds at
+              the kept parameters, [handler'] is a rebuilding of the handler's
+              body under [target_k], and [application_starts] holds at the use
+              that [Iu] gives, with the arguments that [mask] keeps. *)
            /\ forall mask : list bool,
                 rewrite_mask (Xs s) (Ws s) uacc k mask ->
                 exists (md_k : handler_metadata) (target_k : Typing_env.t),
@@ -209,8 +144,8 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                        application_starts good good kept_params md_k
                          tenv_a (keep mask args_a) target_k.
 
-(* THE NEW RELATION GIVES THE RELATION WITH THE CASE OF A REWRITE THAT
-   CHANGES NOTHING, at every reading of uses. *)
+(* The new relation gives [answers_related_unchanged], at every reading of
+   uses [Iu]. *)
 Definition answers_related_at_use_gives_statement : Prop :=
   forall (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
