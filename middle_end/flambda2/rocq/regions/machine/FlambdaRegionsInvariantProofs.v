@@ -38,12 +38,13 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresProofs FlambdaRegionsSpec
+  FlambdaPrimitiveLawsProofs FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsInvariantSpec FlambdaRegionsReadsProofs
   FlambdaRegionsStepsProofs FlambdaRegionsFreshProofs
   FlambdaRegionsCellsProofs.
 From OxCamlFlambda2 Require FlambdaRegionsNoPoisonProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1745,7 +1746,7 @@ Proof.
   { rewrite (cell_allocation_changes_heap d His) in Hno. discriminate. }
   2: discriminate Hunit.
   injection Hl as ->.
-  pose proof (FlambdaHeapProofs.fresh_location (state_heap (rs_state rs)))
+  pose proof (FlambdaHeapLawsProofs.fresh_location (state_heap (rs_state rs)))
     as Hfresh.
   assert (Hunbound :
     is_bound (fresh_location (state_heap (rs_state rs)))
@@ -1928,7 +1929,8 @@ Proof.
           [ | reflexivity ].
         destruct (L2 _ m (lookup_in _ _ _ Hlisted)) as [Hbound_lf _].
         unfold is_bound in Hbound_lf.
-        rewrite (FlambdaHeapProofs.fresh_location (state_heap (rs_state rs)))
+        rewrite
+          (FlambdaHeapLawsProofs.fresh_location (state_heap (rs_state rs)))
           in Hbound_lf.
         discriminate. }
       unfold cell_holds. rewrite Hunlisted, Hc.
@@ -2507,7 +2509,7 @@ Proof.
       [ | exact Hl ].
     apply Pos.eqb_eq in Heq. unfold is_bound in Hbound.
     rewrite Heq,
-      (FlambdaHeapProofs.fresh_location (state_heap (rs_state rs)))
+      (FlambdaHeapLawsProofs.fresh_location (state_heap (rs_state rs)))
       in Hbound.
     discriminate. }
   rewrite Hl'. apply negb_true_iff.

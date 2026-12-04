@@ -323,7 +323,7 @@ a `CR` at the place in the `Spec` file.
   array. Under the design above the two loads still agree in every
   run that has a meaning; what would change is how that is stated
   and proved, through the read record
-  (`FlambdaHeapSpec.stable_prim_holds_statement`, on which the case
+  (`FlambdaHeapLawsSpec.stable_prim_holds_statement`, on which the case
   rests, would be restated with it); the case goes out only if such
   a load comes to read a cell that a later store may change in a
   run that has a meaning. Open, and the human's: whether the rule
@@ -359,11 +359,11 @@ a `CR` at the place in the `Spec` file.
   `exec_unary_on_cell`), so a run that comes to one is undefined:
   that is the conservative choice, and it is not a decision. The
   state of the machine carries a read record for this label and for
-  D49 (`FlambdaValueSpec.read_record`; the comment at `read_extent`
+  D49 (`FlambdaHeapSpec.read_record`; the comment at `read_extent`
   says what it is to hold: a location with one field of a block, or
   with the whole of the bytes or of the elements). The record does
   nothing yet: no step adds to it
-  (`FlambdaSemanticsSpec.step_keeps_reads_statement`) and none looks
+  (`FlambdaSemanticsLawsSpec.step_keeps_reads_statement`) and none looks
   at it (`step_ignores_reads_statement`); the section "The read
   record does nothing yet" of `FlambdaSemanticsSpec.v` says so, and
   that these statements change when the record acts. Open, and the
@@ -503,7 +503,7 @@ a `CR` at the place in the `Spec` file.
   lengths of one array one whatever their kinds. A unit in which
   either happened could stay not validated for that difference. The
   machine reads the array kind of no access
-  (`FlambdaHeapSpec.array_kind_of_access_statement`), so the two
+  (`FlambdaHeapLawsSpec.array_kind_of_access_statement`), so the two
   cases are equivalences. No existing statement changes its text;
   the statements about the pass and about the validation are now
   about these changed computations, and the relations that they name

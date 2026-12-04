@@ -39,7 +39,7 @@
    of that variable, at any length kind, a [Let] of the number of
    those arguments (FlambdaCseSpec.made_length_named). The elements of
    such an array may be written; its length does not change
-   (FlambdaHeapSpec.array_length_known_statement).
+   (FlambdaHeapLawsSpec.array_length_known_statement).
 
    [fold_made_lengths] is that rule alone. It is the traversal of
    FlambdaCseSpec.share_primitives_knowing, but for the one case said

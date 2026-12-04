@@ -102,7 +102,7 @@ see below).
   `types/aliases/`.
 - **The folders are not layers of the build.** A file may require a file
   of any folder: the machine of `semantics/` requires
-  `heap/FlambdaHeapSpec.v`.
+  `semantics/FlambdaHeapSpec.v`.
 
 ## The folders are not libraries
 

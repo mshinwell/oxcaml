@@ -32,8 +32,8 @@
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
-  FlambdaPrimitiveProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+  FlambdaPrimitiveLawsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaRangeSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
@@ -44,6 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvOperationsProofs FlambdaTypingEnvRefinementSpec
   FlambdaTypingEnvRefinementProofs FlambdaTypingEnvExamplesSpec
   FlambdaTypingEnvRangeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

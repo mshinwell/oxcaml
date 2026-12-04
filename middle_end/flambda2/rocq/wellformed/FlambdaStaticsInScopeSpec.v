@@ -120,6 +120,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaScopeSpec
   FlambdaWellFormedSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -710,7 +711,7 @@ Definition allocated_statics_bound (deleted : list code_id)
 (* Everything that a state holds mentions only what its static
    environment binds: the values of its variables, those that its
    continuations keep, those of the cells of its heap, and what its
-   symbols are bound to (FlambdaSemanticsSpec.state_values_all says
+   symbols are bound to (FlambdaSemanticsLawsSpec.state_values_all says
    where a state holds values). *)
 Definition state_statics_bound (deleted : list code_id) (s : state) : Prop :=
   state_values_all (value_statics_bound deleted)

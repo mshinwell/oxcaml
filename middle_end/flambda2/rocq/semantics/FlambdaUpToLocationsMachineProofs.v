@@ -33,14 +33,15 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaNominalSpec FlambdaNominalProofs
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaNameAbstractionSpec FlambdaLocationsSpec FlambdaLocationsProofs
   FlambdaLocationsPrimitiveSpec FlambdaLocationsPrimitiveProofs
   FlambdaLocationsMachineSpec FlambdaLocationsMachineProofs
   FlambdaExitWorldSpec FlambdaExitWorldProofs FlambdaHeapExtendsSpec
   FlambdaHeapExtendsProofs FlambdaUpToLocationsSpec
   FlambdaUpToLocationsProofs FlambdaUpToLocationsMachineSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -259,7 +260,8 @@ Proof.
       as [[_ ->] | (_ & _ & c & ->)].
     + apply heap_extends_refl.
     + apply heap_extends_fresh;
-        [ apply heap_extends_refl | apply FlambdaHeapProofs.fresh_location ].
+        [ apply heap_extends_refl
+          | apply FlambdaHeapLawsProofs.fresh_location ].
 Qed.
 
 Theorem unused_let_up_to_locations : unused_let_up_to_locations_statement.

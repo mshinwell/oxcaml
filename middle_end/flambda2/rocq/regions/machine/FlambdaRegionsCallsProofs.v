@@ -35,7 +35,7 @@
      ([region_step_keeps_frames_ordered]). That part is C2's.
    - Where a call, or the application of a continuation, lands (the
      section [Call_chain]): the chain of
-     FlambdaSemanticsProofs.call_function_values_all, with a property
+     FlambdaSemanticsLawsProofs.call_function_values_all, with a property
      of the values that code is given, one of the values that a
      continuation is given, one of a continuation and one of the
      variables and the continuations of the state landed on, each
@@ -59,8 +59,8 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresSpec FlambdaClosuresProofs
+  FlambdaPrimitiveLawsProofs FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresSpec FlambdaClosuresProofs
   FlambdaRegionsSpec FlambdaRegionsProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsErasureSpec
   FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
@@ -69,6 +69,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaRegionsOnceProofs FlambdaRegionsInvariantProofs
   FlambdaRegionsErasedProofs FlambdaRegionsPlainStepProofs
   FlambdaRegionsErasureProofs FlambdaRegionsCallsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -730,7 +731,7 @@ Qed.
 
 (* No value that the heap holds is a mark of [frames] or holds one:
    the last conjunct of FlambdaRegionsCallsSpec.marks_in_variables, as
-   FlambdaHeapSpec.heap_values_all. *)
+   FlambdaHeapLawsSpec.heap_values_all. *)
 Definition heap_no_mark (frames : list frame) (hp : heap) : Prop :=
   heap_values_all (no_mark frames) hp.
 
@@ -1147,7 +1148,7 @@ Qed.
    mark, and neither does a value that the heap holds after it. A
    primitive makes its value, and the cells that it makes or changes,
    out of its arguments and of the cells that it reads
-   (FlambdaSemanticsSpec.exec_named_preserves_statement). *)
+   (FlambdaSemanticsLawsSpec.exec_named_preserves_statement). *)
 Lemma exec_named_no_mark (rs : region_state) (d : named) (v : value)
     (hp' : heap) (rd' : read_record) :
   symbols_fresh rs = true ->
@@ -2735,7 +2736,7 @@ Proof.
               & Hv & _)]].
     - rewrite (cell_allocation_changes_heap d Hcell) in Hno. discriminate Hno.
     - injection Hv as ->. unfold is_bound.
-      rewrite FlambdaHeapProofs.fresh_location. reflexivity.
+      rewrite FlambdaHeapLawsProofs.fresh_location. reflexivity.
     - discriminate Hv. }
   apply bound_parts in Hb. cbv zeta in Hb. destruct Hb as ([_ Hclosed] & _).
   assert (Hlisted :

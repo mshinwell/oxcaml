@@ -25,54 +25,37 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The versions of code that the terms state, as a code age relation.
+(* The versions of code that the terms state, as a code age relation,
+   and the machine that calls by them.
 
-   This file is to be reviewed: [code_age_of] and [unit_age], which
-   read a code age relation off a static environment and off a term,
-   against how the compiler makes the relation of its typing
-   environment (below); [versions_agree_b]; and the statements. The
-   field that these read is FlambdaModel.cm_newer_version_of. The
-   relation, its order and the compiler's functions on it are
-   FlambdaCodeAgeRelation.v and FlambdaCodeAgeRelationSpec.v. The
-   machine that is given a relation is
-   FlambdaCodeAgeCallsSpec.step_aged, and its head says what that
-   machine is and is not.
+   WHICH MACHINE: [step_versions], another machine beside [step]. It is
+   the machine of FlambdaCodeAgeCallsSpec.v ([step_aged]) given the
+   relation that the code of the static environment states: a direct
+   call that names a code id runs that code with a closure of it or of
+   code that states it as an older version. THE BRIDGE TO step: where no
+   code of the static environment states an older version, the relation
+   is empty and the two machines are the same
+   ([code_age_of_no_links_statement], [step_versions_no_links_statement]).
+   [step] does not read the field; no statement outside this file and
+   FlambdaCodeAgeCallsSpec.v is of [step_versions].
 
-   NOTHING OF THE TREE CHANGES ITS MEANING HERE. The machine of the
-   tree is FlambdaSemanticsSpec.step, which does not read the field:
-   on it a direct call that has a callee is undefined unless that
-   callee is a closure of the very code that the call names
-   (discrepancy C0-1), a direct call with no callee is undefined or
-   runs the very code that it names
-   (FlambdaCallSpec.shape_of_no_callee_call), and a call of
-   known arity reads its list of code ids as it stands (decision D59).
-   [step_versions] is the second machine of FlambdaCodeAgeCallsSpec.v
-   with the relation that the code states, and no statement outside
-   this file and that one is of it.
+   In this order: [older_version_stated] and [code_age_of], the relation
+   for the code that a static environment binds, and [links_of_expr] and
+   [unit_age], the same off a term; [versions_agree_b]; [step_versions]
+   and [refines_versions]; the statements. The field read is
+   FlambdaModel.cm_newer_version_of, the compiler's
+   [Code_metadata.newer_version_of]. The relation, its order and the
+   compiler's functions on it are FlambdaCodeAgeRelation.v and
+   FlambdaCodeAgeRelationSpec.v (types/env/). [code_age_of] is to be
+   read against how the compiler makes the relation of its typing
+   environment (middle_end/flambda2/simplify/env/downwards_env.ml,
+   [define_code]; middle_end/flambda2/types/env/typing_env.ml,
+   [add_to_code_age_relation]).
 
-   What the compiler does. Code states the code of which it is a newer
-   version ([Code_metadata.newer_version_of]). Where Simplify defines
-   code, it adds the link that the code states to the code age
-   relation of its typing environment
-   (simplify/env/downwards_env.ml, [define_code];
-   types/env/typing_env.ml, [add_to_code_age_relation], which calls
-   [Code_age_relation.add] where the code states an older version and
-   leaves the relation as it is where it states none). So the
-   relation of the environment has, for each code that has been
-   defined, the link that it states. [code_age_of] is that relation
-   for the code that a static environment binds.
-
-   What is not here:
-   - Deleted code. The model's [Bind_deleted_code] keeps no metadata,
-     and the machine binds nothing for it, so [code_age_of] has no
-     link from deleted code. A link TO deleted code is there: it is
-     stated by the newer code, which is bound.
-   - The code of other units. The static environment of the model is
-     that of one unit; the compiler asks a resolver for the relation
-     of another unit (FlambdaCodeAgeRelation.v).
-   - That the relation is well-formed
-     (FlambdaCodeAgeRelationSpec.well_formed). Nothing asks it of a
-     term: code may state itself as its older version. *)
+   README.md of this folder, section "FlambdaCodeVersionsSpec.v", says
+   what the compiler does and what is not here (deleted code, the code
+   of other units, a well-formed relation). Next: FlambdaCodeAgeCallsSpec.v,
+   the machine given any relation. *)
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.

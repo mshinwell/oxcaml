@@ -66,7 +66,7 @@
    of two runs that are compared are not the same. The two read
    records are the same up to the permutation, and their locations
    are bound; no step reads or changes the record
-   (FlambdaSemanticsSpec.step_keeps_reads_statement), and an exit is
+   (FlambdaSemanticsLawsSpec.step_keeps_reads_statement), and an exit is
    not compared by it.
 
    THE PREMISE. It is the one premise, and it is of the first state
@@ -80,7 +80,7 @@
 
    THE FIRST USE ([unused_let_up_to_locations_statement]). The test is
    that of Simplify where it deletes a [Let] whose variable is not
-   used (FlambdaHeapSpec.named_at_most_generative_effects). It lets
+   used (FlambdaHeapLawsSpec.named_at_most_generative_effects). It lets
    through an allocation of a cell, which
    FlambdaNominalSpec.unused_let_statement does not: the cell is
    garbage from its first step on, and [FlambdaSemanticsSpec.refines]
@@ -102,6 +102,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaLocationsSpec FlambdaLocationsPrimitiveSpec
   FlambdaLocationsMachineSpec FlambdaExitWorldSpec FlambdaHeapExtendsSpec
   FlambdaUpToLocationsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

@@ -291,6 +291,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyArithSpec FlambdaSimplifyApplySpec
   FlambdaSimplifyValueSlotsSpec FlambdaSimplifyStaticsSpec
   FlambdaSimplifyCodeEnvSpec FlambdaSimplifyHandlersSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -669,7 +670,7 @@ Definition simplify_variadic (p : variadic_primitive)
 (* ======================================================================== *)
 
 (* Nothing is decided of a primitive of the heap
-   (FlambdaHeapSpec.named_changes_heap): the machine runs it, it
+   (FlambdaHeapLawsSpec.named_changes_heap): the machine runs it, it
    changes the heap, and [prim_args_well_kinded] knows the kinds of
    the arguments of none of them, so the test of the kinds below would
    make every one of them [Invalid]. *)

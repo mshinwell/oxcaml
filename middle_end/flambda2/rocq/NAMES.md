@@ -25,7 +25,7 @@ occurs only in code does not stop a binding from being removed, and
 the rewrites of the validator that remove bindings are proved from
 them. That of a `Let`, and its corollary with the one function, ask
 that the defining expression is not a primitive of the heap
-(`FlambdaHeapSpec.named_changes_heap`): such a `Let` changes the heap,
+(`FlambdaHeapLawsSpec.named_changes_heap`): such a `Let` changes the heap,
 and an exit is compared with its heap (decision D40). The other
 places where it is still used are in the last table here.
 
@@ -146,7 +146,7 @@ one: no renaming of variables or of continuations moves a location,
 and the permutations of locations (`FlambdaLocationsSpec.v`) move
 nothing in a term, so the two actions commute
 (`rename_permute_state_statement`). The read record of a state
-(`FlambdaValueSpec.read_record`) is a place that holds locations, and
+(`FlambdaHeapSpec.read_record`) is a place that holds locations, and
 no other name. The state of the machine of regions lists locations
 too, each with the mark of a frame (`FlambdaRegionsSpec.rs_cells`),
 and no action is defined on it (section 9).
@@ -345,7 +345,7 @@ class of `worlds_observed_by` and of `refines_observed_by`). Apart
 from those, the comparisons of the values of two runs of that machine
 that the tree makes relate a location to itself, and to nothing else;
 they are these. The law of the primitives on a heap at a relation
-(`FlambdaHeapSpec.exec_prim_related_statement`) asks it of the
+(`FlambdaHeapLawsSpec.exec_prim_related_statement`) asks it of the
 relation (`relates_locations`), and asks two heaps that bind the same
 locations, entry for entry, to cells that are alike (`heap_alike`);
 two such heaps allocate the same location
@@ -1182,7 +1182,7 @@ unless that term passes `FlambdaHeapFreeSpec.free_of_heap_fine`: the
 term has no primitive of the heap in a `Let` of the term, of a
 handler or of code (`expr_free_of_heap`; a primitive of the heap is
 one of the four that allocate or store,
-`FlambdaHeapSpec.named_changes_heap`, and a primitive that only reads
+`FlambdaHeapLawsSpec.named_changes_heap`, and a primitive that only reads
 a cell is not refused), or it has none outside the bodies of its code
 and no `Apply` outside them (`expr_free_of_heap_outside_code`,
 `calls_nothing`; decision D65).

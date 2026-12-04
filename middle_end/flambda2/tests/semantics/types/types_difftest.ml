@@ -64,7 +64,7 @@ module MK = Flambda2_rocq_semantics.FlambdaKindModel
 module MT = Flambda2_rocq_semantics.FlambdaTypeGrammar
 module V = Flambda2_rocq_semantics.FlambdaValueSpec
 module Meaning = Flambda2_rocq_semantics.FlambdaTypeMeaningBoolSpec
-module Primitive_spec = Flambda2_rocq_semantics.FlambdaPrimitiveSpec
+module Primitive_laws = Flambda2_rocq_semantics.FlambdaPrimitiveLawsSpec
 module Type_equal = Flambda2_rocq_semantics.FlambdaTypeEqualSpec
 module Z = Flambda2_rocq_library.BinInt.Z
 module Converter = Flambda2_rocq_types_converter.Type_converter
@@ -8183,7 +8183,7 @@ let ranges_of_numbers () =
   let wrong =
     List.filter
       (fun (const, in_range) ->
-        (not (Bool.equal (Primitive_spec.const_in_range const) in_range))
+        (not (Bool.equal (Primitive_laws.const_in_range const) in_range))
         ||
         match Converter.const_of_model machine_width const with
         | converted ->
@@ -8242,7 +8242,7 @@ let ranges_of_numbers () =
       (fun ((_ : string), const) ->
         let converted = Converter.const_to_model const in
         not
-          (Primitive_spec.const_in_range converted
+          (Primitive_laws.const_in_range converted
           &&
           match Converter.const_of_model machine_width converted with
           | back -> RWC.equal back const

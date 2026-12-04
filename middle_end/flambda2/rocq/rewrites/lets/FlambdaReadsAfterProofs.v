@@ -35,8 +35,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaContextSpec FlambdaContextProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaContextSpec FlambdaContextProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaNormaliseSpec
   FlambdaNormaliseProofs FlambdaValidatorEquivarianceBaseProofs
   FlambdaBlockLoadSpec FlambdaBlockLoadProofs FlambdaReadsAfterSpec
@@ -129,7 +129,7 @@ Qed.
    known, so its value is a block that a primitive made or a symbol
    bound to one, and no location: the run of the primitive has the
    value that [eval_named] gives and leaves the heap and the record
-   (FlambdaSemanticsSpec.exec_named_no_location_statement), and so does
+   (FlambdaSemanticsLawsSpec.exec_named_no_location_statement), and so does
    the simple that replaces it. *)
 Lemma load_known_named_surely_exec (known : known_blocks) (vars : env)
     (statics : static_env) (hp : heap) (rd : read_record) (d : named) :

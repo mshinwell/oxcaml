@@ -25,41 +25,42 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* C4's prototype of the heap: a machine that runs the primitives of
-   FlambdaHeapSpec.v. It was evidence for the request
-   (requests/C4-heap.md) before the machine of FlambdaSemanticsSpec.v
-   ran those primitives, which it now does (the two machines agree at
-   every step that is not a [Let] of a primitive:
-   [heap_step_agrees_statement]). What this file still has is its
-   relation on what is observed at exit up to a correspondence between
-   the locations of two runs ([outcome_related]), stated of this
-   machine. Of [step], a refinement that compares two exits up to a
-   renaming of locations is
-   FlambdaUpToLocationsSpec.refines_up_to_locations (decision D40);
-   it is another relation, and nothing here says how the two sit.
+(* The prototype of the heap: a machine that runs the primitives of
+   FlambdaHeapSpec.v, written before the machine of
+   FlambdaSemanticsSpec.v ran them. That machine now does.
 
-   This file is to be read with the request. It has
-   - a machine with a heap ([heap_state], [heap_step]): that of
-     FlambdaSemanticsSpec.v with the primitives of the heap run, and an
-     exit that carries the memory;
-   - the relation on what is observed at exit ([outcome_related]), up to
-     a correspondence between the locations of two runs, and refinement
-     for it;
-   - the invariant of a state ([state_closed]);
-   - the relation on states that the machine respects
-     ([states_related]), with the simulation and what follows from it;
-   - the same relation up to symbols that the second state binds and the
-     first neither binds nor names ([states_related_except]), which
-     lifting needs, with the invariant of the first state
-     ([state_code_free_of]) under which the machine respects it;
-   - the invariant of states (a step keeps a state closed) and the
-     statements that Simplify will need: deleting a binding that is not
-     used, exchanging two bindings, sharing two applications of a
-     primitive, a load from a block that is known, lifting a block or a
-     closure to a symbol. They are proved.
+   WHICH MACHINE: [heap_step], on states of its own ([heap_state]), whose
+   exit carries the memory. It is a PROTOTYPE, kept for what other files
+   still use of it. THE BRIDGE TO step: the two machines agree at every
+   step that is not a [Let] of a primitive ([heap_step_agrees_statement]).
+   Its relation on what is observed at an exit, up to a correspondence
+   between the locations of two runs ([outcome_related]), is of this
+   machine. It is not FlambdaUpToLocationsSpec.refines_up_to_locations,
+   the refinement of [step] up to a renaming of locations (decision D40),
+   and nothing here says how the two relate.
 
-   What is proved is in FlambdaHeapMachineProofs.v: every [_statement]
-   here. *)
+   In this order: the machine ([heap_state], [heap_step], [heap_run],
+   [heap_behaves]) and the statement of the bridge; values and cells
+   related up to a correspondence of locations ([value_related],
+   [cell_related]); the relation at an exit ([outcome_related]) and
+   refinement for it ([heap_refines]); the invariant of a state
+   ([state_closed]); the relations on environments, continuations and
+   states that the machine respects ([env_related], [cont_related],
+   [conts_related], [states_related]), with the simulation; the same
+   relation up
+   to symbols that the second state binds and the first neither binds
+   nor names ([states_related_except]), which lifting needs, with
+   [state_code_free_of]; and the statements of rewrites that Simplify
+   will need, each under the premises that it names, which are proved:
+   deleting a binding ([delete_unused_let_statement]), exchanging two
+   bindings ([exchange_lets_statement]), sharing two applications of a
+   primitive ([cse_adjacent_statement]), a load from a block that is
+   known ([load_known_field_statement]), lifting a block or a closure to
+   a symbol ([lift_block_statement], [lift_closure_statement],
+   [lift_closure_of_set_statement]).
+
+   README.md of this folder, section "FlambdaHeapMachineSpec.v", keeps
+   the rest of its old account. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -68,6 +69,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaClosuresSpec.
 From OxCamlFlambda2 Require Export FlambdaHeapSpec.
 From OxCamlFlambda2 Require FlambdaNameAbstractionSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -1103,8 +1105,8 @@ Definition lift_closure_statement : Prop :=
 
 (* Lifting a closure of a set of several functions. The whole set is
    bound, with a new symbol for each of its functions
-   (FlambdaModel.bind_closures), and the variable is bound to the symbol
-   of its function slot. The symbols are new, as above, and distinct. *)
+   (FlambdaClosureTermsSpec.bind_closures), and the variable is bound to the
+   symbol of its function slot. The symbols are new, as above, and distinct. *)
 Definition lift_closure_of_set_statement : Prop :=
   ∀ (x : variable) (x_kind : flambda_kind) (slot : function_slot)
     (s : symbol) (closure_symbols : list (function_slot * symbol))

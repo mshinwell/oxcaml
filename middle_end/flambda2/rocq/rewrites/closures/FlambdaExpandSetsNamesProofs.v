@@ -52,6 +52,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaLoopsScopeProofs FlambdaSpineWalkNamesSpec
   FlambdaSpineWalkNamesProofs FlambdaEquivarianceTactic
   FlambdaExpandSetsSpec FlambdaExpandSetsNamesSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

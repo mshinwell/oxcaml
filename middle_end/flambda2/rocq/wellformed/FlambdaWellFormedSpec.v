@@ -25,235 +25,50 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Where static bindings may be: the well-formedness of a compilation unit.
+(* What a compilation unit must be: the checks of a term that put
+   together are [well_formed_unit]. Each is a test of the term, written
+   for the model, and each is to be read against what the compiler
+   checks or assumes of the terms it makes; the comment at each
+   definition names the compiler's functions. In this order:
+   - where control may go, and where static bindings may be: at the
+     toplevel of the unit, as Simplify puts them
+     ([statics_at_unit_toplevel]), or at least outside loops and code
+     ([statics_outside_loops_and_code]), which the unit is asked;
+   - static names are bound once;
+   - sets of closures are whole ([sets_well_formed]);
+   - numbers are in range ([numbers_in_range]);
+   - exception handlers are apart from the other continuations
+     ([unit_exn_handlers_well_formed]), and trap actions follow their
+     discipline ([traps_well_formed]);
+   - one value is given to each continuation of a unit at each use
+     ([unit_exits_one_value]), and a call with no callee is direct
+     ([no_callee_calls_direct]);
+   - [well_formed_unit]: these, with three checks of the names of the
+     unit that FlambdaBindersSpec.v defines ([names_in_scope],
+     [binders_distinct], [code_closed]);
+   - examples, and the statements: what the static environment binds
+     stays bound along a run ([step_extends_statics_statement],
+     [run_extends_statics_statement]); and a well-formed unit run on its
+     own never comes to a state that the machine makes undefined to keep
+     static bindings from being run twice ([static_fault];
+     [well_formed_never_faults_statement]), reads no variable that has
+     no value, and ends, if it ends, by its return or its exception
+     continuation ([well_formed_names_bound_statement]).
 
-   This file is to be reviewed: [statics_outside_loops_and_code]
-   against where Simplify puts the static bindings of the term it makes
-   (simplify/simplify_let_expr.ml and simplify_let_cont_expr.ml, where
-   the lifted constants are placed; simplify_apply_cont_expr.ml, a
-   handler put at its one use) and against what To_cmm needs of a
-   static binding (to_cmm/to_cmm_shared.ml, make_update),
-   [statics_at_unit_toplevel] against the definition of toplevel in
-   Simplify (simplify/simplify_let_cont_expr.ml, at_unit_toplevel, and
-   Downwards_env.at_unit_toplevel), [sets_well_formed] against what the
-   compiler checks of a set of closures (terms/static_const.ml,
-   match_against_bound_static_pattern; terms/flambda.ml, Let_expr.create;
-   bound_identifiers/bound_pattern.ml, set_of_closures) and what it
-   assumes (terms/function_declarations.ml, create), [numbers_in_range]
-   against
-   the types of the compiler's numbers (the comment of its section says
-   which), [unit_exn_handlers_well_formed] and [traps_well_formed]
-   against what the backend requires of the terms it is given
-   (to_cmm/to_cmm_expr.ml: translate_raise, translate_apply,
-   let_cont_exn_handler; backend/select_utils.ml: combine_traps,
-   set_traps, Stack_offset_and_exn.process_basic; backend/ssa/ssa.ml:
-   compute_block_end_trap_stack) and what the front end builds
-   (from_lambda/lambda_to_flambda.ml, the case Ltrywith;
-   closure_conversion.ml, close_raise0), [unit_exits_one_value] against
-   how Simplify declares the continuations of a unit and of code
-   (simplify/simplify.ml, run; simplify_expr.ml,
-   simplify_toplevel_common; env/continuation_uses.ml, add_use) and
-   against the uses of them that the front end makes
-   (from_lambda/closure_conversion.ml: close_program,
-   wrap_final_module_block, close_raise0), [no_callee_calls_direct]
-   against the invariant of the compiler's call (terms/apply_expr.ml,
-   invariant), [well_formed_unit], and the statements. Three of the
-   conditions of [well_formed_unit] are
-   defined in FlambdaBindersSpec.v and are reviewed there, against the
-   compiler's binders: [names_in_scope], [binders_distinct] and
-   [code_closed].
-
-   A [Let_static] is executed once at most. Two rules say where one
-   may stand, and a unit is asked the second.
-
-   Simplify accepts a [Let_static] at the toplevel of the compilation
-   unit that it is given, and nowhere else. Toplevel is:
-   - the unit itself;
-   - the body of a [Let], of a [Let_static] or of a [Let_cont] that is at
-     toplevel;
-   - the handler of a non-recursive continuation bound at toplevel, which
-     is not an exception handler, when the only continuations that its
-     body uses are that continuation and the exception continuation of
-     the unit. A use is an application of the continuation, an arm of a
-     test that goes to it, or a call that returns or raises to it; a
-     trap action that names a handler is not a use of the handler
-     ([continuations_used]).
-   Nothing else is: not the handler of a recursive continuation, which may
-   run many times, and never the body of code, which runs once for each
-   call.
-
-   [statics_at_unit_toplevel] is the model's reading of this, as a check
-   of the text: it carries down the term
-   whether it is at toplevel, as Simplify does. It reads the uses off
-   the term; Simplify counts those that it met in its own run, and the
-   CR at [continuations_used] says where the two differ.
-
-   The term that Simplify returns need not keep that rule: it can have
-   static bindings in handlers that are not at toplevel. The rule that
-   a unit is asked is that no [Let_static] is in the handler of a
-   recursive continuation or in the body of code, at any depth:
-   [statics_outside_loops_and_code], which is row 1 of the table of
-   requests/C0-well-formed.md as a unit is asked it (decision D60; the
-   CR at the definition says what Simplify and To_cmm do). It is asked
-   of the terms that are given to Simplify and of those that it
-   returns; that every term the compiler makes keeps it is not proved,
-   and is not said. A term that passes [statics_at_unit_toplevel]
-   passes this one
-   ([at_unit_toplevel_outside_loops_and_code_statement]).
-   Whether a static name is bound where it is mentioned is not part of
-   either rule: FlambdaStaticsInScopeSpec.v has that check, and a
-   verdict on a unit needs both.
-
-   [well_formed_unit] asks [statics_outside_loops_and_code], and
-   also that no code id or symbol is bound twice, that the sets of
-   closures of the unit are whole ([sets_well_formed]), that its
-   numbers are in range ([numbers_in_range]), that its exception
-   handlers and trap actions are in order
-   ([unit_exn_handlers_well_formed], [traps_well_formed]), that its
-   two continuations, and the exception continuation of each piece of
-   its code, are given one value wherever they are used
-   ([unit_exits_one_value]), and that each of its calls that has no
-   callee is direct ([no_callee_calls_direct]).
-
-   It asks three things of the variables and the continuations of the
-   unit as well, which are rows 3, 5 and 6 of the table of
-   requests/C0-well-formed.md:
-   - every variable and every continuation that the unit uses is bound
-     around the use, but for the two continuations of its interface
-     ([names_in_scope]);
-   - the names that one binder binds are distinct: the parameters of a
-     handler; the parameters of code and its [my_closure], which is so
-     not one of them; the two continuations of code; the continuations
-     of a recursive group, which is not empty; the variables of a
-     [Let_set_of_closures] ([binders_distinct]);
-   - code is closed: its body has no free variable but its parameters
-     and [my_closure], and no free continuation but its two; what the
-     body binds itself it may use ([code_closed]).
-   The first the compiler checks where a name is visited (Simplify
-   stops on a name that its environment has not got), not where a term
-   is built. In the last two the model asks more than the compiler
-   checks, by the ruling that it may where the condition ought to be an
-   invariant; FlambdaBindersSpec.v says at each definition what the
-   compiler does.
-   What they give is that the run of a well-formed unit reads no
-   variable that has no value and leaves only by a continuation of its
-   interface ([well_formed_names_bound_statement], from
-   FlambdaScopeSpec.v).
-
-   The model can express sets of closures that the compiler does not
-   make (FlambdaSemanticsSpec.v says what the machine does with them).
-   [sets_well_formed] is what the compiler's sets have that the model's
-   may lack:
-   - a closure is at a function slot of its set, and the function slots
-     of a set are distinct;
-   - a [Let_set_of_closures] binds as many variables as its set has
-     functions, and the set has a function. The compiler binds the
-     closures of a set by position, and does not check the number of
-     the variables where the [Let] is built (row 15 of the table of
-     requests/C0-well-formed.md, which also asks that the variables are
-     distinct: that is [binders_distinct]);
-   - the functions of a set have each their own code id. The compiler
-     builds a set in which two have the same, and Simplify fails on it;
-     such a term is not well-formed Flambda 2 (the human's ruling);
-   - the closures of a static set are bound together. The compiler binds
-     them with one pattern; here each symbol has a binding of its own,
-     which repeats the set and the symbols of its closures, and the
-     check is that one group has the binding of each symbol of the set,
-     all with the same set;
-   - the static sets that one group binds have no code in common, be
-     they of one function or of several. Simplify fails on a group two
-     of whose sets have the same code.
-   It does not ask that the value slots of a set are distinct (the
-   compiler's are a map), nor that a code id is named by one set only:
-   two sets of a unit may have the same code, unless they are static
-   and one group binds them both.
-   FlambdaClosuresSpec.v says what follows for a well-formed unit: it
-   never makes a closure at a slot its set has not got, and the symbols
-   of a static set are bound to its closures in every state of its run.
-
-   Exception handlers and trap actions. The machine does not execute
-   trap actions and goes by the names in a term: a raise goes to the
-   continuation it names, and an exception of a call to the exception
-   continuation the call names (FlambdaSemanticsSpec.v). The code that
-   the backend makes has a stack of handlers and goes by that: a [Push]
-   installs a handler on it and a [Pop] removes the one installed last,
-   whatever continuation the trap action names; a raise goes to the
-   handler installed last, whatever continuation it names; and so does
-   an exception raised by a call, whatever exception continuation the
-   call names. Two checks are of what the front end keeps to, under
-   which the names and such a stack cannot part, and the handlers of a
-   term are what the backend takes them for:
-   - [unit_exn_handlers_well_formed]: exception handlers are apart from
-     the other continuations. A handler says whether it is one
-     ([handler_is_exn_handler]). One that does is not applied as an
-     ordinary continuation and takes the exception; one that does not
-     is not named by a trap action nor as the exception continuation of
-     a call; none is recursive. Of the continuations that a unit, or
-     code, does not bind, only the exception continuation is used as an
-     exception handler, and that by calls and raises only; and no call
-     gives one extra arguments ([ways_out_well_formed]);
-   - [traps_well_formed]: the discipline of trap actions. The check
-     follows the term with the stack of the handlers installed, as a
-     list of continuation names, the last installed first. The body of
-     code, and a unit, start with one handler installed: their
-     exception continuation, which stands for the handler of the
-     caller. A [Pop], a raise and the exception continuation of a call
-     name the handler installed last; a continuation is entered with
-     one stack, however it is reached; code returns, and a unit ends,
-     with the stack they started with.
-   Both are stricter than anything the compiler checks; the comment at
-   each definition says what the compiler does check. Both are
-   conditions of [well_formed_unit]. FlambdaTrapSpec.v has a machine
-   with a stack of handlers and the statement of what the discipline
-   buys: a unit that follows it, and whose binders are distinct,
-   behaves on that machine as it does on this one. Of the first check
-   it has the statement that, in a unit that passes it, the
-   [Apply_cont]s that to_cmm takes for raises are those that the term
-   says are raises. FlambdaTrapProofs.v has examples of terms that each
-   check accepts and refuses.
-
-   One value for each continuation of a unit. Where a unit is run its
-   return continuation takes the module block and its exception
-   continuation the exception, and the exception continuation of code
-   takes the exception. [unit_exits_one_value] asks that each use of
-   one of them gives it one value. The machine cannot ask it of a
-   unit: a way out of the term that it runs has no arity to test a use
-   against (FlambdaControlFlowSpec.apply_cont_value). It is a count and
-   no agreement of kinds: nothing is asked of the kind of the value.
-   The comment at the definition says what the compiler checks.
-
-   The machine enforces the part of this that keeps a static binding from
-   being executed more than once. Calling code whose body binds something
-   static is undefined, as is a [Let_cont_recursive] one of whose handlers
-   does (FlambdaEvalSpec.binds_statics); and binding a name that is
-   bound already is undefined
-   (FlambdaEvalSpec.eval_static_bindings). It follows, for any term,
-   that what a code id or a symbol is bound to never changes during a run
-   ([step_extends_statics_statement], [run_extends_statics_statement]):
-   this is what a rewrite needs, to rely in a handler on a binding made
-   before the handler was defined. That the handler of a non-recursive
-   continuation with static bindings postdominates its body is left to
-   the check here.
-
-   A well-formed unit, run on its own, is never undefined for one of
-   these reasons ([well_formed_never_faults_statement]): [static_fault]
-   is the three of them, as a test on a state. The proof does not use
-   that a handler with static bindings postdominates its body: a
-   non-recursive continuation is out of scope in its own handler, which
-   is enough for the handler to run once at most.
-
-   A handler says whether it is an exception handler
-   (FlambdaModel.handler_is_exn_handler), and toplevel goes by that.
-   [raises_to] says whether an expression uses a continuation as one: a
-   call names it as its exception continuation, or a trap action names
-   it.
-
-   The proofs are in FlambdaWellFormedProofs.v, which needs no review. *)
+   The machine enforces part of this itself: it has no step where code
+   or a recursive handler would bind something static, or where a name
+   is bound twice (FlambdaEvalSpec.binds_statics, eval_static_bindings).
+   Whether a static name is bound where it is mentioned is the check of
+   FlambdaStaticsInScopeSpec.v; the kinds are FlambdaWellKindedSpec.v's;
+   FlambdaTrapSpec.v has the machine that goes by a stack of
+   handlers. README.md of this folder, section "FlambdaWellFormedSpec.v",
+   has the whole account, with the compiler's files of each check. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaScopeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

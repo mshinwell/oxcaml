@@ -62,13 +62,14 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
-  FlambdaHeapProofs FlambdaClosuresSpec FlambdaClosuresProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+  FlambdaHeapLawsProofs FlambdaClosuresSpec FlambdaClosuresProofs
   FlambdaLiftProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsInvariantSpec FlambdaRegionsErasureSpec
   FlambdaRegionsReadsProofs FlambdaRegionsErasedProofs
   FlambdaRegionsPlainStepProofs FlambdaRegionsErasureProofs
   FlambdaRegionsCheckedSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* The static environment that [step] is given is not unfolded: the
@@ -482,7 +483,7 @@ Qed.
    again. So a primitive that the second state runs on its heap, the
    machine of regions runs on its own ([exec_prim_to]), by the law of
    a primitive on two heaps
-   (FlambdaHeapSpec.exec_prim_related_given_statement) read from the
+   (FlambdaHeapLawsSpec.exec_prim_related_given_statement) read from the
    second state to the first. *)
 Definition erased_to (v' v : value) : Prop := value_erased rs v v'.
 

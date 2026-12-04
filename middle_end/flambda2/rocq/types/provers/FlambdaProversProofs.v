@@ -51,8 +51,8 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaValueProofs
-  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaCompareSpec.
+  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeMeaningBoolSpec
   FlambdaTypeMeaningBoolProofs FlambdaTypeWellFormedSpec

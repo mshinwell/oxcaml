@@ -34,7 +34,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaPrimitiveProofs.
+  FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvProofs FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv

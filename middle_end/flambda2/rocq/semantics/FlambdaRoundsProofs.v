@@ -28,7 +28,7 @@
 (* Simulations by rounds: one or more steps of the first state are
    answered by one or more steps of the second. Nothing here needs
    review: it is a way of proving [refines], beside
-   FlambdaSemanticsProofs.simulation_refines, which asks that the two
+   FlambdaSemanticsLawsProofs.simulation_refines, which asks that the two
    states step together, and FlambdaSimulationProofs.stuttering_refines,
    in which one step of the first is answered by one or more of the
    second.
@@ -45,7 +45,7 @@
 From Stdlib Require Import ZArith List Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs.
+  FlambdaSemanticsLawsProofs.
 Import ListNotations.
 
 Section Rounds.

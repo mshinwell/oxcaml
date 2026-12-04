@@ -75,10 +75,10 @@
 
    Why it is sound. Where the comparison of a value against itself has
    an answer, the answer is that the two are the same
-   (FlambdaPrimitiveSpec.phys_equal_same_statement), which is the
+   (FlambdaPrimitiveLawsSpec.phys_equal_same_statement), which is the
    constant. Where the comparison of two different symbols has an
    answer, the answer is that the two differ
-   (FlambdaPrimitiveSpec.phys_equal_symbols_statement), which is the
+   (FlambdaPrimitiveLawsSpec.phys_equal_symbols_statement), which is the
    other constant. So the defining expression that the pass makes has the
    value that the one it replaces has, wherever that one has a value
    ([fold_same_comparison_sound_statement]), and the result refines

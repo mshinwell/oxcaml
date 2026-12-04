@@ -41,7 +41,7 @@
    ([eval_prim_permuted_statement]): its value on the arguments moved,
    under the static environment moved, is its value moved, and it has
    no value on the ones where it has none on the others. This is the
-   law FlambdaPrimitiveSpec.eval_prim_related_statement, that a
+   law FlambdaPrimitiveLawsSpec.eval_prim_related_statement, that a
    primitive reads an allocated value through the observations of
    FlambdaValueSpec.v only, taken at the relation between a value and
    the value moved, and at the inverse permutation for the converse.
@@ -74,7 +74,7 @@
    front of the one that it replaces, which stays in the list, and a
    location that only such a hidden entry holds counts: the equation
    is [=] between heaps, which are lists. This asks more of the heap
-   than the first half of FlambdaHeapSpec.memory_closed, which speaks
+   than the first half of FlambdaHeapLawsSpec.memory_closed, which speaks
    of the cells that a lookup finds, and it asks nothing of kinds. The
    heap in which location 1 is bound to a block of no field, in front
    of an entry that binds it to a block whose field is location 2, is
@@ -102,6 +102,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaHeapSpec
   FlambdaLocationsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -184,7 +185,7 @@ Definition hidden_entry_heap : heap :=
   [(1%positive, Cell_block Cell_mutable 0 []);
    (1%positive, Cell_block Cell_mutable 0 [Value_location 2%positive])].
 
-(* It is closed as FlambdaHeapSpec.memory_closed says, and no
+(* It is closed as FlambdaHeapLawsSpec.memory_closed says, and no
    permutation relates what the allocation of a block does in it to
    what the allocation does in it moved by the swap of 2 and 5. *)
 Definition hidden_entry_statement : Prop :=

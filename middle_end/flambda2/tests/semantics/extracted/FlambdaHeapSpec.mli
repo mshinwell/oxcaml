@@ -9,8 +9,23 @@ open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
 open FlambdaValueSpec
 open List
-open ListDef
 open OxCamlOption
+
+type cell =
+  | Cell_block of cell_mutability * coq_Z * value list
+  | Cell_array of array_kind * value list
+
+type heap = (location * cell) list
+
+val empty_heap : heap
+
+type read_extent =
+  | Read_field of nat
+  | Read_whole
+
+type read_record = (location * read_extent) list
+
+val no_reads : read_record
 
 val fresh_location : heap -> location
 
@@ -48,9 +63,3 @@ val exec_bound_prim :
 
 val exec_prim :
   static_env -> heap -> prim -> value list -> (value * heap) option
-
-val named_changes_heap : named -> bool
-
-val locations_of_value : value -> location list
-
-val values_of_static : statically_allocated_value -> value list

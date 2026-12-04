@@ -33,7 +33,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaExitWorldSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaAlphaSpec FlambdaCompareSpec FlambdaCompareProofs
   FlambdaCompareAlphaSpec FlambdaCompareAlphaProofs FlambdaAlphaExitsSpec.
 Import ListNotations.

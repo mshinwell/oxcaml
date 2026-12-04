@@ -35,16 +35,17 @@
    ([allocated_ok]), and what is still to be run passes the check. The
    primitives keep the first, as they make their values out of their
    arguments and of the cells they read
-   (FlambdaSemanticsProofs.exec_named_values_all): so the invariant
+   (FlambdaSemanticsLawsProofs.exec_named_values_all): so the invariant
    says the first of the values in the cells of the heap too
    ([heap_free]). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs
   FlambdaWellFormedProofs FlambdaMyClosureSpec FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

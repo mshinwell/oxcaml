@@ -33,9 +33,9 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaCompareSpec FlambdaCompareProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaContextSpec FlambdaContextProofs
   FlambdaContextWhereSpec FlambdaContextWhereProofs FlambdaNormaliseSpec
@@ -62,6 +62,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyCodeEnvSpec FlambdaSimplifyCodeEnvProofs
   FlambdaSimplifyHandlersSpec FlambdaSimplifyHandlersProofs
   FlambdaSimplifyPassSpec FlambdaSimplifyUsesSpec FlambdaSimplifyUsesProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -103,7 +104,7 @@ Definition outcome_sound (tenv : Typing_env.t) (d : named) (o : outcome)
 
 (* The two outcomes in which the defining expression stays are about its
    run on the heap. Where one that reads no cell
-   (FlambdaHeapSpec.named_reads_heap) runs, its value is the one that
+   (FlambdaHeapLawsSpec.named_reads_heap) runs, its value is the one that
    [eval_named] gives it. *)
 Lemma stays_with_type_pure (tenv : Typing_env.t) (d : named)
     (ty : flambda_type) :

@@ -1,6 +1,7 @@
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaClosureTermsSpec
 open FlambdaHeapFreeSpec
 open FlambdaMapSpec
 open FlambdaModel

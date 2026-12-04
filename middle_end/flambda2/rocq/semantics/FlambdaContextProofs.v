@@ -37,7 +37,7 @@
    applied, the induction gives the first handler under the second
    environment, and the relation of the handlers then gives the second
    handler there. Divergence needs no argument of its own
-   (FlambdaSemanticsProofs.equivalent_of_terminating).
+   (FlambdaSemanticsLawsProofs.equivalent_of_terminating).
 
    A hole in code is the same again for the static environment: the proof
    relates static environments whose code has related bodies
@@ -68,7 +68,7 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaWellFormedSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaContextSpec.
 Import ListNotations.
 
@@ -758,7 +758,7 @@ Qed.
 (* Calls of the same shape, given that what is done with a partial
    application is carried. Each of the two, where it calls something,
    calls the code that its static environment binds to the code id of
-   the closure (FlambdaSemanticsProofs.shape_calls): so the two codes
+   the closure (FlambdaSemanticsLawsProofs.shape_calls): so the two codes
    are related at that code id. *)
 Lemma run_call_transfer (n : nat) (kind : call_kind)
     (return_partial return_partial' : value -> step_result)

@@ -51,11 +51,12 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaBindersSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaSimulationProofs FlambdaScopeSpec
+  FlambdaSemanticsLawsProofs FlambdaSimulationProofs FlambdaScopeSpec
   FlambdaScopeProofs FlambdaRunUnderSpec
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStaticsInScopeSpec
   FlambdaImportsSpec FlambdaObserversSpec.
 From OxCamlFlambda2 Require FlambdaStaticsInScopeProofs.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

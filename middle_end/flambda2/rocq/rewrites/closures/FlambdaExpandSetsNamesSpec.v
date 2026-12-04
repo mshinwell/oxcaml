@@ -31,7 +31,7 @@
    This file is to be reviewed: the two statements. The proofs are in
    FlambdaExpandSetsNamesProofs.v, which needs no review.
 
-   The rewrite makes no name. The term that FlambdaModel.let_closures
+   The rewrite makes no name. The term that FlambdaClosureTermsSpec.let_closures
    gives binds the variables of the [Let_set_of_closures], each by a
    [Let], and names the first of them where it projects the others; it
    names no other variable and no continuation. The rewrite does not

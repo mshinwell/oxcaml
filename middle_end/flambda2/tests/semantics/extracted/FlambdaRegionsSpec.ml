@@ -3,6 +3,7 @@ open BinPos
 open Datatypes
 open FlambdaControlFlowSpec
 open FlambdaEvalSpec
+open FlambdaHeapLawsSpec
 open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaMapSpec

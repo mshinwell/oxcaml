@@ -4,11 +4,12 @@ open BinPos
 open Datatypes
 open FlambdaBindingTime
 open FlambdaControlFlowSpec
-open FlambdaHeapSpec
+open FlambdaHeapLawsSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaPrimitiveLawsSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
 open FlambdaProvers

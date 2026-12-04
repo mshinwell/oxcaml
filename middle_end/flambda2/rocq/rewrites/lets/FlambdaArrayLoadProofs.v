@@ -35,8 +35,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaContextProofs FlambdaNominalSpec
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaApplyProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaValidatorEquivarianceBaseProofs FlambdaBlockLoadSpec
@@ -340,7 +340,7 @@ Qed.
    made or a symbol bound to one, and no location, and the index of a
    load is a constant: the run has the value that [eval_named] gives
    and leaves the heap and the record
-   (FlambdaSemanticsSpec.exec_named_no_location_statement). Of anything
+   (FlambdaSemanticsLawsSpec.exec_named_no_location_statement). Of anything
    else the pass records nothing and changes nothing. *)
 Lemma arrays_hold_under_let_exec (known : known_arrays) (x : variable)
     (d : named) (vars : env) (statics : static_env) (hp hp' : heap)

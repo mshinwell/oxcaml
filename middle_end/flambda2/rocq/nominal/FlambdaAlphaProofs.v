@@ -32,7 +32,7 @@ From Stdlib Require Import ZArith List Bool Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaBindersSpec FlambdaBindersProofs
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaContextSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaContextSpec
   FlambdaContextProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaNameAbstractionSpec
   FlambdaAlphaSpec.

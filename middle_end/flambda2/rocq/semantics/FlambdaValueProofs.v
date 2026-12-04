@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* Proofs of the statements of FlambdaValueSpec.v. Nothing here needs
-   review. FlambdaSemanticsProofs.v exports this file. *)
+   review. FlambdaSemanticsLawsProofs.v exports this file. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.

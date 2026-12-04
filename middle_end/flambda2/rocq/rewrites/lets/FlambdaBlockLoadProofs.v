@@ -33,8 +33,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaContextProofs FlambdaNominalSpec
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
   FlambdaApplyProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaBlockLoadSpec.
 Import ListNotations.
@@ -239,7 +239,7 @@ Qed.
 
 (* The same where the defining expression is run: a [Make_block] reads
    no cell, so its run has the value [eval_named] gives it
-   (FlambdaSemanticsProofs.exec_named_pure). *)
+   (FlambdaSemanticsLawsProofs.exec_named_pure). *)
 Lemma blocks_hold_under_let_exec (known : known_blocks) (x : variable)
     (d : named) (vars : env) (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (v : value) :
@@ -438,7 +438,7 @@ Qed.
 (* The same where the primitive is run: it runs as the pass has it, to
    the same value, heap and record. Where the pass rewrites, the
    argument is a known block, which is no location, so the run looks at
-   no cell (FlambdaSemanticsSpec.exec_named_no_location_statement). *)
+   no cell (FlambdaSemanticsLawsSpec.exec_named_no_location_statement). *)
 Lemma load_known_named_exec (known : known_blocks) (vars : env)
     (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (d : named) (v : value) :

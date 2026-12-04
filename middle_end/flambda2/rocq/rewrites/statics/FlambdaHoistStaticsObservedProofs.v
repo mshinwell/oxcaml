@@ -42,7 +42,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaBindersSpec FlambdaWellFormedSpec
+  FlambdaSemanticsLawsProofs FlambdaBindersSpec FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaStaticsInScopeSpec
   FlambdaStaticsInScopeProofs FlambdaImportsSpec FlambdaUnitFromProofs
   FlambdaExitWorldSpec FlambdaExitWorldProofs FlambdaRunUnderSpec
@@ -51,6 +51,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHoistStaticsSpec FlambdaHoistStaticsProofs
   FlambdaHoistStaticsObservedSpec.
 From OxCamlFlambda2 Require FlambdaStaticsScopeProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

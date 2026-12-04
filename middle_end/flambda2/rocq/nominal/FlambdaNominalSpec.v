@@ -102,6 +102,7 @@ From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaBindersSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -439,7 +440,7 @@ Definition rename_code_binders_statement : Prop :=
 
 (* A [Let] whose variable is not free in its body may be removed, if
    its defining expression is not a primitive of the heap
-   (FlambdaHeapSpec.named_changes_heap). This is a refinement: the
+   (FlambdaHeapLawsSpec.named_changes_heap). This is a refinement: the
    defining expression may be undefined. A primitive of the heap is
    not removed: it changes the heap, and an exit is compared with its
    heap. Simplify removes more, an unused [Let] of an allocation

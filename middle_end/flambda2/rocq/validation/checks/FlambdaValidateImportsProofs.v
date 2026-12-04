@@ -35,7 +35,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaWellFormedSpec FlambdaCompareSpec
+  FlambdaSemanticsLawsProofs FlambdaWellFormedSpec FlambdaCompareSpec
   FlambdaCompareProofs FlambdaCompareOrderSpec FlambdaCompareOrderProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaStaticsOrderSpec
   FlambdaStaticsOrderProofs FlambdaUnusedStaticsSpec

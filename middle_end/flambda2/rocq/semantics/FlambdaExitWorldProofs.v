@@ -30,7 +30,7 @@
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaExitWorldSpec.
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

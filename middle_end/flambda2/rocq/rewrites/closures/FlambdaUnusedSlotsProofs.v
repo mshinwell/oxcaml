@@ -36,17 +36,18 @@
    its terms have no projection of one, which a run keeps
    (FlambdaClosuresProofs.terms_inv_step), and no primitive looks at
    the value slots of a closure
-   (FlambdaPrimitiveProofs.eval_prim_related, with equality for the
+   (FlambdaPrimitiveLawsProofs.eval_prim_related, with equality for the
    relation). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaClosuresProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaClosuresProofs
   FlambdaUnusedStaticsSpec FlambdaImportsSpec FlambdaUnusedSlotsSpec
   FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -340,7 +341,7 @@ Qed.
 
 (* The same of the run of the machine, which runs a [Let] with the
    heap: a primitive does on the heap what it did
-   (FlambdaHeapSpec.exec_prim_related_statement at equality, as
+   (FlambdaHeapLawsSpec.exec_prim_related_statement at equality, as
    [eval_prim_drop] is of the law of [eval_prim]), and nothing else
    looks at the heap. *)
 Lemma exec_prim_drop (statics : static_env) (hp hp' : heap) (p : prim)
@@ -349,17 +350,18 @@ Lemma exec_prim_drop (statics : static_env) (hp hp' : heap) (p : prim)
   exec_prim (trim_statics statics) hp p vs = Some (v, hp').
 Proof.
   intros Hp.
-  assert (Hlocations : FlambdaHeapSpec.relates_locations eq).
+  assert (Hlocations : FlambdaHeapLawsSpec.relates_locations eq).
   { split; [ intros l; reflexivity | split ].
     - intros l v' <-. reflexivity.
     - intros w l H. exact H. }
   destruct
-    (FlambdaHeapProofs.exec_prim_related eq statics (trim_statics statics) hp
+    (FlambdaHeapLawsProofs.exec_prim_related eq statics (trim_statics statics)
+      hp
        hp hp' p vs vs v (drop_statics_respects statics) Hlocations
-       (proj2 (FlambdaHeapProofs.heap_alike_eq hp hp) eq_refl)
+       (proj2 (FlambdaHeapLawsProofs.heap_alike_eq hp hp) eq_refl)
        (forall2_eq_refl vs) Hp)
     as (v' & hp1 & Hp' & <- & Halike).
-  apply FlambdaHeapProofs.heap_alike_eq in Halike. subst hp1. exact Hp'.
+  apply FlambdaHeapLawsProofs.heap_alike_eq in Halike. subst hp1. exact Hp'.
 Qed.
 
 Lemma exec_named_drop (statics : static_env) (hp hp' : heap)

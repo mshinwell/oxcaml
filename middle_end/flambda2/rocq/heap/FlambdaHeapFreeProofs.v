@@ -33,9 +33,9 @@
    passes the test, and so do the handlers that the continuations
    hold and the code that the static environment binds. A step keeps
    it, and changes the heap only at a [Let]
-   (FlambdaSemanticsSpec.step_heap_statement), where the defining
+   (FlambdaSemanticsLawsSpec.step_heap_statement), where the defining
    expression is then no primitive of the heap and leaves the heap
-   (FlambdaSemanticsSpec.exec_named_heap_statement). No fact about
+   (FlambdaSemanticsLawsSpec.exec_named_heap_statement). No fact about
    values is used.
 
    For a unit that calls nothing outside the bodies of its code the
@@ -52,7 +52,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaHeapSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaHeapFreeSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaHeapFreeSpec
   FlambdaEquivarianceTactic.
 Import ListNotations.
 

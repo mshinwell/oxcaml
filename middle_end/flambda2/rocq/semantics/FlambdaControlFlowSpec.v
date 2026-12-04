@@ -22,10 +22,20 @@
    executed. The laws that a file of this name held before are in
    FlambdaControlFlowLawsSpec.v.
 
+   In this order: [resolve], what the name of a continuation stands for in
+   a state; [rec_closures], the closures of the handlers of a recursive
+   [Let_cont]; [find_arm] and [naked_immediate_of_value], for a [Switch];
+   and [apply_cont_value] and [apply_continuation]. The compiler has no
+   machine: these are the model's own. wellformed/FlambdaTrapSpec.v has
+   the second machine, which goes by a stack of exception handlers, and
+   the statement that the two agree on a unit run on its own that passes
+   the check of traps and whose binders are distinct
+   ([stack_agrees_statement]).
+
    Every definition of this file was moved here, with its comments and
    unchanged, from FlambdaSemanticsSpec.v as it was before the split, and
    the header above is retained from that file. The account of the whole
-   machine is the opening comment of FlambdaSemanticsSpec.v. The three
+   machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
    [tuple_access], [tuple_fields_from] and [detuple], and the attribution
    account that names them are in FlambdaCallSpec.v.

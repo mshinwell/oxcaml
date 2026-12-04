@@ -70,7 +70,7 @@
    in a handler or in code. It refuses a unit one of whose functions
    has a primitive of the heap that no run of the unit reaches. It
    does not refuse the other primitives that may read a cell (those of
-   FlambdaHeapSpec.prim_reads_heap that are not of the heap: a load,
+   FlambdaHeapLawsSpec.prim_reads_heap that are not of the heap: a load,
    the length of an array and a comparison of two locations are among
    them), so it does not say that what a term computes is independent
    of the heap: run from a heap that has cells, a term that passes may
@@ -129,6 +129,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaHeapSpec
   FlambdaSemanticsSpec FlambdaNominalSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -136,7 +137,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* No [Let] of the expression has a primitive of the heap for its
-   defining expression (FlambdaHeapSpec.named_changes_heap). Handlers,
+   defining expression (FlambdaHeapLawsSpec.named_changes_heap). Handlers,
    those of a recursive group too, and the code that a [Let_static]
    binds are looked into. *)
 Fixpoint expr_free_of_heap (e : expr) : bool :=

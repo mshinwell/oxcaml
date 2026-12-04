@@ -28,7 +28,7 @@
 (* "Let symbol": first facts about [Let_static].
 
    This file is to be reviewed: the statements, against the meaning given
-   to [Let_static] in FlambdaSemanticsSpec.v ([eval_static_bindings]).
+   to [Let_static] in FlambdaEvalSpec.v ([eval_static_bindings]).
 
    - A group of bindings may be split in two, or two merged
      ([let_static_split_statement]). The static environment is global and

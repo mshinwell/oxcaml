@@ -3,6 +3,7 @@ open BinNums
 open BinPos
 open Datatypes
 open FlambdaEvalSpec
+open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
@@ -13,6 +14,13 @@ open FlambdaSubkindSpec
 open FlambdaValueSpec
 open ListDef
 open PeanoNat
+
+val kinds_agree_on_prefix :
+  flambda_kind list list -> flambda_kind list list -> bool
+
+val is_one_param_of_kind_value : arity -> bool
+
+val partial_or_over_application : arity -> arity -> arity -> arity -> bool
 
 val with_extra_args : cont_value -> value list -> cont_value
 

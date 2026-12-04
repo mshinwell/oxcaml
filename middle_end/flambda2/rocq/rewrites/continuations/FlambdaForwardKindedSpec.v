@@ -100,7 +100,7 @@
      the kind of what a [Let] binds against the kind of the [Let], and
      the kinds of what a handler is applied to against the kinds of
      its parameters, and has no step otherwise
-     (FlambdaSemanticsSpec.step, [apply_cont_value]); so a variable
+     (FlambdaControlFlowSpec.apply_cont_value, from [step]); so a variable
      bound by one of them, where it is read under that binder, holds a
      value of the kind that the binder gives. Going down the term the
      pass keeps those kinds (FlambdaNormaliseSpec.kinds_in_scope:

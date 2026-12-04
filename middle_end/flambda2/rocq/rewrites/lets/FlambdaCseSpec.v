@@ -113,7 +113,7 @@
    at any length kind, becomes a [Let] of that number, where the
    number is a tagged immediate ([made_length_named]): the elements
    of such an array may be written, and its length does not change
-   (FlambdaHeapSpec.array_length_known_statement). Simplify has the
+   (FlambdaHeapLawsSpec.array_length_known_statement). Simplify has the
    same: [Simplify_variadic_primitive.simplify_make_array]
    gives the variable the type of a mutable array of that length, and
    [Simplify_unary_primitive.simplify_array_length] reads the length
@@ -133,7 +133,7 @@
    array is made, whether the array can be written or not (here the
    primitive has a value on an immutable array, on a symbol bound to
    one and on an array that is a cell of the heap; of such a cell,
-   FlambdaHeapSpec.heap_evolves says that it keeps its number of
+   FlambdaHeapLawsSpec.heap_evolves says that it keeps its number of
    elements); and so is a [Block_load] marked [Immutable] or
    [Immutable_unique], a load of a field that is not written
    (FlambdaPrimitiveSpec.v says what the mark is for). The compiler
@@ -214,6 +214,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
   FlambdaSemanticsSpec FlambdaNormaliseSpec FlambdaNominalSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -305,14 +306,14 @@ Definition computed_under_let (known : computed) (x : variable) (d : named)
 
 (* What it means for what is known to hold where a term runs, at a
    heap and a read record: the primitive is one whose value stays
-   (FlambdaHeapSpec.stable_prim); and run now on its arguments, as the
+   (FlambdaHeapLawsSpec.stable_prim); and run now on its arguments, as the
    machine runs it at a [Let] (FlambdaEvalSpec.exec_named), it
    gives the value that the variable is bound to, and leaves the heap
    and the record as they are.
 
    The heap and the record are those that the [Let] by which it is
    known left, or any that they have evolved to since
-   (FlambdaSemanticsSpec.memory_evolves): the fact is of a primitive
+   (FlambdaSemanticsLawsSpec.memory_evolves): the fact is of a primitive
    that has run, and says that to run it again changes neither. *)
 Definition computed_holds (statics : static_env) (hp : heap) (rd : read_record)
     (vars : env) (entry : variable * (prim * list simple)) : Prop :=
@@ -364,10 +365,10 @@ Definition computed_or_made_under_let (known : computed) (x : variable)
    hold where a term runs, at a heap: the variable is bound to what
    the allocation gave when it ran, on as many values as the entry has
    arguments; and the heap is the one that the allocation left, or one
-   that it has evolved to since (FlambdaHeapSpec.heap_evolves). The
+   that it has evolved to since (FlambdaHeapLawsSpec.heap_evolves). The
    length of that array is then that number, at any length kind and in
    that heap, where the number is a tagged immediate
-   (FlambdaHeapSpec.array_length_known_statement). Nothing is said of
+   (FlambdaHeapLawsSpec.array_length_known_statement). Nothing is said of
    the elements. The read record is not in it: it says what an
    allocation gave and what the heap is, and FlambdaHeapSpec.exec_prim,
    in whose terms both are said, has no record. *)

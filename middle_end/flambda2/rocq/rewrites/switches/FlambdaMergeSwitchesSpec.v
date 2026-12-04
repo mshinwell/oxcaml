@@ -243,6 +243,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
   FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaNormaliseSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

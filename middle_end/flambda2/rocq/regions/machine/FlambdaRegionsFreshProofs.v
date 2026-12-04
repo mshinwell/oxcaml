@@ -35,11 +35,12 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsInvariantSpec FlambdaRegionsReadsProofs
   FlambdaRegionsStepsProofs.
-From OxCamlFlambda2 Require FlambdaHeapProofs.
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -81,7 +82,7 @@ Proof.
   induction v
     as [c | code slots IH | slot decls slots IH | s | tag fields IH
        | elements IH | c | l | callee args arity IHcallee IHargs]
-    using FlambdaHeapProofs.value_induction;
+    using FlambdaHeapLawsProofs.value_induction;
     simpl.
   - auto.
   - exact (forallb_pairs_Forall_impl (value_below next) (value_below next')
@@ -683,7 +684,7 @@ Qed.
 
 (* Every value that the heap holds names no symbol at or above [next]:
    the fourth part of FlambdaRegionsInvariantSpec.cells_live, as
-   FlambdaHeapSpec.heap_values_all. *)
+   FlambdaHeapLawsSpec.heap_values_all. *)
 Definition cells_below (next : symbol) (hp : heap) : Prop :=
   heap_values_all (fun v => value_below next v = true) hp.
 

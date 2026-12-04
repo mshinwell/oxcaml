@@ -14,6 +14,17 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* The following attribution account describes FlambdaModel.v before this
+   split. The computations [is_one_param_of_kind_value],
+   [partial_or_over_application] and [kinds_agree_on_prefix] are now in
+   FlambdaCallSpec.v, moved with their comments unchanged; that file
+   retains their attribution account. The builders of terms
+   [let_projections], [let_closures] and [bind_closures], which the
+   account counts among the definitions "written for the model", are now
+   in FlambdaClosureTermsSpec.v. Where the account says "as the comment
+   below says", that comment is now README.md of this folder, section
+   "FlambdaModel.v", which the head after the account names. *)
+
 (* This file is a partial adaptation of files of the compiler: it writes
    again for the model, with the compiler's names, some of their types and
    a few of their functions, renamed, cut down and restructured as the
@@ -96,166 +107,44 @@
 (*   Copyright 2014--2020 Jane Street Group LLC                           *)
    *)
 
-(* The terms of Flambda 2 as the semantics sees them: a fragment.
+(* The terms of Flambda 2 as the semantics sees them: a fragment, with
+   the compiler's names. The file holds the syntax only, in this order;
+   the paths are under middle_end/flambda2/.
+   - Names: [Variable.t], [Continuation.t], [Symbol.t], [Code_id.t],
+     [Value_slot.t] and [Function_slot.t], each a [positive].
+   - Constants: [Reg_width_const.t] and its kind
+     (identifiers/int_ids.ml, identifiers/reg_width_const.ml).
+   - Arities: [Flambda_arity.t] and its functions
+     (kinds/flambda_arity.mli and .ml).
+   - Terms: [Simple.t]; [Flambda.named]; [Static_const.t]
+     (terms/static_const.mli); [Trap_action.t] (terms/trap_action.mli);
+     [Apply_cont_expr.t] (terms/apply_cont_expr.ml);
+     [Call_kind.Function_call.t] (terms/call_kind.mli); [Apply_expr.t]
+     (terms/apply_expr.ml); what a continuation handler and code are
+     annotated with ([handler_metadata], [code_metadata]); then
+     [Flambda.expr] with its handlers, static bindings and code
+     (terms/flambda.mli), and the projections of a handler and of code.
+   The kinds are FlambdaKindModel.v and the primitives
+   FlambdaPrimitiveModel.v; this file exports both. What is not syntax
+   is not here: the builders of terms for a set of closures of several
+   functions, and the computations on arities that a call uses, are in
+   FlambdaClosureTermsSpec.v and semantics/FlambdaCallSpec.v.
 
-   This file is to be reviewed, against middle_end/flambda2/terms/flambda.mli
-   and the modules it refers to. It holds definitions only. The fragment has
-   - the constants ([Reg_width_const.t]), in full but for the string of
-     [Poison]; the kinds ([Flambda_kind.t]) are in FlambdaKindModel.v;
-   - [Let] of one variable, bound to a [Simple], a primitive application, a
-     closure of a new set of closures, or the projection of a value slot
-     or of a function slot; the primitives ([Flambda_primitive.t]) are in
-     FlambdaPrimitiveModel.v, a fragment of their own;
-   - [Let] with the bound pattern [Set_of_closures], here
-     [Let_set_of_closures]: one variable bound to each closure of a new
-     set of closures;
-   - [Let] with the bound pattern [Static] ("let symbol"), here
-     [Let_static]: a group of bindings of code ids to code and of symbols
-     to static constants;
-   - [Let_cont], non-recursive and recursive;
-   - [Apply] of a function, direct or indirect, with a return continuation
-     and an exception continuation, which may have extra arguments
-     ([Exn_continuation.t]);
-   - [Apply_cont], with its trap action ([Trap_action.t]);
-   - [Switch];
-   - [Invalid].
+   How the model cuts down and restructures the compiler's terms is in
+   README.md of this folder, section "FlambdaModel.v": what the fragment
+   leaves out, where a kind is given, how the two records of metadata
+   are made and read, and each difference of presentation. The main
+   ones: variables and continuations are plain names, and a binder
+   shadows (there is no [Name_abstraction]); a [Let] binds one variable,
+   and the [Let] of a set of closures and that of static constants are
+   forms of their own ([Let_set_of_closures], [Let_static]); a set of
+   closures has two presentations, of one function and of several; the
+   numbers of a term are integers, and no type restricts one to its
+   range.
 
-   What is left out, and is to be added in later steps:
-   - of a set of closures: a function slot whose code is deleted
-     ([Function_declarations.Deleted]), the allocation mode (a set on the
-     stack is not told from one on the heap), [only_full_applications],
-     and everything about its layout in memory;
-   - the static constants that are arrays of naked numbers or of
-     floats, the empty array or float blocks, and mutable blocks and
-     strings (an immutable array of values is here:
-     [Static_const_immutable_value_array]);
-   - [Rec_info];
-   - the other call kinds (methods, C calls, effects), [Never_returns],
-     partial and over-application, and the modes and inlining attributes
-     of an [Apply];
-   - the [is_cold] flag of continuation handlers, and the
-     [is_applied_with_traps] of a non-recursive [Let_cont], which says
-     of its body what can be read there;
-   - the subkinds and the nullability ([Flambda_kind.With_subkind]) of
-     the arities of an [Apply] and of the fields of a [Make_block]
-     (those of the parameters of handlers and of code, and of the
-     results of code, are kept: decision D25, at parameters),
-     debuginfo, and every annotation that has no effect on execution.
-
-   Kinds. A variable has a kind, given where it is bound: the compiler's
-   [Variable.kind]. A [Let] gives the kind of its variable; a
-   continuation handler gives the kinds of its parameters; code gives the
-   arity of its parameters and that of its results, and an [Apply] the
-   two arities it calls at ([Apply_expr.args_arity], [return_arity]) and
-   the kind of each extra argument of its exception continuation. Code
-   also says whether it is tupled ([cm_is_tupled], the compiler's
-   [Code_metadata.is_tupled]): whether a call that does not know the
-   code gives it one argument, a tuple, for all its parameters. It
-   says whether it is a stub too ([cm_is_stub], the compiler's
-   [Code.stub]), which is no kind and which execution does not read.
-   And it states two things more: of which code it is a newer
-   version, if of any ([cm_newer_version_of], the compiler's
-   [Code_metadata.newer_version_of]), which execution does not read
-   either; and whether its body may use the closure that it is called
-   with ([cm_is_my_closure_used], the compiler's
-   [Code_metadata.is_my_closure_used]), which execution reads where
-   it binds the variables of a call
-   (FlambdaCallSpec.call_code). An
-   arity ([arity]) is the compiler's [Flambda_arity.t]: it keeps how the
-   parameters are grouped into unboxed products, which the compiler
-   compares at a call, while the parameters and the arguments themselves
-   are unarized, here as there. Execution (FlambdaSemanticsSpec.v) looks
-   at none of these but the arities of a call and of the code called.
-
-   What a handler and code are annotated with is a record each
-   ([handler_metadata], [code_metadata]), so that a later annotation is
-   one more field and no term changes shape for it. Make one with
-   [make_handler_metadata] or [make_code_metadata], read it with its
-   projections, and bind it whole in a pattern; do not apply the
-   constructor of the record or take one apart by position. A field
-   added later is then given, by the function, the value that leaves a
-   term written before with its meaning.
-
-   Exception handlers. A handler says whether it is an exception
-   handler ([hm_is_exn_handler], the compiler's
-   [Continuation_handler.is_exn_handler]): one that trap actions install
-   and remove, and that raises and the exceptions of calls go to.
-   Execution does not look at the flag. [make_handler_metadata] makes a
-   handler that is not one, and [make_exn_handler_metadata] one that
-   is.
-
-   Kinds, arities and the two records of metadata have no names in them.
-   Renaming a term leaves them as they are, and two terms that are the
-   same up to the names they bind have the same ones.
-
-   Differences of presentation from the compiler:
-   - Variables and continuations are plain names. The compiler works up to
-     alpha-equivalence ([Name_abstraction]); here a binder shadows, and the
-     semantics (FlambdaSemanticsSpec.v) uses environments and closures, so
-     no substitution and no freshness condition is needed to define
-     execution. Symbols and code ids are plain names in the compiler too.
-   - The two forms of [Let_cont] are two constructors of [expr], and the
-     [Let] of static constants a third, [Let_static].
-   - A [Let_static] pairs each name with what it is bound to
-     ([static_binding]), where the compiler has a [Bound_static.t] and a
-     [Static_const_group.t] side by side.
-   - A recursive [Let_cont] in the compiler has [invariant_params] shared
-     by all its handlers; here every handler lists all its parameters, the
-     invariant ones first.
-   - The kinds of the parameters of a handler are a list beside the list
-     of parameters ([hm_params_kinds]), where the compiler pairs each
-     parameter with its kind ([Bound_parameter.t]). Code has no such
-     list: the kinds of its parameters are those of its parameter arity,
-     unarized ([code_params_kinds]); in the compiler the two are kept
-     equal by construction. The compiler has no term in which the list
-     of kinds and the list of parameters differ in length; here there
-     are such terms, and nothing yet says that they are not well-formed.
-   - A primitive application is a primitive with a list of arguments, where
-     [Flambda_primitive.t] holds the arguments by arity. A primitive
-     applied to the wrong number of arguments has no value
-     (FlambdaPrimitiveSpec.v).
-   - [Project_value_slot] and [Project_function_slot], unary primitives in
-     the compiler, are forms of [named] of their own, as their meaning is
-     fixed by that of closures.
-   - A set of closures has two presentations. [Set_of_closures] and
-     [Static_const_set_of_closures] are a set of one function, whose
-     function slot is not named; [Project_value_slot] projects from a
-     closure whatever function slot it is at. [Closure_of_set] and
-     [Static_const_closure_of_set] are a set of any number of functions,
-     each at a named function slot; [Project_value_slot_from] is the
-     compiler's projection of a value slot, which names the function slot
-     of the closure it projects from ([project_from]).
-   - A [Let] binds one variable. The compiler's [Let] of a set of closures
-     binds one variable to each closure of the set
-     ([Bound_pattern.Set_of_closures]). It has two forms here.
-     [Let_set_of_closures] is that binding: one form of [expr], which
-     binds the variables at once. [let_closures] is a term made of [Let]s:
-     a [Let] of the first closure, and for each other closure a [Let] of
-     its projection from the first. Closures have no identity, so where
-     the variables are distinct the two forms bind them to the same
-     closures.
-   - Likewise a [Let_static] binds one symbol to each closure of a static
-     set by a [Bind_symbol] of its own, which repeats the set and says
-     which symbols its other closures are bound to; the compiler binds
-     them all with one pattern ([Bound_static.Pattern.Set_of_closures]).
-   - Of the names in the forms of a set, a renaming acts on the variables
-     only: those of the value slots and of the closure projected from,
-     the variables that [Let_set_of_closures] binds, and the variables
-     that [let_closures] binds, each by a [Let].
-     Function slots and value slots are not renamed, here or in the
-     compiler. Nor are the code ids of the functions and the symbols of
-     the closures of a static set, like every code id and symbol of the
-     model: the compiler's [Bound_pattern.Static] does not permute the
-     names it binds either.
-   - The exception continuation of an [Apply] is two fields, the handler
-     and the extra arguments with their kinds, where the compiler has an
-     [Exn_continuation.t].
-   - The numbers in constants are integers: those of the floats and
-     vectors are bit patterns, as in the compiler. No type here
-     restricts one to its range, nor a tag, nor any other number of a
-     term: FlambdaPrimitiveSpec.v says what the ranges are, and
-     FlambdaWellFormedSpec.numbers_in_range is the check that every
-     number of a term is in its range. *)
+   Next: semantics/FlambdaValueSpec.v, the values that a term computes,
+   and semantics/FlambdaSemanticsSpec.v, how a term runs; what a
+   well-formed unit is, wellformed/FlambdaWellFormedSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -383,61 +272,6 @@ Definition cardinal_unarized (a : arity) : nat := length (unarize a).
    first [provided] parameters are given. *)
 Definition partially_apply (a : arity) (provided : nat) : arity :=
   skipn provided a.
-
-(* [arity_mismatch] of simplify/simplify_apply_expr.ml, negated: the
-   kinds of the parameters and of the arguments, each unarized, agree as
-   far as the shorter of the two goes. *)
-Fixpoint kinds_agree_on_prefix (params args : list (list flambda_kind))
-    : bool :=
-  match params, args with
-  | [], _ | _, [] => true
-  | param :: params, arg :: args =>
-    kinds_eqb param arg && kinds_agree_on_prefix params args
-  end.
-
-(* [Flambda_arity.is_one_param_of_kind_value]. *)
-Definition is_one_param_of_kind_value (a : arity) : bool :=
-  match a with
-  | [Singleton Value] => true
-  | _ => false
-  end.
-
-(* The test of arities by which the compiler takes a call made at the
-   arities [args_arity] and [return_arity], of code whose arities are
-   [params_arity] and [result_arity], for a partial application or an
-   over-application ([simplify_direct_function_call]): the arguments
-   agree with the parameters as far as they go, and there are more
-   arguments than parameters and the code returns one [Value], or fewer,
-   but not none, and the call expects one [Value]. The machine makes
-   this test of a call that has not as many arguments as the code has
-   parameters (FlambdaCallSpec.shape_of_closure_call).
-
-   It is a test of the arities and of nothing else. The compiler comes
-   to it with a call whose arguments have the kinds of [args_arity]: one
-   whose arguments have not is [Invalid] already
-   ([simplify_apply_shared]), whatever this test says of its arities;
-   the machine asks that too. And it comes to it with the arguments as
-   the code takes them: for tupled code, after the tuple that a call of
-   unknown arity gives has been taken apart
-   ([simplify_direct_tuple_application]), as the machine does.
-
-   Of the calls with more or fewer arguments than parameters that fail
-   the test, Simplify replaces by [Invalid] those whose arguments do not
-   agree with the parameters as far as they go, and those whose results
-   are not one [Value] as above. The one that is left is a call with no
-   argument of code that has parameters: there the compiler stops with a
-   fatal error, so no term it accepts has one. *)
-Definition partial_or_over_application
-    (args_arity return_arity params_arity result_arity : arity) : bool :=
-  let provided := length args_arity in
-  let params := length params_arity in
-  kinds_agree_on_prefix (unarize_per_parameter params_arity)
-    (unarize_per_parameter args_arity)
-  && (if Nat.ltb params provided
-      then is_one_param_of_kind_value result_arity
-      else
-        Nat.ltb 0 provided && Nat.ltb provided params
-        && is_one_param_of_kind_value return_arity).
 
 (* ======================================================================== *)
 (* Terms                                                                    *)
@@ -970,54 +804,3 @@ Definition code_result_subkinds (c : code) : list param_subkind :=
 
 Definition code_body (c : code) : expr :=
   match c with Code _ _ _ _ _ body => body end.
-
-(* ======================================================================== *)
-(* Sets of closures of several functions                                    *)
-(* ======================================================================== *)
-
-(* Each variable bound to the projection of its function slot from the
-   closure [base], which is at [base_slot]. A closure has kind [Value]. *)
-Fixpoint let_projections (base : variable) (base_slot : function_slot)
-    (bound : list (variable * function_slot)) (body : expr) : expr :=
-  match bound with
-  | [] => body
-  | (x, slot) :: bound =>
-    Let x Value (Project_function_slot base_slot slot (Var base))
-      (let_projections base base_slot bound body)
-  end.
-
-(* The compiler's [Let] of a set of closures as [Let]s of one variable
-   each ([Let_set_of_closures] is the binding itself): the variables
-   [bound_vars] ([Bound_pattern.Set_of_closures]) are bound, in the order
-   of the functions of the set, to its closures. The first closure is
-   made and the others are projected from it. There must be as many
-   variables as functions, and at least one; otherwise there is no such
-   term. *)
-Definition let_closures (bound_vars : list variable)
-    (function_decls : list (function_slot * code_id))
-    (value_slots : list (value_slot * simple)) (body : expr)
-    : option expr :=
-  match bound_vars, function_decls with
-  | x :: bound_vars, (slot, _) :: other_decls =>
-    if Nat.eqb (length bound_vars) (length other_decls)
-    then
-      Some
-        (Let x Value (Closure_of_set slot function_decls value_slots)
-           (let_projections x slot
-              (combine bound_vars (map fst other_decls)) body))
-    else None
-  | _, _ => None
-  end.
-
-(* The static set of closures whose closures are bound to
-   [closure_symbols], as the bindings of a [Let_static]: one for each
-   symbol. *)
-Definition bind_closures (closure_symbols : list (function_slot * symbol))
-    (function_decls : list (function_slot * code_id))
-    (value_slots : list (value_slot * simple)) : list static_binding :=
-  map
-    (fun '(slot, s) =>
-       Bind_symbol s
-         (Static_const_closure_of_set slot closure_symbols function_decls
-            value_slots))
-    closure_symbols.

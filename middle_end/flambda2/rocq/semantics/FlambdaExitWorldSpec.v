@@ -117,7 +117,7 @@ Definition exits_world_unique_statement : Prop :=
    wrong: so a source that diverges has a target that does not end.
    Nothing is said of a source that goes wrong. The second part does
    not say that the two end alike; with the first part and
-   [FlambdaSemanticsSpec.behaviour_unique_statement], a source that
+   [FlambdaSemanticsLawsSpec.behaviour_unique_statement], a source that
    exits has a target that exits, with a related world. *)
 Definition refines_world (R : exit_world -> exit_world -> Prop)
     (source target : state) : Prop :=

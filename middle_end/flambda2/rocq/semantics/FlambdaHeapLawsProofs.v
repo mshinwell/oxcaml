@@ -32,10 +32,11 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
   FlambdaValueSpec FlambdaValueProofs FlambdaPrimitiveModel
   FlambdaPrimitiveSpec FlambdaHeapSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveProofs.
+From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
-(* FlambdaPrimitiveProofs.v makes [eval_prim] opaque for the files that
+(* FlambdaPrimitiveLawsProofs.v makes [eval_prim] opaque for the files that
    require it. The proofs here go by cases on what a primitive computes,
    so they need it to compute. *)
 #[local] Transparent eval_prim.
@@ -175,7 +176,7 @@ Lemma store_field_length (kind : block_access_kind) (field : Z) (new : value)
 Proof.
   destruct kind as [known_tag size field_kind]. simpl.
   destruct (_ && _); [ | discriminate ].
-  apply FlambdaPrimitiveProofs.replace_nth_length.
+  apply FlambdaPrimitiveLawsProofs.replace_nth_length.
 Qed.
 
 Lemma exec_heap_primitive_evolves (statics : static_env) (h h' : heap)
@@ -216,7 +217,7 @@ Proof.
     intros [= <- <-].
     exact
       (heap_evolves_write_array _ _ _ _ _ Hcell
-         (proj1 (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _
+         (proj1 (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _
                    Hstore))).
 Qed.
 
@@ -402,7 +403,7 @@ Proof.
       destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
         simpl in Hexec; [ | discriminate ].
       injection Hexec as _ <-.
-      apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade
+      apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade
         as [-> Hok].
       intros l kind0 elements w Hl Hw. simpl in Hl.
       destruct (Pos.eqb l _).
@@ -420,7 +421,7 @@ Proof.
         simpl in Hexec; [ | discriminate ].
       injection Hexec as _ <-.
       destruct
-        (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _ Hstore)
+        (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _ Hstore)
         as (_ & Hok & Hin).
       intros l0 kind0 elements0 w Hl Hw. simpl in Hl.
       destruct (Pos.eqb_spec l0 l) as [-> | _].
@@ -440,13 +441,13 @@ Proof.
   destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
     simpl in Hmake; [ | discriminate ].
   injection Hmake as <- <-.
-  apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade as [-> _].
+  apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade as [-> _].
   destruct
     (proj2 Hevolves (FlambdaHeapSpec.fresh_location h) kind (v0 :: vs0))
     as (elements' & Hcell & Hlength).
   { simpl. rewrite Pos.eqb_refl. reflexivity. }
   unfold exec_prim. simpl. unfold is_bound. rewrite Hcell. simpl.
-  rewrite (FlambdaPrimitiveProofs.array_length_of_same_length _ _ Hlength).
+  rewrite (FlambdaPrimitiveLawsProofs.array_length_of_same_length _ _ Hlength).
   reflexivity.
 Qed.
 
@@ -545,7 +546,7 @@ Proof.
         simpl in Hexec |- *; try discriminate;
         try (injection Hexec as <- _; reflexivity).
       rewrite
-        (FlambdaPrimitiveProofs.array_length_of_same_length _ _ Hlength).
+        (FlambdaPrimitiveLawsProofs.array_length_of_same_length _ _ Hlength).
       destruct (array_length_of elements); simpl in Hexec |- *;
         [ | discriminate ].
       injection Hexec as <- _. reflexivity.
@@ -963,7 +964,7 @@ Lemma eval_prim_closed (st : static_env) (h : heap) (p : prim)
 Proof.
   intros Hmemory Hvs Heval.
   apply
-    (FlambdaPrimitiveProofs.eval_prim_preserves (value_closed h) st p vs
+    (FlambdaPrimitiveLawsProofs.eval_prim_preserves (value_closed h) st p vs
        result);
     try assumption.
   - intros c. split; intros l [ ].
@@ -1010,7 +1011,7 @@ Proof.
     + destruct new; try discriminate. destruct c; try discriminate.
       reflexivity.
   - intros y Hy.
-    exact (FlambdaPrimitiveProofs.replace_nth_in _ _ _ _ _ Hreplace Hy).
+    exact (FlambdaPrimitiveLawsProofs.replace_nth_in _ _ _ _ _ Hreplace Hy).
 Qed.
 
 (* A closed memory stays closed when a cell is bound, at a location that
@@ -1105,7 +1106,7 @@ Proof.
       destruct p as [array_kind load_kind mut | | | | | ]; simpl in Hres;
         try discriminate.
       destruct (load_allowed mut Cell_mutable); [ | discriminate ].
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       exact (proj1 (Hheap l _ res Hc Hin)).
   - change (exec_bound_prim st h (Heap p) vs)
       with (exec_heap_primitive st h p vs).
@@ -1170,7 +1171,7 @@ Proof.
       destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
         simpl; [ | discriminate ].
       intros [= <- <-].
-      apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade
+      apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade
         as [-> Hok].
       split.
       * apply memory_closed_write;
@@ -1178,7 +1179,8 @@ Proof.
         intros v Hv.
         split;
           [ exact (Hvs v Hv)
-          | exact (FlambdaPrimitiveProofs.array_element_kind _ _ (Hok v Hv)) ].
+          | exact
+            (FlambdaPrimitiveLawsProofs.array_element_kind _ _ (Hok v Hv)) ].
       * intros l0 [<- | [ ]]. unfold is_bound. simpl.
         rewrite Pos.eqb_refl. reflexivity.
     + (* [Array_set] *)
@@ -1192,7 +1194,7 @@ Proof.
         as [stored | ] eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _ Hstore)
+        (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _ Hstore)
         as (Hlength & Hok & Hin).
       assert (Hnew : value_closed h new).
       { apply Hvs. right. right. left. reflexivity. }
@@ -1203,7 +1205,7 @@ Proof.
       intros v0 Hv0. destruct (Hin v0 Hv0) as [-> | Hold].
       * split;
           [ exact Hnew
-          | exact (FlambdaPrimitiveProofs.array_element_kind _ _ Hok) ].
+          | exact (FlambdaPrimitiveLawsProofs.array_element_kind _ _ Hok) ].
       * exact (Hheap l _ v0 Hc Hold).
 Qed.
 
@@ -1325,7 +1327,8 @@ Proof.
       try reflexivity.
     - simpl. unfold is_bound.
       pose proof
-        (FlambdaPrimitiveProofs.eval_prim_symbols_bound _ _ _ _ _ Heval Harg)
+        (FlambdaPrimitiveLawsProofs.eval_prim_symbols_bound _ _ _ _ _ Heval
+          Harg)
         as Hs.
       destruct (lookup s (static_values statics)); [ reflexivity | ].
       contradiction Hs. reflexivity.
@@ -1385,7 +1388,7 @@ Proof.
         try reflexivity.
       - simpl. unfold is_bound.
         pose proof
-          (FlambdaPrimitiveProofs.eval_prim_symbols_bound _ _ _ _ _ Heval
+          (FlambdaPrimitiveLawsProofs.eval_prim_symbols_bound _ _ _ _ _ Heval
              Harg)
           as Hs.
         destruct (lookup s (static_values statics)); [ reflexivity | ].
@@ -1410,7 +1413,8 @@ Proof.
       [ | discriminate ].
     intros [= <- <-]. split; [ | exact Hheap ].
     exact
-      (FlambdaPrimitiveProofs.eval_prim_preserves P st p vs v Hnumbers Hblocks
+      (FlambdaPrimitiveLawsProofs.eval_prim_preserves P st p vs v Hnumbers
+        Hblocks
          Hof_arrays Hstatic Harrays Hvs Heval). }
   assert (Hconst : ∀ c : const, P (Value_const c)).
   { intros c. exact (proj1 (Hnumbers c)). }
@@ -1470,7 +1474,7 @@ Proof.
       destruct p as [array_kind load_kind mut | | | | | ]; simpl in Hres;
         try discriminate.
       destruct (load_allowed mut Cell_mutable); [ | discriminate ].
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       exact (Hcell l _ res Hc Hin).
   - change (exec_bound_prim st h (Heap p) vs)
       with (exec_heap_primitive st h p vs).
@@ -1497,7 +1501,7 @@ Proof.
       destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
         simpl; [ | discriminate ].
       intros [= <- <-].
-      apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade
+      apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade
         as [-> Hok].
       split; [ apply Hlocations | ].
       apply Hwrite. exact Hvs.
@@ -1511,7 +1515,7 @@ Proof.
         as [stored | ] eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _ Hstore)
+        (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _ Hstore)
         as (_ & _ & Hin).
       split; [ apply Hconst | ].
       apply Hwrite. intros v0 Hv0. simpl in Hv0.
@@ -1601,7 +1605,7 @@ Lemma exec_bound_prim_static_values (statics statics' : static_env)
 Proof.
   intros Hsame.
   pose proof
-    (FlambdaPrimitiveProofs.eval_prim_static_values statics statics' p vs
+    (FlambdaPrimitiveLawsProofs.eval_prim_static_values statics statics' p vs
        Hsame)
     as Heval.
   destruct p as [p | p | p | q | rp].
@@ -1816,18 +1820,18 @@ Let Hloc_r : ∀ (v : value) (l : location),
 Let Hconst : ∀ c : const, R (Value_const c) (Value_const c) :=
   fun c => proj1 (proj1 (proj1 (proj2 Hrespects)) c).
 Let Rkind : ∀ v v' : value, R v v' -> kind_of_value v' = kind_of_value v :=
-  FlambdaPrimitiveProofs.related_same_kind R statics statics' Hrespects.
+  FlambdaPrimitiveLawsProofs.related_same_kind R statics statics' Hrespects.
 Let Rint : ∀ (kind : standard_int) (v v' : value),
     R v v' -> int_of_value kind v' = int_of_value kind v :=
-  FlambdaPrimitiveProofs.related_int_of_value R statics statics' Hrespects.
+  FlambdaPrimitiveLawsProofs.related_int_of_value R statics statics' Hrespects.
 Let Rimmediate : ∀ v v' : value,
     R v v' -> is_tagged_immediate v' = is_tagged_immediate v :=
-  FlambdaPrimitiveProofs.related_is_tagged_immediate R statics statics'
+  FlambdaPrimitiveLawsProofs.related_is_tagged_immediate R statics statics'
     Hrespects.
 Let Rallocated : ∀ v v' : value,
     R v v' -> is_allocated statics v = true -> is_allocated statics' v' = true
   :=
-  FlambdaPrimitiveProofs.related_is_allocated R statics statics' Hrespects.
+  FlambdaPrimitiveLawsProofs.related_is_allocated R statics statics' Hrespects.
 
 Lemma respects_relates_numbers : relates_numbers R.
 Proof.
@@ -1875,7 +1879,7 @@ Lemma arguments_bound_given (h h' : heap) (vs vs' : list value) :
   forallb (argument_bound statics h) vs = true ->
   forallb (argument_bound statics' h') vs' = true.
 Proof.
-  intros Hkeys. apply FlambdaPrimitiveProofs.forall2_forallb.
+  intros Hkeys. apply FlambdaPrimitiveLawsProofs.forall2_forallb.
   intros v v' Hr Hbound.
   pose proof (related_location_of v v' Hr) as Hl.
   destruct (location_of v) as [l | ] eqn:Hv.
@@ -1903,7 +1907,7 @@ Proof.
   destruct (nth_error fields (Z.to_nat field)) as [w | ] eqn:Hnth;
     [ | discriminate ].
   destruct
-    (FlambdaPrimitiveProofs.forall2_nth_error R fields fields' Hfields _ w
+    (FlambdaPrimitiveLawsProofs.forall2_nth_error R fields fields' Hfields _ w
        Hnth)
     as (w' & -> & Hw).
   cbv beta iota.
@@ -1952,7 +1956,7 @@ Proof.
                end);
     [ | discriminate ].
   exact
-    (FlambdaPrimitiveProofs.Forall2_replace_nth R _ new new' fields stored
+    (FlambdaPrimitiveLawsProofs.Forall2_replace_nth R _ new new' fields stored
        fields' Hnew Hfields).
 Qed.
 
@@ -1980,7 +1984,8 @@ Proof.
       intros [= <-]. eexists. split; [ reflexivity | apply Hconst ].
     + intros [= <-]. eexists. split; [ reflexivity | apply Hconst ].
     + rewrite
-        (FlambdaPrimitiveProofs.array_length_of_same_length elements elements'
+        (FlambdaPrimitiveLawsProofs.array_length_of_same_length elements
+          elements'
            (eq_sym (Forall2_length Helements))).
       unfold array_length_of.
       destruct (in_range _ _); [ | discriminate ].
@@ -2004,7 +2009,7 @@ Proof.
     destruct p; try discriminate.
     destruct (load_allowed _ Cell_mutable); [ | discriminate ].
     exact
-      (FlambdaPrimitiveProofs.array_loaded_related R _ elements elements' v2
+      (FlambdaPrimitiveLawsProofs.array_loaded_related R _ elements elements' v2
          v2' v respects_relates_numbers Helements Hv2).
 Qed.
 
@@ -2039,7 +2044,7 @@ Proof.
     - unfold is_imported_pointer.
       destruct (imported_of statics w) as [i | ] eqn:Hi; [ | discriminate ].
       rewrite
-        (FlambdaPrimitiveProofs.related_imported_of R statics statics'
+        (FlambdaPrimitiveLawsProofs.related_imported_of R statics statics'
            Hrespects w w' i Hw Hi).
       destruct i as [s0 [ | | ]]; simpl; try discriminate;
         rewrite orb_true_r; exact (fun H => H). }
@@ -2061,7 +2066,7 @@ Proof.
   destruct (eval_prim statics p vs) as [w | ] eqn:Heval; [ | discriminate ].
   intros [= <- <-].
   destruct
-    (FlambdaPrimitiveProofs.eval_prim_related R statics statics' p vs vs' w
+    (FlambdaPrimitiveLawsProofs.eval_prim_related R statics statics' p vs vs' w
        Hrespects Hvs Heval)
     as (w' & -> & Hw).
   exists w', h'. split; [ reflexivity | ]. split; [ exact Hw | ].
@@ -2087,7 +2092,7 @@ Proof.
       [ | discriminate ].
     intros [= <- <-].
     rewrite
-      (FlambdaPrimitiveProofs.forall2_forallb R _
+      (FlambdaPrimitiveLawsProofs.forall2_forallb R _
          (fun w => kind_eqb (kind_of_value w) Value) vs vs'
          (fun a b Hab Ha =>
             eq_trans (f_equal (fun k => kind_eqb k Value) (Rkind a b Hab)) Ha)
@@ -2124,7 +2129,8 @@ Proof.
       [ | discriminate ].
     intros [= <- <-].
     destruct
-      (FlambdaPrimitiveProofs.array_made_related R kind (w :: vs) (w' :: vs')
+      (FlambdaPrimitiveLawsProofs.array_made_related R kind (w :: vs)
+        (w' :: vs')
          elements respects_relates_numbers (Forall2_cons _ _ Hw Hvs) Hmade)
       as (elements' & -> & Helements).
     rewrite <- Hfresh. eexists _, _. split; [ reflexivity | ].
@@ -2149,7 +2155,7 @@ Proof.
       [ | discriminate ].
     intros [= <- <-].
     destruct
-      (FlambdaPrimitiveProofs.array_stored_related R set_kind kind elements
+      (FlambdaPrimitiveLawsProofs.array_stored_related R set_kind kind elements
          elements' index index' new new' stored respects_relates_numbers
          Helements Hindex Hnew Hstore)
       as (stored' & -> & Hstored).
@@ -2444,7 +2450,7 @@ Proof.
     [ | discriminate ].
   intros [= <-]. split.
   - apply tagged_immediate_value_kind. rewrite Hi. reflexivity.
-  - exact (FlambdaPrimitiveProofs.array_element_kind _ _ Hok).
+  - exact (FlambdaPrimitiveLawsProofs.array_element_kind _ _ Hok).
 Qed.
 
 Lemma exec_binary_on_cell_kinds (p : binary_primitive) (l : location)
@@ -2491,7 +2497,7 @@ Proof.
     + destruct (eval_prim statics (Unary p) []) as [r | ] eqn:Heval;
         [ | discriminate ].
       intros [= <- <-].
-      exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+      exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
     + destruct (location_of arg) as [l | ] eqn:Hloc.
       * destruct arg; try discriminate Hloc. injection Hloc as ->.
         destruct (lookup l h) as [c | ]; [ | discriminate ].
@@ -2504,11 +2510,11 @@ Proof.
       * destruct (eval_prim statics (Unary p) [arg]) as [r | ] eqn:Heval;
           [ | discriminate ].
         intros [= <- <-].
-        exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+        exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
     + destruct (eval_prim statics (Unary p) (arg :: arg2 :: vs)) as [r | ]
         eqn:Heval; [ | discriminate ].
       intros [= <- <-].
-      exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+      exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
   - rewrite exec_bound_prim_binary.
     destruct (phys_equal_on_location p vs) eqn:Hphys.
     + destruct p; try discriminate Hphys.
@@ -2537,18 +2543,18 @@ Proof.
       * destruct (eval_prim statics (Binary p) vs) as [r | ] eqn:Heval;
           [ | discriminate ].
         intros [= <- <-].
-        exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+        exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
   - rewrite exec_bound_prim_eval_prim by reflexivity.
     destruct (eval_prim statics (Variadic p) vs) as [r | ] eqn:Heval;
       [ | discriminate ].
     intros [= <- <-].
-    exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+    exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
   - destruct (Hnot q eq_refl).
   - rewrite exec_bound_prim_eval_prim by reflexivity.
     destruct (eval_prim statics (Region_primitive rp) vs) as [r | ] eqn:Heval;
       [ | discriminate ].
     intros [= <- <-].
-    exact (FlambdaPrimitiveProofs.eval_prim_kinds _ _ _ _ Heval).
+    exact (FlambdaPrimitiveLawsProofs.eval_prim_kinds _ _ _ _ Heval).
 Qed.
 
 Lemma exec_heap_primitive_result_kind (statics : static_env) (h h' : heap)
@@ -2609,7 +2615,8 @@ Proof.
       [ | discriminate ].
     intros [= <- <-].
     exact
-      (FlambdaPrimitiveProofs.eval_prim_preserves P st p vs v Hnumbers Hblocks
+      (FlambdaPrimitiveLawsProofs.eval_prim_preserves P st p vs v Hnumbers
+        Hblocks
          Hof_arrays Hstatic Harrays Hvs Heval). }
   assert (Hconst : ∀ c : const, P (Value_const c)).
   { intros c. exact (proj1 (Hnumbers c)). }
@@ -2662,7 +2669,7 @@ Proof.
       destruct p as [array_kind load_kind mut | | | | | ]; simpl in Hres;
         try discriminate.
       destruct (load_allowed mut Cell_mutable); [ | discriminate ].
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       assert (Hl : Value_location l ∈ vs).
       { unfold binary_on_cell in Hon.
         destruct vs as [ | w1 [ | w2 [ | w3 ws]]]; simpl in Hon;
@@ -2702,7 +2709,7 @@ Proof.
       | (let* r := ?e in _) = _ => destruct e as [res | ] eqn:Hres
       end; [ | discriminate ].
       cbn in Hexec. injection Hexec as <- <-.
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       exact Hin.
     + cbn in Hexec. discriminate.
 Qed.
@@ -2714,12 +2721,14 @@ Proof.
   - destruct (replace_nth i w fields) as [fields' | ] eqn:Hr;
       [ | discriminate ].
     cbn in Hwith. injection Hwith as <-. cbn in Hin |- *.
-    exact (FlambdaPrimitiveProofs.replace_nth_in i w fields fields' v Hr Hin).
+    exact
+      (FlambdaPrimitiveLawsProofs.replace_nth_in i w fields fields' v Hr Hin).
   - destruct (replace_nth i w elements) as [elements' | ] eqn:Hr;
       [ | discriminate ].
     cbn in Hwith. injection Hwith as <-. cbn in Hin |- *.
     exact
-      (FlambdaPrimitiveProofs.replace_nth_in i w elements elements' v Hr Hin).
+      (FlambdaPrimitiveLawsProofs.replace_nth_in i w elements elements' v Hr
+        Hin).
 Qed.
 
 Theorem exec_prim_adds : exec_prim_adds_statement.

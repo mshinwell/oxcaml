@@ -40,18 +40,19 @@
    of a closure of the code named; in the second run that closure
    has the code or its copy, and the call names what the closure has
    or is indirect. No primitive looks at the code of a closure
-   (FlambdaPrimitiveProofs.eval_prim_related, with equality for the
+   (FlambdaPrimitiveLawsProofs.eval_prim_related, with equality for the
    relation). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaClosuresProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaClosuresProofs
   FlambdaWellFormedSpec FlambdaUnusedStaticsSpec FlambdaImportsSpec
   FlambdaStaticsInScopeSpec FlambdaObserversSpec FlambdaUnitFromProofs
   FlambdaEquivarianceTactic FlambdaCopyCodeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -449,7 +450,7 @@ Qed.
 (* The same where the named expression is run on a heap: what is not a
    primitive has its value by [eval_named], and no primitive tells the
    two static environments apart on a heap either
-   (FlambdaHeapSpec.exec_prim_related_statement, at equality). *)
+   (FlambdaHeapLawsSpec.exec_prim_related_statement, at equality). *)
 Lemma exec_named_copy (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (vars : env) (d : named) (v : value) :
   exec_named statics hp rd vars d = Some (v, hp', rd') ->
@@ -465,16 +466,17 @@ Proof.
   apply exec_named_prim_some in Hd as (vs & Hvs & Hexec & ->).
   apply exec_named_prim_some. exists vs.
   split; [ exact Hvs | split; [ | reflexivity ] ].
-  assert (Hlocations : FlambdaHeapSpec.relates_locations eq).
+  assert (Hlocations : FlambdaHeapLawsSpec.relates_locations eq).
   { split; [ intros l; reflexivity | ].
     split; [ intros l w H; symmetry; exact H | intros w l H; exact H ]. }
   destruct
-    (FlambdaHeapProofs.exec_prim_related eq statics (copy_statics statics) hp
+    (FlambdaHeapLawsProofs.exec_prim_related eq statics (copy_statics statics)
+      hp
        hp hp' p vs vs v (copy_statics_respects statics) Hlocations
-       (proj2 (FlambdaHeapProofs.heap_alike_eq hp hp) eq_refl)
+       (proj2 (FlambdaHeapLawsProofs.heap_alike_eq hp hp) eq_refl)
        (forall2_eq_refl vs) Hexec)
     as (v' & hp1 & Hexec' & <- & Halike).
-  rewrite (proj1 (FlambdaHeapProofs.heap_alike_eq hp' hp1) Halike).
+  rewrite (proj1 (FlambdaHeapLawsProofs.heap_alike_eq hp' hp1) Halike).
   exact Hexec'.
 Qed.
 

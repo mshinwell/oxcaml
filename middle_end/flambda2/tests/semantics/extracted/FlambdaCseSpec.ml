@@ -5,6 +5,7 @@ open Datatypes
 open FlambdaKindModel
 open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaPrimitiveLawsSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
 open List

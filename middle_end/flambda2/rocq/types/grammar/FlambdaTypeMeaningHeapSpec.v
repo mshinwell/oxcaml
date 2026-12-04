@@ -62,8 +62,8 @@
    store makes it false: it reads that the cell is a block made
    [Mutable], and neither the tag nor a field. A step of a run leaves a
    heap that the heap before it evolves to
-   (FlambdaHeapSpec.heap_evolves,
-   FlambdaSemanticsSpec.step_evolves_statement): a cell that is bound
+   (FlambdaHeapLawsSpec.heap_evolves,
+   FlambdaSemanticsLawsSpec.step_evolves_statement): a cell that is bound
    stays bound and a block keeps its mutability, but a block made
    [Mutable] does not keep its fields. Two statements say what the
    meaning is kept by, each with every other argument the same: a
@@ -109,6 +109,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaWellFormedSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -387,7 +388,7 @@ Definition type_satisfied_in_kind_statement : Prop :=
 (* A value that has a type in a heap has it in every heap that the
    heap evolves to, with the same static environment and the same
    valuation. A step of a run leaves such a heap
-   (FlambdaSemanticsSpec.step_evolves_statement), so no store makes a
+   (FlambdaSemanticsLawsSpec.step_evolves_statement), so no store makes a
    type false of a value. Nothing is said of a valuation that
    changes. *)
 Definition type_satisfied_in_heap_evolves_statement : Prop :=

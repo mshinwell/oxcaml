@@ -40,7 +40,7 @@
    inside it, the same with extra arguments, what is left of an
    over-application. A step of both keeps the relation ([order_step]),
    so the two states are equivalent
-   (FlambdaSemanticsProofs.bisimulation_equivalent). Where the
+   (FlambdaSemanticsLawsProofs.bisimulation_equivalent). Where the
    continuation is applied the two closures bind the same values to
    the same names, in two orders: the variables of the two runs then
    agree and are not the same list. The pass is the walk of that
@@ -59,8 +59,8 @@
 
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaUnusedParamsProofs FlambdaSpineWalkSpec FlambdaSpineWalkProofs
   FlambdaUnaliasParamsProofs FlambdaParamOrderSpec.
 Import ListNotations.

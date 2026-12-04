@@ -59,6 +59,7 @@ From OxCamlFlambda2Types Require FlambdaMeetExamplesSpec
   FlambdaSimplifySwitchSpec FlambdaSimplifySwitchProofs.
 From OxCamlFlambda2 Require Import FlambdaNormaliseSpec
   FlambdaUnusedContsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

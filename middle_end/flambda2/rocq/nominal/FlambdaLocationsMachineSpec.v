@@ -72,11 +72,11 @@
    that is used in the proofs and is not stated.
 
    The read record. A state and an exit carry a read record
-   (FlambdaValueSpec.read_record), whose entries are at locations.
+   (FlambdaHeapSpec.read_record), whose entries are at locations.
    The action moves them, they are among the locations of a state,
    and [result_locations_bound] asks that the heap of an exit binds
    them. No step adds to the record
-   (FlambdaSemanticsSpec.step_keeps_reads_statement), and a
+   (FlambdaSemanticsLawsSpec.step_keeps_reads_statement), and a
    behaviour does not have it.
 
    What is not here. The equivalences and refinements of
@@ -94,6 +94,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaHeapSpec
   FlambdaHeapMachineSpec FlambdaLocationsSpec FlambdaLocationsPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

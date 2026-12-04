@@ -97,7 +97,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaSubkindSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaSemanticsLawsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaContextProofs FlambdaStatedScopeSpec FlambdaStatedScopeProofs.
 Import ListNotations.
 

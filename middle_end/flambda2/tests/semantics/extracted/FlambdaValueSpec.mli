@@ -1,10 +1,8 @@
 open BinNums
 open BinPos
-open Datatypes
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaPrimitiveModel
 open OxCamlOption
 
 type location = positive
@@ -47,22 +45,6 @@ type static_env =
   }
 
 val empty_static_env : static_env
-
-type cell =
-  | Cell_block of cell_mutability * coq_Z * value list
-  | Cell_array of array_kind * value list
-
-type heap = (location * cell) list
-
-val empty_heap : heap
-
-type read_extent =
-  | Read_field of nat
-  | Read_whole
-
-type read_record = (location * read_extent) list
-
-val no_reads : read_record
 
 val closure_of :
   static_env -> value -> (code_id * (value_slot * value) list) option

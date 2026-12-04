@@ -3,6 +3,7 @@ open BinNums
 open Datatypes
 open FlambdaCallSpec
 open FlambdaEvalSpec
+open FlambdaHeapSpec
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaStateSpec

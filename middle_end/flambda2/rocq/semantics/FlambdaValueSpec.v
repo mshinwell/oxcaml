@@ -26,110 +26,42 @@
  ******************************************************************************)
 
 (* The values of the machine of FlambdaSemanticsSpec.v, what symbols are
-   bound to, and how a value is read.
+   bound to, and how a value is read. The compiler has no type of values:
+   this file is the model's own, and FlambdaSemanticsSpec.v exports it.
+   In this order:
+   - [location] and [value]. A value is a constant (a tagged immediate, a
+     naked number of any kind, null or poison), a pointer to what a
+     symbol is bound to, something allocated that is immutable (a
+     closure, a block of values, an immutable array of values, a boxed
+     number, a partial application), or a location of the heap. Then
+     [kind_of_value]: the kind of its constant, and [Value] for every
+     other value.
+   - What a symbol is bound to ([statically_allocated_value], with
+     [import_class] for what a unit imports), and the static environment
+     ([static_env]): the code of the code ids and what the symbols are
+     bound to.
+   - The types of the heap and of the read record are not here: they are
+     in FlambdaHeapSpec.v, with what each primitive does to a heap.
+   - How an allocated value is read: the five observations [closure_of],
+     [block_of], [boxed_number_of], [string_of] and [array_of], each of
+     which looks through a symbol to what it is bound to; a closure read
+     as one of a set ([closure_in_set], [project_value_slot],
+     [project_function_slot]); and [is_allocated], [imported_of],
+     [is_imported_pointer], [identity_of].
+   - Last, the statements that the observations are exclusive: a value is
+     at most one of a closure, a block, a boxed number, a string and an
+     immutable array ([observations_disjoint_statement],
+     [array_of_disjoint_statement]).
 
-   This file is to be reviewed: [value], [kind_of_value],
-   [statically_allocated_value], the observations [closure_of],
-   [block_of], [boxed_number_of], [string_of] and [array_of], and the
-   statements that they are exclusive, which FlambdaValueProofs.v
-   proves; [import_class],
-   [imported_of], [is_imported_pointer] and [identity_of]; and the
-   three readings of a closure as one of a set,
-   [closure_in_set], [project_value_slot] and [project_function_slot],
-   whose statements are in FlambdaSemanticsSpec.v. The rest is
-   definitions. FlambdaSemanticsSpec.v exports this file, so a file that
-   imports the semantics has what is here.
-
-   A value is a constant (a tagged immediate, a naked number of any kind,
-   null or poison), a pointer to what a symbol is bound to, something
-   allocated that is immutable (a closure, a block of values, an immutable
-   array of values, a boxed number, a partial application), or a location.
    An allocated immutable value is its contents: two of them are the same
    value when they have the same contents, and nothing tells one
-   allocation from another. Mutable memory is the heap, which this file
-   defines after the values ([cell], [heap]) and which the state of the
-   machine carries: a location ([Value_location]) names a cell of it where
-   the heap binds it, a block of values that has an identity or a mutable
-   array of values. None of the five observations reads a location, and a
-   location is not allocated in the sense of [is_allocated]: it is read
-   with a heap ([cell_of]), and what a primitive does with one is
-   FlambdaHeapSpec.exec_prim's to say.
+   allocation from another. A symbol is a value by itself, whether or not
+   it is bound. README.md of this folder, section "FlambdaValueSpec.v",
+   says more: symbols and blocks, immutable arrays, imports and their
+   classes, closures, and boxed numbers.
 
-   A symbol is a value by itself, whether or not it is bound, and what it
-   points to is in the static environment. So a block made by a primitive
-   and a symbol bound to a block of the same tag and fields are different
-   values, although no primitive tells them apart: every reading of an
-   allocated value goes through an observation, which takes the static
-   environment and answers the same for both. The observations are
-   pairwise exclusive: a value is at most one of a closure, a block, a
-   boxed number, a string and an immutable array
-   ([observations_disjoint_statement], [array_of_disjoint_statement]).
-
-   An immutable array of values is a value that a primitive makes
-   ([Value_immutable_array], made by [Make_immutable_array]:
-   FlambdaPrimitiveSpec.eval_variadic_primitive), or what a symbol is
-   bound to ([Static_immutable_array]): the table that Simplify makes
-   of a [Switch] whose arms give one continuation constants
-   (simplify/simplify_switch_expr.ml), or an immutable array that it
-   lifts. Either is immutable data, as a block is, and not a location
-   of the heap: nothing writes it. [array_of] reads both, by the
-   elements. The value keeps no array kind: an array of the model
-   holds values of kind [Value], and a load says at which kind it
-   reads (FlambdaPrimitiveSpec.v).
-
-   A symbol may also be bound to something that the unit imports
-   ([Static_imported]): an object or a value of another unit (a
-   predefined exception is of a unit of its own), of which the model
-   knows the symbol and its class ([import_class]) and nothing else.
-   An import of the class [Import_identity] is an object with an
-   identity, which is its symbol ([identity_of]): an exception. One of
-   the class [Import_data] is an object that another unit allocated
-   and that is not an identity, and is to the model what an immutable
-   allocated value of the unit is, without its contents. One of the
-   class [Import_unknown] is a value of which nothing is known: it may
-   be a tagged immediate, an identity, or an object that another unit
-   allocated, mutable or not.
-   None of the five observations reads an import of any class, so
-   it is not a closure, a block, a boxed number, a string or an
-   immutable array, and is not allocated in the sense of
-   [is_allocated]. The identity returns an import of any class, and it
-   can be a field of a block that is made. Physical equality has a
-   value on an import of the first two classes, of which the model
-   knows that they are pointers ([is_imported_pointer]): it tells an
-   identity from everything else (FlambdaPrimitiveSpec.v). On an
-   import of the third class it has no value against anything, itself
-   included; no other unary or binary primitive has a value on an
-   import. No static binding of a term makes an import: the static
-   environment in which a unit is run has them
-   (FlambdaImportsSpec.v).
-
-   A closure is one of a set of closures. The closure of a set of one
-   function whose function slot has no name is its code and the values
-   of its value slots ([Value_closure], [Static_closure]). The closure
-   of a set of functions at named function slots is the slot it is at,
-   the code of every function slot of the set, and the values of the
-   value slots ([Value_closure_of_set]); the closures of one set differ
-   in that slot only, and a closure does not hold the others. A symbol
-   bound to a closure of a static set also has the symbols of the
-   closures of its set ([Static_closure_of_set]). [closure_of] reads
-   any of them as the code of its own function and the value slots;
-   [closure_in_set] as the slot, the set and the value slots, the
-   unnamed forms being at [unnamed_function_slot] of a set of that one
-   function. A value of the shape of a closure at a function slot that
-   its set has not got is not a closure: neither reads it. The header
-   of FlambdaSemanticsSpec.v says more of sets of closures.
-
-   A boxed number is recognised by the kind of its contents, which is
-   one of the naked number kinds that have a boxed form. So the contents
-   may be poison of such a kind, and a symbol bound to a boxed poison is
-   a boxed number, and allocated. What a primitive does with it is the
-   primitive's to say (FlambdaPrimitiveSpec.v). One that asks what a
-   value is sees the box: [Is_null] answers no of it, and so does
-   [Is_int] without [variant_only], and the identity returns it. Boxing
-   a poison and unboxing a boxed poison have no value.
-
-   The kind of a value is that of its constant, and [Value] for
-   everything else. *)
+   Next: FlambdaPrimitiveSpec.v, what a primitive computes on these
+   values. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
@@ -231,52 +163,6 @@ Record static_env : Type := Static_env {
 Definition empty_static_env : static_env := Static_env [] [].
 
 (* ======================================================================== *)
-(* The heap                                                                 *)
-(* ======================================================================== *)
-
-(* What a location is bound to: a block of values with an identity,
-   mutable or not ([cell_mutability], FlambdaPrimitiveModel.v), or a
-   mutable array of values, with the kind it was made at. An immutable
-   block is a value and no cell. An array is always mutable: the
-   compiler has none that is [Immutable_unique], and one made
-   [Immutable] has no identity and is no cell (the values have not got
-   one yet). *)
-Inductive cell : Type :=
-  | Cell_block (mut : cell_mutability) (tag : Z) (fields : list value)
-  | Cell_array (kind : array_kind) (elements : list value).
-
-(* The heap: a finite map of FlambdaMapSpec.v from locations to cells. A
-   write is a new binding in front. *)
-Definition heap : Type := list (location * cell).
-
-Definition empty_heap : heap := [].
-
-(* What the loads that read memory as immutable have read: a location,
-   after a symbol is resolved, with one field of a block or with the
-   whole of the bytes or of the elements. A write to what the record
-   covers is undefined ([Read_whole] covers every field of its
-   location); order and repetition mean nothing. Nothing adds to the
-   record and nothing reads it yet: FlambdaSemanticsSpec.step carries
-   it. Decisions D49 and D52. *)
-Inductive read_extent : Type :=
-  | Read_field (i : nat)
-  | Read_whole.
-
-Definition read_record : Type := list (location * read_extent).
-
-Definition no_reads : read_record := [].
-
-(* A record that the context determines. *)
-Abbreviation rd_ := _ (only parsing).
-
-(* A value as a cell: a location, and what the heap binds it to. *)
-Definition cell_of (h : heap) (v : value) : option cell :=
-  match v with
-  | Value_location l => lookup l h
-  | _ => None
-  end.
-
-(* ======================================================================== *)
 (* Reading an allocated value                                               *)
 (* ======================================================================== *)
 
@@ -308,7 +194,7 @@ Definition unnamed_function_slot : function_slot := 1%positive.
 (* A value as a closure of a set: the function slot it is at, the code of
    each function slot of the set, and the values of the value slots. It
    is defined where [closure_of] is, and the code [closure_of] gives is
-   that of the slot (FlambdaSemanticsSpec.closure_in_set_of_statement). *)
+   that of the slot (FlambdaSemanticsLawsSpec.closure_in_set_of_statement). *)
 
 (* CR mshinwell: A value of the shape of a closure at a function slot
    that its set has not got is not a closure for [closure_in_set], nor

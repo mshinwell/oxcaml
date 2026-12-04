@@ -146,7 +146,7 @@
      [value_lifted]: where the first has a closure, a block, a boxed
      number or an immutable array, the second may have a symbol bound to
      it, here and inside closures, blocks and arrays. The heaps of the
-     two exits are alike up to it (FlambdaHeapSpec.heap_alike): they
+     two exits are alike up to it (FlambdaHeapLawsSpec.heap_alike): they
      bind the same locations, each to a cell of the same shape, and
      the cell of the second holds the values of the first, so
      related. The first premise
@@ -268,9 +268,9 @@
    need one law of the primitives that the others do not give: a
    primitive applied to arguments related by [value_lifted] has a value
    related to the value it had
-   (FlambdaPrimitiveSpec.eval_prim_related_statement), and on two
+   (FlambdaPrimitiveLawsSpec.eval_prim_related_statement), and on two
    heaps alike it leaves two heaps alike
-   (FlambdaHeapSpec.exec_prim_related_statement). *)
+   (FlambdaHeapLawsSpec.exec_prim_related_statement). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -279,6 +279,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaNominalSpec FlambdaWellFormedSpec FlambdaClosuresSpec
   FlambdaUnusedStaticsSpec FlambdaMyClosureSpec FlambdaImportsSpec
   FlambdaHeapFreeSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1026,7 +1027,7 @@ Definition lift_unit (L : lifting) (e : expr) : option expr :=
    [lift_simulates_statement], where the term, run on its own, exits,
    and the term lifted, run on its own, answers with its exit, the
    heaps of the two exits are alike, and two heaps alike bind the same
-   locations, entry for entry (FlambdaHeapSpec.heap_alike). So at
+   locations, entry for entry (FlambdaHeapLawsSpec.heap_alike). So at
    those two exits the identity on locations is the correspondence
    between the locations of the two heaps, and the rule relates a
    location of the first to the location of the second that is bound
@@ -1044,7 +1045,7 @@ Definition lift_unit (L : lifting) (e : expr) : option expr :=
    only the second run binds, one of those given to a lifted [Let], may
    be mentioned by the first term; nothing can be read through it
    there, as every operation on a symbol bound to nothing is undefined
-   (FlambdaPrimitiveSpec.eval_prim_symbols_bound_statement, decision
+   (FlambdaPrimitiveLawsSpec.eval_prim_symbols_bound_statement, decision
    D8), so the first run is undefined where the two would differ. *)
 Definition slot_lifted (R : value -> value -> Prop)
     (slot slot' : value_slot * value) : Prop :=
@@ -1126,7 +1127,7 @@ Inductive value_lifted (statics' : static_env) : value -> value -> Prop :=
    that [known] names, run on its own, ends as the term does, up to
    [value_lifted] at the exit: an exit of the term is answered by one
    of the term lifted, through the same continuation, with values
-   lifted and a heap alike (FlambdaHeapSpec.heap_alike), under the
+   lifted and a heap alike (FlambdaHeapLawsSpec.heap_alike), under the
    static environment that the second run has reached; and if the term
    lifted ends, so does the term, or it goes wrong. (By the first part
    the term then ends alike, as a run has one behaviour.) *)

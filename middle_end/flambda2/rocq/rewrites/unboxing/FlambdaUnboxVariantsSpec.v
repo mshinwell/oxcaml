@@ -242,6 +242,7 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
   FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaSemanticsSpec
   FlambdaNormaliseSpec FlambdaBlockLoadSpec FlambdaUnboxSpec
   FlambdaUnusedContsSpec FlambdaCompareSpec FlambdaUnboxParamsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

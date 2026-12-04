@@ -2102,7 +2102,7 @@ removed it:
   (`FlambdaSameComparisonSpec.fold_same_comparisons`). It is a
   refinement: where the machine gives the comparison of a value with
   itself an answer it is that one
-  (`FlambdaPrimitiveSpec.phys_equal_same_statement`, C5's), and
+  (`FlambdaPrimitiveLawsSpec.phys_equal_same_statement`, C5's), and
   where it gives none the term before is undefined.
 - The comparison of two different predefined exceptions
   (`handler_arm_never_taken.ml`, `name_then_wildcard.ml`,
@@ -2118,7 +2118,7 @@ removed it:
   (`FlambdaSameComparisonSpec.fold_same_comparison`). It is a
   refinement: where the machine gives the comparison of two
   different symbols an answer it is that one
-  (`FlambdaPrimitiveSpec.phys_equal_symbols_statement`, C5's), and
+  (`FlambdaPrimitiveLawsSpec.phys_equal_symbols_statement`, C5's), and
   where it gives none the term before is undefined. The three
   units were not validated before the pass had that case, and are
   validated with their imports.

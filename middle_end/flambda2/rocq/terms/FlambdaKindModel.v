@@ -36,26 +36,29 @@
    - middle_end/flambda2/kinds/flambda_kind.ml,
      whose header is the same. *)
 
-(* The kinds of Flambda 2.
-
-   This file is to be reviewed, against
-   middle_end/flambda2/kinds/flambda_kind.mli. It holds definitions only.
-   It has [Flambda_kind.t] and [Naked_number_kind.t], and the two
-   restrictions of the naked number kinds that the primitives are given in
-   (FlambdaPrimitiveModel.v): [Standard_int.t], the integers that
-   arithmetic is done on, and [Boxable_number.t], the numbers that have a
-   boxed form.
-
-   It has, last, the subkinds of the kind [Value]
-   ([With_subkind.Non_null_value_subkind.t]), for decision D25, at
-   parameters: see [subkind].
-
+(* The kinds of Flambda 2, with the compiler's names. The file holds
+   definitions only, in this order; the paths are under
+   middle_end/flambda2/kinds/.
+   - [Naked_number_kind.t] and [Flambda_kind.t] (flambda_kind.mli), and
+     the equality of kinds.
+   - The two restrictions of the naked number kinds that the primitives
+     are given in (FlambdaPrimitiveModel.v): [Standard_int.t], the
+     integers that arithmetic is done on, and [Boxable_number.t], the
+     numbers that have a boxed form, each with its kind
+     (flambda_kind.mli, flambda_kind.ml).
+   - Last, the subkinds of the kind [Value]
+     ([With_subkind.Non_null_value_subkind.t]), for decision D25, at
+     parameters: see [subkind]; and [With_subkind.t]
+     without its kind ([param_subkind]).
    What is left out: the shapes of mixed blocks, and
    [Standard_int_or_float]. Arities ([Flambda_arity.t]) are in
    FlambdaModel.v.
 
    A constructor is prefixed where the compiler's name is that of a
-   constant (FlambdaModel.v) or of another kind here. *)
+   constant (FlambdaModel.v) or of another kind here.
+
+   Next: FlambdaPrimitiveModel.v, then FlambdaModel.v. README.md of this
+   folder says in what order the term language is read. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.

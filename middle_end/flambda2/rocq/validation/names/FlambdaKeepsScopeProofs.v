@@ -47,6 +47,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 From OxCamlFlambda2 Require FlambdaCseProofs.
 From OxCamlFlambda2 Require Import FlambdaScopeTactic.
 From OxCamlFlambda2Types Require Import FlambdaTypesSpec FlambdaAliasesSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

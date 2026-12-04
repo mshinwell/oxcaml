@@ -31,14 +31,16 @@
 From Stdlib Require Import ZArith List Arith Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveProofs FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaNominalSpec
+  FlambdaMapProofs FlambdaPrimitiveLawsProofs FlambdaValueSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaStaticsInScopeSpec FlambdaUnusedStaticsSpec FlambdaKnownSymbolsSpec
   FlambdaClosuresSpec FlambdaClosuresProofs FlambdaContextWhereSpec
   FlambdaContextWhereProofs FlambdaImportsSpec FlambdaObserversSpec
   FlambdaUnitFromProofs FlambdaEquivarianceTactic FlambdaKnownSlotsSpec.
 From OxCamlFlambda2 Require FlambdaStaticsInScopeProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

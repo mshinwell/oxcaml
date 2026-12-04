@@ -30,10 +30,11 @@
 
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
+  FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaWellKindedSpec.
-From OxCamlFlambda2 Require FlambdaHeapProofs.
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -110,7 +111,7 @@ Lemma env_well_kinded_cons (x : variable) (v : value) (vars : env) :
   value_wk v = true -> env_wk vars = true -> env_wk ((x, v) :: vars) = true.
 Proof. intros Hv Hvars. simpl. rewrite Hv. exact Hvars. Qed.
 
-(* The test of a heap is FlambdaHeapSpec.heap_values_all of the test of a
+(* The test of a heap is FlambdaHeapLawsSpec.heap_values_all of the test of a
    value. *)
 Lemma heap_well_kinded_values_all (hp : heap) :
   heap_wk hp = true <-> heap_values_all (fun v => value_wk v = true) hp.
@@ -354,7 +355,7 @@ Proof.
 Qed.
 
 (* A primitive makes its value out of its arguments
-   (FlambdaPrimitiveSpec.eval_prim_preserves_statement). *)
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). *)
 Lemma eval_prim_well_kinded (statics : static_env) (p : prim)
     (vs : list value) (v : value) :
   statics_wk statics = true ->
@@ -575,7 +576,7 @@ Qed.
 (* What a [Let] runs gives a well-kinded value and leaves a well-kinded
    heap. A primitive makes its value, and what it puts in the heap, out
    of its arguments and of what the heap holds
-   (FlambdaSemanticsSpec.exec_named_preserves_statement); the other
+   (FlambdaSemanticsLawsSpec.exec_named_preserves_statement); the other
    defining expressions do not look at the heap. *)
 Lemma exec_named_well_kinded (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (vars : env) (d : named) (k : flambda_kind)
@@ -628,7 +629,7 @@ Qed.
 (* And the value is of the kind that the check finds for the defining
    expression. A primitive is run on the heap, and what it gives is of
    the kind of its result whatever the heap holds
-   (FlambdaHeapSpec.exec_prim_result_kind_statement); the other
+   (FlambdaHeapLawsSpec.exec_prim_result_kind_statement); the other
    defining expressions have the value that [eval_named] gives them. *)
 Lemma exec_named_kind (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (vars : env) (d : named) (k : flambda_kind)
@@ -652,7 +653,8 @@ Proof.
   destruct (kinds_of_simples (kinds_of_env vars) args) as [ks | ];
     [ | discriminate ].
   injection Hk as <-.
-  exact (FlambdaHeapProofs.exec_prim_result_kind statics hp hp' p vs v Hexec).
+  exact
+    (FlambdaHeapLawsProofs.exec_prim_result_kind statics hp hp' p vs v Hexec).
 Qed.
 
 (* ======================================================================== *)

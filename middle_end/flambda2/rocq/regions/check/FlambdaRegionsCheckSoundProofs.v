@@ -55,8 +55,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValidateSpec FlambdaValidateImportsSpec FlambdaRegionsSpec
   FlambdaRegionsErasureSpec FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec
   FlambdaRegionsCheckSoundSpec.
-From OxCamlFlambda2 Require Import FlambdaSemanticsProofs FlambdaCompareProofs
-  FlambdaValidateImportsProofs FlambdaRegionsErasureProofs
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsProofs
+  FlambdaCompareProofs FlambdaValidateImportsProofs FlambdaRegionsErasureProofs
   FlambdaRegionsNoStepProofs.
 From OxCamlFlambda2 Require Import FlambdaRegionsCheckedProofs
   FlambdaRegionsCheckProofs.

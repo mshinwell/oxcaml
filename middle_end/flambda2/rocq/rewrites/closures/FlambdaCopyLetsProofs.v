@@ -44,8 +44,8 @@
    callee is no symbol names code that has no copy
    (FlambdaCopyCodeSpec.copy_call), so the closure called has that
    code in the third run too. No primitive looks at the code of a
-   closure (FlambdaPrimitiveProofs.eval_prim_related,
-   FlambdaHeapProofs.exec_prim_related). The first run exits with
+   closure (FlambdaPrimitiveLawsProofs.eval_prim_related,
+   FlambdaHeapLawsProofs.exec_prim_related). The first run exits with
    constants and symbols, which are related to themselves only, and
    with the empty heap. *)
 
@@ -53,14 +53,15 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaSimulationProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaClosuresProofs
   FlambdaUnusedStaticsSpec FlambdaImportsSpec FlambdaHeapFreeSpec
   FlambdaHeapFreeProofs FlambdaLiftSpec FlambdaLiftProofs
   FlambdaCopyCodeSpec FlambdaCopyCodeProofs FlambdaEquivarianceTactic
   FlambdaCopyLetsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

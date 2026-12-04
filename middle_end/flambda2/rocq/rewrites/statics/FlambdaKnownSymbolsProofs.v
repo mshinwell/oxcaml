@@ -35,7 +35,7 @@
    them is what is known ([agrees]). A defining expression that has a
    value in such a static environment has the same value in the known
    one, by the laws of the primitives about a static environment that
-   grows (FlambdaPrimitiveProofs.eval_prim_statics_extend).
+   grows (FlambdaPrimitiveLawsProofs.eval_prim_statics_extend).
 
    The two runs may start from a continuation environment of what may
    follow a unit (FlambdaObserversSpec.observers). What follows is the
@@ -53,8 +53,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaNormaliseSpec
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaNormaliseSpec
   FlambdaClosuresProofs FlambdaUnusedStaticsSpec FlambdaUnusedSlotsProofs
   FlambdaWellFormedSpec FlambdaImportsSpec FlambdaObserversSpec
   FlambdaUnitFromProofs FlambdaKnownAritySpec FlambdaKnownArityProofs

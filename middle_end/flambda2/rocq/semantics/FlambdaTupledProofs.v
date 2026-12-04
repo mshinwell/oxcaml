@@ -52,7 +52,7 @@ From Stdlib Require Import ZArith List Arith Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaCompareProofs
   FlambdaApplyProofs FlambdaPartialApplicationProofs FlambdaWellFormedSpec
   FlambdaWellKindedSpec FlambdaWellKindedProofs FlambdaTupledSpec.

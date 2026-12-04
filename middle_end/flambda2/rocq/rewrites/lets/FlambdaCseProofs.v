@@ -32,12 +32,14 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaContextProofs FlambdaContextMemoryProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaContextMemoryProofs
   FlambdaBindersSpec FlambdaNominalSpec FlambdaNominalProofs
   FlambdaApplyProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaCseSpec FlambdaEquivarianceTactic.
+  FlambdaHeapLawsProofs FlambdaCseSpec FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -64,7 +66,7 @@ Qed.
 
 (* Binding a variable, once what mentions it is forgotten: the run of a
    primitive reads the variables through the values of its arguments
-   only (FlambdaSemanticsSpec.exec_named_args_statement). *)
+   only (FlambdaSemanticsLawsSpec.exec_named_args_statement). *)
 Lemma all_computed_forget (known : computed) (vars : env)
     (statics : static_env) (hp : heap) (rd : read_record) (x : variable)
     (v : value) :
@@ -100,7 +102,7 @@ Proof.
 Qed.
 
 (* A static environment that binds more: the run of a primitive is the
-   same run (FlambdaSemanticsSpec.exec_named_statics_extend_statement). *)
+   same run (FlambdaSemanticsLawsSpec.exec_named_statics_extend_statement). *)
 Lemma all_computed_extend (known : computed) (vars : env)
     (statics statics' : static_env) (hp : heap) (rd : read_record) :
   all_computed known vars statics hp rd -> statics_extend statics statics' ->
@@ -116,7 +118,7 @@ Qed.
 
 (* A heap and a record that those have evolved to: a primitive whose
    value stays runs there to the same
-   (FlambdaSemanticsSpec.stable_prim_stays_statement). *)
+   (FlambdaSemanticsLawsSpec.stable_prim_stays_statement). *)
 Lemma all_computed_evolves (known : computed) (vars : env)
     (statics : static_env) (hp hp' : heap) (rd rd' : read_record) :
   all_computed known vars statics hp rd -> memory_evolves hp rd hp' rd' ->
@@ -193,7 +195,7 @@ Qed.
 (* Under a [Let], at the heap and the record that it leaves. What was
    known holds there, as they have evolved to them. The primitive of
    the [Let], whose value stays, runs again there to the same
-   (FlambdaSemanticsSpec.stable_prim_again_statement). An untagging
+   (FlambdaSemanticsLawsSpec.stable_prim_again_statement). An untagging
    reads no cell, so it left the heap and the record as they were, and
    the tagging of its value runs by its value. *)
 Lemma all_computed_under_let (known : computed) (x : variable) (d : named)
@@ -324,7 +326,7 @@ Proof.
 Qed.
 
 (* A static environment that binds more: the allocation runs the same
-   (FlambdaHeapSpec.exec_prim_statics_extend_statement). *)
+   (FlambdaHeapLawsSpec.exec_prim_statics_extend_statement). *)
 Lemma array_made_holds_extend (statics statics' : static_env) (hp : heap)
     (vars : env) (entry : variable * (prim * list simple)) :
   statics_extend statics statics' ->
@@ -546,7 +548,7 @@ Qed.
 (* Where what is known holds, the constant that takes the place of the
    length of an array made runs as the length does: the length has a
    value on what the allocation gave, in every heap that the one it
-   left evolves to (FlambdaHeapSpec.array_length_known_statement), and
+   left evolves to (FlambdaHeapLawsSpec.array_length_known_statement), and
    that value is the number of the arguments, which is a tagged
    immediate where the rule answers. *)
 Lemma made_length_named_same (known : computed) (vars : env)
@@ -634,7 +636,7 @@ Qed.
 (* The pass keeps whether a term binds something static: it changes
    defining expressions and nothing else. The machine asks it of the
    handlers of a recursive [Let_cont]
-   (FlambdaSemanticsProofs.let_cont_recursive_refines_step). *)
+   (FlambdaSemanticsLawsProofs.let_cont_recursive_refines_step). *)
 Fixpoint share_primitives_knowing_binds_statics (e : expr) :
   ∀ known : computed,
     binds_statics (share_primitives_knowing known e) = binds_statics e

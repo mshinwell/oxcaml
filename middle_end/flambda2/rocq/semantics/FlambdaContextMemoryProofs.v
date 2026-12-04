@@ -38,8 +38,8 @@
    run again, gives the value that a variable holds and changes
    neither. Such a property is
    kept where the static environment is extended and where the heap and
-   the record evolve (FlambdaSemanticsSpec.memory_evolves), and a step
-   does only that (FlambdaSemanticsSpec.step_memory_evolves_statement).
+   the record evolve (FlambdaSemanticsLawsSpec.memory_evolves), and a step
+   does only that (FlambdaSemanticsLawsSpec.step_memory_evolves_statement).
    So the lemmas of that file hold at it. They are said here again, word
    for word, with the property applied to the three.
 
@@ -51,8 +51,9 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaWellFormedSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaContextSpec FlambdaContextProofs.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* A handler refines another where it runs: under the variables of its

@@ -4,7 +4,7 @@ open BinPos
 open Datatypes
 open FlambdaKindModel
 open FlambdaModel
-open FlambdaPrimitiveSpec
+open FlambdaPrimitiveLawsSpec
 open List
 open ListDef
 open PeanoNat

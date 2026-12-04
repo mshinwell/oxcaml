@@ -169,6 +169,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaEquivarianceSpec FlambdaNormaliseSpec FlambdaHeapSpec
   FlambdaHeapMachineSpec FlambdaHeapEquivarianceSpec FlambdaLiftSpec
   FlambdaWellFormedSpec FlambdaMyClosureSpec FlambdaClosuresSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -624,7 +625,7 @@ Definition value_lifted_reads_no_static_array_statement : Prop :=
    those at the exit of the unit lifted are related to them under the
    static environment of the last state with its static arrays left
    out. The heaps of the two exits are alike under that environment
-   (FlambdaHeapSpec.heap_alike), as
+   (FlambdaHeapLawsSpec.heap_alike), as
    FlambdaLiftSpec.lift_simulates_statement has them alike under the
    whole of it. *)
 Definition lift_simulates_free_of_arrays_statement : Prop :=

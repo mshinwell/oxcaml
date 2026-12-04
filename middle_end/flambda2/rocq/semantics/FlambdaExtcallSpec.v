@@ -107,6 +107,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -411,7 +412,7 @@ Definition eval_extcall_in_range_statement : Prop :=
 
 (* What a function computes on its arguments it computes on values that
    the observations read alike, as a primitive does
-   (FlambdaPrimitiveSpec.eval_prim_related_statement): a function reads
+   (FlambdaPrimitiveLawsSpec.eval_prim_related_statement): a function reads
    a string by its bytes, and never by which allocation it is. The C
    functions do answer at once on two pointers that are the same, but
    to say what they would have found by reading. *)

@@ -85,7 +85,7 @@
    tests of the target separately give, of every exit of the target
    run so, that it is as [exit_statics_bound] has it
    (FlambdaStaticsInScopeSpec.statics_bound_in_run_statement, and
-   FlambdaSemanticsSpec.step_exit_heap_statement for the heap): that
+   FlambdaSemanticsLawsSpec.step_exit_heap_statement for the heap): that
    is a consequence of those tests and of the start, and is not what
    the relation says.
 
@@ -113,13 +113,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaWellFormedSpec FlambdaStaticsInScopeSpec
   FlambdaUnusedStaticsSpec FlambdaLoopifySpec FlambdaLiftSpec
   FlambdaValidateSpec FlambdaImportsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* What the run exits with mentions only what its static environment
    binds when it exits, and the code that [deleted] names
    (FlambdaStaticsInScopeSpec.value_statics_bound): the values that it
    exits with, and the values that the cells of its heap hold
-   (FlambdaHeapSpec.heap_values_all). *)
+   (FlambdaHeapLawsSpec.heap_values_all). *)
 Definition exit_statics_bound (deleted : list code_id) (w : exit_world)
     : Prop :=
   Forall (value_statics_bound deleted (exit_statics w)) (exit_values w)

@@ -44,7 +44,7 @@
    the same constants and the same locations
    (FlambdaLiftProofs.lifted_same_scalars), and the two heaps are
    alike up to the same relation, so they bind the same locations
-   (FlambdaHeapProofs.heap_alike_keys).
+   (FlambdaHeapLawsProofs.heap_alike_keys).
 
    The lifting to a group around needs, of the run of the unit
    rewritten, that it reads no variable that has no value, which is so
@@ -143,7 +143,7 @@ Proof.
            empty_heap rd_ conts Hwf Honly eq_refl Hfree
            (fun id sym _ => statics_ok_imports id sym imports)
            (fun id sym _ =>
-              FlambdaSemanticsProofs.heap_values_all_empty _)
+              FlambdaSemanticsLawsProofs.heap_values_all_empty _)
            Hobservers).
 Qed.
 

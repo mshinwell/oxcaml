@@ -147,6 +147,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/calls/FlambdaClosureCallsSpec.v \
   rewrites/closures/FlambdaClosureOfCodeProofs.v \
   rewrites/closures/FlambdaClosureOfCodeSpec.v \
+  terms/FlambdaClosureTermsSpec.v \
   semantics/FlambdaClosuresProofs.v \
   semantics/FlambdaClosuresSpec.v \
   semantics/FlambdaCodeAgeCallsProofs.v \
@@ -237,12 +238,13 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaHeapEquivarianceSpec.v \
   semantics/FlambdaHeapExtendsProofs.v \
   semantics/FlambdaHeapExtendsSpec.v \
+  semantics/FlambdaHeapLawsProofs.v \
+  semantics/FlambdaHeapLawsSpec.v \
   heap/FlambdaHeapMachineProofs.v \
   heap/FlambdaHeapMachineSpec.v \
   heap/FlambdaHeapFreeProofs.v \
   heap/FlambdaHeapFreeSpec.v \
-  heap/FlambdaHeapProofs.v \
-  heap/FlambdaHeapSpec.v \
+  semantics/FlambdaHeapSpec.v \
   rewrites/closures/FlambdaHoistCodeProofs.v \
   rewrites/closures/FlambdaHoistCodeSpec.v \
   rewrites/statics/FlambdaHoistStaticsObservedProofs.v \
@@ -347,8 +349,9 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/params/FlambdaParamOrderSpec.v \
   semantics/FlambdaPartialApplicationProofs.v \
   semantics/FlambdaPartialApplicationSpec.v \
+  semantics/FlambdaPrimitiveLawsProofs.v \
+  semantics/FlambdaPrimitiveLawsSpec.v \
   terms/FlambdaPrimitiveModel.v \
-  semantics/FlambdaPrimitiveProofs.v \
   semantics/FlambdaPrimitiveSpec.v \
   wellformed/FlambdaRangeProofs.v \
   wellformed/FlambdaRangeSpec.v \
@@ -440,7 +443,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaScopeTactic.v \
   rewrites/common/FlambdaScopedInductionProofs.v \
   rewrites/common/FlambdaScopedProofs.v \
-  semantics/FlambdaSemanticsProofs.v \
+  semantics/FlambdaSemanticsLawsProofs.v \
+  semantics/FlambdaSemanticsLawsSpec.v \
   semantics/FlambdaSemanticsSpec.v \
   rewrites/closures/FlambdaSetsOfCodeProofs.v \
   rewrites/closures/FlambdaSetsOfCodeSpec.v \
@@ -950,13 +954,16 @@ FLAMBDA2_TRANSCRIBED := \
   semantics/FlambdaCallSpec.v \
   semantics/FlambdaControlFlowSpec.v \
   semantics/FlambdaEvalSpec.v \
+  semantics/FlambdaPrimitiveLawsSpec.v \
   semantics/FlambdaPrimitiveSpec.v \
-  semantics/FlambdaSemanticsProofs.v \
+  semantics/FlambdaSemanticsLawsProofs.v \
+  semantics/FlambdaSemanticsLawsSpec.v \
   semantics/FlambdaSemanticsSpec.v \
   semantics/FlambdaStateSpec.v \
   semantics/FlambdaSubkindOrderSpec.v \
   semantics/FlambdaTupledProofs.v \
   semantics/FlambdaTupledSpec.v \
+  terms/FlambdaClosureTermsSpec.v \
   terms/FlambdaKindModel.v \
   terms/FlambdaModel.v \
   terms/FlambdaPrimitiveModel.v \

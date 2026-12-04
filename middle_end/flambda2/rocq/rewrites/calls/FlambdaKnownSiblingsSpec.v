@@ -119,7 +119,7 @@
    call is undefined where the callee is not a closure of the code
    called, or the arities of the call are not those of the code, or an
    argument is not of what the code states of its parameter
-   (FlambdaSemanticsSpec.call_function, [call_code]); and the run is
+   (FlambdaSemanticsSpec.call_function, FlambdaCallSpec.call_code); the run is
    undefined where the code then returns values of other kinds than
    those of the return arity of the call ([apply_cont_value], at the
    [Return_at] that [call_code] puts). The copy of the body need not

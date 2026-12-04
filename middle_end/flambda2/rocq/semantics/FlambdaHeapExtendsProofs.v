@@ -33,7 +33,7 @@
    [result_with_heap] are adapted, almost line for line, from
    [call_code_with_reads], [run_call_with_reads],
    [apply_cont_value_with_reads], [call_no_callee_with_reads] and
-   [step_ignores_reads] of FlambdaSemanticsProofs.v and from
+   [step_ignores_reads] of FlambdaSemanticsLawsProofs.v and from
    [with_reads] and [result_with_reads] of FlambdaSemanticsSpec.v, with
    the heap in the place of the read record. Those two files have the
    head of middle_end/flambda2/simplify/simplify_common.ml, for the
@@ -52,8 +52,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
-  FlambdaHeapSpec FlambdaHeapProofs FlambdaNominalSpec
+  FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+  FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaNominalSpec
   FlambdaNameAbstractionSpec FlambdaLocationsSpec FlambdaLocationsProofs
   FlambdaLocationsPrimitiveSpec FlambdaLocationsPrimitiveProofs
   FlambdaLocationsMachineSpec FlambdaLocationsMachineProofs
@@ -434,11 +434,11 @@ Proof.
     { intros l Hl. simpl. unfold swap.
       destruct (Pos.eqb_spec l a) as [-> | _].
       - unfold is_bound, a in Hl.
-        rewrite FlambdaHeapProofs.fresh_location in Hl. discriminate.
+        rewrite FlambdaHeapLawsProofs.fresh_location in Hl. discriminate.
       - destruct (Pos.eqb_spec l b) as [-> | _]; [ | reflexivity ].
         apply (is_bound_extends hp hp' _ Hext) in Hl.
         unfold is_bound, b in Hl.
-        rewrite FlambdaHeapProofs.fresh_location in Hl. discriminate. }
+        rewrite FlambdaHeapLawsProofs.fresh_location in Hl. discriminate. }
     exists [(a, b)]. split; [ exact Hfixes | ].
     assert (Ha : permute [(a, b)] a = b).
     { simpl. unfold swap. rewrite Pos.eqb_refl. reflexivity. }

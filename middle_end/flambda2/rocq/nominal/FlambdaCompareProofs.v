@@ -31,7 +31,7 @@
    Two expressions that [expr_eqb] accepts under some pairs of names, run
    under environments that give paired names the same things, stay in step
    ([matched_step]): a bisimulation
-   (FlambdaSemanticsProofs.bisimulation_equivalent). The values of the two
+   (FlambdaSemanticsLawsProofs.bisimulation_equivalent). The values of the two
    runs are the same; the continuation closures and the code are not, as
    their bound names differ, so those are related ([cont_matches],
    [statics_match]). The runs start under one pair of environments, which
@@ -48,7 +48,7 @@
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaCompareSpec.
 Import ListNotations.
 

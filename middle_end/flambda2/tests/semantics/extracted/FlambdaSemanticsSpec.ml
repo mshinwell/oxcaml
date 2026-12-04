@@ -2,6 +2,7 @@ open Datatypes
 open FlambdaCallSpec
 open FlambdaControlFlowSpec
 open FlambdaEvalSpec
+open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaModel
 open FlambdaStateSpec

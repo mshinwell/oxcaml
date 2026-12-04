@@ -31,13 +31,14 @@
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs
   FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs FlambdaHeapSpec
   FlambdaHeapMachineSpec FlambdaLocationsSpec FlambdaLocationsProofs
   FlambdaLocationsPrimitiveSpec FlambdaLocationsPrimitiveProofs
   FlambdaLocationsMachineSpec.
 From OxCamlFlambda2 Require FlambdaHeapMachineProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

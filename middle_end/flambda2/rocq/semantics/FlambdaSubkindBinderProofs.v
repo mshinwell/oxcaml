@@ -33,7 +33,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaWellFormedSpec FlambdaSubkindProofs
   FlambdaSubkindBinderSpec.
-From OxCamlFlambda2 Require FlambdaSemanticsProofs.
+From OxCamlFlambda2 Require FlambdaSemanticsLawsProofs.
 Import ListNotations.
 
 Theorem handler_binds_at_subkinds : handler_binds_at_subkinds_statement.
@@ -51,7 +51,7 @@ Theorem call_binds_at_subkinds : call_binds_at_subkinds_statement.
 Proof.
   intros closure c vs args_arity return_arity return_to exn_to statics hp rd
     s.
-  apply FlambdaSemanticsProofs.call_code_step_subkinds.
+  apply FlambdaSemanticsLawsProofs.call_code_step_subkinds.
 Qed.
 
 Theorem values_of_subkinds_extend : values_of_subkinds_extend_statement.

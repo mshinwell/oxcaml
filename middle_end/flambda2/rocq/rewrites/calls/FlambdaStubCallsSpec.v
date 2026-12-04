@@ -139,7 +139,7 @@
 
    Among the calls that the first form demotes, these are left direct:
    a call of tupled code (the test tool refuses a unit that has one;
-   FlambdaSemanticsSpec.v, the comments at [shape_of_closure_call]); a
+   FlambdaCallSpec.v, the comments at [shape_of_closure_call]); a
    call with no group of arguments (the backend stops on a call of
    known arity that has none; the same comments); a call with fewer or
    more groups than the code has parameters (closure conversion makes

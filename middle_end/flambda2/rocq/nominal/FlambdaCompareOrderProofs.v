@@ -39,7 +39,7 @@
    are related, the same way round ([cont_ordered],
    [statics_ordered]). A step of the first state that is defined is
    matched by a step of the second ([ordered_step]), which gives the
-   refinement (FlambdaSemanticsProofs.simulation_refines): where the
+   refinement (FlambdaSemanticsLawsProofs.simulation_refines): where the
    first state is undefined nothing is asked of the second.
 
    The two proofs part only where the machine reads what a binder
@@ -54,7 +54,7 @@
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaSubkindSpec FlambdaSubkindProofs FlambdaSubkindOrderSpec
   FlambdaSubkindOrderProofs FlambdaNominalSpec FlambdaCompareSpec
   FlambdaCompareProofs FlambdaCompareOrderSpec.

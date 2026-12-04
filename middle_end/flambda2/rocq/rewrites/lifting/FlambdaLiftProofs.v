@@ -39,11 +39,11 @@
    the values of the second are those of the first up to
    [value_lifted], and so are what the symbols are bound to
    ([statics_lifted]) and what the cells of the two heaps hold
-   (FlambdaHeapSpec.heap_alike). The machine cannot tell such values
+   (FlambdaHeapLawsSpec.heap_alike). The machine cannot tell such values
    apart: every observation answers alike ([closure_of_lifted], ...),
    and so does every primitive, on two heaps alike
-   (FlambdaPrimitiveProofs.eval_prim_related,
-   FlambdaHeapProofs.exec_prim_related).
+   (FlambdaPrimitiveLawsProofs.eval_prim_related,
+   FlambdaHeapLawsProofs.exec_prim_related).
 
    What keeps a new static binding from failing where the [Let] did not
    is that the second run is that of a well-formed unit, which never
@@ -117,9 +117,9 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveProofs
-  FlambdaHeapSpec FlambdaHeapProofs
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaSimulationProofs
+  FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveLawsProofs
+  FlambdaHeapSpec FlambdaHeapLawsProofs
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaSimulationProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaClosuresSpec FlambdaClosuresProofs
   FlambdaUnusedStaticsSpec FlambdaMyClosureSpec FlambdaMyClosureProofs
@@ -128,6 +128,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaUnitFromProofs FlambdaHeapFreeSpec FlambdaHeapFreeProofs
   FlambdaLiftSpec FlambdaEquivarianceTactic FlambdaEquivarianceProofs
   FlambdaTermInductionProofs.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
+  FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1126,7 +1128,7 @@ Qed.
 (* What the machine runs a defining expression to, on its heap, it
    runs it to in the second run, on a heap alike: to a value lifted,
    and heaps alike after. A primitive does, by the law of the
-   primitives on heaps alike (FlambdaHeapSpec.exec_prim_related_statement);
+   primitives on heaps alike (FlambdaHeapLawsSpec.exec_prim_related_statement);
    nothing else looks at the heap. The records of the two runs are not
    compared. *)
 Lemma exec_named_lifted (statics statics' : static_env) (hp hp' hp1 : heap)

@@ -34,9 +34,9 @@ From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaModel FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs
-  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaHeapSpec FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresProofs FlambdaRegionsSpec
+  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
   FlambdaRegionsFreshProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsCellsProofs FlambdaRegionsInvariantProofs
@@ -53,6 +53,7 @@ From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
   FlambdaRegionsCheckedAppliedProofs FlambdaRegionsCheckedMovesProofs
   FlambdaRegionsCheckedDeepProofs FlambdaRegionsCheckedLetProofs
   FlambdaRegionsCheckedSharedProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1518,7 +1519,7 @@ Proof.
   - injection Hl as ->.
     set (lf := FlambdaHeapSpec.fresh_location (state_heap (rs_state rs)))
       in *.
-    pose proof (FlambdaHeapProofs.fresh_location (state_heap (rs_state rs)))
+    pose proof (FlambdaHeapLawsProofs.fresh_location (state_heap (rs_state rs)))
       as Hfresh_l.
     fold lf in Hfresh_l.
     assert (Hunlisted : lookup lf (rs_cells rs) = None).
@@ -2241,7 +2242,7 @@ Proof.
   - (* A cell is made. *)
     rewrite His, orb_true_r in Hrest.
     apply andb_true_iff in Hrest as [Hforever Hbody].
-    pose proof (FlambdaHeapProofs.fresh_location (state_heap (rs_state rs)))
+    pose proof (FlambdaHeapLawsProofs.fresh_location (state_heap (rs_state rs)))
       as Hfresh_l.
     assert (Hunlisted :
       lookup (FlambdaHeapSpec.fresh_location (state_heap (rs_state rs)))

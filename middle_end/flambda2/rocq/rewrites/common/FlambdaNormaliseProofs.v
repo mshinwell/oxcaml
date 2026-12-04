@@ -32,7 +32,7 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaWellFormedSpec
-  FlambdaWellFormedProofs FlambdaSemanticsProofs FlambdaNominalSpec
+  FlambdaWellFormedProofs FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaControlFlowLawsSpec FlambdaControlFlowLawsProofs
   FlambdaContextSpec FlambdaContextProofs FlambdaApplySpec FlambdaApplyProofs
   FlambdaStaticSpec FlambdaStaticProofs FlambdaCompareSpec
@@ -40,7 +40,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaPartialApplicationProofs FlambdaStatedScopeSpec
   FlambdaStatedSymbolsSpec
   FlambdaStatedContextProofs FlambdaWellKindedSpec FlambdaNormaliseSpec.
-From OxCamlFlambda2 Require FlambdaHeapProofs FlambdaStatedScopeProofs
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs FlambdaStatedScopeProofs
   FlambdaStatedSymbolsProofs.
 Import ListNotations.
 
@@ -1361,7 +1361,7 @@ Proof.
   - cbn [exec_named].
     destruct (eval_simples vars args) as [vs | ]; [ | reflexivity ].
     destruct
-      (FlambdaHeapProofs.array_kind_of_access statics hp vs
+      (FlambdaHeapLawsProofs.array_kind_of_access statics hp vs
          (array_kind_of_set_kind set_kind) kind (Array_kind kind)
          (Array_kind kind) ltac:(constructor) ltac:(constructor) set_kind)
       as (_ & _ & Hset).
@@ -1369,7 +1369,7 @@ Proof.
   - cbn [exec_named].
     destruct (eval_simples vars args) as [vs | ]; [ | reflexivity ].
     destruct
-      (FlambdaHeapProofs.array_kind_of_access statics hp vs Array_values
+      (FlambdaHeapLawsProofs.array_kind_of_access statics hp vs Array_values
          Array_values (Array_kind Array_values) kind ltac:(constructor)
          ltac:(constructor) ltac:(constructor))
       as (Hlength & _).

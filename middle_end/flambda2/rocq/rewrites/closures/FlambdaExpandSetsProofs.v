@@ -39,10 +39,11 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaClosuresSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaClosuresSpec
   FlambdaClosuresProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaRecHandlersSpec FlambdaRecHandlersProofs FlambdaSpineWalkSpec
   FlambdaSpineWalkProofs FlambdaExpandSetsSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec.
 Import ListNotations.
 
 Lemma expand_set_equivalent (e : expr) : expr_equivalent e (expand_set e).

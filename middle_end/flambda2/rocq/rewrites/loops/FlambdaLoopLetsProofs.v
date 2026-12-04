@@ -41,7 +41,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaContextSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaContextSpec
   FlambdaContextProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaLoopLetsSpec.
 Import ListNotations.

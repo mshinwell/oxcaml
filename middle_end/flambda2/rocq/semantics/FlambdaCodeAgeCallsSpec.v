@@ -25,271 +25,50 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A direct call may name a newer version of the code that it names: the
-   statement, on a machine that is given a code age relation.
+(* A direct call may use a closure of a newer version of the code it
+   names: on a machine that is given a code age relation, under the
+   premises that [direct_call_newer_version_refines_statement] names,
+   the call that names the newer version refines the call as it was.
 
-   This file is to be reviewed: [step_aged], the machine, with
-   [shape_of_aged_direct_call], against FlambdaSemanticsSpec.step and
-   shape_of_closure_call and against what the compiler says of a direct
-   call (below); [closure_at_least], [code_refines_for], [sound_for]
-   and [versions_bound], which the statements suppose; and the
-   statements. The relation, its order and the compiler's functions on
-   it are FlambdaCodeAgeRelation.v and FlambdaCodeAgeRelationSpec.v.
+   WHICH MACHINE: [step_aged age_of], a second machine beside [step],
+   given a code age relation for each static environment ([age_of]). It
+   is [step] but at a direct call that has a callee: there the callee
+   must be a closure of the code named or of a newer version of it, and
+   the call goes by the code named. THE BRIDGE TO step: a state on which
+   [step] is not undefined has the same result here, whatever the
+   relation ([step_aged_extends_statement]); with the empty relation
+   this machine is [step] ([step_aged_empty_statement]); and a behaviour
+   other than going wrong that a state has on [step] it has here too
+   ([behaves_aged_extends_statement]). The rest of the model is of
+   [step], and its statements are not carried here: three of them are
+   shown not to hold on this machine as they stand
+   ([demote_call_step_aged_fails_statement],
+   [demote_calls_refines_aged_fails_statement],
+   [demote_full_call_step_aged_fails_statement]). No statement outside
+   this file and FlambdaCodeVersionsSpec.v is of this machine.
 
-   THIS IS A SECOND MACHINE. The machine of the tree is
-   FlambdaSemanticsSpec.step: the validation and the rewrites that it
-   uses are of [step]. The tree has other machines beside it, with
-   statements of their own (FlambdaTrapSpec.stack_step,
-   FlambdaHeapMachineSpec.heap_step); this is one more, and no statement
-   outside this file and FlambdaCodeVersionsSpec.v is of it. This file
-   changes nothing of the tree, and it does not say of any statement
-   of the tree that it holds on [step_aged]. Until the tree is moved
-   to this machine, the statements here compose with no statement of
-   the validation: they say what holds of a direct call on this
-   machine, and no more.
+   In this order:
+   - run, behaviours and refinement for any machine given by its step
+     ([run_by], [behaves_by], [refines_by], [result_refines_by]), and
+     that at [step] they are those of FlambdaSemanticsSpec.v;
+   - the machine: [shape_of_aged_direct_call], [step_aged], and its run,
+     behaviours and refinement; the three statements of the bridge;
+   - what the statements suppose: [closure_at_least], [code_refines_for],
+     [sound_for], [versions_bound];
+   - the statement ([direct_call_newer_version_refines_statement]), and
+     the form in which Simplify makes the replacement
+     ([direct_call_meet_set_refines_statement],
+     [direct_call_meet_set_bottom_statement]), to be read against
+     [simplify_direct_function_call] of
+     middle_end/flambda2/simplify/simplify_apply_expr.ml;
+   - two examples, and three statements of the rest of the model that
+     fail on this machine.
 
-   Why a second machine. On [step] a direct call that has a callee is
-   undefined unless that callee is a closure of the code that the
-   call names (FlambdaCallSpec.shape_of_closure_call;
-   discrepancy C0-1). (A direct call with no callee reads no closure,
-   and this machine leaves it as [step] has it.) So
-   on [step], where the callee is a closure of a newer version of the
-   code that a direct call names, and that is another code, the call
-   is undefined. Anything refines it there, and that the call naming
-   the newer version does would say nothing. (Where the callee is a
-   closure of the code named itself, it is the call naming a newer
-   version that is undefined, and it need not refine.) To say the
-   replacement with content, the direct call of a closure of a newer
-   version of the code named must mean something. This machine gives
-   it a meaning, and the replacement then needs the relation to be
-   sound. The call is not given a meaning in [step]: there are
-   statements of the tree that are of every static environment and of
-   every term, and with such a meaning some of them do not hold as they
-   stand (the last part of this comment).
-
-   What the machine is given. [age_of] gives each static environment a
-   code age relation. It is a parameter of the machine and of every
-   statement, which hold whatever it is. The code of the model states
-   of which code it is a newer version
-   (FlambdaModel.cm_newer_version_of, the compiler's
-   [Code_metadata.newer_version_of]). FlambdaCodeVersionsSpec.v has
-   the relation that the code of a static environment states
-   ([code_age_of]) and this machine given that relation
-   ([step_versions]). The conversion of the test tool gives every
-   code no older version, so the relation of a unit that it converts
-   is empty.
-
-   What the machine does. [step_aged age_of] is [step] but at a direct
-   call that has a callee. A direct call with no callee takes the arm
-   of [step] for it (FlambdaSemanticsSpec.call_no_callee), which reads
-   no relation. At a direct call that has a callee:
-   - The callee must be a closure of the code named or of a newer
-     version of it, in the relation of the static environment
-     (FlambdaCodeAgeRelationSpec.same_or_newer_b), and the code NAMED
-     must be bound. It is the code named that the call goes by,
-     whatever the code of the closure: the compiler says of a direct
-     call that "The [code_id] uniquely determines the function symbol
-     that must be called" (terms/call_kind.mli).
-   - Only that test and the choice of the code differ from [step]. The
-     callee, the arguments and the extra arguments of the exception
-     continuation are evaluated and the continuations are resolved as
-     [step] does, and the call is the generic application that a direct
-     call is on [step] (FlambdaCallSpec.shape_of_code_call;
-     discrepancy C3-9), told by the code named. A full call runs the
-     body of the code named with the callee as [my_closure], where
-     that code says that [my_closure] is used
-     ([call_code], with its tests of the kinds, of the arities and of
-     what the parameters state). An over-application is that full call
-     with the first arguments, whose result is then called with the
-     rest. A partial application runs no code: it is the value that
-     keeps the callee and the arguments, whichever code the call names,
-     and a later call of that value is a call of unknown arity, which
-     goes by the callee's own code. Tupled code is given the fields of
-     the tuple ([arguments_for_code]).
-   - Only the code named is looked up: the callee's own code need not
-     be bound. On [step] the two are one code.
-   - A direct call of a closure of any other code is undefined, as it
-     is on [step].
-   A state that [step] gives a step has the same step on the machine,
-   whatever the relation ([step_aged_extends_statement]), and with the
-   empty relation the machine is [step] ([step_aged_empty_statement]);
-   so a state that does not go wrong on [step] behaves in the same way
-   on the machine ([behaves_aged_extends_statement]). These are of one
-   state. They do not carry a statement of the tree to the machine: a
-   refinement of the tree may rest on its source being undefined at a
-   direct call that has a meaning here.
-   [direct_call_older_code_example_statement] has such a call: [step]
-   gives it no step, and the machine runs it.
-
-   What the statements suppose: a relation that is sound for a closure.
-   - [code_refines_for age_of statics v c c']: a full call of the code
-     [c'] with the closure [v] refines the full call of [c] with it,
-     whatever the arguments, the arities of the call, the
-     continuations, the heap and the read record; and the two codes
-     have the same arity of parameters, the same arity of results and
-     the same [is_tupled]. The three equalities are restrictions, and
-     not consequences of the order: they are what gives a call one
-     shape whichever of the two codes it names.
-   - [sound_for age_of statics v]: for each code that [v] is a closure
-     of, or of a newer version of, that code refines its older version
-     for [v], where both are bound. It is refinement and not
-     equivalence: the newer code may be defined where the older is not.
-     It is a hypothesis, and not a consequence of having a relation or
-     of the relation being well-formed.
-   - It is of ONE closure, and not of every closure of the code.
-     Simplify makes a newer version of code where a set of closures is
-     made, with what it knows there of the value slots
-     (FlambdaCopyCodeSpec.v, its head): the newer code is right for the
-     closures that hold those values. The model has other closures of
-     the same code, since a set of closures is made with any values in
-     its slots and nothing checks them against its code. For such a
-     closure the newer code need not refine the older. So the
-     statement supposes soundness for the closure called. That a unit
-     makes only closures for which its relation is sound would be an
-     invariant of the unit; nothing here shows one, and nothing here
-     says that a relation which the compiler makes is sound.
-
-   The statement ([direct_call_newer_version_refines_statement]). A
-   direct call names [named]; its callee is a closure of [newer] or of
-   a newer version of it; [newer] is [named] or a newer version of it;
-   the relation is sound for the callee; and every code from [newer]
-   down to [named] is bound. Then the call that names [newer] refines
-   it.
-   - The condition on the callee cannot go: a newer version of the
-     code named that the callee is not a closure of is no replacement.
-     [direct_call_other_version_statement] is a unit with two newer
-     versions of one code, in which every other hypothesis holds and
-     the call that names the sibling version does not refine.
-   - [versions_bound] asks for the code of [newer], of [named] and of
-     every version between them. It is what this proof needs: the
-     hypothesis is of links between bound code, and the proof goes down
-     the versions link by link. It is not said to be necessary. The
-     machine looks up the code named and no other, so the two calls may
-     both be defined, and the second may refine the first, where a
-     version between them is not bound; the statement does not say so.
-   - An exit is compared as [refines] compares it: the same
-     continuation, the same values and the same heap (decision D40).
-
-   The form in which Simplify makes the replacement
-   ([direct_call_meet_set_refines_statement],
-   [direct_call_meet_set_bottom_statement]). Simplify meets the code id
-   of the call with the code id that the type of the callee gives, as
-   two sets of one code id. Where the answer is one code id whose
-   metadata it has, the call names that code id; where the answer is
-   [Bottom], it puts [Invalid] (simplify/simplify_apply_expr.ml,
-   [simplify_direct_function_call]). It has other cases, of which
-   nothing is stated here: where the answer has several code ids, or
-   one whose metadata it has not, the call names the code id of the
-   type. The two statements are of [meet_set] for one compilation
-   unit, with enough steps (FlambdaCodeAgeRelationSpec.v says why);
-   they are not of a resolver that answers. What the type says of the
-   callee is a premise of both: the callee is a closure of the code of
-   the type or of a newer version of it. The first supposes besides
-   that every code from the code id answered down to the code named is
-   bound and that the relation is sound for the callee. It does not
-   suppose that the callee is a closure of the code id answered or of
-   a newer version: where it is not, the call was undefined. The
-   second says that the call is undefined on the machine: nothing of
-   the kind is tested when the program runs.
-
-   Not here: the lists of code ids of calls of known arity (decision
-   D59) and the code ids of function types (discrepancy T4-4), which
-   mean "or a newer version" in the compiler too; the relation that
-   the code of a term states, which FlambdaCodeVersionsSpec.v has; a
-   check of the links by the validation.
-
-   THE STATEMENTS OF THE TREE, ON THE MACHINE. "On the machine" is:
-   with [step_aged age_of] in the place of [step], for every [age_of].
-   Three statements of the tree are shown here not to hold on it as
-   they stand. Of others an argument is given that they do not; Rocq
-   has not checked it, and they are not said to be shown. No search of
-   every statement of the tree was made: what follows is what was
-   found in the files of rewrites/calls/ and rewrites/closures/.
-   - Shown here, by Rocq, on one unit
-     ([direct_call_runs_code_named_statement]: the direct call exits
-     with one value, and the same call made indirect with another):
-     FlambdaStubCallsSpec.demote_call_step_statement
-     ([demote_call_step_aged_fails_statement]),
-     demote_calls_refines_statement
-     ([demote_calls_refines_aged_fails_statement]) and
-     demote_full_call_step_statement
-     ([demote_full_call_step_aged_fails_statement]). A direct call that
-     is made indirect goes by the callee's own code, where the direct
-     call went by the code named. The unit has a relation that is not
-     sound: what is shown is that the statements do not hold of every
-     relation, and not that they fail of each.
-   - By the same argument, read from the definitions and not checked by
-     Rocq: the other refinements of FlambdaStubCallsSpec.v
-     (demote_in_stubs_refines_statement,
-     demote_stub_calls_refines_statement,
-     demote_full_calls_refines_statement,
-     demote_full_in_stubs_refines_statement,
-     demote_full_stub_calls_refines_statement); and the statements of
-     FlambdaCopyCodeSpec.v and FlambdaCopyLetsSpec.v that their rewrites
-     refine (copy_static_code_program_refines_statement,
-     with_copies_program_refines_statement,
-     copy_let_code_program_refines_statement,
-     with_let_copies_program_refines_statement, and those from the
-     imports and for the observers), whose rewrites make indirect the
-     direct calls that name copied code.
-     What one such call would need: for the two steps to be the same,
-     that the callee is a closure of the code named; for the call made
-     indirect to refine it, that, or that the relation is sound for
-     the callee with the versions bound, since the callee's own code
-     then refines the code named. These are conditions at one call,
-     and not statements of the rewrites that have been repaired. A
-     statement of a term or of a unit would need them at every such
-     call that a run comes to, in the static environment that the run
-     has there, and kept by the rewrite; and [age_of] is any function,
-     which may give two static environments relations that have
-     nothing in common. No such invariant is stated or shown here.
-   - By an argument from the heads of their files, not checked by Rocq:
-     the statements that rest on "the body of code runs only for
-     closures of that code". [step] gives that of the code that says
-     that [my_closure] is used, which is the code that their rewrites
-     change; other code also runs with no closure, at a call with no
-     callee (FlambdaCallSpec.shape_of_no_callee_call). On the
-     machine the body of code also runs for a closure of a newer
-     version, at a direct call that names it. They are
-     FlambdaClosureOfCodeSpec.know_code_closures_program_refines_statement,
-     know_code_slots_program_refines_statement and the three statements
-     of [know_own_closures] ("[my_closure] is known to be a closure of
-     the code [id]: a call finds the body that it runs by the code of
-     its callee"); the statements of FlambdaSlotsThroughSpec.v that are
-     of [know_own_closures_through], which applies that rewrite; and
-     FlambdaLiftSpec.lift_unit_program_refines_statement, which applies
-     FlambdaMyClosureSpec.bind_my_closures ("It is right only if the
-     closure called is the symbol whenever that code runs").
-     What they lack on the machine is a fact of the closure that the
-     body is given: that it is one of the closures of that code, which
-     are the closures that the tests of these rewrites read. Soundness
-     of the relation does not give it, and the two codes being
-     equivalent would not either: a closure of another code need not
-     hold in its slots what the sets of this code were found to hold,
-     nor be the one closure of this code. Where no direct call names
-     an older version of the code of its callee, as with the empty
-     relation, the body of code that says that [my_closure] is used
-     runs only for closures of that code, as on [step]; that is a
-     condition on every call of a run, and no invariant that gives it
-     is stated or shown here.
-   - The proofs of validation/checks/ that use these statements would
-     have to be gone through again. That a statement which another
-     rests on does not hold does not show that the other does not:
-     nothing is said here of what the statements of the validation
-     conclude, on the machine.
-   Read and not found to fail, by the same reading and not checked by
-   Rocq: the inlining of a direct call by the code that it names
-   (FlambdaApplySpec.inline_statement and what is built on it), which
-   is what the machine does at such a call. The other meaning that
-   such a call could be given is that the callee's own code runs. A
-   direct call and the same call made indirect would then go by one
-   code, which takes away what refutes the three statements above; it
-   would be at odds with the inlining by the code named; and the
-   statement of this file would need no sound relation. That is no
-   proof of any other statement of the tree on such a machine.
-
-   The proofs are in FlambdaCodeAgeCallsProofs.v, which needs no
-   review. *)
+   README.md of this folder, section "FlambdaCodeAgeCallsSpec.v", has
+   the whole account: why a second machine, what it does, what the
+   statements suppose, and which statements of the model do not hold on
+   it, shown or argued. Next: FlambdaCodeVersionsSpec.v, this machine at
+   the relation that the code of the terms states. *)
 
 From Stdlib Require Import PArith ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -555,7 +334,7 @@ Definition with_call_kind (ap : apply_expr) (kind : call_kind)
     (ap_return_arity ap).
 
 (* ======================================================================== *)
-(* A direct call may name a newer version                                   *)
+(* A direct call may use a closure of a newer version                       *)
 (* ======================================================================== *)
 
 (* A direct call that names [named], of a callee that is a closure of

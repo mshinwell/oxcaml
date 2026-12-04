@@ -47,12 +47,12 @@
    environment or the other and are otherwise the same ([alike]), and
    where one of the two given is applied the other comes to the same by
    assumption, with no need of the induction. Divergence follows
-   (FlambdaSemanticsProofs.equivalent_of_terminating). *)
+   (FlambdaSemanticsLawsProofs.equivalent_of_terminating). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs.
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs.
 Import ListNotations.
 
 (* ======================================================================== *)

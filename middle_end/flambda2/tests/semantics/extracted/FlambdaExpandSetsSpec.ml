@@ -1,3 +1,4 @@
+open FlambdaClosureTermsSpec
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNormaliseSpec

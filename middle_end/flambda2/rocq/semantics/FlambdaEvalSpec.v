@@ -18,10 +18,20 @@
    and the primitives on the heap, the static constants and the static
    bindings; and the binding of parameters.
 
+   In this order: [eval_simple], [eval_simples] and [eval_value_slots];
+   [eval_named], the value of what a [Let] binds, and [exec_named], the
+   same on the heap, which runs a primitive by FlambdaHeapSpec.exec_prim;
+   the static constants and bindings ([eval_static_const],
+   [eval_static_bindings]) and which static names a term binds
+   ([binding_binds], [binds_statics], [handlers_bind_statics]);
+   [bind_params]; and [set_closure_values], the closures that a
+   [Let_set_of_closures] binds. The compiler has no machine: these are
+   the model's own.
+
    Every definition of this file was moved here, with its comments and
    unchanged, from FlambdaSemanticsSpec.v as it was before the split, and
    the header above is retained from that file. The account of the whole
-   machine is the opening comment of FlambdaSemanticsSpec.v. The three
+   machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
    [tuple_access], [tuple_fields_from] and [detuple], and the attribution
    account that names them are in FlambdaCallSpec.v.

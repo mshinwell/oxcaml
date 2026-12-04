@@ -17,16 +17,29 @@
 (* The state of the abstract machine: environments, what the name of a
    continuation stands for, the state, and the result of a step.
 
+   In this order: [env], the values of the variables, a finite map of
+   FlambdaMapSpec.v; [cont_value], what the name of a continuation stands
+   for: the closure of a handler ([Closure]), a way out of the term
+   ([Outer]), a continuation given extra arguments ([Extra_args]), where
+   the full call of an over-application returns ([Over_application]), and
+   what the return continuation of code stands for while a call runs it
+   ([Return_at]); [cont_env]; [state], a record of the expression, the two
+   environments, the static environment, the heap and the read record; and
+   [step_result]: another state ([Step]), a way out of the unit ([Exit]),
+   or no step ([Undefined]). The compiler has no machine: these are the
+   model's own.
+
    Every definition of this file was moved here, with its comments and
    unchanged, from FlambdaSemanticsSpec.v as it was before the split, and
    the header above is retained from that file. The account of the whole
-   machine is the opening comment of FlambdaSemanticsSpec.v. The three
+   machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
    [tuple_access], [tuple_fields_from] and [detuple], and the attribution
    account that names them are in FlambdaCallSpec.v.
 
-   Read before this file: FlambdaValueSpec.v, FlambdaPrimitiveSpec.v and
-   FlambdaHeapSpec.v. Read after it: FlambdaEvalSpec.v. *)
+   Read before this file: FlambdaValueSpec.v, FlambdaPrimitiveSpec.v,
+   FlambdaHeapSpec.v and FlambdaSubkindSpec.v. Read after it:
+   FlambdaEvalSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.

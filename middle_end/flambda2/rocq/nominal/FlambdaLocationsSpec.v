@@ -49,7 +49,7 @@
    a closure, the values kept with a continuation), in the statically
    allocated values, in the heap, whose keys are locations and whose
    cells hold values, and in the read record
-   (FlambdaValueSpec.read_record), whose entries are at locations.
+   (FlambdaHeapSpec.read_record), whose entries are at locations.
    There is none in a term, in code, in a constant, in a kind or in a
    primitive, and there is no binder of locations in a term: the only
    thing that makes one is an allocation, in the machine.
@@ -70,7 +70,7 @@
    continuation of an exit are left as they are).
 
    The locations of a thing ([locations_of_cell] and the functions
-   after it; those of a value are FlambdaHeapSpec.locations_of_value)
+   after it; those of a value are FlambdaHeapLawsSpec.locations_of_value)
    are all the locations that occur in it, the keys of a heap among
    them. They are lists and a location may be there more than once.
 
@@ -125,6 +125,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaNameAbstractionSpec
   FlambdaEquivarianceSpec FlambdaHeapSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -255,7 +256,7 @@ Definition permute_behaviour (p : permutation) (b : behaviour) : behaviour :=
 (* The locations of a thing                                                 *)
 (* ======================================================================== *)
 
-(* Those of a value are FlambdaHeapSpec.locations_of_value. *)
+(* Those of a value are FlambdaHeapLawsSpec.locations_of_value. *)
 
 Definition locations_of_cell (c : cell) : list location :=
   flat_map locations_of_value (values_of_cell c).

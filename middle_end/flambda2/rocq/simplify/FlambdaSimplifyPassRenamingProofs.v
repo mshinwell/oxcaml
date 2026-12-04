@@ -54,6 +54,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyCodeEnvProofs FlambdaSimplifyHandlersSpec
   FlambdaSimplifyHandlersProofs FlambdaSimplifyPassSpec
   FlambdaSimplifyPassRenamingSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -300,11 +301,11 @@ Proof.
   intros r tenv d. unfold simplify_named.
   (* A renaming leaves the primitive: what was of the heap is. *)
   assert (Hheap :
-    FlambdaHeapSpec.named_changes_heap (rename_named r d)
-    = FlambdaHeapSpec.named_changes_heap d).
+    FlambdaHeapLawsSpec.named_changes_heap (rename_named r d)
+    = FlambdaHeapLawsSpec.named_changes_heap d).
   { destruct d; reflexivity. }
   rewrite Hheap.
-  destruct (FlambdaHeapSpec.named_changes_heap d); [ reflexivity | ].
+  destruct (FlambdaHeapLawsSpec.named_changes_heap d); [ reflexivity | ].
   destruct d
     as [s | p args | code value_slots | slot function_decls value_slots
         | slot closure | project_from slot closure

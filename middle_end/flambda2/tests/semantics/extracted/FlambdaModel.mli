@@ -7,7 +7,6 @@ open FlambdaKindModel
 open FlambdaPrimitiveModel
 open List
 open ListDef
-open PeanoNat
 
 type variable = positive
 
@@ -66,13 +65,6 @@ val kinds_per_parameter_eqb :
 val cardinal_unarized : arity -> nat
 
 val partially_apply : arity -> nat -> arity
-
-val kinds_agree_on_prefix :
-  flambda_kind list list -> flambda_kind list list -> bool
-
-val is_one_param_of_kind_value : arity -> bool
-
-val partial_or_over_application : arity -> arity -> arity -> arity -> bool
 
 type simple =
   | Var of variable
@@ -253,19 +245,3 @@ val handler_params_subkinds : continuation_handler -> param_subkind list
 val code_params_subkinds : code -> param_subkind list
 
 val code_body : code -> expr
-
-val let_projections :
-  variable -> function_slot -> (variable * function_slot) list -> expr -> expr
-
-val let_closures :
-  variable list ->
-  (function_slot * code_id) list ->
-  (value_slot * simple) list ->
-  expr ->
-  expr option
-
-val bind_closures :
-  (function_slot * symbol) list ->
-  (function_slot * code_id) list ->
-  (value_slot * simple) list ->
-  static_binding list

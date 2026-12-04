@@ -35,9 +35,9 @@ From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaModel FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs
-  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaHeapSpec FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresProofs FlambdaRegionsSpec
+  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
   FlambdaRegionsFreshProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsCellsProofs FlambdaRegionsInvariantProofs
@@ -52,6 +52,7 @@ From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
   FlambdaRegionsCheckedStateProofs FlambdaRegionsCheckedCallProofs
   FlambdaRegionsCheckedAppliedProofs FlambdaRegionsCheckedMovesProofs
   FlambdaRegionsCheckedDeepProofs FlambdaRegionsCheckedLetProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -80,7 +81,7 @@ Proof.
 Qed.
 
 (* The values of the cells of a heap, as a property of each entry and
-   as FlambdaHeapSpec.heap_values_all has them. *)
+   as FlambdaHeapLawsSpec.heap_values_all has them. *)
 Lemma heap_values_all_Forall (P : value -> Prop) (hp : heap) :
   Forall (fun binding => Forall P (values_of_cell (snd binding))) hp
   <-> heap_values_all P hp.

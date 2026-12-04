@@ -34,7 +34,7 @@
 
    The model has two terms for the closures of a set of several
    functions that a [Let] makes. [Let_set_of_closures] binds them all in
-   one step. The term that FlambdaModel.let_closures gives makes the
+   one step. The term that FlambdaClosureTermsSpec.let_closures gives makes the
    first closure and projects the others from it, one [Let] each. The
    rewrites and the validators were written for the second. Of the first
    they know little: a rewrite goes under a [Let_set_of_closures] and
@@ -86,6 +86,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaNormaliseSpec
   FlambdaRecHandlersSpec FlambdaSpineWalkSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec.
 Import ListNotations.
 
 (* One node: a [Let_set_of_closures] whose variables are distinct

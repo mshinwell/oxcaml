@@ -34,11 +34,12 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaIdentitiesSpec FlambdaEquivarianceTactic.
-From OxCamlFlambda2 Require FlambdaMapSpec FlambdaHeapProofs
+From OxCamlFlambda2 Require FlambdaMapSpec FlambdaHeapLawsProofs
   FlambdaSameComparisonSpec FlambdaSameComparisonProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 Open Scope Z_scope.
 
@@ -524,7 +525,7 @@ Proof.
         Value_location l ∈ [v1; v2] -> FlambdaMapSpec.is_bound l hp = true).
   { intros l Hl.
     pose proof
-      (FlambdaHeapProofs.exec_prim_locations_bound _ _ _ _ _ _ l Hprim Hl)
+      (FlambdaHeapLawsProofs.exec_prim_locations_bound _ _ _ _ _ _ l Hprim Hl)
       as Hlookup.
     unfold FlambdaMapSpec.is_bound.
     destruct (FlambdaMapSpec.lookup l hp); [ reflexivity | contradiction ]. }
@@ -538,7 +539,7 @@ Proof.
         exec_named statics hp rd vars d' = Some (v, hp', rd)).
   { intros Hreads kind o other w Houtcome Hother Hw.
     destruct
-      (FlambdaHeapProofs.exec_prim_eval_prim statics hp hp' _ _ v Hreads
+      (FlambdaHeapLawsProofs.exec_prim_eval_prim statics hp hp' _ _ v Hreads
          Hprim)
       as [Heval ->].
     apply (named_of_outcome_exec statics hp rd vars kind o other d' w v

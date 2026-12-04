@@ -1,5 +1,5 @@
 open Datatypes
-open FlambdaHeapSpec
+open FlambdaHeapLawsSpec
 open FlambdaModel
 open List
 

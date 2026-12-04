@@ -31,19 +31,21 @@
 From Stdlib Require Import ZArith List Arith Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveProofs FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaWellFormedSpec
+  FlambdaMapProofs FlambdaPrimitiveLawsProofs FlambdaValueSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaKnownSymbolsSpec FlambdaClosuresSpec
   FlambdaClosuresProofs FlambdaContextWhereSpec FlambdaKnownSlotsSpec
   FlambdaKnownSlotsProofs FlambdaSetsOfCodeSpec FlambdaSetsOfCodeProofs
   FlambdaSlotsOfCodeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
 (* Where a call, or the application of a continuation, lands                *)
 (* ======================================================================== *)
 
-(* As the section of that name of FlambdaSemanticsProofs.v, with one
+(* As the section of that name of FlambdaSemanticsLawsProofs.v, with one
    thing more said of the handler that the application of a
    continuation lands on: the variables that it runs under are those
    that its closure keeps with its parameters bound. *)

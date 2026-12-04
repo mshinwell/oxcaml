@@ -769,7 +769,7 @@ it gave back.
   of a length, among the four that it has. The set kind of a store
   is kept, with what it carries, and nothing that a load carries is
   touched. The machine reads the array kind of no access
-  (`FlambdaHeapSpec.array_kind_of_access_statement`). Trusted, and
+  (`FlambdaHeapLawsSpec.array_kind_of_access_statement`). Trusted, and
   covered by no statement: that the compiled code of a store into an
   array of values is chosen by the set kind alone, with what a set
   kind of values carries, and that the compiled code of a length is
@@ -1928,7 +1928,7 @@ it gave back.
   which is `eval_prim`, with the heap left as it was, for a primitive
   that is not one of `FlambdaPrimitiveModel.heap_primitive` and is
   given no location
-  (`FlambdaHeapSpec.exec_prim_no_location_statement`). The conversion
+  (`FlambdaHeapLawsSpec.exec_prim_no_location_statement`). The conversion
   makes those four, so a run of the tool can give a primitive a
   location; what a primitive does on one is `exec_prim` and no
   longer `eval_prim` alone.
@@ -2014,7 +2014,7 @@ it gave back.
   `eval_phys_equal`; against a location bound by that heap it answers
   false of an import of the first two classes, and has no value of one
   of the third. Only the primitives of the heap change the heap
-  (`FlambdaHeapSpec.exec_prim_heap_statement`), and the conversion of
+  (`FlambdaHeapLawsSpec.exec_prim_heap_statement`), and the conversion of
   the tool makes them (the entry "The conversion of terms"): in a
   run of the tool a value can be a location, and both cases can now
   arise. A run from a state whose heap binds every location that the

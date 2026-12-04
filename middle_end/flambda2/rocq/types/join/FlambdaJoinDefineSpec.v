@@ -131,6 +131,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvKindedSpec FlambdaJoinEnv FlambdaJoinSpec
   FlambdaJoinEnvSpec FlambdaJoinStateSpec FlambdaJoinTypes
   FlambdaJoinTypesSpec FlambdaJoinTypesWithEnvSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

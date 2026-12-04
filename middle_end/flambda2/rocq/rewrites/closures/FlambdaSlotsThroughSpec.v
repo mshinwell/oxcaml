@@ -309,6 +309,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSetsOfCodeSpec FlambdaSlotsOfCodeSpec FlambdaContextWhereSpec
   FlambdaClosureOfCodeSpec.
 From OxCamlFlambda2 Require Import FlambdaImportsSpec FlambdaObserversSpec.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -656,7 +657,7 @@ Definition code_slots_through (c : code_id) (f : function_slot)
    those of the closures in its values (those of its variables, of
    the environments that its continuations keep and of the cells of
    its heap, and what each symbol is bound to;
-   FlambdaSemanticsSpec.state_values_all). *)
+   FlambdaSemanticsLawsSpec.state_values_all). *)
 Definition state_slots_through (c : code_id) (f : function_slot)
     (a b d : value_slot) (s : state) : Prop :=
   expr_slots_through c f a b d (state_vars s) (state_expr s)

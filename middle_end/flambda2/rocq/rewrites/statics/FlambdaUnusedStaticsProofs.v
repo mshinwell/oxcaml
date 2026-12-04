@@ -29,7 +29,7 @@
    needs review.
 
    A state and the same state with the bindings erased step alike, as long
-   as the first is defined (FlambdaSemanticsProofs.simulation_refines).
+   as the first is defined (FlambdaSemanticsLawsProofs.simulation_refines).
    The relation ([state_erased]) says that the expression, the values, the
    continuation closures and the static environment of the first refer to
    none of the names removed; so the values of the two are the same, and
@@ -38,8 +38,9 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNormaliseSpec FlambdaUnusedStaticsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Section Erasure.
@@ -502,7 +503,7 @@ Qed.
 
 (* The primitives introduce no symbols and no code ids: referring to no
    name removed is a property that every primitive preserves
-   (FlambdaPrimitiveSpec.eval_prim_preserves_statement). *)
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). *)
 Lemma eval_prim_avoids (statics statics' : static_env) (p : prim)
     (vs : list value) (v : value) :
   statics_erased statics statics' ->
@@ -558,7 +559,7 @@ Lemma exec_prim_erased (statics statics' : static_env) (hp : heap)
   exec_prim statics' hp p vs = exec_prim statics hp p vs.
 Proof.
   intros (_ & _ & Hvalues & _) Hvs.
-  apply FlambdaHeapProofs.exec_prim_static_values.
+  apply FlambdaHeapLawsProofs.exec_prim_static_values.
   intros s Hin. apply Hvalues.
   exact (proj1 (forallb_forall _ _) Hvs _ Hin).
 Qed.
@@ -574,7 +575,8 @@ Proof.
   intros (_ & _ & _ & Hvalues_avoid) Hvs Hfree Hexec.
   rewrite heap_free_of_values_all in Hfree |- *.
   apply
-    (FlambdaHeapProofs.exec_prim_preserves (fun w => value_avoids D w = true)
+    (FlambdaHeapLawsProofs.exec_prim_preserves
+      (fun w => value_avoids D w = true)
        statics hp hp' p vs v);
     [ | | | | | | | exact Hfree | exact Hexec ].
   - intros c. split; reflexivity.
@@ -1497,7 +1499,7 @@ Qed.
 (* The relation of the simulation: a state and the state erased, where
    no value of the heap refers to a name removed. A step keeps the
    second part: it changes the heap only at a [Let]
-   (FlambdaSemanticsSpec.step_heap_statement), and there to a heap of
+   (FlambdaSemanticsLawsSpec.step_heap_statement), and there to a heap of
    which the same holds. *)
 Definition state_erased_free (D : dropped) (s s' : state) : Prop :=
   state_erased D s s' ∧ heap_free_of D (state_heap s) = true.

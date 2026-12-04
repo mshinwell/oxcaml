@@ -64,13 +64,14 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextProofs FlambdaContextMemoryProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaBlockLoadSpec FlambdaBlockLoadProofs FlambdaUnboxSpec
   FlambdaUnboxProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaCseSpec FlambdaCseProofs FlambdaUnboxParamsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

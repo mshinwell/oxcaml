@@ -33,9 +33,10 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaNominalProofs FlambdaAlphaProofs FlambdaNameAbstractionSpec
-  FlambdaNameAbstractionProofs FlambdaHeapSpec FlambdaHeapProofs
+  FlambdaNameAbstractionProofs FlambdaHeapSpec FlambdaHeapLawsProofs
   FlambdaLocationsSpec FlambdaLocationsProofs FlambdaLocationsPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveProofs FlambdaSubkindProofs.
+From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs FlambdaSubkindProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -147,7 +148,7 @@ Lemma eval_prim_moved (p : permutation) (statics : static_env) (prim : prim)
 Proof.
   intros Heval.
   destruct
-    (FlambdaPrimitiveProofs.eval_prim_related (moved p) statics
+    (FlambdaPrimitiveLawsProofs.eval_prim_related (moved p) statics
        (permute_static_env p statics) prim vs (map (permute_value p) vs) v
        (moved_respects p statics))
     as (v' & Heval' & ->);
@@ -692,7 +693,7 @@ Lemma eval_prim_locations_bound (statics : static_env) (h : heap)
 Proof.
   intros Hvs Hstatics Heval.
   apply
-    (FlambdaPrimitiveProofs.eval_prim_preserves
+    (FlambdaPrimitiveLawsProofs.eval_prim_preserves
        (fun w => locations_bound h (locations_of_value w)) statics prim vs v);
     [ | | | | | | exact Heval ].
   - intros c. split; intros l [ ].
@@ -789,7 +790,7 @@ Proof.
         [ destruct b; simpl in Hres; discriminate | ].
       destruct b; simpl in Hres; try discriminate.
       destruct (load_allowed _ Cell_mutable); [ | discriminate ].
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       exact (locations_bound_lookup h l _ res Hheap Hc Hin).
   - change (exec_bound_prim statics h (Heap hp) vs)
       with (exec_heap_primitive statics h hp vs).
@@ -822,7 +823,7 @@ Proof.
       destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
         simpl; [ | discriminate ].
       intros [= <- <-].
-      apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade
+      apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade
         as [-> _].
       split; [ | split ].
       * apply locations_bound_entry; [ exact Hheap | ].
@@ -839,7 +840,7 @@ Proof.
         as [stored | ] eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _ Hstore)
+        (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _ Hstore)
         as (_ & _ & Hin).
       split; [ | split ].
       * apply locations_bound_entry; [ exact Hheap | ].

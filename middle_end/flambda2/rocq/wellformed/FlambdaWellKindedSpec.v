@@ -44,9 +44,9 @@
    and FlambdaCallSpec.shape_of_closure_call those of a partial
    application and of an over-application), and a
    primitive has no value on an argument of another kind than it takes
-   (FlambdaPrimitiveSpec.eval_prim_kinds_statement, of the value that a
+   (FlambdaPrimitiveLawsSpec.eval_prim_kinds_statement, of the value that a
    primitive has with no heap; of a primitive run on a heap, as a
-   [Let] runs it, FlambdaHeapSpec.exec_prim_kinds_statement, where the
+   [Let] runs it, FlambdaHeapLawsSpec.exec_prim_kinds_statement, where the
    primitive is not of the heap). These are the
    mismatches of kinds that Simplify replaces by [Invalid], and the ones
    that well-typed programs are known to produce: OxCaml accepts
@@ -56,16 +56,16 @@
    undefined there, or Simplify would be wrong on such programs. The
    request (requests/C2-kinds.md) lists the forms found. Of the kinds
    that a primitive of the heap takes no statement is made:
-   FlambdaPrimitiveSpec.prim_args_well_kinded is false of every one of
+   FlambdaPrimitiveLawsSpec.prim_args_well_kinded is false of every one of
    them, and each makes its own tests
    (FlambdaHeapSpec.exec_heap_primitive). What a primitive gives, run
    on a heap, is of the kind of its result, and that is said of every
-   primitive (FlambdaHeapSpec.exec_prim_result_kind_statement).
+   primitive (FlambdaHeapLawsSpec.exec_prim_result_kind_statement).
 
    What a binder gives, with no premise either. The machine also has no
    step at a [Let] of a value of another kind than its own, nor where a
    handler is applied to values of other kinds than those of its
-   parameters (FlambdaSemanticsSpec.step, [apply_cont_value]; the CR at
+   parameters (FlambdaControlFlowSpec.apply_cont_value; the CR at
    [step] says how certain that is). With the first test of a call, it
    follows that the step that binds a variable binds it to a value of
    the kind of its binder, whatever the term and whatever the state
@@ -134,7 +134,7 @@
      expression ([kind_of_named]; the compiler's
      [Typing_env.add_variable_definition] fails otherwise). That of a
      primitive application is the kind of the primitive's result
-     (FlambdaPrimitiveSpec.prim_result_kind), whatever its arguments;
+     (FlambdaPrimitiveLawsSpec.prim_result_kind), whatever its arguments;
    - the arguments of an [Apply_cont] have the kinds of the parameters of
      its continuation, in number and in order (the compiler fails
      otherwise: [Continuation_uses_env.add_continuation_use],
@@ -249,7 +249,7 @@
    Partial applications and over-applications. A call with fewer or
    more arguments than the code has parameters is one, where its
    arities pass the compiler's test
-   (FlambdaModel.partial_or_over_application) and its arguments are of
+   (FlambdaCallSpec.partial_or_over_application) and its arguments are of
    the kinds of its arity; otherwise it is undefined, as Simplify makes
    it [Invalid]. A well-kinded state stays well-kinded through both: a
    partial application is a well-kinded value of kind [Value] when the
@@ -276,7 +276,7 @@
    code.
 
    The primitives. The check takes the kind of the result of a primitive
-   from FlambdaPrimitiveSpec.prim_result_kind, and the proofs use two of
+   from FlambdaPrimitiveLawsSpec.prim_result_kind, and the proofs use two of
    the laws there: a primitive that has a value has one of its result
    kind ([eval_prim_kinds_statement]), and a primitive makes its value
    out of its arguments ([eval_prim_preserves_statement]).
@@ -287,6 +287,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -702,7 +703,7 @@ Definition statics_well_kinded (statics : static_env) : bool :=
 
 (* Every value that a cell of the heap holds is well-kinded: of every
    binding of the list, those that a later write hides too, as
-   FlambdaHeapSpec.heap_values_all reads a heap. Nothing is asked of
+   FlambdaHeapLawsSpec.heap_values_all reads a heap. Nothing is asked of
    the shape of a cell, nor of the kinds of what it holds: a load
    tests the kind of what it reads (FlambdaHeapSpec.load_field), and a
    [Let] the kind of what it binds. *)

@@ -34,9 +34,10 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveSpec FlambdaSubkindSpec
   FlambdaSubkindOrderSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaWellFormedSpec FlambdaSubkindBinderSpec FlambdaStatedScopeSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveProofs FlambdaSubkindProofs
-  FlambdaSubkindOrderProofs FlambdaSubkindBinderProofs FlambdaHeapProofs
-  FlambdaSemanticsProofs.
+From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs FlambdaSubkindProofs
+  FlambdaSubkindOrderProofs FlambdaSubkindBinderProofs FlambdaHeapLawsProofs
+  FlambdaSemanticsLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -141,7 +142,7 @@ Lemma exec_prim_unary_cases (statics : static_env) (h h' : heap)
 Proof.
   unfold exec_prim.
   destruct (forallb (argument_bound statics h) vs); [ | discriminate ].
-  rewrite FlambdaHeapProofs.exec_bound_prim_unary_form.
+  rewrite FlambdaHeapLawsProofs.exec_bound_prim_unary_form.
   assert (Hpure :
     (let* result := eval_prim statics (Unary p) vs in Some (result, h))
     = Some (v, h') ->
@@ -149,15 +150,15 @@ Proof.
   { destruct (eval_prim statics (Unary p) vs) as [w | ] eqn:Heval;
       [ | discriminate ].
     cbn. intros [= <- _].
-    destruct (FlambdaPrimitiveProofs.eval_prim_arity statics _ vs w Heval)
+    destruct (FlambdaPrimitiveLawsProofs.eval_prim_arity statics _ vs w Heval)
       as [(p' & v1 & [= <-] & -> & Hp)
          | [(p' & v1 & v2 & Habs & _) | (p' & Habs & _)]];
       try discriminate Habs.
     exists v1. split; [ reflexivity | exact Hp ]. }
   destruct vs as [ | v1 [ | v2 vs]];
     try (intros H; destruct (Hpure H) as (w & Hw & _); discriminate Hw).
-  destruct (FlambdaHeapProofs.location_of v1) as [l | ] eqn:Hl.
-  - apply FlambdaHeapProofs.location_of_some in Hl. subst v1.
+  destruct (FlambdaHeapLawsProofs.location_of v1) as [l | ] eqn:Hl.
+  - apply FlambdaHeapLawsProofs.location_of_some in Hl. subst v1.
     destruct (lookup l h) as [c | ] eqn:Hc; [ | discriminate ]. cbn.
     destruct (exec_unary_on_cell p l c) as [w | ] eqn:Hw; [ | discriminate ].
     cbn. intros [= <- _]. exists (Value_location l).
@@ -172,7 +173,7 @@ Lemma eval_prim_unary_some (statics : static_env) (p : unary_primitive)
   ∃ v1 : value, vs = [v1] ∧ eval_unary_primitive statics p v1 = Some v.
 Proof.
   intros Heval.
-  destruct (FlambdaPrimitiveProofs.eval_prim_arity statics _ vs v Heval)
+  destruct (FlambdaPrimitiveLawsProofs.eval_prim_arity statics _ vs v Heval)
     as [(p' & v1 & [= <-] & -> & Hp)
        | [(p' & v1 & v2 & Habs & _) | (p' & Habs & _)]];
     try discriminate Habs.
@@ -186,7 +187,7 @@ Lemma eval_prim_binary_some (statics : static_env) (p : binary_primitive)
     vs = [v1; v2] ∧ eval_binary_primitive statics p v1 v2 = Some v.
 Proof.
   intros Heval.
-  destruct (FlambdaPrimitiveProofs.eval_prim_arity statics _ vs v Heval)
+  destruct (FlambdaPrimitiveLawsProofs.eval_prim_arity statics _ vs v Heval)
     as [(p' & v1 & Habs & _)
        | [(p' & v1 & v2 & [= <-] & -> & Hp) | (p' & Habs & _)]];
     try discriminate Habs.
@@ -202,7 +203,7 @@ Lemma exec_pure_unary (statics : static_env) (h h' : heap)
 Proof.
   intros Hreads Hexec.
   destruct
-    (FlambdaHeapProofs.exec_prim_eval_prim statics h h' _ vs v Hreads Hexec)
+    (FlambdaHeapLawsProofs.exec_prim_eval_prim statics h h' _ vs v Hreads Hexec)
     as [Heval _].
   exact (eval_prim_unary_some statics p vs v Heval).
 Qed.
@@ -216,7 +217,7 @@ Lemma exec_pure_binary (statics : static_env) (h h' : heap)
 Proof.
   intros Hreads Hexec.
   destruct
-    (FlambdaHeapProofs.exec_prim_eval_prim statics h h' _ vs v Hreads Hexec)
+    (FlambdaHeapLawsProofs.exec_prim_eval_prim statics h h' _ vs v Hreads Hexec)
     as [Heval _].
   exact (eval_prim_binary_some statics p vs v Heval).
 Qed.
@@ -228,10 +229,10 @@ Lemma exec_pure_variadic (statics : static_env) (h h' : heap)
 Proof.
   intros Hexec.
   destruct
-    (FlambdaHeapProofs.exec_prim_eval_prim statics h h' (Variadic p) vs v
+    (FlambdaHeapLawsProofs.exec_prim_eval_prim statics h h' (Variadic p) vs v
        eq_refl Hexec)
     as [Heval _].
-  rewrite FlambdaPrimitiveProofs.eval_prim_variadic in Heval. exact Heval.
+  rewrite FlambdaPrimitiveLawsProofs.eval_prim_variadic in Heval. exact Heval.
 Qed.
 
 (* The integer that an integer of the kind of tagged immediates is made
@@ -259,7 +260,7 @@ Proof.
   destruct (int_of_value Standard_naked_immediate v1) as [i | ] eqn:Hint;
     [ | discriminate Hv ].
   cbv beta iota in Hv. injection Hv as <-.
-  apply FlambdaPrimitiveProofs.int_of_value_const in Hint as [_ Hrange].
+  apply FlambdaPrimitiveLawsProofs.int_of_value_const in Hint as [_ Hrange].
   exact (tagged_const_at statics i Hrange).
 Qed.
 
@@ -296,7 +297,7 @@ Proof.
     [ | discriminate Hv ].
   cbv beta iota in Hv. injection Hv as <-.
   apply tagged_int_at.
-  apply FlambdaPrimitiveProofs.eval_unary_int_arith_in_range.
+  apply FlambdaPrimitiveLawsProofs.eval_unary_int_arith_in_range.
 Qed.
 
 Lemma num_conv_tagged (statics : static_env) (h h' : heap)
@@ -314,7 +315,7 @@ Proof.
   destruct (int_of_value src v1) as [i | ]; [ | discriminate Hv ].
   cbv beta iota in Hv. injection Hv as <-.
   apply tagged_int_at.
-  apply FlambdaPrimitiveProofs.wrap_in_range, one_le_tagged_width.
+  apply FlambdaPrimitiveLawsProofs.wrap_in_range, one_le_tagged_width.
 Qed.
 
 (* The binary primitives that make a tagged immediate. *)
@@ -340,7 +341,7 @@ Proof.
   cbv beta iota in Hv. injection Hv as <-.
   apply tagged_int_at.
   exact
-    (FlambdaPrimitiveProofs.eval_int_arith_in_range _ op a b result
+    (FlambdaPrimitiveLawsProofs.eval_int_arith_in_range _ op a b result
        one_le_tagged_width Hresult).
 Qed.
 
@@ -366,7 +367,7 @@ Proof.
     [ | discriminate Hv ].
   injection Hv as <-.
   apply tagged_int_at.
-  apply FlambdaPrimitiveProofs.eval_int_shift_in_range, one_le_tagged_width.
+  apply FlambdaPrimitiveLawsProofs.eval_int_shift_in_range, one_le_tagged_width.
 Qed.
 
 (* [Box_number] makes the boxed number of its kind. *)
@@ -423,7 +424,7 @@ Proof.
   intros Hload. apply tagged_value_at.
   exact
     (proj2
-       (FlambdaPrimitiveProofs.array_loaded_element Load_immediates elements
+       (FlambdaPrimitiveLawsProofs.array_loaded_element Load_immediates elements
           index v Hload)).
 Qed.
 
@@ -435,9 +436,9 @@ Lemma array_load_immediates_tagged (statics : static_env) (h h' : heap)
 Proof.
   unfold exec_prim.
   destruct (forallb (argument_bound statics h) vs); [ | discriminate ].
-  rewrite FlambdaHeapProofs.exec_bound_prim_binary.
-  cbn [FlambdaHeapProofs.phys_equal_on_location].
-  rewrite FlambdaHeapProofs.binary_on_cell_form.
+  rewrite FlambdaHeapLawsProofs.exec_bound_prim_binary.
+  cbn [FlambdaHeapLawsProofs.phys_equal_on_location].
+  rewrite FlambdaHeapLawsProofs.binary_on_cell_form.
   assert (Hpure :
     (let* w := eval_prim statics (Binary (Array_load kind Load_immediates mut))
                  vs in
@@ -454,7 +455,7 @@ Proof.
     destruct (array_of statics v1) as [elements | ]; [ | discriminate Hw ].
     exact (array_loaded_immediate statics elements v2 w Hw). }
   destruct vs as [ | v1 [ | v2 [ | v3 vs]]]; try exact Hpure.
-  destruct (FlambdaHeapProofs.location_of v1) as [l | ]; [ | exact Hpure ].
+  destruct (FlambdaHeapLawsProofs.location_of v1) as [l | ]; [ | exact Hpure ].
   destruct (lookup l h) as [c | ]; [ | discriminate ]. cbv beta iota.
   destruct c as [cmut tag fields | akind elements]; [ discriminate | ].
   cbn [exec_binary_on_cell].
@@ -729,7 +730,7 @@ Proof.
     destruct (eval_simple vars s) as [w | ] eqn:Hs; [ | discriminate Hexec ].
     cbv beta iota in Hexec. injection Hexec as <- _ _.
     exact (stated_of_simple_sound statics S vars s w Hhold Hs).
-  - apply FlambdaSemanticsProofs.exec_named_prim_some in Hexec
+  - apply FlambdaSemanticsLawsProofs.exec_named_prim_some in Hexec
       as (vs & Hargs & Hprim & _).
     exact
       (stated_of_prim_sound statics hp hp' S vars p args vs v Hhold Hargs
@@ -762,7 +763,7 @@ Qed.
 Theorem stated_hold_let : stated_hold_let_statement.
 Proof.
   intros S x kind d body vars conts statics hp rd s Hhold.
-  rewrite FlambdaSemanticsProofs.step_let_exec.
+  rewrite FlambdaSemanticsLawsProofs.step_let_exec.
   destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hexec;
     [ | discriminate ].
   destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].

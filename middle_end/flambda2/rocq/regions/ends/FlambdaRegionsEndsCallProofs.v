@@ -50,7 +50,7 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaModel FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaRegionsSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaRegionsSpec
   FlambdaRegionsCallsSpec FlambdaRegionsCallsProofs FlambdaRegionsCheckSpec
   FlambdaRegionsCheckedSpec.
 From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
@@ -163,7 +163,7 @@ Proof.
 Qed.
 
 (* The code that a call calls is bound in the static environment
-   (FlambdaSemanticsProofs.shape_code_bound). *)
+   (FlambdaSemanticsLawsProofs.shape_code_bound). *)
 Lemma shape_of_call_bound (statics : static_env) (callee : value)
     (kind : call_kind) (vs : list value) (args_arity return_arity : arity) :
   shape_code_bound statics

@@ -784,7 +784,7 @@ Definition prove_unique_immutable_heap_block_sound_statement : Prop :=
    ([Simplify_unary_primitive], which records that a [Make_block] of
    the [Simple]s answered is the block): there are as many [Simple]s
    as the size, and their values are the fields of the block, all of
-   them and in their order ([eval_simples] of FlambdaSemanticsSpec.v).
+   them and in their order ([eval_simples] of FlambdaEvalSpec.v).
    Without well-formedness there may be fewer [Simple]s than fields. A
    type whose one case of blocks has an exact size and a product of
    fewer types has the blocks of that size, whatever their other

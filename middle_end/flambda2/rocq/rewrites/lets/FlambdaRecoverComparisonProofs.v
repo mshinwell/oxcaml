@@ -38,13 +38,14 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
   FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaContextProofs FlambdaNominalSpec
+  FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
   FlambdaNominalProofs
   FlambdaApplyProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaCseSpec
   FlambdaCseProofs FlambdaRecoverComparisonSpec FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -161,7 +162,7 @@ Definition entry_holds (statics : static_env) (vars : env)
 (* The invariant of the pass: every entry of the two forms holds. It is
    said with [eval_prim] and has no heap: a primitive of the two forms
    reads no cell ([read_form_reads_no_cell]), so the machine runs it as
-   [eval_named] has it (FlambdaSemanticsProofs.exec_named_pure), and
+   [eval_named] has it (FlambdaSemanticsLawsProofs.exec_named_pure), and
    its value on the same values does not change with the heap. Of the
    other entries of what is known it says nothing. *)
 Definition comparisons_hold (known : computed) (vars : env)
@@ -512,7 +513,7 @@ Qed.
 (* A test is run on two tagged immediates and what takes its place on
    two integers: no argument is a location, so each runs as
    [eval_named] has it, and the heap and the read record are as they
-   came (FlambdaSemanticsSpec.exec_named_no_location_statement).
+   came (FlambdaSemanticsLawsSpec.exec_named_no_location_statement).
    [Phys_equal] is among the tests, and on a heap it compares
    locations: not here. *)
 Lemma tested_exec (statics : static_env) (hp : heap) (rd : read_record)

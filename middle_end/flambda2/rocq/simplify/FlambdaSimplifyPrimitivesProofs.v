@@ -33,8 +33,8 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveModel
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs.
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs FlambdaBindingTime
@@ -44,6 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvExamplesSpec FlambdaTypingEnvRefinementSpec
   FlambdaTypingEnvRefinementProofs FlambdaProvers
   FlambdaProversSpec FlambdaProversProofs FlambdaSimplifyPrimitivesSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -173,7 +174,7 @@ Proof.
 Qed.
 
 (* Where a defining expression that reads no cell
-   (FlambdaHeapSpec.named_reads_heap) runs on a heap, its value is the
+   (FlambdaHeapLawsSpec.named_reads_heap) runs on a heap, its value is the
    one that [eval_named] gives it, and the heap and the record are as
    they came. That is one way only: the run asks too that the locations
    among the arguments be bound in the heap, so one that has a value by
@@ -213,7 +214,7 @@ Proof.
                      Hpure Hexec))).
 Qed.
 
-(* A unary primitive that may read a cell (FlambdaHeapSpec.prim_reads_heap:
+(* A unary primitive that may read a cell (FlambdaHeapLawsSpec.prim_reads_heap:
    a load from a block, [Get_tag], [Is_int], [Is_null]), where it runs,
    has done one of two things. On a value that is not a location its
    value is the one that [eval_prim] gives it. On a location it has

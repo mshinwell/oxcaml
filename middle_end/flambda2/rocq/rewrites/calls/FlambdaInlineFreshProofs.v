@@ -56,7 +56,7 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaContextSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaBindersSpec FlambdaBindersProofs
+  FlambdaSemanticsLawsProofs FlambdaBindersSpec FlambdaBindersProofs
   FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs

@@ -40,14 +40,14 @@
    of the number that the variable it tags holds naked ([tags_ok]);
    that one is not untagged, so it holds the same in the second. That
    the result refines the term is then
-   FlambdaSemanticsProofs.simulation_refines. *)
+   FlambdaSemanticsLawsProofs.simulation_refines. *)
 
 From Stdlib Require Import ZArith List Bool Arith Lia Permutation.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaNormaliseSpec
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaNormaliseSpec
   FlambdaNormaliseProofs FlambdaUnusedParamsProofs FlambdaUntagParamsSpec.
 Import ListNotations.
 

@@ -76,6 +76,7 @@ From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaModel
   FlambdaValidateReadingSpec FlambdaInlineCallsAtSpec
   FlambdaValidateInliningSpec FlambdaCopyLetsSpec
   FlambdaValidateCopyingSpec FlambdaValidateDemotedSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec.
 From OxCamlFlambda2Types Require Import FlambdaAliasesSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime.
 From OxCamlFlambda2Types Require Import FlambdaCodeAgeRelation.

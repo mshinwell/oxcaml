@@ -27,7 +27,7 @@
 
 (* Simulations in which one step of the first state is answered by one or
    more steps of the second. Nothing here needs review: it is a way of
-   proving [refines], beside FlambdaSemanticsProofs.simulation_refines,
+   proving [refines], beside FlambdaSemanticsLawsProofs.simulation_refines,
    which asks that the two states step together.
 
    It serves where a rewrite makes one step into several: a [Let] made
@@ -49,7 +49,7 @@
 From Stdlib Require Import ZArith List Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs.
+  FlambdaSemanticsLawsProofs.
 Import ListNotations.
 
 (* ======================================================================== *)

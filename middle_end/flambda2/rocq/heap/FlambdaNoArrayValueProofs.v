@@ -32,7 +32,7 @@
    keeps another property of whole states along a run. The primitives
    are not looked into: what one that makes no array does to values
    that hold none is
-   FlambdaPrimitiveProofs.eval_prim_preserves_making_no_array. The
+   FlambdaPrimitiveLawsProofs.eval_prim_preserves_making_no_array. The
    machine with a heap takes the step of the machine where no primitive
    is run (FlambdaHeapMachineProofs.heap_step_agrees). *)
 
@@ -40,12 +40,13 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaNominalSpec FlambdaAlphaSpec
+  FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaAlphaSpec
   FlambdaEquivarianceSpec FlambdaEquivarianceProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaHeapMachineSpec FlambdaHeapMachineProofs
+  FlambdaHeapLawsProofs FlambdaHeapMachineSpec FlambdaHeapMachineProofs
   FlambdaHeapEquivarianceSpec FlambdaHeapEquivarianceProofs FlambdaLiftSpec
   FlambdaLiftProofs FlambdaWellFormedSpec FlambdaMyClosureSpec
   FlambdaEquivarianceTactic FlambdaNoArrayValueSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -705,7 +706,7 @@ Proof.
   intros Hh Hc l' c' [[= <- <-] | Hin]; [ exact Hc | exact (Hh l' c' Hin) ].
 Qed.
 
-(* By the cases of FlambdaHeapProofs.exec_prim_closed. *)
+(* By the cases of FlambdaHeapLawsProofs.exec_prim_closed. *)
 Theorem exec_prim_no_array_value : exec_prim_no_array_value_statement.
 Proof.
   intros statics h h1 p vs result Hp Hstatics Hheap Hvs Hexec.
@@ -772,7 +773,7 @@ Proof.
       destruct p as [array_kind load_kind mut | | | | | ]; simpl in Hres;
         try discriminate.
       destruct (load_allowed mut Cell_mutable); [ | discriminate ].
-      apply FlambdaPrimitiveProofs.array_loaded_element in Hres as [Hin _].
+      apply FlambdaPrimitiveLawsProofs.array_loaded_element in Hres as [Hin _].
       exact (proj1 (forallb_forall _ _) Hcell res Hin).
   - change (exec_bound_prim statics h (Heap p) vs)
       with (exec_heap_primitive statics h p vs).
@@ -801,7 +802,7 @@ Proof.
       destruct (array_made kind (v0 :: vs0)) as [elements | ] eqn:Hmade;
         simpl; [ | discriminate ].
       intros [= <- <-].
-      apply FlambdaPrimitiveProofs.array_made_of_arguments in Hmade
+      apply FlambdaPrimitiveLawsProofs.array_made_of_arguments in Hmade
         as [-> _].
       split; [ reflexivity | ].
       apply heap_cons_no_array_value; [ exact Hheap | ].
@@ -816,7 +817,7 @@ Proof.
         as [stored | ] eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_stored_elements _ _ _ _ _ _ Hstore)
+        (FlambdaPrimitiveLawsProofs.array_stored_elements _ _ _ _ _ _ Hstore)
         as (_ & _ & Hin).
       split; [ reflexivity | ].
       apply heap_cons_no_array_value; [ exact Hheap | ].

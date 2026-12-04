@@ -39,8 +39,8 @@
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaBindersSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaBindersSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextSpec FlambdaNominalSpec FlambdaNominalProofs
   FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaCompareSpec FlambdaCompareProofs FlambdaCompareAlphaSpec.

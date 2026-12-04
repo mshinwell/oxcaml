@@ -31,7 +31,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaHeapSpec FlambdaNominalSpec FlambdaNameAbstractionSpec
   FlambdaLocationsSpec FlambdaLocationsProofs FlambdaLocationsPrimitiveSpec
   FlambdaLocationsMachineSpec FlambdaExitWorldSpec FlambdaExitWorldProofs.

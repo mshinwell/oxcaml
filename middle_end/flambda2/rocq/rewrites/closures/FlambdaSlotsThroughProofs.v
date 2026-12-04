@@ -30,21 +30,21 @@
 
 From Stdlib Require Import ZArith List Arith Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaNominalSpec
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaValueSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStaticsInScopeSpec
-  FlambdaNormaliseSpec
-  FlambdaUnusedStaticsSpec FlambdaClosuresProofs FlambdaContextWhereSpec
-  FlambdaContextWhereProofs
-  FlambdaKnownSlotsSpec FlambdaSetsOfCodeSpec FlambdaSetsOfCodeProofs
-  FlambdaSlotsOfCodeSpec FlambdaSlotsOfCodeProofs FlambdaImportsSpec
-  FlambdaObserversSpec
+  FlambdaNormaliseSpec FlambdaUnusedStaticsSpec FlambdaClosuresProofs
+  FlambdaContextWhereSpec FlambdaContextWhereProofs FlambdaKnownSlotsSpec
+  FlambdaSetsOfCodeSpec FlambdaSetsOfCodeProofs FlambdaSlotsOfCodeSpec
+  FlambdaSlotsOfCodeProofs FlambdaImportsSpec FlambdaObserversSpec
   FlambdaUnitFromProofs FlambdaClosureOfCodeSpec FlambdaClosureOfCodeProofs
   FlambdaSlotsThroughSpec.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec FlambdaScopedProofs
   FlambdaScopeTactic FlambdaNominalProofs FlambdaEquivarianceProofs
   FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

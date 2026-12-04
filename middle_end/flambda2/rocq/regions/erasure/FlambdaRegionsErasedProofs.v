@@ -68,10 +68,11 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveProofs
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaHeapProofs
+  FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveLawsProofs
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaHeapLawsProofs
   FlambdaClosuresSpec FlambdaClosuresProofs FlambdaLiftProofs
   FlambdaRegionsSpec FlambdaRegionsProofs FlambdaRegionsErasureSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* The static environment that [step] is given is not unfolded: the
@@ -1200,9 +1201,9 @@ Qed.
    cell may hold the symbol of a local allocation that is gone, which
    is related to nothing.
 
-   It is FlambdaHeapSpec.heap_alike_given of the locations that are
+   It is FlambdaHeapLawsSpec.heap_alike_given of the locations that are
    not dead, and that is what the law of a primitive on two heaps
-   (FlambdaHeapSpec.exec_prim_related_given_statement) asks of the
+   (FlambdaHeapLawsSpec.exec_prim_related_given_statement) asks of the
    cells that its arguments name: an argument that may be evaluated is
    no dead cell ([heaps_erased_given]). *)
 Definition heaps_erased (rs : region_state) (h h' : heap) : Prop :=
@@ -1257,7 +1258,7 @@ Proof.
 Qed.
 
 (* What one primitive has done to the two heaps
-   (FlambdaHeapSpec.heap_alike_added) leaves them related: an entry
+   (FlambdaHeapLawsSpec.heap_alike_added) leaves them related: an entry
    that it adds is found first at its location, in both, and the two
    cells are alike. This does not ask which location that is. *)
 Lemma heaps_erased_added (rs : region_state) (h h1 h' h1' : heap) :
@@ -1289,7 +1290,7 @@ Qed.
    the second state on a heap related, with the same reads: its value
    is the value erased, and it adds to each heap nothing, or an entry
    at one location with cells alike. Which location that is,
-   FlambdaHeapSpec.exec_prim_adds_statement says of each heap. *)
+   FlambdaHeapLawsSpec.exec_prim_adds_statement says of each heap. *)
 Lemma exec_named_erased_added (rs : region_state) (statics' : static_env)
     (vars vars' : env) (d : named) (hp hp' hp1 : heap) (rd rd1 : read_record)
     (v : value) :

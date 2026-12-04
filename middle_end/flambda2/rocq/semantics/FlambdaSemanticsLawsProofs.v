@@ -54,9 +54,11 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require Export FlambdaValueProofs FlambdaPrimitiveProofs
+From OxCamlFlambda2 Require Export FlambdaValueProofs FlambdaPrimitiveLawsProofs
   FlambdaSubkindProofs.
-From OxCamlFlambda2 Require FlambdaHeapProofs.
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1416,7 +1418,7 @@ Proof.
   destruct (eval_simples vars args) as [vs | ] eqn:Hvs; [ | reflexivity ].
   simpl.
   rewrite
-    (FlambdaHeapProofs.exec_prim_static_values statics statics' hp p vs
+    (FlambdaHeapLawsProofs.exec_prim_static_values statics statics' hp p vs
        (fun s => Hsame vs s eq_refl)).
   reflexivity.
 Qed.
@@ -1428,7 +1430,7 @@ Proof.
   apply exec_named_prim_some. exists vs.
   split; [ exact Hvs | split; [ | reflexivity ] ].
   exact
-    (FlambdaHeapProofs.exec_prim_statics_extend statics statics' hp hp' p vs
+    (FlambdaHeapLawsProofs.exec_prim_statics_extend statics statics' hp hp' p vs
        v (fun s allocated => Hextend vs s allocated Hvs) Hexec).
 Qed.
 
@@ -1440,7 +1442,7 @@ Proof.
          destruct (eval_named _ _ _); [ | discriminate ];
          injection Hexec as _ <- _; reflexivity).
   apply exec_named_prim_some in Hexec as (vs & _ & Hexec & _).
-  refine (FlambdaHeapProofs.exec_prim_heap _ _ _ _ _ _ _ Hexec).
+  refine (FlambdaHeapLawsProofs.exec_prim_heap _ _ _ _ _ _ _ Hexec).
   intros q ->. exact (Hnot q args eq_refl).
 Qed.
 
@@ -1449,7 +1451,7 @@ Proof.
   intros statics hp hp' rd rd' vars p args v Hreads Hexec.
   apply exec_named_prim_some in Hexec as (vs & Hvs & Hexec & ->).
   rewrite eval_named_prim, Hvs.
-  destruct (FlambdaHeapProofs.exec_prim_eval_prim _ _ _ _ _ _ Hreads Hexec)
+  destruct (FlambdaHeapLawsProofs.exec_prim_eval_prim _ _ _ _ _ _ Hreads Hexec)
     as [Heval ->].
   auto.
 Qed.
@@ -1460,14 +1462,15 @@ Proof.
   rewrite eval_named_prim, Hvs in Heval.
   apply exec_named_prim_some. exists vs.
   split; [ exact Hvs | split; [ | reflexivity ] ].
-  exact (FlambdaHeapProofs.eval_prim_exec_prim _ _ _ _ _ Hreads Hbound Heval).
+  exact
+    (FlambdaHeapLawsProofs.eval_prim_exec_prim _ _ _ _ _ Hreads Hbound Heval).
 Qed.
 
 Theorem exec_named_no_location : exec_named_no_location_statement.
 Proof.
   intros statics hp rd vars p args vs Hnot Hvs Hnone.
   rewrite exec_named_prim, eval_named_prim, Hvs. simpl.
-  rewrite (FlambdaHeapProofs.exec_prim_no_location _ _ _ _ Hnot Hnone).
+  rewrite (FlambdaHeapLawsProofs.exec_prim_no_location _ _ _ _ Hnot Hnone).
   destruct (eval_prim statics p vs); reflexivity.
 Qed.
 
@@ -1477,9 +1480,10 @@ Proof.
   destruct d as [s | p args | | | | | ];
     try (rewrite exec_named_not_prim in Hexec by (intros ? ?; discriminate);
          destruct (eval_named _ _ _); [ | discriminate ];
-         injection Hexec as _ <- _; apply FlambdaHeapProofs.heap_evolves_refl).
+         injection Hexec as _ <- _;
+           apply FlambdaHeapLawsProofs.heap_evolves_refl).
   apply exec_named_prim_some in Hexec as (vs & _ & Hexec & _).
-  exact (FlambdaHeapProofs.exec_prim_evolves _ _ _ _ _ _ Hexec).
+  exact (FlambdaHeapLawsProofs.exec_prim_evolves _ _ _ _ _ _ Hexec).
 Qed.
 
 Theorem exec_named_stable : exec_named_stable_statement.
@@ -1497,7 +1501,7 @@ Proof.
   destruct (effects_of_prim p) eqn:Heffects; try discriminate Hstable.
   destruct (coeffects_of_prim p) eqn:Hcoeffects; try discriminate Hstable.
   exact
-    (FlambdaHeapProofs.no_coeffects _ _ _ _ _ _ _ Heffects Hcoeffects
+    (FlambdaHeapLawsProofs.no_coeffects _ _ _ _ _ _ _ Heffects Hcoeffects
        Hevolves Hexec).
 Qed.
 
@@ -1507,7 +1511,7 @@ Proof.
     Hstatic_arrays Hlocations Hargs Hheap Hexec.
   apply exec_named_prim_some in Hexec as (vs & Hvs & Hexec & _).
   exact
-    (FlambdaHeapProofs.exec_prim_preserves P statics hp hp' p vs v Hnumbers
+    (FlambdaHeapLawsProofs.exec_prim_preserves P statics hp hp' p vs v Hnumbers
        Hblocks Harrays Hstatic Hstatic_arrays Hlocations (Hargs vs Hvs)
        Hheap Hexec).
 Qed.
@@ -1683,7 +1687,7 @@ Proof.
 Qed.
 
 (* A named expression that does not change the heap
-   (FlambdaHeapSpec.named_changes_heap) returns it as it came. *)
+   (FlambdaHeapLawsSpec.named_changes_heap) returns it as it came. *)
 Lemma exec_named_same_heap (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record)
     (vars : env) (d : named) (v : value) :
@@ -1696,7 +1700,7 @@ Proof.
 Qed.
 
 (* A named expression that does not read the heap
-   (FlambdaHeapSpec.named_reads_heap) and that has a value has it by
+   (FlambdaHeapLawsSpec.named_reads_heap) and that has a value has it by
    [eval_named], and the heap and the record are as they came. *)
 Lemma exec_named_pure (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (vars : env)
@@ -1900,32 +1904,32 @@ Proof.
   - intros Hstep.
     apply step_let_set_of_closures_inv in Hstep
       as (vs & vars' & _ & _ & _ & ->).
-    apply FlambdaHeapProofs.heap_evolves_refl.
+    apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - destruct (eval_static_bindings vars bindings statics);
       [ | discriminate ].
-    intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
-  - intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
+    intros [= <-]. apply FlambdaHeapLawsProofs.heap_evolves_refl.
+  - intros [= <-]. apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - destruct (handlers_bind_statics handlers); [ discriminate | ].
-    intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
+    intros [= <-]. apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - destruct (ap_callee ap) as [callee_simple | ].
     + destruct (eval_simple vars callee_simple); [ | discriminate ].
       destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
       destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
       intros Hstep.
       rewrite (call_function_heap _ _ _ _ _ _ _ _ _ rd_ _ Hstep).
-      apply FlambdaHeapProofs.heap_evolves_refl.
+      apply FlambdaHeapLawsProofs.heap_evolves_refl.
     + destruct (eval_simples vars (ap_args ap)); [ | discriminate ].
       destruct (eval_simples vars (exn_extra_simples ap)); [ | discriminate ].
       intros Hstep. rewrite (call_no_callee_heap _ _ _ _ _ _ _ _ rd_ _ Hstep).
-      apply FlambdaHeapProofs.heap_evolves_refl.
+      apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - destruct (eval_simples vars (ac_args ac)) as [vs | ]; [ | discriminate ].
     intros Hstep. unfold apply_continuation in Hstep.
     rewrite (apply_cont_value_heap _ _ _ _ rd_ _ Hstep).
-    apply FlambdaHeapProofs.heap_evolves_refl.
+    apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - destruct (eval_simple vars scrutinee) as [v | ]; [ | discriminate ].
     destruct (naked_immediate_of_value v) as [i | ]; [ | discriminate ].
     destruct (find_arm i arms) as [ac | ]; [ | discriminate ].
-    intros [= <-]. apply FlambdaHeapProofs.heap_evolves_refl.
+    intros [= <-]. apply FlambdaHeapLawsProofs.heap_evolves_refl.
   - discriminate.
 Qed.
 
@@ -5225,7 +5229,7 @@ Qed.
 
 Theorem memory_evolves_refl : memory_evolves_refl_statement.
 Proof.
-  intros hp rd. split; [ apply FlambdaHeapProofs.heap_evolves_refl | ].
+  intros hp rd. split; [ apply FlambdaHeapLawsProofs.heap_evolves_refl | ].
   reflexivity.
 Qed.
 
@@ -5233,7 +5237,7 @@ Theorem memory_evolves_trans : memory_evolves_trans_statement.
 Proof.
   intros hp1 hp2 hp3 rd1 rd2 rd3 [Hheap1 ->] [Hheap2 ->].
   split; [ | reflexivity ].
-  exact (FlambdaHeapProofs.heap_evolves_trans _ _ _ Hheap1 Hheap2).
+  exact (FlambdaHeapLawsProofs.heap_evolves_trans _ _ _ Hheap1 Hheap2).
 Qed.
 
 Theorem exec_named_memory_evolves : exec_named_memory_evolves_statement.
@@ -5261,8 +5265,8 @@ Proof.
   intros statics hp hp' rd rd' vars p args v Hstable Hexec.
   apply exec_named_prim_some in Hexec as (vs & Hvs & Hprim & ->).
   destruct
-    (FlambdaHeapProofs.stable_prim_holds statics hp hp' hp p vs v Hstable
-       (FlambdaHeapProofs.heap_evolves_refl hp) Hprim)
+    (FlambdaHeapLawsProofs.stable_prim_holds statics hp hp' hp p vs v Hstable
+       (FlambdaHeapLawsProofs.heap_evolves_refl hp) Hprim)
     as [-> Hagain].
   apply exec_named_prim_some. exists vs.
   split; [ exact Hvs | split; [ exact Hagain | reflexivity ] ].
@@ -5273,7 +5277,7 @@ Proof.
   intros statics hp hp2 rd rd2 vars p args v Hstable Hexec [Hevolves ->].
   apply exec_named_prim_some in Hexec as (vs & Hvs & Hprim & _).
   destruct
-    (FlambdaHeapProofs.stable_prim_holds statics hp hp hp2 p vs v Hstable
+    (FlambdaHeapLawsProofs.stable_prim_holds statics hp hp hp2 p vs v Hstable
        Hevolves Hprim)
     as [_ Hlater].
   apply exec_named_prim_some. exists vs.

@@ -4,7 +4,7 @@ open Datatypes
 open FlambdaBindersSpec
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaPrimitiveSpec
+open FlambdaPrimitiveLawsSpec
 open List
 open ListDef
 open OxCamlList

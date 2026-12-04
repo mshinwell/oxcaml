@@ -1041,7 +1041,7 @@ Definition inline_once_applied_after (e : expr) : expr :=
    that nothing uses is removed
    (FlambdaUnusedProjectionsSpec.remove_unused_projections): the [Let]
    of a closure of a set that is not the first is one in the model
-   (FlambdaModel.let_closures), and the term before loses it by a
+   (FlambdaClosureTermsSpec.let_closures), and the term before loses it by a
    refinement. Before the constants are folded, what a known block
    holds is read where the read is sure to have a value
    (FlambdaReadsAfterSpec.load_known_blocks_surely), and after the

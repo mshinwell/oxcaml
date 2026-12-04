@@ -26,49 +26,33 @@
  ******************************************************************************)
 
 (* Subkinds: whether a value is of what a binder states of it beyond
-   its kind.
+   its kind. It holds definitions only, in this order:
+   [value_of_subkind], whether a value is of a subkind, by recursion on
+   the subkind; [value_at], the same for a subkind with whether the value
+   may be null ([FlambdaKindModel.param_subkind]); and
+   [values_of_subkinds], for a list of values and what a list of
+   parameters states.
 
-   This file is to be reviewed, against
-   middle_end/flambda2/kinds/flambda_kind.mli
-   ([With_subkind.Non_null_value_subkind.t]) and what Simplify reads
-   of a subkind into the type of a parameter
-   (types/more_type_creators.ml, [unknown_with_subkind]). It holds
-   definitions only. The machine uses them: where a handler is applied
-   and where the body of code is entered it has no step unless the
-   values are of what the parameters state
+   It is to be read against [With_subkind.Non_null_value_subkind.t] of
+   middle_end/flambda2/kinds/flambda_kind.mli, and what Simplify reads of
+   a subkind into the type of a parameter
+   (middle_end/flambda2/types/more_type_creators.ml,
+   [unknown_with_subkind]). The machine uses it: where a handler is
+   applied and where the body of code is entered, it has no step unless
+   the values are of what the parameters state
    (FlambdaControlFlowSpec.apply_cont_value and [call_code], through
    [values_of_subkinds]; the machine with a heap and the machine of
-   regions do the same). That is decision D25, at parameters. What
-   follows from the test is stated in FlambdaSubkindBinderSpec.v, and
-   the order on what two binders state in FlambdaSubkindOrderSpec.v.
+   regions do the same). That is decision D25, at parameters.
 
-   The compiler gives a parameter of a continuation and a parameter of
-   code a kind with a subkind ([Bound_parameter.kind], a
-   [Flambda_kind.With_subkind.t]): a tagged immediate, a boxed number
-   of one kind, a variant with given constant constructors and, for
-   each tag, given fields; and whether the value may be null. The type
-   of subkinds is in FlambdaKindModel.v, and the metadata of a handler
-   and of code state those of their parameters
-   (FlambdaModel.hm_params_subkinds, cm_params_subkinds,
-   cm_result_subkinds).
+   [value_of_subkind] reads the value, and for a symbol what the static
+   environment binds it to; it reads no heap, so a location is of no
+   subkind but [Subkind_anything]. A null is accepted only where the
+   binder says that the value may be null; poison only where nothing is
+   said. README.md of this folder, section "FlambdaSubkindSpec.v", says
+   what a variant accepts and where the subkinds come from.
 
-   [value_of_subkind] is by recursion on the subkind, to the bottom of
-   it. It reads the value, and for a symbol what the static
-   environment binds it to; it reads no heap, so a value that is a
-   location is of no subkind but [Subkind_anything].
-
-   A variant: a tagged immediate that is one of the constant
-   constructors, or a block whose tag is listed. A number that is not
-   in the range of a tagged immediate is no constant constructor,
-   whatever the list says. For a tag whose fields are given, the block
-   has exactly those fields, each of kind [Value] and of its subkind;
-   of the entries with one tag the first counts.
-
-   Null and poison. A value that is null is accepted where the binder
-   says that the value may be null, and nowhere else: the subkind is
-   of a value that is not null. Poison is accepted only where nothing
-   is said: where the binder says that the value may be null and gives
-   the subkind [Subkind_anything]. *)
+   Next: what follows from the test, FlambdaSubkindBinderSpec.v; the order
+   on what two binders state, FlambdaSubkindOrderSpec.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.

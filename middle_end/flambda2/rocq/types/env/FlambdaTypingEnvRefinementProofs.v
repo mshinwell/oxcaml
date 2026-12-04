@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
+  FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaContextSpec
   FlambdaContextProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -43,6 +43,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantProofs FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaTypingEnvKindedSpec
   FlambdaTypingEnvExamplesSpec FlambdaTypingEnvRefinementSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -393,7 +394,7 @@ Proof.
 Qed.
 
 (* Where a defining expression that reads no cell of the heap
-   (FlambdaHeapSpec.named_reads_heap) runs, its value is the one that
+   (FlambdaHeapLawsSpec.named_reads_heap) runs, its value is the one that
    [eval_named] gives it (one way only: one that has a value by
    [eval_named] may not run, where a location among its arguments is
    not bound): [let_typed_refines_under] with the premise on that

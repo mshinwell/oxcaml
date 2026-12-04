@@ -39,7 +39,7 @@
    closure of the set. The model's [Let] binds one variable, and such a
    [Let] is here a [Let] of the first closure and, for each other
    closure, a [Let] of its projection from the first
-   (FlambdaModel.let_closures):
+   (FlambdaClosureTermsSpec.let_closures):
 
      let g = closure_of_set g_slot {g_slot: code_g; h_slot: code_h} ...
      let h = project_function_slot (g_slot -> h_slot) g
@@ -54,7 +54,7 @@
    whether or not the projection has a value. The term after may be
    rewritten by equivalences only, and the projection has no value on
    a closure that is not at g_slot of a set that has h_slot
-   (FlambdaSemanticsSpec.project_function_slot_defined_statement). So
+   (FlambdaSemanticsLawsSpec.project_function_slot_defined_statement). So
    FlambdaNormaliseSpec.remove_unused_defined_lets, which removes a
    [Let] whose defining expression has a value whatever the variables
    are bound to, leaves it, and the two terms differ by it. It has a
@@ -72,7 +72,7 @@
    said it; it is tested again here so that this file can be read
    alone. The [Let] removed must bind its variable at the kind
    [Value], the kind of a closure, as those of
-   FlambdaModel.let_closures do: a [Let] has no step unless the value
+   FlambdaClosureTermsSpec.let_closures do: a [Let] has no step unless the value
    of its defining expression is of its kind
    (FlambdaSemanticsSpec.step), so a [Let] of a projection at another
    kind is undefined, and removing it would not be an equivalence.

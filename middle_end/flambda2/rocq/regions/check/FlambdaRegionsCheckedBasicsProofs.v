@@ -33,13 +33,14 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaRegionsSpec FlambdaRegionsProofs
-  FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
-  FlambdaRegionsFreshProofs FlambdaRegionsInvariantSpec
-  FlambdaRegionsInvariantProofs FlambdaRegionsErasureSpec
-  FlambdaRegionsCallsSpec FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
+From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
+  FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec FlambdaHeapLawsProofs
+  FlambdaSemanticsSpec FlambdaRegionsSpec FlambdaRegionsProofs
+  FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs FlambdaRegionsFreshProofs
+  FlambdaRegionsInvariantSpec FlambdaRegionsInvariantProofs
+  FlambdaRegionsErasureSpec FlambdaRegionsCallsSpec FlambdaRegionsCheckSpec
+  FlambdaRegionsCheckedSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 Lemma Forall2_in_right {A B : Type} (R : A -> B -> Prop) (l : list A)

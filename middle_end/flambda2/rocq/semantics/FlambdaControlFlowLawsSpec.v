@@ -28,15 +28,20 @@
 (* Rewrites of control flow that the simplifier performs, stated against the
    semantics of FlambdaSemanticsSpec.v.
 
-   This file is to be reviewed: each statement says that a rewrite preserves
-   behaviour ([equivalent], [expr_equivalent]) or may only remove undefined
-   behaviour ([expr_refines]). They are first checks that the semantics says
-   what is meant, and the first entries of a library of sound rewrites; none
-   is yet tied to the code of the simplifier. They are local: each relates
-   two terms, or two states, as they stand; FlambdaContextSpec.v lets those
-   between terms be applied inside a larger term.
+   Each statement but [loop_forever_diverges_statement]
+   ([let_cont_apply_cont_statement],
+   [let_cont_apply_cont_one_param_statement],
+   [let_cont_recursive_apply_cont_statement], [switch_const_statement],
+   [switch_same_arms_statement]) says, under the premises that it names,
+   that a rewrite preserves behaviour ([equivalent], [expr_equivalent])
+   or may only remove undefined behaviour ([expr_refines]); that one says
+   that a loop with no way out diverges. They are first checks that the
+   semantics says what is meant; none is tied to the code of the
+   simplifier. The rewrites are local: each relates two terms, or two
+   states, as they stand; FlambdaContextSpec.v lets those between terms
+   be applied inside a larger term.
 
-   The proofs are in FlambdaControlFlowLawsProofs.v, which needs no review. *)
+   The proofs are in FlambdaControlFlowLawsProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

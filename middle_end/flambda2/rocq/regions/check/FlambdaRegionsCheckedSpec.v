@@ -223,6 +223,7 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaRegionsSpec
   FlambdaRegionsInvariantSpec FlambdaRegionsErasureSpec
   FlambdaRegionsCallsSpec FlambdaRegionsCheckSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -787,7 +788,7 @@ Definition allocated_values (P : value -> Prop)
    continuation, in the environment of its closure, among its extra
    arguments and the arguments that remain of an application with too
    many, and so on for the continuations that it holds
-   (FlambdaSemanticsSpec.conts_values_all); directly in what the
+   (FlambdaSemanticsLawsSpec.conts_values_all); directly in what the
    static environment and the frames bind; and in every entry of the
    heap, those that a later store hides and those of a cell that is
    dead too: a read binds a variable to what a cell holds. *)

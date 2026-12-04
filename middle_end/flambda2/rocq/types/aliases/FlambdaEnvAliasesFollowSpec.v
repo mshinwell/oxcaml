@@ -89,7 +89,7 @@
      slot. This is how the closures of a set of several functions are
      all known: the compiler's [Let] of a set is a [Let] of the first
      closure and one of each other closure as its projection from the
-     first (FlambdaModel.let_closures).
+     first (FlambdaClosureTermsSpec.let_closures).
    Going under a [Let_static] ([Known.under_let_static]) each symbol
    that the group binds to a closure is recorded with it. What is
    recorded of a symbol stays true as the term runs on: the machine

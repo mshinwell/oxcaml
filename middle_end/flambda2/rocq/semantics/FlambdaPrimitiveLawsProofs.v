@@ -47,6 +47,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList
   OxCamlInt OxCamlIntProofs OxCamlInt64.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

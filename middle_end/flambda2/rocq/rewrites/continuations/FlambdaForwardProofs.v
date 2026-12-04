@@ -108,12 +108,12 @@ From OxCamlFlambda2 Require Import FlambdaStatedSymbolsSpec
   FlambdaStatedSymbolsProofs.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaCompareSpec FlambdaCompareProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaRoundsProofs
   FlambdaSinkContsProofs FlambdaUnusedParamsSpec FlambdaUnusedParamsProofs
   FlambdaParamAliasesSpec FlambdaParamAliasesProofs FlambdaForwardSpec.
-From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveProofs.
+From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaSubkindSpec
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStatedScopeSpec
   FlambdaStatedScopeProofs.

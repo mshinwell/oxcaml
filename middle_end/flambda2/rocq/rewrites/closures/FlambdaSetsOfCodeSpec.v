@@ -91,6 +91,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaKnownSymbolsSpec
   FlambdaKnownSlotsSpec FlambdaContextWhereSpec.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -311,7 +312,7 @@ Definition code_sets_have (c : code_id) (f : function_slot) (fact : set_fact)
    continuations keep, the code that is bound), and those of the
    closures in its values (those of its variables, of the environments
    that its continuations keep and of the cells of its heap, and what
-   each symbol is bound to; FlambdaSemanticsSpec.state_values_all). *)
+   each symbol is bound to; FlambdaSemanticsLawsSpec.state_values_all). *)
 Definition state_sets_have (c : code_id) (f : function_slot)
     (fact : set_fact) (s : state) : Prop :=
   sets_made_have c f fact (sets_made (state_expr s)) = true

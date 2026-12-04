@@ -33,11 +33,12 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaRegionsSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaRegionsSpec
   FlambdaRegionsReadsProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsCellsProofs FlambdaRegionsInvariantProofs
   FlambdaRegionsErasureSpec FlambdaRegionsCallsSpec FlambdaRegionsCheckSpec
   FlambdaRegionsCheckedSpec FlambdaRegionsCheckedBasicsProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* A value all of whose symbols are below [base] reaches symbols of

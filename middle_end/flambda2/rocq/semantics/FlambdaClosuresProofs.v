@@ -32,10 +32,12 @@
 From Stdlib Require Import ZArith List Arith Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaBindersSpec FlambdaWellFormedSpec
+  FlambdaMapProofs FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaBindersSpec FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaApplySpec FlambdaApplyProofs
   FlambdaClosuresSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
+  FlambdaPrimitiveLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -789,7 +791,7 @@ Lemma with_extra_args_sets_ok (c : cont_value) (extra : list value) :
 Proof. destruct extra; intros Hc; exact Hc. Qed.
 
 (* Where a call and the application of a continuation land
-   (FlambdaSemanticsProofs.call_function_lands). *)
+   (FlambdaSemanticsLawsProofs.call_function_lands). *)
 Lemma sets_inv_over (remaining : list value)
     (remaining_arity return_arity : arity) (return_to exn_to : cont_value) :
   cont_sets_ok
@@ -1195,7 +1197,7 @@ Proof.
 Qed.
 
 (* Validity is a property of values of the kind that a primitive keeps
-   (FlambdaPrimitiveSpec.eval_prim_preserves_statement). *)
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). *)
 Lemma value_valid_of_numbers :
   holds_of_numbers (fun v => value_valid v = true).
 Proof. intros c. split; reflexivity. Qed.
@@ -1397,7 +1399,7 @@ Lemma value_valid_partial (callee : value) (args : list value)
 Proof. simpl. rewrite andb_true_iff, forallb_Forall. reflexivity. Qed.
 
 (* A step from a state whose terms have well-formed sets keeps the values
-   valid: the four things that FlambdaSemanticsSpec.step_values_all_statement
+   valid: the four things that FlambdaSemanticsLawsSpec.step_values_all_statement
    asks of the state. *)
 Theorem state_valid_step : state_valid_step_statement.
 Proof.
@@ -1724,7 +1726,7 @@ Definition terms_inv (s : state) : Prop :=
   ∧ code_terms_ok (state_statics s).
 
 (* Where a call and the application of a continuation land
-   (FlambdaSemanticsProofs.call_function_lands). *)
+   (FlambdaSemanticsLawsProofs.call_function_lands). *)
 Lemma terms_inv_over (remaining : list value)
     (remaining_arity return_arity : arity) (return_to exn_to : cont_value) :
   cont_terms_ok

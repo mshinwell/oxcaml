@@ -30,17 +30,18 @@
 
    The primitives that compute on values alone are not looked into:
    what one does to numbers in range is the law
-   FlambdaPrimitiveProofs.eval_prim_in_range. Those that read or change
+   FlambdaPrimitiveLawsProofs.eval_prim_in_range. Those that read or change
    the heap are looked into here, case by case ([exec_prim_in_range],
    by the cases of FlambdaHeapSpec.exec_bound_prim). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaNominalSpec
   FlambdaEquivarianceTactic FlambdaRangeSpec.
-From OxCamlFlambda2 Require FlambdaHeapProofs.
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -283,11 +284,11 @@ Proof.
     [ exact Hc | exact (Hheap l0 c0 Hin) ].
 Qed.
 
-(* The cases are those of FlambdaHeapProofs.exec_prim_preserves. *)
+(* The cases are those of FlambdaHeapLawsProofs.exec_prim_preserves. *)
 Theorem exec_prim_in_range : exec_prim_in_range_statement.
 Proof.
   intros st h h1 p vs result Hp Hsymbols Hvs Hheap Hexec.
-  apply FlambdaHeapProofs.exec_prim_bound in Hexec as [_ Hexec].
+  apply FlambdaHeapLawsProofs.exec_prim_bound in Hexec as [_ Hexec].
   revert Hexec.
   assert (Hpure :
             (let* v := eval_prim st p vs in Some (v, h)) = Some (result, h1) ->
@@ -303,8 +304,8 @@ Proof.
   destruct p as [p | p | p | p | rp]; try exact Hpure.
   - destruct vs as [ | v [ | v2 vs]]; try exact Hpure.
     2: { destruct v; simpl; discriminate. }
-    rewrite FlambdaHeapProofs.exec_bound_prim_unary.
-    destruct (FlambdaHeapProofs.location_of v) as [l | ] eqn:Hlocation.
+    rewrite FlambdaHeapLawsProofs.exec_bound_prim_unary.
+    destruct (FlambdaHeapLawsProofs.location_of v) as [l | ] eqn:Hlocation.
     2: { destruct v; try discriminate; exact Hpure. }
     destruct v; try discriminate. injection Hlocation as ->.
     destruct (lookup l h) as [c | ] eqn:Hc; simpl; [ | discriminate ].
@@ -316,7 +317,7 @@ Proof.
     + apply andb_true_iff in Hrange as [Htag Hfields].
       destruct p; simpl in Hres; try discriminate.
       * destruct (load_allowed _ cell_mut); [ | discriminate ].
-        apply FlambdaHeapProofs.load_field_in in Hres.
+        apply FlambdaHeapLawsProofs.load_field_in in Hres.
         exact (proj1 (forallb_forall _ _) Hfields res Hres).
       * injection Hres as <-. apply naked_bool_in_range.
       * injection Hres as <-. apply naked_bool_in_range.
@@ -333,14 +334,14 @@ Proof.
         injection Hres as <-. exact Hlength.
       * destruct (kind_eqb _ Value); [ | discriminate ].
         injection Hres as <-. reflexivity.
-  - rewrite FlambdaHeapProofs.exec_bound_prim_binary.
-    destruct (FlambdaHeapProofs.phys_equal_on_location p vs).
+  - rewrite FlambdaHeapLawsProofs.exec_bound_prim_binary.
+    destruct (FlambdaHeapLawsProofs.phys_equal_on_location p vs).
     + destruct p; try discriminate.
       destruct vs as [ | v1 [ | v2 [ | v3 vs]]]; try discriminate.
       destruct (eval_phys_equal_location st v1 v2); simpl;
         [ | discriminate ].
       intros [= <- <-]. split; [ apply naked_bool_in_range | exact Hheap ].
-    + destruct (FlambdaHeapProofs.binary_on_cell p vs) as [[l v2] | ];
+    + destruct (FlambdaHeapLawsProofs.binary_on_cell p vs) as [[l v2] | ];
         [ | exact Hpure ].
       destruct (lookup l h) as [c | ] eqn:Hc; simpl; [ | discriminate ].
       destruct (exec_binary_on_cell p l c v2) as [res | ] eqn:Hres; simpl;
@@ -363,8 +364,8 @@ Proof.
       simpl. simpl in Hp. rewrite Hp. simpl.
       apply forallb_forall. exact Hvs.
     + destruct vs as [ | v [ | new [ | v3 vs]]]; try (simpl; discriminate).
-      rewrite FlambdaHeapProofs.exec_block_set.
-      destruct (FlambdaHeapProofs.location_of v) as [l | ];
+      rewrite FlambdaHeapLawsProofs.exec_block_set.
+      destruct (FlambdaHeapLawsProofs.location_of v) as [l | ];
         [ | discriminate ].
       destruct (lookup l h) as [[[ | ] tag fields | akind elements] | ]
         eqn:Hc;
@@ -372,7 +373,7 @@ Proof.
       destruct (store_field kind field new tag fields) as [fields1 | ]
         eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
-      destruct (FlambdaHeapProofs.store_field_in _ _ _ _ _ _ Hstore)
+      destruct (FlambdaHeapLawsProofs.store_field_in _ _ _ _ _ _ Hstore)
         as [_ Hin].
       pose proof (Hcell l _ Hc) as Hrange. simpl in Hrange.
       apply andb_true_iff in Hrange as [Htag Hfields].
@@ -392,8 +393,8 @@ Proof.
       unfold cell_in_range. apply forallb_forall. exact Hvs.
     + destruct vs as [ | v [ | index [ | new [ | v4 vs]]]];
         try (simpl; discriminate).
-      rewrite FlambdaHeapProofs.exec_array_set.
-      destruct (FlambdaHeapProofs.location_of v) as [l | ];
+      rewrite FlambdaHeapLawsProofs.exec_array_set.
+      destruct (FlambdaHeapLawsProofs.location_of v) as [l | ];
         [ | discriminate ].
       destruct (lookup l h) as [[mut tag fields | kind elements] | ] eqn:Hc;
         try discriminate.

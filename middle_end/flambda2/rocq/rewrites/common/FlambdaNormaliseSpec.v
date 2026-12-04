@@ -738,7 +738,7 @@ Fixpoint consts_of_simples (args : list simple) : option (list const) :=
    they are written.
 
    Both are equivalences: a length and a store do the same at every
-   array kind (FlambdaHeapSpec.array_kind_of_access_statement). The
+   array kind (FlambdaHeapLawsSpec.array_kind_of_access_statement). The
    array kind of a load is left as it is.
 
    They are here because [fold_constants] is a pass that the

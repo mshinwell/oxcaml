@@ -55,7 +55,7 @@
 
    The primitives introduce no symbols and no code ids: a value they
    return refers only to what their arguments refer to
-   (FlambdaPrimitiveSpec.eval_prim_preserves_statement). Otherwise a
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). Otherwise a
    primitive could return a closure of code that has been removed.
 
    The proofs are in FlambdaUnusedStaticsProofs.v, which needs no
@@ -65,6 +65,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaNormaliseSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

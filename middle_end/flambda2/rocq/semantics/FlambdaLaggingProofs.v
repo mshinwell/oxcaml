@@ -28,7 +28,7 @@
 
 (* Simulations in which the first state may take steps that the second
    does not answer. Nothing here needs review: it is a way of proving
-   [refines], beside FlambdaSemanticsProofs.simulation_refines, which
+   [refines], beside FlambdaSemanticsLawsProofs.simulation_refines, which
    asks that the two states step together, and
    FlambdaSimulationProofs.stuttering_refines, in which the second run
    never takes fewer steps than the first.
@@ -45,7 +45,7 @@
 From Stdlib Require Import ZArith List Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
-  FlambdaSemanticsProofs.
+  FlambdaSemanticsLawsProofs.
 Import ListNotations.
 
 Section Lagging.

@@ -63,7 +63,7 @@
    over-application.
 
    A call is of the same shape in the two runs
-   (FlambdaSemanticsProofs.shape_of_call_related), of code that is the
+   (FlambdaSemanticsLawsProofs.shape_of_call_related), of code that is the
    same or was made a loop. What is left of an over-application is a
    continuation that makes a call when it is applied, so applying
    related continuations may also take three steps in the second run
@@ -86,8 +86,8 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaMapProofs FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaContextSpec FlambdaContextProofs FlambdaNormaliseSpec
   FlambdaNormaliseProofs FlambdaSimulationProofs FlambdaSinkContsProofs
   FlambdaUnusedContsSpec FlambdaUnusedParamsProofs FlambdaLoopifySpec.

@@ -91,6 +91,7 @@ From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaWellFormedSpec FlambdaNominalSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -177,7 +178,7 @@ Definition state_in_range (s : state) : Prop :=
 (* ======================================================================== *)
 
 (* A primitive on a heap brings no number out of range:
-   FlambdaPrimitiveSpec.eval_prim_in_range_statement on a heap whose
+   FlambdaPrimitiveLawsSpec.eval_prim_in_range_statement on a heap whose
    cells are in range. Where the primitive has a value, that value and
    the heap after are in range, given that the primitive's own numbers
    are in range, that its arguments are, that what each symbol among

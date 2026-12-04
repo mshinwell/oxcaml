@@ -36,10 +36,11 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsInvariantSpec.
-From OxCamlFlambda2 Require FlambdaHeapProofs.
+From OxCamlFlambda2 Require FlambdaHeapLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -440,7 +441,7 @@ Lemma exec_prim_heap_value (statics : static_env) (hp hp' : heap)
   v = Value_location (fresh_location hp) ∨ v = unit_value.
 Proof.
   intros Hexec.
-  destruct (FlambdaHeapProofs.exec_prim_adds _ _ _ _ _ _ Hexec)
+  destruct (FlambdaHeapLawsProofs.exec_prim_adds _ _ _ _ _ _ Hexec)
     as [(c & _ & -> & _) | (l & rest & new & c & c' & i & _ & _ & _ & -> & _)].
   - left. reflexivity.
   - right. reflexivity.
@@ -461,19 +462,19 @@ Proof.
     (∃ q : heap_primitive, p = Heap q) ∨ (∀ q : heap_primitive, p <> Heap q)).
   { destruct p; first [ left; eexists; reflexivity | right; discriminate ]. }
   destruct Hcases as [(q & ->) | Hnot].
-  - destruct (FlambdaHeapProofs.exec_prim_adds _ _ _ _ _ _ Hexec)
+  - destruct (FlambdaHeapLawsProofs.exec_prim_adds _ _ _ _ _ _ Hexec)
       as [(c & Hvalues & _ & ->)
          | (l & rest & new & c & c' & i & -> & Hl & Hwith & _ & ->)].
     + intros l0 c0 w [[= <- <-] | Hin] Hw.
       * rewrite Hvalues in Hw. exact (Hargs w Hw).
       * exact (Hcells l0 c0 w Hin Hw).
     + intros l0 c0 w [[= <- <-] | Hin] Hw.
-      * destruct (FlambdaHeapProofs.cell_with_values _ _ _ _ w Hwith Hw)
+      * destruct (FlambdaHeapLawsProofs.cell_with_values _ _ _ _ w Hwith Hw)
           as [-> | Hold].
         -- apply Hargs. right. apply in_or_app. right. left. reflexivity.
         -- exact (Hcells l c w (lookup_in _ _ _ Hl) Hold).
       * exact (Hcells l0 c0 w Hin Hw).
-  - rewrite (FlambdaHeapProofs.exec_prim_heap _ _ _ _ _ _ Hnot Hexec).
+  - rewrite (FlambdaHeapLawsProofs.exec_prim_heap _ _ _ _ _ _ Hnot Hexec).
     exact Hcells.
 Qed.
 

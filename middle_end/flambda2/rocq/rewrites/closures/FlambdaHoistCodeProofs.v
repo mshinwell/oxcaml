@@ -31,7 +31,7 @@
    Two things are kept along the run of a unit that passes the checks.
    The closures that its terms make are of code that is bound, as more
    and more code is bound ([terms_in_scope]), so the closures that its
-   values hold are (FlambdaSemanticsProofs.step_values_all). And no
+   values hold are (FlambdaSemanticsLawsProofs.step_values_all). And no
    code id is bound twice (the invariant of
    FlambdaWellFormedProofs.v). The unit and the unit with its code
    first are then run side by side, in step, with the same values: the
@@ -53,11 +53,13 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNormaliseSpec FlambdaWellFormedSpec
-  FlambdaWellFormedProofs FlambdaHeapProofs FlambdaUnusedSlotsProofs
+  FlambdaWellFormedProofs FlambdaHeapLawsProofs FlambdaUnusedSlotsProofs
   FlambdaImportsSpec FlambdaStaticsInScopeSpec FlambdaObserversSpec
   FlambdaUnitFromProofs FlambdaHoistCodeSpec FlambdaEquivarianceTactic.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec
+  FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -1049,7 +1051,7 @@ Qed.
 
 (* The closures in the values of a state are of code that is bound, as
    long as its terms make closures of such code only: what
-   FlambdaSemanticsSpec.step_values_all_statement asks of the state. *)
+   FlambdaSemanticsLawsSpec.step_values_all_statement asks of the state. *)
 Lemma closures_bound_partial (statics : static_env) (callee : value)
     (args : list value) (args_arity : arity) :
   value_ok (code_id_bound statics)

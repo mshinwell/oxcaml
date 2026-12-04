@@ -5,7 +5,7 @@ open FlambdaEnvAliasesInvariantSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaPrimitiveSpec
+open FlambdaPrimitiveLawsSpec
 open FlambdaSimplifyPassSpec
 open FlambdaSimplifyPrimitivesSpec
 open FlambdaSimplifyStaticsSpec

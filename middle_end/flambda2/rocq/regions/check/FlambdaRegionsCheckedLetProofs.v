@@ -35,9 +35,9 @@ From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs FlambdaValueSpec
-  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaHeapSpec FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresProofs FlambdaRegionsSpec
+  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsReadsProofs FlambdaRegionsFreshProofs
   FlambdaRegionsInvariantSpec FlambdaRegionsCellsProofs
   FlambdaRegionsInvariantProofs FlambdaRegionsErasureSpec
@@ -50,6 +50,7 @@ From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
   FlambdaRegionsCheckedStateProofs FlambdaRegionsCheckedCallProofs
   FlambdaRegionsCheckedAppliedProofs FlambdaRegionsCheckedMovesProofs
   FlambdaRegionsCheckedDeepProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

@@ -33,15 +33,17 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
   FlambdaValueProofs FlambdaSemanticsSpec FlambdaNormaliseSpec
   FlambdaUnusedStaticsSpec FlambdaClosuresSpec FlambdaHeapSpec
-  FlambdaHeapMachineSpec FlambdaHeapProofs.
+  FlambdaHeapMachineSpec FlambdaHeapLawsProofs.
 From OxCamlFlambda2 Require FlambdaNameAbstractionSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveProofs.
-From OxCamlFlambda2 Require FlambdaSemanticsProofs.
+From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs.
+From OxCamlFlambda2 Require FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2 Require Import FlambdaSubkindProofs.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
+  FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
 
-(* FlambdaPrimitiveProofs.v makes [eval_prim] opaque for the files that
-   require it, and FlambdaSemanticsProofs.v [step]. The proofs here run
+(* FlambdaPrimitiveLawsProofs.v makes [eval_prim] opaque for the files that
+   require it, and FlambdaSemanticsLawsProofs.v [step]. The proofs here run
    the machine on terms, so they need both to compute. *)
 #[local] Transparent eval_prim.
 #[local] Transparent step.
@@ -464,7 +466,7 @@ Proof.
       destruct (eval_simples vars (ap_args ap)) as [vs | ]; simpl; auto.
       destruct (eval_simples vars (exn_extra_simples ap)) as [extra | ];
         simpl; auto.
-      rewrite FlambdaSemanticsProofs.call_no_callee_eq.
+      rewrite FlambdaSemanticsLawsProofs.call_no_callee_eq.
       apply heap_run_call_agrees. intros partial. exact I. }
     destruct (eval_simple vars callee_simple) as [callee | ]; simpl; auto.
     destruct (eval_simples vars (ap_args ap)) as [vs | ]; simpl; auto.
@@ -2800,13 +2802,13 @@ Proof.
       reflexivity. }
   rewrite Hcheck.
   destruct (_ && _); [ | discriminate ].
-  apply FlambdaPrimitiveProofs.Forall2_replace_nth; assumption.
+  apply FlambdaPrimitiveLawsProofs.Forall2_replace_nth; assumption.
 Qed.
 
 (* The relation is one that the observations respect
-   (FlambdaPrimitiveSpec.respects_observations), so every primitive that
+   (FlambdaPrimitiveLawsSpec.respects_observations), so every primitive that
    does not touch the heap computes related values of related
-   arguments: FlambdaPrimitiveSpec.eval_prim_related_statement. *)
+   arguments: FlambdaPrimitiveLawsSpec.eval_prim_related_statement. *)
 Lemma related_respects_observations :
   respects_observations related statics statics'.
 Proof.
@@ -2842,7 +2844,7 @@ Proof.
           as (callee' & args' & -> & _).
         discriminate.
       * intros [s c] Hs.
-        apply FlambdaPrimitiveProofs.imported_of_symbol in Hs as [-> Hs].
+        apply FlambdaPrimitiveLawsProofs.imported_of_symbol in Hs as [-> Hs].
         pose proof (related_step _ _ Hv) as Hstep.
         assert (Hnot : is_allocated statics (Value_symbol s) = false).
         { unfold is_allocated. simpl. rewrite Hs. reflexivity. }
@@ -2857,10 +2859,10 @@ Proof.
 Qed.
 
 (* So it keeps the kind and the integers, which is what the functions of
-   arrays ask of a relation (FlambdaPrimitiveSpec.relates_numbers). *)
+   arrays ask of a relation (FlambdaPrimitiveLawsSpec.relates_numbers). *)
 Lemma related_numbers : relates_numbers related.
 Proof.
-  apply FlambdaPrimitiveProofs.relates_constants_numbers.
+  apply FlambdaPrimitiveLawsProofs.relates_constants_numbers.
   exact (proj1 related_respects_observations).
 Qed.
 
@@ -2890,7 +2892,7 @@ Lemma related_eval_prim (p : prim) (vs vs' : list value) (result : value) :
     eval_prim statics' p vs' = Some result' ∧ related result result'.
 Proof.
   exact
-    (FlambdaPrimitiveProofs.eval_prim_related related statics statics' p vs
+    (FlambdaPrimitiveLawsProofs.eval_prim_related related statics statics' p vs
        vs' result related_respects_observations).
 Qed.
 
@@ -2988,7 +2990,7 @@ Proof.
     + intros [= <-]. eexists. split; [ reflexivity | apply related_const ].
     + intros [= <-]. eexists. split; [ reflexivity | apply related_const ].
     + rewrite
-        (FlambdaPrimitiveProofs.array_length_of_same_length elements
+        (FlambdaPrimitiveLawsProofs.array_length_of_same_length elements
            elements' (eq_sym (Forall2_length Helements))).
       unfold array_length_of.
       destruct (in_range _ _); [ | discriminate ].
@@ -3039,7 +3041,7 @@ Proof.
     try discriminate.
   destruct (load_allowed mut Cell_mutable); [ | discriminate ].
   exact
-    (FlambdaPrimitiveProofs.array_loaded_related related load_kind elements
+    (FlambdaPrimitiveLawsProofs.array_loaded_related related load_kind elements
        elements' v2 v2' result related_numbers Helements Hv2).
 Qed.
 
@@ -3273,7 +3275,7 @@ Proof.
         simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_made_related related kind (v0 :: vs)
+        (FlambdaPrimitiveLawsProofs.array_made_related related kind (v0 :: vs)
            (v0' :: vs') elements related_numbers (Forall2_cons _ _ Hv0 Hvs)
            Hmade)
         as (elements' & -> & Helements).
@@ -3307,7 +3309,7 @@ Proof.
         as [stored | ] eqn:Hstore; simpl; [ | discriminate ].
       intros [= <- <-].
       destruct
-        (FlambdaPrimitiveProofs.array_stored_related related set_kind kind
+        (FlambdaPrimitiveLawsProofs.array_stored_related related set_kind kind
            elements elements' index index' new new' stored related_numbers
            Helements Hindex Hnew Hstore)
         as (stored' & -> & Hstored).
@@ -4447,7 +4449,7 @@ Proof.
     (related_closure_of D r st st' h h' Hmemories _ _ _ _ Hclosure Hcalled)
     as (slots' & -> & _).
   rewrite <- Hcode.
-  rewrite (FlambdaSemanticsProofs.known_arity_full_code st st' called
+  rewrite (FlambdaSemanticsLawsProofs.known_arity_full_code st st' called
              args_arity)
     by (rewrite Hcode; reflexivity).
   destruct
@@ -4465,7 +4467,7 @@ Proof.
   destruct (arguments_for_code st c vs args_arity)
     as [[ws taken_arity] | ] eqn:Hargs; [ | exact I ].
   destruct
-    (FlambdaSemanticsProofs.arguments_for_code_related
+    (FlambdaSemanticsLawsProofs.arguments_for_code_related
        (value_related false r st st') st st' c c vs vs' args_arity ws
        taken_arity (related_respects_observations D r st st' h h' Hmemories)
        eq_refl eq_refl Hvs
@@ -5729,10 +5731,10 @@ Qed.
 (* The fields of a closed tuple are closed. *)
 Lemma tuple_fields_closed (st : static_env) (h : heap) :
   memory_closed st h ->
-  FlambdaSemanticsProofs.P_fields (value_closed h) st.
+  FlambdaSemanticsLawsProofs.P_fields (value_closed h) st.
 Proof.
   intros Hmemory size tuple fields Htuple Hfields.
-  apply (FlambdaSemanticsProofs.tuple_fields_forall _ st size tuple fields);
+  apply (FlambdaSemanticsLawsProofs.tuple_fields_forall _ st size tuple fields);
     [ | exact Hfields ].
   intros field v Hv.
   refine (eval_prim_closed st h _ [tuple] v Hmemory _ Hv).
@@ -6010,7 +6012,7 @@ Lemma heap_run_call_closed (st : static_env) (h : heap)
     value_closed h partial ->
     return_partial partial = Heap_step s' ->
     state_closed s') ->
-  FlambdaSemanticsProofs.shape_values_all (value_closed h) shape ->
+  FlambdaSemanticsLawsProofs.shape_values_all (value_closed h) shape ->
   cont_value_closed h ret ->
   cont_value_closed h exn ->
   heap_run_call return_partial shape return_arity ret exn st h
@@ -6059,7 +6061,7 @@ Proof.
     apply (heap_run_call_closed st h); try assumption.
     - intros partial s0 Hpartial. apply IHreturn; [ exact Hreturn | ].
       intros w [<- | [ ]]. exact Hpartial.
-    - apply FlambdaSemanticsProofs.shape_of_call_values_all.
+    - apply FlambdaSemanticsLawsProofs.shape_of_call_values_all.
       + exact (value_closed_partial_application h).
       + exact (tuple_fields_closed st h Hmemory).
       + apply Hvs. left. reflexivity.
@@ -6146,7 +6148,7 @@ Proof.
         eqn:Hextra; [ | discriminate ].
       apply (heap_run_call_closed st h); try assumption.
       + intros partial s0 _. discriminate.
-      + apply FlambdaSemanticsProofs.shape_of_no_callee_call_values_all.
+      + apply FlambdaSemanticsLawsProofs.shape_of_no_callee_call_values_all.
         * intros l Hl. destruct Hl.
         * apply Forall_forall. exact (eval_simples_closed _ _ _ _ Hvars Hvs).
       + apply resolve_closed. exact Hconts.
@@ -6165,7 +6167,7 @@ Proof.
       apply (heap_apply_cont_value_closed st h);
         [ exact Hmemory | apply resolve_closed; exact Hconts | ].
       intros w [<- | [ ]]. exact Hpartial.
-    + apply FlambdaSemanticsProofs.shape_of_call_values_all.
+    + apply FlambdaSemanticsLawsProofs.shape_of_call_values_all.
       * exact (value_closed_partial_application h).
       * exact (tuple_fields_closed st h Hmemory).
       * exact (eval_simple_closed _ _ _ _ Hvars Hcallee).
@@ -6465,7 +6467,7 @@ Lemma heap_run_call_code_free_of (D : dropped) (st : static_env) (h : heap)
     lookup id (static_code st) = Some c -> code_free_of D c = true) ->
   (∀ (partial : value) (s1 : heap_state),
     return_partial partial = Heap_step s1 -> state_code_free_of D s1) ->
-  FlambdaSemanticsProofs.shape_calls st kind shape ->
+  FlambdaSemanticsLawsProofs.shape_calls st kind shape ->
   cont_code_free_of D ret = true ->
   cont_code_free_of D exn = true ->
   heap_run_call return_partial shape return_arity ret exn st h
@@ -6515,7 +6517,7 @@ Proof.
     apply (heap_run_call_code_free_of D st h _ Indirect_unknown_arity); try
       assumption.
     - intros partial s0. apply IHreturn. exact Hreturn.
-    - apply FlambdaSemanticsProofs.shape_of_call_calls. }
+    - apply FlambdaSemanticsLawsProofs.shape_of_call_calls. }
   all: simpl.
   - destruct handler as [params metadata handler].
     destruct (kinds_eqb (map kind_of_value vs) (hm_params_kinds metadata));
@@ -6640,7 +6642,8 @@ Proof.
         as [shape | ] eqn:Hshape;
         [ | discriminate ].
       destruct
-        (FlambdaSemanticsProofs.shape_of_no_callee_call_some _ _ _ _ _ Hshape)
+        (FlambdaSemanticsLawsProofs.shape_of_no_callee_call_some _ _ _ _ _
+          Hshape)
         as (named & c & _ & Hlookup & _ & _ & ->).
       cbn [heap_run_call].
       apply (heap_call_code_code_free_of D st h); try assumption.
@@ -6659,7 +6662,7 @@ Proof.
     + intros partial s0.
       apply (heap_apply_cont_value_code_free_of D st h); [ exact Hcode | ].
       exact (resolve_code_free_of D _ conts Hconts).
-    + apply FlambdaSemanticsProofs.shape_of_call_calls.
+    + apply FlambdaSemanticsLawsProofs.shape_of_call_calls.
     + exact (resolve_code_free_of D _ conts Hconts).
     + rewrite with_extra_args_code_free_of.
       exact (resolve_code_free_of D _ conts Hconts).

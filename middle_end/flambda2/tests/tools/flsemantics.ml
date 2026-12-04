@@ -390,7 +390,9 @@ module Maps = Flambda2_rocq_semantics.FlambdaMapSpec
 module Kinds = Flambda2_rocq_semantics.FlambdaKindModel
 module Primitives = Flambda2_rocq_semantics.FlambdaPrimitiveModel
 module Model = Flambda2_rocq_semantics.FlambdaModel
+module Closure_terms = Flambda2_rocq_semantics.FlambdaClosureTermsSpec
 module Values = Flambda2_rocq_semantics.FlambdaValueSpec
+module Heap_spec = Flambda2_rocq_semantics.FlambdaHeapSpec
 module Imports = Flambda2_rocq_semantics.FlambdaImportsSpec
 module Semantics = Flambda2_rocq_semantics.FlambdaSemanticsSpec
 module Sem_state = Flambda2_rocq_semantics.FlambdaStateSpec
@@ -1226,8 +1228,8 @@ let no_check_while_poisoning what =
 (* How a [Let] of a set of closures is converted. The model has two terms for it
    (FlambdaModel.v): [Let_set_of_closures], which binds every closure of the set
    at once, as the compiler's [Let] does; and the term that
-   FlambdaModel.let_closures gives, a [Let] of the first closure and, for each
-   other closure, a [Let] of its projection from the first.
+   FlambdaClosureTermsSpec.let_closures gives, a [Let] of the first closure and,
+   for each other closure, a [Let] of its projection from the first.
 
    Unset, as the command line leaves it unless [-sets-bound-at-once] is given:
    the conversion gives the term of [let_closures].
@@ -2375,7 +2377,8 @@ and convert_let (pattern : Bound_pattern.t) (defining_expr : Flambda.Named.t)
         bound_vars
     in
     match
-      Model.let_closures bound_vars function_decls slots (convert_expr body)
+      Closure_terms.let_closures bound_vars function_decls slots
+        (convert_expr body)
     with
     | Some e -> (
       (* For the machine of regions: the [Local_allocation] goes after the [Let]
@@ -2436,7 +2439,7 @@ and convert_let (pattern : Bound_pattern.t) (defining_expr : Flambda.Named.t)
                  (List.map fst function_decls))
           then unsupported "the binding %a" Bound_pattern.print pattern;
           List.rev_append
-            (Model.bind_closures closure_symbols function_decls slots)
+            (Closure_terms.bind_closures closure_symbols function_decls slots)
             bindings)
         ~block_like:(fun bindings symbol const ->
           Model.Bind_symbol (Symbols.find symbol, convert_static_const const)
@@ -2870,7 +2873,7 @@ type observation =
   | Too_deep
 
 let rec observe ?(above = []) depth (statics : Values.static_env)
-    (heap : Values.heap) (v : Values.value) : observation =
+    (heap : Heap_spec.heap) (v : Values.value) : observation =
   let inside ?(above = above) v = observe ~above (depth - 1) statics heap v in
   if depth = 0
   then Too_deep
@@ -3234,10 +3237,10 @@ let rec binds_a_set_at_once (e : Model.expr) : bool =
 
 (* FlambdaExpandSetsSpec.expand_sets of a term, which must then have no
    [Let_set_of_closures] left. The rewrite leaves a binding as it is where
-   FlambdaModel.let_closures gives no term of it (its variables are not as many
-   as the functions of its set, or it has none), where its variables are not
-   distinct, and where it is in code that is bound in the body of code, into
-   which the rewrite does not go. The conversion refuses the first
+   FlambdaClosureTermsSpec.let_closures gives no term of it (its variables are
+   not as many as the functions of its set, or it has none), where its variables
+   are not distinct, and where it is in code that is bound in the body of code,
+   into which the rewrite does not go. The conversion refuses the first
    ([convert_let]). It does not test that the variables are distinct: they are
    expected to be in a term that the compiler made, and nothing here checks it.
    A well-formed unit binds no code in the body of code, and the conversion does
@@ -3255,8 +3258,8 @@ let expanded (e : Model.expr) : Model.expr =
 
 (* [convert_unit] for the check of this file: where [sets_bound_at_once] is set,
    the term converted is taken through FlambdaExpandSetsSpec.expand_sets, which
-   puts the term of FlambdaModel.let_closures for the bindings that it comes to,
-   and no [Let_set_of_closures] may be left ([expanded]); see
+   puts the term of FlambdaClosureTermsSpec.let_closures for the bindings that
+   it comes to, and no [Let_set_of_closures] may be left ([expanded]); see
    [sets_bound_at_once]. *)
 let convert_unit_expanded (unit : Flambda_unit.t) : converted =
   let converted = convert_unit unit in
@@ -3352,8 +3355,8 @@ let run_to_end ~(statics : Values.static_env) (unit : converted) :
       state_vars = [];
       state_conts = [];
       state_statics = statics;
-      state_heap = Values.empty_heap;
-      state_reads = Values.no_reads
+      state_heap = Heap_spec.empty_heap;
+      state_reads = Heap_spec.no_reads
     }
 
 let run ~statics unit : outcome * int =

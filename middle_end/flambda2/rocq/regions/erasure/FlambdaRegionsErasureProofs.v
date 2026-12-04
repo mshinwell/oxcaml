@@ -71,14 +71,15 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresSpec FlambdaClosuresProofs
+  FlambdaPrimitiveLawsProofs FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresSpec FlambdaClosuresProofs
   FlambdaRegionsSpec FlambdaRegionsProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsErasureSpec FlambdaRegionsReadsProofs
   FlambdaRegionsStepsProofs FlambdaRegionsFreshProofs
   FlambdaRegionsNoPoisonProofs FlambdaRegionsOnceProofs
   FlambdaRegionsCellsProofs FlambdaRegionsInvariantProofs
   FlambdaRegionsErasedProofs FlambdaRegionsPlainStepProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* The static environment that [step] is given is not unfolded: the
@@ -1705,7 +1706,7 @@ Proof.
         destruct (proj1 (cells_live_parts rs) Hcells) as (_ & Hlisted_in & _).
         destruct (Hlisted_in _ m (lookup_in _ _ _ Hlisted)) as (Hb & _).
         unfold is_bound in Hb.
-        rewrite FlambdaHeapProofs.fresh_location in Hb. discriminate Hb.
+        rewrite FlambdaHeapLawsProofs.fresh_location in Hb. discriminate Hb.
       - discriminate Heq. }
     assert (Hsame : same_statics rs rs1).
     { split; [ exact Hbase1 | ].

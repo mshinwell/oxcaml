@@ -37,6 +37,9 @@ Paths are from the root of the repository.
 Owner: C0. Phase 0 was done as C0, and what it created is C0's.
 
 - `middle_end/flambda2/rocq/terms/FlambdaModel.v`
+- `middle_end/flambda2/rocq/terms/FlambdaClosureTermsSpec.v`
+  (`let_projections`, `let_closures` and `bind_closures`, moved out of
+  `FlambdaModel.v`)
 - `middle_end/flambda2/rocq/terms/FlambdaKindModel.v` (the kinds, moved out of
   `FlambdaModel.v` by the change that made the primitives data)
 - `middle_end/flambda2/rocq/semantics/FlambdaValue*` (the values of the machine
@@ -49,10 +52,10 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
   `middle_end/flambda2/rocq/semantics/FlambdaControlFlowSpec.v` (the state, the
   evaluation, the calls and the rules of control flow of the machine, moved
   out of `FlambdaSemanticsSpec.v`)
-- the signature of `eval_prim` and the statements of the laws of
-  `middle_end/flambda2/rocq/semantics/FlambdaPrimitiveSpec.v`. The file is C1's,
-  and a primitive is added there without asking; a change to the
-  signature or to a law is a core change
+- the signature of `eval_prim` (`FlambdaPrimitiveSpec.v`) and the statements of
+  the laws of the primitives (`FlambdaPrimitiveLawsSpec.v`), both in
+  `middle_end/flambda2/rocq/semantics/`. The files are C1's, and a primitive is
+  added without asking; a change to the signature or to a law is a core change
 - `middle_end/flambda2/rocq/semantics/FlambdaContext*` (but not
   `FlambdaContextMemoryProofs.v`, which is C4's)
 - `middle_end/flambda2/rocq/wellformed/FlambdaWellFormed*`
@@ -283,8 +286,9 @@ design out; that is the request, not the change.
   - `middle_end/flambda2/rocq/requests/C4-heap.md` (the request) and
     `requests/C4-heap-fallout.md` (what each step costs the other
     owners)
-  - `middle_end/flambda2/rocq/heap/FlambdaHeapSpec.v` and
-    `middle_end/flambda2/rocq/heap/FlambdaHeapProofs.v` (the primitives of
+  - `middle_end/flambda2/rocq/semantics/FlambdaHeapSpec.v`,
+    `middle_end/flambda2/rocq/semantics/FlambdaHeapLawsSpec.v` and
+    `middle_end/flambda2/rocq/semantics/FlambdaHeapLawsProofs.v` (the primitives of
     the heap, their effects and coeffects, closed memories; they come
     before the semantics)
   - `middle_end/flambda2/rocq/heap/FlambdaHeapMachineSpec.v` and
@@ -633,8 +637,8 @@ pass into the validator.
   - `middle_end/flambda2/rocq/rewrites/closures/FlambdaExpandSetsSpec.v` and
     `middle_end/flambda2/rocq/rewrites/closures/FlambdaExpandSetsProofs.v`
     (a set of closures that a `Let_set_of_closures` binds at once made
-    the `Let`s of `FlambdaModel.let_closures`, outside code and in the
-    body of code that is bound outside code, for a tool that is given
+    the `Let`s of `FlambdaClosureTermsSpec.let_closures`, outside code and in
+    the body of code that is bound outside code, for a tool that is given
     terms with such bindings; same stream)
   - `middle_end/flambda2/rocq/heap/FlambdaHeapFree*` (a term with no
     primitive of the heap in it exits with the empty heap: the guard of
@@ -815,7 +819,7 @@ tool), delegated by the orchestrator, and:
 - the section "Arrays" of `FlambdaPrimitiveSpec.v` and of its proofs
   (what the primitives of arrays compute on the elements of an
   array); the cases of arrays in `FlambdaHeapSpec.v` and
-  `FlambdaHeapProofs.v` are the heap's
+  `FlambdaHeapLawsProofs.v` are the heap's
 - `middle_end/flambda2/rocq/requests/P1-num-conv.py`,
   `requests/P1-int-shift.py`, `requests/P1-int-bswap.py`,
   `requests/P1-reinterpret.py` (the generators of the examples that

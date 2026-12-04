@@ -3,7 +3,7 @@ open Datatypes
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaPrimitiveSpec
+open FlambdaPrimitiveLawsSpec
 open List
 open ListDef
 open OxCamlOption

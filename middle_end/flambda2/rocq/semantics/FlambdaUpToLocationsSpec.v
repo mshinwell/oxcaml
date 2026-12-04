@@ -46,7 +46,7 @@
    UNREACHABLE GARBAGE IS NOT OBSERVED. Nothing is asked of a cell
    that the values of the exit do not reach, in either heap. What
    they reach ([reaches]): every location that occurs in one of the
-   values, at any depth (FlambdaHeapSpec.locations_of_value: in a
+   values, at any depth (FlambdaHeapLawsSpec.locations_of_value: in a
    field of an immutable block, an element of an immutable array, a
    value slot of a closure, the callee or an argument of a partial
    application); and every location that occurs in the cell that the

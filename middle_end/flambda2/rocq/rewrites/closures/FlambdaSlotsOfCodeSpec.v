@@ -127,6 +127,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSetsOfCodeSpec
   FlambdaContextWhereSpec.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -454,7 +455,7 @@ Definition code_slots_give (c : code_id) (f : function_slot)
    its continuations keep, the code that is bound), and those of the
    closures in its values (those of its variables, of the environments
    that its continuations keep and of the cells of its heap, and what
-   each symbol is bound to; FlambdaSemanticsSpec.state_values_all). *)
+   each symbol is bound to; FlambdaSemanticsLawsSpec.state_values_all). *)
 Definition state_slots_give (c : code_id) (f : function_slot)
     (slot : value_slot) (d : code_id) (s : state) : Prop :=
   expr_slots_give c f slot d (state_vars s) (state_expr s)

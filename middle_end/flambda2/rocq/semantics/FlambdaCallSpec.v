@@ -49,13 +49,122 @@
 (*   Copyright 2014--2020 Jane Street Group LLC                           *)
    *)
 
+(* The following attribution account is retained, byte for byte, from
+   FlambdaModel.v as it was before the split that moved the computations
+   on arities here. In that account, 'this file' means that FlambdaModel.v,
+   and 'the header above' the header of middle_end/flambda2/terms/
+   flambda.mli, which is the same bytes as the header of this file. Of
+   the definitions that it names, three are now in this file:
+   [kinds_agree_on_prefix] and [partial_or_over_application], which it
+   says are after [arity_mismatch] and the conditions of
+   [simplify_direct_function_call] of simplify_apply_expr.ml, and
+   [is_one_param_of_kind_value], one of the functions on arities whose
+   comments name a function of [Flambda_arity]. Every other definition
+   that it names is still in FlambdaModel.v. *)
+
+(* This file is a partial adaptation of files of the compiler: it writes
+   again for the model, with the compiler's names, some of their types and
+   a few of their functions, renamed, cut down and restructured as the
+   comment below says. [expr], [named] and [static_binding] are after
+   [expr_descr], [named] and [static_const_or_code] of
+   middle_end/flambda2/terms/flambda.mli. [const] is after [Const_data.t]
+   of middle_end/flambda2/identifiers/int_ids.ml, and [kind_of_const] after
+   [kind] of middle_end/flambda2/identifiers/reg_width_const.ml.
+   [arity_component] is after the components of an arity of
+   middle_end/flambda2/kinds/flambda_arity.mli, and the functions on
+   arities whose comments name a function of [Flambda_arity] are after
+   those of middle_end/flambda2/kinds/flambda_arity.ml. [static_const] is
+   after a part of [t] of middle_end/flambda2/terms/static_const.mli;
+   [raise_kind] and [trap_action] are after [Raise_kind.t] and [t] of
+   middle_end/flambda2/terms/trap_action.mli; [apply_expr] and [apply_cont]
+   keep some of the fields of [t] of
+   middle_end/flambda2/terms/apply_expr.ml and of
+   middle_end/flambda2/terms/apply_cont_expr.ml; [call_kind] is after
+   [Function_call.t] of middle_end/flambda2/terms/call_kind.mli.
+   [kinds_agree_on_prefix] and [partial_or_over_application] are after
+   [arity_mismatch] and the conditions of [simplify_direct_function_call]
+   of middle_end/flambda2/simplify/simplify_apply_expr.ml. Of the rest,
+   [simple] has the three cases of the view that the compiler gives of its
+   type of simples, and [code_metadata] keeps six fields of the compiler's
+   record among its own; the other definitions are written for the model.
+
+   The header above is that of
+   middle_end/flambda2/terms/flambda.mli,
+   the first of the files of the compiler of which this file transcribes
+   parts. The others:
+   - middle_end/flambda2/identifiers/int_ids.ml,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2020 OCamlPro SAS                                    *)
+(*   Copyright 2014--2020 Jane Street Group LLC                           *)
+   - middle_end/flambda2/identifiers/reg_width_const.ml,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2020 OCamlPro SAS                                    *)
+(*   Copyright 2014--2020 Jane Street Group LLC                           *)
+   - middle_end/flambda2/kinds/flambda_arity.mli,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2023 OCamlPro SAS                                    *)
+(*   Copyright 2014--2023 Jane Street Group LLC                           *)
+   - middle_end/flambda2/terms/static_const.mli,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2021 OCamlPro SAS                                    *)
+(*   Copyright 2014--2021 Jane Street Group LLC                           *)
+   - middle_end/flambda2/terms/trap_action.mli,
+     whose header is the same;
+   - middle_end/flambda2/terms/apply_expr.ml,
+     whose header is the same;
+   - middle_end/flambda2/terms/apply_cont_expr.ml,
+     whose header is the same;
+   - middle_end/flambda2/terms/call_kind.mli,
+     whose header is the same;
+   - middle_end/flambda2/kinds/flambda_arity.ml,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2023 OCamlPro SAS                                    *)
+(*   Copyright 2014--2023 Jane Street Group LLC                           *)
+   - middle_end/flambda2/simplify/simplify_apply_expr.ml,
+     whose header differs from the one above; its lines of authors and
+     of copyright:
+(*                       Pierre Chambart, OCamlPro                        *)
+(*           Mark Shinwell and Leo White, Jane Street Europe              *)
+(*   Copyright 2013--2020 OCamlPro SAS                                    *)
+(*   Copyright 2014--2020 Jane Street Group LLC                           *)
+   *)
+
 (* Function calls: the shape of a call (full, partial, over-application),
    the calls of tupled code, and the running of a call.
 
-   Every definition of this file was moved here, with its comments and
-   unchanged, from FlambdaSemanticsSpec.v as it was before the split. The
-   account of the whole machine is the opening comment of
-   FlambdaSemanticsSpec.v.
+   In this order: the computations on arities that a call uses
+   ([kinds_agree_on_prefix], [is_one_param_of_kind_value],
+   [partial_or_over_application]); [with_extra_args]; [call_code], a full
+   call; [call_shape] and the calls of tupled code ([tuple_access],
+   [tuple_fields_from], [tuple_fields], [detuple], [arguments_for_code],
+   which follow Simplify as the first attribution account above says);
+   the shape of a call of a closure ([shape_of_code_call],
+   [code_ids_allow], [known_arity_full], [shape_of_closure_call],
+   [shape_of_call]) and of a call with no callee ([no_closure],
+   [shape_of_no_callee_call]); and [run_call], which runs a call of a
+   given shape.
+
+   Every definition of this file but the three computations on arities
+   was moved here, with its comments and unchanged, from
+   FlambdaSemanticsSpec.v as it was before the split; those three were
+   moved here, with their comments and unchanged, from FlambdaModel.v.
+   The account of the whole machine is README.md of this folder, section
+   "The machine".
 
    Read before this file: FlambdaEvalSpec.v. Read after it:
    FlambdaControlFlowSpec.v. *)
@@ -69,6 +178,61 @@ From OxCamlFlambda2 Require Export FlambdaStateSpec FlambdaEvalSpec.
 Import ListNotations.
 
 #[local] Set Warnings "-register-all".
+
+(* [arity_mismatch] of simplify/simplify_apply_expr.ml, negated: the
+   kinds of the parameters and of the arguments, each unarized, agree as
+   far as the shorter of the two goes. *)
+Fixpoint kinds_agree_on_prefix (params args : list (list flambda_kind))
+    : bool :=
+  match params, args with
+  | [], _ | _, [] => true
+  | param :: params, arg :: args =>
+    kinds_eqb param arg && kinds_agree_on_prefix params args
+  end.
+
+(* [Flambda_arity.is_one_param_of_kind_value]. *)
+Definition is_one_param_of_kind_value (a : arity) : bool :=
+  match a with
+  | [Singleton Value] => true
+  | _ => false
+  end.
+
+(* The test of arities by which the compiler takes a call made at the
+   arities [args_arity] and [return_arity], of code whose arities are
+   [params_arity] and [result_arity], for a partial application or an
+   over-application ([simplify_direct_function_call]): the arguments
+   agree with the parameters as far as they go, and there are more
+   arguments than parameters and the code returns one [Value], or fewer,
+   but not none, and the call expects one [Value]. The machine makes
+   this test of a call that has not as many arguments as the code has
+   parameters (FlambdaCallSpec.shape_of_closure_call).
+
+   It is a test of the arities and of nothing else. The compiler comes
+   to it with a call whose arguments have the kinds of [args_arity]: one
+   whose arguments have not is [Invalid] already
+   ([simplify_apply_shared]), whatever this test says of its arities;
+   the machine asks that too. And it comes to it with the arguments as
+   the code takes them: for tupled code, after the tuple that a call of
+   unknown arity gives has been taken apart
+   ([simplify_direct_tuple_application]), as the machine does.
+
+   Of the calls with more or fewer arguments than parameters that fail
+   the test, Simplify replaces by [Invalid] those whose arguments do not
+   agree with the parameters as far as they go, and those whose results
+   are not one [Value] as above. The one that is left is a call with no
+   argument of code that has parameters: there the compiler stops with a
+   fatal error, so no term it accepts has one. *)
+Definition partial_or_over_application
+    (args_arity return_arity params_arity result_arity : arity) : bool :=
+  let provided := length args_arity in
+  let params := length params_arity in
+  kinds_agree_on_prefix (unarize_per_parameter params_arity)
+    (unarize_per_parameter args_arity)
+  && (if Nat.ltb params provided
+      then is_one_param_of_kind_value result_arity
+      else
+        Nat.ltb 0 provided && Nat.ltb provided params
+        && is_one_param_of_kind_value return_arity).
 
 (* The exception continuation that a call gives its callee: the caller's,
    to be applied to the exception followed by the extra arguments of the
@@ -309,7 +473,7 @@ Definition arguments_for_code (statics : static_env) (c : code)
    three tests. Otherwise the arguments must be of the kinds of the
    arity that the call is made at, and the arities must pass the test by
    which the compiler takes the call for a partial application or an
-   over-application (FlambdaModel.partial_or_over_application).
+   over-application ([partial_or_over_application]).
    - With more arguments than parameters it is a full call with the
      first of them, at the result arity of the code, which is one
      [Value]; the result is then called with the rest.

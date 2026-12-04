@@ -33,7 +33,8 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaPrimitiveSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveProofs.
+From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -400,11 +401,12 @@ Proof.
   - intros c v' <-. left. reflexivity.
   - intros v c ->. left. reflexivity.
   - intros v v' c <-.
-    apply FlambdaPrimitiveProofs.boxed_number_of_statics_extend.
+    apply FlambdaPrimitiveLawsProofs.boxed_number_of_statics_extend.
     intros s allocated _. apply Hextend.
   - intros v v' tag fields <- Hb. exists fields.
     split; [ | apply Forall2_eq_same ].
-    apply (FlambdaPrimitiveProofs.block_of_statics_extend statics statics' v);
+    apply
+      (FlambdaPrimitiveLawsProofs.block_of_statics_extend statics statics' v);
       [ | exact Hb ].
     intros s allocated _. apply Hextend.
   - intros v v' <-. reflexivity.

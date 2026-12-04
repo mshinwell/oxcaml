@@ -34,8 +34,8 @@ From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaModel FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs
-  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveProofs
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaValueSpec FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaKnownAritySpec FlambdaKnownArityProofs
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
@@ -52,6 +52,7 @@ From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
   FlambdaRegionsCheckedAppliedProofs FlambdaRegionsCheckedMovesProofs
   FlambdaRegionsCheckedDeepProofs FlambdaRegionsCheckedLetProofs
   FlambdaRegionsCheckedSharedProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 Lemma Forall2_of_map {A B C : Type} (R : B -> C -> Prop) (f : A -> B)

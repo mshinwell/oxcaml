@@ -35,8 +35,8 @@ From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs FlambdaValueSpec
-  FlambdaHeapSpec FlambdaHeapProofs FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaClosuresProofs FlambdaRegionsSpec
+  FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaSemanticsSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsReadsProofs FlambdaRegionsFreshProofs
   FlambdaRegionsInvariantSpec FlambdaRegionsCellsProofs
   FlambdaRegionsInvariantProofs
@@ -48,6 +48,7 @@ From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
   FlambdaRegionsCheckedRankProofs FlambdaRegionsCheckedUnknownProofs
   FlambdaRegionsCheckedParamsProofs FlambdaRegionsCheckedJumpProofs
   FlambdaRegionsCheckedStateProofs.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -159,7 +160,7 @@ Proof.
            tuple fields);
     [ | exact Hfields ].
   intros tag block Hblock.
-  destruct (FlambdaSemanticsProofs.block_of_cases _ _ _ _ Hblock)
+  destruct (FlambdaSemanticsLawsProofs.block_of_cases _ _ _ _ Hblock)
     as [-> | (s & -> & Hlookup)].
   - destruct Htuple as [Hplain Hfits].
     cbn [value_plain value_all value_all_cells value_paps] in *.
@@ -300,7 +301,7 @@ Proof.
   intros Hlive Hfields.
   destruct (tuple_fields_block _ _ _ _ Hfields) as [-> | Hblock];
     [ split; [ constructor | intros _; constructor ] | ].
-  destruct (FlambdaSemanticsProofs.block_of_cases _ _ _ _ Hblock)
+  destruct (FlambdaSemanticsLawsProofs.block_of_cases _ _ _ _ Hblock)
     as [-> | (s & -> & Hlookup)].
   - split.
     + exact (proj1 (within_block rs None _ fields) Hlive).

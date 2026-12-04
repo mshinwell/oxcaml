@@ -104,6 +104,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvRefinementSpec FlambdaProvers
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyProjectionsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

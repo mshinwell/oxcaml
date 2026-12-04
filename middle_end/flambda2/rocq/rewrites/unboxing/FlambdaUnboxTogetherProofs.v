@@ -45,14 +45,14 @@
    and its record ([facts_hold]), which is what says that an argument
    that the term shows to be a box is given its number. That the
    result refines the term is then
-   FlambdaSemanticsProofs.simulation_refines. *)
+   FlambdaSemanticsLawsProofs.simulation_refines. *)
 
 From Stdlib Require Import ZArith List Bool Arith Lia Permutation.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaMapSpec FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaPrimitiveProofs FlambdaHeapSpec
-  FlambdaHeapProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaHeapSpec
+  FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNormaliseSpec
   FlambdaNormaliseProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaUnusedParamsProofs FlambdaBlockLoadSpec FlambdaUnboxSpec
@@ -60,6 +60,7 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaUnboxVariantsProofs FlambdaUnboxInScopeSpec
   FlambdaUnboxInScopeProofs FlambdaUntagParamsSpec FlambdaUnboxTogetherSpec.
 From OxCamlFlambda2 Require FlambdaUntagParamsProofs.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 Module Untag := FlambdaUntagParamsProofs.

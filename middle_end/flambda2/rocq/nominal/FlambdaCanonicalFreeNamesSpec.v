@@ -88,6 +88,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaBindersSpec FlambdaHeapSpec FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaAlphaSpec FlambdaNameAbstractionSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

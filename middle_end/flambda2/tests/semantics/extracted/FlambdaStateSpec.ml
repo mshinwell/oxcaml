@@ -1,3 +1,4 @@
+open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaModel
 open FlambdaValueSpec

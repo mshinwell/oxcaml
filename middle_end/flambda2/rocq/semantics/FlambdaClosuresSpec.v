@@ -175,6 +175,8 @@ From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaWellFormedSpec.
+From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
+  FlambdaPrimitiveLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -539,7 +541,7 @@ Definition statics_valid (statics : static_env) : Prop :=
 (* Every value that the state holds is valid: those of its variables, of
    the environments that its continuations keep and of the cells of its
    heap, and what each symbol is bound to
-   (FlambdaSemanticsSpec.state_values_all, which says where a state holds
+   (FlambdaSemanticsLawsSpec.state_values_all, which says where a state holds
    values). *)
 Definition state_valid (s : state) : Prop :=
   state_values_all (fun _ v => value_valid v = true)
@@ -578,7 +580,7 @@ Definition project_function_slot_valid_statement : Prop :=
    environment and what the symbols are bound to are, and the set of a
    closure that the expression makes is well-formed. A primitive gives a
    valid value because it makes its value out of its arguments
-   (FlambdaPrimitiveSpec.eval_prim_preserves_statement). *)
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). *)
 Definition eval_named_valid_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (d : named) (v : value),
     named_sets_well_formed d = true ->

@@ -35,9 +35,10 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
-  FlambdaPrimitiveProofs FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsInvariantSpec FlambdaRegionsReadsProofs.
+From OxCamlFlambda2 Require Import FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -191,7 +192,7 @@ Qed.
 (* ======================================================================== *)
 
 (* The heap of the state is not asked anything, so this is not
-   FlambdaSemanticsProofs.step_values_all, which asks the property of
+   FlambdaSemanticsLawsProofs.step_values_all, which asks the property of
    every cell: here the property is asked of the value that a [Let]
    binds, whatever [exec_named] made it of, and what is shown is of
    the variables and of the continuations alone. It is that proof, on
@@ -1469,7 +1470,7 @@ Qed.
 
 (* A step changes the heap only at a [Let], where the heap after is the
    one that [exec_named] leaves under [live_statics]:
-   FlambdaSemanticsSpec.step_heap_statement, of this machine. *)
+   FlambdaSemanticsLawsSpec.step_heap_statement, of this machine. *)
 Lemma plain_step_heap (rs rs' : region_state) :
   plain_step rs = Region_step rs' ->
   state_heap (rs_state rs') = state_heap (rs_state rs)
