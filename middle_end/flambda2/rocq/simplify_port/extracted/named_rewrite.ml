@@ -30,11 +30,13 @@ module Prim_rewrite = struct
           bound_to : Simple.t
         }
 
+  type port__12_Prim_rewrite_1_t = t
+
   (** val print : Format.formatter -> t -> unit coq_M **)
 
   let print ppf t0 =
     (fun f__1 f__2 f__3 x__0 ->
-      match (x__0 : t) with
+      match (x__0 : port__12_Prim_rewrite_1_t) with
       | Remove_prim -> f__1 ()
       | Invalid x__1 -> f__2 x__1
       | Replace_by_binding { var = x__1; bound_to = x__2 } -> f__3 x__1 x__2)
@@ -47,17 +49,18 @@ module Prim_rewrite = struct
 
   (** val invalid : Flambda_kind.t -> t coq_M **)
 
-  let invalid k = Invalid k
+  let invalid k = (fun x__1 -> (Invalid x__1 : port__12_Prim_rewrite_1_t)) k
 
   (** val remove_prim : t **)
 
-  let remove_prim = Remove_prim
+  let remove_prim = (Remove_prim : port__12_Prim_rewrite_1_t)
 
   (** val replace_by_binding : Variable.t -> Simple.t -> t coq_M **)
 
   let replace_by_binding var bound_to =
     (fun (x__1, x__2) ->
-      (Replace_by_binding { var = x__1; bound_to = x__2 } : t))
+      (Replace_by_binding { var = x__1; bound_to = x__2 }
+        : port__12_Prim_rewrite_1_t))
       (var, bound_to)
 end
 

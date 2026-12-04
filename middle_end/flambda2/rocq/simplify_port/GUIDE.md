@@ -533,6 +533,40 @@ code is NOT established now (section 8).
   the compiler's text as it stands (the types of a recursive group in
   another order); functions that are written for the file (the maker and
   the accessors of a record with a mutable field).
+- WHERE A STRING IS READ. Rocq copies the strings of a type to each use of
+  the type, and OCaml reads a name of a string by what is in scope AT THE
+  USE. A string that writes a constructor or a field bare, or that names
+  the type by its own name, can mean another type there than at the
+  definition (a later type with those names, or of that name), and the
+  extracted file still type-checks: the value is then laid out as the
+  other type. So `tools/portgen` writes every string of a type of the
+  file (what builds a value of it, what matches one, what reads or sets a
+  field) with A NAME THAT IT MAKES FOR THE TYPE: `port__`, then the
+  modules of the file around the type and the type's name, each after its
+  length (`port__12_Prim_rewrite_1_t` for the `t` of `Prim_rewrite`). After
+  the OCaml definition of the type, and before anything that Rocq prints
+  with one of its strings, it writes `Definition port__12_Prim_rewrite_1_t
+  : Type := t_.` (OCaml: `type port__12_Prim_rewrite_1_t = t`), and each
+  string gives the made name as the type of what it builds or takes apart:
+  `(Remove_prim : port__12_Prim_rewrite_1_t)`. Read from the left, a made
+  name gives back its parts, so no other type of the file has it. And NO
+  TYPE THAT THE COMPILATION OF THE FILE CAN SEE may have a name that
+  begins with `port__`: the tool refuses a file if the file declares such
+  a type anywhere, or if a compiled interface on the load path of its
+  typed tree declares one at any depth. OCaml then takes the constructor
+  or the field from this type at every use, or stops: where the made name
+  is not in scope (a type of a module of the file whose string is used
+  outside the module) the extracted file does not compile.
+- THE STRING OF THE TYPE ITSELF (after `Extract Inductive .. =>`) is the
+  type's own name, and Rocq prints it bare wherever the text names the
+  `Inductive`: in a later type outside the module of the type the bare
+  name can be another type. A type whose name in Rocq is a `Definition`
+  with the compiler's text (`Definition t : Type := t_.`) is named by that
+  definition, which Rocq prints with its modules (`First.t`). A type that
+  has no such definition (a type of a group, a type whose name is taken
+  in Rocq, an abstract record of a group) is named, in every type after
+  the definition of its made name, BY ITS MADE NAME (`Definition alias :
+  Type := First.port__5_First_1_t.`).
 - OCaml text that must be in the extracted file as it is (`open!`, such a
   type, `exception E`, a functor application, a wrapper with an optional
   argument) goes between a line `(*OCAML` and a line `OCAML*)` (copied to

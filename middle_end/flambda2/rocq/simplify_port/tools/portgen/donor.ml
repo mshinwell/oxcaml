@@ -322,6 +322,10 @@ type file =
     opened_unreadable : bool;
         (** one of those modules is not a name, or its signature cannot be read:
             the three lists above do not have its names *)
+    reserved_types : string list;
+        (** the types that the compilation of the file can see and whose name
+            begins with [port__], each with where it is declared; and what of
+            the load path could not be read *)
     exported_modules : string list;
         (** the modules that the interface of the file has *)
     exported_values : string list list

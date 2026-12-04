@@ -1028,6 +1028,98 @@ let exported_values cmt_file =
     in
     values [] infos.cmi_sign
 
+(* THE NAMES THAT THE TOOL MAKES FOR THE STRINGS OF A TYPE BEGIN WITH [port__]
+   ([Port.made_name]). Where a made name is not in scope OCaml must stop, so no
+   type that the compilation of the file can see may have a name that begins so:
+   OCaml would take it. The types (a class is one) with such a name: those that
+   the file declares, ANYWHERE in it (in a signature or a local module too), and
+   those that a compiled interface on the load path of the file declares, AT ANY
+   DEPTH (in a module type, in the parameter or the result of a functor too).
+   That is every interface that an [open], an [include], a functor or the
+   command line can bring into scope; the tool does not ask which of them the
+   file uses. A directory that the typed tree names from where it stood is
+   looked for under the build root that the tool was given and under the
+   directory where the compiler ran. A directory that is in neither place, and
+   an interface that cannot be read, are in the list too, with words that say
+   so. *)
+let reserved_types (cmt : Cmt_format.cmt_infos) (str : structure) =
+  let found = ref [] in
+  let note where name =
+    if String.starts_with ~prefix:"port__" name
+    then found := (name ^ ", declared in " ^ where) :: !found
+  in
+  let default = Tast_iterator.default_iterator in
+  let class_ next sub (c : _ class_infos) =
+    note "the file" c.ci_id_name.txt;
+    next sub c
+  in
+  let it =
+    { default with
+      type_declaration =
+        (fun sub d ->
+          note "the file" d.typ_name.txt;
+          default.type_declaration sub d);
+      class_declaration = class_ default.class_declaration;
+      class_description = class_ default.class_description;
+      class_type_declaration = class_ default.class_type_declaration
+    }
+  in
+  it.structure it str;
+  let rec signature where (s : Types.signature) = List.iter (item where) s
+  and item where (i : Types.signature_item) =
+    match i with
+    | Sig_value _ | Sig_typext _ -> ()
+    | Sig_type (id, _, _, _)
+    | Sig_class (id, _, _, _)
+    | Sig_class_type (id, _, _, _) ->
+      note where (Ident.name id)
+    | Sig_module (_, _, md, _, _) -> module_type where md.md_type
+    | Sig_modtype (_, mtd, _) -> Option.iter (module_type where) mtd.mtd_type
+  and module_type where (m : Types.module_type) =
+    match m with
+    | Mty_ident _ | Mty_alias _ -> ()
+    | Mty_signature s -> signature where s
+    | Mty_functor (parameter, result) ->
+      (match parameter with Unit -> () | Named (_, m) -> module_type where m);
+      module_type where result
+  in
+  let interfaces dir =
+    match Sys.readdir dir with
+    | exception _ -> false
+    | names ->
+      Array.sort compare names;
+      Array.iter
+        (fun name ->
+          if Filename.check_suffix name ".cmi"
+          then
+            let file = Filename.concat dir name in
+            match Cmi_format.read_cmi file with
+            | exception _ ->
+              found
+                := ("the interface " ^ file ^ ", which cannot be read")
+                   :: !found
+            | cmi -> signature file cmi.cmi_sign)
+        names;
+      true
+  in
+  List.iter
+    (fun dir ->
+      let places =
+        if Filename.is_relative dir
+        then
+          List.sort_uniq compare
+            [ Filename.concat !Common.build_root dir;
+              Filename.concat cmt.cmt_builddir dir ]
+        else [dir]
+      in
+      if not (List.exists Fun.id (List.map interfaces places))
+      then
+        found
+          := ("the directory " ^ dir ^ " of the load path, which cannot be read")
+             :: !found)
+    (cmt.cmt_loadpath.visible @ cmt.cmt_loadpath.hidden);
+  List.rev !found
+
 (* [read BUILD_ROOT SOURCE_ROOT FILE.cmt] *)
 let read ~build_root ~source_root cmt_file : (file, string) result =
   Common.build_root := build_root;
@@ -1206,6 +1298,7 @@ let read ~build_root ~source_root cmt_file : (file, string) result =
             opened_constructors;
             opened_modules;
             opened_unreadable;
+            reserved_types = reserved_types cmt str;
             exported_modules = exported_modules cmt_file;
             exported_values = exported_values cmt_file
           })

@@ -510,6 +510,13 @@ type state =
         (** the records of the file that are abstract in Rocq because they are
             defined together with other types: the key of the type, its maker
             and its eliminator *)
+    mutable made : string list;
+        (** the types of the file, by their keys, that have a made name
+            ([made_definition]) *)
+    mutable defined_by_text : string list;
+        (** and those whose own name in Rocq is a definition with the compiler's
+            text ([Extract Constant]): Rocq prints such a name with the modules
+            around it *)
     mutable setters : (string * string list * string) list;
         (** the setters of record updates that are written: the key of the type,
             the fields in the order of the text, the name *)
@@ -7202,9 +7209,6 @@ type type_facts =
         (** its definition is the compiler's text at the head of the extracted
             file *)
     group : group_role;
-    hidden_later : bool;
-        (** a module that the same items define after it has a type of its name:
-            the strings of its directives cannot name the type *)
     later_constructors : SS.t;
         (** the constructors of the variants that the same items define after it
         *)
@@ -7218,6 +7222,52 @@ type type_facts =
         (** those among them that have the name of a field of another record of
             these items: the field keeps the name *)
   }
+
+(* THE NAME BY WHICH THE STRINGS OF A TYPE NAME IT (GUIDE.md, section 4). Rocq
+   puts a string of a type at each use, and there OCaml reads a name by what is
+   in scope. So the strings do not write the name of the type, which a later
+   type can take, but a name that the tool makes for it and that nothing else
+   has: [port__], then the modules around the type and its name, each after its
+   length ([port__12_Prim_rewrite_1_t] for [Prim_rewrite.t]). The lengths make
+   it ONE NAME IN THE WHOLE FILE: read from the left, a made name gives back its
+   parts, so two types have one made name only if they have the same modules
+   around them and the same name, and the file has no two such types. And no
+   type that the compilation of the file can see has a name that begins with
+   [port__]: such a file is refused ([Reader.reserved_types]). OCaml then takes
+   a constructor or a field from this type at every use, or stops where the name
+   is not in scope. *)
+let made_name (d : type_declaration) =
+  "port__"
+  ^ String.concat "_"
+      (List.map
+         (fun part -> string_of_int (String.length part) ^ "_" ^ part)
+         ((st ()).module_path @ [d.td_name]))
+
+(* [type port__t = t]: it stands after the definition of the type and before
+   anything that Rocq prints with a string of the type *)
+let made_definition (d : type_declaration) rocq =
+  let s = st () in
+  s.made <- d.td_key :: s.made;
+  let xs = String.concat " " (x__ (List.length d.td_parameters)) in
+  if xs = ""
+  then Printf.sprintf "Definition %s : Type := %s." (made_name d) rocq
+  else
+    Printf.sprintf "Definition %s (%s : Type) : Type := %s %s." (made_name d) xs
+      rocq xs
+
+(* THE STRING OF THE TYPE ITSELF. Rocq prints the name of an [Inductive], or of
+   an abstract type, that has an OCaml string by that string wherever the text
+   names the type, without the modules around it: in a later type outside the
+   module of the type ([type alias = First.t]) the bare name can be another
+   type. So, once the made name of such a type is defined, the text names the
+   type by its made name: a definition of Rocq, which Rocq prints with its
+   modules, and which is this type or is not in scope. A type whose own name in
+   Rocq is a definition with the compiler's text is printed with its modules
+   already, and keeps its name. *)
+let named_by_made_name (d : type_declaration) =
+  let s = st () in
+  if List.mem d.td_key s.made && not (List.mem d.td_key s.defined_by_text)
+  then s.types <- (d.td_key, made_name d) :: List.remove_assoc d.td_key s.types
 
 let source_lines (l : loc) : string list =
   String.split_on_char '\n' (source_text l)
@@ -7484,6 +7534,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       d.td_parameters
   in
   let alias inner =
+    s.defined_by_text <- d.td_key :: s.defined_by_text;
     match parameters with
     | [] ->
       [ R.Sentence (Printf.sprintf "Definition %s : Type := %s." rocq inner);
@@ -7558,13 +7609,18 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
     in
     if note = "" then mark else note ^ "\n" ^ mark
   in
-  (* the type as an annotation in a string of a directive *)
-  let annotation =
+  (* the type as an annotation in a string of a directive: by its made name *)
+  let annotation () =
     match parameters with
-    | [] -> d.td_name
-    | [_] -> "_ " ^ d.td_name
+    | [] -> made_name d
+    | [_] -> "_ " ^ made_name d
     | l ->
-      "(" ^ String.concat ", " (List.map (fun _ -> "_") l) ^ ") " ^ d.td_name
+      "(" ^ String.concat ", " (List.map (fun _ -> "_") l) ^ ") " ^ made_name d
+  in
+  (* its definition, where the type is not one of a group (a group has them
+     after all its types) *)
+  let made rocq =
+    if facts.group = Alone then [R.Sentence (made_definition d rocq)] else []
   in
   let items =
     match d.td_kind, d.td_manifest with
@@ -7721,18 +7777,8 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       if plain
       then marks_place @ [inductive_item note]
       else
-        let t = annotation in
-        if facts.hidden_later && told
-        then
-          refuse l
-            ("the type " ^ d.td_name
-           ^ " has a constructor that another type has too, and a module after \
-              it has a type of its name");
-        (* [(e : t)], or [e] where the name of the type would mean another type
-           at a use (tools/given.py takes both) *)
-        let typed e =
-          if facts.hidden_later then e else Printf.sprintf "(%s : %s)" e t
-        in
+        let t = annotation () in
+        let typed e = Printf.sprintf "(%s : %s)" e t in
         let builder (c : constructor_declaration) =
           match c.cd_inline with
           | Some fields_ ->
@@ -7746,14 +7792,11 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                             f.fd_name ^ " = " ^ x)
                           fields_ xs))))
           | None -> (
-            if not told
-            then c.cd_name
-            else
-              match x__ (List.length c.cd_arguments) with
-              | [] -> Printf.sprintf "(%s : %s)" c.cd_name t
-              | xs ->
-                Printf.sprintf "(fun %s -> (%s %s : %s))" (tuple_of xs)
-                  c.cd_name (tuple_of xs) t)
+            match x__ (List.length c.cd_arguments) with
+            | [] -> typed c.cd_name
+            | xs ->
+              Printf.sprintf "(fun %s -> %s)" (tuple_of xs)
+                (typed (c.cd_name ^ " " ^ tuple_of xs)))
         in
         let arm i (c : constructor_declaration) =
           let f = Printf.sprintf "f__%d" (i + 1) in
@@ -7788,7 +7831,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                       (List.mapi
                          (fun i _ -> Printf.sprintf "f__%d" (i + 1))
                          constructors))
-                   (if facts.hidden_later then "x__0" else typed "x__0")
+                   (typed "x__0")
                    (String.concat " | " (List.mapi arm constructors)))
           else ""
         in
@@ -7804,14 +7847,19 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
           marks_place
           @ [ R.Together
                 ([inductive_item (in_place_note ()); directive]
-                @ definition_in_place ()) ]
+                @ definition_in_place () @ made inductive) ]
         else if facts.head
-        then marks_place @ [R.Together [block (); inductive_item ""; directive]]
+        then
+          marks_place
+          @ [ R.Together
+                ([block (); inductive_item ""; directive] @ made inductive) ]
         else if member
         then marks_place @ [R.Together [inductive_item note; directive]]
         else
           marks_place
-          @ [R.Together ([inductive_item note; directive] @ alias inductive)]
+          @ [ R.Together
+                ([inductive_item note; directive]
+                @ alias inductive @ made inductive) ]
     | Record fields_, None
       when List.exists (fun (f : field_declaration) -> f.fd_mutable) fields_ ->
       (* A record with a mutable field (the hand port's form,
@@ -7892,6 +7940,8 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                   Printf.sprintf "Parameter %s : Type." rocq;
                   Printf.sprintf "Extract Constant %s =>\n  %s." rocq
                     (R.quote (definition_text d));
+                  (s.defined_by_text <- d.td_key :: s.defined_by_text;
+                   made_definition d rocq);
                   R.fill ~ind:2 ~col:0
                     [ "Parameter";
                       maker;
@@ -7900,11 +7950,12 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                       ^ " -> M " ^ rocq ^ "." ];
                   Printf.sprintf "Extract Constant %s => %s." maker
                     (R.quote
-                       (Printf.sprintf "fun %s -> { %s }" names
+                       (Printf.sprintf "fun %s -> ({ %s } : %s)" names
                           (String.concat "; "
                              (List.map
                                 (fun (f : field_declaration) -> f.fd_name)
-                                fields_)))) ]
+                                fields_))
+                          (annotation ()))) ]
                @ List.concat_map
                    (fun (f : field_declaration) ->
                      if f.fd_mutable
@@ -7916,7 +7967,9 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                                (R.ty_text 2 (ty f.fd_loc f.fd_type)) ];
                          Printf.sprintf "Extract Constant get_%s => %s."
                            f.fd_name
-                           (R.quote (Printf.sprintf "fun t -> t.%s" f.fd_name));
+                           (R.quote
+                              (Printf.sprintf "fun (t : %s) -> t.%s"
+                                 (annotation ()) f.fd_name));
                          R.fill ~ind:2 ~col:0
                            [ "Parameter";
                              "set_" ^ f.fd_name;
@@ -7930,8 +7983,9 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                               (let t =
                                  if f.fd_name = "t" then "t__0" else "t"
                                in
-                               Printf.sprintf "fun %s %s -> %s.%s <- %s" t
-                                 f.fd_name t f.fd_name f.fd_name)) ]
+                               Printf.sprintf "fun (%s : %s) %s -> %s.%s <- %s"
+                                 t (annotation ()) f.fd_name t f.fd_name
+                                 f.fd_name)) ]
                      else
                        [ R.fill ~ind:2 ~col:0
                            [ "Parameter";
@@ -7939,8 +7993,9 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
                              Printf.sprintf ": %s -> %s." rocq
                                (R.ty_text 0 (ty f.fd_loc f.fd_type)) ];
                          Printf.sprintf "Extract Constant %s => %s." f.fd_name
-                           (R.quote (Printf.sprintf "fun t -> t.%s" f.fd_name))
-                       ])
+                           (R.quote
+                              (Printf.sprintf "fun (t : %s) -> t.%s"
+                                 (annotation ()) f.fd_name)) ])
                    fields_)) ]
     | Record fields_, None ->
       (* the name in Rocq of each field: a field whose name is taken (a word of
@@ -8007,13 +8062,7 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
       if plain
       then marks_place @ [record_item note]
       else
-        let t = annotation in
-        if facts.hidden_later
-        then
-          refuse l
-            ("the record " ^ d.td_name
-           ^ " has strings that name it, and a module after it has a type of \
-              its name");
+        let t = annotation () in
         let xs = x__ (List.length fields_) in
         let record_text =
           Printf.sprintf "({ %s } : %s)"
@@ -8047,16 +8096,21 @@ let type_declaration (top : context) ~values ~projections ~(facts : type_facts)
           marks_place
           @ [ R.Together
                 ((record_item (in_place_note ()) :: directives)
-                @ definition_in_place ()) ]
+                @ definition_in_place () @ made record) ]
         else if facts.head
         then
-          marks_place @ [R.Together (block () :: record_item "" :: directives)]
+          marks_place
+          @ [ R.Together
+                ((block () :: record_item "" :: directives) @ made record) ]
         else if member
         then marks_place @ [R.Together (record_item note :: directives)]
         else
           marks_place
-          @ [R.Together ((record_item note :: directives) @ alias record)]
+          @ [ R.Together
+                ((record_item note :: directives) @ alias record @ made record)
+            ]
   in
+  if facts.group = Alone then named_by_made_name d;
   List.concat_map
     (fun (i : R.item) ->
       if i == label_place
@@ -8539,6 +8593,8 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
       setters = [];
       mutable_records = [];
       abstract_records = [];
+      made = [];
+      defined_by_text = [];
       pending = [];
       abstract_types = [];
       updates = [];
@@ -8549,6 +8605,13 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
   if file.opened_unreadable
   then
     raise (Refused "the file opens a module whose values the tool cannot read");
+  (match file.reserved_types with
+  | [] -> ()
+  | first :: _ ->
+    raise
+      (Refused
+         ("a name of the form that the tool makes for the strings of a type: "
+        ^ first)));
   (match
      List.find_opt
        (fun v ->
@@ -8828,25 +8891,6 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
                  x))
         parts
     in
-    (* Does a module that these items define after an item have, at any depth, a
-       type of the name of a type of the item? *)
-    let hidden_later (i : item) (d : type_declaration) =
-      let rec types (items : item list) =
-        List.concat_map
-          (fun (x : item) ->
-            match x.i_desc with
-            | Type ds -> List.map (fun (d : type_declaration) -> d.td_name) ds
-            | Module (_, _, Structure (sub, _)) -> types sub
-            | _ -> [])
-          items
-      in
-      List.exists
-        (fun (x : item) ->
-          match x.i_desc with
-          | Module (_, _, Structure (sub, _)) -> List.mem d.td_name (types sub)
-          | _ -> false)
-        (items_after i items)
-    in
     (* TYPES THAT THE COMPILER DEFINES TOGETHER ([type a = .. and b = ..]). Rocq
        prints the compiler's text of all of them as the text of the first
        (GUIDE.md, section 4; tools/given.py reads the definitions of the others
@@ -9030,6 +9074,7 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
                      no d
                        "is the first of them, is abstract in Rocq, and has a \
                         name that is taken";
+                   s.defined_by_text <- d.td_key :: s.defined_by_text;
                    R.Sentence
                      (Printf.sprintf "Extract Constant %s =>\n  %s." rocq
                         (R.quote text)))
@@ -9049,7 +9094,6 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
         let facts =
           { head = false;
             group = (if d == carrier then Carrier text else Member);
-            hidden_later = hidden_later i d;
             later_constructors =
               SS.of_list (List.concat_map constructors_of later);
             later_fields =
@@ -9153,7 +9197,7 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
                      (List.map2
                         (fun (f : field_declaration) x -> f.fd_name ^ " = " ^ x)
                         fields xs))
-                  d.td_name
+                  (made_name d)
               in
               [ R.Sentence
                   (R.fill ~ind:2 ~col:0
@@ -9204,10 +9248,21 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
               (String.concat ", " l))
       in
       keep "types that are defined together" i.i_loc "type";
+      let made_names =
+        List.filter_map
+          (fun (d : type_declaration) ->
+            match d.td_kind with
+            | Variant _ | Record _ ->
+              Some
+                (R.Sentence (made_definition d (List.assoc d.td_key s.types)))
+            | Abstract | Open_type -> None)
+          ds
+      in
+      List.iter named_by_made_name ds;
       [ R.Together
           ([ R.Comment (note_of i.i_loc.line i.i_loc.last_line);
              R.Comment (comment_fill words) ]
-          @ abstract_types @ written @ makers) ]
+          @ abstract_types @ written @ made_names @ makers) ]
     in
     let one (group : item list) : R.item list =
       let i = List.hd group in
@@ -9225,7 +9280,6 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
           let facts =
             { head = SS.mem d.td_key head_types;
               group = Alone;
-              hidden_later = hidden_later i d;
               later_constructors =
                 SS.of_list (List.concat_map constructors_of (after type_decls));
               later_fields =

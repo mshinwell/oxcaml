@@ -36,7 +36,7 @@ Inductive t_ : Type :=
 | Remove_prim : t_
 | Invalid : Flambda_kind.t -> t_
 | Replace_by_binding : Variable_.t -> Simple.t -> t_.
-Extract Inductive t_ => "t" [ "Remove_prim" "Invalid" "(fun (x__1, x__2) -> (Replace_by_binding { var = x__1; bound_to = x__2 } : t))" ] "(fun f__1 f__2 f__3 x__0 -> match (x__0 : t) with Remove_prim -> f__1 () | Invalid x__1 -> f__2 x__1 | Replace_by_binding { var = x__1; bound_to = x__2 } -> f__3 x__1 x__2)".
+Extract Inductive t_ => "t" [ "(Remove_prim : port__12_Prim_rewrite_1_t)" "(fun x__1 -> (Invalid x__1 : port__12_Prim_rewrite_1_t))" "(fun (x__1, x__2) -> (Replace_by_binding { var = x__1; bound_to = x__2 } : port__12_Prim_rewrite_1_t))" ] "(fun f__1 f__2 f__3 x__0 -> match (x__0 : port__12_Prim_rewrite_1_t) with Remove_prim -> f__1 () | Invalid x__1 -> f__2 x__1 | Replace_by_binding { var = x__1; bound_to = x__2 } -> f__3 x__1 x__2)".
 Definition t : Type := t_.
 Extract Constant t =>
   "| Remove_prim
@@ -45,6 +45,7 @@ Extract Constant t =>
         { var : Variable.t;
           bound_to : Simple.t
         }".
+Definition port__12_Prim_rewrite_1_t : Type := t_.
 
 (* 28-33 *)
 Definition print (ppf : Format.formatter) (t : Named_rewrite.Prim_rewrite.t)
