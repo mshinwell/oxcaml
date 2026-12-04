@@ -102,6 +102,12 @@ let is_library_unit u =
   u = "Stdlib"
   || (starts_with ~prefix:"Flambda2_" u && not (has_double_underscore u))
 
+(* A library's own list of its modules, as a file of that library names it
+   ([Flambda2_types__], whose [Meet_env] is [Flambda2_types__Meet_env]). *)
+let is_own_list_unit u =
+  let n = String.length u in
+  starts_with ~prefix:"Flambda2_" u && n > 2 && String.sub u (n - 2) 2 = "__"
+
 (* The name of a module as the compiler's sources write it: an alias is followed
    when it is local to a file of Simplify, or a member of a file of Simplify
    ([Simplify_import.DA]) or of a library's list of modules. An alias inside
@@ -127,7 +133,10 @@ let rec source_module env (p : Path.t) : Path.t =
       | id when Ident.persistent id -> (
         let u = Ident.name id in
         is_simplify_unit u
-        || match m' with Pident _ -> is_library_unit u | _ -> false)
+        ||
+        match m' with
+        | Pident _ -> is_library_unit u || is_own_list_unit u
+        | _ -> false)
       | _ -> true
       | exception _ -> false
     in
