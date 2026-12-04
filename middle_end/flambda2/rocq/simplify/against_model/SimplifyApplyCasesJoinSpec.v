@@ -26,28 +26,26 @@
  ******************************************************************************)
 
 
-(* AN [Apply] SPLIT BY THE MODEL'S CALL KIND, AND THE CASES OF THE
-   INDUCTION JOINED. [is_apply_direct]: an [Apply] whose model call kind
-   is the direct call of a code id; [is_apply_not_direct]: one whose call
-   kind is no direct call; every [Apply] is one or the other
-   ([is_apply_split_statement]). [down_at] and [up_at]
-   (SimplifyExprInductionSpec.v) quantify over a world whose term must be
-   covered ([down_pre], [up_pre]); [down_case] and [up_case] cover
-   [covered /\ is_c], and their hypotheses ([down_below], [up_below]) do
-   not name [is_c]. So two cases that together cover a predicate give the
-   case at it ([down_case_join_statement], [up_case_join_statement]), and
-   a case at a predicate gives the case at a smaller one
-   ([down_case_weaken_statement], [up_case_weaken_statement]). At an
-   [Apply]: the case at the direct calls and the case at the others give
-   the case at [is_apply], each way ([apply_cases_join_statement]).
-   Statements only; the proofs are in SimplifyApplyCasesJoinProofs.v.
+(* This file splits an [Apply] of the model by its call kind, and states
+   that the cases of the induction over a term (SimplifyExprInductionSpec.v)
+   can be joined and weakened. The proofs are in
+   SimplifyApplyCasesJoinProofs.v. README.md explains the term model.
 
-   WHAT IT DOES NOT GIVE: either case. The cases are of the choice that a
-   statement gives them ([reads], [asks], the data); the join asks that
-   both be of ONE choice, and the choice of SimplifyExprCorrectSpec.v has
-   today at an [Apply] the clauses of the indirect kinds only. A choice
-   that reads a direct call, by its own clauses where the model's call
-   kind is direct, is not in this file.
+   The case at a predicate [is_c] on terms of the model is [down_case] at
+   [is_c] on the way down ([simplify_expr]) and [up_case] at [is_c] on the
+   way up ([rebuild_expr]); these are the premises of the induction. They
+   conclude [down_at] and [up_at] at the terms that [covered] admits and of
+   which [is_c] holds, and [down_at] and [up_at] ask that the term be
+   admitted ([down_pre], [up_pre]). Their hypotheses, [down_below] and
+   [up_below], do not name [is_c]. The statements are:
+   - [is_apply_split_statement]: every [Apply] satisfies [is_apply_direct]
+     or [is_apply_not_direct];
+   - [down_case_join_statement], [up_case_join_statement]: the cases at [P]
+     and at [Q] give the case at a [C] whose terms satisfy [P] or [Q];
+   - [down_case_weaken_statement], [up_case_weaken_statement]: the case at
+     [P] gives the case at a [Q] whose terms satisfy [P];
+   - [apply_cases_join_statement]: the cases at [is_apply_direct] and at
+     [is_apply_not_direct] give the case at [is_apply], on each way.
 
    This file follows no file of the compiler. *)
 
@@ -56,13 +54,13 @@ From OxCamlFlambda2 Require FlambdaModel.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyExprFormsSpec.
 
-(* An [Apply] whose model call kind is the direct call of a code id. *)
+(* An [Apply] whose call kind in the model is a direct call of a code id. *)
 Definition is_apply_direct (e_m : FlambdaModel.expr) : Prop :=
   exists (ap : FlambdaModel.apply_expr) (c : FlambdaModel.code_id),
     e_m = FlambdaModel.Apply ap
     /\ FlambdaModel.ap_call_kind ap = FlambdaModel.Direct c.
 
-(* An [Apply] whose model call kind is no direct call. *)
+(* An [Apply] whose call kind in the model is not a direct call. *)
 Definition is_apply_not_direct (e_m : FlambdaModel.expr) : Prop :=
   exists ap : FlambdaModel.apply_expr,
     e_m = FlambdaModel.Apply ap
@@ -73,8 +71,7 @@ Definition is_apply_split_statement : Prop :=
   forall e_m : FlambdaModel.expr,
     is_apply e_m -> is_apply_direct e_m \/ is_apply_not_direct e_m.
 
-(* THE JOIN ON THE WAY DOWN: cases at [P] and at [Q] that together cover
-   [C] give the case at [C]. *)
+(* The join on the way down. *)
 Definition down_case_join_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
@@ -87,7 +84,7 @@ Definition down_case_join_statement : Prop :=
     down_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok C.
 
-(* THE JOIN ON THE WAY UP. *)
+(* The join on the way up. *)
 Definition up_case_join_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
@@ -100,7 +97,7 @@ Definition up_case_join_statement : Prop :=
     up_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok C.
 
-(* A CASE AT [P] GIVES THE CASE AT EVERY SMALLER [Q], on the way down. *)
+(* The weakening on the way down. *)
 Definition down_case_weaken_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
@@ -111,7 +108,7 @@ Definition down_case_weaken_statement : Prop :=
     down_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok Q.
 
-(* The same on the way up. *)
+(* The weakening on the way up. *)
 Definition up_case_weaken_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
@@ -122,8 +119,8 @@ Definition up_case_weaken_statement : Prop :=
     up_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok Q.
 
-(* AT AN [Apply]: the case at the direct calls and the case at the
-   others give the case at [is_apply], each way. *)
+(* At an [Apply], the case at the direct calls and the case at the other
+   calls give the case at [is_apply], on each way. *)
 Definition apply_cases_join_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok,

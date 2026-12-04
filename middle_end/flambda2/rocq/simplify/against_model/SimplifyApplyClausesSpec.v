@@ -25,83 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CLAUSES OF AN [Apply] IN THE ONE CHOICE OF THE INDUCTION OVER A
-   TERM (SimplifyExprCorrectSpec.v): the reading of a call, what an
-   [Apply] asks of its run on the way down, the data of an [Apply], the
-   reading of the uses that a call records, and what an [Apply] asks
-   of its run on the way up. Definitions only; no claim, no
-   statement.
+(* This file defines the clauses of an [Apply] in the choice of clauses at
+   which SimplifyExprCorrectSpec.v states the induction over a term
+   (SimplifyExprInductionSpec.v). It states no claim. README.md explains
+   the terms reading and Rocq text of Simplify. In [later_ok] and
+   [later_same], only returns from [ok] states that hold the specified
+   inputs are checked.
 
-   1. THE READING OF A CALL ([call_reads]), in the form of a nest: the
-      getters of [Apply] answer, from every state of record after the
-      state of the reading that holds the call, parts that read there
-      as the parts of the model's call: the callee and the arguments as
-      simples; the result continuation is [Return k] and [k] reads as
-      the model's return continuation (the model has no call that never
-      returns); the handler of the exception continuation reads as the
-      model's exception continuation, and its extra arguments as the
-      model's, with their kinds; the two arities, parameter by
-      parameter, by the kinds of their components, whatever their
-      subkinds ([arity_reads_kinds]); the call kind is a function call
-      of unknown arity, or of known arity with no code ids
-      ([call_kind_reads]). A DIRECT CALL, A CALL OF KNOWN ARITY WITH
-      CODE IDS, A METHOD CALL, A C CALL AND AN EFFECT READ AS NO CALL
-      YET: the model has no term for the last three, and no reading of
-      a code id is given yet.
-   2. WHAT AN [Apply] ASKS ([asks_apply]): THE CLASS OF THE CALLS KEPT
-      WHERE THE CALLEE'S TYPE GIVES NOTHING, of an indirect call that
-      Simplify keeps as it is
-      ([simplify_function_call_where_callee's_type_unavailable] of
-      Simplify_apply_expr.v, reached from [simplify_function_call] where
-      the meet of the callee's type with a single closures entry needs a
-      meet, and, for a call of unknown arity, so does the meet of its
-      code ids). At the state after [Expr.descr]: the call kind of the
-      model's call is one of those two; the callee and the arguments may
-      occur in terms; the text's [simplify_apply_shared] answers [Ok]
-      (the kinds of the arguments are those of the arity), and of what
-      it answers, the two meets above answer [Need_meet]; the handler
-      of each of the two continuations that the getters answer has the
-      kinds of what the call gives it, as the arity recorded for it
-      reads (of their subkinds nothing is asked). SHUT OUT: every other
-      call (inlined, made direct, specialised, of a known closure, of a
-      callee known to be invalid, of a mismatch of kinds).
-   3. THE DATA OF AN [Apply] ([apply_kept_data]): the simplified
-      expression is a call and nothing around it, whose call reads at
-      the state as a call that does as the model's call does
-      ([FlambdaModelCallsSpec.call_as] at [good]), with the same two
+   1. [reads_apply]: the call of an [Apply] has the model's call [ap_m] as
+      a reading ([call_reads]). Only two call kinds have a reading
+      ([call_kind_reads]): indirect calls of unknown arity, and indirect
+      calls of known arity with no code ids.
+   2. [asks_apply]: what an [Apply] asks of its run on the way down, the
+      downwards traversal ([kept_class]). For indirect calls with a callee
+      type, [kept_class] tests the meets for the path to
+      [simplify_function_call_where_callee's_type_unavailable] in
+      Simplify_apply_expr.v.
+   3. [apply_kept_data]: the simplified expression is a call and nothing
+      around it, whose call does as [ap_m] does, with the same two
       continuations.
-   4. THE USES ([uses_read_wide]): the [uses_read], where a use
-      reads by [use_reads] OR AS THE USE OF THE MODEL'S RULE OF A CALL
-      ([use_reads_declared]): the typing environment recorded with it
-      reads as [tenv]; its argument types read as types [ts] of the
-      model, each of its kind, no alias, naming nothing, well formed
-      ([types_fit]); and the model's use is [tenv] with some variables
-      that it does not know, all different, defined at those kinds and
-      each then given its type of [ts] ([typed_params_env]), and those
-      variables as the arguments. THE TYPES ARE THOSE THAT THE COMPILER
-      RECORDS (of a value that is not null, of a subkind), not the
-      unknown types of the kinds. A relation: the variables are not
-      read from the compiler. Every reading by [uses_read] is one by
-      [uses_read_wide].
-   5. WHAT AN [Apply] ASKS ON THE WAY UP ([asks_up_apply]): the
-      simplified expression is a call and nothing around it, with a use
-      [id] of its return continuation; at the accumulator, a
-      continuation that reads as the model's return continuation stays
-      (SimplifyExprUpReadingsSpec.stays: no shortcut, no rewrite, not
-      inlinable) OR HAS A REWRITE THAT KEEPS EVERY PARAMETER AND ADDS
-      NONE (SimplifyExprRewriteUnchangedSpec.stays_unchanged: every
-      original parameter used, every extra parameter unused), and its
-      use [id] is specialised to no continuation; a continuation that
-      reads as the model's exception continuation stays; and the
-      accumulator rebuilds terms (SimplifySwitchUpSpec.rebuilds_terms).
-      So [rebuild_apply] keeps the call with its two continuations (a
-      rewrite that keeps every parameter and adds none takes the branch
-      of no rewrite in [rewrite_fixed_arity_continuation0]). SHUT OUT: a
-      call whose return continuation has another rewrite (the
-      wrapper that [rewrite_fixed_arity_continuation] makes), a
-      shortcut (an alias) or a specialisation; a call whose exception
-      continuation has a rewrite (the extra arguments of
-      [update_exn_continuation_extra_args]) or a shortcut.
+   4. [uses_read_wide]: as [uses_read], but a use may also have as a
+      reading the use that the model's rule of a call makes
+      ([use_reads_declared]).
+   5. [asks_up_apply]: what an [Apply] asks on the way up, the upwards
+      traversal that rebuilds the term.
 
    This file follows no file of the compiler. *)
 
@@ -134,13 +81,15 @@ Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
 (* 1. The reading of a call                                                 *)
 (* ======================================================================== *)
 
-(* A component of an arity, with its subkind, read by its kind only. *)
+(* A component [ks] of an arity has a reading of the kind [k] by
+   [subkind_of], whatever its subkind. *)
 Definition kind_only_reads (X : expr_readings) (ks : KS)
     (k : FlambdaKindModel.flambda_kind) : Prop :=
   exists ps : FlambdaKindModel.param_subkind, subkind_of X ks = Some (k, ps).
 
-(* An arity read parameter by parameter by the kinds of its components:
-   from every state of record after [s] that holds it. *)
+(* An arity [a] has [a_m] as a reading parameter by parameter, by the kinds
+   of its components only, wherever [unarize_per_parameter] returns from a
+   state of [St] after [s] that holds [a] ([later_ok]). *)
 Definition arity_reads_kinds (St : states)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (a : CArity)
     (a_m : FlambdaModel.arity) : Prop :=
@@ -149,8 +98,8 @@ Definition arity_reads_kinds (St : states)
        Forall2 (Forall2 (kind_only_reads (Xs s'))) kss
          (FlambdaModel.unarize_per_parameter a_m)).
 
-(* The call kinds read: a function call of unknown arity, or of known
-   arity with no code ids. *)
+(* The call kinds that have a reading: a function call of unknown arity,
+   or of known arity with no code ids. *)
 Definition call_kind_reads (ck : Simplify.decl.Call_kind.t)
     (c_m : FlambdaModel.call_kind) : Prop :=
   match ck with
@@ -161,10 +110,14 @@ Definition call_kind_reads (ck : Simplify.decl.Call_kind.t)
       (Simplify.decl.Call_kind.Function_call.Indirect_known_arity
          Simplify.decl.Or_unknown.Unknown) =>
     c_m = FlambdaModel.Indirect_known_arity None
+  (* CR-someday mshinwell: Direct calls, calls of known arity with code
+     ids, method calls, C calls and effects have no reading. The model has
+     no term for the last three, and no reading of a code id is given
+     yet. *)
   | _ => False
   end.
 
-(* An optional callee read. *)
+(* An optional callee [c] has [c_m] as a reading. *)
 Definition callee_reads (R : readings)
     (c : option Simplify.decl.Simple.t)
     (c_m : option FlambdaModel.simple) : Prop :=
@@ -174,9 +127,9 @@ Definition callee_reads (R : readings)
   | _, _ => False
   end.
 
-(* THE CALL [ap] READS AT [s] AS [ap_m]: what each getter answers, from
-   every state of record after [s] that holds [ap], reads at the state
-   after it as the part of [ap_m]. *)
+(* The call [ap] has [ap_m] as a reading at [s]: wherever each getter of
+   [FApply] that it names returns from a state after [s] that holds [ap],
+   its answer has the part of [ap_m] as a reading at the state after it. *)
 Definition call_reads (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (ap : APt)
     (ap_m : FlambdaModel.apply_expr) : Prop :=
@@ -188,6 +141,9 @@ Definition call_reads (St : states) (Rs : ocaml_state -> readings)
   /\ later_ok St s ap (FApply.continuation ap)
        (fun _ rc s' =>
           exists k : Kc,
+            (* CR-someday mshinwell: This reading leaves out a call whose
+               result continuation is [Never_returns]: a call of the model
+               always has a return continuation. *)
             rc = Simplify.decl.Apply_expr.Result_continuation.Return k
             /\ cont_of (Xs s') k = FlambdaModel.ap_continuation ap_m)
   /\ later_ok St s ap (FApply.exn_continuation ap)
@@ -212,8 +168,8 @@ Definition call_reads (St : states) (Rs : ocaml_state -> readings)
   /\ later_ok St s ap (FApply.call_kind ap)
        (fun _ ck _ => call_kind_reads ck (FlambdaModel.ap_call_kind ap_m)).
 
-(* THE CLAUSE OF READING OF AN [Apply]: [Expr.descr] answers an [Apply]
-   whose call reads as [ap_m] at the state after it. *)
+(* The reading clause of an [Apply]: if [Expr.descr] returns, its answer is
+   an [Apply] whose call has [ap_m] as a reading at the state after it. *)
 Definition reads_apply (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
     (expr : Simplify.decl.Flambda.Expr.t)
@@ -228,10 +184,10 @@ Definition reads_apply (St : states) (Rs : ocaml_state -> readings)
 (* 2. What an [Apply] asks of its run                                       *)
 (* ======================================================================== *)
 
-(* The two meets of the callee's type need a meet: of what the text's
-   [simplify_apply_shared] answers, from every state of record after
-   [s]. Where it answers [Invalid] (a mismatch of kinds) the clause is
-   false. *)
+(* The callee's type gives nothing: wherever [simplify_apply_shared] returns
+   from a state after [s], it answers [Ok], and with a callee type the meets
+   [meet_single_closures_entry] and, for a call of unknown arity,
+   [meet_code_ids] answer [Need_meet] at the same state if they return. *)
 Definition callee_type_gives_nothing (St : states) (s : ocaml_state)
     (dacc : DA.t) (ap : APt) (ap_m : FlambdaModel.apply_expr) : Prop :=
   later_ok St s (dacc, ap)
@@ -260,17 +216,17 @@ Definition callee_type_gives_nothing (St : states) (s : ocaml_state)
                             r = Simplify.decl.Flambda2_types.Need_meet))))
        end).
 
-(* THE HANDLER OF [k] TAKES WHAT THE CALL GIVES: the arity recorded for
-   [k] in [dacc] reads as the metadata of its handler, which has the
-   kinds [kinds]. *)
+(* The handler of [k] takes what the call gives: the arity recorded for
+   [k] in [dacc] has the kinds and subkinds of the handler's parameters
+   ([arity_recorded_as]), and those kinds are [kinds]. *)
 Definition handler_takes (X : expr_readings) (dacc : DA.t) (k : Kc)
     (metadata : FlambdaModel.handler_metadata)
     (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
   arity_recorded_as X dacc k metadata
   /\ FlambdaModel.hm_params_kinds metadata = kinds.
 
-(* THE CLASS, of the call [ap] read as [ap_m], at the state [s] after
-   [Expr.descr]. *)
+(* The calls that [asks_apply] admits, for the call [ap] with the reading
+   [ap_m], at the state [s] after [Expr.descr]. *)
 Definition kept_class (St : states) (Xs : ocaml_state -> expr_readings)
     (s : ocaml_state) (dacc : DA.t) (tenv : TEm)
     (metadata_of : Kc -> FlambdaModel.handler_metadata) (ap : APt)
@@ -283,6 +239,10 @@ Definition kept_class (St : states) (Xs : ocaml_state -> expr_readings)
             (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
           = true)
        (FlambdaModel.callee_simples ap_m ++ FlambdaModel.ap_args ap_m)
+  (* CR-someday mshinwell: This clause leaves out the other paths of
+     Simplify on a call: a call that is inlined, made direct or specialised,
+     a call of a known closure or of a callee known to be invalid, and a
+     call with a mismatch of kinds. *)
   /\ callee_type_gives_nothing St s dacc ap ap_m
   /\ later_ok St s ap (FApply.continuation ap)
        (fun _ rc s' =>
@@ -298,8 +258,8 @@ Definition kept_class (St : states) (Xs : ocaml_state -> expr_readings)
                  (FlambdaKindModel.Value
                   :: map snd (FlambdaModel.ap_exn_extra_args ap_m)))).
 
-(* THE CLAUSE OF WHAT AN [Apply] ASKS: the class, of the call that
-   [Expr.descr] answers, at the state after it. *)
+(* The clause of what an [Apply] asks on the way down: [kept_class] of the
+   call that [Expr.descr] returns, at the state after it. *)
 Definition asks_apply (St : states) (Xs : ocaml_state -> expr_readings)
     (s : ocaml_state) (dacc : DA.t) (tenv : TEm)
     (metadata_of : Kc -> FlambdaModel.handler_metadata)
@@ -315,10 +275,11 @@ Definition asks_apply (St : states) (Xs : ocaml_state -> expr_readings)
 (* 3. The data of an [Apply]                                                *)
 (* ======================================================================== *)
 
-(* THE DATA OF THE CALL [ap_m] UNDER [tenv], at the state [s]: the
-   simplified expression is a call and nothing around it, whose call
-   reads as one that does as [ap_m] does, with its two
-   continuations. *)
+(* The data of the call [ap_m] under [tenv] at [s]: the simplified
+   expression is a call and nothing around it, with the same two
+   continuations, whose call has a reading that takes the same step as
+   [ap_m] from every [good] start under [tenv] ([starts]) where [ap_m] has a
+   step ([FlambdaModelCallsSpec.call_as]). *)
 Definition apply_kept_data (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (s : ocaml_state) (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
@@ -339,8 +300,8 @@ Definition apply_kept_data (St : states) (Rs : ocaml_state -> readings)
 (* 4. The uses                                                              *)
 (* ======================================================================== *)
 
-(* Types of the model fit to stand for parameters of [kinds]: each is
-   of its kind, is no alias, names nothing and is well formed. *)
+(* Types of the model that may stand for parameters of the kinds [kinds]:
+   each has its kind, is not an alias, names nothing and is well formed. *)
 Definition types_fit (ts : list FlambdaTypeGrammar.flambda_type)
     (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
   Forall2
@@ -351,8 +312,9 @@ Definition types_fit (ts : list FlambdaTypeGrammar.flambda_type)
        /\ FlambdaTypeWellFormedSpec.type_well_formed t = true)
     ts kinds.
 
-(* THE ENVIRONMENT OF THE USE OF A CALL: [tenv] with the parameters
-   defined at their kinds, and then each given its type of [ts]. *)
+(* The typing environment of the use of a call: [tenv] with the parameters
+   defined at their kinds, then each that [combine] pairs with a type of
+   [ts] given that type. *)
 Definition typed_params_env (tenv : TEm)
     (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
     (ts : list FlambdaTypeGrammar.flambda_type) : TEm :=
@@ -363,8 +325,11 @@ Definition typed_params_env (tenv : TEm)
     (combine params ts)
     (FlambdaTypingEnv.Typing_env.add_definitions_of_params tenv params).
 
-(* A USE READ AS THE USE OF THE MODEL'S RULE OF A CALL, at the types
-   recorded. *)
+(* A use [u] has [use_m] as a reading in the form that the model's rule of
+   a call gives. For a reading [tenv] of the use's typing environment and
+   distinct variables that [tenv] does not bind, [use_m] pairs
+   [typed_params_env] at readings of the use's argument types that satisfy
+   [types_fit] with those variables as the arguments. *)
 Definition use_reads_declared (R : readings) (X : expr_readings)
     (u : Simplify.decl.One_continuation_use.t)
     (use_m : TEm * list FlambdaModel.simple) : Prop :=
@@ -387,14 +352,14 @@ Definition use_reads_declared (R : readings) (X : expr_readings)
        = (typed_params_env tenv params ts,
           map FlambdaModel.Var (map fst params)).
 
-(* A use, read by aliases or as the use of a call. *)
+(* A use has [use_m] as a reading by [use_reads] or [use_reads_declared]. *)
 Definition use_reads_wide (R : readings) (X : expr_readings)
     (u : Simplify.decl.One_continuation_use.t)
     (use_m : TEm * list FlambdaModel.simple) : Prop :=
   use_reads R X u use_m \/ use_reads_declared R X u use_m.
 
-(* THE USES RECORDED FOR [k], read widely, in the order of
-   [uses_read]. *)
+(* The uses recorded for [k] have the readings [uses] by [use_reads_wide],
+   in the order of [uses_read]. *)
 Definition uses_read_wide (R : readings) (X : expr_readings) (dacc : DA.t)
     (k : Kc) (uses : list (TEm * list FlambdaModel.simple)) : Prop :=
   match cmap_find X _
@@ -410,23 +375,19 @@ Definition uses_read_wide (R : readings) (X : expr_readings) (dacc : DA.t)
 (* 5. What an [Apply] asks on the way up                                    *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF AN [Apply] OF THE MODEL'S CALL [ap_m] ON THE WAY UP, at
-   the state [s] and the accumulator [uacc]: the simplified expression
-   is a call and nothing around it, with a use [id] of its return
-   continuation; a continuation that reads as the return continuation
-   of [ap_m] stays or has a rewrite that keeps every parameter and adds
-   none ([return_stays]),
-   and its use [id] is specialised to no continuation; a continuation
-   that reads as the exception continuation of [ap_m] stays; and the
-   accumulator rebuilds terms. *)
-(* The continuation stays, or has a rewrite that keeps every parameter
-   and adds none. *)
+(* The continuation [k] has no shortcut, is not inlinable or is a return or
+   exception continuation, and has no rewrite or one that uses every
+   original parameter and no extra parameter. *)
 Definition return_stays (X : expr_readings)
     (W : rewrite_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Kc) : Prop :=
   SimplifyExprUpReadingsSpec.stays X uacc k
   \/ SimplifyExprRewriteUnchangedSpec.stays_unchanged X W uacc k.
 
+(* [se] is a call with use id [id], and [uacc] rebuilds terms. Some
+   continuation representing the model return continuation satisfies
+   [return_stays] and is unspecialised at [id]. Some continuation
+   representing the model exception continuation satisfies [stays]. *)
 Definition asks_up_apply (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
@@ -441,6 +402,10 @@ Definition asks_up_apply (Xs : ocaml_state -> expr_readings)
        Simplify.decl.Simplified_expr.Simplified_apply sa, removed,
        is_cold)
     /\ Simplify.decl.Simplified_expr.use_id sa = Some id
+    (* CR-someday mshinwell: These premises exclude return-continuation
+       shortcuts, specialisation at [id], and rewrites that change which
+       parameters are used. They exclude exception-continuation shortcuts
+       and rewrites. *)
     /\ (exists k : Kc,
           cont_of (Xs s) k = FlambdaModel.ap_continuation ap_m
           /\ return_stays (Xs s) (Ws s) uacc k

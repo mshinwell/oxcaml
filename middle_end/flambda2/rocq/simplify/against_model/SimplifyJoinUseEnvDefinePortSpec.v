@@ -27,53 +27,31 @@
 
 
 
-(* THE ENVIRONMENT OF A USE
-   ([compute_use_env_with_ids]) AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT,
-   WITH WHAT THE DEFINITION OF THE PARAMETERS TAKES OF THE LAWS AND OF
-   THE CLAIMS IN THE PLACE OF THE OWED STATEMENT. Proofs:
-   SimplifyJoinUseEnvDefinePortProofs.v.
+(* The statements here, proved in SimplifyJoinUseEnvDefinePortProofs.v, are
+   about [compute_use_env_with_ids], which makes the environment of a use of a
+   continuation, at the machine of the text. README.md explains the terms
+   reading, contract, Rocq text of Simplify, machine of the text, states of
+   record, claim of text and nest of premises on calls.
 
-   WHAT IS HERE.
-   - THE CALLER'S PREMISE UP TO THE EQUATIONS, WITH THE DEFINITION
-     ([port_use_env_premise_with_definition]): the instance, at the
-     machine of the text, the codes of the declared types and the
-     declared calls, of [guse_env_premise_with_definition]
-     (SimplifyJoinUseEnvDefinePremiseSpec.v, whose head says what the
-     premise gained and lost). THE OWED STATEMENT IS NOT IN IT.
-   - [use_definition_gives_premise_statement]: AT THE STATES OF RECORD
-     THAT PREMISE GIVES THE CALLER'S PREMISE OF BEFORE
-     ([port_use_env_premise], SimplifyJoinUseEnvPortSpec.v), of the
-     same inputs and the same state. The owed statement is given by
-     the theorem of the definition of the parameters
-     ([define_params_gives], SimplifyJoinDefineStatesProofs.v), from
-     the last part of the groups.
-   - THE STATEMENT OF THE CALLER ([use_env_with_definition_statement]):
-     [use_env_machine_statement] (SimplifyJoinUseEnvPortSpec.v) with
-     the new premise in the place of the old one. It concludes the
-     same: the typing environment of the text of the environment
-     answered reads, AT THE STATE AFTER, as an environment of the
-     model of which [use_made] holds. Its whole premise
-     ([port_use_env_whole_premise_with_definition]) is the guarded
-     form of the claim of text of [DE.map_typing_env]
-     ([port_use_map_runs_function]) and the new premise; beside it,
-     the separate hypothesis of the model alone, as before.
-   - THE SAME FROM THE CLAIM OF TEXT ITSELF
-     ([use_env_text_with_definition_statement]).
-
-   WHAT THE CALLER STILL ASSUMES, in the new premise: the groups of
-   the equations (handed on); the two claims of the parts of a use;
-   the five laws of the readings of a text; the keeping of the
-   typing environment by the replay history; THE EIGHT PARTS OF THE
-   DEFINITION OF THE PARAMETERS (three of them the caller had: the
-   law of the readings, the view of the variables, the group of the
-   parameters; five are new to it); and, for the statement, the
-   guarded form of the claim of text. THE CONDITIONS THAT THE
-   EQUATIONS ASK OF THEIR CALLS ARE RELAYED, as before: they are the
-   innermost level of the nest of the start.
-
-   NOT SAID: that the function returns; anything of an exception.
-
-   This file follows no file of the compiler. *)
+   The caller's statement [use_env_machine_statement]
+   (SimplifyJoinUseEnvPortSpec.v) takes as a premise [gdefine_params_gives]
+   (SimplifyJoinUseEnvPremiseSpec.v), the statement of [DE.define_parameters].
+   The premise here takes instead [gdefine_groups]
+   (SimplifyJoinDefineMachineSpec.v): eight laws and groups of contracts from
+   which the theorem [define_params_gives] (SimplifyJoinDefineStatesProofs.v)
+   proves it.
+   - [use_definition_gives_premise_statement]: at the states of record, the
+     new premise gives the old one, [port_use_env_premise].
+   - [use_env_with_definition_statement]: [use_env_machine_statement] with the
+     new premise. On return, the first component is an environment. In the
+     final state its [port_de_te] has a model reading that satisfies
+     [use_made] (SimplifyJoinUseEnvSpec.v).
+   - [use_env_text_with_definition_statement]: the same, from the claim of
+     text of [DE.map_typing_env] itself.
+   Like the old premise, the new one assumes the groups of the equations
+   [add_equations_on_params], and the conditions that they ask of their calls
+   are the innermost level of its nest of premises on calls. This file
+   follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -100,15 +78,9 @@ Import ListNotations.
 (* 1. The instances at the machine of the text                              *)
 (* ======================================================================== *)
 
-(* THE CALLER'S PREMISE UP TO THE EQUATIONS, WITH WHAT THE DEFINITION
-   TAKES, AT THE MACHINE OF THE TEXT: the instance of
-   [guse_env_premise_with_definition] at the codes of the declared
-   types, the readings of each state, the readings of the parameters
-   of the folder, the two views, the reading of a variable at a
-   state, the readings of a text, and the declared calls. The
-   reading of the typing environment of the text of an environment
-   is the projection of the record of the text: it is [port_de_te]
-   (SimplifyJoinUseEnvTextsSpec.v), by unfolding. *)
+(* The instance of [guse_env_premise_with_definition] at the machine of the
+   text. The projection [typing_env] of [port_de_text Xs s denv] is
+   [port_de_te Xs s denv] (SimplifyJoinUseEnvTextsSpec.v). *)
 Definition port_use_env_premise_with_definition (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -161,8 +133,8 @@ Definition port_use_env_premise_with_definition (St : states)
     Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text replay params' use tenv_use args params kinds s.
 
-(* THE STATEMENT OVER A MACHINE, AT THE MACHINE OF THE TEXT: the instance
-   of [guse_definition_gives_premise_statement]. *)
+(* The instance of [guse_definition_gives_premise_statement] at the machine
+   of the text. *)
 Definition port_use_definition_gives_statement (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -210,9 +182,9 @@ Definition port_use_definition_gives_statement (St : states)
     Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text.
 
-(* THE WHOLE PREMISE OF THE STATEMENT OF THE CALLER, WITH THE DEFINITION:
-   the guarded form of the claim of text, and the premise up to the
-   equations. *)
+(* The premise above, and the claim about returns of [DE.map_typing_env]
+   from the states with [ok] that hold the inputs. The caller assumes
+   besides that [good] implies [use_good]. *)
 Definition port_use_env_whole_premise_with_definition (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -233,10 +205,9 @@ Definition port_use_env_whole_premise_with_definition (St : states)
 (* 2. The statements                                                        *)
 (* ======================================================================== *)
 
-(* AT THE STATES OF RECORD THE PREMISE WITH THE DEFINITION GIVES THE
-   CALLER'S PREMISE OF BEFORE, of the same inputs and the same state:
-   the theorem of the definition of the parameters gives the owed
-   statement. *)
+(* At the states of record, the new premise gives the old one, of the same
+   inputs and the same state; the proof takes the statement of
+   [DE.define_parameters] from [define_params_gives]. *)
 Definition use_definition_gives_premise_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -255,8 +226,7 @@ Definition use_definition_gives_premise_statement : Prop :=
     port_use_env_premise (record_states starts) Rs X Xs J tv vr tnm nmr
       replay params' use tenv_use args params kinds s.
 
-(* THE STATEMENT OF THE CALLER, AT THE STATES OF RECORD, WITH WHAT THE
-   DEFINITION TAKES IN THE PLACE OF THE OWED STATEMENT. *)
+(* The caller's statement at the states of record, with the new premise. *)
 Definition use_env_with_definition_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -284,9 +254,9 @@ Definition use_env_with_definition_statement : Prop :=
            is_recursive params' use)
         (use_env_answer good Rs Xs tenv_use params kinds args) any_exn n s.
 
-(* THE SAME FROM THE CLAIM OF TEXT ITSELF, which is asked at every fuel
-   and from every state, with the kit's laws of the readings of
-   expressions. *)
+(* This replaces [port_use_map_runs_function] with [expr_state_laws] and
+   [use_map_typing_env_text]. The latter claim applies at every fuel and
+   from every state. *)
 Definition use_env_text_with_definition_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)

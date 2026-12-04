@@ -25,65 +25,41 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: [one_use_asks_symbols_calls] asks three calls of
-   [compute_handler_env] in the order of the compiler's text
-   ([compute_use_env_with_ids], DE.with_typing_env,
+(* CR mshinwell: [one_use_asks_symbols_calls] states conditions on three
+   calls that [compute_handler_env] makes, in the order of the compiler's
+   text ([compute_use_env_with_ids], DE.with_typing_env and
    DE.add_lifted_constant_state; middle_end/flambda2/simplify/
    join_points.ml, lines 329 to 361), as [one_use_asks_calls] of
-   SimplifyJoinHandlerOneUseStatesSpec.v does. It is a predicate of
-   these proofs, not a transcription of that text as a function
-   (PROVENANCE.md has the row). This file has the MIT header of an
-   original file: are more credits owed? *)
+   SimplifyJoinHandlerOneUseStatesSpec.v does. It is a predicate of these
+   proofs, not a transcription of that text as a function (PROVENANCE.md
+   has the row). This file has the MIT header of an original file: are
+   more credits owed? *)
 
-(* THE ENVIRONMENT OF A HANDLER FOR ONE INLINABLE USE, MADE OF THAT USE
-   AND OF THE CONSTANTS LIFTED AFTER THE FORK ([compute_handler_env],
-   Join_points.v 463 to 614, in the case of the lines 547 to 611), AT
-   THE STATES OF RECORD: the form of the states of
+(* The theorem here, proved in
+   SimplifyJoinHandlerOneUseMadeWithStatesProofs.v, is about
+   [compute_handler_env] (Join_points.v, lines 463 to 614) in the case of
+   lines 547 to 611: the continuation is not recursive and has one use,
+   which is inlinable. It states
    [handler_env_made_of_one_use_with_symbols_statement]
-   (SimplifyJoinHandlerOneUseMadeWithSpec.v), after
-   [handler_one_use_made_statement]
-   (SimplifyJoinHandlerOneUseMadeStatesSpec.v). The proof is in
-   SimplifyJoinHandlerOneUseMadeWithStatesProofs.v.
+   (SimplifyJoinHandlerOneUseMadeWithSpec.v) at the states that the calls
+   of the list of record reach from the starts of Simplify
+   ([record_states], SimplifyTextCallsSpec.v). README.md explains the terms
+   reading, contract, model and Rocq text of Simplify.
 
-   THE CONCLUSION is that of SimplifyJoinHandlerOneUseMadeStatesSpec.v
-   with [use_made_with ... [] symbols] in the place of [use_made]: the
-   typing environment of the text of the environment for the handler
-   reads, AT THE STATE AFTER, as an environment of the model that
-   knows the names of the use, the parameters and the symbols of the
-   constants lifted after the fork, and is shown of the use.
+   If the function returns, its result is the case of one inlinable use,
+   with the extra parameters and arguments given. At the state after, the
+   typing environment of the Rocq record that [Xs] gives its handler
+   environment ([port_de_te], SimplifyJoinUseEnvTextsSpec.v) has a reading
+   that satisfies [use_made_with] with no extra parameters: [use_made]
+   with the symbols of the constants lifted after the fork added.
 
-   THE PREMISE ON THE COMPILER'S SIDE
-   ([port_handler_one_use_symbols_premise]) is the whole premise of
-   that statement, PART BY PART as
-   [port_handler_one_use_premise_parts_statement]
-   (SimplifyJoinHandlerOneUseStatesSpec.v) gives it, with ONE PART
-   CHANGED: the nest of the addition of the lifted constants.
-   [one_use_asks_calls] asks that the addition lose no reading;
-   [one_use_asks_symbols_calls] asks that, for each environment of
-   the model that the one before the addition read as, the one after
-   reads as that one with the symbols added ([symbols_added]). It is
-   the nest in the tree, at the states, of [one_use_asks_symbols]
-   (SimplifyJoinHandlerOneUseMadeWithSpec.v). The other six parts are
-   the ones in the tree, by their names and in their order.
-
-   THE HYPOTHESES OF THE MODEL ALONE, which are no part of that
-   premise and of no machine: the property [good] of the conclusion
-   gives [use_good], as there; and [symbols_hold] of every valuation
-   under the static environment of a run that is [good], as in
-   SimplifyJoinHandlerOneUseMadeWithSpec.v.
-
-   NO NEW STATEMENT OVER A MACHINE. The premise is written in the form
-   of the states only: the six parts in the tree are those that the
-   instance in the tree is, part by part; the new nest is written in the form of
-   the states, beside [one_use_asks_calls], and has no form over a
-   machine here. (Where one is wanted, it is the
-   [gone_use_asks_calls] of SimplifyJoinHandlerOneUseMachineSpec.v
-   with the same last line changed, and the proof that the instance is
-   this nest is that of [port_one_use_conditions_iff], third part.)
-
-   NOT SAID: that the function returns; anything of an exception;
-   anything of the other fields of the environment answered; anything
-   of [cut_after], which this case does not read. *)
+   The premise on the compiler's side is that of [handler_one_use_statement]
+   (SimplifyJoinHandlerOneUseStatesSpec.v) with one part changed:
+   [one_use_asks_symbols_calls] asks that the addition of the lifted
+   constants give each reading of the typing environment the symbols
+   ([symbols_added]). The theorem also assumes that [good] implies
+   [use_good] and that where [good] holds, [symbols_hold] holds of its
+   static environment and every valuation. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -109,18 +85,15 @@ From SimplifyAgainstModel Require Export
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The nest of the addition of the lifted constants                      *)
+(* 1. The condition on the addition of the lifted constants                 *)
 (* ======================================================================== *)
 
-(* THE ADDITION OF THE LIFTED CONSTANTS ADDS THE SYMBOLS: A CONDITION ON
-   THE CALLER, RELAYED AS A NEST, NO CLAIM. IT IS NO RECORD OF ONE RUN.
-   [one_use_asks_calls] (SimplifyJoinHandlerOneUseStatesSpec.v), word
-   for word but for its last line: where [DE.add_lifted_constant_state]
-   returns, for every environment of the model that the typing
-   environment of the text before the addition read as, at the state
-   of the addition, the one of what it answers reads, at the state
-   after, as an environment that is that one with the symbols added.
-   It does not say that a call returns. *)
+(* [one_use_asks_calls] (SimplifyJoinHandlerOneUseStatesSpec.v) with its
+   last line changed: where [DE.add_lifted_constant_state] returns, for
+   each reading [tenv] of the typing environment before the addition, at
+   the state of the call, the typing environment after it has, at the
+   state after, a reading that is [tenv] with the symbols added. It is a
+   condition on the caller, not a contract. *)
 Definition one_use_asks_symbols_calls (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (replay : option (Simplify.decl.Replay_history.t * bool))
@@ -148,9 +121,9 @@ Definition one_use_asks_symbols_calls (St : states)
 (* 2. The whole premise                                                     *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE ON THE COMPILER'S SIDE, PART BY PART: the right side
-   of [port_handler_one_use_premise_parts_statement]
-   (SimplifyJoinHandlerOneUseStatesSpec.v) with
+(* The premise of [handler_one_use_statement]
+   (SimplifyJoinHandlerOneUseStatesSpec.v), part by part as
+   [port_handler_one_use_premise_parts_statement] gives it, with
    [one_use_asks_symbols_calls] in the place of [one_use_asks_calls]. *)
 Definition port_handler_one_use_symbols_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
@@ -178,9 +151,9 @@ Definition port_handler_one_use_symbols_premise (St : states)
 (* ======================================================================== *)
 
 (* [handler_one_use_made_statement]
-   (SimplifyJoinHandlerOneUseMadeStatesSpec.v) with the premise above,
-   the hypothesis [symbols_hold], and [use_made_with ... [] symbols] in
-   the place of [use_made]. *)
+   (SimplifyJoinHandlerOneUseMadeStatesSpec.v) with the premise above, the
+   hypothesis on [symbols_hold], and [use_made_with] with no extra
+   parameters in the place of [use_made]. *)
 Definition handler_one_use_made_with_symbols_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)

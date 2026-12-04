@@ -25,40 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE PARAMETERS AT THE UNKNOWN TYPES OF THEIR
-   SUBKINDS: the claims about the compiler that the theorem about
-   [DE.add_parameters_with_unknown_types]
-   (SimplifyJoinUnknownTypesSpec.v) takes, beside the groups that the
-   theorems of the definition of the parameters and of the environment
-   of a use take. TWO NEW GROUPS: [unknown_types_texts], [two_lists].
-   They change no other group.
+(* This file declares the contracts that the theorem about
+   [DE.add_parameters_with_unknown_types] (SimplifyJoinUnknownTypesSpec.v)
+   assumes, in addition to the groups that the theorems about the definition
+   of the parameters of a continuation and about the environment of a use
+   assume. It adds two groups, [unknown_types_texts] and [two_lists], and
+   changes no other group. README.md explains the terms contract and Rocq
+   text of Simplify.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree of
-   this commit (stdlib/ is at its root); the lines of the Rocq text of
-   Simplify, under its folder.
+   The fields are unproved claims about the compiler. The field of
+   [unknown_types_texts] says that a declared function of the downwards
+   environment runs as its Rocq text through [de_text], which gives the
+   record of the Rocq text for a declared downwards environment
+   ([runs_as_text], SimplifyExprContractsSpec.v): with any fuel and from any
+   state, the function followed by [de_text] ends as the text ends. The
+   theorem then proves what the function does from its text. The texts of
+   that function and of the three functions of Downwards_env.v that it
+   calls were read beside their OCaml source, line for line. The fields of
+   [two_lists] say that [ListLabels.map2] and [List.fold_left2] return only
+   on two lists of one length.
 
-   THE TEXT. As in SimplifyExprContractsSpec.v: a declared function of
-   an environment RUNS AS ITS TEXT through the reading [de_text]
-   ([runs_as_text] of that file); what the function does is then proved
-   from the text. WHAT WAS CHECKED: the Rocq text of the function of
-   [unknown_types_texts], and of the three functions of that file that
-   it calls ([add_parameters], [add_variable0], [define_variable0]),
-   was read beside its OCaml original, line for line, for this file:
-   they do the same. NOT CHECKED: the other functions that those texts
-   call, which are declared names with contracts of their own; that
-   the reading [de_text] is the compiler's value field for field.
-
-   NO FIELD IS A GENERAL CLAIM THAT A FUNCTION RETURNS. A field that
-   says that a declared function runs as its text says that it ends as
-   the text ends: so it returns where the text returns, and no more.
-   The two fields of [two_lists] say that their function returns ONLY
-   on two lists of one length; they do not say that it returns on
-   them. LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   Each field names the lines that were read. Paths of the OCaml source are
+   under middle_end/flambda2/, except stdlib/, which is at the root of the
+   tree; paths of the Rocq text are under middle_end/flambda2/rocq/simplify/.
+   The file transcribes no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -69,28 +59,17 @@ From SimplifyAgainstModel Require Export SimplifyExprContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. A function of the downwards environment, as its text                  *)
+(* 1. A function of the downwards environment                               *)
 (* ======================================================================== *)
 
 Record unknown_types_texts (X : expr_readings) : Prop := {
-  (* [DE.add_parameters_with_unknown_types] runs as its text, for any
-     value of its flag and of its two optional arguments. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1069 to 1099, with 1034 to
-     1060 ([add_parameters]), 917 to 926 ([add_variable0]) and 439 to
-     487 ([define_variable0]), which it calls; the original:
-     simplify/env/downwards_env.ml 506 to 524, with 488 to 504, 422 to
-     426 and 196 to 232.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head).
-     Tested: by a test outside this tree, test 61, on 27 November
-     2026, on inputs built by hand: the compiler's function against
-     this text, the same outcome on 600 inputs (what is returned,
-     compared as data, or the exception caught on each side, compared
-     as strings: on 360 of them an exception is caught on both; the
-     state after is not compared); a control (the other value of
-     [extra]) differs on 192 of 192. Not a run of Simplify on a
-     term. *)
+  (* [DE.add_parameters_with_unknown_types] runs as its text through
+     [de_text], for any value of its flag and of its two optional arguments.
+     Text: env/Downwards_env.v lines 1069 to 1099, which call
+     [add_parameters] (lines 1034 to 1060); that calls [add_variable0] (917
+     to 926), which calls [define_variable0] (439 to 487). Source:
+     simplify/env/downwards_env.ml lines 506 to 524, 488 to 504, 422 to 426
+     and 196 to 232. *)
   text_de_add_parameters_with_unknown_types :
     forall (extra : bool)
       (alloc_modes : option (list Simplify.decl.Alloc_mode.For_types.t))
@@ -106,19 +85,16 @@ Record unknown_types_texts (X : expr_readings) : Prop := {
 }.
 
 (* ======================================================================== *)
-(* 2. Two lists, gone through together                                      *)
+(* 2. Functions of two lists                                                *)
 (* ======================================================================== *)
 
 Record two_lists : Prop := {
-  (* [ListLabels.map2]: it returns only on two lists of one length,
-     and what holds of what each call returns, for the two elements at
-     one place, holds of the element returned at that place. *)
-  (* ASSUMED. Read: stdlib/list.ml 136 to 146 (stdlib/listLabels.ml
-     includes that file). Tested: by a test outside this tree, test
-     61, on 27 November 2026, on inputs built by hand: it holds on 36
-     pairs of lists (the function returns on the 6 pairs of one
-     length and on no pair of two lengths); a control differs on 4 of
-     4. Not a run of Simplify on a term. *)
+  (* [ListLabels.map2] returns only on two lists of one length. Suppose
+     that, for the elements [a] and [b] at each place of the two lists, every
+     result of [f a b] satisfies [holds a b]. Then each result of [map2] has
+     one element at each place, and [holds] relates it to the two elements
+     there. Read: stdlib/list.ml lines 136 to 146, which stdlib/listLabels.ml
+     includes. *)
   map2_inv :
     forall (A B C : Type) (f : A -> B -> M C) (la : list A) (lb : list B)
       (holds : A -> B -> C -> Prop),
@@ -129,15 +105,13 @@ Record two_lists : Prop := {
            Datatypes.length la = Datatypes.length lb
            /\ Forall2 (fun ab c => holds (fst ab) (snd ab) c)
                 (combine la lb) lc);
-  (* [List.fold_left2]: it returns only on two lists of one length,
-     and what holds of the start and is kept by each call, from the
-     first elements on, holds of what is returned. [inv] is of the
-     elements gone through (two prefixes of one length) and of the
-     value reached. *)
-  (* ASSUMED. Read: stdlib/list.ml 164 to 168. Tested: by a test
-     outside this tree, test 61, on 27 November 2026, on inputs built
-     by hand: it holds on 36 pairs of lists; a control differs on 4
-     of 4. Not a run of Simplify on a term. *)
+  (* [List.fold_left2] returns only on two lists of one length. [inv] is a
+     property of two prefixes of one length and of a value. Suppose that it
+     holds of the empty prefixes and [acc]. Suppose also that, whenever it
+     holds of two prefixes and a value, every result of [f] on that value and
+     the next two elements satisfies it for the longer prefixes. Then it
+     holds of the two lists and of every value that [fold_left2] returns.
+     Read: stdlib/list.ml lines 164 to 168. *)
   fold_left2_inv :
     forall (Acc A B : Type) (f : Acc -> A -> B -> M Acc) (acc : Acc)
       (la : list A) (lb : list B) (inv : list A -> list B -> Acc -> Prop),

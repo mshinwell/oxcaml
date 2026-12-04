@@ -26,27 +26,24 @@
  ******************************************************************************)
 
 
-(* THE OWED LAWS OF [held] AT THE STATES OF RECORD, each from
-   a law of SimplifyHeldLawsSpec.v and an entry of the list of record:
-   - the numbers of the contents of a set held, and the pairs of a set
-     of pairs held, are held ([contents_held], [pair_contents_held]:
-     by [held_parts_by_call] at [Set_.elements], with the law of the
-     group [contents_by_elements]);
-   - the set inside a prover's answer [T.Known_result] held is held
-     ([known_set_held]: the inverse of the constructor, in
-     [decl_values]);
-   - the declared constant [K.naked_immediate] is held at every state
-     with [ok] ([naked_immediate_held]);
-   - the number inside a possible result [Exactly] of the comparison
-     of tagged immediates held is held ([exactly_held]: the inverse of
-     the constructor of a type of the text, in [text_values]).
-   - a fuel of the monad is held at every state with [ok]
-     ([fuel_held]: by induction, its two constructors, made, are calls
-     of the list, [Fuel_values] of SimplifyCallSites.v).
-   The same one line serves every constructor and every constant of
-   the list: [held_of_inverse], [held_of_constant] with [in_values] or
-   [in_tvalues].
-
+(* For any choice of Simplify starts, [ok] in [record_states starts] means
+   that [list_of_record] reaches the state from those starts. At such a
+   state, [held] means that each opaque part of the value has been reached
+   there (SimplifyTextCallsSpec.v and SimplifyReachedSpec.v). README.md
+   explains readings. SimplifyHeldLawsRecordProofs.v proves these laws
+   using SimplifyHeldLawsSpec.v:
+   - [contents_held_statement], [pair_contents_held_statement]: the numbers
+     in a held set, or the pairs in a held set of pairs, are held. Both
+     assume [state_laws] (SimplifyStateLawsSpec.v). The first uses
+     [contents_by_elements]; the second uses [pair_contents_by_elements].
+   - [known_set_held_statement]: if [T.Known_result v] is held, its
+     argument [v] is held ([decl_values]).
+   - [naked_immediate_held_statement]: [K.naked_immediate] is held at every
+     state with [ok].
+   - [exactly_held_statement]: [e] is held where [CTR.Exactly e], a possible
+     result of the comparison of tagged immediates, is held ([text_values]).
+   - [fuel_held_statement]: every fuel of the monad is held at every state
+     with [ok] ([Fuel_values], SimplifyCallSites.v).
    This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
@@ -57,9 +54,8 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyStatesSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyStateLawsSpec.
 
-(* At the states of record, under the laws of the states: an element of what
-   the readings of a state give as the contents of a set of numbers held
-   there is held there. *)
+(* Under [state_laws], at a state [s] with [ok], the numbers that the reading
+   [Rs s] gives as the contents of a set held at [s] are held at [s]. *)
 Definition contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
@@ -73,7 +69,7 @@ Definition contents_held_statement : Prop :=
     ok (record_states starts) s -> held (record_states starts) s nums ->
     In c (contents_of (Rs s) nums) -> held (record_states starts) s c.
 
-(* The same of a set of pairs of numbers. *)
+(* The same holds for a set of pairs of numbers. *)
 Definition pair_contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
@@ -87,8 +83,8 @@ Definition pair_contents_held_statement : Prop :=
     ok (record_states starts) s -> held (record_states starts) s ps ->
     In p (pair_contents_of (Rs s) ps) -> held (record_states starts) s p.
 
-(* At the states of record: where [T.Known_result nums], an answer of a
-   prover, is held at a state with [ok], [nums] is held there. *)
+(* Where [T.Known_result nums] is held at a state with [ok], [nums] is held
+   there. *)
 Definition known_set_held_statement : Prop :=
   forall (starts : run_start -> Prop) (a : dcode) (s : ocaml_state)
     (nums : dEl a),
@@ -96,16 +92,16 @@ Definition known_set_held_statement : Prop :=
     held (record_states starts) s (T.Known_result nums) ->
     held (record_states starts) s nums.
 
-(* At the states of record: the declared kind of the naked immediates is held
-   at every state with [ok]. *)
+(* The declared kind of naked immediates is held at every state with
+   [ok]. *)
 Definition naked_immediate_held_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state),
     ok (record_states starts) s ->
     held (record_states starts) s
       Simplify.decl.Flambda_kind.naked_immediate.
 
-(* At the states of record: where [CTR.Exactly e] is held at a state with
-   [ok], [e] is held there. *)
+(* Where [CTR.Exactly e] is held at a state with [ok], [e] is held
+   there. *)
 Definition exactly_held_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state)
     (e : CT.Result.t),
@@ -114,7 +110,7 @@ Definition exactly_held_statement : Prop :=
       (CTR.Exactly e) ->
     held (record_states starts) s e.
 
-(* At the states of record: a fuel is held at every state with [ok]. *)
+(* A fuel is held at every state with [ok]. *)
 Definition fuel_held_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state) (f : fuel),
     ok (record_states starts) s -> held (record_states starts) s f.

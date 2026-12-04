@@ -26,107 +26,31 @@
  ******************************************************************************)
 
 
-(* WHAT A RESULT GIVES TO A [Let], IN THE FORM THAT A [Let] TAKES WITH
-   NO PREMISE OF ITS OWN ON WHAT FOLLOWS THE BINDING: the forms of the
-   stronger theorems about the functions that bind the variable of a
-   result. Seven definitions, one group of one claim, and one statement
-   between two forms, which is proved (SimplifyBindsFullyProofs.v). NO
-   STATEMENT OF THIS FILE IS OF A RUN OF SIMPLIFY.
+(* This file defines two forms of what a result of Simplify gives a [Let]:
+   [result_binds_fully], of a result of [simplify_primitive] or of the
+   functions that it calls, and [named_binds_fully], of an answer of
+   [simplify_named]. README.md explains the terms reading, contract,
+   model, Rocq text of Simplify and accumulator, and the definition
+   [result_binds].
 
-   WHY. The statements of a [Let] take what [simplify_named] gives in
-   the form [named_binds_as] (SimplifyNamedBindsAsSpec.v), and ask
-   more as premises of their own: of the free names of the binding
-   that is kept, of the accumulator that the result has, and of the
-   environment that follows the [Let]. The theorems of
-   SimplifyNamedBinaryBindsSpec.v and of the files below it conclude
-   [named_binds] and [result_binds], which do not give these. The
-   forms of this file say them, so that a theorem that concludes one
-   of them gives a [Let] all that it asks of the binding.
+   For a result that is [Simplified] with a term, the forms add two parts
+   to [result_binds] and [named_binds_as] (SimplifyNamedBindsAsSpec.v):
+   the free names of the kept term, the term that the result keeps, have
+   as a reading the free variables of a term [d'] of the model that is a
+   reading of the kept term ([names_read]); and the accumulator of the
+   result satisfies [binding_after]. In [named_binds_fully] each part is
+   asked if its getter returns. The relation [kept] between the
+   accumulator given and that of the result is a parameter. Like
+   [named_binds_as], the forms ask [named_no_value] and [named_as] where
+   [result_binds] asks [never_runs] and [runs_as].
 
-   WHAT IS SAID MORE, of a result that is not Invalid.
-   - THE FREE NAMES of the term that is kept read as the free
-     variables of the term of the model that it reads as
-     ([names_read], SimplifyExprUpReadingsSpec.v).
-   - THE ACCUMULATOR OF THE RESULT KEEPS THE ACCUMULATOR GIVEN, under
-     a relation [kept] that is an argument of the form. The form does
-     not say what is kept: a statement that concludes the form is of
-     EVERY relation that the calls of its function on the accumulator
-     keep ([kept_by_add_variable], [kept_by_map_denv],
-     [kept_by_merge_debuginfo]). These calls do not change the record
-     of the uses of continuations; so the uses are kept in this way.
-   - THE ENVIRONMENT THAT FOLLOWS THE [Let] IS ONE, for the two
-     properties of the valuation with a list of outer places kept,
-     for every list that the environment before knows
-     ([let_starts_all], SimplifyEnvironmentAfterSpec.v). It keeps the
-     environment before as a meet keeps an environment
-     ([typing_env_kept], FlambdaMeetKeepsSpec.v: it fits; what fitted
-     the environment before, was of a kind in it or was known to it,
-     is so in this one). And every simple that may occur in terms
-     under the environment before may occur in terms under it
-     ([terms_kept], SimplifyBindingTermsSpec.v). These two are what a
-     statement of the way down tells of the environment of a new use
-     of a continuation; a [Let] owes them from its environment to the
-     one of its body.
-   AND LESS IS ASKED of the term, as in [named_binds_as]: an Invalid
-   result asks [named_no_value] where [result_binds] asks
-   [never_runs]; a result asks [named_as] where it asks [runs_as].
-
-   THE DEFINITIONS.
-   - [kept_by_add_variable kept], [kept_by_map_denv X kept]: the
-     relation holds from an accumulator to what [DA.add_variable]
-     returns of it, and to what [DA.map_denv] returns of it WITH
-     EVERY FUNCTION THAT KEEPS THE TYPING ENVIRONMENT of the
-     environment that it is given. NOT WITH EVERY FUNCTION: a
-     relation that says something of the typing environment need not
-     be kept by a function that changes it.
-   - [kept_by_merge_debuginfo kept]: the same of what
-     [DA.merge_debuginfo_rewrite] returns.
-   - [binding_after kept R good good' tenv x kind d dacc dacc']: what
-     is said of the accumulator [dacc'] of a result, [dacc] being the
-     accumulator given.
-   - [result_binds_fully], of a result of [simplify_primitive] and of
-     the functions that it calls; [named_binds_fully], of an answer
-     of [simplify_named]. They are [result_binds]
-     (SimplifyResultBindsSpec.v) and [named_binds_as] with what is
-     said more.
-
-   THE CLAIM (the group [result_names]): the free names of the term
-   that [SPR.create] keeps read as the free variables of every term
-   of the model that the term kept reads as, UNDER A READING OF ITS
-   OWN ([binary_result_reads]): a simple; a binary primitive of the
-   three families on two simples; the arithmetic of tagged immediates
-   and its complement. THAT IS WHAT THE THEOREMS ABOUT THE BINARY
-   PRIMITIVES KEEP. IT IS NOT SAID OF EVERY TERM THAT
-   [result_term_reads] READS, AND, WHERE THE NAMES ARE READ AS THE
-   COMPILER KEEPS THEM, IS FALSE OF SOME: a primitive with an
-   allocation mode ([Box_number]) has the variables of the regions of
-   the mode among its free names, and they are not free variables of
-   the model's term (a test outside this tree found it: the comment
-   of the field). A theorem about such a primitive needs a claim of
-   its own. It is ASSUMED, NOT PROVED, as the claims of
-   SimplifyContractsSpec.v, whose head has the limits of every
-   theorem over the contracts.
-
-   THE STATEMENT ([named_binds_fully_gives_as_statement]): the form
-   with more gives [named_binds_as], whatever [kept] is. So a theorem
-   that concludes [named_binds_fully] feeds the [Let].
-
-   WHICH FORM TO CONCLUDE. A theorem about [simplify_named] that is
-   for a [Let] concludes [named_binds_fully]: from [named_binds] or
-   [named_binds_as] alone, a statement of a [Let] keeps premises of
-   its own on the accumulator of the result.
-
-   REACH: reach not shown. No statement of this file is of a run of
-   Simplify: the one statement is between two forms of what an answer
-   says.
-
-   NOT SAID: that a function of Simplify gives any of the forms. That
-   is said by the theorems that conclude them, under their premises.
-
-   This file follows no file of the compiler: it names the functions
-   and the types of the Rocq text of Simplify, and writes out none of
-   them. The lines that it names as read are named, and none is
-   taken. *)
+   The group [result_names] holds one contract, on the free names of the
+   term that [SPR.create] keeps. The one theorem,
+   [named_binds_fully_gives_as] (SimplifyBindsFullyProofs.v), proves
+   [named_binds_fully_gives_as_statement]: [named_binds_fully] implies
+   [named_binds_as]. It is not about a run of Simplify. This file follows
+   no file of the compiler, and copies none of the compiler lines that it
+   names. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -147,17 +71,16 @@ Import ListNotations.
 (* 1. What the calls on the accumulator keep                                *)
 (* ======================================================================== *)
 
-(* [kept] holds from an accumulator to what [DA.add_variable] returns
-   of it, whatever the variable and the type are. *)
+(* [kept] holds from an accumulator to any accumulator that
+   [DA.add_variable] returns from it, whatever the variable and the type
+   are. *)
 Definition kept_by_add_variable (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t),
     if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
       (fun dacc' => kept dacc dacc').
 
-(* [kept] holds from an accumulator to what [DA.map_denv] returns of
-   it, WITH EVERY FUNCTION THAT KEEPS THE TYPING ENVIRONMENT: whatever
-   environment the function is given, the typing environment of what
-   it returns is the typing environment of the one given
+(* [kept] holds from an accumulator to any accumulator that [DA.map_denv]
+   returns from it with a function that keeps the typing environment
    ([denv_typing_env], SimplifyExprReadingsSpec.v). *)
 Definition kept_by_map_denv (X : expr_readings)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
@@ -170,8 +93,8 @@ Definition kept_by_map_denv (X : expr_readings)
     if_returns (Simplify.decl.Downwards_acc.map_denv dacc f)
       (fun dacc' => kept dacc dacc').
 
-(* [kept] holds from an accumulator to what
-   [DA.merge_debuginfo_rewrite] returns of it, whatever the simple and
+(* [kept] holds from an accumulator to any accumulator that
+   [DA.merge_debuginfo_rewrite] returns from it, whatever the simple and
    the debugging information are. *)
 Definition kept_by_merge_debuginfo (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t) (bound_to : Simple.t) (dbg : Debuginfo.t),
@@ -184,19 +107,9 @@ Definition kept_by_merge_debuginfo (kept : DA.t -> DA.t -> Prop) : Prop :=
 (* 2. The accumulator of a result                                           *)
 (* ======================================================================== *)
 
-(* WHAT IS SAID OF THE ACCUMULATOR [dacc'] OF A RESULT, [dacc] being
-   the accumulator that the function was given. [d] is the defining
-   expression of the [Let], [x_m] its variable and [kind] its kind;
-   [tenv] is the environment where the [Let] is; [good] and [good']
-   are the properties of the valuation before and after it.
-   - It keeps [dacc], under [kept].
-   - It reads as ONE environment [tenv'] that keeps [tenv]
-     ([typing_env_kept]: it fits; what fitted [tenv], was of a kind
-     in it or was known to it, is so in [tenv']), under which every
-     simple that may occur in terms under [tenv] may occur in terms
-     ([terms_kept]), and that follows the [Let] at the two properties
-     with a list of outer places kept, for every list that [tenv]
-     knows ([let_starts_all]). *)
+(* What the forms ask of the accumulator [dacc'] of a result, [dacc] being
+   the accumulator given: [kept] holds, and one [tenv'] that satisfies
+   [accumulator_reads R dacc' tenv'] has the three properties below. *)
 Definition binding_after (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (x_m : variable) (kind : flambda_kind) (d : named)
@@ -212,12 +125,9 @@ Definition binding_after (kept : DA.t -> DA.t -> Prop) (R : readings)
 (* 3. What a result gives the [Let], with more                              *)
 (* ======================================================================== *)
 
-(* [result_binds] of SimplifyResultBindsSpec.v, WITH THE READING OF
-   THE TERM THAT IS KEPT GIVEN ([rd]), THE TWO WEAKER FORMS OF
-   SimplifyNamedBindsAsSpec.v, AND MORE: the free names of the term
-   kept, and [binding_after] of the accumulator of the result, [dacc]
-   being the accumulator given. A RESULT THAT IS REWRITTEN IS
-   REJECTED, as in [result_binds]. *)
+(* [result_binds] (SimplifyResultBindsSpec.v) with the reading [rd] of the
+   kept term as a parameter, [named_no_value] and [named_as] in place of
+   [never_runs] and [runs_as], and the two parts that the head adds. *)
 Definition result_binds_fully
     (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
@@ -241,10 +151,8 @@ Definition result_binds_fully
     end
   end.
 
-(* [named_binds_as] of SimplifyNamedBindsAsSpec.v, WITH MORE: the free
-   names of the binding that is kept, and [binding_after] of what
-   [SNR.dacc] returns of the result, [dacc] being the accumulator that
-   [simplify_named] was given. Each getter is asked if it returns. *)
+(* [named_binds_as] (SimplifyNamedBindsAsSpec.v) with the two parts that
+   the head adds, [dacc] being the accumulator given to [simplify_named]. *)
 Definition named_binds_fully
     (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
@@ -279,8 +187,7 @@ Definition named_binds_fully
     end
   end.
 
-(* THE FORM WITH MORE GIVES THE FORM THAT THE [Let] TAKES, whatever
-   [kept] is. *)
+(* [named_binds_fully] gives [named_binds_as], whatever [kept] is. *)
 Definition named_binds_fully_gives_as_statement : Prop :=
   forall (rd : Simplify.decl.Simplified_named.simplified_named ->
                named -> Prop)
@@ -301,15 +208,10 @@ Definition named_binds_fully_gives_as_statement : Prop :=
 (* 4. The free names of the term that a result keeps                        *)
 (* ======================================================================== *)
 
-(* THE TERMS THAT THE CLAIM IS OF, AS THE MODEL'S: a simple that
-   reads; a primitive that [primitive_reads] reads
-   (SimplifyReadingsSpec.v: the arithmetic of tagged immediates on two
-   simples, and the complement of a tagged immediate); a binary
-   primitive of the three families ([binary_primitive_reads]) on two
-   simples that read. It is [result_term_reads] of
-   SimplifyResultBindsSpec.v WITHOUT ITS TWO PARTS FOR THE UNARY
-   PRIMITIVES: no term that this reading reads has an allocation
-   mode. *)
+(* The reading of the kept term at which [result_names] is assumed. It is
+   [result_term_reads] of SimplifyResultBindsSpec.v without its parts
+   [unary_primitive_reads] and [kinds_primitive_reads], and no term that
+   it covers has an allocation mode. *)
 Definition binary_result_reads (R : readings)
     (term : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) : Prop :=
@@ -332,45 +234,15 @@ Definition binary_result_reads (R : readings)
   end.
 
 Record result_names (R : readings) (U : up_readings) : Prop := {
-  (* [SPR.create]: where the result returned is [Simplified] with a
-     term, the free names that the term kept has read as the free
-     variables of every term of the model that it reads as BY
-     [binary_result_reads]. OF A RESULT THAT IS REWRITTEN OR INVALID
-     THE FIELD SAYS NOTHING (those cases are [True]): it does not
-     exclude one. *)
-  (* ASSUMED. Read: simplify/simplify_primitive_result.ml 27 to 33,
-     and simplify/simplified_named.ml 38 to 61 (the free names kept
-     are those of the term given); terms/flambda_primitive.ml (the
-     free names of a primitive are those of its arguments and, where
-     it has one, of its allocation mode). MAY FAIL IF the reading of a
-     set of names has a variable that the term has not, or has not
-     one that it has; or if a term reads as one with other free
-     variables.
-     Tested outside this tree (tests 72 and 72b), on terms built by
-     hand, the names read as every variable of the set at every name
-     mode, by the fold over the set, each variable read by the
-     tests' converter of variables. READ IN THE SOURCES, NOT OBSERVED
-     BY THE TESTS: the sets are those that [Simplified_named.create]
-     makes, the free names of the term given, with no variable of a
-     count of zero; on such a set the fold visits the variables that
-     the reading meant by [names_of] is of (those with an occurrence
-     at some name mode). WHAT THE INPUTS SUPPORT: on them, the names
-     of the set and the free variables of the model's term agree,
-     under the tests' two converters. THEY DO NOT SHOW that the
-     readings of the names, of a variable, of a simple and of a
-     primitive fit together: the tests do not take them from the
-     statement. OBSERVED:
-     76 inputs of this reading, none against it (20 simples:
-     variables, a symbol, constants; 40 binary primitives of the
-     three families, on variables, constants, a symbol, the same
-     variable twice; 16 complements of a tagged immediate, of a
-     variable and of a constant); two controls differ on each. The
-     tests do not decide whether a primitive reads. TEST 72 FOUND 4
-     INPUTS OF 4 AGAINST THE CLAIM SAID OF [result_term_reads]: at
-     [Box_number] with the heap mode, whose allocation mode has the
-     variable of a region, which is among the names and is not a
-     free variable of the model's term (the names kept have 2
-     variables, the model's term has 1). *)
+  (* If [SPR.create] returns a result that is [Simplified] with a term,
+     the free names of the kept term have as a reading the free variables
+     of every term [d'] of the model that [binary_result_reads] relates to
+     the kept term. Evidence: simplify/simplify_primitive_result.ml lines
+     27 to 33 and simplify/simplified_named.ml lines 38 to 61, where the
+     free names kept are those of the term given, and
+     terms/flambda_primitive.ml, where the free names of a primitive
+     include those of its arguments and of its allocation mode, if it has
+     one. *)
   names_of_create :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns (SPR.create term try_reify dacc)

@@ -25,105 +25,42 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: [one_use_asks_calls] asks three calls of
-   [compute_handler_env] in the order of the compiler's text. It is a
-   predicate of these proofs, and not a transcription of that text as a
-   function (PROVENANCE.md has the row). And [extra_arg_step] copies the
-   callback of [fold_left2] of Join_points.v, lines 86 to 96
-   (join_points.ml, lines 40 to 47). That text is Join_points.v of the Rocq
-   text, which follows middle_end/flambda2/simplify/join_points.ml (Git
-   blob dc788b485510b01a33423d68b383ec7f2e63c6f4), a file under the
-   compiler's licence. The words of its head that this file follows no file
-   of the compiler, or writes out no function of it, are of the file as a
-   whole, and not of these parts. This file has the MIT header of an
-   original file: are more credits owed? *)
+(* CR mshinwell: [one_use_asks_calls] states three calls that
+   [compute_handler_env] makes, in the order of the compiler's text, as a
+   predicate of these proofs rather than a transcription of that text
+   (PROVENANCE.md has the row). [extra_arg_step] copies the callback of
+   [fold_left2] in Join_points.v, lines 86 to 96, which follows
+   middle_end/flambda2/simplify/join_points.ml (Git blob
+   dc788b485510b01a33423d68b383ec7f2e63c6f4), lines 40 to 47, a file under the
+   compiler's licence. The rest of this file follows no file of the compiler.
+   The file has the MIT header of an original file: are more credits owed? *)
 
 
-(* THE ENVIRONMENT OF A HANDLER FOR
-   ONE INLINABLE USE ([compute_handler_env], Join_points.v 463 to 614,
-   in the case of the lines 547 to 611: the continuation is not
-   recursive and has one use, which is inlinable) AT THE MACHINE OF
-   SIMPLIFY'S ROCQ TEXT: THE STATEMENT, AND ITS WHOLE PREMISE. NOTHING
-   IS PROVED HERE. The proofs of the three statements "the instance
-   is the form of the states": the first part of
-   SimplifyJoinHandlerOneUseStatesProofs.v.
-   The proof of the statement of the function
-   ([handler_one_use_statement]), at the states of record:
-   SimplifyJoinHandlerOneUseStatesProofs.v.
+(* This file states the theorem about [compute_handler_env] (Join_points.v,
+   lines 463 to 614) in the case of lines 547 to 611: the continuation is not
+   recursive and has one use, which is inlinable. The proofs are in
+   SimplifyJoinHandlerOneUseStatesProofs.v. README.md explains the terms
+   reading, contract, model and Rocq text of Simplify.
 
-   WHAT IS HERE.
-   - THE EIGHT NEW CLAIMS IN THE FORM OF THE STATES ([one_use_claims],
-     a record of eight fields), each in the guarded form: from a
-     state with [ok] that holds the inputs of the declared call, and
-     only where the call returns. Its instance over a machine is
-     [port_one_use_claims], and THE TWO ARE ONE
-     ([port_one_use_claims_iff_statement]).
-   - THE THREE CONDITIONS ON THE CALLER IN THE FORM OF THE STATES, each
-     asked from the states after the state of the call:
-     [use_inlinable_from] (the use is inlinable),
-     [no_extra_params_from] (there is no extra parameter),
-     [one_use_asks_calls] (relayed, a nest: the addition of the
-     lifted constants loses no reading). THEY ARE NO CLAIMS about a
-     function of the compiler: each is of the inputs of this call.
-     Their instances over a machine are these
-     ([port_one_use_conditions_iff_statement]).
-   - THE WHOLE PREMISE: [port_handler_one_use_premise], the instance
-     of [ghandler_one_use_premise]
-     (SimplifyJoinHandlerOneUseMachineSpec.v) at the codes of the
-     declared types, the readings of each state and the declared
-     calls; and THE SAME IN THE FORM OF THE STATES, part by part
-     ([port_handler_one_use_premise_parts_statement]): the packaged
-     premise of the environment of a use with the definition
-     ([port_use_env_whole_premise_with_definition],
-     SimplifyJoinUseEnvDefinePortSpec.v), the eight claims, the law
-     that the environment of the text of a use held follows the
-     states ([port_u_env_follows]), what the state of the call
-     holds, and the three conditions.
-   - THE STATEMENT ([handler_one_use_statement]): at the states of
-     record, from a state at which the whole premise holds, with the
-     separate hypothesis of the model alone (good gives use_good),
-     IF THE FUNCTION RETURNS: the result says that it is the case of
-     one inlinable use, it has the extra parameters and arguments
-     that were given, and the typing environment of the text of its
-     environment for the handler reads, AT THE STATE AFTER, as an
-     environment of the model that has [one_use_made] (the
-     conclusion, SimplifyJoinHandlerOneUseSpec.v, not changed).
+   The statements use [states] (SimplifyStatesSpec.v), which says which states
+   of the machine of the Rocq text are [ok], what they hold and which follow
+   others. At a state [s], the text of a declared environment [denv] is the Rocq
+   record that the readings [Xs s] give it, and [port_de_te Xs s denv] is the
+   typing environment of that record.
 
-   REACH IS NOT GAINED BY GOING UP. The premise has the packaged
-   premise of the environment of a use, and so the premise of the
-   equations on the parameters IN THE FORM THAT THE ENVIRONMENT OF A
-   USE TAKES ON THIS KIT (the instances at the machine of the text of
-   the four groups of claims and of the two nests,
-   SimplifyJoinEquationsStatesSpec.v). Parts of that premise are
-   recorded as false of the compiler in the form in the tree: the head of
-   the statement in the tree of this case names [equation_terms]; the
-   second nest asks of a meet what is known false of some meets.
-   The second is a premise here as it was there. Of the first, THE
-   GROUPS HERE SAY NOTHING: that an equation and a meet keep the
-   simples at the normal name mode is asked of the calls of the
-   first nest only, of every reading ([equation_terms_calls],
-   [meet_terms_calls], SimplifyTermsCallsPortSpec.v), and nothing
-   shows it of those calls in a run of the compiler (a count on
-   runs was made, and is not the premise: the head of
-   SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT ON
-   RUNS FOUND AT THE CALLS OF THE LOOP).
-
-   THE TEXT OF THE FUNCTION THAT THE DECLARED [List.fold_left2] IS
-   GIVEN ([extra_arg_step]) is a copy of the function of the text
-   (Join_points.v 85 to 96), so that the claim of the fold can name
-   it. THAT IT IS THE FUNCTION OF THE TEXT IS CHECKED BY ROCQ: the proof
-   of the statement uses the claim of the fold at the call of the
-   text, and the two are one by computation.
-
-   NOT SAID: that the function returns; anything of an exception;
-   anything of the other fields of the environment answered, so not
-   of the four that are taken from the environment of the fork;
-   anything of [cut_after], which this case does not read.
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   [handler_one_use_statement] starts at a state of record, one reached from the
+   starts of Simplify by the calls of [list_of_record] ([record_states],
+   SimplifyTextCallsSpec.v), at which its premise holds, and assumes that [good]
+   implies [use_good]. If the function returns, the result is the case of one
+   inlinable use with the extra parameters and arguments given, and the typing
+   environment of the text of its handler environment has, at the state after, a
+   reading with [one_use_made] (SimplifyJoinHandlerOneUseSpec.v). Its premise
+   [port_handler_one_use_premise] is the instance at the machine of the Rocq
+   text of [ghandler_one_use_premise] (SimplifyJoinHandlerOneUseMachineSpec.v).
+   [port_handler_one_use_premise_parts_statement] lists its parts, among them
+   the unproved claims of [one_use_claims] and three conditions on the caller.
+   Two more statements state that the instances of the claims and conditions are
+   equivalent to their forms here. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -164,11 +101,11 @@ Module LCS := Simplify.decl.Lifted_constant_state.
 (* 1. The texts                                                             *)
 (* ======================================================================== *)
 
-(* THE FUNCTION THAT THE TEXT GIVES THE DECLARED [List.fold_left2] in
-   [introduce_extra_params_in_use_env] (Join_points.v 85 to 96): of an
-   extra argument that is in scope already, the equation of the name
-   of the parameter with the alias of it; of the others, the typing
-   environment given. A COPY OF THE TEXT. *)
+(* A copy of the function that the text gives the declared [List.fold_left2] in
+   [introduce_extra_params_in_use_env] (Join_points.v, lines 85 to 96). For an
+   extra argument already in scope it adds an equation between the parameter's
+   name and the argument's alias type; otherwise it returns the typing
+   environment given. *)
 Definition extra_arg_step (tenv_at_use : TEd.t) (param : BPd.t)
     (arg : EPA.Extra_arg.t) : M TEd.t :=
   match arg with
@@ -182,14 +119,13 @@ Definition extra_arg_step (tenv_at_use : TEd.t) (param : BPd.t)
   | EPA.Extra_arg.New_let_binding_with_named_args _ _ => ret tenv_at_use
   end.
 
-(* THE FOLD OF THE EXTRA ARGUMENTS OVER NO PARAMETER: the declared
-   [List.fold_left2] at that function, the list of the parameters
-   empty. *)
+(* The declared [List.fold_left2] at [extra_arg_step], with no
+   parameter. *)
 Definition extra_args_of_no_param (te : TEd.t)
     (extra_args : list EPA.Extra_arg.t) : M TEd.t :=
   Simplify.decl.List.fold_left2 extra_arg_step te [] extra_args.
 
-(* The environment of what the environment of a use answers. *)
+(* The environment in an answer of [compute_use_env_with_ids]. *)
 Definition use3_env (answer : tuple3 DEd.t ARI.t CUK.t) : DEd.t :=
   match answer with T3 denv _ _ => denv end.
 
@@ -197,53 +133,39 @@ Definition use3_env (answer : tuple3 DEd.t ARI.t CUK.t) : DEd.t :=
 (* 2. The eight claims, in the form of the states                           *)
 (* ======================================================================== *)
 
-(* EACH IS IN THE GUARDED FORM: from a state with [ok] that holds the
-   inputs of the declared call, where the call returns. The typing
-   environment of the text of an environment is read by [port_de_te]
-   (SimplifyJoinUseEnvTextsSpec.v), at the state said. *)
+(* Each claim is in the form [if_returns_ok] (SimplifyStatesSpec.v): from
+   every state with [ok] that holds the inputs of the declared call, if the
+   call returns, its answer and the state after satisfy the property. *)
 Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) : Prop := {
-  (* [DE.typing_env] answers the typing environment of the text of
-     the environment, read at the state of the call. *)
-  (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
-     the original: simplify/env/downwards_env.ml 284. It is what the
-     claim [text_de_typing_env]
-     (SimplifyJoinHandlerOneUseContractsSpec.v) says of a run that
-     returns; the evidence and the limits are those of that claim. *)
+  (* [DE.typing_env] returns the typing environment of the text of the
+     environment at the state of the call, the answer that the claim
+     [text_de_typing_env] (SimplifyJoinHandlerOneUseContractsSpec.v) specifies.
+     Text: env/Downwards_env.v, lines 186 to 200; the original:
+     simplify/env/downwards_env.ml, line 284. *)
   de_typing_env_answers :
     forall denv : DEd.t,
       if_returns_ok St denv (DEd.typing_env denv)
         (fun s te _ => te = port_de_te Xs s denv);
-  (* [DE.with_typing_env] answers an environment whose typing
-     environment of the text, read at the state after, is the one
-     given. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
-     simplify/env/downwards_env.ml 542. It comes from the
-     claim [text_de_with_typing_env] (the same file), asked at every
-     fuel and from every state, with the law that the text of an
-     environment held follows the states; the evidence and the
-     limits are those of that claim. *)
+  (* [DE.with_typing_env] returns an environment whose text has, at the
+     state after, the typing environment given. Text: env/Downwards_env.v,
+     lines 1166 to 1169; the original: simplify/env/downwards_env.ml, line
+     542. It comes from the claim [text_de_with_typing_env] (the same file),
+     with the law that the text of an environment held is the same at later
+     states. *)
   de_with_typing_env_sets :
     forall (denv : DEd.t) (te : TEd.t),
       if_returns_ok St (denv, te) (DEd.with_typing_env denv te)
         (fun _ denv' s' => port_de_te Xs s' denv' = te);
-  (* EACH OF THE FOUR SETTERS answers an environment whose typing
-     environment of the text, read at the state after, is that of
-     the environment given, read at the state of the call. *)
-  (* ASSUMED, each. Texts: env/Downwards_env.v 659 to 661, 706 to 709,
-     1646 to 1648 and 610 to 612; the originals:
-     simplify/env/downwards_env.ml 316, 323 to 324, 670 to 671 and
+  (* Each of the four setters returns an environment whose text has, at the
+     state after, the typing environment that the text of the environment
+     given has at the state of the call. Texts: env/Downwards_env.v, lines
+     659 to 661, 706 to 709, 1646 to 1648 and 610 to 612; the originals:
+     simplify/env/downwards_env.ml, lines 316, 323 to 324, 670 to 671 and
      307. Each comes from the claim of its setter
-     ([text_de_set_inlining_state],
-     [text_de_set_inlining_history_tracker],
-     [text_de_set_inlined_debuginfo],
-     [text_de_set_at_unit_toplevel_state],
-     SimplifyJoinHandlerOneUseContractsSpec.v), asked at every fuel
-     and from every state, with the law that the text of an
-     environment held follows the states. The evidence and the
-     limits are those of those claims: a test of each outside this
-     tree, on inputs built by hand, IN WHICH THE STATE AFTER IS NOT
-     COMPARED. *)
+     ([text_de_set_inlining_state], [text_de_set_inlining_history_tracker],
+     [text_de_set_inlined_debuginfo], [text_de_set_at_unit_toplevel_state],
+     SimplifyJoinHandlerOneUseContractsSpec.v), with the same law. *)
   set_inlining_state_keeps_te :
     forall (denv : DEd.t)
       (inlining_state : Simplify.decl.Inlining_state.t),
@@ -265,34 +187,22 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
       if_returns_ok St (denv, at_unit_toplevel)
         (DEd.set_at_unit_toplevel_state denv at_unit_toplevel)
         (fun s denv' s' => port_de_te Xs s' denv' = port_de_te Xs s denv);
-  (* [TE.add_definitions_of_params] of parameters that read as none
-     answers the typing environment given. *)
-  (* ASSUMED. Read: types/env/typing_env.ml 896 to 904. The
-     [definitions_of_no_param]
-     (SimplifyJoinHandlerOneUseContractsSpec.v), asked with a guard;
-     the evidence and the limits are those of that claim. *)
+  (* [TE.add_definitions_of_params], of parameters to which [J] gives no
+     parameter of the model, returns the typing environment given. Read:
+     types/env/typing_env.ml, lines 896 to 904. It is the claim
+     [definitions_of_no_param] (SimplifyJoinHandlerOneUseContractsSpec.v)
+     in this form, with a guard. *)
   definitions_of_no_param_keep :
     forall (te : TEd.t) (params' : BPsd.t),
       SimplifyJoinReadingsSpec.params_of J params' = [] ->
       if_returns_ok St (te, params') (TEd.add_definitions_of_params te params')
         (fun _ te' _ => te' = te);
-  (* The declared [List.fold_left2], AT THE FUNCTION OF THE TEXT AND AT
-     NO PARAMETER, answers the typing environment given, AT THE STATE
-     OF THE CALL. *)
-  (* ASSUMED. Read: stdlib/list.ml 164 to 168 (of two empty lists the
-     fold answers its start; of an empty list and one that is not,
-     it raises [Invalid_argument]: so it is said only of a run that
-     returns). The claim of the fold ([fold_left2_inv],
-     SimplifyJoinUnknownTypesContractsSpec.v) is of every function
-     and says nothing of the state after. THIS ONE SAYS THAT THE STATE
-     AFTER IS THE STATE OF THE CALL, which no test of that claim
-     compared; THE WORDS OF ITS TEST DO NOT SAY THAT THIS FUNCTION WAS
-     AMONG THOSE TESTED. The call is given a function and is in no
-     list of record: without this claim nothing says that the state
-     after it is a state of record. It is the form "returns as the
-     text [ret te]" of the unit of the definition
-     ([returns_as_text], SimplifyReturnsAsTextSpec.v), written
-     out. *)
+  (* [extra_args_of_no_param] returns the typing environment given, and the
+     state after is the state of the call. Read: stdlib/list.ml, lines 164 to
+     168. The claim [fold_left2_inv] (SimplifyJoinUnknownTypesContractsSpec.v)
+     constrains only the answer. This field requires the state to be unchanged
+     as well: it is [returns_as_text] (SimplifyReturnsAsTextSpec.v) for
+     [ret te]. *)
   extra_args_of_no_param_answer :
     forall (te : TEd.t) (extra_args : list EPA.Extra_arg.t),
       if_returns_ok St (te, extra_args) (extra_args_of_no_param te extra_args)
@@ -303,39 +213,33 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
 (* 3. The three conditions on the caller, in the form of the states         *)
 (* ======================================================================== *)
 
-(* THE USE IS INLINABLE: A CONDITION ON THE CALLER, of the use given, NO
-   CLAIM. From the states after [s0] that hold the use, the getter of
-   its kind, where it returns, answers [Inlinable]. (The
-   [use_inlinable] asks it with every fuel and from every state.) *)
+(* From every [ok] state after [s0] that holds [use], if [Ud.use_kind use]
+   returns, it returns [Inlinable]. A condition on the caller, not a claim;
+   [use_inlinable] (SimplifyJoinHandlerOneUseSpec.v) is the same from every
+   state. *)
 Definition use_inlinable_from (St : states) (use : Ud.t) (s0 : ocaml_state)
     : Prop :=
   later_ok St s0 use (Ud.use_kind use) (fun _ kind _ => kind = CUK.Inlinable).
 
-(* THERE IS NO EXTRA PARAMETER: A CONDITION ON THE CALLER, of the extra
-   parameters and arguments given, NO CLAIM. From the states after
-   [s0] that hold them, the getter of their parameters, where it
-   returns, answers parameters that read as none. (The
-   [no_extra_params] asks it with every fuel and from every state.) *)
+(* From every [ok] state after [s0] that holds [extra], if
+   [EPA.extra_params extra] returns, [params_of J] maps its answer to the empty
+   list. A condition on the caller, not a claim; [no_extra_params]
+   (SimplifyJoinHandlerNoJoinSpec.v) is the same from every state. *)
 Definition no_extra_params_from (St : states) (J : join_readings)
     (extra : EPA.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 extra (EPA.extra_params extra)
     (fun _ extra_params _ =>
        SimplifyJoinReadingsSpec.params_of J extra_params = []).
 
-(* THE ADDITION OF THE LIFTED CONSTANTS LOSES NO READING: A CONDITION ON
-   THE CALLER, RELAYED AS A NEST, NO CLAIM. IT IS NO RECORD OF ONE RUN.
-   From the states after [s0]: where the environment of the use
-   returns; from the states after, where [DE.with_typing_env] returns
-   on the environment answered and on a typing environment that is
-   that of the text of that environment at the state of the call;
-   from the states after, where [DE.add_lifted_constant_state] then
-   returns, with the constants lifted after the fork, which may be
-   defined already: the typing environment of the text of what it
-   answers reads, at the state after, as every environment of the
-   model that the one before the addition read as, at the state of
-   the addition. ONE WAY. It does not say that a call returns. (The
-   [one_use_asks] is this nest with every fuel and from every
-   state, on one reading.) *)
+(* A condition on the caller, not a claim, stated as a nest of [later_ok]: each
+   call ranges over the [ok] states that hold its inputs and follow [s0] or the
+   state after the call before. If [compute_use_env_with_ids] returns,
+   [DE.with_typing_env] returns on its environment and on the typing environment
+   of that environment's text, and [DE.add_lifted_constant_state] returns on the
+   result with [lifted], then every reading of the typing environment of the
+   text of its input, at the state of the addition, is a reading of that of its
+   answer at the state after. [one_use_asks] is this nest at one reading, from
+   every state. *)
 Definition one_use_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (replay : option (Simplify.decl.Replay_history.t * bool))
@@ -361,7 +265,7 @@ Definition one_use_asks_calls (St : states) (Rs : ocaml_state -> readings)
 (* 4. The instances at the machine of the text                              *)
 (* ======================================================================== *)
 
-(* The instance of the record of the eight claims over a machine. *)
+(* The instance of [gone_use_claims] at the machine of the text. *)
 Definition port_one_use_claims (St : states)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) : Prop :=
   gone_use_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -378,26 +282,21 @@ Definition port_one_use_claims (St : states)
     DEd.set_at_unit_toplevel_state TEd.add_definitions_of_params
     extra_args_of_no_param.
 
-(* THE INSTANCE IS THE RECORD IN THE FORM OF THE STATES. *)
+(* The instance is equivalent to [one_use_claims]. *)
 Definition port_one_use_claims_iff_statement : Prop :=
   forall (St : states) (Xs : ocaml_state -> expr_readings)
     (J : join_readings),
     port_one_use_claims St Xs J <-> one_use_claims St Xs J.
 
-(* THE NEW LAW OF A READING, at the machine of the text: the
-   environment of the text of a use held is the same at a later
-   state. *)
-(* ASSUMED. It comes from the kit's law that the text of a use held
-   follows the states ([ocu_text_follows] of [expr_state_laws],
-   SimplifyExprStateLawsSpec.v). WHY THE STATEMENT NEEDS IT: the
-   function asks the kind of the use before it calls the environment
-   of a use, so the premise of the environment of a use, asked at
-   the state of this call, is carried to a later state. *)
+(* The environment of the text of a use held at a state is the same at every
+   later state; it comes from [ocu_text_follows] of [expr_state_laws]
+   (SimplifyExprStateLawsSpec.v). It is needed because the function asks the
+   kind of the use before it calls [compute_use_env_with_ids]. *)
 Definition port_u_env_follows (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   creading_follows St (dcode_of Ud.t) (port_u_env Xs).
 
-(* The instances of the three conditions over a machine. *)
+(* The instances of the three conditions at the machine of the text. *)
 Definition port_use_inlinable_from (St : states) (use : Ud.t)
     (s0 : ocaml_state) : Prop :=
   guse_inlinable_from opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -432,7 +331,7 @@ Definition port_one_use_asks_calls (St : states)
          use)
     replay params' use lifted s0.
 
-(* EACH INSTANCE IS THE CONDITION IN THE FORM OF THE STATES. *)
+(* Each instance is equivalent to the condition of section 3. *)
 Definition port_one_use_conditions_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings)
@@ -445,15 +344,12 @@ Definition port_one_use_conditions_iff_statement : Prop :=
     /\ (port_one_use_asks_calls St Rs Xs replay params' use lifted s0
         <-> one_use_asks_calls St Rs Xs replay params' use lifted s0).
 
-(* THE WHOLE PREMISE, AT THE MACHINE OF THE TEXT: the instance of
-   [ghandler_one_use_premise] (SimplifyJoinHandlerOneUseMachineSpec.v)
-   at the codes of the declared types, the readings of each state,
-   and the declared calls; of the inputs of a call and of the state
-   [s] of that call. The call that is given the function is
-   [DE.map_typing_env] at the function of the text; the environment
-   of a use is [compute_use_env_with_ids] at a continuation that is
-   not recursive; the addition of the lifted constants is at
-   [Some tt] (they may be defined already). *)
+(* The whole premise: the instance of [ghandler_one_use_premise]
+   (SimplifyJoinHandlerOneUseMachineSpec.v) at this machine, for the inputs of a
+   call and its state [s]. [DE.map_typing_env] is given [add_or_meet],
+   [compute_use_env_with_ids] is called for a continuation that is not
+   recursive, and the lifted constants are added at [Some tt], so they may be
+   defined already. *)
 Definition port_handler_one_use_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -524,15 +420,13 @@ Definition port_handler_one_use_premise (St : states)
     replay params' use env_at_fork lifted extra tenv_use args params kinds
     s.
 
-(* THE WHOLE PREMISE, PART BY PART, IN THE FORM OF THE STATES: the
-   packaged premise of the environment of a use with the definition
-   (the guarded form of the claim of text of [DE.map_typing_env], and
-   the premise up to the equations with what the definition takes);
-   the eight claims; the law that the environment of the text of a
-   use held follows the states; that the state of the call holds the
-   environment of the fork, the lifted constants and the extra
-   parameters and arguments; the three conditions on the caller,
-   from the state of the call. *)
+(* The whole premise is equivalent to its parts over [states]: the premise of
+   the environment of a use with the definition
+   ([port_use_env_whole_premise_with_definition],
+   SimplifyJoinUseEnvDefinePortSpec.v), [one_use_claims], [port_u_env_follows],
+   the fact that the state of the call holds the environment of the fork, the
+   lifted constants and [extra], and the three conditions on the caller from
+   that state. *)
 Definition port_handler_one_use_premise_parts_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
@@ -560,16 +454,9 @@ Definition port_handler_one_use_premise_parts_statement : Prop :=
 (* 5. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE STATEMENT OF THE FUNCTION IN THE CASE OF ONE INLINABLE USE, AT THE
-   STATES OF RECORD, WITH ITS WHOLE PREMISE AS ITS ONE PREMISE ON THE
-   COMPILER'S SIDE, and the separate hypothesis of the model alone.
-   From a state at which the premise holds, IF THE FUNCTION RETURNS:
-   the result says that it is the case of one inlinable use; it has
-   the extra parameters and arguments that were given; and the typing
-   environment of the text of its environment for the handler reads,
-   AT THE STATE AFTER, as an environment of the model that has
-   [one_use_made] (SimplifyJoinHandlerOneUseSpec.v). Proved:
-   [handler_one_use], SimplifyJoinHandlerOneUseStatesProofs.v. *)
+(* The theorem that the head describes, proved as [handler_one_use] in
+   SimplifyJoinHandlerOneUseStatesProofs.v. [target] is a reading of the typing
+   environment of the text of the handler's environment at the state after. *)
 Definition handler_one_use_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -588,6 +475,13 @@ Definition handler_one_use_statement : Prop :=
       (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (n : nat)
       (s : ocaml_state),
+      (* CR-someday mshinwell: Through [no_extra_params_from], this premise
+         leaves out uses whose extra parameters are, under [J], a nonempty list
+         of parameters of the model. *)
+      (* CR-someday mshinwell: Through [one_use_asks_calls], this premise
+         excludes additions of lifted constants when a new symbol in the result
+         prevents it from having an earlier reading. See
+         SimplifyJoinHandlerOneUseMadeWithSpec.v. *)
       port_handler_one_use_premise (record_states starts) Rs X Xs J tv vr
         tnm nmr Vs replay params' use env_at_fork lifted extra tenv_use args
         params kinds s ->

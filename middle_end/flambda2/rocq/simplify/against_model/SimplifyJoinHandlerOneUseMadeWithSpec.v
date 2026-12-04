@@ -25,82 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ENVIRONMENT OF A HANDLER FOR ONE INLINABLE USE, MADE OF THAT
-   USE AND OF THE CONSTANTS LIFTED AFTER THE FORK: the mend of
-   [use_made] for the statement of SimplifyJoinHandlerOneUseMadeSpec.v
-   ([handler_env_made_of_one_use_statement]). The proof is in
-   SimplifyJoinHandlerOneUseMadeWithProofs.v.
+(* The theorem here, proved in SimplifyJoinHandlerOneUseMadeWithProofs.v, is
+   about [compute_handler_env] (Join_points.v) where the continuation is not
+   recursive and has one use, which is inlinable. It mends
+   [handler_env_made_of_one_use_statement] of
+   SimplifyJoinHandlerOneUseMadeSpec.v. The conclusion of that statement,
+   [use_made] (SimplifyJoinUseEnvSpec.v 349 to 369), says that the
+   environment of the handler knows only the names of the use and the
+   parameters. But the compiler also adds to it, by
+   DE.add_lifted_constant_state, the constants lifted after the fork, which
+   is the [Let_cont] (Join_points.v 586 to 587; simplify/join_points.ml 358
+   to 361). The use need not know their symbols. README.md explains the
+   terms reading, contract, model and Rocq text of Simplify, and which join
+   and which meet this file means. This file follows no file of the compiler.
 
-   WHY. That statement concludes that the environment of the handler
-   reads as a [target] that has [use_made] (SimplifyJoinUseEnvSpec.v
-   349 to 369): it knows the names of the use and the parameters, AND
-   NO OTHER. The compiler adds to the environment of the use, for the
-   handler, the constants lifted after the fork
-   (DE.add_lifted_constant_state, Join_points.v 586 to 587; the
-   original: simplify/join_points.ml 358 to 361), whose symbols the use
-   need not know. By a count at the calls of that case, the handler's
-   environment knows a symbol that the use's does not at 45 of 10212
-   calls in the standard library and 16 of 2454 in the tests (always
-   where the fork is not at the top level of the unit and constants
-   are lifted after it; every such symbol is one of those
-   constants). The statement in the tree is not
-   false there: its premise [one_use_asks] (the addition keeps every
-   earlier reading) fails at those calls, which are OUTSIDE it.
-
-   THE MEND, A NEW DEFINITION ([use_made_with]) beside [use_made],
-   which stays (it is right of the environment of a use, and the
-   statements of the join take it): the environment knows the names of
-   the use, the parameters, the extra parameters given with the use
-   ([extra]: none where [no_extra_params], as here), and the symbols of
-   the constants lifted after the fork ([symbols]), each at its type;
-   and it is shown of the use, where the types of those symbols hold
-   in the run.
-
-   THE STATEMENT ([handler_env_made_of_one_use_with_symbols_statement]):
-   that of SimplifyJoinHandlerOneUseMadeSpec.v, with [one_use_asks]
-   replaced by [one_use_asks_symbols] (the addition answers an
-   environment that reads as each earlier reading with the symbols
-   added, [symbols_added]) and one more premise ([symbols_hold]: under
-   the static environment of every run that is [good], the types of the
-   symbols are true of their values, whatever the variables hold; that
-   is the question of where the type of a symbol may be used, the CR at
-   join_admits_use, FlambdaJoinSpec.v, discrepancy T5-4), and its
-   conclusion [use_made_with ... [] symbols]. Where no constant is
-   lifted after the fork ([symbols] empty), it is the statement in
-   the tree.
-
-   WHY EVERY VALUATION. [use_shown] is of a valuation of the use that
-   the environment of the use gives, which agrees with the run on the
-   variables of the use and the parameters, and of which nothing else
-   is known. The value of a symbol is the same in every valuation; its
-   type, of a constant lifted (which is closed), mentions no variable,
-   and is then true in every valuation where it is true in one. And as
-   the environment of the handler has the types of the symbols, the
-   property [use_good] of it asks that no name under a [Get_tag]
-   relation in those types holds an immediate
-   (FlambdaModelTagsSpec.tags_of_blocks): that is in [symbols_hold]
-   too.
-
-   WHAT MUST BE PROVED AGAIN, of SimplifyJoinHandlerOneUseMadeProofs.v:
-   only its last step, after DE.add_lifted_constant_state: the target
-   is now the earlier one with the symbols added; [typing_env_kept]
-   goes through the addition; the names and the simples in terms gain
-   the symbols; and [use_shown] needs that a valuation satisfying the
-   earlier target satisfies the new one where the symbols' types hold
-   ([symbols_added] says that the names of the earlier target keep
-   their types and that the aliases are the same, so that is short).
-   The steps before (the environment of the use, the extra parameters,
-   the setters of the inlining state) are unchanged. The callers of
-   that statement (the way down of an inlined use) would take
-   [use_made_with] for [use_made].
-
-   NOT SAID: that the function returns. This file follows no file
-   of the compiler; [one_use_asks_symbols] names the calls that
-   [one_use_asks] names (SimplifyJoinHandlerOneUseSpec.v), each as a
-   property of what a call returns.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The statement has the premises of the earlier one, with [one_use_asks]
+   replaced by [one_use_asks_symbols], and one more: for every static
+   environment at which [good] holds of some typing environment and
+   valuation, [symbols_hold] holds in every valuation. Where the type of a
+   symbol may be used is the question of the CR at [join_admits_use]
+   (FlambdaJoinSpec.v). If the function returns, the typing environment of
+   the handler's environment has a reading [target] of which [use_made_with]
+   holds: [use_made] with the symbols added, and no extra parameter. When
+   [symbols] is empty, the conclusion is the same as before. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -124,12 +71,10 @@ Import ListNotations.
 (* 1. Symbols added, and their types in a run                               *)
 (* ======================================================================== *)
 
-(* [tenv'] is [tenv] with the symbols added, each at its type: every
-   name of [tenv] keeps its type, binding time and mode; the names of
-   [tenv'] are those of [tenv] and the symbols; a symbol that [tenv]
-   did not know has its type; the aliases and the bottomness are as
-   they were; the simples that may occur in terms are those that could
-   and the symbols. *)
+(* [tenv'] keeps [tenv] ([typing_env_kept]). The names of [tenv] keep their
+   entries, and a symbol that [tenv] does not know has its listed type. The
+   names and the simples that may occur in terms are those of [tenv] and the
+   symbols. The aliases and bottomness do not change. *)
 Definition symbols_added (tenv tenv' : Typing_env.t)
     (symbols : list (symbol * flambda_type)) : Prop :=
   typing_env_kept tenv tenv'
@@ -161,9 +106,9 @@ Definition symbols_added (tenv tenv' : Typing_env.t)
         \/ exists (sym : symbol) (ty : flambda_type),
              In (sym, ty) symbols /\ s = Symbol sym).
 
-(* In a valuation, the type of each symbol is true of its value, and
-   no name under a [Get_tag] relation in the type holds an
-   immediate. *)
+(* In [valuation], each symbol has a value of which its type holds, and no
+   name under a [Get_tag] relation in the type holds an immediate
+   ([type_tags_of_blocks], FlambdaModelTagsSpec.v). *)
 Definition symbols_hold (symbols : list (symbol * flambda_type))
     (statics : static_env) (valuation : env) : Prop :=
   forall (s : symbol) (ty : flambda_type),
@@ -177,10 +122,9 @@ Definition symbols_hold (symbols : list (symbol * flambda_type))
 (* 2. The environment of the handler, made of the use and the symbols       *)
 (* ======================================================================== *)
 
-(* [use_made] (SimplifyJoinUseEnvSpec.v) with the extra parameters
-   given with the use and the symbols of the constants lifted after
-   the fork among the names that the environment knows and the simples
-   that may occur in terms. *)
+(* This is [use_made] (SimplifyJoinUseEnvSpec.v), with the extra parameters
+   [extra] and the symbols added to the names that [tenv'] knows and to the
+   simples that may occur in terms. *)
 Definition use_made_with (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv_use : Typing_env.t) (params extra : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
@@ -211,10 +155,10 @@ Definition use_made_with (good : Typing_env.t -> static_env -> env -> Prop)
 (* 3. The premise about the calls                                           *)
 (* ======================================================================== *)
 
-(* [one_use_asks] (SimplifyJoinHandlerOneUseSpec.v), but for the
-   addition of the constants lifted after the fork: wherever it
-   returns, for each environment of the model that the one before read
-   as, the one after reads as that one with the symbols added. *)
+(* This is [one_use_asks] (SimplifyJoinHandlerOneUseSpec.v), on the same
+   three calls, with another last clause: for each reading [tenv] of the
+   typing environment before the addition of the constants lifted after the
+   fork, the one after it has a reading [tenv'] with [symbols_added]. *)
 Definition one_use_asks_symbols (R : readings) (X : expr_readings)
     (replay : option (Simplify.decl.Replay_history.t * bool))
     (params' : Simplify.decl.Bound_parameters.t)
@@ -261,6 +205,10 @@ Definition handler_env_made_of_one_use_with_symbols_statement : Prop :=
       (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
          good tenv statics valuation -> use_good tenv statics valuation) ->
       forall (symbols : list (symbol * flambda_type)),
+        (* The witness in [use_shown] agrees with the valuation after
+           parameter binding on the variables known at the use and on the
+           parameters. This premise gives [symbols_hold] in that valuation
+           too, including the condition on the tags. *)
         (forall (tenv : Typing_env.t) (statics : static_env)
            (valuation : env),
            good tenv statics valuation ->
@@ -281,6 +229,8 @@ Definition handler_env_made_of_one_use_with_symbols_statement : Prop :=
           (Simplify.env.One_continuation_use.arg_types (ocu_text X use)) ->
         use_asks R X J replay params' use ->
         use_inlinable use ->
+        (* CR-someday mshinwell: This premise leaves out runs in which extra
+           parameters are given to the function. *)
         no_extra_params J extra ->
         one_use_asks_symbols R X replay params' use lifted symbols ->
         if_returns

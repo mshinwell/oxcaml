@@ -26,204 +26,31 @@
  ******************************************************************************)
 
 
-(* THE BINDING OF THE VARIABLE OF A RESULT, IN THE FORM OF THE STATES:
-   the statement of [add_variable_starts] of SimplifyBindingSpec.v
-   STATED AGAIN, AT THE STATES OF RECORD; the first theorem stays as it
-   is. And five conditions of no state on the binding, in one form
-   ([binds_premises_states]): not the whole of what the theorem asks
-   of the model's values, which is nine.
+(* [DA.add_variable] binds the result variable in the accumulator. The
+   statements here restate [add_variable_starts] (SimplifyBindingSpec.v) over
+   the states reached from the starts of Simplify by the calls of
+   [list_of_record], with readings that depend on the state. README.md
+   explains the common terms; the proofs are in SimplifyBindingStatesProofs.v.
 
-   THE STATEMENTS OF THIS FILE.
-   - [add_variable_starts_carried_statement]: THE THEOREM. Of the
-     environment that the accumulator returned reads as, it says three
-     things: the [Let] starts ([let_starts]); THE VARIABLE IS IN SCOPE
-     IN TERMS under it; and THE TYPING ENVIRONMENT OF THE TEXT OF THE
-     ACCUMULATOR RETURNED READS AS IT AT EVERY STATE THAT COMES AFTER
-     the state after the call, the text read at that later state.
-   - [add_variable_starts_states_statement]: the same premises, and of
-     the conclusion the reading at the state after and [let_starts]
-     alone. A COROLLARY of the theorem: it concludes less.
-   - [add_variable_starts_fifteen_statement]: the statement of a
-     caller that has the fifteen laws and the group of the
-     definitions whole. A COROLLARY of the corollary.
-   - [text_env_carried_statement]: the reading of the typing
-     environment of the text of ANY accumulator held is carried to a
-     later state. The theorem uses it for the accumulator returned.
+   - [add_variable_starts_carried_statement], the theorem: take a reached
+     state that holds the inputs, at which [tenv] is a reading of the typing
+     environment of the text of [dacc], [ty] has the reading [ty_m], and
+     [bound_variable_reads_after] holds. If the call returns, the typing
+     environment of the text of the accumulator returned has a reading [tenv']
+     at the state after, [x_m] is in scope in terms under [tenv'], and
+     [let_starts] holds; [tenv'] is still a reading at every later state.
+   - [add_variable_starts_states_statement] and
+     [add_variable_starts_fifteen_statement] are corollaries that conclude
+     only the reading at the state after and [let_starts].
+   - [add_variable_starts_machine_statement] is the theorem with the one
+     premise [port_binding_premise]; the two are equivalent.
+   - [text_env_carried_statement] gives the last conclusion for any
+     accumulator held at a reached state, under the premises stated there.
 
-   THE TWO THINGS THAT THE THEOREM SAYS BESIDE [let_starts].
-   - IN SCOPE. The claim of the equation says that the simples that
-     may occur in terms under the environment that it answers are
-     those of the environment given; the claim of the definition, that
-     they are those of the model's definition of the variable at the
-     normal mode; and under that one the variable is in scope (a
-     theorem of the model). No premise is added.
-   - CARRIED TO THE LATER STATES ([text_env_carried_statement]). TWO
-     STEPS. (1) THE TYPING ENVIRONMENT OF THE TEXT OF AN ACCUMULATOR
-     READS THE SAME WHICHEVER STATE THE TEXT IS READ AT. WHAT THIS
-     RESTS ON: each of the two claims of text of a value, at the
-     reading of expressions of ONE state, IS ASKED AT EVERY FUEL AND
-     EVERY STATE: it says what a declared call returns from any state.
-     So the readings of expressions of two states, which both have
-     the claims, name the value that one and the same run returns. A
-     claim asked, for the reading of a state, at that state only
-     would not give this. (2) The typing environment of the text read
-     at the earlier state is held there (the two laws that the text
-     of a value held is held) and its reading follows the states
-     ([type_env_follow]). NO LAW THAT THE READINGS OF EXPRESSIONS
-     FOLLOW THE STATES IS TAKEN.
-     WHAT IS NOT IN IT: that an accumulator met later IS the
-     accumulator returned. A caller that takes the accumulator out of
-     a result owes that it is this one. And nothing is said of a
-     state of another history.
-
-   WHAT IS THE SAME. The function, [DA.add_variable]; what it gives
-   the [Let] ([let_starts], FlambdaModelExitsSpec.v); the premises
-   that are of the model alone (the environment is well formed and
-   fits, the type fits, [runs_typed], [good_valid], [type_tags_hold],
-   [good_kept_by_binding]), which are the definitions of
-   SimplifyBindingSpec.v used as they are. The head of that file says
-   what the statement does not say; all of it holds here.
-
-   WHAT CHANGES.
-   - THE STATES. The statement is of the states of record
-     ([record_states starts], SimplifyTextCallsSpec.v): from every
-     state reached from the starts of Simplify by the list of record
-     that holds the accumulator, the bound variable and the type, and
-     at which the accumulator and the type read, if [DA.add_variable]
-     returns, the conclusion holds of the accumulator returned, READ
-     AT THE STATE AFTER.
-   - THE READINGS are those of each state ([Rs]; of a variable [Vs];
-     of expressions [Xs]). A NAME IS READ THROUGH A VIEW OF ITS TABLE
-     ([tnm] and [nmr]). The type is read at the state of the call.
-   - NO PREMISE NAMES THE READING IN THE TREE OF AN ACCUMULATOR. The
-     predicate [accumulator_reads] is two declared calls asked
-     at every state and fuel. The start condition and the conclusion
-     do not take it, and no other premise names it (see THE LAWS
-     below: the law of the fifteen that speaks through it is not
-     taken). What ties an accumulator to those two calls is the two
-     claims of text of a value, which say outright what the two calls
-     return. In the place of [accumulator_reads]: THE TYPING
-     ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR
-     ([accumulator_typing_env], SimplifyBindingSpec.v) reads as an
-     environment of the model ([env_reads]). Of the accumulator
-     given: its text is read at the state of the call, and the typing
-     environment of that text reads at that state. Of the accumulator
-     returned: its text is read at the state after, and the typing
-     environment of that text reads at the state after. Under the two
-     claims of text of a value the two predicates give each other
-     ([accumulator_gives_text_env], [text_env_gives_accumulator],
-     SimplifyValueTextsStatesSpec.v).
-   - THE GROUPS OF CLAIMS ABOUT CALLS, each in the form of the states:
-     the name of a variable and the kind of a type
-     ([name_kind_claims], SimplifyNameKindStatesSpec.v); THE
-     DEFINITION, ITS JOINED FIELD ALONE ([definition_joined],
-     SimplifyDefinitionsStatesSpec.v): there is ONE reading, at the
-     state after, of the environment that the definition answers,
-     with the four properties. The group [definitions_claims] of
-     that file has two fields; the other one (a bound variable made
-     reads as its variable) is not used by the proof and is NOT
-     TAKEN; the group gives the field ([definitions_give_joined]).
-     The adding of an equation ([equation_claims],
-     SimplifyEquationClaimsPortSpec.v), one field in the same form.
-     In the place of the [definitions] and [environments]. The
-     function makes no meet of its own and asks no unknown type of a
-     subkind.
-   - THE CLAIMS OF TEXT: FOUR, each in its form in the tree, at the
-     reading of expressions of every state. TWO ARE THE CLAIMS OF TEXT
-     OF A VALUE ([value_text_claims], SimplifyValueTextsStatesSpec.v:
-     the environment of an accumulator, the typing environment of an
-     environment), stated there once for every unit that takes them.
-     TWO ARE THE UNIT'S OWN ([binding_text_claims], below:
-     [DA.add_variable] and [DE.add_variable] run as their texts), the
-     two of the group [binding_texts]. THE FOUR ARE TAKEN IN
-     THE PLACE OF THE GROUPS [texts] AND [binding_texts] WHOLE.
-   - THE LAWS: TWO LAWS OVER THE STATES, AND NOT THE FIFTEEN: the
-     reading of a type and of an environment follows the states
-     ([type_env_follow], SimplifyStatesSpec.v), the two that the
-     proof uses, to carry a reading of an environment and of a type
-     to a later state. THE GROUP [state_laws] IS NOT TAKEN; it gives
-     the two ([state_laws_give_type_env]). So the statement has no
-     view of the simples, no reading of numbers, no alias, AND NOT
-     THE LAW [accumulator_follows], which compares
-     [accumulator_reads] at two states and so speaks through two
-     declared calls at every fuel and from every state. The
-     statement of a caller that has the fifteen and the group of the
-     definitions whole is a corollary
-     ([add_variable_starts_fifteen]). And THE TEXT
-     OF A VALUE HELD IS HELD, of two texts ([reading_held],
-     SimplifyExprStateLawsSpec.v): the text of an accumulator and the
-     text of an environment. ASSUMED, the two. They are two of the
-     nine fields of the group [text_held_laws] of that file, which
-     gives them ([text_held_laws_give_two]); the statement takes
-     none of the seven others and no reading of rewrites.
-     WHY THE TWO: the text of [DE.add_variable]
-     (env/Downwards_env.v 439 to 487 and 917 to 931) gives four
-     fields of the record of the environment of the accumulator to a
-     declared call (the replay history, the lifted variables, the
-     variables defined by scope, the variables defined at toplevel);
-     no call answers them, and a call of the list keeps the states
-     only from a state that holds its inputs. With the two records
-     held, their fields are held by their projections, which are in
-     the list.
-   - NO CLAIM SAYS THAT A CALL KEEPS THE STATES: each declared call
-     that the text of the function makes is shown in the list of
-     record. [DA.add_variable] itself is a call of the list, so it
-     keeps the states of record and this statement needs no companion.
-   - THE BOUND VARIABLE reads FROM THE STATES OF RECORD THAT COME
-     AFTER THE STATE OF THE CALL ([bound_variable_reads_after], at
-     that state): it is part of what is asked of the state of the
-     call, and nothing is asked of a state of another history.
-   - THE PREMISE [binding_keeps] IS NOT TAKEN. The first theorem
-     takes it (what the equation answers keeps the environment that
-     the definition answered) and its proof does not use what it
-     gives: that the inputs of the equation fit comes from the
-     keeping that the definition claims, and what the equation keeps
-     is no part of the conclusion. So this statement asks less than
-     the first one would in this form, and [binds_premises_states]
-     has no premise on the types that a function may give.
-   - NO LAW THAT THE READINGS OF EXPRESSIONS FOLLOW THE STATES IS
-     TAKEN. The walk reads the text of the accumulator given at the
-     state of the call only. The text of the accumulator returned is
-     read at the state after, and at each later state, by the two
-     claims of text of a value at that state, through the two
-     declared calls that they name.
-
-   THE STATEMENT OVER A MACHINE
-   ([add_variable_starts_machine_statement]): the theorem with ONE
-   PREMISE, the instance at the machine of the text
-   ([port_binding_premise]) of the one conjunction over a machine
-   [gbinding_premise] (SimplifyBindingMachineSpec.v). No premise of
-   it is in a form over [M]. THE TWO STATEMENTS ARE ONE
-   ([binding_machine_statement_iff_statement]). That conjunction
-   holds, of a toy machine that has a maker, at a start
-   (SimplifyBindingJointExample.v). THE CONJUNCTION IS THAT OF THE
-   STATEMENT THAT CONCLUDES LESS: the theorem adds no premise.
-
-   WHAT IS ASKED AT EVERY STATE, NOT FROM THE STATES OF RECORD: THE
-   FOUR CLAIMS OF TEXT. They are FOUR DIRECT EQUALITIES OF RUNS WITH
-   NO GUARD: each says, of every fuel and every state, HOW THE RUN OF
-   A DECLARED CALL ENDS. The two of a value say that the call returns
-   a projection of the text of its argument and leaves the state as
-   it was. The unit's own two say that a declared function runs as
-   its text: the same end, be it a return, a raise or a run out of
-   fuel; they do not say that the function returns. NO OTHER
-   PREMISE OF THIS STATEMENT ASKS A CALL FROM EVERY STATE. The two
-   laws are of a value held at a state and of a state that comes
-   after it; the two laws of the texts are of a value held at a
-   state with [ok]; the claims about calls are asked from the states
-   with [ok] that hold their inputs (the second call of the
-   definition, from those after the end of the first); and no
-   premise names [accumulator_reads]. HOW THAT WAS CHECKED is in the
-   record of the cut (a search of what the statement names). The two
-   laws of [state_laws] on its views, which are of every entry of a
-   table with no guard of what is held, are not taken either.
-
-   REACH: reach not shown. No count of the premises of this statement
-   on a run of the compiler exists.
-
-   The proof is in SimplifyBindingStatesProofs.v. This file follows no
-   file of the compiler: the lines that it names as read are named,
-   and none is taken. *)
+   The theorem assumes the premises on the model of SimplifyBindingSpec.v,
+   four claims of text, [name_kind_claims], [definition_joined],
+   [equation_claims], [type_env_follow] and [reading_held]. The fields of
+   [binding_text_claims] are unproved claims. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -249,16 +76,13 @@ Import ListNotations.
 (* 1. The claims of text, the laws of the texts, the joined field           *)
 (* ======================================================================== *)
 
-(* THE UNIT'S OWN TWO CLAIMS OF TEXT, at a reading of expressions: the
-   two of the group [binding_texts] (SimplifyBindingSpec.v),
-   each in its form in the tree. THE CLAIMS ARE ASSUMED, NOT PROVED. The
-   two claims of text of a value that the proof uses too are the
-   group [value_text_claims] (SimplifyValueTextsStatesSpec.v). *)
+(* The record holds two claims of text at a reading of expressions [X]: the
+   two fields of [binding_texts] (SimplifyBindingSpec.v) in this form. The
+   theorems also assume the two claims of [value_text_claims]. *)
 Record binding_text_claims (X : expr_readings) : Prop := {
-  (* [DA.add_variable] runs as its text. *)
-  (* ASSUMED. The evidence of [text_da_add_variable] of the group
-     [binding_texts]: the text is env/Downwards_acc.v 328 to 331; what
-     was compared is said there. *)
+  (* At every fuel and state, a run of [DA.add_variable], followed by
+     [da_text], ends as its Rocq text does. The evidence is that of
+     [text_da_add_variable]; the text is env/Downwards_acc.v 328 to 331. *)
   bind_text_da_add_variable :
     forall (dacc : Simplify.decl.Downwards_acc.t)
       (x : Simplify.decl.Bound_var.t)
@@ -266,10 +90,9 @@ Record binding_text_claims (X : expr_readings) : Prop := {
       runs_as_text (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (da_text X)
         (Simplify.env.Downwards_acc.add_variable (da_text X dacc) x ty);
-  (* [DE.add_variable] runs as its text. *)
-  (* ASSUMED. The evidence of [text_de_add_variable] of the group
-     [binding_texts]: the text is env/Downwards_env.v 917 to 931, with
-     439 to 487; what was compared is said there. *)
+  (* [DE.add_variable] runs as its Rocq text in the same way, through
+     [de_text]. The evidence is that of [text_de_add_variable]; the text is
+     env/Downwards_env.v 917 to 931, with 439 to 487. *)
   bind_text_de_add_variable :
     forall (denv : Simplify.decl.Downwards_env.t)
       (x : Simplify.decl.Bound_var.t)
@@ -279,10 +102,8 @@ Record binding_text_claims (X : expr_readings) : Prop := {
         (Simplify.env.Downwards_env.add_variable (de_text X denv) x ty)
 }.
 
-(* THE INSTANCE OF THE TWO CLAIMS OVER A MACHINE
-   ([gbinding_text_claims], SimplifyBindingMachineSpec.v): at the
-   machine of the text, the declared calls and the two functions of
-   the text, with the reading of expressions of each state. *)
+(* This is [gbinding_text_claims] (SimplifyBindingMachineSpec.v) at
+   [port_machine] and the reading of expressions of each state. *)
 Definition port_binding_text_claims (Xs : ocaml_state -> expr_readings)
     : Prop :=
   gbinding_text_claims port_machine (fun s => da_text (Xs s))
@@ -291,18 +112,18 @@ Definition port_binding_text_claims (Xs : ocaml_state -> expr_readings)
     Simplify.decl.Downwards_env.add_variable
     Simplify.env.Downwards_env.add_variable.
 
-(* The instance is the group at the reading of every state. *)
+(* It holds exactly when [binding_text_claims] holds at every state. *)
 Definition port_binding_text_claims_iff_statement : Prop :=
   forall Xs : ocaml_state -> expr_readings,
     port_binding_text_claims Xs
     <-> forall s : ocaml_state, binding_text_claims (Xs s).
 
-(* The group in the tree of text gives the two claims. *)
+(* [binding_texts] gives the two claims. *)
 Definition texts_give_binding_text_claims_statement : Prop :=
   forall X : expr_readings, binding_texts X -> binding_text_claims X.
 
-(* The group of the laws of the texts gives the two laws that the
-   statement takes. *)
+(* [text_held_laws] gives the two laws [reading_held]: at a state with [ok]
+   that holds an accumulator or an environment, its text is held. *)
 Definition text_held_laws_give_two_statement : Prop :=
   forall (St : states) (Xs : ocaml_state -> expr_readings)
     (Ws : ocaml_state -> SimplifyExprRewriteReadingsSpec.rewrite_readings),
@@ -310,13 +131,9 @@ Definition text_held_laws_give_two_statement : Prop :=
     reading_held St (fun s => da_text (Xs s))
     /\ reading_held St (fun s => de_text (Xs s)).
 
-(* THE JOINED FIELD OF THE DEFINITION, ALONE. The statement takes
-   [definition_joined] (SimplifyDefinitionsStatesSpec.v) and not the
-   group [definitions_claims] of that file, whose other field the
-   proof does not use. ITS INSTANCE OVER A MACHINE
-   ([gdefinition_joined], SimplifyDefinitionsMachineSpec.v): at the
-   machine of the text, the codes of the declared types, the readings
-   of each state, the declared normal mode and the declared calls. *)
+(* This is [gdefinition_joined] (SimplifyDefinitionsMachineSpec.v) at
+   [port_machine] and the declared calls, the form over a machine of
+   [definition_joined] (SimplifyDefinitionsStatesSpec.v). *)
 Definition port_definition_joined (St : states)
     (Rs : ocaml_state -> readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -330,7 +147,7 @@ Definition port_definition_joined (St : states)
     Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     definition_holds.
 
-(* The instance is the field in the form of the states. *)
+(* It holds exactly when [definition_joined] holds at [definition_holds]. *)
 Definition port_definition_joined_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -338,8 +155,7 @@ Definition port_definition_joined_iff_statement : Prop :=
     port_definition_joined St Rs Vs kind_of
     <-> definition_joined St Rs Vs kind_of definition_holds.
 
-(* THE GROUP GIVES THE FIELD: a caller that has the group of the
-   definitions whole has what the statement takes. *)
+(* [definitions_claims] gives [definition_joined]. *)
 Definition definitions_give_joined_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -351,15 +167,9 @@ Definition definitions_give_joined_statement : Prop :=
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE READING OF THE TYPING ENVIRONMENT OF THE TEXT OF AN ACCUMULATOR
-   HELD IS CARRIED TO A LATER STATE: where, at a state of record that
-   holds the accumulator, the typing environment of its text read
-   there reads as [tenv], at every state that comes after it the
-   typing environment of its text READ AT THAT LATER STATE reads as
-   [tenv]. Under the two laws of the reading of a type and of an
-   environment, the two laws that the text of a value held is held,
-   and the two claims of text of a value at the reading of
-   expressions of every state. *)
+(* At a reached state [s] that holds [dacc], if [tenv] is a reading of the
+   typing environment of the text of [dacc] ([accumulator_typing_env]), it
+   is a reading at every later state [s1], with the text taken at [s1]. *)
 Definition text_env_carried_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -375,13 +185,10 @@ Definition text_env_carried_statement : Prop :=
       env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv ->
       env_reads (Rs s1) (accumulator_typing_env (Xs s1) dacc) tenv.
 
-(* THE THEOREM. [d] is the defining expression of the [Let] that binds
-   the variable; [ty] is the type that Simplify gives the variable,
-   which reads as [ty_m] at the state of the call; the kind of the
-   [Let] is the kind of that type. Of the environment [tenv'] that
-   the accumulator returned reads as at the state after: the variable
-   is in scope in terms under it; the accumulator returned reads as
-   it at every state that comes after; the [Let] starts. *)
+(* [d] is the defining expression of the [Let] that binds the variable, and
+   [ty] the type that Simplify gives it; the kind of the [Let] is that of
+   [ty_m]. [tnm] is a view of the table of names, and [nmr] the reading of
+   its descriptions. *)
 Definition add_variable_starts_carried_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -431,9 +238,8 @@ Definition add_variable_starts_carried_statement : Prop :=
              /\ let_starts good good' tenv x_m (FlambdaTypeGrammar.kind ty_m)
                   d tenv').
 
-(* THE STATEMENT THAT CONCLUDES LESS: the same premises; of the
-   environment, the reading at the state after and [let_starts] alone.
-   A COROLLARY OF THE THEOREM. *)
+(* This is the corollary of the theorem that concludes only the reading at
+   the state after and [let_starts]. *)
 Definition add_variable_starts_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -482,12 +288,9 @@ Definition add_variable_starts_states_statement : Prop :=
 (* 3. The statement over a machine                                          *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE OF THE THEOREM AT THE MACHINE OF THE TEXT: the
-   instance of the one conjunction over a machine ([gbinding_premise],
-   SimplifyBindingMachineSpec.v) at the codes of the declared types
-   and of the two records of the text, the readings of each state, the
-   declared normal mode, the declared calls and the two functions of
-   the text. *)
+(* This is the whole premise of the theorem over a machine
+   ([gbinding_premise], SimplifyBindingMachineSpec.v), at [port_machine], the
+   declared calls and the two Rocq texts, at the state [s] of the call. *)
 Definition port_binding_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
@@ -525,8 +328,8 @@ Definition port_binding_premise (St : states)
     Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation good good' dacc x ty tenv x_m ty_m d s.
 
-(* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
-   of it is in a form over [M]. *)
+(* This is the theorem stated at each fuel [n] and state [s] of the call,
+   with the one premise [port_binding_premise]. *)
 Definition add_variable_starts_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -554,7 +357,7 @@ Definition add_variable_starts_machine_statement : Prop :=
                 tenv')
       any_exn n s.
 
-(* The statement over a machine and the theorem are one. *)
+(* This statement and the theorem are equivalent. *)
 Definition binding_machine_statement_iff_statement : Prop :=
   add_variable_starts_machine_statement
   <-> add_variable_starts_carried_statement.
@@ -563,8 +366,8 @@ Definition binding_machine_statement_iff_statement : Prop :=
 (* 4. The statement of a caller that has the wider premises                 *)
 (* ======================================================================== *)
 
-(* THE FIFTEEN LAWS GIVE THE TWO: a caller that has the group of the
-   laws over the states has what the statement takes. *)
+(* [state_laws], the fifteen laws over the states, gives the two laws
+   [type_env_follow]. *)
 Definition state_laws_give_type_env_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
@@ -575,11 +378,9 @@ Definition state_laws_give_type_env_statement : Prop :=
     (alias_of : K.t -> Simple.t -> M T.t),
     state_laws St Rs tc cr tn nr alias_of -> type_env_follow St Rs.
 
-(* THE STATEMENT WITH THE FIFTEEN LAWS AND THE GROUP OF THE DEFINITIONS
-   WHOLE, in the place of the two laws and of the joined field: the
-   statement of the cut before this one. A COROLLARY of
-   [add_variable_starts_states], by the two statements that the wider
-   premises give the ones taken. *)
+(* This is the corollary of [add_variable_starts_states_statement] for a
+   caller that has [state_laws] and [definitions_claims] in place of
+   [type_env_follow] and [definition_joined]. *)
 Definition add_variable_starts_fifteen_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -630,20 +431,13 @@ Definition add_variable_starts_fifteen_statement : Prop :=
                   d tenv').
 
 (* ======================================================================== *)
-(* 5. Five conditions of no state on the binding, in one form               *)
+(* 5. Five premises of the binding that name no state                       *)
 (* ======================================================================== *)
 
-(* FIVE CONDITIONS OF NO STATE, for a theorem that concludes
-   [result_binds] at the state after: [binds_premises]
-   (SimplifyResultBindsSpec.v) WITHOUT THE BOUND VARIABLE, which is
-   read from the states after the state of the call and is asked of
-   that state ([bound_variable_reads_after]), and without
-   [binding_keeps]. THEY ARE NOT THE WHOLE OF WHAT
-   [add_variable_starts_states] ASKS OF THE MODEL'S VALUES: it asks
-   nine (these five, and that the type fits, that its free variables
-   are in scope, [runs_typed] and [type_tags_hold]), and it asks its
-   claims and its start condition beside. No theorem of a result
-   that takes this package is stated here. *)
+(* These are five premises on the model, for a theorem that concludes
+   [result_binds] at the state after: those of [binds_premises]
+   (SimplifyResultBindsSpec.v) other than the reading of the bound variable
+   and [binding_keeps]. *)
 Definition binds_premises_states
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (x_m : variable) (d : named)

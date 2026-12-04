@@ -25,97 +25,45 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: one definition of this file says calls of the
-   compiler's text in their order: [at_the_join_call] is of the calls
-   by which [join] reaches the join of typing environments (the getter
-   of the scope of the fork, the symbols of the constants lifted after
-   the fork, the choice of the scope to cut after, the extra parameters
-   and their appending to the parameters;
-   middle_end/flambda2/simplify/join_points.ml, lines 134 to 137 and
-   166 to 173), as [join_answers] of SimplifyJoinPointsJoinSpec.v is.
-   [no_variable_created], [creates_no_variable], [empty_extension_keeps]
-   and [concat_empty] each name one declared call and say what it
-   returns. They are statements of these proofs, not a transcription of
-   that text as a function (PROVENANCE.md has the row). This file has
-   the MIT header of an original file: are more credits owed? *)
+(* CR mshinwell: One definition of this file, [at_the_join_call], states
+   calls of the compiler's text in their order: the calls by which [join]
+   reaches the join of typing environments (the getter of the scope of the
+   fork, the symbols of the constants lifted after the fork, the choice of
+   the scope to cut after, and the extra parameters and their appending to
+   the parameters; middle_end/flambda2/simplify/join_points.ml, lines 134
+   to 137 and 166 to 173), as [join_answers] of SimplifyJoinPointsJoinSpec.v
+   does. [no_variable_created], [creates_no_variable],
+   [empty_extension_keeps] and [concat_empty] each name one declared call
+   and say what it returns. They are statements of these proofs, not a
+   transcription of that text as a function (PROVENANCE.md has the row).
+   This file has the MIT header of an original file: are more credits
+   owed? *)
 
-(* THE JOIN AT A JOIN POINT, UNDER THE N-WAY JOIN: a statement of
-   [join] of Simplify (Join_points.v) where the join of typing
-   environments answers an analysis, beside
-   SimplifyJoinPointsJoinSpec.v, which is of the runs where it answers
-   none.
+(* The theorem here, proved in SimplifyJoinPointsJoinNWayProofs.v, is about
+   [join] (Join_points.v), which makes the environment of a join point's
+   handler, in the runs where the join of typing environments answers an
+   analysis, as the n-way join does (types/join_levels.ml lines 46 to 58).
+   SimplifyJoinPointsJoinSpec.v covers the runs where it answers none. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify, and
+   which join and which meet the statements are about.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way. Under the n-way join
-   [T.cut_and_n_way_join] answers an analysis (types/join_levels.ml 46
-   to 58); the binary join answers none.
+   With an analysis, [join] adds extra parameters (Join_points.v lines 133 to
+   217 and 350 to 360; simplify/join_points.ml lines 76 to 130 and 242 to 252):
+   for each variable created at the join that has no canonical simple at the
+   normal name mode in the handler's environment and has a definition at the
+   normal name mode at every use, the handler gets a new parameter that aliases
+   the variable, and [join] records each use's definition as that use's extra
+   argument.
 
-   WHAT THE FUNCTION DOES ON THAT ARM (Join_points.v 133 to 217 and
-   350 to 360; the OCaml original: simplify/join_points.ml 76 to 130
-   and 242 to 252). After the join of typing environments it adds
-   extra parameters from the analysis
-   ([add_extra_params_from_join_analysis]): for each variable created
-   at the join that has no canonical [Simple] at the normal mode in
-   the environment of the handler and has a definition at the normal
-   mode at every use, a new variable is made a parameter of the
-   handler, with an equation that it is an alias of the variable
-   created, and each use is given its definition there as the extra
-   argument. Then it adds those to the extra parameters given.
-
-   WHICH RUNS. THE STATEMENT IS OF THE RUNS IN WHICH:
-   - THE ANALYSIS CREATES NO VARIABLE AT THE JOIN
-     ([no_variable_created]): wherever the fold over the variables
-     created at the join returns, with any function and from any
-     value, it returns that value. SO NO EXTRA PARAMETER IS ADDED.
-     This is stronger than that none is added: A RUN WHERE A VARIABLE
-     IS CREATED IS NOT COVERED, also where it adds no parameter (the
-     variable has a canonical [Simple], or no definition at some use).
-     A run that adds one needs the rule of the model for a [Let_cont]
-     with extra parameters (stated after this file).
-   - THE PREMISES OF SimplifyJoinPointsJoinSpec.v but the one on the
-     answer: no extra parameter from an earlier pass
-     ([no_extra_params]), the extra arguments "Ok" at each use
-     ([extra_args_ok]), and no equation of a common subexpression
-     propagated ([cse_join_nothing]).
-   - THREE CALLS ON NOTHING ADDED, not covered by a contract: the
-     getter of the extra parameters of the empty extra parameters and
-     arguments answers no parameter ([no_extra_params] of [EPA.empty]);
-     adding the empty extension to a typing environment keeps every
-     reading of it ([empty_extension_keeps]); adding the empty extra
-     parameters and arguments to those given answers those given
-     ([concat_empty]).
-
-   THE STATEMENT. Under the readings, the nine groups of contracts that
-   it shows and all the premises, for every property [shown] of an
-   environment and an analysis of the model: if, wherever the join of
-   typing environments returns on the typing environment of the fork,
-   those of the uses and the parameters, it answers an analysis that
-   reads as one of the model and an environment that reads as one,
-   which have [shown] ([join_call_answers_with_analysis],
-   SimplifyTypesJoinAnalysisSoundSpec.v), then, IF THE FUNCTION
-   RETURNS, it returns an analysis that reads as one of the model, the
-   extra parameters and arguments that it was given, and an environment
-   whose typing environment reads as an environment of the model that
-   has [shown] with that reading of the analysis. [shown] is what a
-   caller supposes of the answer, and SimplifyTypesJoinGuaranteesOnSpec.v
-   gives one.
-
-   NOT SAID: that the function returns; anything of the other fields of
-   the environment.
-
-   The proofs are in SimplifyJoinPointsJoinNWayProofs.v. This file
-   follows no file of the compiler; its premises about calls name
-   calls of the Rocq text of Simplify (those of
-   SimplifyJoinPointsJoinSpec.v, and Join_points.v 174, 207, 209 and
-   356), each as a property of what a declared call returns. NO
-   PROGRAM OF THE TEXT IS WRITTEN HERE. *)
+   The theorem assumes that the join of typing environments, wherever it returns
+   on the fork and the uses, answers an analysis and an environment with
+   readings of which [shown] holds ([join_call_answers_with_analysis]). If
+   [join] then returns, it returns the extra parameters and arguments it was
+   given, an analysis with a reading [analysis_m], and an environment whose
+   typing environment has a reading [target] such that [shown target analysis_m]
+   holds. It also assumes nine groups of contracts, [no_extra_params],
+   [extra_args_ok], [cse_join_nothing], that the analysis creates no variable at
+   the join, and three claims on calls that add nothing. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
@@ -139,12 +87,12 @@ Abbreviation rewrite_id := Simplify.decl.Apply_cont_rewrite_id.t.
 (* 1. The premises about the calls                                          *)
 (* ======================================================================== *)
 
-(* WHERE THE JOIN OF TYPING ENVIRONMENTS IS CALLED: wherever the getter
-   of the scope of the fork returns, the getter of the symbols of the
-   constants lifted after the fork, the choice of the scope to cut
-   after, the getter of the extra parameters and the appending of them
-   to the parameters, [P] holds of the parameters appended, the scope
-   and the symbols. *)
+(* Wherever the calls that [join] makes before the join of typing
+   environments return (the getter of the scope of the fork, the symbols of
+   the constants lifted after the fork, the choice of the scope to cut
+   after, the getter of the extra parameters and their appending to
+   [params']), [P] holds of the appended parameters, the scope and the
+   symbols. *)
 Definition at_the_join_call
     (cut_after : option Simplify.decl.Scope.t)
     (denv : Simplify.decl.Downwards_env.t)
@@ -172,9 +120,9 @@ Definition at_the_join_call
                            extra_params)
                         (fun params2 => P params2 cut consts))))).
 
-(* THE ANALYSIS CREATES NO VARIABLE AT THE JOIN: wherever the fold
-   over the variables created at the join returns, with any function
-   and from any value, it returns that value. *)
+(* The analysis [a] creates no variable at the join: wherever the fold over
+   the variables created at the join returns, for any function and initial
+   value, it returns the initial value. *)
 Definition creates_no_variable
     (a : Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id)
     : Prop :=
@@ -189,8 +137,7 @@ Definition creates_no_variable
        .fold_variables_created_at_join f a init)
       (fun r => r = init).
 
-(* A PREMISE ABOUT THE CALL, NOT COVERED BY A CONTRACT: wherever the
-   join of typing environments returns, every analysis that it
+(* Wherever the join of typing environments returns, any analysis that it
    answers creates no variable at the join. *)
 Definition no_variable_created (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
@@ -209,10 +156,8 @@ Definition no_variable_created (X : expr_readings)
        forall a : Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id,
          snd answer = Some a -> creates_no_variable a).
 
-(* A PREMISE ABOUT A CALL, NOT COVERED BY A CONTRACT: wherever the
-   addition of the empty extension to a typing environment returns,
-   what it returns reads as every environment of the model that the
-   one given read as. *)
+(* Wherever adding the empty extension to a typing environment returns, the
+   result has every reading of the environment given. *)
 Definition empty_extension_keeps (R : readings) : Prop :=
   forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (tenv : Typing_env.t),
@@ -222,9 +167,8 @@ Definition empty_extension_keeps (R : readings) : Prop :=
          Simplify.decl.Flambda2_types.Typing_env_extension.empty)
       (fun te' => env_reads R te' tenv).
 
-(* A PREMISE ABOUT A CALL, NOT COVERED BY A CONTRACT: wherever the
-   addition of the empty extra parameters and arguments to those given
-   returns, it returns those given. *)
+(* Wherever concatenating [extra] with the empty extra parameters and
+   arguments returns, it returns [extra]. *)
 Definition concat_empty
     (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     : Prop :=
@@ -237,23 +181,20 @@ Definition concat_empty
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE PREMISES, EACH BY ITS NAME. THE NINE GROUPS OF CONTRACTS, each a
-   record of ASSUMED claims about declared calls of the compiler's
-   text, at the readings that it takes, described in its file:
-   [parameters] (SimplifyJoinContractsSpec.v); [denv_texts] and
-   [folds] (SimplifyJoinDefineContractsSpec.v); [two_lists]
-   (SimplifyJoinUnknownTypesContractsSpec.v); [maps]
-   (SimplifyJoinHandlerContractsSpec.v); [typing_env_texts] and
-   [param_definitions] (SimplifyJoinHandlerOneUseContractsSpec.v);
-   [use_denv_texts] (SimplifyJoinUseEnvContractsSpec.v); [join_calls]
-   (SimplifyJoinPointsContractsSpec.v). THEN THE PREMISES NOT COVERED
-   BY A CONTRACT, which the head of this file says, each stated by
-   what declared calls return: [no_extra_params] of the extra
-   parameters given, [extra_args_ok] and [cse_join_nothing]; at the
-   join call ([at_the_join_call]), [join_call_answers_with_analysis]
-   and [no_variable_created]; and the three calls on nothing added,
-   [no_extra_params] of [EPA.empty], [empty_extension_keeps] and
-   [concat_empty]. *)
+(* The nine groups of contracts are declared in SimplifyJoinContractsSpec.v
+   ([parameters]), SimplifyJoinDefineContractsSpec.v ([denv_texts],
+   [folds]), SimplifyJoinUnknownTypesContractsSpec.v ([two_lists]),
+   SimplifyJoinHandlerContractsSpec.v ([maps]),
+   SimplifyJoinHandlerOneUseContractsSpec.v ([typing_env_texts],
+   [param_definitions]), SimplifyJoinUseEnvContractsSpec.v
+   ([use_denv_texts]) and SimplifyJoinPointsContractsSpec.v ([join_calls]).
+   No contract covers the other premises; each states what declared calls
+   of the Rocq text of Simplify return (those of SimplifyJoinPointsJoinSpec.v
+   and Join_points.v lines 174, 211, 215 and 361). [an_reads] gives
+   readings of analyses, and [shown] is any property of an environment and
+   an analysis of the model. The three claims on calls that add nothing are
+   [no_extra_params] of the empty extra parameters and arguments
+   ([EPA.empty]), [empty_extension_keeps] and [concat_empty]. *)
 Definition join_points_join_n_way_correct_statement : Prop :=
   forall (R : readings) (X : expr_readings) (J : join_readings),
     parameters R X J ->
@@ -283,6 +224,10 @@ Definition join_points_join_n_way_correct_statement : Prop :=
       cse_join_nothing X denv use_envs params' ->
       at_the_join_call cut_after denv params' lifted extra
         (join_call_answers_with_analysis an_reads R X denv use_envs shown) ->
+      (* CR-someday mshinwell: This premise leaves out the runs in which the
+         analysis creates a variable at the join, including those where no
+         extra parameter is added. A run that adds one needs the model's
+         rule for a [Let_cont] with extra parameters. *)
       at_the_join_call cut_after denv params' lifted extra
         (no_variable_created X denv use_envs) ->
       no_extra_params J

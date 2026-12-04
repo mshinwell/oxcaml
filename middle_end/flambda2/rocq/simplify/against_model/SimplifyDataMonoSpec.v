@@ -25,32 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE DATA OF A TERM IS MONOTONE IN THE DATA OF ITS PARTS.
+(* The theorems here, proved in SimplifyDataMonoProofs.v, state that the
+   data of a term is monotone in the data of its parts. README.md explains
+   the terms model and Rocq text of Simplify.
 
-   What it is for. The data of a term ([term_data],
-   SimplifyExprFormsSpec.v) is read through a work ([in_work]): at each
-   constructor a field of the work is given the data of the parts of the
-   term (the inner data) and says what the simplified expression must
-   be. Where the data at an [Apply] is to be a fixed point (the data of
-   an inlined call is the data of a term that is not a part of the
-   call), the step must give more data from more data. These statements
-   say that it does at the fields in the tree:
-   - each field in the tree gives its data at larger inner data
-     ([let_data_at_mono_statement] and the five after it): each asks its
-     inner data only in positive places (as one conjunct, of one
-     simplified expression); the field of a recursive [Let_cont] asks no
-     data of its handlers at all;
-   - so the work in the tree has the four fields monotone
-     ([the_work_fields_mono_statement]);
-   - and, at a work whose four fields are monotone, the data of every
-     term is monotone in the field of an [Apply]
-     ([term_data_apply_mono_statement]): a larger family of data at the
-     calls gives larger data at every term.
-   "Larger" is one way: every data of the smaller is a data of the
-   larger, at every environment and simplified expression ([inner_le]).
-
-   This file names Simplify's Rocq text of record (the clauses in the tree)
-   and follows no file of the compiler. *)
+   The data of a term of the model ([term_data], SimplifyExprFormsSpec.v)
+   is a property of a typing environment and a simplified expression of the
+   Rocq text of Simplify, defined by recursion on the term. At a [Let], a
+   [Let_cont], an [Apply] and a [Let_static] it is given by a field of an
+   [in_work]; the four fields other than that of an [Apply] take the data
+   of the parts of the term, the inner data. One inner data is larger than
+   another if it holds at every typing environment and simplified
+   expression where the other holds ([inner_le]). The data of an inlined
+   call is that of a term that is not part of the call, so the data at an
+   [Apply] may be defined as a fixed point; the step that defines it must
+   then give more data from more data. The theorems are:
+   - [let_data_at_mono_statement] and the five after it: the six
+     definitions from which [the_work] (SimplifyExprCorrectSpec.v) builds
+     its four fields that take inner data give more data at larger inner
+     data. The field of a recursive [Let_cont] does not use the data of
+     its handlers;
+   - [the_work_fields_mono_statement]: so [the_work] satisfies [work_mono];
+   - [term_data_apply_mono_statement]: at a work that satisfies
+     [work_mono], a larger field of an [Apply] gives larger data at every
+     term.
+   The file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyExprFormsSpec
@@ -68,11 +67,11 @@ Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 (* 1. Larger data                                                           *)
 (* ======================================================================== *)
 
-(* Every data of [D] is a data of [D']. *)
+(* [D'] holds wherever [D] holds. *)
 Definition inner_le (D D' : inner_data) : Prop :=
   forall (tenv : TEm) (se : SEt), D tenv se -> D' tenv se.
 
-(* The four fields of [W] that take inner data give more at larger
+(* The four fields of [W] that take inner data give more data at larger
    inner data. *)
 Definition work_mono (W : in_work) : Prop :=
   (forall D D' tenv x kind d b se,
@@ -90,7 +89,7 @@ Definition work_mono (W : in_work) : Prop :=
         inner_le D D' ->
         let_static_data W D tenv bs se -> let_static_data W D' tenv bs se).
 
-(* [W] with its field of an [Apply] set to [A]. *)
+(* [with_apply W A] is [W] with its field of an [Apply] replaced by [A]. *)
 Definition with_apply (W : in_work)
     (A : TEm -> FlambdaModel.apply_expr -> SEt -> Prop) : in_work :=
   {| let_data := let_data W; let_cont_data := let_cont_data W;
@@ -98,7 +97,7 @@ Definition with_apply (W : in_work)
      apply_data := A; let_static_data := let_static_data W |}.
 
 (* ======================================================================== *)
-(* 2. The fields in the tree                                                     *)
+(* 2. The fields of [the_work]                                             *)
 (* ======================================================================== *)
 
 Definition let_data_at_mono_statement : Prop :=
@@ -129,7 +128,8 @@ Definition let_cont_kept_extra_data_of_mono_statement : Prop :=
     SimplifyLetContKeptExtraUpClausesSpec.let_cont_kept_extra_data_of X Dh' Db'
       tenv k se.
 
-(* The data of the handlers is not asked: any family will do. *)
+(* [let_cont_rec_data_of] does not use the data of the handlers, so [Dk]
+   and [Dk'] are any two families. *)
 Definition let_cont_rec_data_of_mono_statement : Prop :=
   forall X Dk Dk' Db Db' tenv hs b se,
     inner_le Db Db' ->
@@ -144,8 +144,7 @@ Definition let_static_data_at_mono_statement : Prop :=
     SimplifyLetStaticCaseSpec.let_static_data_at St s X G good D tenv bs se ->
     SimplifyLetStaticCaseSpec.let_static_data_at St s X G good D' tenv bs se.
 
-(* So the work in the tree (and every work with its four fields) has them
-   monotone. *)
+(* So [the_work] satisfies [work_mono]. *)
 Definition the_work_fields_mono_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Gs : ocaml_state -> GRt)
@@ -156,7 +155,7 @@ Definition the_work_fields_mono_statement : Prop :=
 (* 3. The data of a term                                                    *)
 (* ======================================================================== *)
 
-(* At a work whose four fields are monotone, the data of every term is
+(* At a work [W] that satisfies [work_mono], the data of every term is
    monotone in the field of an [Apply]. *)
 Definition term_data_apply_mono_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings)

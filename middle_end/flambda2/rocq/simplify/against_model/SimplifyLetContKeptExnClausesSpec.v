@@ -25,136 +25,48 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: the clause [let_cont_kept_exn_asks_clause], with
-   [kept_exn_trace_asks] and the three definitions of the nest before
-   it ([kept_exn_after_handler_asks], [kept_exn_handler_asks],
-   [kept_exn_after_body_asks]), is a nest over the way of the text of
-   [simplify_let_cont] (Simplify_let_cont_expr.v): the call
-   [Expr.descr], then the three traces of the files
+(* CR mshinwell: The clause [let_cont_kept_exn_asks_clause] names the call
+   [Expr.descr] of [simplify_expr] (Simplify_expr.v). It and the four
+   definitions before it then name the three traces of
    SimplifyLetContToBodyTraceSpec.v,
    SimplifyLetContToKeptExnHandlerTraceSpec.v and
-   SimplifyLetContToEndExnTraceSpec.v, taken by name, in the order of
-   that text. It writes out no call of that text itself (the calls
-   are in the traces, whose files have their own CR). It is a
-   predicate of these proofs, and no transcription of that text as a
-   function. That file follows
+   SimplifyLetContToEndExnTraceSpec.v, in the order of the calls of
+   [simplify_let_cont] (Simplify_let_cont_expr.v). They write out none of
+   those calls, which are in the traces, whose files have their own CR;
+   they are predicates, not a transcription of the text.
+   Simplify_let_cont_expr.v follows
    middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
-   compiler's licence (LGPL-2.1 with the special exception on linking,
-   the file LICENSE at the root of this repository). The head above
-   is the MIT head of this folder. Which notice should this file
-   carry: the donor's head, this one, or both with separately scoped
-   notices? *)
+   1e6776fc47b1065bac6f7441cda8d138509731a2), which is under the compiler's
+   licence (LGPL-2.1 with the special exception on linking; see the file
+   LICENSE at the root of this repository), while the header above is the
+   MIT header of this folder. Which notice should this file carry: the
+   compiler's, this one, or both, each with its own scope? *)
 
-(* THE CLAUSE OF THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND
-   WHOSE HANDLER IS AN EXCEPTION HANDLER THAT IS KEPT AND STAYS ONE.
-   Definitions and one statement; the proof is in
-   SimplifyLetContKeptExnClausesProofs.v. The case of the way down
-   at this clause is stated in SimplifyLetContKeptExnDownSpec.v.
+(* This file defines [let_cont_kept_exn_asks_clause]: the clause of [asks],
+   what a term asks of its run on the way down in the induction over a term
+   (SimplifyExprInductionSpec.v), for a [Let_cont] that is not recursive and
+   whose handler is an exception handler that is kept and stays one. It
+   states that the clause is monotone in [A]. README.md explains the terms
+   model and Rocq text of Simplify, and which join and meet are meant.
 
-   WHY. The clause of the kept form ([let_cont_kept_asks_clause],
-   SimplifyLetContKeptClausesSpec.v) has "the handler of the trace is
-   not an exception handler" among its conditions, and its second and
-   third traces are of that arm. Where the handler is an exception
-   handler that is kept, the text takes one of two other arms
-   (SimplifyLetContToKeptExnHandlerTraceSpec.v says them). THIS
-   CLAUSE IS OF THE ARM WHERE THE HANDLER STAYS AN EXCEPTION HANDLER:
-   the join's answer says that the continuation escapes. THE ARM
-   WHERE THE HANDLER IS DEMOTED HAS NO CLAUSE HERE.
+   For a kept exception handler, [simplify_let_cont] takes one of two arms
+   (SimplifyLetContToKeptExnHandlerTraceSpec.v). On this arm the join's
+   answer says that the continuation escapes: some use of it has the kind
+   [Non_inlinable] with escaping true (Join_points.v, lines 528 to 536).
+   Such a use is recorded for the exception continuation of an [Apply]
+   (Simplify_apply_expr.v, lines 1190 to 1200), and for an [Apply_cont] to
+   it whose trap action raises with a trace when debugging information is
+   generated ([apply_cont_use_kind], Simplify_common.v, from line 445).
 
-   THE CLAUSE IS THE KEPT CLAUSE, word for word, with exactly these
-   changes:
-   - the handler of the first trace IS an exception handler;
-   - one condition more after the body: the continuation escapes
-     ([escapes_at]);
-   - the second trace is that of this arm
-     ([kept_exn_handler_trace_holds]);
-   - the two conditions of the third part and the third trace are
-     those of this arm (SimplifyLetContToEndExnTraceSpec.v).
-   What is asked at the call on the handler and at the end is what
-   the kept clause asks there; [kept_end_asks] is taken by its name.
-
-   WHEN THE CONTINUATION ESCAPES, by the text: where some use of it
-   has the kind [Non_inlinable] with "escaping" true (Join_points.v,
-   528 to 536). The text records such a use for the exception
-   continuation of an [Apply] (Simplify_apply_expr.v, 1190 to 1200),
-   and for an [Apply_cont] to it whose trap action raises with a
-   trace, where debugging information is generated
-   (Simplify_common.v, [apply_cont_use_kind], from 445).
-
-   WHICH EXITS THE CLAUSE TAKES. The model's execution does not look
-   at the flag of an exception handler (FlambdaModel.v), and its
-   rules of a [Let_cont] whose handler is kept are of every handler.
-   So the clause asks, as the kept clause does, [exits_admit] of
-   EVERY exit of the body by the continuation at the environment of
-   the handler; and the case takes the exits of the body by a
-   continuation as the body's [down_post] has them, shown of the
-   uses recorded. Such an exit is a raise that the handler gets: of
-   a call whose exception continuation it is, or of an [Apply_cont]
-   to it. NOTHING HERE SAYS WHICH CASE OF THE INDUCTION SHOWS THE
-   EXITS OF AN [Apply] BY ITS EXCEPTION CONTINUATION OR OF AN
-   [Apply_cont] THAT RAISES: that is of the clauses of those terms.
-
-   NO COUNT IS GIVEN IN THIS FILE. A count exists, by a test outside
-   this tree (on the standard library and the tests at the default
-   flags: the exception handlers that are kept, and, of those with
-   one use, whether the use escapes). IT WAS MADE WITH THE BINARY
-   JOIN, which the default flags run and which the model has not,
-   AND ITS NUMBERS ARE NOT GIVEN HERE. A count of runs says how many
-   kept exception handlers those runs met; it shows no premise of a
-   statement of this file.
-
-   WHAT STAYS ASKED OF THE RUN, AND IS SHOWN BY NOTHING HERE: all that
-   the kept clause asks (the head of SimplifyLetContKeptClausesSpec.v
-   says it in full): the conditions that select the branch, nine
-   here (the eight of the kept clause, with "the handler is an
-   exception handler" in the place of "is not one", and that the
-   continuation escapes); [exits_admit] at the environment of the
-   handler; that the accumulator of the handler's call reads as that
-   environment, which keeps the environment of the outer call; every
-   reading; and THE DATA AT THE END, at the [in_work] given.
-   OF THE ENVIRONMENT OF THE HANDLER ON THIS ARM: the text unboxes
-   nothing, so between the join's answer and the handler's call it
-   calls [DE.with_code_age_relation] and
-   [DE.bump_current_level_scope] on the environment of that answer
-   and no other function; nothing here says what those calls do.
-   OF THE DATA: the two forms of data of a [Let_cont] that is not
-   recursive that this tree has (SimplifyLetContUpClausesSpec.v,
-   SimplifyLetContKeptUpClausesSpec.v) are each of a handler that is
-   no exception handler. THESE FILES PROVIDE NO EXCEPTION-HANDLER
-   FORM OF DATA OR DISCHARGE OF WHAT THE CLAUSE ASKS AT THE END FOR
-   THIS FORM. A form of data of an exception handler is owed with
-   the way up.
-
-   REACH IS NOT GAINED BY THIS FILE. IT IS THE [Let_cont]'S OWN CASE
-   OF THE WAY DOWN, and these are owed before a term with such a
-   handler is had:
-   - AN EXCEPTION HANDLER IS INSTALLED BY AN [Apply_cont] WITH A TRAP
-     ACTION (Push) and left by one with a trap action (Pop)
-     (FlambdaModel.v, [trap_action]). The clause of the way up of an
-     [Apply_cont] of the one choice of the induction
-     (SimplifyExprCorrectSpec.v, [asks_up_apply_cont]) asks that the
-     [Apply_cont] has no trap action. So a term in which the handler
-     is installed is outside that choice whatever this clause says:
-     REACH FOR THESE HANDLERS COMES ONLY WHEN THE WAY UP OF AN
-     [Apply_cont] TAKES A TRAP ACTION;
-   - the exits of an [Apply] by its exception continuation are to be
-     shown by the case of an [Apply];
-   - the way up of a [Let_cont] whose handler is an exception handler
-     has no statement here: the text there reads the first parameter
-     as the exception bucket, gives it to the decision on the
-     parameters, and enters the handler with no test of what it is
-     (Simplify_let_cont_expr.v, 984 to 991 and 1068 to 1070); and
-     the form of data said above.
-   THE ARM WHERE THE HANDLER IS DEMOTED has a trace
-   (SimplifyLetContToKeptExnHandlerTraceSpec.v) and no clause.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The clause is [let_cont_kept_asks_clause]
+   (SimplifyLetContKeptClausesSpec.v), a nest of what is asked where each
+   trace of the calls of the text ends, with these changes: the handler of
+   the first trace is an exception handler, the continuation escapes
+   ([escapes_at]), and the second trace, the two conditions after the
+   handler and the third trace are those of this arm. Like that clause, it
+   asks [exits_admit] of every exit of the body by the continuation at the
+   environment of the handler, since the model's execution ignores the flag
+   of an exception handler (FlambdaModel.v). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -175,7 +87,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToEndTraceSpec SimplifyLetContClausesSpec
   SimplifyLetContRecursiveClausesSpec SimplifyLetContKeptClausesSpec
   SimplifyLetContToKeptExnHandlerTraceSpec SimplifyLetContToEndExnTraceSpec.
-(* The names of the states, last. *)
+(* The names of the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -204,14 +116,9 @@ Local Abbreviation asks_type :=
 (* 1. The nest of the clause of [asks]                                      *)
 (* ======================================================================== *)
 
-(* AT WHATEVER THE HANDLER'S [down_post] HANDS ITS CALLBACK, after a
-   first trace [tr] and a second trace [ht] on the arm of an exception
-   handler that is kept and stays one: the two conditions of the
-   third part of the walk on that arm, at the fuel of the first
-   trace; and [kept_end_asks] (SimplifyLetContKeptClausesSpec.v) of
-   every third trace on that arm from there. It is
-   [kept_after_handler_asks] of that file with the two conditions and
-   the third trace of SimplifyLetContToEndExnTraceSpec.v. *)
+(* What is asked of what the handler's [down_post] hands to its callback:
+   [kept_after_handler_asks] (SimplifyLetContKeptClausesSpec.v) with the two
+   conditions and the third trace of SimplifyLetContToEndExnTraceSpec.v. *)
 Definition kept_exn_after_handler_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -235,22 +142,9 @@ Definition kept_exn_after_handler_asks (St : states)
          kept_end_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv o s0
            dacc0 body'' target s3 dacc3 se3 et.
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht] on the arm of an
-   exception handler that is kept and stays one, after the body
-   handed [s0], [dacc0], its [down_post] being of the variant
-   [body'']: [kept_handler_asks] of SimplifyLetContKeptClausesSpec.v
-   with [kept_exn_after_handler_asks]. For an environment
-   [target] and a metadata: EVERY EXIT OF [body''] BY THE CONTINUATION
-   OF THE OPENING ADMITS [target] for a handler with the parameters
-   and the metadata of the opening, at the property with every list
-   of outer places kept, on both sides ([exits_admit] of
-   FlambdaModelExitsSpec.v); [target] keeps the environment of the
-   outer call, and what may occur in terms under that one may under
-   [target]; the handler reads; THE ACCUMULATOR OF THE CALL READS AS
-   [target], which fits; no use is recorded; the terms inside ask
-   ([A]) under a metadata that has the given one at every
-   continuation held at the outer call; and
-   [kept_exn_after_handler_asks]. *)
+(* What is asked at the call on the handler: [kept_handler_asks]
+   (SimplifyLetContKeptClausesSpec.v) with [kept_exn_after_handler_asks].
+   [body''] is the variant of the body that the body's [down_post] holds of. *)
 Definition kept_exn_handler_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -282,15 +176,9 @@ Definition kept_exn_handler_asks (St : states)
     /\ kept_exn_after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc
          tenv tr o s0 dacc0 body'' ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK, after a first
-   trace [tr], with the variant [body''] of the body that the
-   [down_post] is of ([down_post_at] of
-   SimplifyLetContRecursiveClausesSpec.v): the five conditions of the
-   second part of the walk on the arm of an exception handler that is
-   kept and stays one (the four of the kept form, and THE
-   CONTINUATION ESCAPES, [escapes_at]), at the fuel of the first
-   trace; and [kept_exn_handler_asks] of every second trace on that
-   arm from there. *)
+(* What is asked of what the body's [down_post_at] hands to its callback:
+   [kept_after_body_asks] (SimplifyLetContKeptClausesSpec.v) with one more
+   condition, [escapes_at], and the second trace of this arm. *)
 Definition kept_exn_after_body_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -309,6 +197,10 @@ Definition kept_exn_after_body_asks (St : states)
     /\ uses_recorded_at tr n dacc0 se0 s0
     /\ sort_normal_at tr n dacc0 se0 s0
     /\ not_single_inlinable_at tr n dacc0 se0 s0
+    (* CR-someday mshinwell: Runs in which the join's answer says that the
+       continuation does not escape, so that the text demotes the handler,
+       are left out: that arm has a trace ([kept_demoted_handler_trace_holds],
+       SimplifyLetContToKeptExnHandlerTraceSpec.v) and no clause. *)
     /\ escapes_at tr n dacc0 se0 s0
     /\ forall ht : handler_trace,
          head_from (hm_head (hp_mid (ht_prep ht))) n dacc0 se0 s0 ->
@@ -317,10 +209,9 @@ Definition kept_exn_after_body_asks (St : states)
          kept_exn_handler_asks St Rs Xs Ss Wks good uses_of kept reads A s
            dacc tenv metadata_of tr o s0 dacc0 body'' ht.
 
-(* OF A FIRST TRACE, WHOLE: the two claims on declared constructors of
-   the second part of the walk; THE HANDLER OF THE TRACE IS AN
-   EXCEPTION HANDLER; and, for some opening, [body_asks]
-   (SimplifyLetContClausesSpec.v) and [kept_exn_after_body_asks]. *)
+(* What is asked of a whole first trace: [kept_trace_asks] of
+   SimplifyLetContKeptClausesSpec.v for an exception handler, with
+   [kept_exn_after_body_asks] in place of [kept_after_body_asks]. *)
 Definition kept_exn_trace_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -341,11 +232,9 @@ Definition kept_exn_trace_asks (St : states) (Rs : ocaml_state -> readings)
 (* 2. The clause of [asks]                                                  *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE
-   HANDLER IS AN EXCEPTION HANDLER THAT IS KEPT AND STAYS ONE; [A] is
-   what the terms inside ask. It is [let_cont_kept_asks_clause] of
-   SimplifyLetContKeptClausesSpec.v with [kept_exn_trace_asks] in the
-   place of [kept_trace_asks]. *)
+(* The clause is [let_cont_kept_asks_clause] (SimplifyLetContKeptClausesSpec.v)
+   with [kept_exn_trace_asks] in place of [kept_trace_asks]. [A] is what the
+   terms inside ask. *)
 Definition let_cont_kept_exn_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -377,8 +266,8 @@ Definition let_cont_kept_exn_asks_clause (St : states)
                    kept reads A s dacc tenv metadata_of
                    (Let_cont_non_recursive k_m h_m body_m) tr).
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the body and at
-   the handler only, and only positively, not in an implication antecedent. *)
+(* The clause for [A] gives the clause for any [A'] that [A] implies: [A]
+   occurs in it only at the body and at the handler, and only positively. *)
 Definition let_cont_kept_exn_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

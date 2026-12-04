@@ -25,33 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE DECLARED [Join_points.compute_handler_env] ANSWERS AS ITS TEXT:
-   one assumed contract ([handler_env_texts]), and what it gives.
+(* This file states that the declared function
+   [Join_points.compute_handler_env] (decl/Join_points.v) runs as its Rocq
+   text in Join_points.v, and what follows from that. README.md explains the
+   terms declared function, contract and Rocq text of Simplify.
 
-   WHY. Simplify's way down of a [Let_cont] (Simplify_let_cont_expr.v,
-   [prepare_dacc_for_handlers], 1946 to 1947; the OCaml original:
-   simplify/simplify_let_cont_expr.ml, within 1341 to 1437) calls the DECLARED
-   function (decl/Join_points.v). The statements of the environment of
-   a handler (SimplifyJoinHandlerJoinSpec.v,
-   SimplifyJoinHandlerJoinNWaySpec.v, SimplifyJoinHandlerOneUseSpec.v)
-   are of the TEXT (Join_points.v). The contract joins the two: the
-   declared function, followed by the reading of its record as the
-   record of the text, field for field ([result_text]), ends as the
-   text ends, with every fuel and from every state.
+   On the way down a [Let_cont], Simplify calls the declared function
+   ([prepare_dacc_for_handlers], Simplify_let_cont_expr.v lines 1946 to
+   1947; the OCaml original is simplify/simplify_let_cont_expr.ml, within
+   lines 1341 to 1437). The statements about the environment of a handler
+   (SimplifyJoinHandlerJoinSpec.v, SimplifyJoinHandlerJoinNWaySpec.v and
+   SimplifyJoinHandlerOneUseSpec.v) are about the text. The record
+   [handler_env_texts] holds one unproved claim that links the two: with
+   every fuel and from every state, the declared function, followed by
+   [result_text], has the same outcome as the text.
 
-   WHAT IT GIVES ([compute_handler_env_declared_correct]): what holds,
-   wherever the text returns, of what it returns, holds, wherever the
-   declared function returns on the same arguments, of the reading of
-   what it returns. So every statement of the text is had of the call
-   that Simplify makes; its four fields are read by [result_text].
-
-   NOT SAID: anything that the statements of the text do not say. The
-   proofs are in SimplifyJoinHandlerTextProofs.v. This file writes no
-   program of the text: [result_text] is the conversion of the
-   declared record to the text's, field for field.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The theorem [compute_handler_env_declared_correct], proved in
+   SimplifyJoinHandlerTextProofs.v, assumes this claim. It concludes that a
+   property that holds of every result of the text also holds of every
+   result of the declared function on the same arguments, once converted by
+   [result_text]. So such properties hold of the call that Simplify
+   makes. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -65,7 +59,8 @@ Import ListNotations.
 Module JPd := Simplify.decl.Join_points.
 Module JPt := Simplify.Join_points.
 
-(* The declared record, as the record of the text. *)
+(* [result_text] converts the record that the declared function returns into
+   the record of the text, field for field. *)
 Definition result_text (r : JPd.result) : JPt.result :=
   {| JPt.handler_env := JPd.handler_env r;
      JPt.extra_params_and_args := JPd.extra_params_and_args r;
@@ -73,15 +68,9 @@ Definition result_text (r : JPd.result) : JPt.result :=
      JPt.escapes := JPd.escapes r |}.
 
 Record handler_env_texts : Prop := {
-  (* [Join_points.compute_handler_env] runs as its text. *)
-  (* ASSUMED. Text: Join_points.v 462 to 614 (with the functions of
-     that file that it calls); the original:
-     simplify/join_points.ml 317 to 442.
-     MAY FAIL IF the text no longer follows the original (the Git blob
-     in its head), or if a function that the text calls and that is
-     declared (decl/) does not answer as the compiler's: the contract
-     is of the whole function, so it is tested as such.
-     TESTED outside this tree, by the extraction (eight sets). *)
+  (* The two whole calls have the same outcome ([runs_as_text],
+     SimplifyExprContractsSpec.v). The text is Join_points.v lines 462 to 614;
+     the OCaml source is simplify/join_points.ml lines 317 to 442. *)
   text_compute_handler_env :
     forall (replay : option (Simplify.decl.Replay_history.t * bool))
       (cut_after : option Simplify.decl.Scope.t)

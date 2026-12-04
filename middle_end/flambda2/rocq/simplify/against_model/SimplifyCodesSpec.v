@@ -26,82 +26,28 @@
  ******************************************************************************)
 
 
-(* [held] AND THE SET REACHED OVER A FAMILY OF TYPES NAMED BY CODES,
-   and not over every type, over any machine and any names of opaque
-   types; the codes of Simplify's types are in SimplifyCodesDecl.v. No
-   equality of types is stated or used anywhere in this file.
+(* This file defines the codes of types, what a state holds, and the states
+   and values that a set of calls reaches over a machine
+   (SimplifyMachineSpec.v). The codes of the declared types and of the types
+   of the Rocq text of Simplify are in SimplifyCodesDecl.v. README.md
+   explains the terms reading, declared function and Rocq text of Simplify.
 
-   1. THE CODES ([code]): the unit, four literals, exceptions, pairs,
-      the tuples of three to six of Port_monad.v, lists,
-      options, and one code for each OPAQUE type ([c_opaque o], [o] of
-      a type [O] of names given with the types that they name,
-      [El_o]). [El] gives the type of a code, by recursion.
-   2. WHAT IS HELD ([held_c]) is DEFINED by recursion on the code from
-      a predicate on the opaque codes ([base]): a pair is held where
-      its two parts are, a list where each element is, [None] always,
-      [Some x] where [x] is, the unit and the literals always. So the
-      laws of what is held for them hold BY COMPUTATION, in both
-      directions, of ANY states ([cheld_laws]); they are not claims.
-      [parts] lists the opaque values that a value carries, and a
-      value is held exactly where each of them is ([held_c_parts]).
-   3. THE SET REACHED by a list of calls from a seed ([creached],
-      [cstate], [cafter]) is over the OPAQUE codes only. A call has a
-      code for its input and one for its answer ([ccall]). Where a
-      call of the list, from a reached state at which each opaque
-      part of its input is reached, returns, each opaque part of its
-      answer is reached at the state after. There is no rule for
-      pairs, lists or options, and no inversion is needed.
-   4. THE STATES OF THE SET ([creached_states]); every call of the
-      list keeps them ([creached_call_keeps]).
-   5. THE TOOL FOR "IS NOT HELD" ([creached_invariant]): a property of
-      the opaque values that the seed has, that each call of the list
-      keeps, and that lasts along a relation of the states that each
-      call respects, holds of every value reached. Two facts of the
-      states after: a state after another is the same or the earlier
-      one is reached ([cafter_same_or_reached]); [cafter] is
-      transitive ([cafter_trans]); the laws of [cstays] ([cstays_laws],
-      reflexive and transitive) hold of the set ([creached_stays_laws]).
-   6. A VALUE OF A TYPE WITHOUT A CODE (a function, a closure) is not
-      an [El c] for any code that this file gives: [cheld] cannot be
-      asked of it. The class [Coded] finds the code of a type from
-      the type, so that a statement can say [held St s v] without the
-      code; for a type with no instance the statement does not
-      typecheck.
-      THE CLASS IS ONLY A WAY OF WRITING CONCRETE TYPES. An instance
-      is a code and a function into its type, and nothing says that
-      the function tells two values apart: an instance to [c_unit]
-      would make every value of its type held. So NO CLAIM THAT IS
-      ASSUMED AND NO LAW MAY QUANTIFY OVER AN INSTANCE: a statement
-      over every type quantifies over a CODE and a value of [El] of
-      it, as [cheld_laws] does. [held_laws_by_class] quantifies over
-      instances and is PROVED, by computation; it is here to show
-      that the laws keep their text. THE CODE OF A TYPE IS FOUND FROM
-      ITS TEXT BY ONE RULE ([code_struct], and a hint of the class):
-      the unit, the literals, pairs, lists, options, and [El c],
-      whose code is [c]; any other type is given to the names of an
-      instance (SimplifyCodesDecl.v), and a type with none has no
-      code. The map into the type of the code is the identity. The
-      instances of this file (#[local]) are not used outside it.
-      THIS IS OF THE FAMILY OF NAMES THAT IS GIVEN, NOT OF THIS FILE:
-      [El_o] is a parameter here, and a family could give a name a
-      type of functions; SimplifyCodesDecl.v gives none.
-   7. THE GUARDS. The unit, the literals, exceptions, [None] and
-      [nil] are held at EVERY state, with [ok] or without, with no
-      premise. A pair, a [cons] and a [Some] are held exactly where
-      their parts are, at every state. An opaque value is held, at
-      the states of the set reached, at a state that is not reached,
-      and at a reached state where the value is reached there
-      ([creached_states]). So the laws of what is held keep the form
-      in which the proofs use them.
-   8. AN EQUALITY OF TYPES CAN STILL BE WRITTEN IN ROCQ. Nothing here
-      moves a held value along one: what is held is asked at a code,
-      and the code of a value does not change with its type.
-   9. THE FORMS WRITTEN WITH THE CLASS, over a machine ([gheld],
-      [gif_returns_ok], [gif_returns_okp], [glater_ok],
-      [glater_answers], [glater_same], [glater_answers_only], the rest
-      given [gdown_rest_ok], [gcall_keeps], [gcallback_keeps], a view
-      of a table and what a call does to it): definitions, each at a
-      concrete type where it is used.
+   A code ([code]) describes a type built from the unit, four types of
+   literals, exceptions, pairs, the tuples of Port_monad.v, lists, options
+   and opaque types of no parameter or one; [El] gives its type. A value is
+   held at a state where each opaque value that it carries is held
+   ([held_c_parts]). The class [Coded] finds the code of a type from its
+   text: an instance supplies a code and a map into its type. The rules in
+   SimplifyCodesDecl.v do not infer an instance for a function type.
+
+   The file proves seven theorems:
+   - [cheld_laws]: when a unit, literal, pair, list or option is held;
+   - [creached_call_keeps]: every call in the set keeps [creached_states];
+   - [creached_invariant]: the tool for proving that a value is not held;
+   - [cafter_same_or_reached]: a state after [s] is [s], or [s] is reached;
+   - [cafter_trans]: [cafter] is transitive;
+   - [creached_stays_laws]: the laws of [cstays] hold of the set reached;
+   - [held_laws_by_class]: the class form, for unit, bool, pair, list, option.
 
    This file follows no file of the compiler. *)
 
@@ -110,12 +56,12 @@ From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec.
 Import ListNotations.
 
-(* Port_monad.v turns the making of the principles of induction off;
-   this file needs them. *)
+(* Port_monad.v turns off the generation of induction principles, which
+   this file needs. *)
 #[local] Set Elimination Schemes.
 
-(* Every element of a list has the property: by recursion, so that
-   the law of [cons] holds by computation. *)
+(* [all P l]: every element of [l] satisfies [P]. It is defined by recursion
+   so that its law for [cons] holds by computation. *)
 Fixpoint all {A : Type} (P : A -> Prop) (l : list A) : Prop :=
   match l with
   | [] => True
@@ -135,11 +81,11 @@ Qed.
 
 Section Codes.
 
-  (* The names of the opaque types, and the type of each. *)
+  (* [O] names the opaque types, and [El_o] gives the type of each. *)
   Variable O : Type.
   Variable El_o : O -> Type.
-  (* The names of the opaque types of one parameter, and the type of
-     each at a type. *)
+  (* [O1] names the opaque types of one parameter, and [El_o1] gives the
+     type of each at a given type. *)
   Variable O1 : Type.
   Variable El_o1 : O1 -> Type -> Type.
 
@@ -184,7 +130,7 @@ Section Codes.
     | c_opaque1 o a => El_o1 o (El a)
     end.
 
-  (* The opaque-headed codes, and the type of each. *)
+  (* The codes headed by an opaque type, and the type of each. *)
   Inductive ocode : Type :=
   | oc0 (o : O)
   | oc1 (o : O1) (a : code).
@@ -195,7 +141,8 @@ Section Codes.
     | oc1 o a => El_o1 o (El a)
     end.
 
-  (* An opaque value: a name and a value of its type. *)
+  (* An opaque value: a code headed by an opaque type, and a value of its
+     type. *)
   Definition opaque_value : Type := {q : ocode & El_oc q}.
 
   (* The opaque values that a value carries. *)
@@ -249,6 +196,9 @@ Section Codes.
     Variable S : Type.
     Variable base : forall o : ocode, S -> El_oc o -> Prop.
 
+    (* [held_c base c s v]: the value [v] of code [c] is held at [s], where
+       [base] says which opaque values are held. The unit, the literals and
+       exceptions are held always, and other values where their parts are. *)
     Fixpoint held_c (c : code) (s : S) : El c -> Prop :=
       match c return El c -> Prop with
       | c_unit => fun _ => True
@@ -294,7 +244,8 @@ Section Codes.
       | c_opaque1 o a => fun v => base (oc1 o a) s v
       end.
 
-    (* A property of every element of a list made of two. *)
+    (* Every element of [l1 ++ l2] satisfies [P] exactly when every element
+       of [l1] and every element of [l2] does. *)
     Lemma every_app (P : opaque_value -> Prop) (l1 l2 : list opaque_value) :
       (forall q : opaque_value, In q (l1 ++ l2) -> P q)
       <-> (forall q : opaque_value, In q l1 -> P q)
@@ -307,8 +258,8 @@ Section Codes.
         destruct Hq as [Hq | Hq]; [exact (H1 q Hq) | exact (H2 q Hq)].
     Qed.
 
-    (* A value is held exactly where each opaque value that it carries
-       is. *)
+    (* A value is held at [s] exactly when [base] holds at [s] of each
+       opaque value that it carries. *)
     Lemma held_c_parts (c : code) (s : S) (v : El c) :
       held_c c s v
       <-> forall q : opaque_value,
@@ -380,6 +331,9 @@ Section Codes.
 
     Variable MC : machine.
 
+    (* A record of states: [cok] selects the states from which claims are
+       asked, [cheld_base] says which opaque values a state holds, and
+       [cstays s s'] says that [s'] comes after [s]. *)
     Record cstates : Type := {
       cok : m_state MC -> Prop;
       cheld_base : forall o : ocode, m_state MC -> El_oc o -> Prop;
@@ -390,7 +344,8 @@ Section Codes.
         : Prop :=
       held_c (cheld_base St) c s v.
 
-    (* THE LAWS OF WHAT IS HELD, of any states: by computation. *)
+    (* The laws of what is held, for any record of states. They hold by
+       computation. *)
     Definition cheld_laws_statement : Prop :=
       forall (St : cstates) (s : m_state MC),
         cheld St c_unit s tt
@@ -428,9 +383,9 @@ Section Codes.
       intros a x; split; intro H; exact H.
     Qed.
 
-    (* THE LAWS OF [cstays], a premise of a statement over any record of
-       states that needs them; proved of the set reached
-       ([creached_stays_laws]). *)
+    (* The laws of [cstays]: it is reflexive and transitive. A statement over
+       any record of states that needs them takes them as a premise;
+       [creached_stays_laws] proves them of the set reached. *)
     Record cstays_laws (St : cstates) : Prop := {
       cstays_refl : forall s : m_state MC, cstays St s s;
       cstays_trans :
@@ -438,17 +393,19 @@ Section Codes.
           cstays St s1 s2 -> cstays St s2 s3 -> cstays St s1 s3
     }.
 
+    (* [cgrows St s s']: every value held at [s] is held at [s']. *)
     Definition cgrows (St : cstates) (s s' : m_state MC) : Prop :=
       forall (c : code) (v : El c), cheld St c s v -> cheld St c s' v.
 
-    (* A claim, asked from a state with [ok] that holds the input. *)
+    (* From every state that satisfies [cok] and holds [x], if [m] returns,
+       [Q] holds of the start state, the answer and the end state. *)
     Definition cif_returns_ok (St : cstates) (ci : code) (x : El ci)
         {A : Type} (m : m_comp MC A)
         (Q : m_state MC -> A -> m_state MC -> Prop) : Prop :=
       forall (n : nat) (s : m_state MC),
         cok St s -> cheld St ci s x -> gwp MC m (Q s) (fun _ _ => True) n s.
 
-    (* The same with a premise [P] on the start state. *)
+    (* The same, with a premise [P] on the start state. *)
     Definition cif_returns_okp (St : cstates) (P : m_state MC -> Prop)
         (ci : code) (x : El ci) {A : Type} (m : m_comp MC A)
         (Q : m_state MC -> A -> m_state MC -> Prop) : Prop :=
@@ -456,20 +413,18 @@ Section Codes.
         cok St s -> P s -> cheld St ci s x ->
         gwp MC m (Q s) (fun _ _ => True) n s.
 
-    (* THE FORM OF A CALL AFTER ANOTHER: asked only from the states with
-       [ok] that come after [s0] ([cstays St s0 s]) and hold the input.
-       In a nest of calls, [s0] is the state after the end of the call
-       before. That the state after a call comes after the state of the
-       call is not said by the nest: at the set reached, the keeping of
-       the calls of the list says it ([creached_call_keeps]). *)
+    (* The form of a call after another. In a nest of calls, [s0] is the
+       previous call's end state. [clater_ok] requires [Q] on return from a
+       state after [s0] that satisfies [cok] and holds [x]. *)
     Definition clater_ok (St : cstates) (s0 : m_state MC) (ci : code)
         (x : El ci) {A : Type} (m : m_comp MC A)
         (Q : m_state MC -> A -> m_state MC -> Prop) : Prop :=
       cif_returns_okp St (fun s => cstays St s0 s) ci x m Q.
 
-    (* A call keeps the states. Of an exception raised it says only
-       that the state after is kept: an exception is held at every
-       state. *)
+    (* A call keeps the states: if [m] returns or raises from a state that
+       satisfies [cok] and holds [x], the end state satisfies [cok], comes
+       after the start and holds what the start held and, if [m] returns, the
+       answer. An exception is held at every state. *)
     Definition ccall_keeps (St : cstates) (ci co : code) (x : El ci)
         (m : m_comp MC (El co)) : Prop :=
       forall (n : nat) (s : m_state MC),
@@ -481,16 +436,24 @@ Section Codes.
           (fun _ s' => cok St s' /\ cgrows St s s' /\ cstays St s s')
           n s.
 
+    (* A call: the codes of its input and of its answer, and its computation
+       at each input. *)
     Record ccall : Type := mk_ccall {
       ccall_in : code;
       ccall_out : code;
       ccall_run : El ccall_in -> m_comp MC (El ccall_out)
     }.
 
+    (* The set of calls, the starting states and the seed of opaque
+       values. *)
     Variable calls : ccall -> Prop.
     Variable start : m_state MC -> Prop.
     Variable seed : forall o : ocode, m_state MC -> El_oc o -> Prop.
 
+    (* The set reached, of opaque values only. [creached o s v]: [v] is
+       reached at [s]; [cstate s]: [s] is reached; [cafter s s']: [s'] is [s]
+       or follows from it by calls in the set, each from a reached state at
+       which each part of its input is reached. *)
     Inductive creached : forall o : ocode, m_state MC -> El_oc o -> Prop :=
     | creached_seed :
         forall (o : ocode) (s : m_state MC) (v : El_oc o),
@@ -538,14 +501,15 @@ Section Codes.
     Combined Scheme creached_mutind
       from creached_mind, cstate_mind, cafter_mind.
 
-    (* THE STATES OF THE SET: [ok] is "reached"; an opaque value is
-       held at a state where, if the state is reached, the value is. *)
+    (* The record of states of the set reached: [cok] is [cstate], [cstays]
+       is [cafter], and an opaque value is held at a state that is not
+       reached, and at a reached state where the value is reached. *)
     Definition creached_states : cstates :=
       {| cok := cstate;
          cheld_base := fun o s v => cstate s -> creached o s v;
          cstays := cafter |}.
 
-    (* EVERY CALL OF THE LIST KEEPS THE SET. *)
+    (* Every call in the set keeps [creached_states] ([ccall_keeps]). *)
     Definition creached_call_keeps_statement : Prop :=
       forall (c : ccall) (x : El (ccall_in c)),
         calls c ->
@@ -589,9 +553,11 @@ Section Codes.
         split; [exact (Hgrow s' Ha) | exact Ha].
     Qed.
 
-    (* THE TOOL FOR "IS NOT HELD". [I] is a property of the opaque
-       values at a state, [J] of the states, [K] a relation of the
-       states. *)
+    (* The tool for proving that a value is not held. [I] is a property of
+       the opaque values at a state, [J] of states, and [K] a relation of
+       states. If [K] is reflexive and transitive, [I] persists along [K], and
+       the start, seed and call premises below hold, then [creached] implies
+       [I], [cstate] implies [J], and [cafter] implies [K]. *)
     Definition creached_invariant_statement : Prop :=
       forall (I : forall o : ocode, m_state MC -> El_oc o -> Prop)
         (J : m_state MC -> Prop)
@@ -647,10 +613,9 @@ Section Codes.
           first [exact (proj1 H) | exact H].
     Qed.
 
-    (* A state after another is the same state, or the earlier one
-       is reached. A law that says "a held value reads after as it
-       read" needs it: at a state that is not reached every opaque
-       value is held. *)
+    (* A state after [s] is [s], or [s] is reached. The laws that say that a
+       held value keeps its reading at a later state need this, since every
+       opaque value is held at a state that is not reached. *)
     Definition cafter_same_or_reached_statement : Prop :=
       forall s s' : m_state MC, cafter s s' -> s' = s \/ cstate s.
 
@@ -692,6 +657,11 @@ Section Codes.
   (* 4. The code of a type, found from the type                             *)
   (* ====================================================================== *)
 
+  (* [Coded X] gives a code for [X] and a map of [X] into its type. Nothing
+     says that the map tells values apart: an instance at [c_unit] would make
+     every value of [X] held. So an assumed claim must not quantify over an
+     instance; a statement over every type quantifies over a code and a
+     value of its [El]. *)
   Class Coded (X : Type) : Type := {
     code_of : code;
     into : X -> El code_of
@@ -723,16 +693,10 @@ Section Codes.
   (* 5. The forms, written with the class                                   *)
   (* ====================================================================== *)
 
-  (* THE FORMS OF A STATEMENT OVER A MACHINE, with the code of a value
-     found from its type by the class: what is held ([gheld]), the claim
-     asked from the states with [ok] that hold the input
-     ([gif_returns_ok], and [gif_returns_okp] with a premise on the start
-     state), the field that a call keeps ([gcall_keeps]) and a
-     callback's contract ([gcallback_keeps]); a view of a table of the
-     states and what a call does to it. Each finds the code of a value
-     from its type by the class; the claims of the compiler take them
-     at concrete types, and a proved statement may quantify over an
-     instance ([held_laws_by_class_statement], below). *)
+  (* The forms of a statement over a machine, written with the class, which
+     finds the code of each value from its type. The claims about the
+     compiler take them at concrete types; a proved statement may quantify
+     over an instance ([held_laws_by_class]). *)
 
   Section Forms.
 
@@ -762,16 +726,14 @@ Section Codes.
         gok St s -> P s -> gheld St s x ->
         gwp MC m (Q s) (fun _ _ => True) n s.
 
-    (* The payload of an exception raised: an exception is held at
-       every state (its code is [c_exn]), so [gheld St s' e] is True. *)
-    (* THE FORM OF A CALL AFTER ANOTHER, written with the class. *)
+    (* The form of a call after another ([clater_ok]), written with the
+       class. *)
     Definition glater_ok (St : gstates) (s0 : m_state MC) {X A : Type}
         {CX : Coded X} (x : X) (m : m_comp MC A)
         (Q : m_state MC -> A -> m_state MC -> Prop) : Prop :=
       gif_returns_okp St (fun s => gstays St s0 s) x m Q.
 
-    (* The same, where [m] raises nothing: its exception branch is
-       False. *)
+    (* The same, where [m] does not raise from those states. *)
     Definition glater_answers (St : gstates) (s0 : m_state MC)
         {X A : Type} {CX : Coded X} (x : X) (m : m_comp MC A)
         (Q : m_state MC -> A -> m_state MC -> Prop) : Prop :=
@@ -779,14 +741,16 @@ Section Codes.
         gok St s -> gstays St s0 s -> gheld St s x ->
         gwp MC m (Q s) (fun _ _ => False) n s.
 
-    (* The same, where [m] answers at the same state what [P] says. *)
+    (* The same as [glater_ok], where if [m] returns, its answer satisfies
+       [P] and the state does not change. *)
     Definition glater_same (St : gstates) (s0 : m_state MC) {X A : Type}
         {CX : Coded X} (x : X) (m : m_comp MC A) (P : A -> Prop) : Prop :=
       forall (n : nat) (s : m_state MC),
         gok St s -> gstays St s0 s -> gheld St s x ->
         gwp MC m (fun a s' => P a /\ s' = s) (fun _ _ => True) n s.
 
-    (* The same, where [m] raises nothing and returns only [a]. *)
+    (* From the same states, [m] does not raise, and if it returns, it
+       returns [a]. *)
     Definition glater_answers_only (St : gstates) (s0 : m_state MC)
         {X A : Type} {CX : Coded X} (x : X) (m : m_comp MC A) (a : A)
         : Prop :=
@@ -798,11 +762,11 @@ Section Codes.
         | GOut_of_fuel => True
         end.
 
-    (* THE REST, a premise on a function given (as [down_to_up]): from
-       every state with [ok] after [s0] that holds what is handed on and
-       where [handed] reads it, the rest ends in [Q s0]. A premise, asked
-       of the caller; the readings of what is handed on are read at that
-       state. *)
+    (* The rest of a computation, given as a function (as [down_to_up] is).
+       The caller supplies [handed], a predicate on the state and both
+       arguments. Suppose [s1] satisfies [gok], comes after [s0], holds [d]
+       and [a], and satisfies [handed s1 d a]. If [f d a] returns [r] at [s2]
+       from [s1], then [Q s0 r s2] holds. *)
     Definition gdown_rest_ok (St : gstates) {D A R : Type} {CD : Coded D}
         {CA : Coded A} (handed : m_state MC -> D -> A -> Prop)
         (f : D -> A -> m_comp MC R)
@@ -812,6 +776,8 @@ Section Codes.
         gok St s1 -> gstays St s0 s1 -> gheld St s1 (d, a) -> handed s1 d a ->
         gwp MC (f d a) (Q s0) (fun _ _ => True) n s1.
 
+    (* [ccall_keeps], written with the class. The end state of a raise holds
+       the exception, as every state does, since its code is [c_exn]. *)
     Definition gcall_keeps (St : gstates) {X A : Type} {CX : Coded X}
         {CA : Coded A} (x : X) (m : m_comp MC A) : Prop :=
       forall (n : nat) (s : m_state MC),
@@ -823,6 +789,9 @@ Section Codes.
              gok St s' /\ gheld St s' e /\ ggrows St s s' /\ gstays St s s')
           n s.
 
+    (* A callback [f] keeps the states as in [gcall_keeps], on every argument
+       [a], from states satisfying [gok] that hold [a] and the closure roots
+       [fr] supplied by the caller. *)
     Definition gcallback_keeps (St : gstates) {F A B : Type} {CF : Coded F}
         {CA : Coded A} {CB : Coded B} (fr : F) (f : A -> m_comp MC B)
         : Prop :=
@@ -835,7 +804,8 @@ Section Codes.
              gok St s' /\ gheld St s' e /\ ggrows St s s' /\ gstays St s s')
           n s.
 
-    (* A VIEW OF A TABLE of the states of the machine. *)
+    (* A view of a table in the states of the machine: the entry of an
+       identifier at a state, if any. *)
     Record gtable_view (Id D : Type) : Type := {
       glookup : m_state MC -> Id -> option D
     }.
@@ -858,8 +828,9 @@ Section Codes.
         : Prop :=
       exists d : D, glookup _ _ t s i = Some d /\ descr_reads d m.
 
-    (* An interning: the call keeps, and the identifier answered has the
-       description [d] after, every entry before kept. *)
+    (* An interning. From a state satisfying [gok] that holds [x], the call
+       keeps the states. If it returns [i], the end-state table maps [i] to
+       [d] and retains every entry from the start. *)
     Definition ginterns (St : gstates) {X Id D : Type} {CX : Coded X}
         {CI : Coded Id} (t : gtable_view Id D) (x : X) (m : m_comp MC Id)
         (d : D) : Prop :=
@@ -867,7 +838,8 @@ Section Codes.
       gif_returns_ok St x m
         (fun s i s' => glookup _ _ t s' i = Some d /\ gtable_grows t s s').
 
-    (* A creator: the same, and the identifier was new before. *)
+    (* A creation: the same, and the table has no entry for the identifier at
+       the start state. *)
     Definition gcreates_fresh (St : gstates) {X Id D : Type} {CX : Coded X}
         {CI : Coded Id} (t : gtable_view Id D) (x : X) (m : m_comp MC Id)
         (d : D) : Prop :=
@@ -879,9 +851,10 @@ Section Codes.
 
   End Forms.
 
-  (* The laws of what is held in the form of the class: by computation.
-     The instances here are arbitrary, so the statement is PROVED, not
-     assumed: it shows that the laws keep their text. *)
+  (* The laws of what is held, written with the class. They hold by
+     computation for any instances [CA] and [CB], so this statement, which
+     is proved, may quantify over instances: it shows that the laws keep
+     their form. *)
   Definition held_laws_by_class_statement : Prop :=
     forall (MC : machine) (St : gstates MC) (s : m_state MC) (A B : Type)
       (CA : Coded A) (CB : Coded B),
@@ -974,12 +947,11 @@ Arguments greads_at {MC Id D Mo} t descr_reads s i m.
 Arguments ginterns {O El_o O1 El_o1 MC} St {X Id D CX CI} t x m d.
 Arguments gcreates_fresh {O El_o O1 El_o1 MC} St {X Id D CX CI} t x m d.
 
-(* THE CODE OF A TYPE FROM ITS TEXT, over any names of opaque types: the
-   unit, the literals, pairs, lists, options, and [El c] (whose code is
-   [c]: so a type variable of a statement, written [El a] of a code [a],
-   and an abstract type of a machine form, the [El] of a code that the
-   form takes, have their code). Any other type is given to [leaf],
-   which knows the opaque types of an instance, or fails. *)
+(* The code of a type, found from its text, for any names of opaque types:
+   the unit, the literals, exceptions, pairs, tuples, lists, options, and
+   [El c], whose code is [c]. So a type written [El a] in a statement has
+   the code [a]. Any other type is given to [leaf], which knows the opaque
+   types of a given family, or fails. *)
 Ltac code_struct O O1 leaf A :=
   lazymatch A with
   | unit => constr:(@c_unit O O1)
@@ -1024,8 +996,9 @@ Ltac code_struct O O1 leaf A :=
 
 Ltac no_leaf A := fail "no code".
 
-(* The one rule of the class: the code found from the text, and the
-   identity into it (by conversion). *)
+(* The one rule of the class: the code is found from the text of the type
+   by [code_struct], and the map is the identity, which typechecks by
+   conversion. *)
 #[global] Hint Extern 5 (Coded ?O ?Elo ?O1 ?Elo1 ?A) =>
   let c := code_struct O O1 no_leaf A in
   exact (@Build_Coded O Elo O1 Elo1 A c (fun x : A => x))

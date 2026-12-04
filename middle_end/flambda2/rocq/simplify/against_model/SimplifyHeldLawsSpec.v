@@ -26,48 +26,39 @@
  ******************************************************************************)
 
 
-(* THE LAWS OF [held] OWED, PROVED of the set
-   reached by any list from any seed, and so of the states of record.
-   Each takes a call of the list and gives that a value is held:
-   - AN ANSWER THAT IS A RETURN AT THE SAME STATE: where a call of the
-     list, on an input held at a state with [ok], returns a value at
-     that same state, the value is held there ([held_of_returns_same]).
-     Where the text says that a declared call runs as [ret] of a value
-     (a field of the text's record, say), this gives the value held.
-   - A PLAIN RETURN: a call of the list that is [ret] of a function of
-     its input takes an input held to the answer held
-     ([held_of_ret_call]): the made side of a constructor, a record
-     made, a projection.
-   - A CONSTRUCTOR TAKEN APART: with the entry that answers [Some] of
-     the arguments of a constructor, a value held made by it has its
-     arguments held ([held_of_inverse]); one line for every
-     constructor of [decl_values] and [text_values].
-   - A DECLARED CONSTANT, a call on [tt] of the list, is held at every
-     state with [ok] ([held_of_constant]).
-   - THE PARTS THAT A READING GIVES OF A HELD VALUE: where a reading
-     [R] gives, at a state, the list that a call of the list answers at
-     that state on the value, every element of the list is held
-     ([held_parts_by_call]); with [held_in_list], that an element of a
-     list held is held (by computation, of any record of states). The
-     claim that the reading
-     is what the call answers is ASSUMED, a law of the group of laws
-     (SimplifyStateLawsSpec.v: the contents of a set of numbers are
-     what [Set_.elements] answers).
-   A premise that asks a declared call that takes a function asks it
-   AT THE LIST'S ENTRY, with the functions that the text gives it. Each
-   law is at the codes of the call ([mk_call_at]): a use gives the entry
-   of the list, whose codes are found from its types.
-
-   This file follows no file of the compiler. *)
+(* This file states six laws of [held] for the set that a list of declared
+   calls [calls] reaches from the states [start] and the seed [seed]
+   ([reached_states], SimplifyReachedSpec.v). There [ok] holds of the states
+   reached, and at such a state a value is held when every opaque value that
+   it carries is reached there. The laws hold for every list, start and seed,
+   and so at the states of record ([record_states], SimplifyTextCallsSpec.v).
+   README.md explains the term reading. The laws are proved in
+   SimplifyHeldLawsProofs.v. Five are about a call of the list on an input
+   held at a state with [ok]:
+   - [held_of_returns_same_statement]: a value that the call returns at the
+     same state is held there.
+   - [held_of_ret_call_statement]: for the call [fun p => ret (f p)], [f x]
+     is held.
+   - [held_of_inverse_statement]: for the call [fun p => ret (g p)], if
+     [g r = Some v], [v] is held; such calls take constructors apart.
+   - [held_of_constant_statement]: for the call [fun _ => ret k] on [tt],
+     [k] is held at every state with [ok].
+   - [held_parts_by_call_statement]: if the call returns the list [R s x] at
+     the same state [s], every element of it is held. For sets of numbers,
+     [contents_by_elements] (SimplifyStateLawsSpec.v) assumes that
+     [Set_.elements] returns the list that a reading gives.
+   [held_in_list_statement], for every record of states: an element of a
+   list held is held. In the list of record, a declared call that takes a
+   function is an entry only at the functions that the text gives it. This
+   file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec.
 
-(* Of any list, any starts and any seed: where a call of the list, on an
-   input held at a state with [ok], returns a value at that same state,
-   the value is held there. *)
+(* If a call of the list, on an input held at a state [s] with [ok], returns
+   a value at [s] itself, the value is held at [s]. *)
 Definition held_of_returns_same_statement : Prop :=
   forall (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop)
@@ -78,8 +69,8 @@ Definition held_of_returns_same_statement : Prop :=
     run (call_run c x) n s = Returned v s ->
     held (reached_states calls start seed) s v.
 
-(* A call of the list that is [ret] of a function of its input takes an
-   input held at a state with [ok] to an answer held there. *)
+(* If the list has a call that is [ret] of a function [f] of its input, then
+   [f x] is held wherever [x] is held at a state with [ok]. *)
 Definition held_of_ret_call_statement : Prop :=
   forall (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop)
@@ -89,9 +80,8 @@ Definition held_of_ret_call_statement : Prop :=
     held (reached_states calls start seed) s x ->
     held (reached_states calls start seed) s (f x).
 
-(* Where the list has the call that answers [Some] of the arguments of a
-   constructor, the arguments of a value held at a state with [ok] that
-   the constructor made are held there. *)
+(* If the list has the call [fun p => ret (g p)], [r] is held at a state
+   with [ok] and [g r = Some v], then [v] is held there. *)
 Definition held_of_inverse_statement : Prop :=
   forall (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop)
@@ -102,8 +92,8 @@ Definition held_of_inverse_statement : Prop :=
     held (reached_states calls start seed) s r -> g r = Some v ->
     held (reached_states calls start seed) s v.
 
-(* A value that a call of the list on [tt] answers at once (a declared
-   constant) is held at every state with [ok]. *)
+(* A value [k] that a call of the list on [tt] answers at once, a declared
+   constant, is held at every state with [ok]. *)
 Definition held_of_constant_statement : Prop :=
   forall (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop)
@@ -112,16 +102,16 @@ Definition held_of_constant_statement : Prop :=
     ok (reached_states calls start seed) s ->
     held (reached_states calls start seed) s k.
 
-(* Of any record of states: an element of a list held at a state is held
-   there (by computation). *)
+(* For every record of states, an element of a list held at a state is held
+   there; this holds by computation. *)
 Definition held_in_list_statement : Prop :=
   forall (St : states) (ca : dcode) (s : ocaml_state) (l : list (dEl ca))
     (a : dEl ca),
     held St s l -> In a l -> held St s a.
 
-(* Where a call of the list, on an input held at a state with [ok],
-   answers there the list that a reading [R] gives, every element of
-   that list is held there. *)
+(* If a call [m] of the list, on an input [x] held at a state [s] with [ok],
+   returns at [s] the list [R s x], every element of that list is held at
+   [s]. *)
 Definition held_parts_by_call_statement : Prop :=
   forall (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop)

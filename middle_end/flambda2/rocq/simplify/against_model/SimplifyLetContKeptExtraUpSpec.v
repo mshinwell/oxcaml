@@ -25,60 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE AND IS KEPT, WITH
-   EXTRA PARAMETERS: THE CASE OF THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v), at the clauses of
-   SimplifyLetContKeptExtraUpClausesSpec.v. The statements only; the
-   proofs are in SimplifyLetContKeptExtraUpProofs.v.
+(* This file states the way up of a [Let_cont] that is not recursive and is
+   kept, with extra parameters, as a case of the induction over a term
+   (SimplifyExprInductionSpec.v) at the clauses of
+   SimplifyLetContKeptExtraUpClausesSpec.v. The way up is the run of
+   [rebuild_expr]; the proofs are in SimplifyLetContKeptExtraUpProofs.v.
+   README.md explains the terms reading, model and Rocq text of Simplify.
 
-   WHAT IS STATED, at the states of record.
-   1. ONE RUN ([let_cont_kept_extra_up_run_statement]): the
-      statement of one run of SimplifyLetContKeptUpSpec.v with the
-      data [let_cont_kept_extra_data_of] and the clause
-      [let_cont_kept_extra_asks_up_clause] in the places of those of
-      the kept form.
-   2. THE PREMISE [up_case] OF THE INDUCTION AT [is_let_cont]
-      ([let_cont_extra_both_up_statement]): for every data of a
-      [Let_cont] that give the inlined form ([let_cont_data_of]) or
-      [let_cont_kept_extra_data_of], and every [asks_up] that gives
-      the two clauses at such a term. It is
-      [let_cont_both_up_statement] of SimplifyLetContBothUpSpec.v
-      with the second form changed. From 1 and from the run of the
-      inlined form ([let_cont_up_run]).
-   NOT SAID: that [rebuild_expr] returns; anything of a run that
-   raises or is out of fuel.
+   Both statements are about the states of record ([record_states]): those
+   that the calls listed in [list_of_record] reach from Simplify's starts.
+   - [let_cont_kept_extra_up_run_statement] states one run, as
+     SimplifyLetContKeptUpSpec.v does, but with the data and clause of this
+     form.
+   - [let_cont_extra_both_up_statement] is [let_cont_both_up_statement]
+     (SimplifyLetContBothUpSpec.v) with this form instead of the kept one.
+     It follows from the first and from [let_cont_up_run].
 
-   WHAT IS SHOWN, AND FROM WHAT. The term rebuilt is the [Let_cont]
-   that the text makes, as the clause says that it reads. That it is
-   a rebuilding of the [Let_cont] of the term under the answers given
-   is the model's rule of a [Let_cont] whose handler loses parameters
-   and gains extra ones ([let_cont_masked_rebuilt],
-   FlambdaModelLetContExtraMaskedSpec.v), applied to: what the
-   hypothesis of the induction says of the body under the answers of
-   the body; what the clause asks at the rebuilding of the body and
-   at the end; and that the answers avoid the continuation. WHAT THE
-   CLAUSE TAKES is said in the head of
-   SimplifyLetContKeptExtraUpClausesSpec.v: CONDITIONS TO BE
-   DISCHARGED.
-
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) DOES NOT HAVE THIS
-   FORM: its data of a [Let_cont] that is not recursive are the
-   inlined form or the kept form. Because the kept data give these
-   data, 2 is the case of a choice whose [asks_up] gives the inlined
-   clause and this one.
-
-   THE PREMISES OF THE TWO STATEMENTS beside the data and the clause:
-   those of the kept form (the group [simplified_eliminator]
-   at the readings of every state; the two claims
-   [let_cont_eliminators] and the claim [rebuild_let_cont_text] of
-   SimplifyLetContRebuildCallsSpec.v, each assumed), and
-   [answers_ok_gives_avoid] in the place of [answers_ok_gives_kept]:
-   [answers_ok] of such a [Let_cont] gives that the answers avoid
-   its continuation. That the answers are stable at the parameters
-   with the extra parameters is no premise: the clause asks it.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   Their proofs apply the model's rule for a [Let_cont] whose rebuilt
+   handler has the parameters and extra parameters that two masks keep
+   ([let_cont_masked_rebuilt], FlambdaModelLetContExtraMaskedSpec.v). Both
+   statements assume the group [simplified_eliminator] at the readings of
+   every state, the unproved claims [let_cont_eliminators] and
+   [rebuild_let_cont_text] (SimplifyLetContRebuildCallsSpec.v), and
+   [answers_ok_gives_avoid]. This file follows no file of the compiler: it
+   names functions of the Rocq text of Simplify and writes out none. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -107,10 +77,9 @@ Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
-(* WHAT [answers_ok] OF A [Let_cont] THAT IS NOT RECURSIVE GIVES, A
-   PREMISE OF THE TWO STATEMENTS: the answers avoid its continuation
-   (a premise of the model's rule). That they are stable in the
-   parameters with the extra parameters is asked by the clause. *)
+(* [answers_ok] of a [Let_cont] that is not recursive gives [answers_avoid]
+   of its continuation: where the answers turn an exit by another
+   continuation into an exit by this one, they give that exit every ending. *)
 Definition answers_ok_gives_avoid
     (answers_ok : FlambdaModel.expr -> answers -> Prop) : Prop :=
   forall (k : continuation) (h : continuation_handler)
@@ -118,13 +87,10 @@ Definition answers_ok_gives_avoid
     answers_ok (Let_cont_non_recursive k h body) after ->
     answers_avoid k after.
 
-(* ONE RUN OF THE WAY UP AT A [Let_cont] THAT IS KEPT, WITH EXTRA
-   PARAMETERS, at the states of record:
-   [let_cont_kept_up_run_statement] of SimplifyLetContKeptUpSpec.v,
-   with the data [let_cont_kept_extra_data_of], the clause
-   [let_cont_kept_extra_asks_up_clause] and the premise
-   [answers_ok_gives_avoid] in the places of those of the kept
-   form. *)
+(* This is [let_cont_kept_up_run_statement] (SimplifyLetContKeptUpSpec.v)
+   with [let_cont_kept_extra_data_of], [let_cont_kept_extra_asks_up_clause]
+   and [answers_ok_gives_avoid] instead of the kept form's data, clause and
+   premise on the answers. *)
 Definition let_cont_kept_extra_up_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -175,14 +141,10 @@ Definition let_cont_kept_extra_up_run_statement : Prop :=
           /\ up_post St Xs Us good acc_ok w s se uacc s1 re uacc1
           /\ run (after_rebuild re uacc1) n s1 = Returned out s'.
 
-(* THE WAY UP AT A [Let_cont] THAT IS NOT RECURSIVE, WHERE THE DATA OF
-   SUCH A [Let_cont] GIVE THE INLINED FORM OR THE KEPT FORM WITH EXTRA
-   PARAMETERS, at the states of record: for every data of a
-   [Let_cont] that give [let_cont_data_of] or
-   [let_cont_kept_extra_data_of], and every [asks_up] that gives the
-   two clauses at such a term, the premise [up_case] of the induction
-   at [is_let_cont]. It is [let_cont_both_up_statement] of
-   SimplifyLetContBothUpSpec.v with the second form changed. *)
+(* This gives [up_case] at [is_let_cont] when the data of each [Let_cont]
+   give [let_cont_data_of], with one handler marked as having a single
+   inlinable use, or [let_cont_kept_extra_data_of], and [asks_up] gives both
+   clauses. *)
 Definition let_cont_extra_both_up_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

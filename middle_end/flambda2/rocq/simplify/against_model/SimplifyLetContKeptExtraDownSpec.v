@@ -25,46 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS KEPT, WITH EXTRA PARAMETERS: THE CASE OF THE INDUCTION OVER A
-   TERM (SimplifyExprInductionSpec.v: [down_case] at [is_let_cont]),
-   at the clause of SimplifyLetContKeptExtraClausesSpec.v. The
-   statements only; the proofs are in
-   SimplifyLetContKeptExtraDownProofs.v.
-
-   WHAT IS STATED, at the states of record.
-   1. ONE RUN ([let_cont_kept_extra_down_run_statement]): the
-      statement of one run of SimplifyLetContKeptDownSpec.v, word
-      for word, with the clause [let_cont_kept_extra_asks_clause] in
-      the place of the kept one. Its premises are those of that
-      statement.
-   2. THE PREMISE [down_case] OF THE INDUCTION AT [is_let_cont]
-      ([let_cont_extra_both_down_statement]): for every [reads] that
-      gives the clause of [reads] and every [asks] that gives, at
-      such a term, the clause of the inlined form
-      ([let_cont_asks_clause]) OR this clause. It is
-      [let_cont_both_down_statement] of
-      SimplifyLetContBothDownSpec.v with the second clause changed;
-      its premises are those of that statement. From 1 and from the
-      run of the inlined form ([let_cont_down_run]).
-   NOT SAID: that [simplify_expr] returns; anything of a run that
-   raises or is out of fuel; anything of the recursive [Let_cont].
-
-   THE ONE CHOICE (SimplifyExprCorrectSpec.v) DOES NOT HAVE THIS
-   CLAUSE: its arm at a [Let_cont] that is not recursive is the
-   inlined clause or the kept one. Because the kept clause gives
-   this one, 2 is also the case of a choice with those two arms.
-
-   HOW THE EXITS OF THE [Let_cont] ARE HAD: by the model's rule of
-   the way down for a handler that is judged with extra parameters
-   ([let_cont_masked_exits_shown],
-   FlambdaModelLetContExtraDownSpec.v), at the property with a list
-   of outer places kept. That rule takes [exits_admit_masked] of the
-   body's exits at the environment of the handler. THE CLAUSE ASKS
-   IT; NOTHING HERE SHOWS IT.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+(* These statements concern [simplify_expr] on the way down through a
+   non-recursive [Let_cont]. The first assumes the kept-handler clause
+   [let_cont_kept_extra_asks_clause], which allows extra parameters
+   (SimplifyLetContKeptExtraClausesSpec.v). The proofs are in
+   SimplifyLetContKeptExtraDownProofs.v. README.md explains the terms
+   reading, model and Rocq text of Simplify. Both theorems are stated at
+   the states of record ([record_states], SimplifyTextCallsSpec.v): the
+   states reached from the starts of Simplify by calls of [list_of_record].
+   1. [let_cont_kept_extra_down_run_statement], about one run, is
+      [let_cont_kept_down_run_statement] of SimplifyLetContKeptDownSpec.v
+      with this clause in the place of the clause of the kept form.
+   2. [let_cont_extra_both_down_statement] is the premise [down_case] of
+      the induction over a term (SimplifyExprInductionSpec.v) at
+      [is_let_cont], for every [asks] that gives the clause of the inlined
+      form or this clause. It is [let_cont_both_down_statement] of
+      SimplifyLetContBothDownSpec.v with the second clause changed. As the
+      clause of the kept form implies this one
+      ([let_cont_kept_asks_gives_extra_statement]), the second statement
+      also covers every [asks] that gives the clause of the inlined form
+      or that of the kept form.
+   The exits of the [Let_cont] come from the model's rule
+   [let_cont_masked_exits_shown] (FlambdaModelLetContExtraDownSpec.v),
+   which needs [exits_admit_masked] of the exits of the body at the
+   environment of the handler; the clause assumes it. This file follows
+   no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -85,7 +70,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToEndTraceSpec SimplifyLetContClausesSpec
   SimplifyLetContKeptClausesSpec SimplifyLetContKeptExtraClausesSpec
   SimplifyLetContDownSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -114,12 +99,9 @@ Local Abbreviation asks_type :=
 (* 1. One run                                                               *)
 (* ======================================================================== *)
 
-(* ONE RUN OF THE WAY DOWN AT A [Let_cont] THAT IS NOT RECURSIVE AND
-   WHOSE HANDLER IS KEPT, WITH EXTRA PARAMETERS, at the states of
-   record: [let_cont_kept_down_run_statement] of
-   SimplifyLetContKeptDownSpec.v, word for word, with the clause
-   [let_cont_kept_extra_asks_clause] in the place of
-   [let_cont_kept_asks_clause]. *)
+(* This statement, about one run, is [let_cont_kept_down_run_statement]
+   of SimplifyLetContKeptDownSpec.v with [let_cont_kept_extra_asks_clause]
+   in the place of [let_cont_kept_asks_clause]. *)
 Definition let_cont_kept_extra_down_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -137,9 +119,14 @@ Definition let_cont_kept_extra_down_run_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading [cont_of] of a continuation held at a state is the same
+       at every state that [stays] relates it to ([reading_follows]). *)
     reading_follows St (fun s => cont_of (Xs s)) ->
-    (* The claim of text and the three keepings. *)
+    (* Each claim starts in an [ok] state holding the values it names.
+       If the declared [simplify_let_cont] returns, its Rocq text returns
+       the same result and state at the same fuel. If any of the three
+       computations returns, its final state is [ok], holds the result
+       and every previously held value, and follows the start by [stays]. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
@@ -174,12 +161,9 @@ Definition let_cont_kept_extra_down_run_statement : Prop :=
 (* 2. The case with the two forms                                           *)
 (* ======================================================================== *)
 
-(* THE WAY DOWN AT A [Let_cont] THAT IS NOT RECURSIVE, WHERE [asks]
-   GIVES THE CLAUSE OF THE INLINED FORM OR THE CLAUSE OF THE KEPT FORM
-   WITH EXTRA PARAMETERS, at the states of record: the premise
-   [down_case] of the induction at [is_let_cont]. It is
-   [let_cont_both_down_statement] of SimplifyLetContBothDownSpec.v
-   with the second clause changed. *)
+(* This statement is the premise [down_case] of the induction at
+   [is_let_cont], for every [asks] that gives the clause of the inlined
+   form or [let_cont_kept_extra_asks_clause]. *)
 Definition let_cont_extra_both_down_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -197,17 +181,20 @@ Definition let_cont_extra_both_down_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading [cont_of] of a continuation held at a state is the same
+       at every state that [stays] relates it to ([reading_follows]). *)
     reading_follows St (fun s => cont_of (Xs s)) ->
-    (* [use_good] gives [good]. *)
+    (* [good] holds wherever [use_good] holds. *)
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        use_good tenv statics valuation -> good tenv statics valuation) ->
-    (* The claim of text and the three keepings. *)
+    (* The next four premises are the same as in the one-run statement. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
     lifting_types_keep St ->
-    (* [reads] gives its clause; [asks] gives one of the two. *)
+    (* At a [Let_cont] that is not recursive, [reads] gives
+       [let_cont_reads_clause], and [asks] gives [let_cont_asks_clause] or
+       [let_cont_kept_extra_asks_clause]. *)
     (forall (s : ocaml_state) (expr : FlE) (e_m : FlambdaModel.expr),
        is_let_cont e_m -> reads s expr e_m ->
        let_cont_reads_clause St s expr) ->

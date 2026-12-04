@@ -25,78 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* (U) THE WAY UP OF AN [Apply_cont], THIRD UNIT: A SHORTCUT FOLLOWED.
-   The statement of [rebuild_apply_cont] of Simplify
-   (Simplify_apply_cont_expr.v) where the upwards environment records
-   for the continuation a shortcut that reads as the parameters
-   [params] and one application [target]
-   (SimplifyExprRewriteReadingsSpec.v, [shortcut_to]). That is a
-   READING OF THE RECORDED DATA, not a proof that the handler was
-   rebuilt to [target]. Simplify puts [target] in place, with the
-   arguments for the parameters.
+(* The theorem here, proved in SimplifyApplyContForwardProofs.v, is about
+   [rebuild_apply_cont] (Simplify_apply_cont_expr.v) where the upwards
+   environment records a shortcut for the continuation of the [Apply_cont].
+   The shortcut has the parameters [params] and the application [target] as a
+   reading ([shortcut_to], SimplifyExprRewriteReadingsSpec.v). Simplify puts
+   [target] in place, with the arguments for the parameters. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify.
 
-   Under the readings, the groups of contracts and ALL the premises that
-   it shows (no trap action, no specialised use, no rewrite of the
-   arguments, distinct parameters, and the continuation of [target]
-   stays): let Simplify's data describe the model's [ac_m] under [tenv]
-   (SimplifyExprReadingsSpec.v, [apply_cont_described]) and the free
-   names of the accumulator read as [names]. Let [after_rebuild] give
-   [Q] on return for every rebuilt term that reads as a term [e'] that
-   is a rebuilding of [ac_m] under [tenv] and
-   [answers_forwarded k params target after], for any [after]
-   (FlambdaModelExitsSpec.rebuilt_under, answers_forwarded: an exit by
-   [k] is answered by the exit of [target] with the parameters bound to
-   the values of the exit, and by [Fails] where an argument of [target]
-   has no value), and every accumulator whose upwards environment and
-   creation accumulator are those of [uacc] and whose free names are
-   [names] and those of [e']. Then [rebuild_apply_cont] gives [Q] on
-   return. Nothing says that [after_rebuild] is called, nor anything of
-   a run that fails. NOR WHAT [e'] IS: that it is the application
-   [target] with the arguments put for the parameters is what
-   Simplify's text builds, not a consequence of [rebuilt_under] alone.
-   [rebuilt_under] IS RELATIVE TO THE ANSWERS and to starts with
-   [good], with closed static code and in range; it is not by itself
-   that [e'] refines [ac_m]
-   (SimplifyApplyContUpSpec.v says what more a refinement asks).
+   The theorem assumes five groups of contracts and the premises of the
+   statement. By [apply_cont_described] (SimplifyExprReadingsSpec.v), [ac]
+   has the model's [ac_m] as a reading and [args] have canonical elements of
+   the arguments of [ac_m] under [tenv] as readings. By [uacc_names], the
+   free names of [uacc] have [names] as a reading. Last, take a rebuilt term
+   [re] with a reading [e'] that rebuilds [ac_m] under [tenv] with the answers
+   [answers_forwarded] ([rebuilt_under], FlambdaModelExitsSpec.v), and an
+   accumulator [uacc'] with the upwards environment and creation accumulator
+   of [uacc] whose free names have [names] and those of [e'] as a reading: if
+   [after_rebuild] returns on them, [Q] holds of its result. The answers are
+   [after] except at an exit by the continuation of [ac_m], answered by the
+   exit of [target] with the parameters bound to the values of the exit in
+   order, as far as both lists go, or by [Fails] where an argument of
+   [target] has no value.
 
-   NOT COVERED, each by a premise of the statement: an [Apply_cont] with
-   a trap action; a use that the specialisation map sends to another
-   continuation; a continuation with a shortcut and a rewrite of its
-   arguments both; a target whose continuation is inlined in place or
-   unreachable; parameters that are not distinct.
-
-   WHERE [rebuild_apply_cont] STOPS, nothing is said ("if it returns"):
-   at a fatal error (a continuation that the environment does not
-   know, a shortcut map that is not closed under shortcuts); at an
-   exception of a declared function that it calls (as many arguments
-   as parameters are needed). NOT SAID: that it returns. The limits of
-   every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: reaches no term that Simplify makes: it asks no rewrite, and
-   only a continuation bound by a [Let_cont] has a shortcut, and
-   Simplify records a rewrite for every such continuation. On runs of
-   Simplify on the tree's test units, the premises that a run decides
-   hold together on 0 of 5433 checked calls (a count outside this
-   tree: a table of reach, version 7); [uacc_names] is
-   decided in part only, and what is asked of [after_rebuild] and of
-   [Q] for every state and the claims of the groups of contracts are
-   decided by no run.
-
-   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
-   claim that it assumes has a witness in which the compiler returns, at
-   a store that is well typed and whose table entry for a handle of an
-   auxiliary simple holds a bare constant. The fixed reading reads that
-   handle as a variable, and gives the readings of structure, of names
-   and of substitution that the witness needs. No history of the
-   compiler's public calls is shown to make that particular store; a
-   reading that refuses flagged simples excludes it. This does not say
-   that no history of public calls can give a witness against the claim.
-   The formal statement has no explicit guard requiring an admitted
-   public-call history.
-
-   The proofs are in SimplifyApplyContForwardProofs.v. This file follows
-   no file of the compiler. *)
+   Under all these premises, [Q] holds of any result that
+   [rebuild_apply_cont] returns. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -132,11 +85,25 @@ Definition rebuild_apply_cont_forwarded_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: This premise leaves out an [Apply_cont] with
+         a trap action. *)
       FlambdaModel.ac_trap_action ac_m = None ->
+      (* CR-someday mshinwell: This premise leaves out a use that the
+         specialisation map sends to another continuation. *)
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
+      (* CR-someday mshinwell: This premise leaves out a continuation with
+         both a shortcut and a rewrite of its arguments. Only a continuation
+         bound by a [Let_cont] has a shortcut, and Simplify records a rewrite
+         for every such continuation ([rebuild_single_non_recursive_handler],
+         Simplify_let_cont_expr.v), so with [shortcut_to] this premise leaves
+         out every [Apply_cont] that Simplify makes. *)
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = None ->
       shortcut_to R X W uacc (fst (fst (ac_parts X ac))) params target ->
+      (* CR-someday mshinwell: This premise leaves out parameters that are
+         not distinct. *)
       NoDup params ->
+      (* CR-someday mshinwell: This premise leaves out a target whose
+         continuation is inlined in place or unreachable. *)
       target_stays X uacc target ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)

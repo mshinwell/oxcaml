@@ -26,119 +26,30 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont]: ARGUMENTS DROPPED, THEN THE
-   HANDLER INLINED AT ITS ONE USE. The statement of [rebuild_apply_cont]
-   of Simplify (Simplify_apply_cont_expr.v) where the continuation has
-   a rewrite that reads as a mask (SimplifyExprRewriteReadingsSpec.v,
-   [rewrite_reads]) AND the upwards environment holds it as
-   [Linearly_used_and_inlinable], with the parameters that the rewrite
-   keeps. This is the case of a continuation that a non-recursive
-   [Let_cont] binds and whose handler is inlined at its one use: where
-   the handler of such a [Let_cont] is rebuilt, a rewrite is recorded
-   for its continuation before the entry (Simplify_let_cont_expr.v,
-   [rebuild_single_non_recursive_handler]).
-   Simplify keeps the arguments that the mask keeps
-   (EB.rewrite_apply_cont), then puts the rebuilt handler in the place
-   of the application under a [Let] of each parameter to its kept
-   argument, and none where the argument is the variable of that same
-   parameter (inline_linearly_used_continuation).
+(* The theorem here, proved in SimplifyApplyContDropInlineProofs.v, is about
+   [rebuild_apply_cont] (Simplify_apply_cont_expr.v) on an [Apply_cont] whose
+   continuation has, in the upwards environment, a rewrite with a reading as
+   a mask ([rewrite_mask]) and the entry [Linearly_used_and_inlinable].
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify.
 
-   The statement is that of SimplifyApplyContInlineSpec.v with the
-   premise of no rewrite replaced by that of a rewrite that reads as
-   [mask], and the arguments of the application read through the mask:
-   the start of the handler, the premise of capture and the term
-   [e'] are of the arguments that [mask] keeps; [params] and [metadata]
-   are those of the entry (the parameters kept). Let [after_rebuild]
-   give [Q] on return for every rebuilt term that reads as a term [e']
-   that is a rebuilding of [ac_m] under [tenv] and
-   [answers_dropping k (Some mask) (answers_through k params metadata
-   handler after)] (an exit by [k] is answered, with the values that
-   the mask keeps, as the handler leaves from it, under two guards),
-   where [e'] is [FlambdaApplySpec.let_params] over the parameters
-   that [own_mask] keeps of the kept arguments, and for every
-   accumulator whose upwards environment and creation accumulator are
-   those of [uacc] and whose free names are [names] and those of [e'].
-   Then [rebuild_apply_cont] gives [Q] on return. Nothing says that
-   [after_rebuild] is called, nor anything of a run that fails.
-   [rebuilt_under] IS RELATIVE TO THE ANSWERS and to starts with
-   [good], with closed static code and in range; it is not by itself
-   that [e'] refines [ac_m] (SimplifyApplyContUpSpec.v says what more a
-   refinement asks).
+   This is the case of a non-recursive [Let_cont] whose handler is inlined at
+   its one use: a rewrite is recorded for its continuation before that entry
+   (Simplify_let_cont_expr.v, [rebuild_single_non_recursive_handler]).
+   Simplify keeps the arguments that the mask keeps (EB.rewrite_apply_cont),
+   then puts the rebuilt handler in place of the application, under a [Let]
+   of each parameter to its kept argument, except where the argument is the
+   variable of that same parameter (inline_linearly_used_continuation).
 
-   TWO PREMISES THAT SIMPLIFY'S TEXT DOES NOT CHECK, shown in the
-   statement, as in SimplifyApplyContInlineSpec.v: the parameters are
-   DISTINCT, and NO PARAMETER THAT HAS ITS [Let] IS FREE IN A KEPT
-   ARGUMENT THAT HAS ONE. The cold case is covered.
-
-   PLACES WHERE THE TEXT STOPS: a mask of another length than the
-   arguments, and parameters and kept arguments of two lengths (fatal
-   errors), covered VACUOUSLY; a trap action after the clearing of a
-   demoted one (an assertion), which cannot arise under the statement,
-   which asks no trap action.
-
-   NOT COVERED, each by a premise of the statement: a use that the
-   specialisation map sends to another continuation; a continuation
-   with a shortcut; a rewrite that adds parameters or uses one as an
-   invariant, or that records for a use a non-empty or invalid entry
-   of extra arguments; an accumulator that does not rebuild terms.
-
-   WHERE [rebuild_apply_cont] STOPS, nothing is said ("if it returns"):
-   at the places above; at the fatal error of a continuation that the
-   environment does not know; at an exception of a declared function
-   that it calls. NOT SAID: that it returns. The limits of every
-   theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   ON RUNS: reach not shown (no run of Simplify on a term in which all
-   its premises hold together is recorded). On runs of Simplify on the
-   tree's test units, the premises that a run decides hold together on
-   2335 of 5433 checked calls (a count outside this tree: version 10
-   of the table of reach, row "rebuild_ac_dropped_inlined"), that the
-   rewrite reads as a mask decided for every use that the rewrite
-   records; [uacc_names] is decided in part only, and [uacc_rebuilds],
-   that the parameters are distinct, that the kept arguments are not
-   captured, [application_starts], [answers_stable], that the handler
-   is rebuilt under [after] ([rebuilt_under]), what is asked of
-   [after_rebuild] and of [Q] for every state, and the claims of the
-   groups of contracts (among them [inline_terms] of
-   SimplifyExprInlineContractsSpec.v, on the functions of the
-   compiler's terms, names and lists; no field of it is on
-   [Simple.equal]), [create_simple_is_simple] and
-   [simple_equal_is_equality] are decided by no run.
-
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes
-   [simple_equal_is_equality] (SimplifyExprInlineContractsSpec.v) for
-   every pair of simples. At 64 bits, two poisons of kind Value made
-   with different strings in one ordinary returning public-call
-   history have distinct identifiers. If the fixed reading covers both
-   at the comparison state as [Const (Poison Value)], the claim fails.
-   The history starts at a valid initialized constant table
-   with fewer than 2^30 entries (an empty table suffices). A reading
-   outside this coverage is not classified by this entry. The
-   conditional theorem remains proved; this is not a demonstrated
-   failing compilation. See README.md, the section CLAIMS THAT DO NOT
-   HOLD OF THE COMPILER, the entry THE EQUALITY OF SIMPLES THAT READ AS
-   POISON.
-
-   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
-   claim that it assumes has a witness in which the compiler returns, at
-   a store that is well typed and whose table entry for a handle of an
-   auxiliary simple holds a bare constant. The fixed reading reads that
-   handle as a variable, and gives the readings of structure, of names
-   and of substitution that the witness needs. No history of the
-   compiler's public calls is shown to make that particular store; a
-   reading that refuses flagged simples excludes it. This does not say
-   that no history of public calls can give a witness against the claim.
-   The formal statement has no explicit guard requiring an admitted
-   public-call history. This earlier witness is not the one by which the
-   statement is now counted.
-
-   The proofs are in SimplifyApplyContDropInlineProofs.v. The statement
-   takes the form of those of SimplifyApplyContInlineSpec.v and
-   SimplifyApplyContDropSpec.v. It was written from Simplify's Rocq
-   text, which it names; no implementation of the compiler is written
-   out in it. *)
+   The statement is that of SimplifyApplyContInlineSpec.v with this rewrite
+   in place of no rewrite. It assumes seven groups of contracts and the
+   claims [create_simple_is_simple] and [simple_equal_is_equality]. Suppose
+   that [after_rebuild] gives [Q] on return for each rebuilt term with a
+   reading [e'] and each accumulator that the last premise describes: [e']
+   is [let_params] over the parameters that [own_mask] keeps, and
+   [rebuilt_under] (FlambdaModelExitsSpec.v) accepts it as a rebuilding of
+   [ac_m] under [answers_dropping] of [answers_through]. Then
+   [rebuild_apply_cont] gives [Q] on return. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -156,6 +67,10 @@ From SimplifyAgainstModel Require Import
 From SimplifyAgainstModel Require Export SimplifyExprInlineContractsSpec
   SimplifyExprRewriteContractsSpec.
 Import ListNotations.
+
+(* [ac] has the reading [ac_m]. The readings of the replacement arguments
+   [args] are canonical elements of the arguments of [ac_m] under [tenv].
+   The rebuilt handler has the reading [handler'] ([inlined_to]). *)
 
 Definition rebuild_ac_dropped_inlined_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
@@ -181,12 +96,22 @@ Definition rebuild_ac_dropped_inlined_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The next four premises leave out an
+         [Apply_cont] with a trap action, a use that the specialisation map
+         sends to another continuation, a continuation with a shortcut, and a
+         rewrite that adds parameters, uses one as an invariant, or records
+         for a use extra arguments that are not empty or are invalid. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_mask X W uacc (fst (fst (ac_parts X ac))) mask ->
       inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
         (FlambdaModel.hm_params_kinds metadata) handler' ->
+      (* CR-someday mshinwell: The next three premises leave out an
+         accumulator that does not rebuild terms, parameters that are not
+         distinct, and a parameter bound by a [Let] of the inlining that is
+         free in the argument of one of those [Let]s. Simplify's text checks
+         neither of the last two. *)
       uacc_rebuilds X I uacc ->
       FlambdaMapSpec.distinct params = true ->
       (forall args_m : list FlambdaModel.simple,

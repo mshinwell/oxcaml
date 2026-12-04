@@ -25,22 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE READINGS OF THE PARAMETERS OF A CONTINUATION, for the theorems
-   about the functions of Simplify that make the environment of a
-   handler (Join_points.v). They continue SimplifyExprReadingsSpec.v
-   and change nothing of it.
+(* The readings of the parameters of a continuation, for the theorems about
+   the functions of Simplify that make the environment of a handler
+   (Join_points.v). README.md explains the terms reading, contract, model and
+   Rocq text of Simplify. The file adds to the readings of
+   SimplifyExprReadingsSpec.v and changes none of them.
 
-   1. THE RECORD [join_readings] holds what Rocq cannot define: the
-      variables, the names and the parameters of the compiler are
-      declared names without a text.
-   2. DEFINED: the reading of a kind of the compiler, whose type Rocq
-      has with its constructors ([kind_of]); and of the parameters of
-      a continuation as the model's variables, kinds and subkinds
-      ([params_read]).
+   The Rocq text of Simplify leaves the types of the compiler's variables,
+   names and bound parameters abstract. The record [join_readings] gives
+   their readings: the model's variable for a variable, the model's name for
+   a name, the list of the parameters of a continuation, and the variable and
+   the kind with a subkind of a parameter. Each field is a function: a value
+   has one reading at most.
 
-   A field that reads nothing. Each field is a FUNCTION: it reads a
-   value as one thing at most. Each field says below what follows if
-   it reads too little.
+   The file then defines [kind_of], the model's kind for a kind of the
+   compiler, and [params_read], which relates the parameters of a
+   continuation to the model's variables, kinds and subkinds.
 
    This file follows no file of the compiler. *)
 
@@ -58,21 +58,23 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record join_readings : Type := {
-  (* A variable of the compiler, as the model's. If two variables read
-     as one, a parameter may read as a variable that the environment
-     has already. *)
+  (* The model's variable for a variable. If two variables have the same
+     reading, a parameter's reading may be a variable that the environment
+     already binds. *)
   var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable;
-  (* A name of the compiler, as the model's, if it reads. If none
-     reads, the claims about [T.Typing_env.add_equation] say nothing. *)
+  (* The model's name for a name, if it has one. The claims about
+     [T.Typing_env.add_equation] are about names with a reading
+     ([equation_asked], SimplifyTypingEnvContractsSpec.v). *)
   name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name;
-  (* The parameters of a continuation, in their order. If the list is
-     wrong, the claim of [Bound_parameters.to_list] is false. *)
+  (* The parameters of a continuation, in their order. If
+     [Bound_parameters.to_list] returns, [params_to_list]
+     (SimplifyJoinContractsSpec.v) requires its result to equal this list. *)
   params_of :
     Simplify.decl.Bound_parameters.t ->
     list Simplify.decl.Bound_parameter.t;
-  (* The variable of a parameter and its kind with a subkind. If they
-     are wrong, the claims of the getters of [Bound_parameter] are
-     false. Its debugging identifier is not read. *)
+  (* The variable of a parameter and its kind with a subkind. If they return,
+     [Bound_parameter.name] gives a name whose reading names that variable and
+     [Bound_parameter.kind] gives that kind ([param_name], [param_kind]). *)
   param_parts :
     Simplify.decl.Bound_parameter.t ->
     Simplify.decl.Variable_.t
@@ -83,7 +85,7 @@ Record join_readings : Type := {
 (* 2. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* A kind of naked numbers of the compiler, as the model's. *)
+(* The model's kind for a kind of naked numbers of the compiler. *)
 Definition number_kind_of
     (k : Simplify.decl.Flambda_kind.Naked_number_kind.t)
     : FlambdaKindModel.naked_number_kind :=
@@ -114,7 +116,7 @@ Definition number_kind_of
     FlambdaKindModel.Kind_naked_mask
   end.
 
-(* A kind of the compiler, as the model's: constructor for
+(* The model's kind for a kind of the compiler, constructor for
    constructor. *)
 Definition kind_of (k : Simplify.decl.Flambda_kind.t)
     : FlambdaKindModel.flambda_kind :=
@@ -126,17 +128,14 @@ Definition kind_of (k : Simplify.decl.Flambda_kind.t)
   | Simplify.decl.Flambda_kind.Rec_info => FlambdaKindModel.Rec_info
   end.
 
-(* The variable of a parameter, as the model's. *)
+(* The model's variable for a parameter. *)
 Definition param_var (J : join_readings)
     (p : Simplify.decl.Bound_parameter.t) : FlambdaModel.variable :=
   var_of J (fst (param_parts J p)).
 
-(* THE PARAMETERS OF A CONTINUATION read as the variables [params], in
-   their order, and as the kinds and the subkinds [kinds], one for each
-   ([subkind_of], SimplifyExprReadingsSpec.v). For a handler of the
-   model with the metadata [metadata] they are its parameters where
-   [hm_params_kinds metadata = map fst kinds] and
-   [hm_params_subkinds metadata = map snd kinds]. *)
+(* In the order of [params_of J params'], [params] lists the variables that
+   [param_var J] gives, and [kinds] the pairs of a kind and a subkind that
+   [subkind_of X] gives (SimplifyExprReadingsSpec.v) for those parameters. *)
 Definition params_read (X : expr_readings) (J : join_readings)
     (params' : Simplify.decl.Bound_parameters.t)
     (params : list FlambdaModel.variable)

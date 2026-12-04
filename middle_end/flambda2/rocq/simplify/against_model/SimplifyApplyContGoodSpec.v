@@ -25,21 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* AN INSTANCE OF THE PREMISES ON [good] of the way down
-   (SimplifyApplyContSpec.v): [good := False] meets them trivially; the
-   instance that matters is a property that the model's judgements use,
-   [with_tags] (FlambdaModelExitsSpec.v) of the property that the
-   static environment is valid. Both premises hold of it. Of [with_tags
-   good_always] the second holds and the first does not: the claims of
-   [T.meet] ask a valid static environment. The facts are NOT SHOWN TO
-   HOLD JOINTLY of one native instance: no instance of a whole run, in
-   which every premise of the way down holds, is given.
+(* The way down for [Apply_cont] has two premises on [good]
+   (SimplifyApplyContSpec.v). The first, [good_meet_valued], requires
+   [good] to imply that the static environment is valid and that no name
+   under a [Get_tag] relation in the typing environment holds an
+   immediate. The second, [good_kept_by_meets], states when [good] carries
+   over to a new typing environment and valuation, with the same static
+   environment. README.md explains the term way down.
 
-   No REACH line: statements about properties of the model's judgements
-   and the premises on [good] of the way down; no statement here is
-   about a run of Simplify. The proofs are in
-   SimplifyApplyContGoodProofs.v. This file follows no file of the
-   compiler. *)
+   The property that is always false meets both premises trivially.
+   [with_tags] (FlambdaModelExitsSpec.v) adds the tag condition to a
+   property. Both premises hold of [with_tags statics_are_valid]. Since
+   [good_always] is always true, [with_tags good_always] asks only the tag
+   condition. It meets the second premise but not the first, because it
+   does not imply that the static environment is valid. The proofs are in
+   SimplifyApplyContGoodProofs.v. *)
 
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.

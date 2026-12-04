@@ -26,34 +26,29 @@
  ******************************************************************************)
 
 
-(* A DRAFT, ON THE KIT OF CODES. THE CLAIMS OF THE PARAMETERS OF A
-   CONTINUATION AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT: the group in
-   the form of the states ([parameter_claims]), its instance of the
-   form over a machine at the declared calls
-   ([port_parameter_claims]: [gparameter_claims] of
-   SimplifyJoinParametersMachineSpec.v at [port_machine], the codes
-   of the declared types, the readings of each state and the
-   readings of a parameter of the folder, [port_param_readings]),
-   and that the two are one ([port_parameter_claims_iff_statement];
-   proved in SimplifyJoinParametersPortProofs.v).
+(* This file defines [parameter_claims], the contracts about the
+   parameters of a continuation, stated over the states of the Rocq text
+   of Simplify (SimplifyStatesSpec.v). It also defines
+   [port_parameter_claims], the group [gparameter_claims] of
+   SimplifyJoinParametersMachineSpec.v taken at the machine of the Rocq
+   text, [port_machine], and at its declared calls. It states that the two
+   are equivalent ([port_parameter_claims_iff_statement], proved in
+   SimplifyJoinParametersPortProofs.v). README.md explains the terms
+   reading, contract, model and Rocq text of Simplify.
 
-   THE CLAIMS ARE ASSUMED, NOT PROVED. Each is asked only from a state
-   of the record of states given that holds the input of the call
-   ([if_returns_ok]); THE INPUT IS READ AT THE STATE OF THE CALL AND
-   THE ANSWER AT THE STATE AFTER. What is read from the value alone
-   ([params_of J], [param_parts J]) is of no state; the variable of a
-   parameter and a name are read at a state, each through a view of
-   its table ([tv] with [vr], [tn] with [nr]). THE GROUP HAS NO FIELD
-   THAT SAYS THAT WHAT IS READ IS READ THE SAME LATER, and none that
-   says that the two views read one entry alike: [param_name_ok] is
-   the claim of one call across the two views. [param_name_ok] says
-   nothing of an identifier that the view of the variables does not
-   read; [subkind_kind_ok] nothing of a kind with a subkind that
-   [subkind_of X] does not read; [bottom_reads_ok] has no such guard.
-   The head of SimplifyJoinParametersMachineSpec.v says the rest.
+   The fields of [parameter_claims] are unproved claims. The evidence of
+   [params_to_list_ok] is that of [params_to_list] in [parameters]
+   (SimplifyJoinContractsSpec.v), and likewise for each field. Each field
+   uses [if_returns_ok St x m Q]: for every fuel and every state [s] at
+   which [ok St] holds and which holds the input [x], if the call [m]
+   returns [a] at a state [s'], [Q s a s'] holds. So a reading of the
+   input is taken at the state of the call, and a reading of the answer at
+   the state after.
 
-   NOT IN THIS FILE: what the group [parameters] gives, an
-   Example.
+   The readings [params_of J] and [param_parts J] do not depend on the
+   state. A variable identifier or a name has a reading at a state if its
+   lookup in the table that [tv] or [tn] views succeeds and [vr] or [nr]
+   relates the entry to that reading ([reads_at]).
 
    This file follows no file of the compiler. *)
 
@@ -68,27 +63,25 @@ From SimplifyAgainstModel Require Export SimplifyJoinContractsSpec
   SimplifyMachineReadingsSpec SimplifyJoinParametersMachineSpec.
 Import ListNotations.
 
-(* THE CLAIMS ARE ASSUMED, NOT PROVED. [subkind_of X] and [kind_of] are
-   readings of no state: a kind, with or without a subkind, holds no
-   identifier. *)
+(* [subkind_of X] and [kind_of] give the readings of kinds, which do not
+   depend on the state, since a kind holds no identifier. *)
 Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) {Dv Dn : Type}
     (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> FlambdaModel.variable -> Prop)
     (tn : table_view Simplify.decl.Name.t Dn)
     (nr : Dn -> FlambdaTypeGrammar.name -> Prop) : Prop := {
-  (* The list of the parameters is the list that the parameters read
-     as. *)
-  (* ASSUMED. The evidence of [params_to_list] of [parameters]. *)
+  (* [Bound_parameters.to_list params'] returns the list
+     [params_of J params'] of the parameters. *)
   params_to_list_ok :
     forall params' : Simplify.decl.Bound_parameters.t,
       if_returns_ok St params'
         (Simplify.decl.Bound_parameters.to_list params')
         (fun _ l _ => l = params_of J params');
-  (* The name of a parameter reads, at the state after, as every
-     variable that the identifier of the variable of the parameter
-     reads as at the state of the call. *)
-  (* ASSUMED. The evidence of [param_name] of [parameters]. *)
+  (* For every reading [x] of the identifier [fst (param_parts J p)]
+     through [tv] and [vr] at the state of the call, [Bound_parameter.name p]
+     returns a name with the reading [Name_var x] through [tn] and [nr] at
+     the state after. *)
   param_name_ok :
     forall p : Simplify.decl.Bound_parameter.t,
       if_returns_ok St p (Simplify.decl.Bound_parameter.name p)
@@ -96,25 +89,24 @@ Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
            forall x : FlambdaModel.variable,
              reads_at tv vr s (fst (param_parts J p)) x ->
              reads_at tn nr s' nm (FlambdaTypeGrammar.Name_var x));
-  (* The kind with a subkind of a parameter is the one that the
-     parameter reads as. *)
-  (* ASSUMED. The evidence of [param_kind] of [parameters]. *)
+  (* [Bound_parameter.kind p] returns the kind with a subkind
+     [snd (param_parts J p)]. *)
   param_kind_ok :
     forall p : Simplify.decl.Bound_parameter.t,
       if_returns_ok St p (Simplify.decl.Bound_parameter.kind p)
         (fun _ ks _ => ks = snd (param_parts J p));
-  (* The kind of a kind with a subkind that reads is the kind of the
-     reading. *)
-  (* ASSUMED. The evidence of [subkind_kind] of [parameters]. *)
+  (* If [subkind_of X] gives [ks] a reading with the kind [k], then
+     [K.With_subkind.kind ks] returns a kind whose reading by [kind_of]
+     is [k]. *)
   subkind_kind_ok :
     forall (ks : K.With_subkind.t) (k : FlambdaKindModel.flambda_kind)
       (sk : FlambdaKindModel.param_subkind),
       subkind_of X ks = Some (k, sk) ->
       if_returns_ok St ks (K.With_subkind.kind ks)
         (fun _ k' _ => kind_of k' = k);
-  (* The bottom type of a kind reads, at the state after, as the
-     model's bottom type of the kind. *)
-  (* ASSUMED. The evidence of [bottom_reads] of [parameters]. *)
+  (* [T.bottom k'] returns a type that has, under the readings of the
+     state after the call, the model's bottom type of the kind
+     [kind_of k'] as a reading. *)
   bottom_reads_ok :
     forall k' : K.t,
       if_returns_ok St k' (T.bottom k')
@@ -122,8 +114,8 @@ Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s') ty (FlambdaTypeGrammar.bottom (kind_of k')))
 }.
 
-(* THE READINGS OF A PARAMETER AT THE DECLARED TYPES: those of the
-   folder. *)
+(* These are the readings [gparam_readings] at the declared types of the
+   Rocq text, given by [params_of J] and [param_parts J]. *)
 Definition port_param_readings (J : join_readings)
     : gparam_readings Simplify.decl.Bound_parameters.t
         Simplify.decl.Bound_parameter.t
@@ -133,7 +125,10 @@ Definition port_param_readings (J : join_readings)
      r_param_id := fun p => fst (param_parts J p);
      r_param_ks := fun p => snd (param_parts J p) |}.
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared calls. *)
+(* This is [gparameter_claims] at [port_machine] and the declared calls,
+   with the readings [port_readings] at each state, [port_param_readings J]
+   and, for the types of the inputs, the codes ([dcode_of]) that represent
+   the declared types. *)
 Definition port_parameter_claims (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv Dn : Type}
@@ -150,7 +145,8 @@ Definition port_parameter_claims (St : states)
     Simplify.decl.Bound_parameter.name
     Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom.
 
-(* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
+(* [port_parameter_claims] holds exactly when [parameter_claims]
+   holds. *)
 Definition port_parameter_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv Dn : Type)

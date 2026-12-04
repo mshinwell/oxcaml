@@ -26,88 +26,31 @@
  ******************************************************************************)
 
 
-(* THE THREE PREMISES THAT A STATEMENT IN THE FORM THAT A [Let] TAKES
-   ADDS TO THE STATEMENT OF A RESULT BOUND, IN THE FORM OF THE STATES,
-   AND WHAT SUCH A RESULT GIVES THE [Let], READ THROUGH THE TEXT:
-   STATEMENTS. NOTHING IS PROVED HERE; the proofs are in
-   SimplifyFullyPremisesStatesProofs.v.
+(* This file defines three premises over the states of a run. The theorems
+   of SimplifyBinaryBindsFullySpec.v are about functions that bind the
+   result variable ([DA.add_variable]) and then make the result
+   ([SPR.create]). For physical equality, [phys_equal_bound_fully_statement]
+   (SimplifyPhysFullyStatesSpec.v) adds these three premises to those of
+   [phys_equal_bound_statement] and strengthens [result_binds_text] to
+   [result_binds_fully_text]. Both are stated over the states reached from
+   the starts of Simplify ([record_states], SimplifyTextCallsSpec.v). The
+   premises name no call special to one function, so they are stated once,
+   here, and the theorems that take them assume them. README.md explains
+   the terms reading, contract, model, Rocq text of Simplify and
+   accumulator. The proofs are in SimplifyFullyPremisesStatesProofs.v.
 
-   WHAT THIS FILE IS FOR. The statements in the tree in the form with more
-   (SimplifyBinaryBindsFullySpec.v) are about functions of Simplify's
-   Rocq text that give the variable of a result its type
-   ([DA.add_variable]) and then make the result ([SPR.create]). Each
-   concludes the [result_binds_fully] (SimplifyBindsFullySpec.v)
-   and takes, against the statement with [result_binds], the group
-   [result_names] and the premise [kept_by_add_variable]. At the
-   states of record each is stated again as the theorem of its result
-   bound with THREE PREMISES MORE AND NO LAW MORE. The three name
-   [SPR.create], [DA.add_variable] and the calls of the binding, and
-   no other call of one function: so they are stated ONCE, and a unit
-   takes this file as it is. So is what the result gives. The three
-   over a machine and over codes are in
-   SimplifyFullyPremisesMachineSpec.v, which names no function of
-   the text.
-
-   THE THREE PREMISES, in the form of the states (section 1).
-   1. THE FREE NAMES OF THE TERM THAT A RESULT KEEPS
-      ([result_names_ok]): one claim on [SPR.create], with a reading
-      of sets of names of each state. What it says is read at the
-      state after the call. IT IS ASKED FROM EVERY STATE OF RECORD
-      WITH [ok] THAT HOLDS THE THREE INPUTS OF THE CALL, as each claim
-      on a call is: IT IS NOT ANCHORED AT THE STATE OF A CALL OF THE
-      FUNCTION. It is the one field of the group
-      [result_names]; the group in the tree at one reading gives it at
-      that reading taken at every state, and is given by it
-      ([result_names_ok_iff_statement]).
-   2. WHAT THE CALLER KEEPS ([kept_by_binding_after]): ANCHORED AT THE
-      STATE [s] OF THE CALL of the function. [kept] is a relation of
-      an accumulator at a state and an accumulator at a state. Of
-      the accumulator and the variable of the call, and of every
-      type: from a state of record after [s] that holds the three,
-      if [DA.add_variable] returns, [kept] holds from the accumulator
-      given at [s] to the accumulator answered at every state after
-      the one where [DA.add_variable] ended. It is in the place of
-      the [kept_by_add_variable] (every accumulator, variable,
-      type, fuel and state). The premise in the tree gives it for a
-      relation that reads no state
-      ([kept_by_add_variable_gives_statement]). The record of the
-      uses of continuations ([uses_kept_states],
-      SimplifyBindingFullyStatesSpec.v) has it, under two laws of
-      texts ([uses_kept_by_binding_after_statement]).
-   3. THE NEST OF THE BINDING, FOR EVERY TYPE THAT THE FUNCTION MAY GIVE
-      THE VARIABLE ([binding_keeps_given]): ANCHORED AT THE STATE [s]
-      OF THE CALL too. It is [binding_keeps_after]
-      (SimplifyBindingFullyStatesSpec.v) at every state of record
-      after [s] that holds the accumulator, the variable and a type,
-      where the type reads there as a type of the model that
-      [may_give] has. The function makes the type before it adds the
-      variable, so a caller cannot name the type or the state of
-      that call. It is the fifth part of the
-      [binds_premises], which asks the nest [binding_keeps]
-      of every type that reads so. NO CLAIM GIVES IT (the head of
-      SimplifyBindingFullyMachineSpec.v says why). It does not say
-      that a call returns.
-   SO, OF THE THREE: THE FIRST IS ASKED AT EVERY STATE OF RECORD WITH
-   [ok] THAT HOLDS ITS INPUTS; ONLY THE OTHER TWO ARE ANCHORED, and they
-   are asked from the states of record after the state of the call.
-
-   THE INSTANCES AT THE MACHINE OF THE TEXT (section 2), of the three
-   over a machine: [port_result_names_ok],
-   [port_kept_by_binding_after], [port_binding_keeps_given]. Each is
-   the premise in the form of the states
-   ([port_fully_premises_iff_statement]).
-
-   WHAT THE RESULT GIVES ([result_binds_fully_text], section 3): the
-   [result_binds_fully] at two states, with the accumulator of
-   the result read through its text. It gives the form in the tree
-   ([result_binds_fully_text_gives_landed_statement]).
-
-   EACH OF THE THREE IS A PREMISE: ASSUMED BY A THEOREM THAT TAKES IT,
-   NOT PROVED. NOTHING HERE IS PROVED OF THE COMPILER. REACH: reach not
-   shown. No count of these premises on a run of the compiler exists.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify, and writes out none of them. *)
+   The premises are over a record of states [St] ([states],
+   SimplifyStatesSpec.v); a state after [s] is one with [stays St s s'].
+   - [result_names_ok]: [names_of_create] on [SPR.create], from every state
+     with [ok] that holds the inputs of the call.
+   - [kept_by_binding_after]: [kept] holds from the accumulator at the
+     call's state [s] to what [DA.add_variable] returns after [s].
+   - [binding_keeps_given]: the counterpart of [binding_keeps] over the
+     states; no contract gives it (SimplifyBindingFullyMachineSpec.v).
+   Section 2 states them at the machine of the text. Section 3 defines
+   [result_binds_fully_text], which gives [result_binds_fully] under
+   [value_text_claims] at the return state. This file follows no file of
+   the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -128,16 +71,13 @@ From SimplifyAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The three premises, in the form of the states                         *)
+(* 1. The three premises over the states                                    *)
 (* ======================================================================== *)
 
-(* WHAT A RESULT SAYS OF ITS NAMES, at one reading and one reading of
-   sets of names: the conclusion of the field
-   [names_of_create] of [result_names] (SimplifyBindsFullySpec.v).
-   Where the result is [Simplified] with a term, the free names that
-   the term kept has read as the free variables of every term of the
-   model that it reads as BY [binary_result_reads]. OF A RESULT THAT IS
-   REWRITTEN OR INVALID IT SAYS NOTHING, as in the tree. *)
+(* The conclusion of [names_of_create] (SimplifyBindsFullySpec.v) at [R]
+   and [U]: the free names kept by a result with a term have as a reading
+   the free variables of each term [d'] that [binary_result_reads] relates
+   to the term. *)
 Definition result_names_fit (R : readings) (U : up_readings) (r : SPR.t)
     : Prop :=
   match r with
@@ -154,33 +94,27 @@ Definition result_names_fit (R : readings) (U : up_readings) (r : SPR.t)
   | Simplify.decl.Simplified_named.Rewritten _ => True
   end.
 
-(* THE CLAIM, IN THE FORM OF THE STATES: from EVERY state of record
-   with [ok] that holds the term, the flag and the accumulator, if
-   [SPR.create] returns, the result has [result_names_fit] AT THE
-   READINGS OF THE STATE AFTER. *)
-(* ASSUMED, NOT PROVED. The evidence is that of the field
-   [names_of_create], which is of readings of no state: the tests
-   named there read the names of a set after the result is made. NOT
-   OBSERVED: a reading of names at each state. *)
+(* [names_of_create] over the states: from every state with [ok] that
+   holds the term, the flag and the accumulator, if [SPR.create] returns,
+   [result_names_fit] holds at the readings of the return state. *)
 Definition result_names_ok (St : states) (Rs : ocaml_state -> readings)
     (Us : ocaml_state -> up_readings) : Prop :=
   forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
     if_returns_ok St (term, try_reify, dacc) (SPR.create term try_reify dacc)
       (fun _ r s' => result_names_fit (Rs s') (Us s') r).
 
-(* The group in the tree holds of one reading exactly where the claim
-   holds of that reading taken at every state, at every record of
-   states. *)
+(* [result_names] holds at [R] and [U] exactly when [result_names_ok]
+   holds, for every record of states, at [R] and [U] taken at every
+   state. *)
 Definition result_names_ok_iff_statement : Prop :=
   forall (R : readings) (U : up_readings),
     result_names R U
     <-> forall St : states, result_names_ok St (fun _ => R) (fun _ => U).
 
-(* WHAT THE CALLER KEEPS, of the state [s] of the call: from a state of
-   record after [s] that holds the accumulator, the variable and a
-   type, if [DA.add_variable] returns, [kept] holds from the
-   accumulator at [s] to the accumulator answered at every state
-   after the one where the call ended. *)
+(* Let [s] be the state of the call. From every state after [s] with [ok]
+   that holds [dacc], [x] and a type, if [DA.add_variable] returns [dacc'],
+   [kept] holds from [dacc] at [s] to [dacc'] at every state after the one
+   where that call ended. *)
 Definition kept_by_binding_after (St : states)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (s : ocaml_state) : Prop :=
@@ -190,18 +124,20 @@ Definition kept_by_binding_after (St : states)
       (fun _ dacc' sb' =>
          forall s1 : ocaml_state, stays St sb' s1 -> kept s dacc s1 dacc').
 
-(* The premise in the tree gives it, for a relation that reads no state. *)
+(* [kept_by_add_variable] (SimplifyBindsFullySpec.v) gives
+   [kept_by_binding_after] for a relation that does not depend on the
+   states. *)
 Definition kept_by_add_variable_gives_statement : Prop :=
   forall (St : states) (kept : DA.t -> DA.t -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (s : ocaml_state),
     kept_by_add_variable kept ->
     kept_by_binding_after St (fun _ da _ da' => kept da da') dacc x s.
 
-(* THE RECORD OF THE USES OF CONTINUATIONS HAS IT, from a state of
-   record that holds the accumulator: under the law that the text of
-   an accumulator held is held, the claims of text of the adding of
-   a variable, and the two laws of texts that the theorem of the
-   binding takes for the record of the uses. *)
+(* At the states of record, [kept_by_binding_after] holds of
+   [uses_kept_states] (SimplifyBindingFullyStatesSpec.v) at a state with [ok]
+   that holds [dacc], under [reading_held] for [da_text], [reading_follows]
+   for both [da_text] and [cue_text], and [binding_text_claims] at every
+   state. *)
 Definition uses_kept_by_binding_after_statement : Prop :=
   forall (starts : run_start -> Prop) (Xs : ocaml_state -> expr_readings)
     (dacc : DA.t) (x : Bound_var.t) (s : ocaml_state),
@@ -214,11 +150,10 @@ Definition uses_kept_by_binding_after_statement : Prop :=
     kept_by_binding_after (record_states starts) (uses_kept_states Xs) dacc x
       s.
 
-(* THE NEST OF THE BINDING, FOR EVERY TYPE THAT THE FUNCTION MAY GIVE, of
-   the state [s] of the call: [binding_keeps_after] at every state
-   [sb] of record after [s] that holds the accumulator, the variable
-   and a type, where the type reads at [sb] as a type of the model
-   that [may_give] has. *)
+(* Let [s] be the state of the call. [binding_keeps_after] holds at every
+   state [sb] after [s] with [ok] that holds [dacc], [x] and a type with a
+   reading at [sb] that satisfies [may_give]. A caller cannot name the type
+   or [sb]: the function makes the type before it binds the variable. *)
 Definition binding_keeps_given (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (may_give : flambda_type -> Prop)
     (dacc : DA.t) (x : Bound_var.t) (s : ocaml_state) : Prop :=
@@ -228,18 +163,20 @@ Definition binding_keeps_given (St : states) (Rs : ocaml_state -> readings)
     binding_keeps_after St Rs Xs dacc x ty sb.
 
 (* ======================================================================== *)
-(* 2. The instances at the machine of the text                              *)
+(* 2. The premises at the machine of the text                               *)
 (* ======================================================================== *)
 
-(* The claim on [SPR.create], at the declared call and at what a
-   result says of its names at the readings of a state. *)
+(* This is [gresult_names_ok] (SimplifyFullyPremisesMachineSpec.v) at the
+   machine of the text, the declared [SPR.create] and [result_names_fit] at
+   the readings of each state. *)
 Definition port_result_names_ok (St : states) (Rs : ocaml_state -> readings)
     (Us : ocaml_state -> up_readings) : Prop :=
   gresult_names_ok opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of Named.t) SPR.t SPR.create
     (fun st r => result_names_fit (Rs st) (Us st) r).
 
-(* What the caller keeps, at the declared adding of a variable. *)
+(* This is [gkept_by_binding_after] at the machine of the text and the
+   declared [DA.add_variable]. *)
 Definition port_kept_by_binding_after (St : states)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (s : ocaml_state) : Prop :=
@@ -247,8 +184,8 @@ Definition port_kept_by_binding_after (St : states)
     (dcode_of DA.t) (dcode_of T.t) (dcode_of Bound_var.t)
     Simplify.decl.Downwards_acc.add_variable kept dacc x s.
 
-(* The nest for the types given, at the declared calls and the text
-   of an accumulator, as [port_binding_keeps_after]
+(* This is [gbinding_keeps_given] at the machine of the text, the declared
+   calls and the text of an accumulator, as [port_binding_keeps_after]
    (SimplifyBindingFullyStatesSpec.v). *)
 Definition port_binding_keeps_given (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -269,7 +206,7 @@ Definition port_binding_keeps_given (St : states)
     Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation may_give dacc x s.
 
-(* Each instance is the premise in the form of the states. *)
+(* Each of the three is equivalent to its premise of section 1. *)
 Definition port_fully_premises_iff_statement : Prop :=
   (forall (St : states) (Rs : ocaml_state -> readings)
      (Us : ocaml_state -> up_readings),
@@ -287,31 +224,17 @@ Definition port_fully_premises_iff_statement : Prop :=
         <-> binding_keeps_given St Rs Xs may_give dacc x s).
 
 (* ======================================================================== *)
-(* 3. What the result gives the [Let], with more, read through the text     *)
+(* 3. What a result gives the [Let], at two states                          *)
 (* ======================================================================== *)
 
-(* THE [result_binds_fully] (SimplifyBindsFullySpec.v), AT TWO
-   STATES: [s] is the state of the call, [s'] the state after; [dacc]
-   is the accumulator given; [d] is the defining expression of the
-   [Let], [x_m] its variable and [kind] its kind; [tenv] is the
-   environment where the [Let] is. The result is read at [s']. A
-   result that is rewritten is rejected. In the place of the parts in
-   the tree:
-   - an Invalid result: the expression never runs ([never_runs],
-     which gives the [named_no_value]);
-   - the term reads as an expression that [d] runs as ([runs_as],
-     which gives the [named_as]), and the names kept read as
-     its free variables at [s'];
-   - [kept] holds from [dacc] at [s] to the accumulator of the result
-     at [s'];
-   - THE TYPING ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR of the
-     result, read at [s'], reads as [tenv'], with the three
-     parts of [binding_after] and two more: the variable is in scope
-     in terms under [tenv'], and that accumulator reads as [tenv']
-     at every state of the record after [s'].
-   NOT SAID: of an Invalid result, anything of its accumulator or of
-   [kept]; that the term of the result or its names read at a later
-   state as they read at [s']. *)
+(* [result_binds_fully] (SimplifyBindsFullySpec.v) at the state [s] of the
+   call and the return state [s']. A rewritten result is ruled out, and an
+   Invalid one requires [never_runs]. For a result with a term, [runs_as]
+   and [names_read] hold of a reading of the term at [s'], [kept] relates
+   [dacc] at [s] to the result's accumulator at [s'], and the typing
+   environment of that accumulator's text has at [s'] a reading [tenv']
+   that meets the other conditions of [binding_after], has [x_m] in scope
+   in terms and stays a reading at every state after [s']. *)
 Definition result_binds_fully_text
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (St : states)
@@ -348,10 +271,9 @@ Definition result_binds_fully_text
     end
   end.
 
-(* It gives the [result_binds_fully], with the relation of
-   the two states in the place of [kept], under the two claims of
-   text of a value at the reading of expressions of the state
-   after. *)
+(* Under [value_text_claims] at the return state, [result_binds_fully_text]
+   gives [result_binds_fully] at the readings of that state, with [kept]
+   fixed at the two states. *)
 Definition result_binds_fully_text_gives_landed_statement : Prop :=
   forall (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (St : states)

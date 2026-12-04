@@ -26,19 +26,31 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont] WHOSE REWRITE ADDS EXTRA ARGUMENTS,
-   WITH THE TWO FIELDS OF THE ACCUMULATOR THAT [the_acc_ok]
-   (SimplifyExprCorrectBaseSpec.v) READS. Statements only; the proofs
-   are in SimplifyApplyContExtraAccProofs.v. They are the statements of
-   [rebuild_apply_cont_extra_lets] (SimplifyApplyContExtraLetSpec.v) and
-   of [rebuild_apply_cont_extra_unreachable]
-   (SimplifyApplyContExtraSpec.v), where [after_rebuild] is given also
-   that the lifted constants and the result of the flow analysis of the
-   accumulator are those of the accumulator given (the two
-   accumulators that the text makes from it, [UA.add_free_names] and
-   [UA.add_cost_metrics], keep them). They take the claims that those
-   take. This file follows no file of the compiler; it names functions
-   of Simplify's Rocq text and writes out none. *)
+(* The two theorems here, proved in SimplifyApplyContExtraAccProofs.v, are
+   about [rebuild_apply_cont] (Simplify_apply_cont_expr.v) on an [Apply_cont]
+   whose continuation has a rewrite that may add extra arguments. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify.
+
+   [rebuild_apply_cont_extra_lets_acc_statement] extends
+   [rebuild_apply_cont_extra_lets_statement] (SimplifyApplyContExtraLetSpec.v),
+   where the continuation is not inlinable or is a return or exception
+   continuation ([stays_kept]) and an extra argument may be a new variable
+   bound by a [Let]. [rebuild_apply_cont_extra_unreachable_acc_statement]
+   extends [rebuild_apply_cont_extra_unreachable_statement]
+   (SimplifyApplyContExtraSpec.v), where the upwards environment marks the
+   continuation Invalid ([unreachable_kept]). Each assumes the same contracts
+   and run premises as the statement it extends.
+   The premise on [after_rebuild] concerns a rebuilt term with a reading [e']
+   that [rebuilt_under] (FlambdaModelExitsSpec.v) accepts as a rebuilding of
+   [ac_m] under the answers of the statement, and an upwards accumulator
+   [uacc'] that agrees with [uacc] on the upwards environment, the creation
+   accumulator, the lifted constants and the result of the flow analysis, and
+   whose free names represent [names] together with the free variables of
+   [e']. If [after_rebuild] gives [Q] for each such pair whenever it returns,
+   then [rebuild_apply_cont] gives [Q] if it returns. Each theorem adds the
+   agreement on these last two fields, which [the_acc_ok]
+   (SimplifyExprCorrectBaseSpec.v) looks at; the accumulators that
+   [UA.add_free_names] and [UA.add_cost_metrics] make from [uacc] keep them. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
@@ -64,73 +76,9 @@ Local Abbreviation Lt :=
   (FlambdaModel.variable * FlambdaKindModel.flambda_kind
    * FlambdaModel.named)%type.
 
-(* [rebuild_apply_cont_extra_lets], with the two fields.
-   THE GROUPS OF ASSUMED CLAIMS, each by its fields (what each field
-   claims is the field; the whole is the record): [cmaps]
-   (SimplifyExprContractsSpec.v: no two continuations read as one;
-   [find_opt] answers what the map holds; [update] at [k] holds what the
-   function returns on what the map held there, and elsewhere what the
-   map held), [apply_conts] (the same file: the getters of the
-   continuation and the arguments answer the parts; [with_debuginfo]
-   keeps the parts), [up_texts] (SimplifyExprUpContractsSpec.v: nine
-   declared functions of the way up run as their texts: [UA.uenv], the
-   specialisation maps of [UA] and [DA], [UE.find_apply_cont_rewrite],
-   [UE.find_continuation], [UE.find_continuation_shortcut],
-   [EB.no_rewrite_apply_cont], [UA.add_free_names],
-   [UA.add_cost_metrics]), [up_terms] (the same file, eleven claims:
-   [find] of a map of continuations where it holds a value, and
-   [find_or_null]; [Continuation_callsite_map.find] does not return
-   where the map holds nothing; the getter of the continuation of
-   [Flambda.Import.Apply_cont]; [update_args]; the clearing of a demoted
-   trap action leaves an [Apply_cont] without one as it is; the free
-   names of an [Apply_cont] that reads; [RE.create_apply_cont] and
-   [RE.create_invalid]; the union and the empty name occurrences),
-   [rewrites] (SimplifyExprRewriteContractsSpec.v, eleven claims:
-   [EB.rewrite_apply_cont] and [make_rewrite] run as their texts;
-   [find] of the map of the uses where it holds nothing and where it
-   holds a value; [List.fold_left2], [List.rev] and [List.rev_append] of
-   empty lists; the getter of the arguments, [update_args] and
-   [with_continuation_and_args] of [Flambda.Import.Apply_cont];
-   [Continuation_shortcut.apply] of a shortcut that reads) and
-   [lists_extra] (SimplifyApplyContExtraSpec.v, three claims on the
-   library: [List.fold_left2] of two lists that are not empty is the
-   step then the rest, with no guard of equal lengths; [List.rev]
-   answers the reverse; [List.rev_append] answers the reverse of the
-   first, then the second); and [inline_texts]
-   (SimplifyExprInlineContractsSpec.v: seven declared functions of
-   Simplify run as their texts: [EB.make_new_let_bindings], the name
-   occurrences and the cost metrics of [UA], their setters, both
-   together, [UA.are_rebuilding_terms]) and [inline_terms] (the same
-   file, 21 claims on terms, names and lists, each its field), and
-   [extra_let_texts] at [PRp] and [PRt] (SimplifyApplyContExtraLetSpec.v:
-   [Flambda.Named.create_prim] of a primitive that [PRp] reads gives a
-   term that [PRt] reads; [Bound_var.create] gives a bound variable of
-   the variable given; where terms are rebuilt,
-   [RE.bind_no_simplification] of bindings that read, around a term
-   that reads with its free names, reads as the [Let]s in their order,
-   the first outermost, with the free names of that term).
-   AMONG THE CONDITIONS ON THE RUN (the others, the reading of the
-   [Apply_cont], no trap action, no use specialised, no shortcut, the
-   rewrite of the continuation, the lengths and the model's premises,
-   are as the statement writes them out): [rewrite_reads_extra] (the
-   rewrite reads as [mask], one for each original parameter, and
-   [extra_mask], one for each extra one, each usage used or unused,
-   none an invariant); [use_extra_lets] (for the use [id] the rewrite
-   records extra arguments, not Invalid, one for each of [extra_m]:
-   each a simple in scope that reads as it, with no [Let], or a new
-   variable bound to a primitive that [PRp] reads, the variable passed
-   and its [Let] given; [lets] are those [Let]s in their order; each
-   that has a [Let] is kept by [extra_mask]; none with named
-   arguments); [stays_kept] (the
-   continuation is not inlinable, or a return or exception
-   continuation); [uacc_rebuilds] (where [are_rebuilding_terms] of the
-   accumulator returns, it rebuilds terms); [passes_at_use] (from every
-   start under [good] at [tenv_in], with closed static code and in
-   range, where the arguments of [ac_m] have values that the handler's
-   metadata accepts, some values of all the extra parameters may be
-   passed, and those that [extra_mask] keeps are the values of the
-   kept extra arguments); and [uacc_names] (the free names of what the
-   accumulator has rebuilt so far read as [names]). *)
+(* [lets] are the [Let]s that bind the new extra arguments, and [tenv_in] is
+   the environment inside them ([lets_start]). The answers in the premise on
+   [after_rebuild] are [answers_masked_at]. *)
 Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
@@ -164,6 +112,11 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The next six premises leave out an [Apply_cont]
+         with a trap action, a specialised use, a shortcut, a parameter or
+         extra parameter used as an invariant, extra arguments recorded as
+         Invalid for the use, an unused extra argument bound by a [Let], and
+         a new binding with named arguments. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
@@ -172,6 +125,8 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
       use_extra_lets R I PRp W rw id extra_mask extra_m lets ->
       SimplifyApplyContExtraSpec.stays_kept X uacc
         (fst (fst (ac_parts X ac))) ->
+      (* CR-someday mshinwell: This premise leaves out an accumulator for which
+         [are_rebuilding_terms] returns a mode that does not rebuild terms. *)
       SimplifyExprInlineReadingsSpec.uacc_rebuilds X I uacc ->
       length (FlambdaModel.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
@@ -214,47 +169,9 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
            uacc after_rebuild)
         Q.
 
-(* [rebuild_apply_cont_extra_unreachable], with the two fields.
-   THE GROUPS OF ASSUMED CLAIMS, each by its fields (what each field
-   claims is the field; the whole is the record): [cmaps]
-   (SimplifyExprContractsSpec.v: no two continuations read as one;
-   [find_opt] answers what the map holds; [update] at [k] holds what the
-   function returns on what the map held there, and elsewhere what the
-   map held), [apply_conts] (the same file: the getters of the
-   continuation and the arguments answer the parts; [with_debuginfo]
-   keeps the parts), [up_texts] (SimplifyExprUpContractsSpec.v: nine
-   declared functions of the way up run as their texts: [UA.uenv], the
-   specialisation maps of [UA] and [DA], [UE.find_apply_cont_rewrite],
-   [UE.find_continuation], [UE.find_continuation_shortcut],
-   [EB.no_rewrite_apply_cont], [UA.add_free_names],
-   [UA.add_cost_metrics]), [up_terms] (the same file, eleven claims:
-   [find] of a map of continuations where it holds a value, and
-   [find_or_null]; [Continuation_callsite_map.find] does not return
-   where the map holds nothing; the getter of the continuation of
-   [Flambda.Import.Apply_cont]; [update_args]; the clearing of a demoted
-   trap action leaves an [Apply_cont] without one as it is; the free
-   names of an [Apply_cont] that reads; [RE.create_apply_cont] and
-   [RE.create_invalid]; the union and the empty name occurrences),
-   [rewrites] (SimplifyExprRewriteContractsSpec.v, eleven claims:
-   [EB.rewrite_apply_cont] and [make_rewrite] run as their texts;
-   [find] of the map of the uses where it holds nothing and where it
-   holds a value; [List.fold_left2], [List.rev] and [List.rev_append] of
-   empty lists; the getter of the arguments, [update_args] and
-   [with_continuation_and_args] of [Flambda.Import.Apply_cont];
-   [Continuation_shortcut.apply] of a shortcut that reads) and
-   [lists_extra] (SimplifyApplyContExtraSpec.v, three claims on the
-   library: [List.fold_left2] of two lists that are not empty is the
-   step then the rest, with no guard of equal lengths; [List.rev]
-   answers the reverse; [List.rev_append] answers the reverse of the
-   first, then the second).
-   AMONG THE CONDITIONS ON THE RUN (the others, as above, and that the
-   answers permit every ending at the exits by the continuation, are as
-   the statement writes them out): [rewrite_reads_extra] (as above);
-   [use_extras] (for the use [id] the rewrite records extra arguments,
-   not Invalid, one for each of [extra_m], each in scope and reading as
-   it);
-   [unreachable_kept] (the continuation is [Invalid] in the
-   environment); [uacc_names] (as above). *)
+(* The answers in the premise on [after_rebuild] are [after], which the
+   statement asks to permit every ending at the exits by the continuation of
+   [ac_m]. *)
 Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings),
@@ -276,6 +193,10 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The next six premises leave out an [Apply_cont]
+         with a trap action, a specialised use, a shortcut, a parameter or
+         extra parameter used as an invariant, and extra arguments that are
+         recorded as Invalid for the use or are not already in scope. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->

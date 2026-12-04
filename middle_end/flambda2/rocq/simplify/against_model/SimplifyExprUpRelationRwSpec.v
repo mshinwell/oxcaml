@@ -26,40 +26,31 @@
  ******************************************************************************)
 
 
-(* THE BRIDGES OF THE TWO CASES WITH A REWRITE of the relation
-   [uacc_relates] (SimplifyExprUpRelationSpec.v): the theorems of the
-   way up of an [Apply_cont] whose continuation has a rewrite that
-   reads as a mask, then a shortcut ([rebuild_ac_dropped_forwarded],
-   SimplifyApplyContDropForwardSpec.v) or a handler inlined at its one
-   use ([rebuild_ac_dropped_inlined], SimplifyApplyContDropInlineSpec.v),
-   conclude [rebuilt_under] under answers that keep only the parameters
-   that the mask keeps; the relation's [after] answers with all the
-   parameters of the handler. Each statement here says that the first
-   judgement gives the second, for an [Apply_cont] of the continuation.
+(* The two bridges here are about an [Apply_cont] by a continuation [k]
+   whose rewrite has a reading as a mask. The premise [uacc_relates]
+   (SimplifyExprUpRelationSpec.v) relates an upwards accumulator to the
+   answers [after]: what the rebuilt term may do after each exit of the
+   term. README.md explains the terms reading, model and Rocq text of Simplify.
 
-   THE FACTS ON THE DROPPED PARAMETERS ARE READ FROM THE RELATION (its
-   two clauses of a rewrite: [mask_fits], and the target's arguments),
-   which owes them; see the head of SimplifyExprUpRelationSpec.v.
-   THREE NAMED PREMISES, each shown in the statements, and what each
-   shuts out of a real [Let_cont]:
-   - THE LENGTHS MATCH: the mask has an entry for each argument of the
-     application. It shuts out no call of the way up of an [Apply_cont]
-     that returns, in the two cases here (a rewrite, and a use that is
-     not specialised): where a mask and the arguments differ in length,
-     the text stops with a fatal error, and stopping is not returning.
-     It is still a premise of the statements: nothing here proves it.
-   - THE PARAMETERS OF THE HANDLER ARE DISTINCT (the inlined handler):
-     it shuts out a [Let_cont] that binds one name twice, which nothing
-     here proves impossible.
-   - THE METADATA OF THE ENTRY IS THAT OF THE HANDLER KEPT BY THE MASK
-     ([metadata_kept], the inlined handler): it shuts out an entry
-     recorded with other kinds than the handler's kept ones.
+   On the way up (the rebuilding of terms), two theorems conclude
+   [rebuilt_under] under answers that keep only the parameters of the
+   handler that the mask keeps: [rebuild_ac_dropped_forwarded]
+   (SimplifyApplyContDropForwardSpec.v), where [k] has a shortcut, and
+   [rebuild_ac_dropped_inlined] (SimplifyApplyContDropInlineSpec.v), where
+   the handler of [k] is inlined at its one use. [after] keeps all the
+   parameters of the handler. Each bridge states that the first judgement
+   gives [rebuilt_under] under [after].
 
-   No REACH line: the statements are about the model's answers and the
-   relation, and name no function of Simplify.
-
-   This file follows the definitions of the model and of the relation;
-   it names no function of Simplify's text and writes out none. *)
+   The facts on the dropped parameters come from two clauses of
+   [uacc_relates]: [mask_fits] (the mask has an entry for each parameter,
+   and the dropped ones are not free in the handler), and that they are not
+   free in the arguments of the shortcut's target. Both bridges assume that
+   the mask has an entry for each argument of the [Apply_cont]; at a use
+   that is not specialised, applying this rewrite to arguments of another
+   length raises a fatal error. The bridge of the inlined handler also
+   assumes that the parameters of the handler are distinct, and that
+   [metadata'] has the kind and subkind lists that the mask keeps from the
+   metadata of the handler ([metadata_kept]). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
@@ -70,7 +61,8 @@ From SimplifyAgainstModel Require FlambdaModelExitsSpec
 From SimplifyAgainstModel Require Export SimplifyExprUpRelationSpec.
 Import ListNotations.
 
-(* A rewrite, then a shortcut. *)
+(* A rewrite and a shortcut: the judgement of [rebuild_ac_dropped_forwarded]
+   gives [rebuilt_under] under [after]. *)
 Definition relates_dropped_forwarded_statement : Prop :=
   forall R X U W I handler_of uacc after k mask target good tenv
     (ac_m : FlambdaModel.apply_cont) (e' : FlambdaModel.expr),
@@ -93,7 +85,10 @@ Definition relates_dropped_forwarded_statement : Prop :=
     FlambdaModelExitsSpec.rebuilt_under good tenv after
       (FlambdaModel.Apply_cont ac_m) e'.
 
-(* A rewrite, then the handler inlined. *)
+(* A rewrite and an inlined handler: the judgement of
+   [rebuild_ac_dropped_inlined] gives [rebuilt_under] under [after].
+   [metadata'] is the metadata that [answers_through] takes for the kept
+   parameters. *)
 Definition relates_dropped_inlined_statement : Prop :=
   forall R X U W I handler_of uacc after k mask handler'
     (metadata' : FlambdaModel.handler_metadata) good tenv
@@ -107,8 +102,14 @@ Definition relates_dropped_inlined_statement : Prop :=
       (FlambdaUnusedParamsSpec.keep mask
          (FlambdaModel.hm_params_kinds (handler_metadata_of (handler_of k))))
       handler' ->
+    (* CR-someday mshinwell: This premise leaves out metadata whose kind or
+       subkind list differs from the one that the mask keeps from the
+       metadata of the handler. *)
     FlambdaModelParamsDroppedSpec.metadata_kept (Some mask)
       (handler_metadata_of (handler_of k)) metadata' ->
+    (* CR-someday mshinwell: This premise leaves out a [Let_cont] whose
+       handler binds one name twice; nothing here proves that such a
+       [Let_cont] cannot occur. *)
     FlambdaMapSpec.distinct (handler_params (handler_of k)) = true ->
     length (FlambdaModel.ac_args ac_m) = length mask ->
     FlambdaModelExitsSpec.rebuilt_under good tenv

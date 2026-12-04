@@ -25,145 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOIN AT A JOIN POINT: a statement of [join] of Simplify
-   (Join_points.v), which [compute_handler_env] calls where the
-   environment of a handler is made by joining the environments of
-   the uses of its continuation.
+(* The theorem here, proved in SimplifyJoinPointsJoinProofs.v, is about
+   [join] (Join_points.v), which [compute_handler_env] calls to make the
+   environment of a handler by joining the environments of the uses of its
+   continuation, starting from the environment at its definition.
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify, and which join and which meet are meant.
 
-   THIS STATEMENT IS OF A RETURN OF THE JOIN WITH NO ANALYSIS, WHICH
-   THE N-WAY JOIN DOES NOT GIVE (it answers an analysis at each
-   return): under the join that the model has, it says nothing of a
-   return of [join]. The statement for that join is in
-   SimplifyJoinPointsJoinNWaySpec.v.
+   For a property [shown] of environments of the model, the theorem assumes
+   that wherever the join of typing environments ([T.cut_and_n_way_join])
+   returns on the arguments that [join_answers] names, it answers no
+   analysis and an environment with a reading satisfying [shown]. Then, if
+   [join] returns, it returns no analysis, the extra parameters and
+   arguments it was given, and an environment whose typing environment has
+   a reading satisfying [shown]. The default binary join
+   (driver/oxcaml_flags.ml line 212) answers no analysis; the n-way join,
+   the model's, answers one wherever it returns (types/join_levels.ml lines
+   46 to 69): SimplifyJoinPointsJoinNWaySpec.v has the theorem for it.
 
-   IN ONE SENTENCE: [join] passes to the handler what is shown of the
-   answer of the join of typing environments, under the reading: the
-   typing environment of the environment that it returns reads as an
-   environment that has [shown], where the answer of that join does.
-   THE STATEMENT IS TRUE OF EVERY PROPERTY [shown] OF THAT ANSWER,
-   ALSO OF ONE THAT NO ENVIRONMENT HAS: it says nothing of what a
-   join answers, and it shows something only where a statement that
-   uses it gives a [shown] that holds of the answer (the statements
-   of [compute_handler_env] where a join is made).
-
-   REACH: reach not shown. A count outside this tree (version 8 of
-   the table of reach, 27 November 2026, row
-   compute_handler_env_join): the table has no row for [join]; its
-   row of the caller where a join is made has, at the default flags,
-   2516 calls, of which 2234 are calls where no premise of the
-   caller's statement that a run decides fails (3133 and 2783 at
-   -O3). The premises about the calls made inside, and so the four
-   premises of this statement, are not decided there. (No run of
-   Simplify on a term is recorded in which the four premises about
-   the calls hold together. OUTSIDE, by the premises: a use whose
-   environment has, since the fork, an equation of a common
-   subexpression that is propagated to the handler, as a body with a
-   primitive that can be shared before the use may have; extra
-   parameters, which the lifting of continuations gives, off by
-   default; a join of typing environments that returns an analysis,
-   as the n-way join does. The six fields of the groups that had no
-   test have one now, on inputs built by hand (a test outside this
-   tree, test 61, on 27 November 2026).)
-
-   WHAT THE FUNCTION DOES. It asks the join of the equations of
-   common subexpressions; it brings the extra parameters into the
-   environment of the fork and into the environment of each use; it
-   calls the join of typing environments ([T.cut_and_n_way_join]) on
-   the typing environment of the fork and those of the uses; it sets
-   the answer as the typing environment of the fork's environment;
-   and, where the join answered an analysis, it adds extra parameters
-   from it.
-
-   WHERE IT IS CALLED. [compute_handler_env] calls [join] where the
-   flag of the join at join points is set, or the continuation has
-   one use (or none). AT THE DEFAULT FLAGS THAT IS: no use, or one
-   use that is not the inlinable use of a continuation that is not
-   recursive.
-
-   WHICH PREMISES. For the readings and arguments chosen in this
-   instance, the four conditions below are premises that the statement
-   shows and that no contract covers, not tests of one run. Their
-   return requirements range over every fuel and every state, subject
-   to the guards and choices in their definitions. The theorem cannot
-   be applied with those readings and arguments when one of these
-   premises fails; this does not rule out other instances. THE FOUR:
-   - THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS
-     NOTHING ([cse_join_nothing]). It answers nothing where no
-     equation is propagated to the handler. A run in which one is
-     propagated is NOT covered. (The text gives that join three
-     getters, functions of a use. THEY ARE NOT WRITTEN HERE: the
-     premise is said of some three getters that do, on the uses,
-     what the three of the text do, and one claim,
-     [cse_join_getters], takes it to the call of the text.)
-   - THERE IS NO EXTRA PARAMETER FROM AN EARLIER PASS
-     ([no_extra_params], SimplifyJoinHandlerNoJoinSpec.v).
-   - FOR EACH USE THE EXTRA ARGUMENTS ANSWER "OK" ([extra_args_ok]).
-     Where they have nothing for a use the function stops; where they
-     say that the use is invalid, the function drops that use from the
-     join, and such a run is NOT covered.
-   - THE JOIN OF TYPING ENVIRONMENTS, WHERE IT RETURNS, ANSWERS NO
-     ANALYSIS (in [join_answers]). The compiler's join answers an
-     analysis under the n-way join (types/join_levels.ml 46 to 69)
-     and none under the binary join, which is the default. SO A
-     RETURN OF THE N-WAY JOIN IS SHUT OUT BY THIS PREMISE. (The
-     statement is about the declared function and says nothing of the
-     flags; of a call that does not return it holds emptily.)
-     WITH THE FLAG FOR THE JOIN ALGORITHM AT CHECKED the compiler
-     makes both joins and answers an analysis (types/join_levels.ml
-     70 to 127): that return is shut out too.
-     THE MODEL'S JOIN IS THE TEXT OF THE N-WAY JOIN, AND THE MODEL
-     HAS NO TEXT OF THE BINARY JOIN: so no theorem of the model about
-     its own join is about the binary join. THE RUNS OF THE COUNT OF
-     REACH ABOVE MADE THE BINARY JOIN: they had no flag for the join,
-     and the default is the binary join at -O3 too
-     (driver/oxcaml_flags.ml 212; a test outside this tree, test 75,
-     27 November 2026, read the default at -Oclassic, -O2, -O3 and
-     with no such flag: the binary join at each).
-
-   THE STATEMENT. Under the readings, the eight groups of contracts
-   that it shows and ALL THE PREMISES OF THE STATEMENT, for every
-   property [shown] of environments of the model: if, wherever the
-   join of typing environments returns on the typing environment of
-   the fork, the typing environments of the uses, in their order,
-   with their ids and kinds, and the parameters, it answers no
-   analysis and an environment that reads as an environment of the
-   model that has [shown] ([join_answers]), then, IF THE FUNCTION
-   RETURNS, it returns no analysis, the extra parameters and
-   arguments that it was given, and an environment whose typing
-   environment reads as an environment of the model that has
-   [shown].
-   SO THE STATEMENT SAYS NOTHING OF WHAT A JOIN OF TYPING ENVIRONMENTS
-   ANSWERS: that is the premise [join_answers], about this call, and
-   [shown] is what a caller supposes of the answer. It says that the
-   typing environment of what [join] gives the handler reads as an
-   environment that has [shown]. IT DOES NOT SAY THAT IT IS THE
-   ANSWER ITSELF (the proof keeps the answer; the statement shows
-   only its reading, and a reading need not tell two environments
-   apart), and it says nothing of the other fields.
-
-   WHAT NO CONTRACT COVERS IS A PREMISE THAT THE STATEMENT SHOWS: the
-   four above. Each concerns the calls specified by the readings and
-   arguments of this instance. IT IS NO RECORD OF ONE RUN: the return
-   requirements range over every fuel and every state, subject to the
-   guards and choices in their definitions. They do not assert that
-   [Join_points.join] itself returns.
-
-   NOT SAID: that the function returns (an assertion of the function
-   on the scope of the fork stops it where it fails). Nothing is said
-   of the other fields of the environment returned.
-   THE LIMITS of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   The proofs are in SimplifyJoinPointsJoinProofs.v. This file follows
-   no file of the compiler; its three premises about calls name calls
-   of the Rocq text of Simplify (Join_points.v 70 to 71; 235 to 245;
-   227 to 230 and 270 to 277; the OCaml original:
-   simplify/join_points.ml 32; 139 to 148; 134 to 137 and 166 to
-   173), each as a property of what a declared call returns. NO
-   PROGRAM OF THE TEXT IS WRITTEN HERE.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   It also assumes eight groups of contracts, including [join_calls]
+   (SimplifyJoinPointsContractsSpec.v), and three premises on calls that no
+   contract covers: if the getter of the earlier extra parameters returns,
+   their reading is empty ([no_extra_params], SimplifyJoinHandlerNoJoinSpec.v);
+   each lookup of the extra arguments of a use that returns gives [Ok]
+   ([extra_args_ok]); and the join of the equations of common subexpressions
+   answers [None] if it returns ([cse_join_nothing]). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
@@ -182,9 +68,9 @@ Import ListNotations.
 (* 1. The premises about the calls                                          *)
 (* ======================================================================== *)
 
-(* The uses as the join of typing environments receives them: the
-   typing environment of each, as the text has it, with its id and
-   its kind, in the order of the uses. *)
+(* [use_tes] gives the typing environment of each use, with its id and
+   kind, in the order of the uses, as the join of typing environments
+   receives them. *)
 Definition use_tes (X : expr_readings)
     (use_envs :
        list
@@ -202,11 +88,9 @@ Definition use_tes (X : expr_readings)
        end)
     use_envs.
 
-(* FOR EACH USE THE EXTRA ARGUMENTS ANSWER "OK": A PREMISE ABOUT THE
-   EXTRA PARAMETERS AND ARGUMENTS GIVEN, NOT COVERED BY A CONTRACT.
-   For the id of each use: wherever the getter of the extra arguments
-   returns, and wherever the lookup of the id in what it returned
-   then returns, it returns [Ok] of some arguments. *)
+(* For the id of each use: if the getter of the extra arguments returns and
+   the lookup of the id in its result then returns, the lookup gives [Ok]
+   (Join_points.v lines 70 to 71; simplify/join_points.ml line 32). *)
 Definition extra_args_ok
     (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     (use_envs :
@@ -226,14 +110,10 @@ Definition extra_args_ok
            (fun answer =>
               exists l, answer = Simplify.decl.Or_invalid.Ok l)).
 
-(* THE THREE GETTERS THAT THE JOIN OF THE EQUATIONS OF COMMON
-   SUBEXPRESSIONS IS GIVEN, SAID BY WHAT THEY DO ON THE USES OF THE
-   LIST, AND NOT WRITTEN: for each use, the first runs as the getter
-   of the typing environment of the environment of the use
-   ([runs_as], SimplifyJoinPointsContractsSpec.v); the second returns
-   the id of the use and leaves the state as it was; the third runs
-   as the getter of the equations of the environment of the use. The
-   three functions of the text do so. *)
+(* On each use, for every fuel and starting state, [get_te] and [get_cse]
+   have the same outcome and final state as the getters of the use's typing
+   environment and equations ([runs_as], SimplifyJoinPointsContractsSpec.v),
+   and [get_id] returns the use's id and leaves the state unchanged. *)
 Definition getters_of_uses
     (use_envs :
        list
@@ -267,14 +147,11 @@ Definition getters_of_uses
     /\ runs_as (get_cse (T3 denv_use id kind))
          (Simplify.decl.Downwards_env.cse denv_use).
 
-(* THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS NOTHING:
-   A PREMISE ABOUT THAT CALL, NOT COVERED BY A CONTRACT. FOR SOME
-   THREE GETTERS THAT DO ON THE USES WHAT [getters_of_uses] SAYS (the
-   three of the text are such): wherever the getter of the equations
-   of the fork's environment returns, and wherever the join of them
-   with those of the uses, with those three getters, then returns,
-   it returns nothing. The claim [cse_join_getters] takes this to
-   the call of the text. *)
+(* For some getters that satisfy [getters_of_uses], as the text's do: if the
+   getter of the fork's equations returns and their join with those of the
+   uses then returns, the join gives [None]. [cse_join_getters] carries this
+   to the text's call (Join_points.v lines 235 to 245; simplify/join_points.ml
+   lines 139 to 148). *)
 Definition cse_join_nothing (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -293,13 +170,10 @@ Definition cse_join_nothing (X : expr_readings)
                  params')
               (fun result => result = None)).
 
-(* WHAT THE JOIN OF TYPING ENVIRONMENTS ANSWERS, for one choice of the
-   parameters, of the scope to cut after and of the symbols: wherever
-   it returns on the typing environment of the fork's environment,
-   the typing environments of the uses ([use_tes]), those parameters,
-   that scope, those symbols and no other name allowed, it answers NO
-   ANALYSIS, and an environment that reads as an environment of the
-   model that has [shown]. *)
+(* Wherever the join of typing environments returns on the fork's typing
+   environment, the uses ([use_tes]), [params2], [cut], [consts] and no
+   other allowed name, it answers no analysis and an environment with a
+   reading satisfying [shown]. *)
 Definition join_call_answers (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -320,9 +194,9 @@ Definition join_call_answers (R : readings) (X : expr_readings)
        /\ exists target : Typing_env.t,
             env_reads R (fst answer) target /\ shown target).
 
-(* The same from the extra parameters: wherever the getter of the
-   extra parameters returns, and the appending of them to the
-   parameters, the join answers so for the parameters appended. *)
+(* Wherever the getter of the extra parameters returns, and appending them
+   to [params'] returns, [join_call_answers] holds of the appended
+   parameters. *)
 Definition join_answers_from (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (params' : Simplify.decl.Bound_parameters.t)
@@ -342,12 +216,10 @@ Definition join_answers_from (R : readings) (X : expr_readings)
          (fun params2 =>
             join_call_answers R X denv use_envs shown params2 cut consts)).
 
-(* A PREMISE ABOUT THE CALLS OF [join], NOT COVERED BY A CONTRACT. IT
-   IS NO RECORD OF ONE RUN. Wherever the getter of the scope of the
-   fork returns, the getter of the symbols of the constants lifted
-   after the fork and the choice of the scope to cut after: the join
-   of typing environments answers as [join_answers_from] says, for
-   what those calls returned. *)
+(* If the getters of the fork's scope and of the symbols lifted after the
+   fork, and the choice of the scope to cut after, return, [join_answers_from]
+   holds of their results (Join_points.v lines 227 to 230 and 270 to 277;
+   simplify/join_points.ml lines 134 to 137 and 166 to 173). *)
 Definition join_answers (R : readings) (X : expr_readings)
     (cut_after : option Simplify.decl.Scope.t)
     (denv : Simplify.decl.Downwards_env.t)
@@ -375,6 +247,8 @@ Definition join_answers (R : readings) (X : expr_readings)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
+(* [denv] is the environment at the fork, [use_envs] the uses of the
+   continuation and [extra] the extra parameters and arguments given. *)
 Definition join_points_join_statement : Prop :=
   forall (R : readings) (X : expr_readings) (J : join_readings),
     parameters R X J ->
@@ -397,8 +271,16 @@ Definition join_points_join_statement : Prop :=
               Simplify.decl.Continuation_use_kind.t))
       (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       no_extra_params J extra ->
+      (* CR-someday mshinwell: This premise leaves out the runs in which the
+         extra arguments of a use are Invalid, where [join] drops that use
+         from the join. *)
       extra_args_ok extra use_envs ->
+      (* CR-someday mshinwell: This premise leaves out the runs in which an
+         equation of a common subexpression is propagated to the handler. *)
       cse_join_nothing X denv use_envs params' ->
+      (* CR-someday mshinwell: This premise leaves out the runs in which the
+         join of typing environments answers an analysis, as the n-way and
+         the checked joins do (types/join_levels.ml lines 46 to 127). *)
       join_answers R X cut_after denv params' lifted use_envs extra shown ->
       if_returns
         (Simplify.Join_points.join cut_after denv params' lifted use_envs

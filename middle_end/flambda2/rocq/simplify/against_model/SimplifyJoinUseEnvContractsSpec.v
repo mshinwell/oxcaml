@@ -25,38 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE ENVIRONMENT OF A USE: the claims about the
-   compiler that the theorem about [compute_use_env_with_ids] of
-   Join_points.v (SimplifyJoinUseEnvSpec.v) takes, beside the groups of
-   SimplifyJoinContractsSpec.v and SimplifyJoinDefineContractsSpec.v.
-   TWO NEW GROUPS: [use_texts], [use_denv_texts]. They change no other
-   group.
+(* This file declares the contracts of the environment of a use of a
+   continuation: claims about the compiler that the theorem about
+   [compute_use_env_with_ids] of Join_points.v (SimplifyJoinUseEnvSpec.v)
+   assumes, beside the groups of SimplifyJoinContractsSpec.v and
+   SimplifyJoinDefineContractsSpec.v.
+   README.md explains the terms contract, declared function, reading, Rocq
+   text of Simplify and runs as a text. DE stands for Downwards_env.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree of
-   this commit; the lines of the Rocq text of Simplify, under its
-   folder.
+   There are two groups, whose fields are unproved claims.
+   - [use_texts]: if [One_continuation_use.env_at_use u] returns, its
+     result is the environment in [ocu_text X u]. If
+     [One_continuation_use.arg_types u] returns, its result is the list of
+     argument types in that record.
+   - [use_denv_texts]: the declared functions [DE.with_replay_history] and
+     [DE.map_typing_env] run as their Rocq texts ([runs_as_text],
+     SimplifyExprContractsSpec.v) through [de_text], which gives a
+     downwards environment as the Rocq record of the text.
 
-   THE TEXTS. As in SimplifyExprContractsSpec.v. The two fields of
-   [use_texts] say what a declared function of a use returns, in the
-   record that the reading [ocu_text] gives; they say nothing of the
-   state. The two fields of [use_denv_texts] say that a declared
-   function of a downwards environment RUNS AS ITS TEXT through the
-   reading [de_text] ([runs_as_text] of that file). WHAT WAS CHECKED:
-   the Rocq text of each of the four was read beside its OCaml
-   original, line for line, for this file: they do the same. NOT
-   CHECKED: the functions that those texts call, which are declared
-   names with contracts of their own; that the readings are the
-   compiler's values field for field.
-
-   NO FIELD IS A GENERAL CLAIM THAT A FUNCTION RETURNS. A field that
-   says that a declared function runs as its text says that it ends as
-   the text ends: so it returns where the text returns, and no more.
-   LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   The evidence for each field is that its Rocq text was read beside its
+   OCaml source, line by line, and that the two do the same. Each field
+   cites the lines: those of the OCaml source are under middle_end/flambda2/
+   of this tree, and those of the Rocq text are under the folder of the
+   Rocq text of Simplify. The file follows no compiler source file and
+   takes no line from one. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -67,33 +59,24 @@ From SimplifyAgainstModel Require Export SimplifyExprContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. A use, as its text                                                    *)
+(* 1. The functions of a use                                                *)
 (* ======================================================================== *)
 
 Record use_texts (X : expr_readings) : Prop := {
-  (* [One_continuation_use.env_at_use] returns the environment of the
-     text's record. *)
-  (* ASSUMED. Text: env/One_continuation_use.v 81 (the projection);
-     the original: simplify/env/one_continuation_use.ml 44.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field.
-     Tested, outside the tree: on 495 uses (11 environments, 3 kinds
-     of use, 5 lists of types) the compiler's function and the text
-     answer the same; it is the environment that the use was made
-     with. *)
+  (* An environment that [One_continuation_use.env_at_use u] returns is the
+     environment of the record [ocu_text X u]. Rocq text:
+     env/One_continuation_use.v line 81 (the projection); OCaml source:
+     simplify/env/one_continuation_use.ml line 44. *)
   use_env_at_use :
     forall u : Simplify.decl.One_continuation_use.t,
       if_returns (Simplify.decl.One_continuation_use.env_at_use u)
         (fun denv =>
            denv = Simplify.env.One_continuation_use.env (ocu_text X u));
-  (* [One_continuation_use.arg_types] returns the types of the text's
-     record. *)
-  (* ASSUMED. Text: env/One_continuation_use.v 42 (the field of the
-     record; 76 to 78 say that the text has no function for it); the
-     original: simplify/env/one_continuation_use.ml 42.
-     MAY FAIL IF: as above.
-     Tested, outside the tree: on the same 495 uses the two answer the
-     same; it is the list of types that the use was made with. *)
+  (* A list that [One_continuation_use.arg_types u] returns is the list of
+     types of the record [ocu_text X u]. The Rocq text has no separate
+     definition for it and uses the projection of the field of the record
+     (env/One_continuation_use.v line 42; lines 76 to 78 say why). OCaml
+     source: simplify/env/one_continuation_use.ml line 42. *)
   use_arg_types :
     forall u : Simplify.decl.One_continuation_use.t,
       if_returns (Simplify.decl.One_continuation_use.arg_types u)
@@ -107,17 +90,9 @@ Record use_texts (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record use_denv_texts (X : expr_readings) : Prop := {
-  (* [DE.with_replay_history] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1941 to 1950; the original:
-     simplify/env/downwards_env.ml 773 to 782.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head).
-     Tested, outside the tree: on 99 inputs (4 histories, each with
-     the two flags, and none; 11 environments) the compiler's function
-     and the OCaml that Rocq extracts from the text answer the same;
-     in 22 of them neither returns. Not seen: a history made by a
-     pass of Simplify. *)
+  (* [DE.with_replay_history] runs as its text. Rocq text:
+     env/Downwards_env.v lines 1941 to 1950; OCaml source:
+     simplify/env/downwards_env.ml lines 773 to 782. *)
   text_de_with_replay_history :
     forall (replay : option (Simplify.decl.Replay_history.t * bool))
       (denv : Simplify.decl.Downwards_env.t),
@@ -126,14 +101,10 @@ Record use_denv_texts (X : expr_readings) : Prop := {
         (de_text X)
         (Simplify.env.Downwards_env.with_replay_history replay
            (de_text X denv));
-  (* [DE.map_typing_env] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1172 to 1175, and 1167 to 1169
-     for [with_typing_env], which it calls; the original:
-     simplify/env/downwards_env.ml 544 and 542.
-     MAY FAIL IF: as above.
-     Tested, outside the tree: on 55 inputs (11 environments, 5
-     functions) the two answer the same, and call the function the
-     same number of times; in 12 of them neither returns. *)
+  (* [DE.map_typing_env] runs as its text. Rocq text: env/Downwards_env.v
+     lines 1172 to 1175, and lines 1167 to 1169 for [with_typing_env], which
+     it calls; OCaml source: simplify/env/downwards_env.ml lines 544 and
+     542. *)
   text_de_map_typing_env :
     forall (denv : Simplify.decl.Downwards_env.t)
       (f : Simplify.decl.Flambda2_types.Typing_env.t ->

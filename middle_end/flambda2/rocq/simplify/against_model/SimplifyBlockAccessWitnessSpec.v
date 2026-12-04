@@ -26,65 +26,30 @@
  ******************************************************************************)
 
 
-(* A WITNESS THAT THE PREMISES ABOUT A RUN CAN HOLD TOGETHER, for the
-   two theorems on a field of a block (SimplifyMutableBlockLoadSpec.v,
-   SimplifyBlockSetSpec.v). What those theorems conclude of an Ok
-   result (a result with a term) is said of runs: [runs_as] is of
-   every state that satisfies the environment strictly, and
-   [let_starts] is of a start, a run in range of the defining
-   expression to a value, and the kind of the value. A premise that
-   nothing can satisfy makes a conclusion that says nothing. This file
-   shows, of TWO CLOSED INSTANCES, that those premises hold TOGETHER:
-   a load that runs, and a store that runs. It is no theorem about
-   Simplify and no claim about the compiler: every statement here is
-   about the model alone, and is proved
-   (SimplifyBlockAccessWitnessProofs.v).
+(* SimplifyMutableBlockLoadSpec.v and SimplifyBlockSetSpec.v give conclusions
+   for a result with a term. Those conclusions are about runs: [runs_as]
+   about the states that strictly satisfy the environment, and [let_starts]
+   about a start, a run in range and a value of the [Let]'s kind. This file
+   gives a run in the model for each access, a load and a store, that meets
+   those run conditions. Its two statements, about closed instances of the
+   model alone, assume nothing and are proved in
+   SimplifyBlockAccessWitnessProofs.v. README.md explains the terms model and
+   strictly satisfies.
 
-   THE INSTANCE. The environment in which ONE VARIABLE is defined, of
-   the kind of the values and at the normal name mode
-   ([block_bound_env]). The machine binds the variable to a location,
-   and the heap binds that location to a block made [Mutable], of tag
-   0, with the one field 7. No symbol is bound. The property of the
-   valuation is [valid_and_tagged]: the static environment is valid,
-   and no name under a [Get_tag] relation of the environment holds an
-   immediate; it has what [binds_premises] asks of a property of the
-   start ([good_valid]).
-
-   OF THE LOAD ([load_runs_from_a_start]), field 0 of the variable,
-   marked [Mutable]:
-   - a start exists under the environment, with the property;
-   - the state satisfies the environment strictly;
-   - the load runs to the tagged immediate 7, and leaves the heap and
-     the record as they came;
-   - the run is in range ([named_run_in_range]);
-   - the value is of the kind of the values.
-   OF THE STORE ([store_runs_from_a_start]), of the tagged immediate 9
-   to field 0 of the variable, marked as an assignment: the same five,
-   with the value unit and, for the heap after, the location bound in
-   front to the block with the field 9.
-
-   WHAT THIS DOES NOT SHOW. That the premises hold of an environment
-   that Simplify builds. That the premises on the calls hold
-   ([binding_keeps]; that the variable of the result reads): what can
-   hold of a declared call is seen in calls of the compiler's
-   functions that a test makes ON STATES THAT IT BUILDS BY HAND. Such
-   a call shows one state, not a premise that is of every state; and
-   it is no run of Simplify on a term, so it does not show the
-   premises of a theorem together. That the environment of the
-   instance fits
-   ([typing_env_fits]) and the other conjuncts of [binds_premises]
-   that are about the model. An instance where the block is a field
-   of another block, or where the environment has an equation, is not
-   here.
-
-   THE PROPERTY OF THE INSTANCE ([valid_and_tagged]) is the property
-   of the instances of the witness of the premises on the binding
-   (SimplifyBindsWitnessSpec.v, [valid_with_tags]), under another
-   name; the plan of the instance (a start under the environment that
-   knows nothing, then one variable defined) is that file's. That
-   file is not imported: it is built on files that this one is not
-   built on.
-
+   In both instances the environment [block_bound_env] defines one variable
+   of kind [Value], the machine binds it to a location, and the heap binds
+   that location to a mutable block of tag 0 whose one field is 7.
+   [load_runs_from_a_start_statement], for the load of field 0, and
+   [store_runs_from_a_start_statement], for the store of the tagged immediate
+   9 to field 0, each state six facts. [good_valid] holds of the property
+   [valid_and_tagged]: under it the static environment is valid and no name
+   under a [Get_tag] relation holds an immediate. A start ([starts]) with
+   that property exists. The machine's state strictly satisfies the
+   environment. The access runs in range ([named_run_in_range]). Its value
+   has kind [Value]. The load gives 7 and leaves the heap and the read record
+   unchanged. The store gives unit and adds, in front of the old binding, a
+   binding of the location to the block with the field 9. [valid_and_tagged]
+   is [valid_with_tags] of SimplifyBindsWitnessSpec.v under another name.
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
@@ -103,15 +68,14 @@ Local Open Scope Z_scope.
    location. *)
 Definition block_variable : variable := 1%positive.
 
-(* The environment in which the one variable is defined, of the kind
-   of the values and at the normal name mode. *)
+(* The environment that defines the one variable, of kind [Value], at the
+   normal name mode. *)
 Definition block_bound_env : Typing_env.t :=
   Typing_env.add_variable_definition Typing_env.create block_variable Value
     FlambdaBindingTime.Name_mode.normal.
 
-(* The variables of the machine: the one variable, bound to the
-   location of the cell of [one_cell_heap]
-   (FlambdaModelBlockLoadRunsSpec.v). *)
+(* The machine's variables: the one variable, bound to the location of
+   the cell of [one_cell_heap] (FlambdaModelBlockLoadRunsSpec.v). *)
 Definition block_bound_vars : env :=
   [(block_variable, Value_location 1%positive)].
 

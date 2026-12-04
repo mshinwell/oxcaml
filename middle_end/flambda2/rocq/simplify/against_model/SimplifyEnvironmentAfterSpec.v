@@ -25,35 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* This file gives two definitions about the typing environment after a
+   [Let], and no theorem. It follows no file of the compiler and names nothing
+   of the Rocq text of Simplify. It stands apart so that the theorem about
+   binding a variable (SimplifyBindingFullySpec.v) and the files after it can
+   use the definitions without the forms of a [Let]. README.md explains the
+   terms model, Rocq text of Simplify, the way down, [good] and [good'].
 
-(* TWO DEFINITIONS ABOUT THE ENVIRONMENT THAT FOLLOWS A [Let], AND
-   NOTHING ELSE: no statement, no claim, nothing about a run of
-   Simplify. They are in a file of their own so that the statement of
-   the binding of a variable (SimplifyBindingFullySpec.v) and the
-   units that follow it take them without the forms of a [Let].
-
-   - [knows_names_of tenv tenv']: the environment [tenv'] knows every
-     name that [tenv] knows, at any name mode. WHAT FOR: the way down
-     of the top asks that the environment of each new use of a
-     continuation knows the names of the environment where the term
-     is ([uses_know], SimplifyExprFormsSpec.v). The body of a [Let]
-     gives that of the environment after the [Let]; so the [Let]
-     needs this of the two environments.
-   - [let_starts_all good good' tenv x kind d tenv']: [tenv'] follows
-     the [Let] ([let_starts], FlambdaModelExitsSpec.v) at the two
-     properties with any list of outer places kept ([within_all]),
-     for every list that [tenv] knows ([outers_known]). WHAT FOR: the
-     way down of the top says the exits of a term with every such
-     list kept ([exits_shown_all]), and the model's rule for the exits
-     of a [Let] asks [let_starts] at the property that is kept. So a
-     [Let] needs it at every list, OF THE ONE ENVIRONMENT THAT ITS
-     BODY IS RUN UNDER. With the list of no place it is [let_starts]
-     at the two properties.
-
-   No REACH line: two definitions about typing environments, and no
-   statement; nothing here is about a run of Simplify. This file
-   follows no file of the compiler, and names nothing of the Rocq
-   text of Simplify. *)
+   - [knows_names_of tenv tenv'] says that [tenv'] binds every name that
+     [tenv] binds, regardless of name mode. The way down asks that the
+     environment of each new use of a continuation binds the names of the
+     environment of the term ([uses_know], SimplifyExprFormsSpec.v). The body
+     of a [Let] gives this for the environment after the [Let], so the [Let]
+     needs [knows_names_of] from the environment before it to the one after.
+   - [let_starts_all good good' tenv x kind d tenv'] says that [let_starts]
+     (FlambdaModelExitsSpec.v) holds of [tenv'] at [good] and [good'] with
+     each list of outer places kept ([within_all]). An outer place is a pair
+     of a typing environment and saved values of variables. Keeping it asks
+     that the valuation still strictly satisfy that environment and agree with
+     the saved values of the variables that may occur in terms there. The
+     lists are those of [outers_known]: their environments are well formed and
+     [tenv] binds every variable that they bind. The way down states the exits
+     of a term with every such list kept ([exits_shown_all]). The model's rule
+     for the exits of a [Let] asks [let_starts] with the list kept, so a [Let]
+     needs [let_starts_all] for the environment that its body runs under. With
+     the empty list it is [let_starts] at [good] and [good']. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel

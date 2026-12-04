@@ -26,61 +26,32 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont] WHOSE REWRITE ADDS ARGUMENTS: THE
-   STATEMENT. The statement of [rebuild_apply_cont] of
-   Simplify (Simplify_apply_cont_expr.v) where the continuation [k]
-   stays (no shortcut, not inlinable, or a return or exception
-   continuation) and has a rewrite that keeps the original parameters
-   that a first mask keeps and ADDS the extra parameters that a second
-   mask keeps, with, at this use, an extra argument for each extra
-   parameter that is ALREADY IN SCOPE (a [Simple]: a variable that the
-   term has, or a constant). Simplify puts the kept arguments, then
-   the kept extra arguments (Apply_cont_rewrite.v, [make_rewrite],
-   with no parameter used as an invariant), and binds nothing. The
-   conclusion is the model's leaf [apply_cont_masked_at_statement]
-   (FlambdaModelLetContExtraMaskedSpec.v, of the model's way up of
-   a [Let_cont]): the rebuilt term is a rebuilding of the application under
-   [answers_masked_at k metadata (Some mask) places (Some extra_mask)
-   passes after], at the places [places_of mask extra_mask], IF from
-   every start where the arguments have values that the handler
-   accepts, some values of ALL the extra parameters may be passed
-   ([passes], at the variables of the start) of which those that the
-   second mask keeps are the values of the kept extra arguments. That
-   premise is what the relation of the accumulator to the answers owes
-   at this use (SimplifyLetContAnswersAtUseSpec.v states the relation).
+(* The two theorems here, proved in SimplifyApplyContExtraProofs.v, are about
+   [rebuild_apply_cont] (Simplify_apply_cont_expr.v) at an [Apply_cont] whose
+   continuation [k] has a rewrite that adds extra arguments. The rewrite keeps
+   the parameters that a first mask keeps and adds the extra parameters that
+   a second mask keeps; at this use each extra argument is a simple already
+   in scope. Simplify passes the kept arguments, then the kept extra
+   arguments, and binds nothing ([make_rewrite], Apply_cont_rewrite.v).
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify.
 
-   A SECOND STATEMENT, of the same rewrite where [k] is unreachable:
-   the rebuilt term is [Invalid], under answers that permit every
-   ending at the exits by [k].
+   Each theorem concludes that [Q] holds of what [rebuild_apply_cont] returns.
+   It assumes that [Q] holds of what [after_rebuild] returns when it is given
+   a rebuilt expression with a reading [e'] that is a rebuilding of the
+   application ([rebuilt_under]) under some answers, which say how the
+   rebuilt term may end at each exit, and an accumulator that keeps the
+   upwards environment and the creation accumulator and whose free names are
+   the union of the original free names and the free variables of [e']. When
+   [stays_kept] holds of [k], the answers are [answers_masked_at], as in the
+   model's [apply_cont_masked_at_statement]
+   (FlambdaModelLetContExtraMaskedSpec.v). When [k] is unreachable, Simplify
+   builds [Invalid] before it calls [after_rebuild], and the answers are
+   [after], which is assumed to permit every ending at the exits by [k].
 
-   KINDS OF EXTRA ARGUMENT. Covered: [Already_in_scope] (a variable or
-   a constant). [New_let_binding_with_named_args]: the text stops with
-   a fatal error at an [Apply_cont] (make_rewrite), covered VACUOUSLY
-   by [extra_in_scope] which asks the first kind. NOT COVERED:
-   [New_let_binding] (a [Let] of a new variable to a primitive before
-   the application, [RE.bind_no_simplification]); it is for a second
-   statement, by the model's [let_new_rebuilt_statement]
-   (FlambdaModelLetContExtraSpec.v), which needs a reading of the
-   primitive as the model's [named] and of the rebuilt [Let]s, and the
-   model's [named_gives_value] of each primitive; and an extra
-   argument dropped whose [Let] another extra argument needs.
-
-   NOT COVERED, each by a premise: a parameter or an extra parameter
-   used as an invariant (Simplify puts those first: not the places
-   here); a shortcut; a specialised use; extra arguments recorded as
-   invalid for the use; a trap action.
-
-   THE LENGTHS MATCH (premises): the first mask and the arguments; the
-   second mask and the extra arguments. Where they differ the text
-   stops (partition_used, List.fold_left2); nothing here proves them.
-
-   THE LIBRARY: the two statements take the premise [lists_extra],
-   three claims on the standard library that the fold over the extra
-   arguments needs (tested: see there). The proofs are in
-   SimplifyApplyContExtraProofs.v.
-
-   This file follows no file of the compiler; it names functions of
-   Simplify's Rocq text and writes out none. *)
+   Both theorems assume five groups of contracts, [lists_extra] (three
+   unproved claims on the standard library), and that each mask is as long as
+   its list of arguments. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -103,15 +74,15 @@ Import ListNotations.
 (* The readings                                                             *)
 (* ======================================================================== *)
 
-(* A usage reads as kept ([true]) or dropped ([false]); an invariant
-   does not read. *)
+(* A usage has the reading [true] if it is [Used] and [false] if it is
+   [Unused]; [Used_as_invariant] has no reading. *)
 Definition used_reads (u : Simplify.Apply_cont_rewrite.used) (b : bool)
     : Prop :=
   (u = Simplify.Apply_cont_rewrite.Used /\ b = true)
   \/ (u = Simplify.Apply_cont_rewrite.Unused /\ b = false).
 
-(* A rewrite reads as the mask [mask] of the original parameters and
-   the mask [extra_mask] of its extra parameters. *)
+(* The rewrite has the reading of two masks: [mask] of the original
+   parameters and [extra_mask] of its extra parameters. *)
 Definition rewrite_reads_extra (W : rewrite_readings)
     (rw : Simplify.decl.Apply_cont_rewrite.t)
     (mask extra_mask : list bool) : Prop :=
@@ -121,7 +92,8 @@ Definition rewrite_reads_extra (W : rewrite_readings)
   /\ Forall2 used_reads (Simplify.Apply_cont_rewrite.extra_params_usage t)
        extra_mask.
 
-(* An extra argument is in scope and reads as [s_m]. *)
+(* The extra argument is a simple already in scope, with the reading
+   [s_m]. *)
 Definition extra_in_scope (R : readings)
     (ea : Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t)
     (s_m : FlambdaModel.simple) : Prop :=
@@ -130,8 +102,8 @@ Definition extra_in_scope (R : readings)
            .Already_in_scope s
     /\ simple_reads R s s_m.
 
-(* The rewrite records, for the use [id], extra arguments that are in
-   scope and read as [extra_m]. *)
+(* For the use [id], the rewrite records extra arguments that are in scope,
+   with the readings [extra_m]. *)
 Definition use_extras (R : readings) (W : rewrite_readings)
     (rw : Simplify.decl.Apply_cont_rewrite.t)
     (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -144,13 +116,14 @@ Definition use_extras (R : readings) (W : rewrite_readings)
     = Some (Simplify.decl.Or_invalid.Ok eas)
     /\ Forall2 (extra_in_scope R) eas extra_m.
 
-(* The places: the kept arguments, then the kept extra arguments. *)
+(* The places of the arguments of the rebuilt application: [true] for each
+   kept argument, then [false] for each kept extra argument. *)
 Definition places_of (mask extra_mask : list bool) : list bool :=
   repeat true (length (filter (fun b : bool => b) mask))
   ++ repeat false (length (filter (fun b : bool => b) extra_mask)).
 
-(* [k] stays: it is not inlinable, or a return or exception
-   continuation. *)
+(* The upwards environment records [k] as not inlinable, or as a return or
+   exception continuation. *)
 Definition stays_kept (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
@@ -164,7 +137,7 @@ Definition stays_kept (X : expr_readings)
   | _ => False
   end.
 
-(* [k] is unreachable. *)
+(* The upwards environment records [k] as unreachable. *)
 Definition unreachable_kept (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
@@ -177,17 +150,13 @@ Definition unreachable_kept (X : expr_readings)
 (* Claims on the standard library                                           *)
 (* ======================================================================== *)
 
-(* THREE CLAIMS ON THE LIBRARY (stdlib/list.ml), ASSUMED. Tested: by a
-   test on stdlib/list.ml and by a count at every call of make_rewrite
-   in the standard library and the tests; none against it. *)
+(* Claims on stdlib/list.ml for the fold of [make_rewrite] over a list of
+   extra arguments that is not empty. The group [rewrites] has the claims for
+   empty lists. *)
 Record lists_extra : Prop := {
-  (* [List.fold_left2] of two lists that are not empty: the step, then
-     the rest (fold_left2). There is NO GUARD OF EQUAL LENGTHS: where
-     both lists are not empty, of the same length or not, the step and
-     the rest are owed. Of the end where, after the steps, one list is
-     used up and the other is not, nothing is claimed: a fold that
-     answers the accumulator there would pass, and a raise there is
-     outside the claim. *)
+  (* On two lists that are not empty, a property of every result of [f] on
+     the heads followed by the fold of the tails holds of every result of
+     [List.fold_left2] (fold_left2), whether or not the lengths are equal. *)
   list_fold_left2_cons :
     forall (Acc A B : Type) (f : Acc -> A -> B -> M Acc) (a : Acc) (x : A)
       (l1 : list A) (y : B) (l2 : list B) (Q : Acc -> Prop),
@@ -197,15 +166,13 @@ Record lists_extra : Prop := {
         Q ->
       if_returns (Simplify.decl.List.fold_left2 f a (x :: l1) (y :: l2))
         Q;
-  (* [List.rev] answers the reverse (rev). The three are for the fold
-     of [make_rewrite] over extra arguments that are not none. *)
+  (* [List.rev] returns the reverse of its argument (rev). *)
   list_rev_any :
     forall (A : Type) (l : list A),
       if_returns (Simplify.decl.List.rev l)
         (fun l' => l' = Stdlib.Lists.List.rev l);
-  (* [List.rev_append] answers the reverse of the first, then the
-     second (rev_append). The group [rewrites] has the empty lists
-     only. *)
+  (* [List.rev_append l l'] returns the reverse of [l] followed by [l']
+     (rev_append). *)
   list_rev_append_any :
     forall (A : Type) (l l' : list A),
       if_returns (Simplify.decl.List.rev_append l l')
@@ -216,11 +183,9 @@ Record lists_extra : Prop := {
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* WHAT THE RELATION OWES AT THIS USE: from every start where the
-   arguments of the application have values that the handler accepts,
-   some values of all the extra parameters may be passed, of which
-   those that [extra_mask] keeps are the values of the kept extra
-   arguments (the premise of the model's leaf). *)
+(* At a start under [good] and [tenv], in range, with closed static code and
+   argument values that the handler accepts, [passes] allows extra values
+   whose kept ones are the values of the kept extra arguments. *)
 Definition passes_at_use
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
@@ -253,7 +218,9 @@ Definition passes_at_use
            (FlambdaUnusedParamsSpec.keep extra_mask extra_m)
          = Some (FlambdaUnusedParamsSpec.keep extra_mask extras).
 
-(* [k] STAYS, with a rewrite that adds extra arguments in scope. *)
+(* [stays_kept] holds of [k], and its rewrite adds extra arguments in scope.
+   The relation of the accumulator to the answers owes [passes_at_use] at
+   this use (SimplifyLetContAnswersExtraSpec.v). *)
 Definition rebuild_apply_cont_extra_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings),
@@ -280,6 +247,12 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The premises from here to [use_extras] leave out
+         an [Apply_cont] with a trap action, a use specialised to another
+         continuation, a continuation with a shortcut, a parameter or an extra
+         parameter used as an invariant, extra arguments recorded as invalid
+         for the use, and extra arguments that are new [Let]s
+         ([New_let_binding]). *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
@@ -310,8 +283,7 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
            uacc after_rebuild)
         Q.
 
-(* [k] IS UNREACHABLE, with such a rewrite: under answers that permit
-   every ending at the exits by [k]. *)
+(* [k] is unreachable, and its rewrite adds extra arguments in scope. *)
 Definition rebuild_apply_cont_extra_unreachable_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings),

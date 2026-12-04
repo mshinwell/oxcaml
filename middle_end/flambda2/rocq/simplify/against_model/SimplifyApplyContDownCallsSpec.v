@@ -26,160 +26,44 @@
  ******************************************************************************)
 
 
-(* CR mshinwell: [apply_cont_down_calls] asks four selected calls of
-   the text of [simplify_apply_cont] (Simplify_apply_cont_expr.v 248,
-   249, 257 and 258; simplify/simplify_apply_cont_expr.ml 178, 186
-   and 185), in their order in that Rocq text: [AC.args], then
-   [S.simplify_simples] on the arguments answered, then [DA.denv]
-   and [AC.continuation]; and, from the state after, what
-   [record_use_calls] (SimplifyRecordUseStatesSpec.v) asks of the
-   record of the use (259; 184). The intervening call of
-   [apply_cont_use_kind] (252; 181) is not asked by this nest.
-   It is a predicate of these proofs (a nest of [later_ok]), and not
-   a transcription of that text as a function (PROVENANCE.md has
-   the row). This file has the MIT header of an original file: are
-   more credits owed? *)
+(* CR mshinwell: [apply_cont_down_calls] is a premise on four of the calls
+   that the Rocq text of [simplify_apply_cont] makes
+   (Simplify_apply_cont_expr.v lines 248, 249, 257 and 258;
+   simplify/simplify_apply_cont_expr.ml lines 178, 186 and 185), in their
+   order in that text: [AC.args], [S.simplify_simples] on the arguments
+   returned, [DA.denv] and [AC.continuation]. From the state after, it asks
+   what [record_use_calls] (SimplifyRecordUseStatesSpec.v) asks of the
+   record of the use (line 259; line 184). It does not ask the call of
+   [apply_cont_use_kind] between them (line 252; line 181). It is a
+   predicate of these proofs, a nest of [later_ok], and not a transcription
+   of that text as a function (PROVENANCE.md has the row). This file has the
+   MIT header of an original file: are more credits owed? *)
 
-(* THE WAY DOWN OF AN [Apply_cont] IN THE FORM OF THE STATES: the walk
-   of [simplify_apply_cont] (Simplify_apply_cont_expr.v 243 to 277;
-   simplify/simplify_apply_cont_expr.ml 176 to 199), with what is
-   asked of the simples, of the meets and of the unknown type asked at
-   the calls of the walk alone. Statement and definitions only; the
-   proof is in SimplifyApplyContDownCallsProofs.v.
+(* The theorem here, proved in SimplifyApplyContDownCallsProofs.v, is about
+   [simplify_apply_cont] (Simplify_apply_cont_expr.v lines 243 to 277;
+   simplify/simplify_apply_cont_expr.ml lines 176 to 199). README.md
+   explains the terms reading, contract, model, Rocq text of Simplify and
+   accumulator.
 
-   THE TWO LAYERS. THIS FILE IS THE LAYER OF THE WALK. It names no
-   case of the induction over a term. A layer of the case, over it,
-   is not written.
+   [apply_cont_down_states_statement] is the statement of the lemma
+   [simplify_apply_cont_core_kept_wide] (SimplifyApplyContCorrectProofs.v)
+   in the form of the states of SimplifyStatesSpec.v. In
+   [record_states starts], [ok] holds at each given start and at states
+   reached from those starts by any sequence of listed calls on held inputs.
+   It starts from a state [s0] that satisfies [ok] and
+   holds ([held]) the accumulator and the [Apply_cont], with one reading [R]
+   at every state. It does not assume the groups [simples] and
+   [environments], nor the lemma's premises [use_width_is_64] and
+   [fold_meets_keep]. In their place it assumes [apply_cont_down_calls] at
+   [s0], and two fields of [simples] as [normal_mode_claim] and
+   [fold_right_text_claim]. It also assumes [fold_left_map2_text_claim],
+   [list_rev_claim], [readings_follow], [cue_update_keeps] and
+   [cue_parts_held].
 
-   WHAT IT ANSWERS. The walk of this text,
-   [simplify_apply_cont_core_kept_wide]
-   (SimplifyApplyContCorrectProofs.v), is in the form of all states
-   and of one reading, and takes the groups [simples]
-   (SimplifySimpleContractsSpec.v) and [environments]
-   (SimplifyTypingEnvContractsSpec.v) whole: each is of EACH call of
-   its functions, and README.md (the section CLAIMS THAT DO NOT HOLD
-   OF THE COMPILER) records fields of both as not holding of the
-   compiler. HERE THE TWO GROUPS ARE NOT TAKEN. The walk is from one
-   state with [ok] of the states of record that holds the accumulator
-   and the [Apply_cont], and what it asks of [simplify_simple0], of
-   the meets of the fold and of the unknown type of a subkind is
-   asked AT THE CALLS OF THIS WALK, by the nest
-   [apply_cont_down_calls]. TWO FIELDS OF [simples] STAY AS PREMISES,
-   each under a name: [normal_mode_claim] and
-   [fold_right_text_claim].
-
-   WHAT IS HERE.
-   - [apply_cont_down_calls]: THE CALLS OF THE WALK, from the state
-     [s0], in the order of the text. Where the arguments of the
-     [Apply_cont] return: the calls of [simplify_simple0] on them are
-     as [simples_calls] asks (SimplifySimplesCallsPortSpec.v) for the
-     model's environment [tenv]. And where [S.simplify_simples],
-     [DA.denv] and the continuation of the [Apply_cont] return: the
-     record of the use is as [record_use_calls] asks
-     (SimplifyRecordUseStatesSpec.v), of the types that
-     [S.simplify_simples] answered.
-   - [apply_cont_down_states_statement]: THE WALK. The premises of
-     the walk that are not of the two groups; the claims named
-     below; and, at the state [s0] of the call, with [ok], holding
-     the accumulator and the [Apply_cont], the calls as
-     [apply_cont_down_calls] asks at the one reading. Where the rest
-     [down_to_up], from each state with [ok] that stays from [s0] and
-     holds what it is given, ends in [Q s0] where it is given what
-     the walk gives it, the text ends in [Q s0]. ENDS IN
-     [Q s0]: [wp] with [any_exn], at each fuel. Where the run
-     returns, [Q s0] holds of what is returned and of the state
-     after. Nothing is said where it raises or the fuel runs out.
-
-   THE PREMISES OF THE STATEMENT. EACH IS ASSUMED WHERE THE STATEMENT
-   TAKES IT; NONE IS PROVED HERE.
-   - The groups [texts], [cmaps], [apply_conts], [simplified],
-     [accumulator] and [library], in the form of all states, at the
-     one reading.
-   - [normal_mode_claim] and [fold_right_text_claim]
-     (SimplifySimplesCallsPortSpec.v), [fold_left_map2_text_claim]
-     (SimplifyFoldLeftMap2TextSpec.v) and [list_rev_claim]
-     (SimplifyFoldMeetsStatesSpec.v): a constant and three contracts
-     of text. The two of SimplifySimplesCallsPortSpec.v are the
-     fields [normal_is_normal] and [list_fold_right] of [simples],
-     as the comments at their definitions say.
-   - [readings_follow] (SimplifyStatesSpec.v) of the states of record
-     at the one reading.
-   - [good_meet_valued] and [good_kept_by_meets] of [good].
-   - [cue_update_keeps] and [cue_parts_held]
-     (SimplifyRecordUseStatesSpec.v). The one: a call of the text
-     that adds the use keeps the states; the list of record has no
-     site of that call. The other: a law of [held] that no proved
-     law gives. Each is a premise; the head of that file says why.
-   - The relation [kept] and what the walk takes of it (it is
-     transitive; the record of a use and [DA.map_flow_acc] keep it,
-     in the form of all states).
-   - Of the accumulator, the [Apply_cont], the old uses and the
-     arity: what the walk takes, BUT TWO. [use_width_is_64]:
-     the width is asked at its call, in [record_use_calls].
-     [fold_meets_keep]: the nest is in its place.
-   - The nest [apply_cont_down_calls], at [s0].
-
-   WHAT THE STATEMENT ASKS LESS AND WHAT IT ASKS MORE than the walk in
-   the tree. NEITHER IS SAID TO FOLLOW FROM THE OTHER.
-   LESS: the groups [simples] and [environments] are not taken. In
-   their place are the nest, which asks at the calls of this walk, at
-   the states with [ok] of the record that stay from the anchor of
-   each call and hold its inputs, and the two fields of [simples]
-   named above. The heads of SimplifySimplesCallsPortSpec.v and
-   SimplifyRecordUseStatesSpec.v say what [simples_calls] and
-   [record_use_calls] ask.
-   MORE: the two contracts of text of the fold; [readings_follow];
-   [cue_update_keeps] and [cue_parts_held]; and that the state of
-   the call has [ok] and holds the accumulator and the [Apply_cont].
-
-   ONE READING [R], THE SAME AT EACH STATE: the groups are
-   taken at it, and the nest is asked at [fun _ => R].
-
-   WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known.
-   - Of [simples_calls]: the head of SimplifySimplesCallsPortSpec.v,
-     at the words WHAT MAY NOT HOLD OF A CALL OF THE COMPILER.
-   - Of the two nests of the fold of the meets that
-     [record_use_calls] takes ([fold_meets_calls] and
-     [fold_meets_claims_calls]): the head of
-     SimplifyFoldMeetsAtCallsSpec.v, at the words WHAT MAY NOT HOLD
-     OF THE COMPILER.
-   - Of the width of 64 bits, which [record_use_calls] asks where
-     [T.Typing_env.machine_width] returns: it is false of a 32-bit
-     build. The comment at [use_width_is_64] (SimplifyApplyContSpec.v)
-     says so of the premise.
-   - Of [cue_update_keeps] and of [cue_parts_held]: the head of
-     SimplifyRecordUseStatesSpec.v, at the words WHAT MAY NOT HOLD OF
-     THE COMPILER: NOTHING IS KNOWN OF WHETHER THEY HOLD.
-   - Of the other premises this file says nothing.
-   No sentence of this file says what the model shows.
-
-   TESTED: NOT YET, of the nest as it is stated here. Counts on runs
-   at calls of two kinds are told, with what they do not show, in the
-   heads of SimplifySimplesCallsPortSpec.v (WHAT A COUNT ON RUNS
-   FOUND AT THE CALL) and of SimplifyFoldMeetsStatesSpec.v (WHAT A
-   COUNT ON RUNS FOUND AT THE MEET OF THE FOLD). A COUNT IS NOT THE
-   PREMISE. This file adds no count.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows the nest of a call
-      of the compiler.
-   2. THE STATES ARE THE STATES OF RECORD ([record_states starts]).
-   3. ONE READING, as said above.
-   4. THE REST [down_to_up] is asked from EACH state with [ok] that
-      stays from [s0] and holds what it is given, and not from the
-      state of a run only.
-   5. PROVED IN SimplifyApplyContDownCallsProofs.v. NOT USED by a file
-      that was in the folder before this one.
-
-   WHERE THE TEXT IS FROM. The statement is the text of the statement
-   of the lemma [simplify_apply_cont_core_kept_wide], with the
-   changes said above; [met_chain] of that lemma is written
-   [meets_chain]. The head of SimplifyFoldMeetsStatesSpec.v says of
-   the two: [meets_chain] holds where [met_chain] holds, and only
-   there ([meets_chain_is_met_chain], SimplifyFoldMeetsStatesProofs.v).
-   No function of the compiler is transcribed here. The selected
-   calls asked by [apply_cont_down_calls] have the order of
-   Simplify's Rocq text, with the omission named in the CR above. *)
+   It concludes: if the rest [down_to_up] ends in [Q s0] from every state
+   that comes after [s0] ([stays]) under the conditions given below, so does
+   [simplify_apply_cont] from [s0], at every fuel: where the run returns,
+   [Q s0] holds of the value and the state after. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
@@ -206,14 +90,15 @@ Import ListNotations.
 (* 1. The calls of the walk                                                 *)
 (* ======================================================================== *)
 
-(* THE CALLS OF THE WALK, from the state [s0], in the order of the
-   text (Simplify_apply_cont_expr.v 246 to 260), for the model's
-   environment [tenv]: where the arguments of the [Apply_cont]
-   return, the calls of [simplify_simple0] on them as [simples_calls]
-   asks; and where [S.simplify_simples], [DA.denv] and the
-   continuation of the [Apply_cont] return, the record of the use as
-   [record_use_calls] asks. A PREMISE ON THE CALLS OF A STATEMENT. *)
-(* ASSUMED where a statement takes it. Not shown. *)
+(* A premise on the calls of [simplify_apply_cont], in the order of the
+   text (Simplify_apply_cont_expr.v lines 246 to 260). Each [later_ok] asks
+   its call from every state that satisfies [ok], holds the call's input and
+   comes after its anchor: [s0] for [AC.args], and for each later call the
+   state where the call before it returned. Where [AC.args] returns, the
+   calls of [simplify_simple0] on the arguments are as [simples_calls] asks
+   for [tenv]. Where [S.simplify_simples], [DA.denv] and [AC.continuation]
+   return, the calls that record the use are as [record_use_calls] asks, of
+   the types that [S.simplify_simples] returned. *)
 Definition apply_cont_down_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (dacc : Simplify.decl.Downwards_acc.t)
@@ -238,16 +123,20 @@ Definition apply_cont_down_calls (St : states)
 (* 2. The walk in the form of the states                                    *)
 (* ======================================================================== *)
 
-(* THE WAY DOWN OF AN [Apply_cont], IN THE FORM OF THE STATES. The
-   premises of [simplify_apply_cont_core_kept_wide]
-   (SimplifyApplyContCorrectProofs.v) that are not of the groups
-   [simples] and [environments]; the claims named in the head; and,
-   at the state [s0] of the call, with [ok] of the record, holding
-   the accumulator and the [Apply_cont], the calls as
-   [apply_cont_down_calls] asks. Where the rest [down_to_up], from
-   each state with [ok] that stays from [s0] and holds what it is
-   given, ends in [Q s0] where it is given what the walk
-   gives it, the text ends in [Q s0]. *)
+(* The theorem assumes that [kept], a relation between accumulators, is
+   transitive and holds between the accumulator given to
+   [DA.record_continuation_use] or [DA.map_flow_acc] and the one returned.
+
+   It assumes that the rest [down_to_up] ends in [Q s0] from every state
+   [s1] that satisfies [ok], comes after [s0] ([stays]; [s1] may be [s0])
+   and holds [dacc'] and [se], under three conditions. First, a reading of
+   the uses of [dacc'] adds to [old] one use of the continuation of the
+   [Apply_cont], whose arguments [args_m'] are canonical in [tenv] for the
+   arguments of [ac_m]; [meets_chain] relates [tenv] to the use's
+   environment for [args_m'] and [kinds] ([meets_chain_is_met_chain] shows
+   it equivalent to [met_chain] of the lemma). Second, [kept dacc dacc'] holds.
+   Third, the call and arguments in [se] satisfy [apply_cont_described]
+   with [ac_m]. *)
 Definition apply_cont_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->

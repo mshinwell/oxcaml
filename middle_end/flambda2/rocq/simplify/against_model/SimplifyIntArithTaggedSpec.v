@@ -26,79 +26,33 @@
  ******************************************************************************)
 
 
-(* THE ARITHMETIC OF TAGGED IMMEDIATES IS RIGHT: one statement of the
-   whole function [simplify] of Simplify's [Binary_arith_like], at the
-   integer operations of the tagged immediates
-   ([Binary_int_arith_tagged_immediate.simplify]).
+(* The theorem here, proved in SimplifyIntArithTaggedProofs.v, is about
+   [Tagged_arith.simplify], the function [simplify] of
+   [Binary_int_arith_tagged_immediate] (Simplify_binary_primitive.v), which
+   simplifies the integer arithmetic of two tagged immediates. README.md
+   explains the terms reading, contract, model, Rocq text of Simplify and
+   [if_returns].
 
-   Under the readings and five groups of contracts
-   (SimplifyReadingsSpec.v, SimplifyContractsSpec.v): if the inputs read
-   as the model's, and [simplify] returns, its result reads as a
-   decision that is right of the model's term of the operation
-   (SimplifyOutcomeSpec.v). For every answer of the two provers, and
-   for any sets of known numbers on which [simplify] returns (of a set
-   that is empty: NOT SAID, below).
+   If the function returns a result [r], then some decision [a] is a reading
+   of [r] ([result_reads], SimplifyReadingsSpec.v), and [decision_correct]
+   holds of [a] for the model's term [arith op arg1_m arg2_m]. A decision
+   (SimplifyOutcomeSpec.v) is one of the model's outcomes, or a new term
+   together with a type for its variable.
 
-   NOT COVERED: a run on which a prover answers a number that does not
-   fit (the two premises [answer_fits], one for the type of each
-   argument). That the numbers in the types of an environment have the
-   width of the machine is an invariant that nothing here checks; the
-   statements in the tree of this folder have it as a premise too.
-   NOT COVERED: an accumulator whose typing environment is bottom
-   (the premise [is_bottom tenv = false]). By the model's
-   [bottom_not_satisfied_statement] no state satisfies such an
-   environment, and by its [bottom_refines_under_statement] nothing has
-   to be kept under it. But a typing environment of the compiler that
-   is bottom answers the bottom type for every name, and the claim
-   about [DA.add_variable] is not made there
-   (SimplifyContractsSpec.v, [make_variable]).
-   NOT COVERED: a variable of the result for which the accumulator has
-   a type already (the premise [type_of_variable R dacc x = None]).
-   The binders of Simplify are meant to be fresh; the model's statement
-   for a [Let] whose variable gets a type
-   ([let_int_arith_tagged_these_statement]) has the same premise on the
-   model's side.
-
-   NOT SAID: that [simplify] returns. At three places the text of
-   Simplify asserts that a set of known numbers is not empty
-   (Simplify_binary_primitive.v, lines 692 to 695, 725 to 726 and 738
-   to 739). A run in which such an assertion fails does not return, and
-   the statement says nothing of it.
-   NOT SAID: the type that Simplify gives the variable of the result
-   where the term becomes a simple, and where the result is Invalid.
-   The reading of a result does not read that type there
-   (SimplifyReadingsSpec.v, at [result_reads]).
-   NOT SAID: what the caller does with the result.
-   NOT SAID: that the answer of Simplify is the answer of the model's
-   own function. The two differ: where Simplify answers the negation or
-   the bitwise complement of the other argument, the model's function
-   answers that it cannot simplify (the comment of the model's
-   deprecated/simplify/FlambdaSimplifyPassSpec.v, lines 401 to 403).
-   The limits of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
-   [num_minus_one] of [numbers]; [make_constant_of_number] and
-   [make_zero] of [makers], which cannot all hold of the compiler, with
-   no condition on the reading (README.md, the section CLAIMS THAT DO
-   NOT HOLD OF THE COMPILER).
-
-   ON RUNS: reach not shown. By a count outside this tree (version 7 of
-   the table of reach, row simplify_arith_tagged_binds), on runs of
-   Simplify on the tree's test units the cited checker reports no
-   failure among its selected checks on 1861 of the 1931 calls of the
-   dispatcher on an arithmetic of tagged immediates that it checked (of
-   1995; 1861 and 1931 as version 21 of the table of reach gives them,
-   with the bound 33000 on the checker's work in a unit). THE ROW COUNTS
-   THE PREMISES OF THE LATER STATEMENT of the same function
-   (SimplifyIntArithTaggedBindsSpec.v). Of the premises of this one it
-   checks the readings of the environment, of the two simples and of the
-   two types, [width_is_64], [answer_fits], [argument_type] and
-   [well_formed_input]; it does not check what is asked of the term
-   given, that the environment is not bottom, nor [type_of_variable].
-
-   The proof is in SimplifyIntArithTaggedProofs.v. This file follows no
-   file of the compiler. *)
+   The theorem assumes five groups of contracts: [numbers], [sets],
+   [lists], [makers] and [provers] (SimplifyContractsSpec.v). It assumes
+   [inputs_read]: [tenv] is a reading of [dacc], the arguments and their
+   types have readings, and [term] has the reading
+   [arith op arg1_m arg2_m]. It assumes that the environment of [dacc]
+   gives the machine width 64 bits if the calls that fetch it return, and
+   that each number that the prover of tagged immediates answers for an
+   argument type satisfies [fits] ([answer_fits]). It assumes that [tenv]
+   is not bottom and that the accumulator has no type for the result
+   variable. Of each argument it assumes [argument_type]
+   (FlambdaSimplifyPrimitivesSpec.v): the argument may occur in terms and
+   its type is the one that [tenv] gives it at the normal name mode. Last,
+   it assumes [well_formed_input]: the types of [tenv] and the argument
+   types are well formed. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -110,13 +64,7 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_primitive Simple Simplify_primitive_result.
 From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 
-(* [term] is the term that Simplify is given, [x] the variable of the
-   result. The model's term is the operation [op] on what the two
-   arguments read as. FOR THE 64-BIT WIDTH ONLY: the premise
-   [width_is_64] (decision D17 of the model, which is open). The four
-   premises after it: the numbers that the prover answers for each
-   argument fit, the environment is not bottom, and the variable of the
-   result is fresh. *)
+(* [term] is the term given to Simplify and [x] the result variable. *)
 Definition simplify_arith_tagged_correct_statement : Prop :=
   forall R : readings,
     numbers R -> sets R -> lists -> makers R -> provers R ->
@@ -130,9 +78,16 @@ Definition simplify_arith_tagged_correct_statement : Prop :=
       (ty2_m : FlambdaTypeGrammar.flambda_type),
       inputs_read R dacc term arg1 arg1_ty arg2 arg2_ty tenv
         (arith op arg1_m arg2_m) arg1_m ty1_m arg2_m ty2_m ->
+      (* CR-someday mshinwell: the next three premises leave out runs whose
+         machine width is not 64 bits, and runs in which the prover of tagged
+         immediates answers a number that does not fit. *)
       width_is_64 dacc ->
       answer_fits R dacc arg1_ty ->
       answer_fits R dacc arg2_ty ->
+      (* CR-someday mshinwell: the next two premises leave out a reading
+         [tenv] that is bottom and a result variable for which the
+         accumulator already has a type. The contract [make_variable]
+         (SimplifyContractsSpec.v) is not made for either. *)
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->

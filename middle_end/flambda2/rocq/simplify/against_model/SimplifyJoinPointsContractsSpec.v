@@ -25,32 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE JOIN AT A JOIN POINT: the claims about the
-   compiler that the theorems about [join] and about the cases of
-   [compute_handler_env] of Join_points.v in which a join is made
-   take, beside the groups that the theorems before them take. ONE
-   NEW GROUP: [join_calls], and one definition, [runs_as]. It changes
-   no other group.
+(* This file declares the contracts of the join at a join point. The
+   theorems about [join] and about the cases of [compute_handler_env] in
+   which a join is made (Join_points.v) assume them, in addition to the
+   groups that the theorems before them assume. The file adds one group,
+   [join_calls], and one definition, [runs_as]; it changes no other group.
+   README.md explains the terms contract and Rocq text of Simplify, and
+   says, at the words "WHICH JOIN AND WHICH MEET", which join and which
+   meet are meant here.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under the tree of this commit (stdlib/ is
-   at its root; simplify/ is under middle_end/flambda2/).
+   The fields of [join_calls] are unproved claims about functions of the
+   compiler. Each says what holds of a result of a function wherever the
+   function returns; none says that a function returns. The join of the
+   equations of common subexpressions takes three getters, which fetch the
+   typing environment, the rewrite id and the equations of common
+   subexpressions of a use of the continuation. The field
+   [cse_join_getters] lets a statement speak of a call of that join without
+   writing the getters that the compiler passes to it.
 
-   NO FIELD IS A GENERAL CLAIM THAT A FUNCTION RETURNS. Each says what
-   holds of what a function returns, wherever it returns.
-   ONE FIELD IS OF ANOTHER KIND THAN THE OTHERS: [cse_join_getters]
-   says that a function of the compiler tells the functions that it
-   is given apart only by what they do on the uses that it is given.
-   It is what lets a statement speak of a call of that function
-   WITHOUT WRITING THE FUNCTIONS THAT THE COMPILER GIVES IT.
-   LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   Each field names the lines of the OCaml source that were read, as paths
+   from the root of the tree, where simplify/ stands for
+   middle_end/flambda2/simplify/. The file transcribes no file of the
+   compiler. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -63,25 +59,19 @@ Import ListNotations.
 (* 1. Two functions that the join calls                                     *)
 (* ======================================================================== *)
 
-(* Two computations run the same: with every fuel and from every
-   state they end the same, with the same state. *)
+(* [runs_as m m'] holds when the computations [m] and [m'], run with any
+   fuel from any state, have the same result: the same value or exception
+   with the same final state, or both run out of fuel. This is not the
+   [runs_as] of FlambdaModelPrimitiveRunsSpec.v, which relates terms of the
+   model. *)
 Definition runs_as {A : Type} (m m' : M A) : Prop :=
   forall (n : nat) (s : ocaml_state), run m n s = run m' n s.
 
 Record join_calls : Prop := {
-  (* [List.filter_map], where every call answers an element: what
-     holds of the element that each call answers, for the element at
-     one place, holds of the element returned at that place. So no
-     element is dropped. NOTHING IS CLAIMED where a call answers no
-     element. *)
-  (* ASSUMED. Read: stdlib/list.ml 283 to 288. Tested: by a test
-     outside this tree, on 27 November 2026: the compiler's
-     [List.filter_map] with a function that answers an element on
-     every element, on 6 lists built by hand: the list returned has
-     the length of the list given and is, place by place, what the
-     function answers, in 6 of 6; a control (a function that answers
-     no element on some elements, where the field claims nothing)
-     returns a list of another length in 4 of 4. *)
+  (* If every call of [f] on an element [a] of [l] that returns gives
+     [Some b] with [holds a b], then [holds] relates each element of [l] to
+     the element at the same place of any result of [List.filter_map f l].
+     Read: stdlib/list.ml, lines 283 to 288. *)
   filter_map_inv :
     forall (A B : Type) (f : A -> M (option B)) (l : list A)
       (holds : A -> B -> Prop),
@@ -90,47 +80,12 @@ Record join_calls : Prop := {
          if_returns (f a) (fun r => exists b : B, r = Some b /\ holds a b)) ->
       if_returns (Simplify.decl.List.filter_map f l)
         (fun l' => Forall2 holds l l');
-  (* The join of the equations of common subexpressions
-     ([Common_subexpression_elimination.join]) uses its three getters
-     only by calling them on the uses that it is given: with three
-     other getters that run the same on each of those uses
-     ([runs_as]), what holds of what it returns, wherever it returns,
-     holds too. *)
-  (* ASSUMED. Read: simplify/common_subexpression_elimination.ml 464
-     to 481 (the three getters are called on the elements of the list
-     of the uses, in one [List.map], and nowhere else).
-     IT IS A PARTICULAR CLAIM ABOUT THIS FUNCTION OF THE COMPILER, an
-     extensionality in its getters on the uses given: assumed, not
-     proved here. MAY FAIL IF the function told two getters apart
-     otherwise than by what they do on the uses given.
-     WHAT THE FIELD SAYS AND DOES NOT SAY: its premise about the
-     getters is [runs_as] (each pair ends the same, with the same
-     state, with every fuel and from every state); its conclusion
-     carries a property that holds of EVERY return of the join with
-     the first getters to every return with the second. IT DOES NOT
-     PAIR TWO RUNS OF THE JOIN from one state.
-     Tested: by a test outside this tree, on 27 November 2026: the
-     compiler's function on 6 lists of uses (of 0 to 3 uses) and 2
-     lists of parameters, built by hand, with THREE TRIPLES OF GETTERS
-     that agree on the uses given (the fields of a use; the same on
-     the uses given and those of another use elsewhere; the same with
-     ONE COUNTER THAT THE THREE GETTERS SHARE): the three answers are
-     the same AS PRINTED in 12 of 12 (an answer in 8, none in 4), and
-     the counter is at three times the number of the uses in 12 of 12
-     (THE TOTAL of the calls of the three getters: the test does not
-     count the calls of one getter, nor those on one use); a control
-     (a triple that differs on a use given) differs in 8 of 8.
-     WHAT IS COMPARED IS A PRINTED PROJECTION OF THE ANSWERS, no
-     equality of values: four parts are printed; each new variable
-     that the function makes is named by its place among the extra
-     parameters; the lines of the extension are sorted; of the
-     allowed names only the names are taken, sorted.
-     THE TEST IS NOT OF THE PREMISE AS IT IS STATED: the getters of
-     the test return the same values, and the counting ones change
-     the counter, so they do not end with the same state; the calls
-     of the test start from different states (the function makes new
-     variables at each call). A TEST OF SOME TRIPLES DOES NOT SHOW
-     THE CLAIM OF EVERY TRIPLE. *)
+  (* [Common_subexpression_elimination.join] calls its three getters only on
+     the uses that it is given. If three other getters run as the first three
+     ([runs_as]) on each of those uses, a property of every result of the
+     join with the first getters holds of every result with the other three.
+     Read: simplify/common_subexpression_elimination.ml, lines 464 to 481,
+     where the getters are called on the uses in one [List.map] only. *)
   cse_join_getters :
     forall (A : Type) (te : Simplify.decl.Flambda2_types.Typing_env.t)
       (cse : Simplify.decl.Common_subexpression_elimination.t)

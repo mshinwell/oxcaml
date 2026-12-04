@@ -25,138 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A DRAFT, ON THE KIT OF CODES, WITH THE THEOREM OF THE BINDING
-   (SimplifyBindingStatesSpec.v). THE RIGHT DECISION OF [Box_number] AND
-   OF [Tag_immediate] ([simplify_box_number] and
-   [simplify_tag_immediate] of Simplify's Rocq text,
-   Simplify_unary_primitive.v 295 and 321): THE TWO STATEMENTS AT THE
-   STATES OF RECORD THAT STATE AGAIN THE LANDED
-   [simplify_box_number_correct] AND [simplify_tag_immediate_correct]
-   (SimplifyUnaryPrimitivesProofs.v 203 and 152): rows 168 and 167 (THE
-   NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY WHICH THIS
-   TREE HAS NOT; a number with no name beside it names nothing in this
-   tree). They are proved in SimplifyBoxTagCorrectStatesProofs.v, and
-   the five bridges of section 4 in
-   the first part of that file.
+(* The two theorems here, proved in SimplifyBoxTagCorrectStatesProofs.v, are
+   about [simplify_box_number] and [simplify_tag_immediate]
+   (Simplify_unary_primitive.v, lines 295 and 321). They restate
+   [simplify_box_number_correct] and [simplify_tag_immediate_correct]
+   (SimplifyUnaryPrimitivesProofs.v, lines 203 and 152) over the states
+   reached from the starts of Simplify by the calls of [list_of_record]
+   ([record_states]), with readings [Rs] and [Xs] that depend on the state.
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify.
 
-   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
-   not name: 112 [unary_int_arith_cases], 113 to 119 the seven
-   [int_arith_*_cases], 120 [string_length_cases], 121 to 127 the seven
-   [int_conv_*_cases], 128 [reinterp_tagged_int64_cases], 129
-   [simplify_is_int_cases], 130 [simplify_get_tag_cases]
-   (SimplifyUnaryBindsProofs.v); 131 [opaque_identity_correct_statement]
-   (SimplifyUnaryKindsSpec.v); 132 [unary_int_arith_correct], 133 to 139
-   the seven [int_arith_*_correct], 148 [reinterp_tagged_int64_correct],
-   149 [unary_int_arith_unknown], 150 to 156 the seven
-   [int_arith_*_unknown], 165 [reinterp_tagged_int64_unknown]
-   (SimplifyUnaryKindsProofs.v). The seven are in the order tagged,
-   naked_imm, int8, int16, int32, int64, nativeint.
+   Each function makes the type of the result variable from the type of the
+   argument, by one of nine makers of boxed types or by [T.tag_immediate],
+   binds the variable and makes the result; neither looks at the argument.
 
-   THE TWO FUNCTIONS.
-   - [box_number_simplify]: [Alloc_mode.For_allocations.as_type] of
-     the mode given; then, by the kind of the number, one of the nine
-     makers [T.box_float32] ... [T.box_mask] on the type of the
-     argument and the mode answered; [DA.add_variable] of the variable
-     with the type made; [SPR.create] of the term with the flag true.
-   - [tag_immediate_simplify]: [T.tag_immediate] of the type of the
-     argument; [DA.add_variable]; [SPR.create] with the flag true.
-   Neither looks at the argument.
-
-   THE FORMS are those of other files ([split_start] and [term_is_prim],
-   SimplifyUnaryArithSplitStatesSpec.v; [result_made_of],
-   SimplifyMakersStatesSpec.v; [box_reads_ok],
-   SimplifyUnaryGroupsStatesSpec.v) and those of the rows of
-   [Reinterpret] (SimplifyReinterpTaggedInt64StatesSpec.v: THE THREE
-   LAWS [reinterp_correct_laws]).
-
-   THE TWO STATEMENTS. Each is of a return of the function from a
-   state of record with [ok] that holds its inputs (row 168: the
-   mode, the accumulator, the term, the type of the argument, the
-   variable; row 167: those but the mode). [d] is the model's term
-   of the primitive on [arg_m]. UNDER the three laws and the claims
-   of the row, where the term is a primitive and the model's
-   argument has the type [ty_m] in [tenv] (the
-   [argument_type]), FROM A STATE WITH [typed_split_start]: IF THE
-   FUNCTION RETURNS a result at a state, the [result_correct]
-   at the readings of that state.
-   ROW 167 HAS ONE PREMISE MORE, A NARROWING AGAINST THE ROW IN THE TREE:
-   that the model's [must_be_singleton] HAS AN ANSWER of the type
-   made, [tag_immediate ty_m] (it is not [None]). The proof in the tree
-   closes that case by a claim that is certified not to hold
-   ([add_variable_no_singleton_answer], SimplifyUnaryPrimitivesProofs.v
-   193). That claim is not taken here, in any form; the case is
-   outside the statement. WHICH TYPES OF THE ARGUMENT THE PREMISE SHUTS
-   OUT is said by computation ([tag_immediate_singleton_statement]):
-   those at which [must_be_singleton] has no answer, and those that
-   show one constant that is neither a naked immediate nor a poison
-   of that kind.
-
-   WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
-   THEM IS PROVED OF THE COMPILER. What was read and tested of each
-   is said at the field whose text it is (named below at each claim).
-   [box_correct_claims], eleven:
-   - [bx_box_float32] ... [bx_box_mask]: each maker, IF IT RETURNS,
-     returns a type that reads, at the state after, as the model's
-     type of the boxed numbers of that kind whose contents are what
-     the type given read as at the state of the call, at some mode
-     of the model ([box_reads_ok]). The texts of the nine fields
-     [box_float32_ok] ... [box_mask_ok] of [unary_makers_ok]
-     (SimplifyUnaryGroupsStatesSpec.v).
-   - [bx_add_boxed]: [DA.add_variable] WITH A TYPE THAT READS AS SUCH A
-     TYPE OF BOXED NUMBERS ([add_variable_reads]): on an accumulator
-     whose typing environment of the text reads, at the state of the
-     call, as an environment that is not bottom, and that has there
-     no type for the variable, IF IT RETURNS, the accumulator returned
-     has for the variable, at the state after, a type that reads as
-     that same type. NARROWER THAN [make_variable_ok]
-     (SimplifyMakersStatesSpec.v), which is of every type that is no
-     alias and shows no one constant; its text gives it
-     ([groups_give_box_correct_claims]).
-   - [bx_make_result]: [SPR.create], IF IT RETURNS, returns a result
-     made of the term and of the accumulator given
-     ([result_made_of]). The text of [make_result_ok]. IT IS TAKEN FOR
-     THE ARM THAT IS RIGHT, as in rows 148 and 165: a wider use than
-     in rows 112 to 139.
-   [tag_correct_claims], four:
-   - [tg_tag_immediate]: [T.tag_immediate], IF IT RETURNS, returns a
-     type that reads, at the state after, as the model's
-     [tag_immediate] of what the type given read as. The text of
-     [tag_immediate_ok] of [unary_makers_ok].
-   - [tg_add_no_constant]: [DA.add_variable] with a type that reads as
-     a [tag_immediate ty_m] THAT SHOWS NO ONE CONSTANT: the variable
-     gets a type that reads as that same type. Narrower than
-     [make_variable_ok], which gives it.
-   - [tg_add_one_constant]: [DA.add_variable] with a type that reads
-     as a [tag_immediate ty_m] THAT SHOWS THE ONE CONSTANT [c]: the
-     variable gets a type that reads as the model's alias type of
-     that constant ([this_const c]). Narrower than
-     [make_variable_of_one_constant_ok] (SimplifyMakersStatesSpec.v),
-     which gives it.
-   - [tg_make_result]: as [bx_make_result].
-
-   THE START ([typed_split_start]): [split_start] of
-   SimplifyUnaryArithSplitStatesSpec.v (the typing environment of the
-   text of the accumulator reads as [tenv] at every later state with
-   [ok] that holds the accumulator; [tenv] is not bottom; the
-   accumulator has no type for the variable at the state of the call),
-   AND THE TYPE OF THE ARGUMENT READS AT THE STATE OF THE CALL AS
-   [ty_m].
-
-   LIMITS THAT GO WITH THE STATEMENTS.
-   - Each asks of the term only that it is a primitive: NO READING TIES
-     THE ACTUAL TERM OR ARGUMENT TO [d], as in rows 131 to 139, 148
-     to 156 and 165. What ties the type of the argument to the
-     model is the reading of the start and [argument_type].
-   - Nothing says that the function returns, nor anything of an
-     exception or of a run out of fuel.
-   - The mode of the model's type of row 168 is some mode: the
-     model's meaning of the type does not read it (the comment in
-     the tree).
-
-   NOT IN THIS FOLDER: the forms over a machine and their
-   equivalences; an Example.
-
-   This file follows no file of the compiler. *)
+   Take a state reached in that way that holds ([held]) the inputs listed at
+   each theorem and satisfies [typed_split_start], a term that is a
+   primitive, and a model argument [arg_m] whose type in [tenv] is [ty_m]
+   ([argument_type]). If the function returns a result, the result has a
+   reading as a correct decision for the model's term of the primitive on
+   [arg_m] ([result_correct]), at the readings of the state after. For
+   [simplify_tag_immediate] the theorem also assumes that the model's
+   [must_be_singleton] of [tag_immediate ty_m] has an answer. Each theorem
+   assumes [reinterp_correct_laws] and the claims on the calls of its
+   function, [box_correct_claims] or [tag_correct_claims], whose fields are
+   unproved claims. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -176,7 +69,7 @@ Import ListNotations.
 (* 1. The functions, the model's terms, the claims                          *)
 (* ======================================================================== *)
 
-(* The two functions of the text. *)
+(* The two functions of the Rocq text of Simplify. *)
 Definition box_number_simplify (kind : K.Boxable_number.t)
     (alloc_mode : Simplify.decl.Alloc_mode.For_allocations.t)
     (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
@@ -189,7 +82,7 @@ Definition tag_immediate_simplify (dacc : DA.t) (term : Named.t)
   Simplify.Simplify_unary_primitive.simplify_tag_immediate dacc term arg
     arg_ty x.
 
-(* The model's terms: the ones in the tree. *)
+(* The model's terms of the two primitives on [arg_m]. *)
 Definition box_number_term (kind : K.Boxable_number.t) (arg_m : simple)
     : named :=
   Prim
@@ -201,13 +94,12 @@ Definition tag_immediate_term (arg_m : simple) : named :=
   Prim (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Tag_immediate)
     [arg_m].
 
-(* [DA.add_variable] OF A VARIABLE WITH A TYPE THAT READS AS [ty_m]: on an
-   accumulator whose typing environment of the text reads, at the
-   state of the call, as an environment that is not bottom, and that
-   has there no type for the variable, the accumulator returned has
-   for the variable, at the state after, a type that reads as
-   [ty_res]. A FORM: it is a claim only at the model's types at which
-   a record below takes it. *)
+(* A form of claim on [DA.add_variable], at a state with [ok] that holds
+   [dacc], [x] and [ty] ([if_returns_ok], as for the fields of the records
+   below). If there [tenv] is a reading of the typing environment of the text
+   of [dacc] and is not bottom, the reading gives [x] no type in [dacc] and
+   [ty] has the reading [ty_m], and if the call returns, the accumulator
+   returned gives [x] a type with the reading [ty_res] at the state after. *)
 Definition add_variable_reads (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (ty_m ty_res : flambda_type)
     : Prop :=
@@ -223,9 +115,13 @@ Definition add_variable_reads (St : states) (Rs : ocaml_state -> readings)
            type_of_variable (Rs s') dacc' x = Some ty'
            /\ type_reads (Rs s') ty' ty_res).
 
-(* THE CLAIMS OF ROW 168 ([Box_number]). *)
+(* The claims on the calls of [simplify_box_number]. *)
 Record box_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
+  (* If a maker returns and its input type has a reading, its result has a
+     boxed type as a reading, with those contents and some model allocation
+     mode ([box_reads_ok]). These are the fields [box_float32_ok] to
+     [box_mask_ok] of [unary_makers_ok] (SimplifyUnaryGroupsStatesSpec.v). *)
   bx_box_float32 :
     box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
   bx_box_float :
@@ -245,12 +141,18 @@ Record box_correct_claims (St : states) (Rs : ocaml_state -> readings)
     box_reads_ok St Rs T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
   bx_box_mask :
     box_reads_ok St Rs T.box_mask FlambdaKindModel.Boxable_naked_mask;
+  (* [DA.add_variable] satisfies [add_variable_reads] with [ty_m] and [ty_res]
+     both the same model type of boxed numbers. [make_variable_ok]
+     (SimplifyMakersStatesSpec.v) gives this claim. *)
   bx_add_boxed :
     forall (k : FlambdaKindModel.boxable_number) (ty_m : flambda_type)
       (mode_m : FlambdaTypeGrammar.Alloc_mode.t),
       add_variable_reads St Rs Xs
         (FlambdaTypeGrammar.box_number k ty_m mode_m)
         (FlambdaTypeGrammar.box_number k ty_m mode_m);
+  (* If [SPR.create] returns, its result is simplified, not Invalid, and has
+     the accumulator given; for a simple or a primitive it keeps the term given
+     ([result_made_of]). This is the claim [make_result_ok]. *)
   bx_make_result :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
@@ -258,27 +160,38 @@ Record box_correct_claims (St : states) (Rs : ocaml_state -> readings)
         (fun _ r _ => result_made_of r term dacc)
 }.
 
-(* THE CLAIMS OF ROW 167 ([Tag_immediate]). *)
+(* The claims on the calls of [simplify_tag_immediate]. *)
 Record tag_correct_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
+  (* If [T.tag_immediate] returns and the type given has the reading [ty_m]
+     at the state of the call, the type returned has the reading
+     [tag_immediate ty_m] at the state after. This is [tag_immediate_ok] of
+     [unary_makers_ok]. *)
   tg_tag_immediate :
     forall (ty : T.t) (ty_m : flambda_type),
       if_returns_ok St ty (T.tag_immediate ty)
         (fun s ty' s' =>
            type_reads (Rs s) ty ty_m ->
            type_reads (Rs s') ty' (FlambdaTypeGrammar.tag_immediate ty_m));
+  (* [DA.add_variable] satisfies [add_variable_reads] with both of its types
+     [tag_immediate ty_m], where the model's [must_be_singleton] answers
+     [Some None] for that type. [make_variable_ok] gives it. *)
   tg_add_no_constant :
     forall ty_m : flambda_type,
       FlambdaTypeGrammar.must_be_singleton
         (FlambdaTypeGrammar.tag_immediate ty_m) = Some None ->
       add_variable_reads St Rs Xs (FlambdaTypeGrammar.tag_immediate ty_m)
         (FlambdaTypeGrammar.tag_immediate ty_m);
+  (* The same where [must_be_singleton] shows the one constant [c]: the
+     variable gets a type with the reading [this_const c], the model's alias
+     type of [c]. [make_variable_of_one_constant_ok] gives it. *)
   tg_add_one_constant :
     forall (ty_m : flambda_type) (c : FlambdaModel.const),
       FlambdaTypeGrammar.must_be_singleton
         (FlambdaTypeGrammar.tag_immediate ty_m) = Some (Some c) ->
       add_variable_reads St Rs Xs (FlambdaTypeGrammar.tag_immediate ty_m)
         (FlambdaTypeGrammar.this_const c);
+  (* This is the same claim as [bx_make_result]. *)
   tg_make_result :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
@@ -290,9 +203,9 @@ Record tag_correct_claims (St : states) (Rs : ocaml_state -> readings)
 (* 2. The start                                                             *)
 (* ======================================================================== *)
 
-(* THE START OF THE TWO ROWS, of the state [s] of the call: that of the
-   right decision ([split_start]), and the type of the argument reads
-   AT [s] as [ty_m]. *)
+(* The start of the two theorems at the state [s] of the call: [split_start]
+   (SimplifyUnaryArithSplitStatesSpec.v) holds at [s], and [arg_ty] has the
+   reading [ty_m] at [s]. *)
 Definition typed_split_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (dacc : DA.t) (arg_ty : T.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (ty_m : flambda_type)
@@ -303,7 +216,8 @@ Definition typed_split_start (St : states) (Rs : ocaml_state -> readings)
 (* 3. The two statements                                                    *)
 (* ======================================================================== *)
 
-(* Row 168: [simplify_box_number_correct]. *)
+(* [d] is the model's term of [Box_number] on [arg_m]. The start state holds
+   the mode, [dacc], [term], [arg_ty] and [x]. *)
 Definition simplify_box_number_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -325,8 +239,8 @@ Definition simplify_box_number_correct_states_statement : Prop :=
         (fun _ (r : SPR.t) s' =>
            SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* Row 167: [simplify_tag_immediate_correct], WHERE THE MODEL'S
-   [must_be_singleton] HAS AN ANSWER OF THE TYPE MADE. *)
+(* [d] is the model's term of [Tag_immediate] on [arg_m]. The start state
+   holds [dacc], [term], [arg_ty] and [x]. *)
 Definition simplify_tag_immediate_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -338,6 +252,9 @@ Definition simplify_tag_immediate_correct_states_statement : Prop :=
       let d := tag_immediate_term arg_m in
       term_is_prim term ->
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg_m ty_m ->
+      (* CR-someday mshinwell: This premise leaves out the argument types at
+         which the model's [must_be_singleton] of [tag_immediate ty_m] has no
+         answer; [tag_immediate_singleton_statement] says which they are. *)
       FlambdaTypeGrammar.must_be_singleton
         (FlambdaTypeGrammar.tag_immediate ty_m) <> None ->
       if_returns_okp (record_states starts)
@@ -352,7 +269,8 @@ Definition simplify_tag_immediate_correct_states_statement : Prop :=
 (* 4. Bridges (statements)                                                  *)
 (* ======================================================================== *)
 
-(* The two terms are the ones in the tree. *)
+(* [box_number_term] and [tag_immediate_term] are the model's terms of
+   [Box_number] and [Tag_immediate] on [arg_m]. *)
 Definition box_tag_terms_statement : Prop :=
   (forall (kind : K.Boxable_number.t) (arg_m : simple),
      box_number_term kind arg_m
@@ -366,11 +284,10 @@ Definition box_tag_terms_statement : Prop :=
             (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Tag_immediate)
             [arg_m]).
 
-(* WHAT THE NARROWING OF ROW 167 SAYS OF THE TYPE OF THE ARGUMENT: the
-   model's [must_be_singleton] of [tag_immediate ty_m], by that of
-   [ty_m]. IT HAS NO ANSWER where that of [ty_m] has none, and where
-   [ty_m] shows one constant that is neither a naked immediate nor a
-   poison of the kind of the naked immediates. *)
+(* This gives the model's [must_be_singleton] of [tag_immediate ty_m] in terms
+   of that of [ty_m]. It has no answer where that of [ty_m] has none, and
+   where [ty_m] shows one constant that is neither a naked immediate nor the
+   poison of the kind of naked immediates. *)
 Definition tag_immediate_singleton_statement : Prop :=
   forall ty_m : flambda_type,
     FlambdaTypeGrammar.must_be_singleton
@@ -389,9 +306,9 @@ Definition tag_immediate_singleton_statement : Prop :=
       | Some (Some _) => None
       end.
 
-(* THE GENERAL CLAIM ON [DA.add_variable] ([make_variable_ok],
-   SimplifyMakersStatesSpec.v), written out, GIVES THE FORM at a model's
-   type that is no alias and shows no one constant. One way. *)
+(* The claim [make_variable_ok] (SimplifyMakersStatesSpec.v), written out,
+   gives [add_variable_reads] at every model type that is not an alias and
+   for which [must_be_singleton] answers [Some None]. *)
 Definition make_variable_gives_add_reads_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -414,14 +331,16 @@ Definition make_variable_gives_add_reads_statement : Prop :=
       FlambdaTypeGrammar.must_be_singleton ty_m = Some None ->
       add_variable_reads St Rs Xs ty_m ty_m.
 
-(* The groups give the claims of row 168. *)
+(* The groups [unary_makers_ok] and [makers_claims] give
+   [box_correct_claims]. *)
 Definition groups_give_box_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
     unary_makers_ok St Rs -> makers_claims St Rs Xs ->
     box_correct_claims St Rs Xs.
 
-(* The groups give the claims of row 167. *)
+(* The groups [unary_makers_ok] and [makers_claims] give
+   [tag_correct_claims]. *)
 Definition groups_give_tag_correct_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

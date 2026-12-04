@@ -26,83 +26,31 @@
  ******************************************************************************)
 
 
-(* (U) THE WAY UP OF AN [Apply_cont] WHOSE REWRITE ADDS ARGUMENTS, SOME
-   OF THEM [Let]s OF NEW VARIABLES: THE STATEMENT (its proof:
-   SimplifyApplyContExtraLetProofs.v). The second statement of the
-   leaf of SimplifyApplyContExtraSpec.v: as there, [k] stays,
-   with no shortcut, and has a rewrite that reads as two masks, but at
-   this use an extra argument may be a [New_let_binding v prim]:
-   Simplify binds [v] to [prim] and passes [v] (Apply_cont_rewrite.v,
-   [make_rewrite]), and puts the [Let]s around the rebuilt application
-   ([RE.bind_no_simplification], from [EB.rewrite_apply_cont0]).
+(* The theorem here, proved in SimplifyApplyContExtraLetProofs.v, is about
+   [rebuild_apply_cont] (Simplify_apply_cont_expr.v) on an [Apply_cont] whose
+   continuation has a rewrite that adds extra arguments and, as in the first
+   theorem of SimplifyApplyContExtraSpec.v, stays ([stays_kept]: it is not
+   inlinable, or is a return or exception continuation). Here an extra
+   argument may also be a [New_let_binding v prim]: Simplify binds [v] to
+   [prim] and passes [v] ([make_rewrite], Apply_cont_rewrite.v), and puts the
+   [Let]s around the rebuilt application ([RE.bind_no_simplification], called
+   from [EB.rewrite_apply_cont0]). README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
-   THE ORDER OF THE [Let]s. That [make_rewrite] puts the binding of
-   each extra argument before those of the extra arguments before it
-   is SHOWN by the proof, from its text ([make_rewrite_lets]). That
-   [bind_no_simplification] reverses that list and puts each binding
-   around the term made so far, so that the first of the list it is
-   given is outermost, is PART OF THE ASSUMED CLAIM [re_bind_lets]
-   below (simplify/rebuilt_expr.ml 313 to 340; Rebuilt_expr.v 523 to
-   565). So the [Let] of the LAST extra argument is OUTERMOST: the term
-   is [nest_lets (rev lets) application], where [lets] are the
-   bindings in the order of the extra arguments.
+   The proof shows from the text that [make_rewrite] lists the new bindings
+   in the reverse order of the extra arguments, and [re_bind_lets] below
+   assumes that [RE.bind_no_simplification] puts the first binding outermost.
+   So the rebuilt term is [nest_lets (rev lets)] around the application, with
+   [lets] in the order of the extra arguments.
 
-   THE CONCLUSION, as in SimplifyApplyContExtraSpec.v: the rebuilt term is a
-   rebuilding of the application under [answers_masked_at], by the
-   model's leaf at the innermost environment and the model's rule of
-   a [Let] of a new variable ([let_new_rebuilt_statement],
-   FlambdaModelLetContExtraSpec.v) for each [Let], from the outermost.
-   ITS MODEL PREMISES: from the environment of the application, each
-   [Let], outermost first, has a value of its kind from every start
-   ([named_gives_value]) and starts the next environment
-   ([let_starts]) ([lets_start]); the canonical elements that the
-   environment of the application answers for its arguments have the
-   values of the arguments also from every start under the innermost
-   environment (the rebuilt application is run there); no variable of a
-   [Let] is free in the application, nor read by [passes], nor by
-   [after] ([answers_stable]); and the premise of the model's leaf
-   ([passes_at_use]) at the innermost environment, where the extra
-   arguments include the variables of the [Let]s.
-
-   ITS PREMISES ON SIMPLIFY: the groups of SimplifyApplyContExtraSpec.v and
-   [inline_texts], [inline_terms] (SimplifyExprInlineContractsSpec.v,
-   for the readings of variables and of [Are_rebuilding_terms]); and,
-   its own, the group [extra_let_texts], ASSUMED and tested as facts
-   of the compiler's values: [Flambda.Named.create_prim] of a primitive
-   that reads ([PRp]) gives a term that reads ([PRt]);
-   [Bound_var.create] gives a bound variable of the variable given;
-   [RE.bind_no_simplification] of bindings that read, around a term
-   that reads, reads as the [Let]s in the order above. [PRt] is any
-   relation: no law of [PRt] and free names is assumed; of the free
-   names, the group has only what [re_bind_lets] claims of what
-   [RE.bind_no_simplification] answers, where it returns.
-
-   WHICH [New_let_binding]s THIS REACHES. [PRp] (of a primitive) and
-   [PRt] (of a term) are arguments. In the compiler, the only maker of
-   [New_let_binding] is the unboxing of continuation parameters
-   (simplify/unboxing/unboxing_epa.ml 64 to 74), with the primitive
-   [unboxing_prim] of an unboxer (unboxers.ml): [Unary Untag_immediate]
-   (line 49), [Unary (Unbox_number _)] (68 to 214), an immutable [Unary
-   Block_load] (226 to 227), [Unary Project_value_slot] (243 to 245).
-   By a count at the calls of [make_rewrite] in the standard library
-   and the tests, the primitives of a [New_let_binding] are mostly
-   [Untag_immediate]; [Block_load] is at 6 or 19 calls in each set of
-   files compiled. Of the readings in the tree, only [block_load_reads]
-   (SimplifyBlockAccessContractsSpec.v) reads one of them: a
-   [Block_load] of access kind [Values], not [Naked_floats] nor [Mixed];
-   [primitive_reads] and [kinds_primitive_reads] read neither
-   [Untag_immediate] nor [Unbox_number]; [Project_value_slot] reads
-   nowhere. So, with [PRp := block_load_reads], this reaches only those
-   few [Block_load]s; the others wait for readings of their primitives.
-
-   NOT COVERED: an extra argument [New_let_binding] that is UNUSED
-   (the text keeps its [Let] where another extra argument needs it:
-   [required_by_other_extra_args]); [New_let_binding_with_named_args]
-   (the text stops at an [Apply_cont]: vacuous); what
-   SimplifyApplyContExtraSpec.v does not cover.
-
-   This file follows no file of the compiler; it names functions of
-   Simplify's Rocq text and writes out none. *)
+   As in SimplifyApplyContExtraSpec.v, if [after_rebuild] gives [Q] on return
+   for each rebuilt term that [rebuilt_under] accepts as a rebuilding of
+   [Apply_cont ac_m] under [answers_masked_at], and for each accumulator that
+   keeps the upwards environment and creation accumulator of [uacc] and adds the
+   free variables of that term to its names, [rebuild_apply_cont] gives [Q] on
+   return. The theorem assumes the groups of contracts of that file,
+   [inline_texts] and [inline_terms] (SimplifyExprInlineContractsSpec.v), and
+   [extra_let_texts] below, whose fields are unproved claims. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
@@ -135,7 +83,8 @@ Local Abbreviation Lt :=
 (* The readings                                                             *)
 (* ======================================================================== *)
 
-(* The [Let]s nested, the first outermost. *)
+(* [nest_lets lets e] nests the [Let]s of [lets] around [e], the first
+   outermost. *)
 Fixpoint nest_lets (lets : list Lt) (e : FlambdaModel.expr)
     : FlambdaModel.expr :=
   match lets with
@@ -143,9 +92,10 @@ Fixpoint nest_lets (lets : list Lt) (e : FlambdaModel.expr)
   | (x, kind, d) :: lets => FlambdaModel.Let x kind d (nest_lets lets e)
   end.
 
-(* An extra argument reads as the simple [s_m] passed, and the [Let]
-   that it needs, if any: a [Simple] in scope, none; a new variable
-   bound to a primitive that reads, that [Let]. *)
+(* An extra argument has the model simple [s_m] and the optional [Let] [lt].
+   A simple in scope needs no [Let]. For a new variable [v] bound to [prim],
+   [s_m] is the reading of [v], and [lt] binds it to a term that [PRp]
+   relates to [prim]. An extra argument with named arguments has none. *)
 Definition extra_arg_reads (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
     (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
@@ -167,7 +117,8 @@ Definition extra_arg_reads (R : readings)
     False
   end.
 
-(* The [Let]s of a list of the readings, in its order. *)
+(* [lets_of] keeps the [Let]s of a list of optional [Let]s, in its
+   order. *)
 Fixpoint lets_of (lts : list (option Lt)) : list Lt :=
   match lts with
   | [] => []
@@ -175,8 +126,9 @@ Fixpoint lets_of (lts : list (option Lt)) : list Lt :=
   | Some lt :: lts => lt :: lets_of lts
   end.
 
-(* The rewrite records, for the use [id], extra arguments that read as
-   [extra_m] with the [Let]s [lets]; each that has a [Let] is used. *)
+(* For the use [id], the rewrite records extra arguments with the readings
+   [extra_m] and the [Let]s [lets], in their order, and [extra_mask] keeps
+   each extra argument that needs a [Let]. *)
 Definition use_extra_lets (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
     (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
@@ -202,9 +154,10 @@ Definition use_extra_lets (R : readings)
 (* ======================================================================== *)
 (* What Simplify's text is assumed to do                                    *)
 (* ======================================================================== *)
-(* ITS OWN CLAIMS, ASSUMED and tested as facts of the compiler's values
-   (the readings of this file are not asked by the test); none against
-   it. Read: middle_end/flambda2/terms/flambda.ml (Named.create_prim),
+(* The contracts of this file. [PRp] relates primitives, and [PRt] terms, of
+   the compiler to the model's [named]; no law links [PRt] to free names.
+   The claims are about the values that the calls give on return. Read:
+   middle_end/flambda2/terms/flambda.ml (Named.create_prim),
    middle_end/flambda2/bound_identifiers/bound_var.ml (create). *)
 Record extra_let_texts (X : expr_readings) (U : up_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
@@ -212,14 +165,16 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
            Prop)
     (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
     : Prop := {
-  (* Tested: create_prim answers Prim of the primitive and debug info given. *)
+  (* [Flambda.Named.create_prim] of a primitive that [PRp] relates to [d]
+     gives a term that [PRt] relates to [d]. *)
   named_create_prim_reads :
     forall (prim : Simplify.decl.Flambda_primitive.t)
       (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
       PRp prim d ->
       if_returns (Simplify.decl.Flambda.Named.create_prim prim dbg)
         (fun t => PRt t d);
-  (* Tested: the var of what Bound_var.create answers is the variable given. *)
+  (* [Bound_var.create] of a variable at the normal name mode gives a bound
+     variable whose variable ([bv_var]) is the one given. *)
   bound_var_create_var :
     forall (v : Simplify.decl.Variable_.t)
       (duid : Simplify.decl.Flambda_debug_uid.t),
@@ -227,14 +182,14 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
         (Simplify.decl.Bound_var.create v duid
            Simplify.decl.Name_mode.normal)
         (fun bv => SimplifyExprInlineReadingsSpec.bv_var I bv = v);
-  (* Read: simplify/rebuilt_expr.ml 313 to 340 (a fold over [List.rev
-     bindings], each step [create_let] around the term so far); Rocq
-     text: Rebuilt_expr.v 523 to 565. THE ORDER IS PART OF THE CLAIM:
-     the first binding given OUTERMOST; the free names, those of the
-     nested term. Tested: it answers the Lets in the order given, the
-     first outermost, around the body, with the free names of that
-     term. The compiler's own calls have at most two bindings; the order
-     was also asked at made-up calls of two to four bindings. *)
+  (* Suppose that terms are rebuilt, the bindings have the readings [lets],
+     the body has the reading [b], and its name occurrences [fnb] have the
+     free variables of [b] as reading. Then [RE.bind_no_simplification] gives
+     a term with the reading [nest_lets lets b], the first binding outermost,
+     whose name occurrences have the free variables of that term as reading.
+     Read: simplify/rebuilt_expr.ml lines 313 to 340, a fold over
+     [List.rev bindings] that puts each [Let] around the term so far; Rocq
+     text: Rebuilt_expr.v lines 523 to 565. *)
   re_bind_lets :
     forall (art : Simplify.decl.Are_rebuilding_terms.t)
       (bindings :
@@ -279,9 +234,11 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
 (* What the model asks of the [Let]s                                       *)
 (* ======================================================================== *)
 
-(* From [tenv], the [Let]s, the first outermost, each give a value of
-   their kind and start the next environment; [tenv'] is the
-   innermost. *)
+(* From [tenv], each [Let], the first outermost, satisfies
+   [named_gives_value]: from a [good] start in range with closed static code,
+   its defining expression returns a value of its kind in range and leaves
+   the heap and record as they are. It starts the environment of the next
+   ([let_starts]); [tenv'] is the environment inside the last. *)
 Fixpoint lets_start
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
@@ -300,6 +257,9 @@ Fixpoint lets_start
 (* The statement                                                            *)
 (* ======================================================================== *)
 
+(* [ac] has the reading [ac_m] ([apply_cont_described]), [rw] is the rewrite
+   of its continuation in [uacc], and [tenv_in] is the environment inside the
+   [Let]s, where the rebuilt application runs. *)
 Definition rebuild_apply_cont_extra_lets_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
@@ -333,18 +293,37 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
+      (* CR-someday mshinwell: The next five premises leave out an
+         [Apply_cont] with a trap action, a use specialised to another
+         continuation, a continuation with a shortcut, and a rewrite that
+         uses a parameter or an extra parameter as an invariant. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = Some rw ->
       SimplifyApplyContExtraSpec.rewrite_reads_extra W rw mask extra_mask ->
+      (* CR-someday mshinwell: This premise leaves out extra arguments
+         recorded as invalid for the use, a [New_let_binding] that
+         [extra_mask] drops, a [New_let_binding_with_named_args], at which
+         the text stops, and a primitive that [PRp] relates to no term. In the
+         compiler only the unboxing of continuation parameters makes a
+         [New_let_binding] (simplify/unboxing/unboxing_epa.ml lines 64 to 74),
+         with the primitive of an unboxer (unboxers.ml lines 49, 68 to 214,
+         226 to 227 and 243 to 245), and of these primitives only a
+         [Block_load] of access kind [Values] has a reading in the tree
+         ([block_load_reads], SimplifyBlockAccessContractsSpec.v). *)
       use_extra_lets R I PRp W rw id extra_mask extra_m lets ->
       SimplifyApplyContExtraSpec.stays_kept X uacc
         (fst (fst (ac_parts X ac))) ->
       SimplifyExprInlineReadingsSpec.uacc_rebuilds X I uacc ->
       length (FlambdaModel.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
-      (* The model's premises. *)
+      (* The premises on the model: the [Let]s start [tenv_in] from [tenv];
+         whenever [tenv] gives a simple a canonical element, the two
+         evaluate to the same result from every start under [tenv_in]; no
+         variable of a [Let] is free in the application, and [passes] and
+         [after] say the same with it bound; and [passes_at_use] holds at
+         [tenv_in]. *)
       lets_start good tenv (rev lets) tenv_in ->
       (forall s s' : FlambdaModel.simple,
          FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s s' ->

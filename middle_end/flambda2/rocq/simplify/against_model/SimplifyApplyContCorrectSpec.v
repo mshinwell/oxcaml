@@ -26,50 +26,31 @@
  ******************************************************************************)
 
 
-(* THE WAY DOWN OF AN [Apply_cont] OF THE INDUCTION OVER A TERM, AT THE
-   ONE CHOICE (SimplifyExprCorrectSpec.v): the premise
-   [correct_down_case] at [is_apply_cont], with [R], [X] and [S] each
-   one reading, the same at every state ([fun _ => R] and so on), and
-   [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt] any families of the
-   state. Below, the same at every choice of the clauses at a direct call.
-   Statements only; the proofs are in SimplifyApplyContCorrectProofs.v.
+(* This file states the way down of an [Apply_cont] in the induction over a term
+   of SimplifyExprCorrectSpec.v: the premise [correct_down_case] at
+   [is_apply_cont], at the choice that file names and at every choice of the
+   clauses at a direct call. The proofs are in SimplifyApplyContCorrectProofs.v.
+   README.md explains reading, contract, declared function and accumulator.
 
-   At a term read as an [Apply_cont], the text of [simplify_expr] asks
-   [Expr.descr], which answers [Apply_cont ac], then the declared
-   [Simplify_apply_cont_expr.simplify_apply_cont], which runs as its
-   text (the claim [text_simplify_apply_cont] of [switches]).
-   That text calls [down_to_up] at its end, on the accumulator after
-   the use is recorded and the simplified [Apply_cont]: what the
-   [simplify_apply_cont_within] says it is given, with the old uses of
-   the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof of
-   [simplify_apply_cont_down_correct_gen], whose instance at the choice that
-   picks no call is the theorem in the tree, copies the lemmas of the walk
-   with that reading of the old uses, SimplifyApplyContCorrectProofs.v). The
-   calls of the text are of the list of record. So, where the run of
-   [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run of the
-   [down_to_up] given returns, at the same fuel of the run, from a state of the
-   record with [ok] that the state at which [simplify_expr] is called stays to
-   (that state or one after it), which holds what it is given. The statement
-   does not say that [simplify_expr] called the [down_to_up], nor how often.
-   THE PREMISES: the groups that [simplify_apply_cont_within]
-   takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
-   [simples], [library], [environments], and the two laws of [good]),
-   and the group [switches] for [text_simplify_apply_cont]; what
-   the start asks is the choice's [asks_apply_cont]. The two laws of
-   [good] (SimplifyApplyContSpec.v): [good_meet_valued], [good] holds
-   only where the static environment is valid and no name under a
-   [Get_tag] relation of the environment holds an immediate; and
-   [good_kept_by_meets], a meet keeps [good]: from [tenv] to a [tenv']
-   that keeps it with the same simples bound at the normal mode, and
-   from a valuation to one extended from it that satisfies [tenv']
-   strictly with no immediate under a [Get_tag] relation of [tenv'],
-   [good] at the first gives [good] at the second.
-   THE RESTRICTION: [R], [X] AND [S] OF NO STATE. The groups and
-   lemmas are of one reading of each; the case is stated with those
-   three constant, and every other reading a family of the state, as
-   the choice has it.
+   At an [Apply_cont], [simplify_expr] calls the declared
+   [Simplify_apply_cont_expr.simplify_apply_cont], which by the contract
+   [text_simplify_apply_cont] runs as its text. The text ends with a call of
+   [down_to_up] on the accumulator in which the use is recorded and on the
+   simplified [Apply_cont]. Given the way down at smaller fuels and the way up
+   at every fuel, [correct_down_case] concludes [down_at]
+   (SimplifyExprInductionSpec.v). Suppose [simplify_expr] returns from a state
+   [s] that is [ok] in [record_states] (the calls of [list_of_record] reach it)
+   and satisfies [down_pre], including [asks_apply_cont]. Then at a state [s1]
+   at or after [s], also [ok], [down_post] holds of the arguments of
+   [down_to_up], and from [s1] it returns the same result and state at the same
+   fuel of the run. The old uses have the readings of [uses_read_wide].
 
-   This file follows no file of the compiler. *)
+   The theorem assumes the groups of contracts [texts], [cmaps], [apply_conts],
+   [simplified], [accumulator], [simples], [library], [environments] and
+   [switches], and the laws [good_meet_valued] and [good_kept_by_meets] of
+   [good] (SimplifyApplyContSpec.v). [R], [X] and [S] are the same at every
+   state, as the contracts and lemmas are about one reading of each. This file
+   follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Name.
@@ -101,9 +82,9 @@ Definition simplify_apply_cont_down_correct_statement : Prop :=
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
       Is Iu Ps PRp PRt good is_apply_cont.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* This is the statement above at every record [D] of clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises. At
+   [D_none], which picks no call, it is the statement above. *)
 Definition simplify_apply_cont_down_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)

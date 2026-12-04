@@ -25,114 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PARAMETERS OF A CONTINUATION AT THE UNKNOWN TYPES OF THEIR
-   SUBKINDS: the statement of [DE.add_parameters_with_unknown_types]
-   of Simplify (its text: env/Downwards_env.v), called with neither of
-   its optional arguments, for either value of its flag [extra].
-   Join_points.v calls it so where it makes the environment of a
-   handler without a join: it defines each parameter, in turn, and
-   gives it the unknown type of its kind and subkind.
+(* The theorem here, proved in SimplifyJoinUnknownTypesProofs.v, is about
+   [DE.add_parameters_with_unknown_types] (env/Downwards_env.v), called on a
+   downwards environment [denv] with neither of its optional arguments, for
+   either value of its flag [extra]. Join_points.v calls it so where it makes
+   the environment of a handler without a join: it defines each parameter in
+   turn and gives it the unknown type of its kind and subkind. README.md
+   explains the terms reading, contract, model, declared function and Rocq
+   text of Simplify, and the definitions [if_returns] and [typing_env_fits].
 
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [equation_terms] of
-   [environments] (coverage and conditions: the input environment, which
-   fits, with its one variable in its own cache, the name and the type
-   of the equation, and a faithful reading of the modes of the
-   environment answered), which fails as specified in its entry
-   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
-   reading outside an entry's coverage and conditions is not classified
-   by that entry; another entry may still apply.
+   If the function returns, the typing environment of the downwards
+   environment that it returns has a reading [tenv'] of which [params_typed]
+   holds: [tenv'] keeps [tenv] ([typing_env_kept]) and binds the names that
+   [tenv] binds and the parameters, and no other. Under the conditions given
+   there, bind the parameters to values of their kinds and subkinds in a
+   valuation that satisfies [tenv] strictly; some valuation that satisfies
+   [tenv'] strictly agrees with the result on the variables of [tenv'].
 
-   ON RUNS: reach not shown. The table of reach (a count outside this
-   tree, version 8, 27 November 2026) has no row for this function.
-   (No run of Simplify on a term is recorded in which the premises
-   hold together. What was checked, on states built for a test:
-   selected projections of some premises, as they were observed
-   there, one at a time; no premise that is over every fuel and
-   state is validated by it. The three fields that had no test have
-   one now, on inputs built by hand (a test outside this tree, test
-   61, on 27 November 2026). OUTSIDE, by the premises: a parameter
-   whose kind with a subkind does not read as one of the model;
-   WHERE THERE IS A PARAMETER, a machine that is not of 64 bits (of
-   no parameter the statement is of every width). That the
-   environment read fits has no test for this function (the table
-   decides that premise, from its version 6, for the functions that
-   have a row).)
-
-   THE STATEMENT. Under the readings, the six groups of contracts that
-   it shows and ALL THE PREMISES OF THE STATEMENT: if the typing
-   environment of the downwards environment reads as [tenv], and the
-   parameters as [params] and [kinds], then, IF THE FUNCTION RETURNS,
-   the typing environment of what it returns reads as an environment
-   [tenv'] of the model that has [params_typed]: [tenv'] keeps
-   [tenv]; THE NAMES THAT IT KNOWS ARE THOSE OF [tenv] AND THE
-   PARAMETERS, AND NO OTHER; the simples that may occur in terms are
-   those of [tenv] and the parameters; and a valuation OF WHICH THREE
-   THINGS ARE SUPPOSED, with the parameters bound to values of their
-   kinds and subkinds, gives a valuation that agrees with it, the
-   parameters bound, on what [tenv'] knows, satisfies [tenv']
-   strictly, and in which no name under a [Get_tag] relation of
-   [tenv'] holds an immediate. THE THREE THINGS SUPPOSED: the static
-   environment is valid; the valuation satisfies [tenv] strictly; no
-   name under a [Get_tag] relation of [tenv] holds an immediate in it.
-
-   THE ENVIRONMENT [tenv'] IS NOT NAMED: it is not said to be the
-   model's environment after its own definitions and equations. What
-   the statement says of it is what the claims about
-   [TE.add_definition] ([definitions], SimplifyBindingSpec.v), about
-   [T.Typing_env.add_equation] and about [T.unknown_with_subkind]
-   ([environments], SimplifyTypingEnvContractsSpec.v) say, for each
-   parameter in turn.
-
-   WHAT NO CONTRACT COVERS IS A PREMISE THAT THE STATEMENT SHOWS:
-   - the environment fits; the parameters are distinct, and the
-     environment knows none of them;
-   - if there is a parameter, the width of the machine of the
-     downwards environment is the 64-bit one (the claims of
-     [T.unknown_with_subkind] are of that width only);
-   - WHAT IS ASKED OF THE CALLS ([unknown_types_asks]). IT IS NO
-     RECORD OF ONE RUN: wherever the call that makes the allocation
-     modes returns, and wherever, for each parameter in turn, the two
-     calls that make its type return ([types_ask]), and then, for
-     each parameter in turn, wherever the calls of its definition
-     return, THE ENVIRONMENT AFTER THE EQUATION ON
-     THE PARAMETER STILL FITS ([equation_keeps],
-     SimplifyTypingEnvContractsSpec.v) AND KNOWS NO NEW NAME
-     ([equation_adds_no_name], SimplifyJoinUseEnvSpec.v), with every
-     fuel and from every state; and so on, from the environment that
-     the equation answers. It does not say that a call returns. No
-     field claims what an equation keeps, nor that it defines no
-     variable.
-
-   NOT SAID: that the function returns (as for
-   [DE.define_parameters], SimplifyJoinDefineSpec.v, an empty stack
-   of the variables defined by scope can make it stop). NOR AT WHICH
-   KIND [tenv'] HAS EACH PARAMETER. Nothing is said of the function
-   called with allocation modes or with a name mode, nor of the other
-   fields of the downwards environment. WHAT THE FLAG CHANGES: OF AN
-   ENVIRONMENT THAT IS RETURNED, only fields other than the typing
-   environment (the replay history, the variables defined by scope);
-   AND WHETHER THE FUNCTION RETURNS: with the flag set, the calls on
-   the replay history and on the stack of the variables defined by
-   scope are not made, so the stop at an empty stack is passed by.
-   THE LIMITS of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   The proofs are in SimplifyJoinUnknownTypesProofs.v. This file
-   follows no file of the compiler; [fold_asks] names, in their
-   order, the calls that the Rocq text of Simplify makes for one
-   parameter (env/Downwards_env.v 1055 to 1059, 917 to 926 and 474
-   to 475; the OCaml original: simplify/env/downwards_env.ml 499 to
-   503, 422 to 426 and 219 to 220); [types_ask] names the two calls
-   that make the type of one parameter (env/Downwards_env.v 1094 to
-   1096; the original: 520 to 522), each as a property of what the
-   declared call returns; and [unknown_types_asks] the call that
-   makes the allocation modes (env/Downwards_env.v 1085; the
-   original: 517). NO PROGRAM OF THE TEXT IS WRITTEN HERE: the
-   function that the text gives to [ListLabels.map2] is not named.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The theorem assumes six groups of contracts. It assumes that [tenv] is a
+   reading of the typing environment of [denv] and satisfies [typing_env_fits],
+   that the parameters have the readings [params] and [kinds] ([params_read]),
+   that they are distinct, and that [tenv] does not bind them. If there is a
+   parameter, it assumes that the machine width of [denv] is 64 bits, the only
+   width of the contracts about [T.unknown_with_subkind]. Last, it assumes
+   [unknown_types_asks], a premise on the declared calls that no contract
+   covers. The file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -154,20 +71,15 @@ Import ListNotations.
 (* 1. What is asked of the calls                                            *)
 (* ======================================================================== *)
 
-(* WHAT IS ASKED OF THE CALLS FOR THE PARAMETERS, FROM THE TYPES ON: A
-   PREMISE, NOT COVERED BY A CONTRACT. It follows the fold over the
-   parameters and their types, pair by pair, and IS NO RECORD OF ONE
-   RUN: each property is asked of a call wherever the calls before it
-   return, with every fuel and from every state ([if_returns]). It
-   does not say that a call returns. The calls for one parameter and
-   its type, from the typing environment [te]: the variable of the
-   parameter; the bound variable made of it at the normal mode; the
-   kind of the type; the bound name of the bound variable; the
-   definition in [te]; the variable of the bound variable; its name.
-   Then the equation of the type on that name, in the environment
-   that the definition answered, is asked [equation_keeps] and
-   [equation_adds_no_name]; and the next pair is asked from the
-   environment that the equation answers. *)
+(* This is the premise on the calls that define the parameters, pair by pair
+   with their types, from the typing environment [te]. Wherever the calls that
+   make the bound variable of the parameter, its name and its definition in
+   [te] return, [equation_keeps] and [equation_adds_no_name] hold of the
+   equation of the type on that name, and [fold_asks] holds of the next pair
+   from the environment that the equation returns. The calls are those of
+   env/Downwards_env.v 1055 to 1059, 917 to 926 and 474 to 475, in their
+   order (the OCaml source: simplify/env/downwards_env.ml 499 to 503, 422 to
+   426 and 219 to 220). *)
 Fixpoint fold_asks (R : readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     {struct params} : Prop :=
@@ -201,15 +113,12 @@ Fixpoint fold_asks (R : readings) (te : T.Typing_env.t)
   | _, _ => True
   end.
 
-(* WHAT IS ASKED OF THE TYPES MADE for the parameters and their
-   allocation modes, pair by pair, at a width: A PART OF THE PREMISE
-   BELOW. Wherever the call that gives the kind with a subkind of a
-   parameter returns, and wherever the call that then gives the
-   unknown type of it, at the mode and the width, returns, the same
-   is asked of the pairs after it; and [asked] is asked of the types
-   that the calls returned, in the order of the parameters. For two
-   lists of two lengths it asks nothing. It does not say that a call
-   returns. *)
+(* For lists of equal length, [asked] holds of the types made for the
+   parameters, in their order, wherever the calls that make them return: for
+   each parameter and its allocation mode, the call that gives the kind and
+   subkind of the parameter, then [T.unknown_with_subkind] at that mode and
+   [width]. The calls are those of env/Downwards_env.v 1094 to 1096, and of
+   the OCaml source 520 to 522. *)
 Fixpoint types_ask
     (width : Simplify.decl.Target_system.Machine_width.t)
     (params : list Simplify.decl.Bound_parameter.t)
@@ -226,15 +135,12 @@ Fixpoint types_ask
   | _, _ => True
   end.
 
-(* WHAT IS ASKED OF THE CALLS OF THE FUNCTION: A PREMISE, NOT COVERED
-   BY A CONTRACT. IT IS NO RECORD OF ONE RUN. Wherever the call that
-   makes one unknown allocation mode for each parameter returns, and
-   wherever, for each parameter and its mode in turn, the two calls
-   that make its type return ([types_ask], at the width of the
-   machine of the downwards environment), the fold over the
-   parameters and those types, from the typing environment of the
-   downwards environment, is asked [fold_asks]. It does not say that
-   a call returns. *)
+(* This is the premise on the declared calls of the function, which no
+   contract covers. Wherever the call that makes an unknown allocation mode
+   for each parameter returns (env/Downwards_env.v 1085; the OCaml source:
+   517), and the calls that make the types of the parameters return
+   ([types_ask], at the machine width of [denv]), [fold_asks] holds from the
+   typing environment of [denv]. *)
 Definition unknown_types_asks (R : readings) (X : expr_readings)
     (J : join_readings) (denv : Simplify.decl.Downwards_env.t)
     (params' : Simplify.decl.Bound_parameters.t) : Prop :=
@@ -254,21 +160,16 @@ Definition unknown_types_asks (R : readings) (X : expr_readings)
 (* 2. What the function gives                                               *)
 (* ======================================================================== *)
 
-(* WHAT THE FUNCTION MAKES OF AN ENVIRONMENT. [tenv'] keeps [tenv]
-   ([typing_env_kept], rocq/types/meet/FlambdaMeetKeepsSpec.v). It
-   knows, at any name mode, the names that [tenv] knows and the
-   parameters, and no other. The simples that may occur in terms are
-   those that could and the parameters. And a valuation of which three
-   things are supposed (the static environment is valid; it satisfies
-   [tenv] strictly; no name under a [Get_tag] relation of [tenv] holds
-   an immediate in it), with the parameters bound to values of the
-   kinds and of the subkinds [kinds], one for one ([bind_params],
-   rocq/semantics/FlambdaEvalSpec.v), gives a valuation that
-   gives each variable that [tenv'] knows the value that the first,
-   parameters bound, gives it ([extended_from],
-   rocq/types/meet/FlambdaMeetSpec.v), satisfies [tenv'] strictly, and
-   in which no name under a [Get_tag] relation of [tenv'] holds an
-   immediate. *)
+(* [tenv'] keeps [tenv] ([typing_env_kept], FlambdaMeetKeepsSpec.v). It binds
+   the names that [tenv] binds and the parameters, and no other, and a simple
+   is a member of it at the normal name mode exactly when it is a parameter or
+   a member of [tenv] at that mode. Take a valid static environment and a
+   valuation that satisfies [tenv] strictly, with no immediate under a
+   [Get_tag] relation of [tenv] ([tags_of_blocks]). Bind the parameters in it
+   to values of the kinds and subkinds [kinds] ([bind_params]). Then some
+   valuation agrees with the result on the variables that [tenv'] binds
+   ([extended_from]), satisfies [tenv'] strictly and has [tags_of_blocks] for
+   [tenv']. *)
 Definition params_typed (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (tenv' : Typing_env.t)
     : Prop :=
@@ -314,14 +215,21 @@ Definition add_parameters_unknown_types_statement : Prop :=
       (params' : Simplify.decl.Bound_parameters.t) (tenv : Typing_env.t)
       (params : list variable) (kinds : list (flambda_kind * param_subkind)),
       env_reads R (denv_typing_env X denv) tenv ->
+      (* CR-someday mshinwell: This premise leaves out parameters whose kind
+         and subkind have no reading in the model ([subkind_of]). *)
       params_read X J params' params kinds ->
       typing_env_fits tenv ->
       NoDup params ->
       Forall (fun x => Typing_env.mem None tenv (Name_var x) = false) params ->
+      (* CR-someday mshinwell: This premise leaves out runs with a parameter
+         on a machine whose width is not 64 bits. *)
       (params <> [] ->
        Simplify.env.Downwards_env.machine_width (de_text X denv)
        = Simplify.decl.Target_system.Machine_width.mk_Sixty_four) ->
       unknown_types_asks R X J denv params' ->
+      (* CR-someday mshinwell: The statement leaves out calls with allocation
+         modes or a name mode; Simplify_set_of_closures.v calls the function
+         with allocation modes. *)
       if_returns
         (Simplify.decl.Downwards_env.add_parameters_with_unknown_types
            extra None None denv params')

@@ -26,99 +26,30 @@
  ******************************************************************************)
 
 
-(* THE FOLD OF THE MEETS OF THE ARGUMENTS OF A USE, WITH EACH CLAIM ON
-   THE MEET AND ON THE UNKNOWN TYPE ASKED AT THE CALLS OF THE FOLD
-   ALONE.
+(* This file is about the fold of the meets over the arguments of a use of a
+   continuation, in [add_continuation_use] (env/Continuation_uses_env.v).
+   [fold_meets_states_statement] (SimplifyFoldMeetsStatesSpec.v) states what
+   the fold gives. It assumes three groups of contracts, [subkind_claims],
+   [meet_claims] and [meet_kept_claims] (SimplifyEnvironmentsPortSpec.v),
+   and its proof uses three of their fields, [subkind_type_witness_ok],
+   [meet_witness_ok] and [meet_alias_left_ok]. Here the same three are
+   assumed only at the calls of the fold, by the premise
+   [fold_meets_claims_calls]. README.md explains the term contract.
 
-   WHAT IT ANSWERS. [fold_meets_states_statement]
-   (SimplifyFoldMeetsStatesSpec.v) takes three groups,
-   [subkind_claims], [meet_claims] and [meet_kept_claims]
-   (SimplifyEnvironmentsPortSpec.v). Each is of EACH call of its
-   function, at each state with [ok] that holds the inputs: where a
-   field of a group is false of one call, that statement says
-   nothing. Its proof uses three fields of them:
-   [subkind_type_witness_ok], [meet_witness_ok] and
-   [meet_alias_left_ok]. HERE THE THREE ARE TAKEN AT THE CALLS OF THE
-   FOLD ALONE, in a nest of premises on those calls.
-
-   WHAT IS HERE.
-   - [fold_meets_claims_calls]: THE CALLS OF THE FOLD FROM THE STATE
-     [s0], ONE AFTER THE OTHER, with the three premises. At the call
-     of [T.unknown_with_subkind] for the kind of a parameter:
-     [subkind_type_witness_calls] (SimplifyAliasSubkindCallsPortSpec.v).
-     Where that call returns a type, at the meet of the type of the
-     argument with it: [meet_witness_calls]
-     (SimplifyMeetClaimsCallsPortSpec.v) and [meet_alias_left_calls]
-     (SimplifyAliasSubkindCallsPortSpec.v), each asked from the state
-     after. And where the meet returns, the same of the rest of the
-     two lists, from the state after, with the environment that the
-     meet answered (the environment given, where it answered
-     [Bottom]). It has the shape of [fold_meets_calls]
-     (SimplifyFoldMeetsStatesSpec.v), which carries the two other
-     premises of the fold ([meet_keeps_calls], [meet_terms_calls])
-     and is not changed.
+   The statements, proved in SimplifyFoldMeetsAtCallsProofs.v, are:
    - [fold_meets_at_calls_statement]: the conclusion of
-     [fold_meets_states_statement], word for word, with the nest in
-     the place of the three groups.
-   - [claims_give_fold_meets_claims_calls_statement]: the three
-     groups give the nest, of each fold and at each [s0].
-   - [fold_meets_at_calls_gives_states_statement]: this statement
-     gives [fold_meets_states_statement]. So it asks no more of the
-     meet and of the unknown type than that one; and it asks nothing
-     of a call that is not a call of the fold.
-   The statements are proved in SimplifyFoldMeetsAtCallsProofs.v.
+     [fold_meets_states_statement], with [fold_meets_claims_calls] instead
+     of the three groups;
+   - [claims_give_fold_meets_claims_calls_statement]: the three groups imply
+     [fold_meets_claims_calls];
+   - [fold_meets_at_calls_gives_states_statement]: the first statement
+     implies [fold_meets_states_statement].
 
-   WHAT THE STATEMENT TAKES AND SAYS. What it says is what
-   [fold_meets_states_statement] says; the head of
-   SimplifyFoldMeetsStatesSpec.v says it in the words of its
-   definition. It takes, as that statement does: that the readings of
-   an environment and of a type follow the states
-   ([type_env_follow]); the two claims of text
-   ([fold_left_map2_text_claim], [list_rev_claim]); the two
-   properties of [good]; that the function given to the fold runs as
-   the step ([runs_as_meets_fold_step]); and the nest
-   [fold_meets_calls]. IN THE PLACE OF THE THREE GROUPS it takes the
-   nest [fold_meets_claims_calls], at the state of the call of the
-   fold. EACH IS ASSUMED WHERE THE STATEMENT TAKES IT; NONE IS PROVED
-   HERE.
-
-   WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known: of each
-   premise of the nest, the head of its file. Of the fold, of its two
-   other premises and of what a count on runs found at the compiler's
-   meet of this fold: the head of SimplifyFoldMeetsStatesSpec.v (at
-   the words WHAT A COUNT ON RUNS FOUND AT THE MEET OF THE FOLD); no
-   count is added here. THE MEET IS ASSUMED: the head of
-   SimplifyMeetClaimsCallsSpec.v, at those words. No sentence of this
-   file says what the model shows.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows a premise of a call
-      of the compiler.
-   2. ONE FOLD. The statement is of the fold of one use. The record
-      of the use around it and the way down of an [Apply_cont] or of
-      a [Switch] in the form of the states are not here.
-   3. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION OVER A
-      TERM.
-   4. WHAT IS GAINED OVER [fold_meets_states_statement] IS ONLY THIS:
-      where a field of one of the three groups is false of a call
-      that is NO call of this fold, that statement says nothing, and
-      this one still speaks of this fold. Each premise of the nest is
-      still of each fuel and of each state with [ok] that its anchor
-      stays to and that holds the inputs, and not of the states of a
-      run only.
-   5. [meet_bottom_ok] IS NOT TAKEN, at the calls or as a group: the
-      proof of the fold does not use that field of [meet_claims].
-      Where a meet answers [Bottom], the fold goes on with the
-      environment and the type given.
-   6. THE NEST IS AT THE WIDTH OF 64 BITS, as the fold's step is.
-
-   WHERE THE TEXT IS FROM. The statement is the text of
-   [fold_meets_states_statement] (SimplifyFoldMeetsStatesSpec.v)
-   without the three groups and with the nest as one premise more.
-   The nest follows [fold_meets_calls] of that file. The statement
-   asks the calls of the text of the fold in their order; the head of
-   that file says where that text is from.
-   No function of the compiler is transcribed in this file. *)
+   The text of [fold_meets_at_calls_statement] is that of
+   [fold_meets_states_statement] without the three groups and with
+   [fold_meets_claims_calls] as one premise more. [fold_meets_claims_calls]
+   is patterned on [fold_meets_calls] of that file. No function of the
+   compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -146,18 +77,13 @@ Import ListNotations.
 (* 1. The three claims at the calls of the fold                             *)
 (* ======================================================================== *)
 
-(* THE CALLS OF THE FOLD FROM THE STATE [s0], ONE AFTER THE OTHER, of
-   the environment [te], the types [tys] and the kinds [kss], WITH THE
-   THREE PREMISES: the unknown type of the kind is true of the values
-   of the subkind ([subkind_type_witness_calls]); where that call
-   returns, the meet of the type of the argument with it loses no
-   value ([meet_witness_calls]) and answers the type given
-   ([meet_alias_left_calls]), each asked from the state after; and
-   where the meet returns, the same of the rest of the two lists,
-   from the state after, with the environment that the meet answered
-   (the environment given, where it answered [Bottom]). A PREMISE ON
-   THE CALLS OF A STATEMENT, AND NO CLAIM OF A GROUP. *)
-(* ASSUMED where a statement takes it. Not shown. *)
+(* For each pair of a type of [tys] and a kind of [kss], this premise asks
+   [subkind_type_witness_calls] at the call of [T.unknown_with_subkind] and,
+   if that call returns, [meet_witness_calls] and [meet_alias_left_calls] at
+   the meet that follows. Each is asked through [later_ok]: at every fuel and
+   every state [s] with [ok] that holds the inputs and such that
+   [stays St a s] holds, where the anchor [a] is [s0] for the first call and
+   then the state at which the call before returned. *)
 Fixpoint fold_meets_claims_calls (St : states)
     (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
@@ -189,8 +115,8 @@ Fixpoint fold_meets_claims_calls (St : states)
 (* 2. What the fold gives, from the calls alone                             *)
 (* ======================================================================== *)
 
-(* THE FOLD OF THE MEETS: the statement [fold_meets_states_statement]
-   with the nest in the place of the three groups. *)
+(* This is [fold_meets_states_statement] with [fold_meets_claims_calls], at
+   the state of the call of the fold, in the place of the three groups. *)
 Definition fold_meets_at_calls_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
@@ -236,7 +162,8 @@ Definition fold_meets_at_calls_statement : Prop :=
 (* 3. From the three groups                                                 *)
 (* ======================================================================== *)
 
-(* THE THREE GROUPS GIVE THE NEST, of each fold and at each [s0]. *)
+(* The three groups imply [fold_meets_claims_calls] at every environment,
+   list of types, list of kinds and state [s0]. *)
 Definition claims_give_fold_meets_claims_calls_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -247,6 +174,8 @@ Definition claims_give_fold_meets_claims_calls_statement : Prop :=
       (kss : list K.With_subkind.t) (s0 : ocaml_state),
       fold_meets_claims_calls St Rs subkind_of te tys kss s0.
 
-(* THIS STATEMENT GIVES THE ONE THAT TAKES THE THREE GROUPS. *)
+(* [fold_meets_at_calls_statement] implies [fold_meets_states_statement], so
+   it assumes no more of [T.meet] and of [T.unknown_with_subkind] than that
+   statement does. *)
 Definition fold_meets_at_calls_gives_states_statement : Prop :=
   fold_meets_at_calls_statement -> fold_meets_states_statement.

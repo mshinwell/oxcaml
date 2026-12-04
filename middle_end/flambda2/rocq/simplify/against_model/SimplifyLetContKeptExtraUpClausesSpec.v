@@ -25,167 +25,50 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* CR mshinwell: the clause [let_cont_kept_extra_asks_up_clause], with
-   [up_kept_extra_handler_asks] and the two definitions before it, is
-   a nest over the calls of the way up of a [Let_cont] that is not
-   recursive and is kept (Simplify_let_cont_expr.v): the station
-   [handler_station] of SimplifyLetContRebuildCallsSpec.v and the
+(* CR mshinwell: The clause [let_cont_kept_extra_asks_up_clause], with
+   [up_kept_extra_handler_asks] and the two definitions before it, is a nest
+   of conditions over the calls of the way up of a [Let_cont] that is not
+   recursive and whose handler is kept (Simplify_let_cont_expr.v): the
+   station [handler_station] of SimplifyLetContRebuildCallsSpec.v, then the
    three stations and the two conditions of
-   SimplifyLetContKeptRebuildCallsSpec.v, taken by name, in the order
-   of the path of that text. It writes out no call of that text
-   itself (the calls are in the stations, whose files have their own
-   CR). ONE DEFINITION ([up_kept_extra_end_asks]) names two functions
-   of the text of the accumulator ([Upwards_acc.creation_dacc],
-   [Upwards_acc.flow_result]), each in an equation. It is a predicate
-   of these proofs, and no transcription of that text as a function.
-   That file follows
-   middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
-   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the
-   compiler's licence (LGPL-2.1 with the special exception on linking,
-   the file LICENSE at the root of this repository). The head above
-   is the MIT head of this folder. Which notice should this file
-   carry: the donor's head, this one, or both with separately scoped
-   notices? *)
+   SimplifyLetContKeptRebuildCallsSpec.v, named in the order of the path of
+   that text. It writes out no call of that text itself: the calls are in
+   the stations, whose files have their own CR. One definition
+   ([up_kept_extra_end_asks]) names two functions of the text of the
+   accumulator ([Upwards_acc.creation_dacc], [Upwards_acc.flow_result]),
+   each in an equation. It is a predicate used by these proofs, not a
+   transcription of that text as a function. Simplify_let_cont_expr.v
+   follows middle_end/flambda2/simplify/simplify_let_cont_expr.ml (Git blob
+   1e6776fc47b1065bac6f7441cda8d138509731a2), a file under the compiler's
+   licence (LGPL-2.1 with the special exception on linking, in the file
+   LICENSE at the root of this repository), while this file has the MIT
+   header of this folder. Which notice should this file carry: the header
+   of the source, this one, or both, with separately scoped notices? *)
 
-(* THE CLAUSES OF THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE AND
-   IS KEPT, WITH EXTRA PARAMETERS, FOR THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v): the data of such a [Let_cont]
-   ([let_cont_kept_extra_data_of]) and what it asks of its rebuilding
-   ([let_cont_kept_extra_asks_up_clause]). Definitions and two
-   statements; the proofs are in
-   SimplifyLetContKeptExtraUpClausesProofs.v. The case of the
-   induction at these clauses is stated in
-   SimplifyLetContKeptExtraUpSpec.v.
+(* This file defines the clauses of the way up (Simplify's upward pass) for a
+   [Let_cont] that is not recursive and whose handler is kept and may gain
+   extra parameters, for the induction of SimplifyExprInductionSpec.v. They
+   are the data of such a [Let_cont] ([let_cont_kept_extra_data_of]) and what
+   is asked of its rebuilding ([let_cont_kept_extra_asks_up_clause]). The
+   case of the induction at these clauses is in
+   SimplifyLetContKeptExtraUpSpec.v. README.md explains the terms reading,
+   model and Rocq text of Simplify.
 
-   WHY. The clause of the kept form
-   (SimplifyLetContKeptUpClausesSpec.v) asks that the handler made
-   has the parameters that a mask keeps of the handler's, and its
-   head says what that leaves out: a rewrite that keeps an extra
-   parameter. The rules of the model for a handler that loses
-   parameters and gains extra ones are those of
-   FlambdaModelLetContExtraMaskedSpec.v
-   ([let_cont_masked_rebuilt_statement]): two masks, the places of
-   the parameters and of the extra parameters that stay, and what
-   may be passed for the extra parameters. This clause is the kept
-   one in the form of that rule.
-   BY A COUNT ON THE STANDARD LIBRARY (the head of that file of the
-   model has it; no file of this tree records the run): where
-   the text puts a [Let] around the rebuilt handler of a handler
-   that is not recursive (a binding of [lets_to_introduce]), the
-   variable of the [Let] is most often an original parameter that
-   the rewrite drops, bound to an extra parameter (over the standard
-   library with the default flags, 1372 of 2054 such bindings; in
-   665 more it is an extra parameter that the rebuilt handler has no
-   more). THE DEFAULT FLAGS RUN THE BINARY JOIN AND THE MEET OF
-   types/meet_and_join.ml, WHICH THE MODEL HAS NOT (README.md of
-   this folder, at the words WHICH JOIN AND WHICH MEET). No count
-   under the n-way join is given here.
+   The kept clause (SimplifyLetContKeptUpClausesSpec.v) asks that the handler
+   made has the parameters that a mask keeps of the handler's. This clause
+   follows instead the model's rule for a handler that loses parameters and
+   gains extra ones ([let_cont_masked_rebuilt_statement],
+   FlambdaModelLetContExtraMaskedSpec.v), with two masks, the places of the
+   parameters and extra parameters that stay, and what may be passed for the
+   extra ones. At the rebuilding of the body it asks [exits_admit_masked] at
+   some environment [target_up], and at the end it asks that the term of the
+   handler made is a rebuilding of the handler's term under [target_up].
+   [target_up] need not be [target], the environment under which the
+   handler's term has its data on the way down.
 
-   THE DATA ([let_cont_kept_extra_data_of]) are those of the kept form
-   WITHOUT [exits_admit]: THE DATA SAY NOTHING OF THE EXITS OF THE
-   BODY. The data of the kept form give them
-   ([let_cont_kept_data_gives_extra_statement]).
-   SO [exits_admit_masked] IS ASKED TWICE AND SHOWN NOWHERE: on the way
-   down, at the environment under which the handler is simplified
-   (SimplifyLetContKeptExtraClausesSpec.v: for the exits of the
-   [Let_cont]); and here, on the way up, at an environment
-   [target_up] (for the rule of the way up). Nothing is carried from
-   the first to the second. The head of that file says by what it
-   is meant to be discharged on the way down; on the way up, for
-   the extra parameters that the way up adds, by rules of the model
-   of which the model has a closed instance (below).
-
-   THE CLAUSE OF [asks_up] IS THE NEST OF THE KEPT FORM, CHANGED AT THE
-   REBUILDING OF THE BODY AND AT THE END.
-   - AT THE REBUILDING OF THE BODY ([up_kept_extra_body_asks]): there
-     are TWO MASKS, PLACES, EXTRA PARAMETERS [extra], WHAT MAY BE
-     PASSED FOR THEM [passes] AND AN ENVIRONMENT [target_up] such
-     that the body is rebuilt UNDER THE ANSWERS [answers_masked_at]
-     of the model (at an exit by the continuation whose values the
-     handler accepts, the rebuilt body leaves by it with the values
-     that the first mask keeps and, at the places of the extra
-     parameters that stay, those of some values that may be passed);
-     EVERY EXIT OF THE BODY BY THE CONTINUATION ADMITS [target_up]
-     with the parameters and all the extra parameters bound
-     ([exits_admit_masked], at [good] on both sides); the answers of
-     the [Let_cont] say the same with the parameters and the extra
-     parameters bound ([answers_stable]); the places fit; no extra
-     parameter is a parameter.
-   - AT THE END ([up_kept_extra_end_asks]): the [Let_cont] made reads
-     as the [Let_cont] of the continuation, a handler and the rebuilt
-     body, where (1) the parameters of the handler are, at their
-     places, those that the first mask keeps and the extra parameters
-     that the second mask keeps; (2) the two masks fit the term of
-     the handler made; (3) its metadata accept the values of an exit
-     that the handler's accepted, with what may be passed at the
-     places; (4) ITS TERM IS A REBUILDING OF THE HANDLER'S TERM UNDER
-     [target_up] and the answers of the [Let_cont]; (5) code is
-     closed in the rebuilt body.
-
-   WHY [target_up] IS ANOTHER ENVIRONMENT THAN THE ONE OF THE DATA. The
-   handler's term has its data, and is rebuilt, under the environment
-   of the way down ([target]). The rule of the model judges the
-   handler with ALL the extra parameters bound, and an extra
-   parameter that the way up adds (an extra argument for an alias,
-   from the result of the flow analysis) is no name of [target]. So
-   the clause asks for an environment of which [exits_admit_masked]
-   holds and under which the handler made, with the lets that the
-   text puts around it, is a rebuilding of the handler's term; it
-   is told that what the rebuilding of the handler handed back is
-   one under [target]. The rule of the model
-   ([let_cont_masked_rebuilt_statement]) needs only some environment
-   under which every entry starts.
-
-   WHAT THIS DOES NOT GIVE. This clause alone shows nothing more of a
-   run. THREE THINGS ARE OWED BY OTHERS before a run is had:
-   (1) THE LEAF: no theorem of an [Apply_cont] of Simplify gives the
-       relation of the accumulator to [answers_masked_at] for a
-       rewrite that adds an argument. The model's leaf is
-       [apply_cont_masked_at_statement]; no file that this one is
-       compiled against names it but the two files of the model.
-   (2) WHO THE EXTRA PARAMETERS ARE AND WHAT MAY BE PASSED FOR THEM:
-       the decisions of unboxing; the extra arguments for aliases;
-       the parameters that a join adds.
-   (3) THAT THE HANDLER MADE, WITH ITS LETS, IS A REBUILDING UNDER
-       [target_up]: rules of the model for a let put around a
-       handler (FlambdaModelLetAddedSpec.v) and for an environment
-       that knows more. The model has a closed instance of the
-       class of an alias
-       (FlambdaModelLetContExtraMaskedInstance.v). Neither file is
-       among those that this one is compiled against.
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state, or of the model; none is shown
-   of a run of the compiler here:
-   - what the head of SimplifyLetContKeptUpClausesSpec.v lists: the
-     two conditions that select the branch, every reading of an
-     accumulator along the path, [answers_ok] of the two terms
-     inside, the data at the later states, the names;
-   - THAT THE ACCUMULATOR GIVEN TO THE BODY'S REBUILDING IS RELATED TO
-     THE ANSWERS OF THE BODY ([answers_of] at [answers_masked_at]):
-     (1) above;
-   - [exits_admit_masked] at [target_up], and the two properties of
-     the extra parameters and the places: OF THE MODEL, and owed by
-     who says which the extra parameters are and what may be passed:
-     (2) above;
-   - that the answers of the [Let_cont] are stable at the parameters
-     with the extra parameters: ASKED. [answers_ok] of the one
-     choice gives stability at each list that the term binds (the
-     parameters of a handler; the variable of a [Let]), and nothing
-     here makes of that the stability at the parameters with the
-     extra parameters;
-   - THE FIVE THINGS OF THE [Let_cont] MADE, above all its fourth,
-     which is (3) above: CONDITIONS TO BE DISCHARGED.
-
-   NOT COVERED: an exception handler that is kept; a handler made
-   whose parameters are in another order than the places give; what
-   the head of FlambdaModelLetContExtraMaskedSpec.v leaves outside.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The file states that the data of the kept form give these data, and that
+   if [A] implies [A'], the clause at [A] implies the clause at [A']. The
+   proofs are in SimplifyLetContKeptExtraUpClausesProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -203,7 +86,7 @@ From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec.
-(* The names of the states, last. *)
+(* The files that name the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -229,17 +112,9 @@ Local Abbreviation passes_type :=
 (* 1. The data of a [Let_cont] that is kept, with extra parameters          *)
 (* ======================================================================== *)
 
-(* THE DATA, under the readings [X] of a state, given the data [D_h] of
-   the handler's term and [D_b] of the body: as
-   [let_cont_kept_data_of] (SimplifyLetContKeptUpClausesSpec.v)
-   WITHOUT ITS LAST PART. The simplified expression reads as a
-   [Let_cont] of one handler that is not recursive, without the mark
-   "a single inlinable use", and the rest; the continuation of the
-   handler reads as the continuation of the term; an expression that
-   reads as the rest has the data of the body; the simplified handler
-   has the data of the handler's term under some environment. NOTHING
-   IS SAID OF THE EXITS OF THE BODY: the clause of the way up asks
-   what it takes of them. *)
+(* The data under the readings [X] of a state, given the data [D_h] of the
+   handler's term and [D_b] of the body: [let_cont_kept_data_of]
+   (SimplifyLetContKeptUpClausesSpec.v) without [exits_admit]. *)
 Definition let_cont_kept_extra_data_of (X : expr_readings)
     (D_h D_b : inner_data) (tenv : Typing_env.t) (k : continuation)
     (se : SEt) : Prop :=
@@ -250,6 +125,9 @@ Definition let_cont_kept_extra_data_of (X : expr_readings)
     (epa0 iepa0 : EPAt) (rewrite_ids : RIDs)
     (original_invariant_params invariant_extra_params : BPs) (se_b : SEt)
     (target : Typing_env.t),
+    (* CR-someday mshinwell: The form [one_kept_handler]
+       (SimplifyLetContKeptRebuildCallsSpec.v) leaves out a kept handler
+       that is an exception handler. *)
     se_parts X se
     = (SEu.Simplified_let_cont
          (one_kept_handler at_unit_toplevel cont params0 sh is_cold0 epa0
@@ -262,7 +140,7 @@ Definition let_cont_kept_extra_data_of (X : expr_readings)
     /\ D_b tenv se_b
     /\ D_h target sh.
 
-(* THE DATA OF THE KEPT FORM GIVE THESE. *)
+(* The data of the kept form give these data. *)
 Definition let_cont_kept_data_gives_extra_statement : Prop :=
   forall (X : expr_readings) (good : good_type) (D_h D_b : inner_data)
     (tenv : Typing_env.t) (k : continuation) (h : continuation_handler)
@@ -274,14 +152,9 @@ Definition let_cont_kept_data_gives_extra_statement : Prop :=
 (* 2. The nest of the clause of [asks_up]                                   *)
 (* ======================================================================== *)
 
-(* THE ANSWERS UNDER WHICH THE BODY IS REBUILT: those of the
-   [Let_cont], but for the exits by its continuation, where the model's
-   [answers_masked_at] (FlambdaModelLetContExtraMaskedSpec.v) says
-   that the rebuilt body leaves by it with the values that the mask
-   keeps and, at the places of the extra parameters that stay, those
-   of some values of all the extra parameters that may be passed
-   (where the handler accepts the values). THE HANDLER'S TERM IS
-   REBUILT UNDER THE ANSWERS OF THE [Let_cont] ITSELF. *)
+(* The answers under which the body is rebuilt: those of the [Let_cont],
+   changed at the exits by its continuation by [answers_masked_at]
+   (FlambdaModelLetContExtraMaskedSpec.v). *)
 Definition answers_masked_inside (k : continuation) (h : continuation_handler)
     (mask : option (list bool)) (places : list bool)
     (extra_mask : option (list bool)) (passes : passes_type)
@@ -289,26 +162,10 @@ Definition answers_masked_inside (k : continuation) (h : continuation_handler)
   answers_masked_at k (handler_metadata_of h) mask places extra_mask passes
     after.
 
-(* AT THE END, at the state [x] where the calls of the end returned the
-   [Let_cont] made [re_e] and the accumulator [uacc_e]; the handler's
-   rebuilding handed [re_h] and [uacc_h] at the state [v'], the
-   body's handed [re_b] and [uacc_e0] at the state [x0]. As
-   [up_kept_end_asks] of SimplifyLetContKeptUpClausesSpec.v, but of
-   THE [Let_cont] OF THE MODEL'S RULE WITH EXTRA PARAMETERS: for every
-   term that the rebuilt handler read as, a rebuilding of the
-   handler's term under [target] and the answers of the [Let_cont]
-   with which the accumulator had the names, and every term that the
-   rebuilt body read as with which the accumulator had the names,
-   [re_e] reads at [x] as the [Let_cont] of the continuation, a
-   handler and that body, where: THE PARAMETERS OF THE HANDLER ARE, AT
-   THEIR PLACES, THOSE THAT THE FIRST MASK KEEPS AND THE EXTRA
-   PARAMETERS THAT THE SECOND MASK KEEPS; the two masks fit the
-   handler's term ([mask_fits]); the metadata of the handler made
-   accept the values of an exit that the handler's accepted, with
-   what may be passed at the places; ITS TERM IS A REBUILDING OF THE
-   HANDLER'S TERM UNDER [target_up] and the answers of the
-   [Let_cont]; code is closed in the rebuilt body; and the
-   accumulator has the names given with those of the [Let_cont]. *)
+(* If the handler and body accumulators record the free names of the
+   corresponding term readings and the handler reading is a rebuilding under
+   [target], [re_e] must have a reading with the kept parameters at [places]
+   and a handler rebuilt under [target_up]. *)
 Definition up_kept_extra_end_asks (St : states)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (good : good_type) (acc_ok : ocaml_state -> UAt -> Prop)
@@ -338,6 +195,8 @@ Definition up_kept_extra_end_asks (St : states)
        uacc_names (Xs x0) (Us x0) uacc_e0
          ([] ++ free_variables_of_expr e_b') ->
        exists (metadata' : handler_metadata) (handler' : FlambdaModel.expr),
+         (* CR-someday mshinwell: This form leaves out a handler made whose
+            parameters are in another order than [places] gives. *)
          rebuilt_reads (Xs x) re_e
            (Let_cont_non_recursive k_m
               (Handler
@@ -366,23 +225,14 @@ Definition up_kept_extra_end_asks (St : states)
                           metadata' handler')
                        e_b')).
 
-(* AT THE REBUILDING OF THE BODY, at the state [w] where the calls
-   after the handler's rebuilding returned the accumulator [uacc_b2],
-   in which the text has entered the continuation as not inlinable.
-   THERE ARE TWO MASKS, PLACES, EXTRA PARAMETERS, WHAT MAY BE PASSED FOR
-   THEM AND AN ENVIRONMENT [target_up] such that: what
-   [up_kept_body_asks] of SimplifyLetContKeptUpClausesSpec.v says
-   holds, at the answers [answers_masked_inside]; EVERY EXIT OF THE
-   BODY BY THE CONTINUATION ADMITS [target_up] WITH THE PARAMETERS AND
-   THE EXTRA PARAMETERS BOUND (the model's [exits_admit_masked], at
-   [good] on both sides); the answers of the [Let_cont] say the same
-   with the parameters and the extra parameters bound
-   ([answers_stable]); the places are those of the parameters and of
-   the extra parameters that stay ([places_fit]); no extra parameter
-   is a parameter; and at whatever the body's [up_post] hands, at
-   every fuel: THE [Let_cont] IS MADE (a condition that selects a
-   branch), and [up_kept_extra_end_asks] of what the calls of the end
-   return. *)
+(* What the clause asks at the rebuilding of the body, at the state [w] where
+   the calls after the handler's rebuilding returned [uacc_b2]: there are
+   masks, places, extra parameters [extra], a predicate [passes] specifying
+   which values may be passed for a given start environment and exit and an
+   environment [target_up] such that [up_kept_body_asks] holds at
+   [answers_masked_inside], with [up_kept_extra_end_asks] in place of
+   [up_kept_end_asks], and four conditions on them hold, the first
+   [exits_admit_masked] at [target_up]. *)
 Definition up_kept_extra_body_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -435,10 +285,10 @@ Definition up_kept_extra_body_asks (St : states)
                 h_m target target_up after extra passes mask places
                 extra_mask v' re_h uacc_h x0 re_b uacc_e0 x re_e uacc_e.
 
-(* AT THE REBUILDING OF THE HANDLER, at the state [v] where the first
-   calls returned the cleared accumulator [uacc2]:
-   [up_kept_handler_asks] of SimplifyLetContKeptUpClausesSpec.v, with
-   [up_kept_extra_body_asks] in the place of [up_kept_body_asks]. *)
+(* At the rebuilding of the handler, at the state [v] where the first calls
+   returned the cleared accumulator [uacc2]: [up_kept_handler_asks]
+   (SimplifyLetContKeptUpClausesSpec.v) with [up_kept_extra_body_asks] in
+   place of [up_kept_body_asks]. *)
 Definition up_kept_extra_handler_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -488,16 +338,10 @@ Definition up_kept_extra_handler_asks (St : states)
 (* 3. The clause of [asks_up]                                               *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks_up] AT A [Let_cont] THAT IS NOT RECURSIVE AND IS
-   KEPT, WITH EXTRA PARAMETERS; [A] is what the terms inside ask. As
-   [let_cont_kept_asks_up_clause] of
-   SimplifyLetContKeptUpClausesSpec.v, but NOTHING IS SUPPOSED OF THE
-   EXITS OF THE BODY: code is closed in the body; and for every parts
-   that the simplified expression reads as (one handler without the
-   mark), with the data of the two terms inside, every answers and
-   names that the outer call may be given with the accumulator, and
-   every fuel: [up_kept_extra_handler_asks] of what the first calls
-   return. *)
+(* The clause; [A] is what is asked of the terms inside. It is
+   [let_cont_kept_asks_up_clause] (SimplifyLetContKeptUpClausesSpec.v)
+   with nothing assumed of the exits of the body, and with
+   [up_kept_extra_handler_asks] in place of [up_kept_handler_asks]. *)
 Definition let_cont_kept_extra_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -541,8 +385,8 @@ Definition let_cont_kept_extra_asks_up_clause (St : states)
          at_unit_toplevel rewrite_ids is_cold0 no1 cm1 ue1 params epa sh
          se_b target v uacc2.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the handler and
-   at the body only, and only positively, not in an implication antecedent. *)
+(* If [A] implies [A'], the clause at [A] implies the clause at [A']: [A]
+   occurs in it only at the handler and at the body, and only positively. *)
 Definition let_cont_kept_extra_asks_up_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

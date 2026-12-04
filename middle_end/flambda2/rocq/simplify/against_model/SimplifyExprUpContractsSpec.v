@@ -26,33 +26,27 @@
  ******************************************************************************)
 
 
-(* THE CONTRACTS OF THE WAY UP of an [Apply_cont]: the claims about the
-   compiler that the theorem about [rebuild_apply_cont] takes, under the
-   readings of SimplifyExprReadingsSpec.v and
-   SimplifyExprUpReadingsSpec.v. They continue
-   SimplifyExprContractsSpec.v, IN TWO NEW GROUPS, and change nothing of
-   it: [up_texts] (declared functions of Simplify that run as their
-   Rocq texts) and [up_terms] (the declared terms, maps and name
-   occurrences of the compiler).
+(* The contracts of the way up of an [Apply_cont], where Simplify
+   rebuilds the term: claims about the compiler that the theorem about
+   [rebuild_apply_cont] (SimplifyApplyContUpSpec.v) assumes, under the
+   readings of SimplifyExprReadingsSpec.v and SimplifyExprUpReadingsSpec.v.
+   README.md explains the terms reading, contract, [if_returns] and Rocq
+   text of Simplify. UA, UE, DA, EB and RE stand for the modules
+   Upwards_acc, Upwards_env, Downwards_acc, Expr_builder and Rebuilt_expr.
 
-   WHAT WAS TESTED, of every field of this file and of
-   SimplifyExprContractsSpec.v: none fails a run of the tests of the
-   contracts. For a field that says a function runs as its text, the
-   compiler's function and the OCaml extracted from its Rocq text were
-   called on the same inputs and what they return compared word for
-   word; they agree, also where neither returns (the same exception).
-   LIMITS of that evidence: one OCaml state, the inputs tried, the
-   extraction trusted; not every fuel and every state. Five fields
-   ([cont_of_injective], [cmap_find_opt], [ac_get_continuation],
-   [ac_get_args], [ac_import_continuation]) hold under the readings that
-   the test uses (the compiler's own getters) and by reading the
-   source, and a run says nothing of them; under an ARBITRARY reading
-   [X] nothing is shown, and every one of them STAYS ASSUMED.
-
-   A CONTRACT IS ASSUMED, NOT PROVED. The form [runs_as_text] and what
-   can make a claim of a text false are in the head of
-   SimplifyExprContractsSpec.v. LIMITS: those of
-   SimplifyContractsSpec.v. *)
+   The file adds two groups to those of SimplifyExprContractsSpec.v and
+   changes none of them. Their fields are unproved claims.
+   - [up_texts]: declared functions of the accumulators, of the upwards
+     environment and of [Expr_builder] that run as their Rocq texts. A
+     declared function runs as its text ([runs_as_text],
+     SimplifyExprContractsSpec.v) when, at every fuel and from every
+     state, the call followed by a reading of its result has the same run
+     as the text: either both run out of fuel, or both return the same
+     value or raise the same exception, with the same final state.
+     The accumulator and environment readings used here are [ua_text],
+     [da_text] and [ue_text].
+   - [up_terms]: the maps of continuations and of call sites, functions
+     on [Apply_cont], the builders of rebuilt terms, and name occurrences. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
@@ -68,8 +62,8 @@ From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyExprUpReadingsSpec.
 Import ListNotations.
 
-(* The answer of [EB.no_rewrite_apply_cont] of the declaration, as the
-   answer of its text. *)
+(* [rewrite_result_text] turns a result of the declared
+   [EB.no_rewrite_apply_cont] into a result of its Rocq text. *)
 Definition rewrite_result_text
     (r : Simplify.decl.Expr_builder.rewrite_apply_cont_result)
     : Simplify.Expr_builder.rewrite_apply_cont_result :=
@@ -82,7 +76,7 @@ Definition rewrite_result_text
     Simplify.Expr_builder.Expr f
   end.
 
-(* What a map holds for a key, as [Or_null]. *)
+(* [or_null_of] gives what a map holds for a key as an [Or_null]. *)
 Definition or_null_of {A : Type} (o : option A)
     : Simplify.decl.Or_null.t A :=
   match o with
@@ -95,37 +89,33 @@ Definition or_null_of {A : Type} (o : option A)
 (* ======================================================================== *)
 
 Record up_texts (X : expr_readings) : Prop := {
-  (* [UA.uenv] is the projection of its field. *)
-  (* ASSUMED. Text: env/Upwards_acc.v 113 to 117 (the projection); the
-     original: simplify/env/upwards_acc.ml 81. MAY FAIL IF the reading of
-     the declared type as the text's record is not the compiler's value
-     field for field, or if the text no longer follows the original. *)
+  (* [UA.uenv] is the projection of its field. The Rocq text is
+     env/Upwards_acc.v lines 113 to 117; the OCaml source is
+     simplify/env/upwards_acc.ml line 81. *)
   text_ua_uenv :
     forall uacc : Simplify.decl.Upwards_acc.t,
       runs_as_text (Simplify.decl.Upwards_acc.uenv uacc) (fun u => u)
         (ret (Simplify.env.Upwards_acc.uenv (ua_text X uacc)));
-  (* [UA.specialization_map] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_acc.v 420 to 422; the original:
-     simplify/env/upwards_acc.ml (specialization_map). MAY FAIL IF as
-     above. *)
+  (* [UA.specialization_map] runs as its text. The Rocq text
+     is env/Upwards_acc.v lines 420 to 422; the OCaml source is
+     simplify/env/upwards_acc.ml, function specialization_map. *)
   text_ua_specialization_map :
     forall uacc : Simplify.decl.Upwards_acc.t,
       runs_as_text (Simplify.decl.Upwards_acc.specialization_map uacc)
         (fun m => m)
         (Simplify.env.Upwards_acc.specialization_map (ua_text X uacc));
-  (* [DA.specialization_map] is the projection of its field. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 162 to 165 (the projections);
-     the original: simplify/env/downwards_acc.ml (specialization_map).
-     MAY FAIL IF as above. *)
+  (* [DA.specialization_map] is the projection of its field. The Rocq
+     text is env/Downwards_acc.v lines 162 to 165; the OCaml source is
+     simplify/env/downwards_acc.ml, function specialization_map. *)
   text_da_specialization_map :
     forall dacc : Simplify.decl.Downwards_acc.t,
       runs_as_text (Simplify.decl.Downwards_acc.specialization_map dacc)
         (fun m => m)
         (ret (Simplify.env.Downwards_acc.specialization_map
                 (da_text X dacc)));
-  (* [UE.find_apply_cont_rewrite] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_env.v 416 to 419; the original:
-     simplify/env/upwards_env.ml 210 to 211. MAY FAIL IF as above. *)
+  (* [UE.find_apply_cont_rewrite] runs as its text. The Rocq text
+     is env/Upwards_env.v lines 416 to 419; the OCaml source is
+     simplify/env/upwards_env.ml lines 210 to 211. *)
   text_ue_find_apply_cont_rewrite :
     forall (uenv : Simplify.decl.Upwards_env.t)
       (k : Simplify.decl.Continuation.t),
@@ -134,18 +124,18 @@ Record up_texts (X : expr_readings) : Prop := {
         (fun r => r)
         (Simplify.env.Upwards_env.find_apply_cont_rewrite (ue_text X uenv)
            k);
-  (* [UE.find_continuation] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_env.v 87 to 96; the original:
-     simplify/env/upwards_env.ml 59 to 64. MAY FAIL IF as above. *)
+  (* [UE.find_continuation] runs as its text. The Rocq text
+     is env/Upwards_env.v lines 87 to 96; the OCaml source is
+     simplify/env/upwards_env.ml lines 59 to 64. *)
   text_ue_find_continuation :
     forall (uenv : Simplify.decl.Upwards_env.t)
       (k : Simplify.decl.Continuation.t),
       runs_as_text (Simplify.decl.Upwards_env.find_continuation uenv k)
         (fun c => c)
         (Simplify.env.Upwards_env.find_continuation (ue_text X uenv) k);
-  (* [UE.find_continuation_shortcut] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_env.v 123 to 133; the original:
-     simplify/env/upwards_env.ml 81 to 87. MAY FAIL IF as above. *)
+  (* [UE.find_continuation_shortcut] runs as its text. The Rocq text
+     is env/Upwards_env.v lines 123 to 133; the OCaml source is
+     simplify/env/upwards_env.ml lines 81 to 87. *)
   text_ue_find_continuation_shortcut :
     forall (uenv : Simplify.decl.Upwards_env.t)
       (k : Simplify.decl.Continuation.t),
@@ -154,10 +144,9 @@ Record up_texts (X : expr_readings) : Prop := {
         (fun s => s)
         (Simplify.env.Upwards_env.find_continuation_shortcut
            (ue_text X uenv) k);
-  (* [EB.no_rewrite_apply_cont] runs as its text. *)
-  (* ASSUMED. Text: Expr_builder.v 817 to 820; the original:
-     simplify/expr_builder.ml 580 to 582. MAY FAIL IF the text no longer
-     follows the original. *)
+  (* [EB.no_rewrite_apply_cont] runs as its text. The Rocq text
+     is Expr_builder.v lines 817 to 820; the OCaml source is
+     simplify/expr_builder.ml lines 580 to 582. *)
   text_eb_no_rewrite_apply_cont :
     forall (uenv : Simplify.decl.Upwards_env.t)
       (ac : Simplify.decl.Apply_cont_expr.t),
@@ -165,18 +154,18 @@ Record up_texts (X : expr_readings) : Prop := {
         (Simplify.decl.Expr_builder.no_rewrite_apply_cont uenv ac)
         rewrite_result_text
         (Simplify.Expr_builder.no_rewrite_apply_cont uenv ac);
-  (* [UA.add_free_names] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_acc.v 248 to 253; the original:
-     simplify/env/upwards_acc.ml 127 to 129. MAY FAIL IF as above. *)
+  (* [UA.add_free_names] runs as its text. The Rocq text
+     is env/Upwards_acc.v lines 248 to 253; the OCaml source is
+     simplify/env/upwards_acc.ml lines 127 to 129. *)
   text_ua_add_free_names :
     forall (uacc : Simplify.decl.Upwards_acc.t)
       (no : Simplify.decl.Name_occurrences.t),
       runs_as_text (Simplify.decl.Upwards_acc.add_free_names uacc no)
         (ua_text X)
         (Simplify.env.Upwards_acc.add_free_names (ua_text X uacc) no);
-  (* [UA.add_cost_metrics] runs as its text. *)
-  (* ASSUMED. Text: env/Upwards_acc.v 310 to 315; the original:
-     simplify/env/upwards_acc.ml 153 to 154. MAY FAIL IF as above. *)
+  (* [UA.add_cost_metrics] runs as its text. The Rocq text
+     is env/Upwards_acc.v lines 310 to 315; the OCaml source is
+     simplify/env/upwards_acc.ml lines 153 to 154. *)
   text_ua_add_cost_metrics :
     forall (cm : Simplify.decl.Cost_metrics.t)
       (uacc : Simplify.decl.Upwards_acc.t),
@@ -191,47 +180,36 @@ Record up_texts (X : expr_readings) : Prop := {
 
 Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
     : Prop := {
-  (* [find] of a map of continuations answers what the map holds. *)
-  (* ASSUMED. The maps of continuations are those of
-     algorithms/patricia_tree.ml (identifiers/continuation.ml 164 to
-     166; patricia_tree.ml 2186 to 2189 and 2244 to 2245). Read:
-     algorithms/patricia_tree.ml 1272 to 1277 (find), with 1260 to
-     1270 (find_tree).
-     Tested outside this tree (test 92): of 104 pairs of a map and a
-     continuation built by hand, the 39 where the map holds something:
-     [find] answers it in 39, none against it (in the other 65 it
-     raises [Not_found]); the control (that value plus one) fails on
-     39 of 39. NOT TRIED: two continuations that compare equal and
-     differ; maps of more than six bindings. *)
+  (* Where [cmap_find] gives [a] for [k] in [m], [find] returns [a]. The
+     maps of continuations are those of algorithms/patricia_tree.ml
+     (identifiers/continuation.ml lines 164 to 166; patricia_tree.ml lines
+     2186 to 2189 and 2244 to 2245). Read: patricia_tree.ml lines 1272 to
+     1277, find, and 1260 to 1270, find_tree. *)
   cmap_find_found :
     forall (A : Type) (k : Simplify.decl.Continuation.t)
       (m : Simplify.decl.Continuation.Map.t A) (a : A),
       cmap_find X A m k = Some a ->
       runs_as_text (Simplify.decl.Continuation.Map.find k m) (fun b => b)
         (ret a);
-  (* [find_or_null] answers what the map holds. *)
-  (* ASSUMED. As the field before this one: algorithms/patricia_tree.ml
-     1737 to 1740 (find_or_null), with 1260 to 1270 (find_tree).
-     Tested outside this tree (test 92): on the 104 pairs,
-     [find_or_null] answers what the map holds, as [This] or [Null], in
-     104, none against it; the control (asked [Null] where the map holds
-     something) fails on 39 of 39. NOT TRIED: as the field before this
-     one. *)
+  (* [find_or_null] returns what [cmap_find] gives, as [This] or [Null].
+     Read: algorithms/patricia_tree.ml lines 1737 to 1740, find_or_null,
+     and 1260 to 1270, find_tree. *)
   cmap_find_or_null :
     forall (A : Type) (k : Simplify.decl.Continuation.t)
       (m : Simplify.decl.Continuation.Map.t A),
       runs_as_text (Simplify.decl.Continuation.Map.find_or_null k m)
         (fun o => o) (ret (or_null_of (cmap_find X A m k)));
-  (* [Continuation_callsite_map.find] returns nothing where the map holds
-     nothing. *)
-  (* ASSUMED. Read: identifiers/continuation_callsite_map.ml 16 and 22
-     to 24 (a map of continuations of maps of rewrite ids; [find] finds
-     in both): the first is algorithms/patricia_tree.ml (find, 1272 to
-     1277, raises [Not_found]); the second is the map of
-     Container_types.Make (identifiers/apply_cont_rewrite_id.ml 17,
-     numbers/numeric_types.ml 17 and 29 to 37,
-     algorithms/container_types.ml 316 to 320 and 33 to 34: the standard
-     library's Map.Make, whose [find] raises [Not_found]). *)
+  (* Where [callsite_find] gives nothing for [k] and [id] in [m],
+     [Continuation_callsite_map.find] does not return a value. Read:
+     identifiers/continuation_callsite_map.ml lines 16 and 22 to 24, a map
+     of continuations to maps of rewrite ids: [find] looks up the
+     continuation, then the rewrite id in the map found. The outer map is
+     that of algorithms/patricia_tree.ml, whose find (lines 1272 to 1277)
+     raises [Not_found]. The inner map is that of Container_types.Make
+     (identifiers/apply_cont_rewrite_id.ml line 17, numbers/numeric_types.ml
+     lines 17 and 29 to 37, algorithms/container_types.ml lines 316 to 320
+     and 33 to 34), the standard library's Map.Make, whose find raises
+     [Not_found]. *)
   callsite_find_none :
     forall (m : Simplify.decl.Continuation_callsite_map.t
                   Simplify.decl.Continuation.t)
@@ -240,17 +218,17 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
       callsite_find U m k id = None ->
       if_returns (Simplify.decl.Continuation_callsite_map.find k id m)
         (fun _ => False);
-  (* The getter of the continuation of [Flambda.Import.Apply_cont]
-     answers the part. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (continuation). *)
+  (* The getter of the continuation of [Flambda.Import.Apply_cont] returns
+     the continuation of [ac_parts]. Read: terms/apply_cont_expr.ml,
+     function continuation. *)
   ac_import_continuation :
     forall ac : Simplify.decl.Apply_cont_expr.t,
       runs_as_text
         (Simplify.decl.Flambda.Import_.Apply_cont.continuation ac)
         (fun k => k) (ret (fst (fst (ac_parts X ac))));
-  (* [update_args] keeps the continuation and the trap action, and puts
-     the arguments given. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (update_args). *)
+  (* If [update_args] returns, its [Apply_cont] keeps the continuation and
+     the trap action of [ac] and has the arguments [args]. Read:
+     terms/apply_cont_expr.ml, function update_args. *)
   ac_update_args :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t),
@@ -258,11 +236,11 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
         (fun ac' =>
            ac_parts X ac'
            = (fst (fst (ac_parts X ac)), args, snd (ac_parts X ac)));
-  (* An [Apply_cont] without a trap action is left as it is by
-     [clear_demoted_trap_action_and_patch_unused_exn_bucket]. *)
-  (* ASSUMED. Read: simplify/simplify_common.ml
-     (clear_demoted_trap_action_and_patch_unused_exn_bucket: it changes
-     only a trap action, and the argument of a raise). *)
+  (* If [ac] has no trap action and
+     [clear_demoted_trap_action_and_patch_unused_exn_bucket] returns, its
+     result has the parts of [ac]. Read: simplify/simplify_common.ml, where
+     that function changes only a trap action and the argument of a
+     raise. *)
   clear_demoted_no_trap :
     forall (uacc : Simplify.decl.Upwards_acc.t)
       (ac : Simplify.decl.Apply_cont_expr.t),
@@ -271,10 +249,10 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
         (Simplify.decl.Simplify_common
            .clear_demoted_trap_action_and_patch_unused_exn_bucket uacc ac)
         (fun ac' => ac_parts X ac' = ac_parts X ac);
-  (* The free names of an [Apply_cont] that reads are the variables of
-     its arguments. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml (free_names); the model:
-     terms/FlambdaBindersSpec.v (free_variables_of_apply_cont). *)
+  (* If [ac] has the reading [ac_m] and [free_names] returns, [names_of]
+     gives for its result the variables of
+     [free_variables_of_apply_cont ac_m], those of its arguments. Read:
+     terms/apply_cont_expr.ml, function free_names. *)
   ac_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
@@ -283,25 +261,26 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
         (fun no =>
            names_read U no
              (FlambdaBindersSpec.free_variables_of_apply_cont ac_m));
-  (* [RE.create_apply_cont] of an [Apply_cont] that reads is that
-     [Apply_cont]. *)
-  (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_apply_cont); its
-     text: Rebuilt_expr.v 293. *)
+  (* If [ac] has the reading [ac_m] and [RE.create_apply_cont] returns,
+     the rebuilt term has the reading [Apply_cont ac_m]. Read:
+     simplify/rebuilt_expr.ml, function create_apply_cont; its Rocq text
+     is Rebuilt_expr.v line 293. *)
   re_create_apply_cont :
     forall (is_cold : bool) (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
       apply_cont_reads R X ac ac_m ->
       if_returns (Simplify.decl.Rebuilt_expr.create_apply_cont is_cold ac)
         (fun re => rebuilt_reads X re (FlambdaModel.Apply_cont ac_m));
-  (* [RE.create_invalid] is [Invalid]. *)
-  (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_invalid); its text:
-     Rebuilt_expr.v 520 to 522. *)
+  (* If [RE.create_invalid] returns, the rebuilt term has the reading
+     [Invalid]. Read: simplify/rebuilt_expr.ml, function create_invalid;
+     its Rocq text is Rebuilt_expr.v lines 520 to 522. *)
   re_create_invalid :
     forall reason : Simplify.decl.Flambda.Invalid.t,
       if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
         (fun re => rebuilt_reads X re FlambdaModel.Invalid);
-  (* The union of name occurrences has the variables of both. *)
-  (* ASSUMED. Read: nominal/name_occurrences.ml (union). *)
+  (* If [union] returns, by [names_of] its result has the variables of
+     both sets of name occurrences and no other. Read:
+     nominal/name_occurrences.ml, function union. *)
   names_union :
     forall a b : Simplify.decl.Name_occurrences.t,
       if_returns (Simplify.decl.Name_occurrences.union a b)
@@ -309,7 +288,7 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
            forall x : FlambdaModel.variable,
              In x (names_of U c)
              <-> In x (names_of U a) \/ In x (names_of U b));
-  (* The empty name occurrences have no variable. *)
-  (* ASSUMED. Read: nominal/name_occurrences.ml (empty). *)
+  (* By [names_of], the empty set of name occurrences has no variable.
+     Read: nominal/name_occurrences.ml, value empty. *)
   names_empty : names_of U Simplify.decl.Name_occurrences.empty = []
 }.

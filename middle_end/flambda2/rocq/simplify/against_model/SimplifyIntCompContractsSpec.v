@@ -26,51 +26,29 @@
  ******************************************************************************)
 
 
-(* THE COMPARISON OF TAGGED IMMEDIATES: what the theorem about it takes
-   beside SimplifyReadingsSpec.v and SimplifyContractsSpec.v, which stay
-   as they are. Three things.
+(* This file defines what the theorems about Simplify's comparison of
+   tagged immediates assume in addition to SimplifyReadingsSpec.v and
+   SimplifyContractsSpec.v. README.md explains the terms reading, contract,
+   model and Rocq text of Simplify.
 
-   1. THE TERM AND THE INPUTS. The behaviour of a comparison of the
-      compiler read as the model's; the model's term of the comparison;
-      and what it is for the inputs of Simplify's function to read as
-      the model's ([int_comp_inputs_read]). The reading of a primitive
-      of SimplifyReadingsSpec.v has no comparison, so the term is read
-      here: it IS the comparison of two simples that read as the two
-      arguments.
-   2. THE READINGS OF THE RESULT NUMBERS, a record [result_readings].
-      The result of a comparison is a number of the compiler's
-      [Target_ocaml_int], which Rocq has as a declared type that is not
-      the type of the numbers of the arguments. In the compiler the two
-      are one type.
-   3. THREE GROUPS OF CONTRACTS, 11 fields: [comparisons] (the two
-      compare functions of the numbers of the arguments), [results]
-      (the result numbers and their sets) and [result_makers] (the type
-      and the constant of naked immediates).
+   First, it defines the model's term of a comparison of two tagged
+   immediates, and [int_comp_inputs_read], which says that the inputs of
+   Simplify's function have readings. The reading of terms [term_reads] of
+   SimplifyReadingsSpec.v has no comparison, so the term is given here.
+   Second, it defines the record [result_readings], which interprets the
+   result numbers. These have the compiler's type [Target_ocaml_int], which
+   Rocq declares apart from the type of the numbers of the arguments; in the
+   compiler the two are one type. Third, it declares three groups of
+   contracts: [comparisons], about the two compare functions of the numbers
+   of the arguments; [results], about the result numbers and their sets;
+   and [result_makers], about the type and the constant of naked immediates.
 
-   A CONTRACT IS ASSUMED, NOT PROVED, as in SimplifyContractsSpec.v:
-   each field has one line of what it says and one line of evidence
-   (READ, TESTED or NONE), evidence is no proof, and Rocq can state no
-   model of a group. The lines are named as there: a file without a
-   folder before it is under middle_end/flambda2/ of the tree of this
-   commit. THE LIMITS of every theorem over the contracts are in the
-   head of that file.
-
-   THE TEST OUTSIDE THIS TREE. The lines of evidence of the eleven
-   fields name one test that is not in this tree. It ran the compiler's
-   functions at the 64-bit width on 98 numbers: 0, 1, 2 and their
-   negatives, the least tagged immediate and its neighbours, the
-   greatest one, powers of two, and 60 generated ones. The numbers of
-   the arguments were made as Simplify gets them, from a type by the
-   prover. Its readings: [result_value] is the integer of a number, and
-   [result_contents] the elements of a set in the order of the set. The
-   model's comparison was the model's [eval_int_comp], as Rocq extracts
-   it. It was also run at the two 32-bit widths, where no field fails:
-   the fields that name the 64-bit width, and the two compare functions
-   (no number fits by the reading there), have no case there. NOT RUN:
-   a number outside the 98. A test shows nothing of the other numbers.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   The fields of the three groups are unproved claims about calls that
+   return. The two fields of [comparisons] constrain only the sign of the
+   answer, for numbers that fit and whose integers are in range. The fields
+   cite the compiler lines that were read, in files under
+   middle_end/flambda2/ at this commit. The file does not follow a compiler
+   source file and takes no line from one. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
@@ -88,9 +66,9 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* Simplify's functor at the comparison of tagged immediates, the module
-   of its operations, its possible results, and the compiler's module
-   of the result numbers. *)
+(* Short names for Simplify's functor at the comparison of tagged
+   immediates, its module of operations, its possible results, and the
+   compiler's module of the result numbers. *)
 Module Tagged_comp :=
   Simplify.Simplify_binary_primitive.Binary_int_comp_tagged_immediate.
 Module Tagged_comp_ops :=
@@ -103,9 +81,9 @@ Module Imm := Simplify.decl.Target_ocaml_int.
 (* 1. The term and the inputs                                               *)
 (* ======================================================================== *)
 
-(* [Flambda_primitive.signed_or_unsigned], [comparison] and
-   [comparison_behaviour] of the compiler, as decl/ has them, read as
-   the model's. *)
+(* These functions map the compiler's [Flambda_primitive.signed_or_unsigned],
+   [comparison] and [comparison_behaviour], as decl/ declares them, to the
+   model's. *)
 Definition model_signedness (s : P.signed_or_unsigned)
     : Model.signedness :=
   match s with
@@ -143,11 +121,10 @@ Definition comparison
           (model_behaviour behaviour)))
     [arg1_m; arg2_m].
 
-(* The inputs of Simplify's function on a comparison of tagged
-   immediates read as the model's: those of [inputs_read] of
-   SimplifyReadingsSpec.v, but the term, which is the comparison
-   [behaviour] of two simples that read as [arg1_m] and [arg2_m], with
-   any debugging information. *)
+(* The inputs of Simplify's function on a comparison of tagged immediates
+   have readings. This is [inputs_read] (SimplifyReadingsSpec.v), except
+   that the term is the comparison [behaviour] of two simples with the
+   readings [arg1_m] and [arg2_m], with any debugging information. *)
 Definition int_comp_inputs_read (R : readings) (dacc : DA.t)
     (term : Named.t)
     (behaviour : P.comparison_behaviour P.signed_or_unsigned)
@@ -176,13 +153,11 @@ Definition int_comp_inputs_read (R : readings) (dacc : DA.t)
 (* ======================================================================== *)
 
 Record result_readings : Type := {
-  (* A result number of the compiler, as an integer. MEANT: what
-     [value_of] of SimplifyReadingsSpec.v is for a number of an
-     argument. A constant function makes the claim of
-     [Target_ocaml_int.bool_] false of the compiler. *)
+  (* A result number as an integer: for the result numbers, what
+     [value_of] (SimplifyReadingsSpec.v) is for the numbers of the
+     arguments. *)
   result_value : Imm.t -> Z;
-  (* A set of result numbers as its finite contents. If every set reads
-     as empty, the claim of [Target_ocaml_int.all_bools] is false. *)
+  (* A set of result numbers as the list of its contents. *)
   result_contents : Imm.Set_.t -> list Imm.t
 }.
 
@@ -190,15 +165,14 @@ Record result_readings : Type := {
 (* 3. The contracts                                                         *)
 (* ======================================================================== *)
 
-(* What a compare function says by the integer that it returns: -1 for
-   a negative integer, 0 for 0, 1 for a positive one. *)
+(* The sign of the integer that a compare function returns: -1, 0 or 1. *)
 Definition sign_of (c : int) : Z :=
   if c <? 0 then -1 else if c =? 0 then 0 else 1.
 
-(* Of a compare function of the numbers of the arguments, on two
-   numbers that fit and read in the range of the tagged immediates:
-   the integer that it returns says what the model's comparison of the
-   two integers is, where it behaves as the compare functions do. *)
+(* On two numbers that fit and whose integers are in the range of the
+   tagged immediates, the sign of what [compare] returns is the model's
+   comparison of the two integers with the signedness [s]. Here [fits] and
+   [value_of] are those of SimplifyReadingsSpec.v. *)
 Definition compare_is_the_models (R : readings)
     (compare : Num.t -> Num.t -> M int) (s : Model.signedness) : Prop :=
   forall a b : Num.t,
@@ -214,72 +188,52 @@ Definition compare_is_the_models (R : readings)
              (value_of R b)).
 
 Record comparisons (R : readings) : Prop := {
-  (* [Num.compare]: the model's comparison of the two integers as
-     signed. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 277 to 286 (two numbers
-     of one form are compared, it stops on two forms);
-     numbers/one_bit_fewer.ml 125; simplify/number_adjuncts.ml 198 to
-     199. NOT READ: the comparison of OCaml's 64-bit integers. Tested:
-     the test outside this tree (the head) ran [Num.compare] on the
-     9604 pairs of its 98 numbers and compared the sign of what it
-     returns with the model's comparison as signed: none fails. *)
+  (* [compare_is_the_models] holds of [Num.compare] as signed. Read:
+     numbers/target_ocaml_int.ml 277 to 286, which compare two numbers of
+     one form and stop on two of different forms;
+     numbers/one_bit_fewer.ml 125; simplify/number_adjuncts.ml 198 to 199. *)
   compare_signed : compare_is_the_models R Num.compare Model.Signed;
-  (* [Num.compare_unsigned]: the model's comparison of the two integers
-     as unsigned, at the width of the tagged immediates. *)
-  (* ASSUMED. Read: simplify/number_adjuncts.ml 187 to 195 and 211 to
-     214 (a negative number is above one that is not; two of one sign
-     are compared as signed). That this order by signs is the order of
-     the model's unsigned readings, on two integers in the range of the
-     tagged immediates, is a theorem of the model:
-     [unsigned_compare_by_signs] (FlambdaModelUnsignedCompareSpec.v).
-     THE FIELD STAYS A CLAIM ABOUT THE COMPILER'S FUNCTION: that the
-     function does what the lines read say is not proved. Tested: the
-     test outside this tree ran [Num.compare_unsigned] on the same 9604
-     pairs and compared with the model's comparison as unsigned: none
-     fails. (Against the model's comparison as signed 4784 of them
-     fail, as they must.) *)
+  (* [compare_is_the_models] holds of [Num.compare_unsigned] as unsigned.
+     Read: simplify/number_adjuncts.ml 187 to 195 and 211 to 214, which put
+     a negative number above one that is not and compare two of one sign as
+     signed. The model's theorem [unsigned_compare_by_signs]
+     (FlambdaModelUnsignedCompareSpec.v) shows that this order is the
+     model's unsigned order on integers in the range of the tagged
+     immediates. *)
   compare_unsigned :
     compare_is_the_models R Num.compare_unsigned Model.Unsigned
 }.
 
-(* THE THREE CLAIMS ABOUT SETS BELOW ([result_all_bools],
-   [result_zero_one_and_minus_one] and [result_set_of_list]) SAY WHICH
-   NUMBERS A SET HAS, and not that it has no other. So a theorem over
-   them shows that a set of result numbers COVERS the results. It does
-   not show that the set is the results exactly, nor the least set. *)
+(* Contracts about the result numbers and their sets. The integer of a
+   result number is its [result_value], and the contents of a set are its
+   [result_contents]. *)
 Record results (Q : result_readings) : Prop := {
-  (* [Target_ocaml_int.bool_] at the 64-bit width: a number that reads
-     as 1 for true and as 0 for false. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 295 to 305 and 337 to
-     342. Tested: the test outside this tree ran it on the two
-     booleans: none fails. *)
+  (* A number that [Target_ocaml_int.bool_] returns at the 64-bit width has
+     the integer 1 for true and 0 for false. Read:
+     numbers/target_ocaml_int.ml 295 to 305 and 337 to 342. *)
   result_bool :
     forall b : bool,
       if_returns (Imm.bool_ Target_system.Machine_width.mk_Sixty_four b)
         (fun e => result_value Q e = if b then 1 else 0);
-  (* [Target_ocaml_int.of_int] at the 64-bit width, of the integer -1,
-     0 or 1: a number that reads as that integer. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 361 to 365;
-     numbers/one_bit_fewer.ml 169. Tested: the test outside this tree
-     ran it on -1, 0 and 1: none fails. *)
+  (* A number that [Target_ocaml_int.of_int] returns at the 64-bit width,
+     applied to -1, 0 or 1, has that integer. Read:
+     numbers/target_ocaml_int.ml 361 to 365; numbers/one_bit_fewer.ml 169. *)
   result_of_int :
     forall i : int,
       i = -1 \/ i = 0 \/ i = 1 ->
       if_returns (Imm.of_int Target_system.Machine_width.mk_Sixty_four i)
         (fun e => result_value Q e = i);
-  (* [Target_ocaml_int.all_bools] at the 64-bit width: a set that has a
-     number that reads as 0 and one that reads as 1. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 615 to 616. Tested: the
-     test outside this tree ran it: the set has 0 and 1. *)
+  (* A set that [Target_ocaml_int.all_bools] returns at the 64-bit width
+     has a number whose integer is 0 and one whose integer is 1. Read:
+     numbers/target_ocaml_int.ml 615 to 616. *)
   result_all_bools :
     if_returns (Imm.all_bools Target_system.Machine_width.mk_Sixty_four)
       (fun s =>
          In 0 (map (result_value Q) (result_contents Q s))
          /\ In 1 (map (result_value Q) (result_contents Q s)));
-  (* [Target_ocaml_int.zero_one_and_minus_one] at the 64-bit width: a
-     set that has numbers that read as -1, as 0 and as 1. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 618 to 619. Tested: the
-     test outside this tree ran it: the set has -1, 0 and 1. *)
+  (* A set that [Target_ocaml_int.zero_one_and_minus_one] returns at the
+     64-bit width has numbers whose integers are -1, 0 and 1. Read:
+     numbers/target_ocaml_int.ml 618 to 619. *)
   result_zero_one_and_minus_one :
     if_returns
       (Imm.zero_one_and_minus_one
@@ -288,22 +242,16 @@ Record results (Q : result_readings) : Prop := {
          In (-1) (map (result_value Q) (result_contents Q s))
          /\ In 0 (map (result_value Q) (result_contents Q s))
          /\ In 1 (map (result_value Q) (result_contents Q s)));
-  (* [Target_ocaml_int.compare] returns 0 only on two numbers that read
-     as one integer. *)
-  (* ASSUMED. Read: numbers/target_ocaml_int.ml 277 to 286. Tested: the
-     test outside this tree ran it on the 9604 pairs of its 98 numbers:
-     none fails. ON TWO NUMBERS MADE AT TWO MACHINE WIDTHS the function
-     did not return in that test (a fatal error), on each of the 24
-     pairs that it ran: the field says nothing there. *)
+  (* [Target_ocaml_int.compare] returns 0 only on two numbers with the
+     same integer. Read: numbers/target_ocaml_int.ml 277 to 286. *)
   result_compare :
     forall a b : Imm.t,
       if_returns (Imm.compare a b)
         (fun c => c = 0 -> result_value Q a = result_value Q b);
-  (* [Target_ocaml_int.Set_.of_list]: for each number of the list, the
-     set returned has a number that reads as the same integer. *)
-  (* ASSUMED. Read: algorithms/container_types.ml 278 to 282;
-     numbers/target_ocaml_int.ml 613. Tested: the test outside this
-     tree ran it on 45 lists, some with a number twice: none fails. *)
+  (* For each number of the list, the set that
+     [Target_ocaml_int.Set_.of_list] returns has a number with the same
+     integer. Read: algorithms/container_types.ml 278 to 282;
+     numbers/target_ocaml_int.ml 613. *)
   result_set_of_list :
     forall l : list Imm.t,
       if_returns (Imm.Set_.of_list l)
@@ -313,12 +261,10 @@ Record results (Q : result_readings) : Prop := {
              exists c' : Imm.t,
                In c' (result_contents Q s)
                /\ result_value Q c' = result_value Q c);
-  (* [Target_ocaml_int.Set_.get_singleton]: a number is returned of a
-     set whose contents are that one number, and none of any other
-     set. *)
-  (* ASSUMED. Read: algorithms/container_types.ml 299 to 312. Tested:
-     the test outside this tree ran it on 63 sets (the empty one, sets
-     of one number, sets of several): none fails. *)
+  (* If [Target_ocaml_int.Set_.get_singleton] returns [Some c], the
+     contents of the set are the number [c] alone; if it returns [None],
+     they are not one number. Read: algorithms/container_types.ml 299 to
+     312. *)
   result_set_get_singleton :
     forall s : Imm.Set_.t,
       if_returns (Imm.Set_.get_singleton s)
@@ -330,25 +276,13 @@ Record results (Q : result_readings) : Prop := {
 }.
 
 Record result_makers (R : readings) (Q : result_readings) : Prop := {
-  (* The type of the naked immediates of a set reads as the model's
-     type of the naked immediates of the integers that its contents
-     read as. OF EVERY SET: of one number the model's type is the alias
-     type of that constant, and of no number the bottom type, as the
-     compiler's (FlambdaTypeGrammar.v, [these_naked_immediates]). *)
-  (* ASSUMED. Tested: the creator is run in the model and in the
-     compiler and the two types are compared
-     (tests/semantics/types/types_difftest.ml 468 and 626;
-     types_difftest.expected 135). ITS LIMIT: the tests compare types
-     in a normal form of their own; whether that form keeps the order
-     of a list of numbers was not read, and this field has the list in
-     the order of [result_contents]. Read:
-     types/grammar/more_type_creators.ml 64. Tested also: the test
-     outside this tree ran the creator on 63 sets and compared the
-     reading of its type with the model's type of the list of the
-     elements, IN THE ORDER OF THE SET, by equality: none fails, the
-     empty set and the sets of one number among them. That test sees
-     the order: with the list in the other order it fails on each of
-     the 61 sets of two numbers or more. *)
+  (* [T.these_naked_immediates] of a set returns a type whose reading is the
+     model's type of the naked immediates of the integers of the set's
+     contents, in the order of [result_contents]. Read:
+     types/grammar/more_type_creators.ml 64. Tested:
+     tests/semantics/types/types_difftest.ml 468 and 626 compare the types
+     of the model and of the compiler in a normal form that sorts the naked
+     immediates (model_type.ml 109 to 115; types_difftest.expected 135). *)
   type_these_naked :
     forall s : Imm.Set_.t,
       if_returns (T.these_naked_immediates s)
@@ -356,13 +290,11 @@ Record result_makers (R : readings) (Q : result_readings) : Prop := {
            type_reads R ty
              (FlambdaTypeGrammar.these_naked_immediates
                 (map (result_value Q) (result_contents Q s))));
-  (* The simple of the constant of a naked immediate reads as the
-     model's constant of the naked immediate that the number reads
-     as. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml 376. The reading of the
-     constant: tests/semantics/types/type_converter.ml 387, which Rocq
-     does not have. Tested: the test outside this tree ran the two
-     functions on its 98 numbers: none fails. *)
+  (* The simple of the constant of a naked immediate has as a reading the
+     model's constant naked immediate of the number's integer. Read:
+     identifiers/int_ids.ml 376; the reading of the constant follows
+     tests/semantics/types/type_converter.ml 387, which Rocq does not
+     have. *)
   (* CR mshinwell: this field cannot hold together with
      [make_constant_of_number] and [make_zero] of [makers]; the CR at
      [make_constant_of_number] in SimplifyContractsSpec.v says why. *)

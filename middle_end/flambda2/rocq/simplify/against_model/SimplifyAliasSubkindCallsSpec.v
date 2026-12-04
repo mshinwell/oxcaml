@@ -26,128 +26,31 @@
  ******************************************************************************)
 
 
-(* TWO MORE CLAIMS, EACH ASKED AT ONE CALL OF A RUN: the form over a
-   machine. THE MEET OF AN ALIAS ANSWERS THE TYPE GIVEN; THE UNKNOWN
-   TYPE OF A SUBKIND IS TRUE OF THE VALUES OF THE SUBKIND.
+(* The fields [g_meet_alias_left] of [gmeet_kept_claims] and
+   [g_subkind_type_ok] of [gsubkind_claims]
+   (SimplifyEnvironmentsMachineSpec.v) constrain what a meet and
+   [unknown_with_subkind] return. Each is a claim about every call; this
+   file states each as a premise on one call, which a theorem may assume
+   of the calls that it makes only. README.md explains the terms reading,
+   contract and Rocq text of Simplify.
 
-   WHAT IT ANSWERS. The field [g_meet_alias_left] of the group
-   [gmeet_kept_claims] and the field [g_subkind_type_ok] of the group
-   [gsubkind_claims] (SimplifyEnvironmentsMachineSpec.v) are EACH OF
-   EACH CALL, at each state with [ok] that holds the inputs. A
-   statement that takes a group for the calls of ONE fold of the text
-   takes it of each other call too: where a field is false of one
-   call, the group is false and such a statement says nothing.
+   The definitions are over a machine [MC] of SimplifyMachineSpec.v, whose
+   values have types given by codes through [El], and over a record of
+   states [St] of SimplifyCodesSpec.v. A premise on one call has the form
+   [glater_ok]: for every fuel and every state [s] that holds the inputs,
+   with [gok St s] and [gstays St s0 s], if the call from [s] returns, its
+   answer has the property. In a nest of calls, [s0] is the state at which
+   the call before returned.
 
-   WHAT IS HERE. The sentence of each of the two fields AS A PREMISE
-   ON ONE CALL, in the form of a call after another ([glater_ok]), as
-   [gmeet_witness_calls] (SimplifyMeetClaimsCallsSpec.v) is for the
-   field [g_meet_ok].
-   - [gmeet_alias_left_guarded], [gmeet_alias_left_calls]: of
-     [g_meet_alias_left].
-   - [gsubkind_type_witness_guarded], [gsubkind_type_witness_calls]:
-     of [g_subkind_type_ok].
-   - [gmeet_kept_claims_give_alias_left_calls_statement],
-     [gsubkind_claims_give_calls_statement]: each group gives its
-     premise, of each call and at each [s0].
-   - THE CONVERSES, WHERE THE RELATION OF THE STATES IS REFLEXIVE
-     ([gstays St s s] at each [s]).
-     [gmeet_alias_left_calls_give_field_statement]: the premise, of
-     each call and at each [s0], gives THE SENTENCE OF THE FIELD
-     [g_meet_alias_left]. It does not give the group
-     [gmeet_kept_claims]: the group has a second field, [g_meet_kept],
-     of which nothing is said here.
-     [gsubkind_calls_give_claims_statement]: the premise, of each
-     call and at each [s0], gives the group [gsubkind_claims], which
-     has that one field.
-     So, there, each body is the sentence of its field: no more, no
-     less.
-   The four statements are proved in
-   SimplifyAliasSubkindCallsProofs.v. The forms at the machine of
-   Simplify's Rocq text are in SimplifyAliasSubkindCallsPortSpec.v.
-
-   WHAT THE PREMISES SAY OF A RUN, IN THE WORDS OF THEIR DEFINITIONS.
-   [gmeet_alias_left_calls] is of THIS call of the meet, on the
-   environment [te] and the types [ty1] and [ty2]. At each fuel and
-   at each state [s] with [ok] that holds the three and that the
-   state [s0] stays to ([gstays St s0 s]): WHERE THE RUN OF THE CALL
-   FROM [s] RETURNS an answer, for each reading AT [s] of the three as
-   an environment and two types of the model that are inputs of which
-   the claims of a meet speak ([gmeet_asked]): where the type that
-   [ty1] reads as is an alias of a simple that the environment read
-   has at the normal name mode, and the answer is a type and an
-   environment, THE TYPE ANSWERED IS [ty1]: an equality of the values
-   of the machine.
-   [gsubkind_type_witness_calls] is of THIS call of the function that
-   makes the unknown type of a subkind, at the width [mw64], on the
-   kind with a subkind [ks]. At each fuel and at each state [s] with
-   [ok] that holds the inputs and that [s0] stays to: WHERE THE RUN OF
-   THE CALL FROM [s] RETURNS a type at a state [s'], where the reading
-   [subkind_of] reads [ks] as a kind and a subkind of the model, THERE
-   IS ONE reading of the type AT [s'] that is of the kind, is no
-   alias, names nothing, is well formed, and that each value of the
-   kind that is of the subkind in the model's sense has.
-   NOTHING IS ASKED where the run raises or is out of fuel.
-   [gmeet_alias_left_calls] asks nothing where the answer is
-   [Bottom], where a reading asked is not there, nor where the type
-   that [ty1] reads as is no alias of such a simple.
-   [gsubkind_type_witness_calls] ASKS NOTHING WHERE [subkind_of] DOES
-   NOT READ [ks]. (The kind and the subkind are taken at the return;
-   the field takes them before the run. [subkind_of] is a reading of
-   no state, and a run has one end: the two ask the same.)
-   [s0] IS A STATE THAT THE USER OF THE PREMISE GIVES: in a nest of
-   calls it is the state at which the call before returned. [gstays]
-   is the relation of the record of states [St]; the premises do not
-   say that [s] is another state than [s0].
-
-   WHAT MAY NOT HOLD OF A CALL OF THE COMPILER, as far as it is known:
-   the comment at the field [g_meet_alias_left]
-   (SimplifyEnvironmentsMachineSpec.v) names what was read of the
-   compiler and says that it shows less than the field. The comment
-   at the field [g_subkind_type_ok] says that the field is assumed
-   and names its evidence, that of [subkind_type_reads] and
-   [subkind_type_ok] of [environments]; it says nothing of what was
-   read. Each premise is the sentence of its field at one call, with
-   the guards of that field, and is taken as given. No sentence of
-   this file says what the model shows.
-
-   TESTED: NOT YET, of the premises as they are stated here. OF THE
-   MEET OF AN ALIAS there is a count on runs at ONE meet of the
-   compiler's text, the meet of the fold of the arguments of a use:
-   the head of SimplifyFoldMeetsStatesSpec.v tells it and what it
-   does not show, at the words WHAT A COUNT ON RUNS FOUND AT THE
-   MEET OF THE FOLD. A COUNT IS NOT THE PREMISE.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows a premise of a call
-      of the compiler.
-   2. THE PREMISES ARE OF EACH STATE WITH [ok] THAT [s0] STAYS TO AND
-      THAT HOLDS THE INPUTS, AND NOT OF THE STATES OF A RUN ONLY.
-   3. WHAT IS GAINED IS ONLY THIS: a premise on a call is false where
-      it is false OF THAT CALL, at such a state. It does not ask the
-      other calls.
-   4. THE CONVERSES ARE STATED ONLY WHERE [gstays] IS REFLEXIVE. Where
-      a state does not stay to itself, it is not stated that a
-      premise, of each call and at each [s0], gives its field.
-   5. [gsubkind_type_witness_calls] IS OF THE ONE WIDTH [mw64], as the
-      field is.
-   6. NOTHING HERE CHANGES A STATEMENT THAT TAKES A GROUP.
-   7. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION OVER A
-      TERM. The helper statements that take a definition of this
-      file: those of this file, those of
-      SimplifyAliasSubkindCallsPortSpec.v and those of
-      SimplifyFoldMeetsAtCallsSpec.v.
-
-   WHERE THE TEXT IS FROM. The body of [gmeet_alias_left_guarded]
-   repeats the body of the field [g_meet_alias_left] of
-   [gmeet_kept_claims]; the body of [gsubkind_type_witness_guarded]
-   repeats the body of the field [g_subkind_type_ok] of
-   [gsubkind_claims], with [gsubkind_type_answers] written out
-   (SimplifyEnvironmentsMachineSpec.v). The form of the definitions
-   and of the statements follows [gmeet_witness_guarded],
-   [gmeet_witness_calls], [gmeet_claims_give_calls_statement] and
-   [gmeet_calls_give_claims_statement]
-   (SimplifyMeetClaimsCallsSpec.v).
-   No function of the compiler is transcribed in this file. *)
+   Two statements say that each group gives its premise, for every call
+   and every [s0]. Two converses assume that [gstays St] is reflexive and
+   that the premise holds for every call and every [s0]; they conclude
+   the field [g_meet_alias_left] and the group [gsubkind_claims], whose
+   one field is [g_subkind_type_ok]. The proofs are in
+   SimplifyAliasSubkindCallsProofs.v and the forms at the machine of the
+   Rocq text of Simplify in SimplifyAliasSubkindCallsPortSpec.v. The form
+   of the file follows SimplifyMeetClaimsCallsSpec.v, and no function of
+   the compiler is transcribed here. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -169,8 +72,11 @@ Import ListNotations.
 (* 1. The meet of an alias, at one call                                     *)
 (* ======================================================================== *)
 
-(* OF ONE RETURN OF THE MEET, from [s]: on what is asked of a meet at
-   [s], what the field [g_meet_alias_left] says. *)
+(* The body of the field [g_meet_alias_left], at one return of the meet
+   from [s]. Let [tenv], [t1] and [t2] be readings at [s] of the inputs,
+   with [meet_inputs_well_formed] ([gmeet_asked]). If [t1] is an alias of a
+   simple of which [Typing_env.mem_simple] holds at the normal name mode,
+   and the answer is [Ok] of [ty] and an environment, then [ty] is [ty1]. *)
 Definition gmeet_alias_left_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -194,9 +100,9 @@ Definition gmeet_alias_left_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
       answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
       ty = ty1.
 
-(* THE PREMISE "THIS MEET OF AN ALIAS ANSWERS THE TYPE GIVEN": asked
-   from the states that [s0] stays to. A PREMISE ON THE CALLS OF A
-   STATEMENT, AND NO CLAIM OF A GROUP. *)
+(* The premise on one call [meet te ty1 ty2] is [gmeet_alias_left_guarded]
+   in the form [glater_ok] from [s0]. It is a premise of statements, not a
+   field of a group. *)
 Definition gmeet_alias_left_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -218,8 +124,11 @@ Definition gmeet_alias_left_calls (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 2. The unknown type of a subkind, at one call                            *)
 (* ======================================================================== *)
 
-(* OF ONE RETURN OF THE CALL, at [s']: where [subkind_of] reads the
-   kind with a subkind, what the field [g_subkind_type_ok] says. *)
+(* The body of the field [g_subkind_type_ok], at one return at [s'], with
+   [gsubkind_type_answers] written out. If [subkind_of] gives [ks] the kind
+   [k] and the subkind [sk], the type answered has a well-formed reading at
+   [s'] of kind [k] that is no alias, names nothing, and holds of every
+   value of kind [k] that is of the subkind [sk] ([value_at]). *)
 Definition gsubkind_type_witness_guarded {O : Type} {El_o : O -> Type}
     {O1 : Type} {El_o1 : O1 -> Type -> Type} {MC : machine}
     (ks_c : code O O1) {Dacc Te Ty Smp BVar : Type}
@@ -241,9 +150,9 @@ Definition gsubkind_type_witness_guarded {O : Type} {El_o : O -> Type}
            value_at statics sk v = true ->
            type_satisfied statics valuation v t.
 
-(* THE PREMISE "THE UNKNOWN TYPE THAT THIS CALL ANSWERS IS TRUE OF THE
-   VALUES OF THE SUBKIND": asked from the states that [s0] stays to.
-   A PREMISE ON THE CALLS OF A STATEMENT, AND NO CLAIM OF A GROUP. *)
+(* The premise on one call [unknown_with_subkind alloc_mode mw64 ks] is
+   [gsubkind_type_witness_guarded] in the form [glater_ok] from [s0]. It is
+   a premise of statements, not a field of a group. *)
 Definition gsubkind_type_witness_calls (O : Type) (El_o : O -> Type)
     (O1 : Type) (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (am_c mw_c ks_c : code O O1)
@@ -265,8 +174,8 @@ Definition gsubkind_type_witness_calls (O : Type) (El_o : O -> Type)
 (* 3. What is proved of the premises                                        *)
 (* ======================================================================== *)
 
-(* THE GROUP [gmeet_kept_claims] GIVES THE PREMISE OF THE ALIAS, of
-   each call and at each [s0]. *)
+(* The group [gmeet_kept_claims] gives [gmeet_alias_left_calls] for every
+   call and every [s0]. *)
 Definition gmeet_kept_claims_give_alias_left_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -286,9 +195,9 @@ Definition gmeet_kept_claims_give_alias_left_calls_statement : Prop :=
       gmeet_alias_left_calls O El_o O1 El_o1 MC St te_c ty_c Rs meet te ty1
         ty2 s0.
 
-(* THE CONVERSE, WHERE THE RELATION OF THE STATES IS REFLEXIVE: the
-   premise, of each call and at each [s0], gives the sentence of the
-   field [g_meet_alias_left]. *)
+(* The converse, assuming that [gstays St] is reflexive:
+   [gmeet_alias_left_calls] for every call and every [s0] gives the field
+   [g_meet_alias_left]. *)
 Definition gmeet_alias_left_calls_give_field_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -321,8 +230,8 @@ Definition gmeet_alias_left_calls_give_field_statement : Prop :=
              answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              ty = ty1).
 
-(* THE GROUP [gsubkind_claims] GIVES THE PREMISE OF THE SUBKIND, of
-   each call and at each [s0]. *)
+(* The group [gsubkind_claims] gives [gsubkind_type_witness_calls] for
+   every call and every [s0]. *)
 Definition gsubkind_claims_give_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -342,8 +251,9 @@ Definition gsubkind_claims_give_calls_statement : Prop :=
       gsubkind_type_witness_calls O El_o O1 El_o1 MC St am_c mw_c ks_c Rs
         subkind_of mw64 unknown_with_subkind alloc_mode ks s0.
 
-(* THE CONVERSE, WHERE THE RELATION OF THE STATES IS REFLEXIVE: the
-   premise, of each call and at each [s0], gives the group. *)
+(* The converse, assuming that [gstays St] is reflexive:
+   [gsubkind_type_witness_calls] for every call and every [s0] gives the
+   group [gsubkind_claims]. *)
 Definition gsubkind_calls_give_claims_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)

@@ -317,6 +317,170 @@ simplifies its arguments at the name mode of the result variable.
 `argument_typed` lets an argument's type be the type of the argument or of a
 simple whose canonical element at the normal name mode is the argument.
 
+**Asks, answers.** A statement asks a property when it takes that property
+as a premise; "asked from" some states says at which states the premise must
+hold. A function answers the value that it returns. `asks` and `asks_up` are
+also parameters of the forms `down` and `up` (`SimplifyExprFormsSpec.v`):
+premises of the way down and of the way up.
+
+**The tree.** This source tree: the compiler and the model at this commit.
+
+**Fuel.** A number that bounds the recursions of the port where Rocq cannot
+otherwise see that they end (`Port_monad.v` in `simplify/monad/real/`). A
+computation runs with a fuel from a state, and it returns a value, raises an
+exception or is out of fuel (`Out_of_fuel`).
+
+**The way down, the way up.** The two halves of Simplify on a term. The way
+down is `simplify_expr` and its cases, which go down the term with the
+downward accumulator and a continuation `down_to_up`; the way up is
+`rebuild_expr` and its cases, which rebuild the term with the upward
+accumulator and a continuation `after_rebuild`. `down` and `up` in
+`SimplifyExprFormsSpec.v` are the forms of the statements about each.
+
+**Codes.** A code names a type of value of which a statement can ask whether
+a state holds it (`SimplifyCodesSpec.v`). There are codes for the unit,
+booleans and the other literals, exceptions, pairs and other tuples, lists
+and options, and `SimplifyCodesDecl.v` gives codes for the declared types and
+for most types of the Rocq text. What is held is defined by recursion on the
+code; a function has no code.
+
+**`ok`.** A property of a state, given by a record of states
+(`SimplifyStatesSpec.v`). It is a parameter: it is meant to say that the
+flags, tables and counters of the state are coherent, as in a run of
+Simplify, and this meaning is not defined. In `record_states` it means that
+the state is reached from the chosen starts.
+
+**Held.** `held St s v`: the state `s` holds the value `v`
+(`SimplifyStatesSpec.v`). It is defined by recursion on the code of `v` from
+what the record of states gives for opaque values: a state holds a pair when
+it holds both parts, and a list when it holds every element. Every state
+holds the unit value, the literals and every exception. It is meant to say
+that every identifier in `v` is in the tables of `s`.
+
+**Nest of premises on calls.** Premises that a statement takes on the calls
+that a function of the Rocq text makes one after another, in which the
+premise on a later call may depend on what an earlier call returns. In the
+form of the states, `SimplifyStatesSpec.v` writes the inner calls with
+`later_ok` or its variants: each is asked from the states with `ok` that come
+after the end of the call before and hold its inputs.
+
+**Over a machine; the machine of the text.** A machine (`machine`,
+`SimplifyMachineSpec.v`) is a type of states, a computation type for each
+result type, and a run of a computation at a fuel from a state. A definition
+over a machine is stated for every machine, so that a theorem can take it at
+the declared calls and an Example at toy calls. The machine of the text,
+`port_machine`, has the state `ocaml_state`, the computations `M` and the run
+of `Port_monad.v`; `ok` and `stays` are `gok` and `gstays` at it.
+
+**States of record, list of record.** In `record_states starts`
+(`SimplifyTextCallsSpec.v`), `ok` means reachable from a chosen start of
+Simplify, and `stays` relates a state to itself or to a state reachable from
+it by one or more steps. A step runs a call of `list_of_record` from a
+reached state that holds its inputs, to the state where it returns or
+raises. The list has generated
+entries for declared calls and values and for values of the types of the Rocq
+text, and selected call sites of the text. A theorem stated at
+`record_states` is about the list as it is in the tree.
+
+**Claim of text, runs as a text.** `runs_as_text m read text`
+(`SimplifyExprContractsSpec.v`): at every fuel and from every state, the run
+of the declared computation `m`, with `read` applied to any value that it
+returns, ends as the run of `text` ends. This is one form of a claim of text.
+`gruns_as_text` is its form over a machine.
+
+**`stays`.** Of states, `stays St s s'` (`SimplifyStatesSpec.v`) is a
+parameter, meant to say that every entry of every table of `s` is in `s'`;
+the comments write "`s'` comes after `s`", "a later state" or "after `s`"
+for it, and none of these says that `s'` is strictly later. Of a
+continuation, `stays X uacc k` (`SimplifyExprUpReadingsSpec.v`) says that `k`
+has neither a shortcut nor a rewrite, and that its entry in the environment
+makes it non-inlinable or a return or exception continuation of the unit or
+a function.
+
+**The form of the states.** A form of statement about a function of the
+Rocq text that takes a record of states `St` (`states`,
+`SimplifyStatesSpec.v`), which gives `ok`, `held` and `stays`, and a reading
+`Rs` at each state. One form of premise on a call is `if_returns_ok St x m
+Q`: from every state with `ok` that holds `x`, at every fuel, if `m` returns,
+`Q` holds of the state before, the answer and the state after. `x` groups the
+inputs with any other values that must stay held; the form `if_returns` asks
+the property from every state.
+
+**The induction over a term.** `simplify_expr_induction_statement`
+(`SimplifyExprInductionSpec.v`): an induction on the fuel for
+`simplify_expr` and `rebuild_expr`. For the terms that `covered` admits, it
+takes a premise of the way down and one of the way up for each of eight
+constructors (`down_case` and `up_case`); a case of the induction is one of
+these.
+
+**Readings follow the states.** `readings_follow St Rs`
+(`SimplifyStatesSpec.v`): a held simple, type or typing environment has the
+same readings at a later state. If the state holds an accumulator and a
+variable, the type that the reading gives the variable in that accumulator is
+the same at a later state, and at a state with `ok` any type so given is
+held. It is a group of claims, assumed by the statements that take it;
+`type_env_follow` is its part for types and typing environments.
+
+**Walk.** To walk the text of a function in a proof is to follow its calls in
+order, from the state where the function is called. A walk owed is a
+statement of what such a proof would give, which a theorem takes as a premise
+instead.
+
+**In range.** A start is in range (`start_in_range`,
+`FlambdaModelExitsSpec.v`) when every number of the term, every value of the
+variables, the static environment and every cell of the heap is in range. A
+value is in range when its constants fit their kinds and the tags of its
+blocks are between 0 and 250, throughout the value (`value_in_range`,
+`FlambdaPrimitiveLawsSpec.v`).
+
+**State laws.** `state_laws` (`SimplifyStateLawsSpec.v`): one group of
+claims about a record of states, readings and two views of tables, assumed
+by each statement that takes it. They include `readings_follow` and that both
+views keep their entries at later states. `stays_laws`
+(`SimplifyStatesSpec.v`) is a separate group: `stays` is reflexive and
+transitive.
+
+**Starts.** A run starts under `tenv` (`starts`, `FlambdaModelExitsSpec.v`)
+when the machine binds the variables that may occur in terms, and the
+valuation satisfies `tenv` strictly, agrees with the machine on those
+variables and is `good`. The starts of Simplify (`run_start`,
+`SimplifyReachedSpec.v`) are a state and the arguments of `Simplify.run`;
+which starts are meant is a parameter.
+
+**The port.** The Rocq text of Simplify. Its monad, `M` of
+`simplify/monad/real/Port_monad.v`, runs a computation with a fuel from a
+state.
+
+**`typing_env_kept`.** `typing_env_kept tenv tenv'`
+(`FlambdaMeetKeepsSpec.v`): `typing_env_fits` holds of `tenv'`; every type
+that fits `tenv` still fits `tenv'` (`type_fits`); a simple of a kind in
+`tenv` is of that kind in `tenv'`; and every name that `tenv` binds is still
+bound in `tenv'`.
+
+**Anchored.** An anchored premise fixes a state `s`: the states from which
+it asks something must come after `s`. For example, `later_ok` asks from the
+states that come after `s`, have `ok` and hold the inputs.
+
+**Keeps the states.** `call_keeps St x m` (`SimplifyStatesSpec.v`): from
+every state with `ok` that holds `x`, where `m` returns or raises, the state
+after has `ok`, holds the answer or the exception, holds what the state
+before held, and comes after it. At the states of record every call of the
+list of record keeps the states, by a theorem of `SimplifyReachedSpec.v`.
+
+**The choice.** The induction over a term is stated for every value of its
+parameters, such as `covered`, `reads`, `asks` and `kept`.
+`SimplifyExprCorrectSpec.v` gives them one common value for all sixteen case
+premises of `simplify_expr_correct_statement`; the readings and `good` remain
+parameters.
+
+**`exits_shown`.** `exits_shown good tenv e k metadata uses`
+(`FlambdaModelExitsSpec.v`) says that the exits of `e` by `k` are among the
+recorded `uses`, for runs of `e` alone from a `good` start under `tenv`, in
+range and with closed static code, and for exits whose values have the kinds
+and subkinds of `metadata`. An exit is among the uses when some use has a
+`good` start, with the static environment of the exit and variables in
+range, under which the arguments of the use have the values of the exit.
+
 ## What is here
 
 | theorem | statement | says |

@@ -25,28 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE READINGS OF THE WAY UP, for the theorems about the functions of
-   Simplify that rebuild an expression: what an upwards accumulator says
-   that each continuation has become, its free names, and a rebuilt
-   term. They continue SimplifyExprReadingsSpec.v and change nothing of
-   it.
+(* This file defines readings for the theorems about the functions of
+   Simplify on the way up, where Simplify rebuilds an expression. They give
+   what an upwards accumulator says that each continuation has become, the
+   free names that it records, and the model's term for a rebuilt term. It
+   extends SimplifyExprReadingsSpec.v. README.md explains the terms reading,
+   model and Rocq text of Simplify.
 
-   1. THE RECORD [up_readings] holds what Rocq cannot define: the
-      declared map of the specialised continuations, and the free names
-      of a [Name_occurrences.t]. Each field is a FUNCTION.
-   2. DEFINED: what the upwards environment holds for a continuation
-      (through the readings [ua_text], [ue_text], [da_text] and
-      [cmap_find] of SimplifyExprReadingsSpec.v), and the reading of an
-      accumulator as [answers] (FlambdaModelExitsSpec.v).
+   The record [up_readings] holds two readings that Rocq cannot define, each
+   a function: what the declared map of specialised continuations holds, and
+   the variables of a [Name_occurrences.t].
 
-   WHAT IS READ SO FAR. [uacc_answers] reads what the accumulator says
-   of the exits by a continuation in TWO CASES: the continuation stays
-   (it is not inlinable, or it is a return or exception continuation of
-   the unit or a function, and it has no shortcut and no rewrite), and
-   the continuation is unreachable ([Invalid]). For the other cases (a
-   shortcut, a rewrite of its arguments, a handler to inline in place)
-   it says NOTHING: the theorems that cover them will read them, in a
-   definition of their own. *)
+   The lookups in the upwards environment use the readings [ua_text],
+   [ue_text] and [cmap_find] of SimplifyExprReadingsSpec.v. The
+   specialisation map comes from the downwards accumulator that [da_text]
+   interprets. [uacc_answers] says that [after], of the type [answers] of
+   FlambdaModelExitsSpec.v, is a reading of what an accumulator says of the
+   exits, in two cases, [stays] and [unreachable]. [names_read],
+   [uacc_names] and [rebuilt_reads] relate to the model the variables of a
+   set of name occurrences, the free names of an accumulator, and a rebuilt
+   term. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
@@ -66,32 +64,20 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record up_readings : Type := {
-  (* What the map of the specialised continuations holds for a
-     continuation and a rewrite id. If it holds nothing, the claim of
-     [Continuation_callsite_map.find] is false where an entry exists. *)
+  (* The continuation, if any, that a map of specialised continuations
+     holds for a continuation and a rewrite id. *)
   callsite_find :
     Simplify.decl.Continuation_callsite_map.t
       Simplify.decl.Continuation.t ->
     Simplify.decl.Continuation.t ->
     Simplify.decl.Apply_cont_rewrite_id.t ->
     option Simplify.decl.Continuation.t;
-  (* The variables that a set of name occurrences holds. THE READING
-     THAT IS MEANT: the variables of the compiler that the set has
-     with an occurrence at some name mode (those of which
-     [Name_occurrences.greatest_name_mode_var] does not answer
-     absent), each read as a variable of the model by ONE reading of
-     variables, the same for every set. A set can have a variable
-     with a count of zero at every name mode (the downgrade of
-     occurrences to a name mode leaves one): that variable is NOT
-     meant. THIS FIELD IS AN ARGUMENT, AND THIS COMMENT DOES NOT
-     RESTRICT IT: each claim about the names of a set asks one thing
-     of it, and no claim says that it is the reading that is meant.
-     That it fits the readings of a variable and of a simple, and
-     that no two variables read as one, are other conditions; this
-     file asks neither. A set may hold no variable (the empty set,
-     the names of a constant). A reading that holds none of ANY set
-     makes the claims of the free names false of a term that reads
-     and has a free variable, where its free names are returned. *)
+  (* The variables of the model in a set of name occurrences. The reading
+     meant gives the variables with an occurrence at some name mode, those
+     for which [Name_occurrences.greatest_name_mode_var] does not answer
+     absent, each mapped by a single map of variables, the same for every
+     set; it leaves out a variable whose count is zero at every name mode.
+     No claim requires this reading. *)
   names_of :
     Simplify.decl.Name_occurrences.t -> list FlambdaModel.variable
 }.
@@ -100,13 +86,15 @@ Record up_readings : Type := {
 (* 2. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* The upwards environment of an accumulator, as its text has it. *)
+(* The upwards environment of [uacc], as a record of the Rocq text, through
+   [ua_text] and [ue_text]. *)
 Definition ue_of (X : expr_readings) (uacc : Simplify.decl.Upwards_acc.t)
     : Simplify.env.Upwards_env.t :=
   ue_text X (Simplify.env.Upwards_acc.uenv (ua_text X uacc)).
 
-(* What the upwards environment holds for [k]: what [k] has become; its
-   shortcut; the rewrite of its arguments. *)
+(* What the upwards environment of [uacc] holds for [k]: [cont_in_env] gives
+   what [k] has become, [shortcut_of] its shortcut and [rewrite_of] the
+   rewrite of its arguments. *)
 Definition cont_in_env (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
@@ -127,8 +115,9 @@ Definition rewrite_of (X : expr_readings)
   cmap_find X _
     (Simplify.env.Upwards_env.apply_cont_rewrites (ue_of X uacc)) k.
 
-(* The continuation that a use [id] of [k] is specialised to, if any:
-   the map of the accumulator from which the accumulator was made. *)
+(* The continuation, if any, to which the use [id] of [k] is specialised,
+   in the specialisation map of the downwards accumulator from which [uacc]
+   was made ([creation_dacc]). *)
 Definition specialised_to (X : expr_readings) (U : up_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
@@ -140,8 +129,9 @@ Definition specialised_to (X : expr_readings) (U : up_readings)
                      (ua_text X uacc))))
     k id.
 
-(* [k] stays: no shortcut, no rewrite, and it is not inlinable, or a
-   return or exception continuation. *)
+(* [k] stays: the upwards environment holds no shortcut and no rewrite for
+   it, and holds it as a continuation that is not inlinable or as a return
+   or exception continuation of the unit or of a function. *)
 Definition stays (X : expr_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
   shortcut_of X uacc k = None
@@ -156,7 +146,8 @@ Definition stays (X : expr_readings) (uacc : Simplify.decl.Upwards_acc.t)
      | _ => False
      end.
 
-(* [k] is unreachable: no shortcut, no rewrite, and [Invalid]. *)
+(* [k] is unreachable: the upwards environment holds no shortcut and no
+   rewrite for it, and holds it as [Invalid]. *)
 Definition unreachable (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
@@ -167,11 +158,13 @@ Definition unreachable (X : expr_readings)
      | _ => False
      end.
 
-(* THE ACCUMULATOR READS AS [after], in the two cases read so far: at an
-   exit by a continuation that stays, [after] permits only that the
-   rebuilt term leaves as the term does; at an exit by an unreachable
-   continuation, it permits only [Fails]. This is a reading, not a
-   proof that the continuation is unreachable. *)
+(* [after] is a reading of what [uacc] says of the exits: at an exit by a
+   continuation that stays, [after] allows only that the rebuilt term leaves
+   as the term does, with the same world; at an exit by an unreachable
+   continuation, it allows only [Fails]. *)
+(* CR-someday mshinwell: [uacc_answers] has no clause for a continuation
+   with a shortcut or a rewrite of its arguments, or whose handler is to be
+   inlined in place. *)
 Definition uacc_answers (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
@@ -185,21 +178,22 @@ Definition uacc_answers (X : expr_readings)
     /\ (unreachable X uacc k ->
         (after vars w o <-> o = FlambdaModelExitsSpec.Fails)).
 
-(* A set of name occurrences reads as the variables [names]. *)
+(* The variables that [names_of] gives for [no] are those of [names], up to
+   order and repetition. *)
 Definition names_read (U : up_readings)
     (no : Simplify.decl.Name_occurrences.t)
     (names : list FlambdaModel.variable) : Prop :=
   forall x : FlambdaModel.variable, In x (names_of U no) <-> In x names.
 
-(* The free names of what the accumulator has rebuilt so far read as
-   [names]. *)
+(* [names_read] holds of the name occurrences of [uacc] and [names]. Those
+   occurrences are the free names of what [uacc] has rebuilt so far. *)
 Definition uacc_names (X : expr_readings) (U : up_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (names : list FlambdaModel.variable) : Prop :=
   names_read U (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
     names.
 
-(* A rebuilt term reads as a term of the model. *)
+(* [rebuilt_of] gives the model's term [e] for the rebuilt term [re]. *)
 Definition rebuilt_reads (X : expr_readings)
     (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaModel.expr) : Prop :=
   rebuilt_of X re = Some e.
