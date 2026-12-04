@@ -34,10 +34,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs
   FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs FlambdaHeapSpec
-  FlambdaHeapMachineSpec FlambdaLocationsSpec FlambdaLocationsProofs
+  FlambdaHeapExecNamedSpec FlambdaLocationsSpec FlambdaLocationsProofs
   FlambdaLocationsPrimitiveSpec FlambdaLocationsPrimitiveProofs
   FlambdaLocationsMachineSpec.
-From OxCamlFlambda2 Require FlambdaHeapMachineProofs.
+From OxCamlFlambda2 Require FlambdaHeapExecNamedProofs.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
@@ -925,7 +925,7 @@ Proof.
   assert (Hrd : permute_reads p rd = permute_reads p' rd).
   { apply (act_ext _ _ reads_laws). intros l Hl. symmetry.
     apply Hagree, Hreads, Hl. }
-  rewrite !FlambdaHeapMachineProofs.exec_named_heap_exec_named, Hexec, Hrd.
+  rewrite !FlambdaHeapExecNamedProofs.exec_named_heap_exec_named, Hexec, Hrd.
   destruct (heap_exec_named statics hp vars d) as [[v h'] | ]; reflexivity.
 Qed.
 
@@ -1007,7 +1007,7 @@ Proof.
     destruct (state_expr s) as [ x kind d body | | | | | | | | ];
       intros Hlet; try discriminate Hlet.
     rewrite step_let_exec,
-      FlambdaHeapMachineProofs.exec_named_heap_exec_named.
+      FlambdaHeapExecNamedProofs.exec_named_heap_exec_named.
     destruct
       (heap_exec_named (state_statics s) (state_heap s) (state_vars s) d)
       as [[v hp'] | ] eqn:Hexec;

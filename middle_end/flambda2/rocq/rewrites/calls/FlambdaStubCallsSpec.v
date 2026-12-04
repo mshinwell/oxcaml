@@ -179,7 +179,7 @@
    code, to a closure (FlambdaKnownSymbolsSpec.fold_known_unit, by
    [fold_known_apply]). It does not where the callee is a variable:
    FlambdaAliasesSpec.follow_aliases makes direct a call of unknown
-   arity of a variable that a [Let] binds to a [Set_of_closures] whose
+   arity of a variable that a [Let] binds to a [Closure_of_code] whose
    value slots do not hold the variable (by [typing_env_under_let]),
    and leaves a call of known arity; for a variable that a [Let] binds
    to a [Closure_of_set] it makes no call direct, of either kind. So a
@@ -611,7 +611,8 @@ Definition stub_example_call (kind : call_kind) : apply_expr :=
 Definition stub_example_wrapper (metadata : code_metadata) (kind : call_kind)
     : code :=
   Code [x] my_closure ret exn metadata
-    (Let callee Value (Project_value_slot function_slot_kept (Var my_closure))
+    (Let callee Value
+       (Project_value_slot_any function_slot_kept (Var my_closure))
        (Apply (stub_example_call kind))).
 
 Definition stub_example_metadata : code_metadata :=
@@ -621,9 +622,9 @@ Definition stub_example (metadata : code_metadata) (kind : call_kind) : expr :=
   Let_static
     [Bind_code function stub_example_function;
      Bind_code wrapper (stub_example_wrapper metadata kind);
-     Bind_symbol function_symbol (Static_const_set_of_closures function []);
+     Bind_symbol function_symbol (Static_const_closure_of_code function []);
      Bind_symbol wrapper_symbol
-       (Static_const_set_of_closures wrapper
+       (Static_const_closure_of_code wrapper
           [(function_slot_kept, Symbol function_symbol)])]
     (Apply_cont (Apply_cont_expr done [Symbol wrapper_symbol] None)).
 
@@ -670,7 +671,7 @@ Definition stub_example_wrapper_calling (ap : apply_expr) : static_binding :=
   Bind_code wrapper
     (Code [x] my_closure ret exn (stub_code_metadata stub_example_metadata)
        (Let callee Value
-          (Project_value_slot function_slot_kept (Var my_closure))
+          (Project_value_slot_any function_slot_kept (Var my_closure))
           (Apply ap))).
 
 Definition stub_example_function_with (metadata : code_metadata)

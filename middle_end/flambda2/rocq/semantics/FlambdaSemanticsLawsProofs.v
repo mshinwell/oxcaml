@@ -1896,7 +1896,11 @@ Proof.
   destruct e
     as [x kind d body | xs decls slots body | bindings body
        | k handler body | handlers body | ap | ac | scrutinee arms | ];
-    [ rewrite step_let_exec | simpl .. ].
+    [ rewrite step_let_exec
+    | simpl;
+      unfold rule_let_set_of_closures, rule_let_static,
+        rule_let_cont_non_recursive, rule_let_cont_recursive, rule_apply,
+        rule_apply_cont, rule_switch, rule_invalid .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hexec;
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
@@ -1939,7 +1943,11 @@ Proof.
   destruct e
     as [x kind d body | xs decls slots body | bindings body
        | k handler body | handlers body | ap | ac | scrutinee arms | ];
-    [ rewrite step_let_exec | simpl .. ].
+    [ rewrite step_let_exec
+    | simpl;
+      unfold rule_let_set_of_closures, rule_let_static,
+        rule_let_cont_non_recursive, rule_let_cont_recursive, rule_apply,
+        rule_apply_cont, rule_switch, rule_invalid .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp'] rd'] | ] eqn:Hexec;
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); [ | discriminate ].
@@ -1981,7 +1989,11 @@ Proof.
   destruct e
     as [x kind d body | xs decls slots body | bindings body
        | k0 handler body | handlers body | ap | ac | scrutinee arms | ];
-    [ rewrite step_let_exec | simpl .. ].
+    [ rewrite step_let_exec
+    | simpl;
+      unfold rule_let_set_of_closures, rule_let_static,
+        rule_let_cont_non_recursive, rule_let_cont_recursive, rule_apply,
+        rule_apply_cont, rule_switch, rule_invalid .. ].
   - destruct (exec_named statics hp rd vars d) as [[[v hp1] rd1] | ];
       [ | discriminate ].
     destruct (kind_eqb (kind_of_value v) kind); discriminate.
@@ -2667,8 +2679,8 @@ Proof.
   repeat split.
 Qed.
 
-Lemma older_version_eqb_eq (older older' : option code_id) :
-  older_version_eqb older older' = true <-> older = older'.
+Lemma newer_version_of_eqb_eq (older older' : option code_id) :
+  newer_version_of_eqb older older' = true <-> older = older'.
 Proof.
   destruct older as [id | ], older' as [id' | ]; simpl.
   - rewrite Pos.eqb_eq. split; [ intros ->; reflexivity | ].
@@ -2683,7 +2695,7 @@ Lemma code_metadata_eqb_eq (m m' : code_metadata) :
 Proof.
   unfold code_metadata_eqb.
   rewrite !andb_true_iff, !arity_eqb_eq, !param_subkinds_eqb_eq,
-    !Bool.eqb_true_iff, older_version_eqb_eq.
+    !Bool.eqb_true_iff, newer_version_of_eqb_eq.
   destruct m, m'; simpl.
   split;
     [ intros [[[[[[[-> ->] ->] ->] ->] ->] ->] ->]; reflexivity

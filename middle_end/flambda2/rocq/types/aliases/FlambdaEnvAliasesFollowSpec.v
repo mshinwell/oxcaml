@@ -187,7 +187,7 @@ Import ListNotations.
 Module Known.
 
 (* The closure that a variable is known to be: one with no function slot
-   named ([Set_of_closures]), with its code; or the closure at [slot] of
+   named ([Closure_of_code]), with its code; or the closure at [slot] of
    a set ([Closure_of_set]), with the functions of the set. Either has
    the [Simple]s that its value slots were given. *)
 Inductive closure : Type :=
@@ -371,7 +371,7 @@ Definition under_let (known : t) (x : variable) (d : named) : t :=
     else
       with_aliases known
         (add_equal (binding_times known) (aliases known) (Var x) s)
-  | Set_of_closures code value_slots =>
+  | Closure_of_code code value_slots =>
     if var_in_value_slots x value_slots
     then known
     else add_closure known x (Of_code code value_slots)
@@ -391,7 +391,7 @@ Definition under_let (known : t) (x : variable) (d : named) : t :=
       end
     | Symbol _ | Const _ => known
     end
-  | Prim _ _ | Project_value_slot _ _ | Project_value_slot_from _ _ _ =>
+  | Prim _ _ | Project_value_slot_any _ _ | Project_value_slot_from _ _ _ =>
     known
   end.
 
@@ -400,7 +400,7 @@ Definition under_let (known : t) (x : variable) (d : named) : t :=
 Definition static_closure_of_binding (binding : static_binding)
     : option (symbol * static_closure) :=
   match binding with
-  | Bind_symbol s (Static_const_set_of_closures code value_slots) =>
+  | Bind_symbol s (Static_const_closure_of_code code value_slots) =>
     Some (s, make_static_closure (Of_code code value_slots) [])
   | Bind_symbol s
       (Static_const_closure_of_set slot closure_symbols function_decls
@@ -450,9 +450,9 @@ Definition canonical_project (known : Known.t) (slot : value_slot)
   | Some c =>
     match lookup slot (Known.closure_value_slots c) with
     | Some contents => Simple contents
-    | None => Project_value_slot slot closure
+    | None => Project_value_slot_any slot closure
     end
-  | None => Project_value_slot slot closure
+  | None => Project_value_slot_any slot closure
   end.
 
 (* The same where the projection names the function slot of the closure
@@ -502,11 +502,11 @@ Definition canonical_named (known : Known.t) (d : named) : named :=
   match d with
   | Simple s => Simple (Known.canonical_simple known s)
   | Prim p args => Prim p (map (Known.canonical_simple known) args)
-  | Set_of_closures code slots =>
-    Set_of_closures code (canonical_value_slots known slots)
+  | Closure_of_code code slots =>
+    Closure_of_code code (canonical_value_slots known slots)
   | Closure_of_set slot decls slots =>
     Closure_of_set slot decls (canonical_value_slots known slots)
-  | Project_value_slot slot closure =>
+  | Project_value_slot_any slot closure =>
     canonical_project known slot (Known.canonical_simple known closure)
   | Project_value_slot_from project_from slot closure =>
     canonical_project_from known project_from slot
@@ -519,8 +519,8 @@ Definition canonical_named (known : Known.t) (d : named) : named :=
 Definition canonical_static_const (known : Known.t) (const : static_const)
     : static_const :=
   match const with
-  | Static_const_set_of_closures code slots =>
-    Static_const_set_of_closures code (canonical_value_slots known slots)
+  | Static_const_closure_of_code code slots =>
+    Static_const_closure_of_code code (canonical_value_slots known slots)
   | Static_const_closure_of_set slot symbols decls slots =>
     Static_const_closure_of_set slot symbols decls
       (canonical_value_slots known slots)

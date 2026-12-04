@@ -90,3 +90,64 @@ let rec apply_cont_value c vs statics hp rd =
 
 let apply_continuation k vs conts statics hp rd =
   apply_cont_value (resolve k conts) vs statics hp rd
+
+(** val rule_let_cont_non_recursive : continuation -> continuation_handler ->
+    expr -> env -> cont_env -> static_env -> heap -> read_record -> step_result
+    **)
+
+let rule_let_cont_non_recursive k h body vars conts statics hp rd =
+  Step
+    { state_expr = body;
+      state_vars = vars;
+      state_conts = (k, Closure (h, vars, conts, [])) :: conts;
+      state_statics = statics;
+      state_heap = hp;
+      state_reads = rd
+    }
+
+(** val rule_let_cont_recursive : (continuation * continuation_handler) list ->
+    expr -> env -> cont_env -> static_env -> heap -> read_record -> step_result
+    **)
+
+let rule_let_cont_recursive handlers body vars conts statics hp rd =
+  if handlers_bind_statics handlers
+  then Undefined
+  else
+    Step
+      { state_expr = body;
+        state_vars = vars;
+        state_conts = app (rec_closures handlers vars conts) conts;
+        state_statics = statics;
+        state_heap = hp;
+        state_reads = rd
+      }
+
+(** val rule_apply_cont : apply_cont -> env -> cont_env -> static_env -> heap ->
+    read_record -> step_result **)
+
+let rule_apply_cont ac vars conts statics hp rd =
+  match eval_simples vars ac.ac_args with
+  | Some vs -> apply_continuation ac.ac_continuation vs conts statics hp rd
+  | None -> Undefined
+
+(** val rule_switch : simple -> (coq_Z * apply_cont) list -> env -> cont_env ->
+    static_env -> heap -> read_record -> step_result **)
+
+let rule_switch scrutinee arms vars conts statics hp rd =
+  match eval_simple vars scrutinee with
+  | Some v -> (
+    match naked_immediate_of_value v with
+    | Some i -> (
+      match find_arm i arms with
+      | Some ac ->
+        Step
+          { state_expr = Apply_cont ac;
+            state_vars = vars;
+            state_conts = conts;
+            state_statics = statics;
+            state_heap = hp;
+            state_reads = rd
+          }
+      | None -> Undefined)
+    | None -> Undefined)
+  | None -> Undefined

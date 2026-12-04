@@ -93,10 +93,10 @@ Proof.
   apply andb_true_iff in H2 as [Hparams2 Hsay2].
   apply arity_eqb_eq in Hparams1, Hparams2, Hresult1, Hresult2.
   apply Bool.eqb_prop in Hstub1, Hstub2, Htupled1, Htupled2.
-  apply older_version_eqb_eq in Holder1, Holder2.
+  apply newer_version_of_eqb_eq in Holder1, Holder2.
   rewrite Hparams1, Hparams2, Hresult1, Hresult2, Hstub1, Hstub2, Htupled1,
     Htupled2, Holder1, Holder2, Hused1, Hused2, !arity_eqb_refl,
-    !Bool.eqb_reflx, (proj2 (older_version_eqb_eq _ _) eq_refl),
+    !Bool.eqb_reflx, (proj2 (newer_version_of_eqb_eq _ _) eq_refl),
     (params_say_at_least_trans _ _ _ Hsay1 Hsay2),
     (params_say_at_least_trans _ _ _ Hresults1 Hresults2).
   reflexivity.

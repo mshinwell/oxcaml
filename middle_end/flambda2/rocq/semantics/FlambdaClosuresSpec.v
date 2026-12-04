@@ -838,12 +838,12 @@ Definition named_set_is (c : code_id)
     (closure_symbols : option (list (function_slot * symbol))) (d : named)
     : bool :=
   match d with
-  | Set_of_closures code _ =>
+  | Closure_of_code code _ =>
     set_is c function_decls closure_symbols [(unnamed_function_slot, code)]
       None
   | Closure_of_set _ decls _ =>
     set_is c function_decls closure_symbols decls None
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     true
   end.
@@ -853,7 +853,7 @@ Definition static_const_set_is (c : code_id)
     (closure_symbols : option (list (function_slot * symbol)))
     (const : static_const) : bool :=
   match const with
-  | Static_const_set_of_closures code _ =>
+  | Static_const_closure_of_code code _ =>
     set_is c function_decls closure_symbols [(unnamed_function_slot, code)]
       None
   | Static_const_closure_of_set _ symbols decls _ =>

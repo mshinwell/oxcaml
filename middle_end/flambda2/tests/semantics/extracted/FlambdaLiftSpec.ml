@@ -94,9 +94,9 @@ let lift_named target d =
             ( Bind_symbol (s, Static_const_immutable_value_array elements) :: [],
               s ))
       | _ -> None)
-    | Set_of_closures (code0, value_slots) ->
+    | Closure_of_code (code0, value_slots) ->
       Some
-        ( Bind_symbol (s, Static_const_set_of_closures (code0, value_slots))
+        ( Bind_symbol (s, Static_const_closure_of_code (code0, value_slots))
           :: [],
           s )
     | _ -> None)

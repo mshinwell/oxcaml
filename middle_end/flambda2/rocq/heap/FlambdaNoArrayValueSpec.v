@@ -31,143 +31,42 @@
    as the term runs: [Value_immutable_array] (FlambdaValueSpec.v),
    called an array value here. One primitive makes it,
    [Make_immutable_array] (FlambdaPrimitiveSpec.v), and nothing else
-   does. A static immutable array is not an array value: it is what a
-   symbol is bound to, as it was.
+   does. This file says, under the premises that each of its
+   statements names, that the statements proved before the array value
+   say what they said. In this order:
+   - what has no array: [no_array_value] of a value, and of what a
+     symbol is bound to, a cell, an environment and a heap;
+     [makes_array] of a term; [state_free_of_arrays] of a state;
+   - invariance: the value of a primitive, and the heap after, hold no
+     array value ([eval_prim_no_array_value_statement],
+     [exec_prim_no_array_value_statement]); a step and a run keep a
+     state free of arrays, and what it exits with holds none
+     ([step_free_of_arrays_statement], [run_free_of_arrays_statement]);
+     renaming changes neither whether a term makes an array nor whether
+     a state is free of arrays ([makes_array_renamed_statement],
+     [state_free_of_arrays_renamed_statement]);
+   - the observation: [array_of] answers as it did, for a symbol bound
+     to a static array and for nothing else
+     ([array_of_no_array_value_statement]);
+   - the relation of the lifting (FlambdaLiftSpec.value_lifted): the
+     statements from [value_lifted_array_statement] to
+     [lift_simulates_no_array_statement], with a static environment with
+     its arrays left out ([without_static_arrays]) and the rules with no
+     array ([value_lifted_no_array]); the last is
+     FlambdaLiftSpec.lift_simulates_statement with [value_lifted_no_array]
+     in its conclusion.
 
-   With the array value two relations between values relate more pairs
-   than they did. That of the machine with a heap
-   (FlambdaHeapMachineSpec.value_related) does by two rules whose text
-   is as it was: [Step_array], through the observation
-   FlambdaValueSpec.array_of, which reads an array value; and
-   [Step_poison], through FlambdaValueSpec.kind_of_value, whose text is
-   as it was too and whose last arm answers [Value] of an array value,
-   so that where poison is refined a poison of that kind is refined by
-   one. That of the lifting (FlambdaLiftSpec.value_lifted) does by its
-   rules [Lifted_array] and [Lifted_to_array]. Statements that were
-   proved before the array value
-   have one or the other in their conclusions, and some in their
-   premises as well. This file says that, of a term that makes no
-   array and of memories that hold no array value, those statements
-   say what they said.
-
-   This file is to be reviewed: the predicates and every statement.
-
-   - What has no array. [no_array_value] of a value: no array value in
-     it, all the way down. Of what a symbol is bound to and of a cell
-     of the heap: none in the values that it holds; so the elements of
-     a static immutable array hold none. [makes_array] of a term: the
-     primitive is somewhere in it, in a handler or in the code that it
-     binds included. A state is free of arrays
-     ([state_free_of_arrays]) when nothing that it holds has an array
-     value (its variables, the environments and the arguments that its
-     continuations keep, what its symbols are bound to, its heap) and
-     nothing that it may come to run makes one (its expression, the
-     handlers that its continuations keep, its code).
-
-   - Invariance. A step keeps a state free of arrays, and what the
-     state leaves with holds no array value: for the machine
-     ([step_free_of_arrays_statement]) and for the machine with a heap
-     ([heap_step_free_of_arrays_statement]). The premise is about the
-     whole state and not about its expression alone: a call runs code
-     of the static environment, and a continuation a handler that it
-     keeps. Underneath is a law of the primitives: one that is not
-     [Make_immutable_array] makes no array value out of arguments and
-     static data that hold none ([eval_prim_no_array_value_statement],
-     and [exec_prim_no_array_value_statement] with a heap). Renaming
-     the variables and the continuations of a state neither makes it
-     free of arrays nor stops it being so
-     ([state_free_of_arrays_renamed_statement]). And the refinement of
-     expressions restricted to the closed whole source states that
-     are free of arrays (the source expression with its environments
-     and its memory) commutes with renaming
-     ([heap_expr_refines_free_of_arrays_equivariant_statement]): the
-     statement of that for all states (FlambdaHeapEquivarianceSpec.v)
-     does not give it, as its premise is about more of them. Nor does
-     FlambdaHeapMachineSpec.delete_write_wrong_statement give what it
-     gave: it is an existence, of a term whose [Let] cannot be removed
-     and, within, of a state that shows it, and either may now have
-     arrays. [delete_write_wrong_free_of_arrays_statement] is that
-     statement for the refinement so restricted: the term makes no
-     array and the state is free of arrays.
-
-   - The observation. Of a value that is not an array value,
-     [array_of] answers exactly as it did: for a symbol bound to a
-     static array, with its elements, and for nothing else
-     ([array_of_no_array_value_statement]). No other observation was
-     changed in its text. Those that end with a wildcard answer of an
-     array value what the wildcard says: [kind_of_value] answers
-     [Value], and the observations of blocks, of closures, of boxed
-     numbers, of strings and of partial applications have no answer.
-
-   - The relation of the machine with a heap. Its rules are as they
-     were written; the one that reads [array_of] is [Step_array], and
-     [Step_poison] reads [kind_of_value].
-     Between values that hold no array value, under static
-     environments that hold none, a rule relates two values through
-     values that hold none ([value_step_no_array_value_statement]).
-     Between memories that hold none, a correspondence that is valid
-     stays valid when it is cut down to the values that hold none, and
-     relates the same such values
-     ([value_related_restricted_statement]). So two outcomes that hold
-     no array value are related exactly when a correspondence between
-     values that hold none relates them
-     ([outcome_related_no_array_value_statement]): no value that the
-     derivation meets is an array value, [Step_array] is applied to
-     symbols bound to static arrays only, and every rule relates what
-     it related. No copy of the relation as it was is kept to say
-     so: what is stated is that the derivation stays among the values
-     that there were.
-
-   - The relation of the lifting. Its rules are as they were written
-     but for [Lifted_array] and [Lifted_to_array]. An array value is
-     lifted to an array value of its elements lifted, or to a symbol
-     bound to an immutable array of its elements lifted, and to
-     nothing else ([value_lifted_array_statement]); nothing else is
-     lifted to an array value ([value_lifted_to_array_statement]); and
-     a value that holds no array value is lifted to values that hold
-     none ([value_lifted_no_array_value_statement]; the converse
-     fails, as a symbol holds none whatever it is bound to). The rules
-     go by the head of the first value and relate its parts, and the
-     two rules of the array have an array value for their first
-     value: so a derivation from a value that holds no array value
-     has neither. That is stated with the rules that have no array
-     named ([value_lifted_no_array]: the rules of the relation but
-     those two, each as it is, under the same static environment).
-     They relate exactly what the relation relates of a first value
-     that holds no array value
-     ([value_lifted_no_array_exact_statement]). That is of the values
-     that hold no array value: it is not said that the relation was
-     ever those rules, and it had [Lifted_array] before it had
-     [Lifted_to_array]. So of a unit that makes no array,
-     FlambdaLiftSpec.lift_simulates_statement gives what it gave: the
-     values at its exit hold no array value, and those of the unit
-     lifted are those values lifted by the rules that have no array,
-     under the static environment of the last state; and the heaps of
-     the two exits are alike by those rules
-     ([lift_simulates_no_array_statement]).
-
-     Three statements say less, with no rule named. [Lifted_to_array]
-     is the one rule that reads a symbol bound to an immutable array,
-     so under a static environment with those bindings left out
-     ([without_static_arrays]) it relates nothing
-     ([no_array_lifted_to_symbol_statement]). Two values that are
-     related, the first of which holds no array value, are related
-     under it ([value_lifted_reads_no_static_array_statement]), and so
-     are the values at the two exits of a unit that makes no array,
-     and what the cells of their heaps hold
-     ([lift_simulates_free_of_arrays_statement]). The converse is not
-     claimed, and the relation under that environment is not the
-     relation without the rule: leaving a binding out may uncover
-     another binding of the same symbol.
-
-   Nothing here is a premise of another file. *)
+   The same of the prototype machine with a heap is in
+   deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineSpec.v.
+   README.md of this folder, section "FlambdaNoArrayValueSpec.v", has
+   the whole account of both files. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaPrimitiveModel FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaEquivarianceSpec FlambdaNormaliseSpec FlambdaHeapSpec
-  FlambdaHeapMachineSpec FlambdaHeapEquivarianceSpec FlambdaLiftSpec
+  FlambdaLiftSpec
   FlambdaWellFormedSpec FlambdaMyClosureSpec FlambdaClosuresSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
@@ -322,17 +221,6 @@ Definition state_free_of_arrays (s : state) : Prop :=
   ∧ statics_no_array_value (state_statics s)
   ∧ heap_no_array_value (state_heap s).
 
-(* The same of a state of the machine with a heap. *)
-Definition heap_state_free_of_arrays (s : heap_state) : Prop :=
-  state_free_of_arrays (forget_heap s).
-
-(* What a state of that machine leaves with holds no array value: the
-   values, and the memory they point into. *)
-Definition outcome_no_array_value (o : outcome) : Prop :=
-  (∀ v : value, v ∈ outcome_values o -> no_array_value v = true)
-  ∧ statics_no_array_value (outcome_statics o)
-  ∧ heap_no_array_value (outcome_heap o).
-
 (* ======================================================================== *)
 (* Invariance                                                               *)
 (* ======================================================================== *)
@@ -386,25 +274,6 @@ Definition run_free_of_arrays_statement : Prop :=
     | Undefined => True
     end.
 
-(* The same of the machine with a heap. *)
-Definition heap_step_free_of_arrays_statement : Prop :=
-  ∀ s : heap_state,
-    heap_state_free_of_arrays s ->
-    match heap_step s with
-    | Heap_step s' => heap_state_free_of_arrays s'
-    | Heap_exit _ o => outcome_no_array_value o
-    | Heap_undefined => True
-    end.
-
-Definition heap_run_free_of_arrays_statement : Prop :=
-  ∀ (n : nat) (s : heap_state),
-    heap_state_free_of_arrays s ->
-    match heap_run n s with
-    | Heap_step s' => heap_state_free_of_arrays s'
-    | Heap_exit _ o => outcome_no_array_value o
-    | Heap_undefined => True
-    end.
-
 (* Renaming the variables and the continuations of a term brings the
    primitive neither in nor out, and a value holds no variable and no
    continuation: a state renamed is free of arrays exactly when the
@@ -416,55 +285,6 @@ Definition makes_array_renamed_statement : Prop :=
 Definition state_free_of_arrays_renamed_statement : Prop :=
   ∀ (r : renaming) (s : state),
     state_free_of_arrays (rename_state r s) <-> state_free_of_arrays s.
-
-Definition heap_state_free_of_arrays_renamed_statement : Prop :=
-  ∀ (r : renaming) (s : heap_state),
-    heap_state_free_of_arrays (rename_heap_state r s)
-    <-> heap_state_free_of_arrays s.
-
-(* FlambdaHeapMachineSpec.heap_expr_refines restricted to the closed
-   whole source states that are free of arrays. The condition is on the
-   source expression with its environments and its memory, so it has
-   [makes_array source = false] in it: of a source that makes an
-   array it holds of no state, so such a source is refined by every
-   target in this sense, and that tells nothing. The condition says
-   nothing of the target. The refinement is [heap_refines] as this
-   tree has it. That, for a source and a target in neither of
-   which the primitive that makes an array occurs, this is the
-   refinement of expressions that there was before the array value
-   is no statement of this file: it rests on the statements of this
-   file (a step keeps the condition; of a value that is not an array
-   value [array_of] answers as it did; outcomes that hold no array
-   value are related among the values that hold none) and on a
-   reading of what changed in the rules of the machine, which
-   status/P1.md has. *)
-Definition heap_expr_refines_free_of_arrays (source target : expr) : Prop :=
-  ∀ (vars : env) (conts : cont_env) (statics : static_env) (h : heap),
-    state_closed (Heap_state source vars conts statics h) ->
-    heap_state_free_of_arrays (Heap_state source vars conts statics h) ->
-    heap_refines (Heap_state source vars conts statics h)
-      (Heap_state target vars conts statics h).
-
-(* It commutes with renaming, as [heap_expr_refines] does. *)
-Definition heap_expr_refines_free_of_arrays_equivariant_statement : Prop :=
-  ∀ (r : renaming) (source target : expr),
-    heap_expr_refines_free_of_arrays source target ->
-    heap_expr_refines_free_of_arrays (rename_expr r source)
-      (rename_expr r target).
-
-(* There is a [Let] of a variable that is not used whose removal is no
-   refinement, in this restricted sense: the term makes no array, and
-   the removal is refuted under a state that is free of arrays.
-   FlambdaHeapMachineSpec.delete_write_wrong_statement, which is of
-   [heap_expr_refines], does not say so much: its term may make an
-   array, and the state that refutes the refinement may hold an array
-   value. *)
-Definition delete_write_wrong_free_of_arrays_statement : Prop :=
-  ∃ (x : variable) (x_kind : flambda_kind) (p : prim) (args : list simple)
-    (body : expr),
-    var_free_b x body = false
-    ∧ ~ heap_expr_refines_free_of_arrays
-          (Let x x_kind (Prim p args) body) body.
 
 (* ======================================================================== *)
 (* The observation                                                          *)
@@ -481,79 +301,6 @@ Definition array_of_no_array_value_statement : Prop :=
            v = Value_symbol s
            ∧ lookup s (static_values statics)
              = Some (Static_immutable_array elements)).
-
-(* ======================================================================== *)
-(* The relation of the machine with a heap                                  *)
-(* ======================================================================== *)
-
-(* A rule that relates two values that hold no array value, under
-   static environments that hold none, relates them through values
-   that hold none: every pair that the rule hands to [R] is such. *)
-Definition value_step_no_array_value_statement : Prop :=
-  ∀ (poison_refines : bool) (r : correspondence)
-    (statics statics' : static_env) (R : value -> value -> Prop)
-    (v v' : value),
-    statics_no_array_value statics ->
-    statics_no_array_value statics' ->
-    no_array_value v = true ->
-    no_array_value v' = true ->
-    value_step poison_refines r statics statics' R v v' ->
-    value_step poison_refines r statics statics'
-      (fun w w' =>
-         R w w' ∧ no_array_value w = true ∧ no_array_value w' = true)
-      v v'.
-
-(* A correspondence that relates no value in which there is an array
-   value. *)
-Definition corr_no_array_value (r : correspondence) : Prop :=
-  ∀ v v' : value,
-    corr_values r v v' ->
-    no_array_value v = true ∧ no_array_value v' = true.
-
-(* A correspondence cut down to the values that hold no array value. *)
-Definition restrict_to_no_array_value (r : correspondence)
-    : correspondence :=
-  Correspondence (corr_locations r)
-    (fun v v' =>
-       corr_values r v v'
-       ∧ no_array_value v = true
-       ∧ no_array_value v' = true).
-
-(* Between memories that hold no array value, a valid correspondence
-   cut down is valid, and it relates the values that hold none exactly
-   as the whole correspondence did. *)
-Definition value_related_restricted_statement : Prop :=
-  ∀ (poison_refines : bool) (r : correspondence)
-    (statics statics' : static_env) (h h' : heap),
-    statics_no_array_value statics ->
-    statics_no_array_value statics' ->
-    heap_no_array_value h ->
-    heap_no_array_value h' ->
-    correspondence_valid poison_refines r statics statics' h h' ->
-    correspondence_valid poison_refines (restrict_to_no_array_value r)
-      statics statics' h h'
-    ∧ ∀ v v' : value,
-        no_array_value v = true ->
-        no_array_value v' = true ->
-        (value_related poison_refines r statics statics' v v'
-         <-> value_related poison_refines (restrict_to_no_array_value r)
-               statics statics' v v').
-
-(* So two outcomes that hold no array value are related exactly when a
-   correspondence between values that hold none relates them. *)
-Definition outcome_related_no_array_value_statement : Prop :=
-  ∀ (poison_refines : bool) (o o' : outcome),
-    outcome_no_array_value o ->
-    outcome_no_array_value o' ->
-    (outcome_related poison_refines o o'
-     <-> ∃ r : correspondence,
-           corr_no_array_value r
-           ∧ correspondence_valid poison_refines r (outcome_statics o)
-               (outcome_statics o') (outcome_heap o) (outcome_heap o')
-           ∧ Forall2
-               (value_related poison_refines r (outcome_statics o)
-                  (outcome_statics o'))
-               (outcome_values o) (outcome_values o')).
 
 (* ======================================================================== *)
 (* The relation of the lifting                                              *)

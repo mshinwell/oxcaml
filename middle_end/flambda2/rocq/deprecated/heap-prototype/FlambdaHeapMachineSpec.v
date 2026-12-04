@@ -30,9 +30,9 @@
    FlambdaSemanticsSpec.v ran them. That machine now does.
 
    WHICH MACHINE: [heap_step], on states of its own ([heap_state]), whose
-   exit carries the memory. It is a PROTOTYPE, kept for what other files
-   still use of it. THE BRIDGE TO step: the two machines agree at every
-   step that is not a [Let] of a primitive ([heap_step_agrees_statement]).
+   exit carries the memory. It is a PROTOTYPE, and no live file requires
+   it. THE BRIDGE TO step: the two machines agree at every step that is
+   not a [Let] of a primitive ([heap_step_agrees_statement]).
    Its relation on what is observed at an exit, up to a correspondence
    between the locations of two runs ([outcome_related]), is of this
    machine. It is not FlambdaUpToLocationsSpec.refines_up_to_locations,
@@ -59,7 +59,7 @@
    a symbol ([lift_block_statement], [lift_closure_statement],
    [lift_closure_of_set_statement]).
 
-   README.md of this folder, section "FlambdaHeapMachineSpec.v", keeps
+   README.md of deprecated/, section "FlambdaHeapMachineSpec.v", keeps
    the rest of its old account. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -68,6 +68,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaNormaliseSpec FlambdaUnusedStaticsSpec
   FlambdaClosuresSpec.
 From OxCamlFlambda2 Require Export FlambdaHeapSpec.
+From OxCamlFlambda2 Require Export FlambdaHeapExecNamedSpec.
 From OxCamlFlambda2 Require FlambdaNameAbstractionSpec.
 From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
@@ -107,19 +108,6 @@ Inductive heap_step_result : Type :=
   | Heap_step (s : heap_state)
   | Heap_exit (k : continuation) (o : outcome)
   | Heap_undefined.
-
-(* FlambdaEvalSpec.eval_named, with the heap. Only a primitive may
-   change it. *)
-Definition heap_exec_named (statics : static_env) (h : heap) (vars : env)
-    (defining_expr : named) : option (value * heap) :=
-  match defining_expr with
-  | Prim p args =>
-    let* vs := eval_simples vars args in
-    exec_prim statics h p vs
-  | _ =>
-    let* v := eval_named statics vars defining_expr in
-    Some (v, h)
-  end.
 
 (* FlambdaCallSpec.call_code, with the heap carried along. *)
 Definition heap_call_code (closure : value) (c : code) (vs : list value)
@@ -1095,11 +1083,11 @@ Definition lift_closure_statement : Prop :=
     heap_free_of (Dropped [s] []) h = true ->
     state_closed (Heap_state body vars conts statics h) ->
     heap_refines
-      (Heap_state (Let x x_kind (Set_of_closures code value_slots) body) vars
+      (Heap_state (Let x x_kind (Closure_of_code code value_slots) body) vars
          conts statics h)
       (Heap_state
          (Let_static
-            [Bind_symbol s (Static_const_set_of_closures code value_slots)]
+            [Bind_symbol s (Static_const_closure_of_code code value_slots)]
             (Let x x_kind (Simple (Symbol s)) body))
          vars conts statics h).
 

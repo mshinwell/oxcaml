@@ -38,13 +38,13 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
   FlambdaPrimitiveLawsProofs FlambdaHeapLawsProofs FlambdaSemanticsSpec
-  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaHeapMachineSpec
+  FlambdaSemanticsLawsProofs FlambdaClosuresProofs FlambdaHeapExecNamedSpec
   FlambdaLocationsSpec FlambdaLocationsPrimitiveSpec
   FlambdaLocationsMachineSpec FlambdaLocationsMachineProofs
   FlambdaRegionsSpec FlambdaRegionsProofs FlambdaRegionsInvariantSpec
   FlambdaRegionsReadsProofs FlambdaRegionsStepsProofs
   FlambdaRegionsFreshProofs.
-From OxCamlFlambda2 Require FlambdaHeapMachineProofs.
+From OxCamlFlambda2 Require FlambdaHeapExecNamedProofs.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
@@ -702,7 +702,7 @@ Proof.
   intros Hb Hexec.
   destruct (state_locations_bound_parts _ Hb)
     as (Hvars & _ & Hstatics & Hheap & _).
-  rewrite FlambdaHeapMachineProofs.exec_named_heap_exec_named in Hexec.
+  rewrite FlambdaHeapExecNamedProofs.exec_named_heap_exec_named in Hexec.
   destruct
     (heap_exec_named (live_statics rs) (state_heap (rs_state rs))
        (state_vars (rs_state rs)) d)

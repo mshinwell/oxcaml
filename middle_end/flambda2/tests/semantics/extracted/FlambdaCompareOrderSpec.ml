@@ -25,7 +25,7 @@ let code_metadata_says_at_least m m' =
      && params_say_at_least m.cm_result_subkinds m'.cm_result_subkinds)
     && eqb m.cm_is_tupled m'.cm_is_tupled)
    && eqb m.cm_is_stub m'.cm_is_stub)
-  && older_version_eqb m.cm_newer_version_of m'.cm_newer_version_of)
+  && newer_version_of_eqb m.cm_newer_version_of m'.cm_newer_version_of)
   && eqb m.cm_is_my_closure_used m'.cm_is_my_closure_used
 
 (** val expr_says_at_least : name_map -> name_map -> expr -> expr -> bool **)

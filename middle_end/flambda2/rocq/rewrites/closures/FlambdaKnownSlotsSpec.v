@@ -204,9 +204,9 @@ Definition closed_slots (known : known_slots) : bool :=
    them. *)
 Definition named_slots_made (d : named) : list (value_slot * simple) :=
   match d with
-  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
+  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
     value_slots
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     []
   end.
@@ -214,7 +214,7 @@ Definition named_slots_made (d : named) : list (value_slot * simple) :=
 Definition static_const_slots_made (const : static_const)
     : list (value_slot * simple) :=
   match const with
-  | Static_const_set_of_closures _ value_slots
+  | Static_const_closure_of_code _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     value_slots
   | Static_const_block _ _ | Static_const_boxed_number _
@@ -330,12 +330,12 @@ with code_slots_as (known : known_slots) (c : code) : bool :=
 Definition read_slot (known : known_slots) (syms : list symbol) (d : named)
     : named :=
   match d with
-  | Project_value_slot slot _ | Project_value_slot_from _ slot _ =>
+  | Project_value_slot_any slot _ | Project_value_slot_from _ slot _ =>
     match lookup slot known with
     | Some a => if simple_statics_in_scope syms a then Simple a else d
     | None => d
     end
-  | Simple _ | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Simple _ | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ _ _
   | Project_function_slot _ _ _ =>
     d
   end.
@@ -670,7 +670,7 @@ Definition example_reader (first_read : named) : code :=
   Code [x] my_closure ret exn
     (make_code_metadata example_arity example_arity)
     (Let first Value first_read
-       (Let second Value (Project_value_slot second_slot (Var my_closure))
+       (Let second Value (Project_value_slot_any second_slot (Var my_closure))
           (Apply_cont (Apply_cont_expr ret [Var first] None)))).
 
 (* The code that makes the closure, with [in_first] in its first
@@ -679,7 +679,7 @@ Definition example_maker (in_first : simple) : code :=
   Code [x] my_closure ret exn
     (make_code_metadata example_arity example_arity)
     (Let made Value
-       (Set_of_closures reader [(first_slot, in_first); (second_slot, Var x)])
+       (Closure_of_code reader [(first_slot, in_first); (second_slot, Var x)])
        (Apply_cont (Apply_cont_expr ret [Var made] None))).
 
 Definition example_block : static_const := Static_const_block 0 [].
@@ -698,7 +698,7 @@ Definition example_read (first_read : named) : expr :=
 Definition example_variable : expr :=
   Let_static
     [Bind_code reader
-       (example_reader (Project_value_slot first_slot (Var my_closure)));
+       (example_reader (Project_value_slot_any first_slot (Var my_closure)));
      Bind_code maker (example_maker (Symbol held));
      Bind_code other_maker (example_maker (Var x));
      Bind_symbol held example_block]
@@ -709,7 +709,7 @@ Definition example_variable : expr :=
 Definition example_out_of_scope : expr :=
   Let_static
     [Bind_code reader
-       (example_reader (Project_value_slot first_slot (Var my_closure)))]
+       (example_reader (Project_value_slot_any first_slot (Var my_closure)))]
     (Let_static
        [Bind_symbol held example_block;
         Bind_code maker (example_maker (Symbol held))]
@@ -720,7 +720,7 @@ Definition example_out_of_scope : expr :=
    symbol. The second slot holds a variable: its projection is left. *)
 Definition read_known_slots_reads_statement : Prop :=
   read_known_slots
-    (example_read (Project_value_slot first_slot (Var my_closure)))
+    (example_read (Project_value_slot_any first_slot (Var my_closure)))
   = example_read (Simple (Symbol held)).
 
 (* Where one set gives the first slot a variable, nothing is read. *)
@@ -760,7 +760,8 @@ Definition example_stub_reads : expr :=
   Let_static
     [Bind_code reader
        (example_stub
-          (example_reader (Project_value_slot first_slot (Var my_closure))));
+          (example_reader
+             (Project_value_slot_any first_slot (Var my_closure))));
      Bind_code maker (example_maker (Symbol held));
      Bind_symbol held example_block]
     (Apply_cont (Apply_cont_expr done [Symbol held] None)).
@@ -776,7 +777,7 @@ Definition read_known_slots_in_stub_statement : Prop :=
 Definition example_stub_makes : expr :=
   Let_static
     [Bind_code reader
-       (example_reader (Project_value_slot first_slot (Var my_closure)));
+       (example_reader (Project_value_slot_any first_slot (Var my_closure)));
      Bind_code maker (example_maker (Symbol held));
      Bind_code other_maker (example_stub (example_maker (Var x)));
      Bind_symbol held example_block]

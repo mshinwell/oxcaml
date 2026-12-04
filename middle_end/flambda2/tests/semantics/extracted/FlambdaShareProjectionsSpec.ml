@@ -8,14 +8,14 @@ open List
 (** val is_projection : named -> bool **)
 
 let is_projection = function
-  | Project_value_slot (_, _) -> true
+  | Project_value_slot_any (_, _) -> true
   | Project_value_slot_from (_, _, _) -> true
   | _ -> false
 
 (** val projected_from : named -> simple list **)
 
 let projected_from = function
-  | Project_value_slot (_, closure) -> closure :: []
+  | Project_value_slot_any (_, closure) -> closure :: []
   | Project_value_slot_from (_, _, closure) -> closure :: []
   | _ -> []
 
@@ -49,9 +49,9 @@ let projected_under_let known x d =
 
 let same_projection d d' =
   match d with
-  | Project_value_slot (slot, closure) -> (
+  | Project_value_slot_any (slot, closure) -> (
     match d' with
-    | Project_value_slot (slot', closure') ->
+    | Project_value_slot_any (slot', closure') ->
       Pos.eqb slot slot' && same_simples (closure :: []) (closure' :: [])
     | _ -> false)
   | Project_value_slot_from (project_from, slot, closure) -> (

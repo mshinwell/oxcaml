@@ -153,15 +153,15 @@ let rename_named r (d : Model.named) : Model.named =
   match d with
   | Simple s -> Simple (rename_simple r s)
   | Prim (p, args) -> Prim (p, rename_simples r args)
-  | Set_of_closures (code, slots) ->
-    Set_of_closures (r.code_id code, rename_value_slots r slots)
+  | Closure_of_code (code, slots) ->
+    Closure_of_code (r.code_id code, rename_value_slots r slots)
   | Closure_of_set (slot, function_decls, slots) ->
     Closure_of_set
       ( r.function_slot slot,
         rename_function_decls r function_decls,
         rename_value_slots r slots )
-  | Project_value_slot (slot, closure) ->
-    Project_value_slot (r.value_slot slot, rename_simple r closure)
+  | Project_value_slot_any (slot, closure) ->
+    Project_value_slot_any (r.value_slot slot, rename_simple r closure)
   | Project_value_slot_from (project_from, slot, closure) ->
     Project_value_slot_from
       (r.function_slot project_from, r.value_slot slot, rename_simple r closure)
@@ -173,8 +173,8 @@ let rename_named r (d : Model.named) : Model.named =
 
 let rename_static_const r (const : Model.static_const) : Model.static_const =
   match const with
-  | Static_const_set_of_closures (code, slots) ->
-    Static_const_set_of_closures (r.code_id code, rename_value_slots r slots)
+  | Static_const_closure_of_code (code, slots) ->
+    Static_const_closure_of_code (r.code_id code, rename_value_slots r slots)
   | Static_const_closure_of_set (slot, closure_symbols, function_decls, slots)
     ->
     Static_const_closure_of_set
@@ -276,19 +276,19 @@ let sort_value_slots slots =
 
 let slots_in_order_named (d : Model.named) : Model.named =
   match d with
-  | Set_of_closures (code, slots) ->
-    Set_of_closures (code, sort_value_slots slots)
+  | Closure_of_code (code, slots) ->
+    Closure_of_code (code, sort_value_slots slots)
   | Closure_of_set (slot, function_decls, slots) ->
     Closure_of_set (slot, function_decls, sort_value_slots slots)
-  | Simple _ | Prim _ | Project_value_slot _ | Project_value_slot_from _
+  | Simple _ | Prim _ | Project_value_slot_any _ | Project_value_slot_from _
   | Project_function_slot _ ->
     d
 
 let slots_in_order_static_const (const : Model.static_const) :
     Model.static_const =
   match const with
-  | Static_const_set_of_closures (code, slots) ->
-    Static_const_set_of_closures (code, sort_value_slots slots)
+  | Static_const_closure_of_code (code, slots) ->
+    Static_const_closure_of_code (code, sort_value_slots slots)
   | Static_const_closure_of_set (slot, closure_symbols, function_decls, slots)
     ->
     Static_const_closure_of_set

@@ -147,7 +147,8 @@ slot. A closure has no identity: two sets made alike are equal.
 A `Let_set_of_closures` makes the closures of a new set and binds its
 variables to them in one step, the first variable to the closure at
 the first function slot of the set and so on (`set_closure_values`).
-It changes no heap. The CRs before `step` say where it has no step.
+It changes no heap. The CRs before `rule_let_set_of_closures`
+(FlambdaEvalSpec.v) say where it has no step.
 
 The closures of a set of one function whose function slot is not named
 (`Value_closure`, `Static_closure`) are those of the fragment before
@@ -228,10 +229,10 @@ each of them, and a well-typed program whose types are refined by a
 GADT can break the second and the third in a branch that is never
 run. A `Let` is
 undefined unless the value of its defining expression is of its kind
-(`step`), and the application of a handler unless the values are of
+(`rule_let`), and the application of a handler unless the values are of
 the kinds of its parameters (`apply_cont_value`). So, in every run, a
 variable is bound only to a value of the kind that its binder gives
-(FlambdaWellKindedSpec.v has the statements). The CR at `step` says
+(FlambdaWellKindedSpec.v has the statements). The CR at `rule_let` says
 why the last two are less certain than the first. And code that a
 call runs is undefined where it returns values of other kinds than
 those of the return arity of the call (`call_code`,

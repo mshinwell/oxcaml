@@ -81,7 +81,7 @@
    statically, in handlers and in code too ([sets_through]).
 
    What is in sight ([made_sight]): the variables that a [Let] above
-   bound to a closure that the [Let] makes ([Set_of_closures],
+   bound to a closure that the [Let] makes ([Closure_of_code],
    [Closure_of_set]), each with what the [Let] gave the value slots of
    its set ([slots_made]). It is the sight of FlambdaSlotsOfCodeSpec.v
    with another thing said of a variable, and with one case fewer: a
@@ -159,7 +159,7 @@
    Nothing else changes: the projection of [a] stays, with its
    [Let] and the kind of its [Let]; the [Let] of the projection that
    is replaced keeps its kind; and no projection without a function
-   slot ([Project_value_slot]) is read or made.
+   slot ([Project_value_slot_any]) is read or made.
 
    So the closure read from need not be [my_closure]. In
    stdlib/pqueue.ml, with -O3, the closure of [pop_min] holds the
@@ -333,9 +333,9 @@ Definition made_sight : Type := finite_map made_seen.
    set. *)
 Definition slots_made (d : named) : option made_seen :=
   match d with
-  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
+  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
     Some (map_values Some value_slots)
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     None
   end.
@@ -413,11 +413,11 @@ Definition slots_through (known : made_sight)
 Definition named_sets_through (known : made_sight) (d : named)
     : list set_through :=
   match d with
-  | Set_of_closures code value_slots =>
+  | Closure_of_code code value_slots =>
     [([(unnamed_function_slot, code)], slots_through known value_slots)]
   | Closure_of_set _ function_decls value_slots =>
     [(function_decls, slots_through known value_slots)]
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     []
   end.
@@ -425,7 +425,7 @@ Definition named_sets_through (known : made_sight) (d : named)
 Definition static_const_sets_through (known : made_sight)
     (const : static_const) : list set_through :=
   match const with
-  | Static_const_set_of_closures code value_slots =>
+  | Static_const_closure_of_code code value_slots =>
     [([(unnamed_function_slot, code)], slots_through known value_slots)]
   | Static_const_closure_of_set _ _ function_decls value_slots =>
     [(function_decls, slots_through known value_slots)]
@@ -717,7 +717,7 @@ Definition through_under_let (through : projections) (x : variable)
     if Pos.eqb from x then through_without x through
     else (x, (from, f, a)) :: through_without x through
   | Project_value_slot_from _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
+  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
   | Project_function_slot _ _ _ =>
     through_without x through
   end.
@@ -744,7 +744,7 @@ Definition read_through (seen : list set_through) (known : closure_codes)
     | None => d
     end
   | Project_value_slot_from _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
+  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
   | Project_function_slot _ _ _ =>
     d
   end.
@@ -1159,11 +1159,11 @@ Definition through_example_after (body : expr) : expr :=
    [x], with the value slots given. *)
 Definition through_example_make_inner (x : variable)
     (value_slots : list (value_slot * simple)) (body : expr) : expr :=
-  Let x Value (Set_of_closures inner_code value_slots) body.
+  Let x Value (Closure_of_code inner_code value_slots) body.
 
 Definition through_example_make_outer (x : variable)
     (value_slots : list (value_slot * simple)) (body : expr) : expr :=
-  Let x Value (Set_of_closures outer_code value_slots) body.
+  Let x Value (Closure_of_code outer_code value_slots) body.
 
 Definition through_example_done (x : variable) : expr :=
   Apply_cont (Apply_cont_expr done [Var x] None).
@@ -1430,7 +1430,7 @@ Definition read_slots_through_lifted_statement : Prop :=
   let body :=
     Let_static
       [Bind_symbol sym
-         (Static_const_set_of_closures inner_code
+         (Static_const_closure_of_code inner_code
             [(slot_d, through_example_seven)])]
       (through_example_make_outer w
          [(slot_a, Symbol sym); (slot_b, through_example_seven)]
@@ -1495,7 +1495,7 @@ Definition through_example_held_unit (holder : code) (body : expr) : expr :=
 (* A closure of the third code, bound to [x], with [slot_a] given. *)
 Definition through_example_make_holder (x : variable) (in_a : simple)
     (body : expr) : expr :=
-  Let x Value (Set_of_closures holder_code [(slot_a, in_a)]) body.
+  Let x Value (Closure_of_code holder_code [(slot_a, in_a)]) body.
 
 (* The third code reads the closure of the second from its own
    closure, the closure of the first through that, and [slot_d]
@@ -1560,7 +1560,7 @@ Definition read_slots_through_held_symbol_statement : Prop :=
       (through_example_make_inner t [(slot_d, through_example_seven)]
          (Let_static
             [Bind_symbol sym
-               (Static_const_set_of_closures outer_code
+               (Static_const_closure_of_code outer_code
                   [(slot_a, Var t); (slot_b, through_example_seven)])]
             (through_example_make_holder h (Symbol sym)
                (through_example_done h))))

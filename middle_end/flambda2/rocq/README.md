@@ -19,8 +19,8 @@ semantics/        the machine, values, primitives, calls, units and exits;
                   refinement and how to prove it
 wellformed/       what a unit must be: well-formed, well-kinded, in scope,
                   in range; traps
-heap/             the heap: its primitives, the prototype machine, array
-                  values
+heap/             terms with no primitive of the heap; what the immutable
+                  array as a value leaves as it was
 regions/          regions and local allocation
   machine/        the machine of regions, its invariant, calls
   erasure/        relations between runs with regions and runs after erasure
@@ -63,6 +63,9 @@ rewrites/         the rewrites that the validation applies, a folder a
 validation/       the validation of what Simplify did to a unit
   checks/         the checks, that they are sound, the extraction
   names/          the validation commutes with renaming and keeps scope
+deprecated/       what has been replaced, and is still built (its README.md
+                  says what takes its place)
+  heap-prototype/ the prototype of the heap, a machine of its own
 ```
 
 Beside the folders: `status/` (the status of each stream of the work),

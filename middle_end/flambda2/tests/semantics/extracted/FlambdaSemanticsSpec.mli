@@ -3,7 +3,6 @@ open FlambdaCallSpec
 open FlambdaControlFlowSpec
 open FlambdaEvalSpec
 open FlambdaHeapSpec
-open FlambdaKindModel
 open FlambdaModel
 open FlambdaStateSpec
 open FlambdaValueSpec
@@ -32,6 +31,17 @@ val call_no_callee :
   heap ->
   read_record ->
   step_result
+
+val rule_apply :
+  apply_expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_invalid : step_result
 
 val step : state -> step_result
 

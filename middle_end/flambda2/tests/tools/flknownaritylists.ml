@@ -395,7 +395,7 @@ let () =
     bind codes
       (Let_static
          ( [ Bind_symbol
-               (symbol, Static_const_set_of_closures (number of_code, [])) ],
+               (symbol, Static_const_closure_of_code (number of_code, [])) ],
            call ~callee:(Symbol symbol) ?args listed ))
   in
   run "the code of the callee is listed"
@@ -451,7 +451,7 @@ let () =
     (bind [old; newer]
        (Let_static
           ( [ Bind_symbol
-                (symbol, Static_const_set_of_closures (number newer, [])) ],
+                (symbol, Static_const_closure_of_code (number newer, [])) ],
             call ~callee:(Symbol symbol) ~return_arity:[] (Some [old]) )));
   (* The code of the prefix calls its parameter with a list; the unit binds a
      newer version of the listed code, makes a closure of it, and gives it to
@@ -462,10 +462,10 @@ let () =
   in
   let gives_the_wrapper of_code : Model.expr =
     Let_static
-      ( [ Bind_symbol (symbol, Static_const_set_of_closures (number of_code, []));
+      ( [ Bind_symbol (symbol, Static_const_closure_of_code (number of_code, []));
           Bind_symbol
             ( closure_of_wrapper,
-              Static_const_set_of_closures (number wrapper, []) ) ],
+              Static_const_closure_of_code (number wrapper, []) ) ],
         Apply
           { ap_callee = Some (Symbol closure_of_wrapper);
             ap_call_kind = Direct (number wrapper);

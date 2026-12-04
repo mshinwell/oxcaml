@@ -63,9 +63,11 @@
      ([known_arity_of_unknown_statement]).
    - So a step of such a call, in each of the three machines, is the
      step of the call of unknown arity ([known_arity_call_statement],
-     [known_arity_step_statement], [known_arity_heap_step_statement],
-     [known_arity_stack_step_statement]). Not the other way: the call of
-     unknown arity is defined where this one is not.
+     [known_arity_step_statement], [known_arity_stack_step_statement];
+     that of the prototype of the heap is in
+     deprecated/heap-prototype/FlambdaKnownArityHeapMachineSpec.v). Not
+     the other way: the call of unknown arity is defined where this one
+     is not.
    - It has no shape: with no group of arguments
      ([known_arity_no_group_statement]); of a partial application, also
      one that is given exactly what is left
@@ -93,7 +95,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaPartialApplicationSpec
-  FlambdaTupledSpec FlambdaHeapMachineSpec FlambdaTrapSpec.
+  FlambdaTupledSpec FlambdaTrapSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -203,17 +205,6 @@ Definition known_arity_step_statement : Prop :=
       (State (Apply (apply_with_kind Indirect_unknown_arity ap)) vars conts
          statics hp rd)
     = step (State (Apply ap) vars conts statics hp rd).
-
-(* The same of the machine with a heap (FlambdaHeapMachineSpec.v). *)
-Definition known_arity_heap_step_statement : Prop :=
-  ∀ (ap : apply_expr) (code_ids : option (list code_id)) (vars : env)
-    (conts : cont_env) (statics : static_env) (h : heap),
-    ap_call_kind ap = Indirect_known_arity code_ids ->
-    heap_step (Heap_state (Apply ap) vars conts statics h) <> Heap_undefined ->
-    heap_step
-      (Heap_state (Apply (apply_with_kind Indirect_unknown_arity ap)) vars
-         conts statics h)
-    = heap_step (Heap_state (Apply ap) vars conts statics h).
 
 (* The same of the machine with a stack of handlers (FlambdaTrapSpec.v). *)
 Definition known_arity_stack_step_statement : Prop :=
@@ -388,15 +379,15 @@ Definition known_arity_bindings : list static_binding :=
       Bind_code tupled_none_code_id
         (returns_one (make_tupled_code_metadata [] one_value));
       Bind_symbol constant_symbol
-        (Static_const_set_of_closures constant_code_id []);
+        (Static_const_closure_of_code constant_code_id []);
       Bind_symbol of_void_symbol
-        (Static_const_set_of_closures of_void_code_id []);
+        (Static_const_closure_of_code of_void_code_id []);
       Bind_symbol newer_first_symbol
-        (Static_const_set_of_closures newer_first_code_id []);
+        (Static_const_closure_of_code newer_first_code_id []);
       Bind_symbol tupled_one_symbol
-        (Static_const_set_of_closures tupled_one_code_id []);
+        (Static_const_closure_of_code tupled_one_code_id []);
       Bind_symbol tupled_none_symbol
-        (Static_const_set_of_closures tupled_none_code_id []);
+        (Static_const_closure_of_code tupled_none_code_id []);
       Bind_symbol single_symbol
         (Static_const_block 0 [Const (Tagged_immediate 1)])].
 

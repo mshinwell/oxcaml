@@ -235,9 +235,9 @@ Definition simples_of_named (defining_expr : named) : list simple :=
   match defining_expr with
   | Simple s => [s]
   | Prim _ args => args
-  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
+  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
     map snd value_slots
-  | Project_value_slot _ closure
+  | Project_value_slot_any _ closure
   | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     [closure]
@@ -245,7 +245,7 @@ Definition simples_of_named (defining_expr : named) : list simple :=
 
 Definition simples_of_static_const (const : static_const) : list simple :=
   match const with
-  | Static_const_set_of_closures _ value_slots
+  | Static_const_closure_of_code _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     map snd value_slots
   | Static_const_block _ fields => fields
@@ -286,7 +286,7 @@ Definition is_allocation (defining_expr : named) : bool :=
   match defining_expr with
   | Prim (Variadic (Make_block _ | Make_immutable_array _)) _
   | Prim (Unary (Box_number _)) _
-  | Set_of_closures _ _
+  | Closure_of_code _ _
   | Closure_of_set _ _ _ =>
     true
   | _ => false

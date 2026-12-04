@@ -177,7 +177,7 @@ Qed.
 Theorem statics_stated_hold : statics_stated_hold_statement.
 Proof.
   intros Y bindings body vars conts statics hp rd s Hhold Hstep.
-  cbn [step] in Hstep.
+  cbn [step] in Hstep. unfold rule_let_static in Hstep.
   destruct (eval_static_bindings vars bindings statics) as [extended | ]
     eqn:Heval; [ | discriminate Hstep ].
   injection Hstep as <-. cbn [state_statics].

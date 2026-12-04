@@ -120,7 +120,7 @@ Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
   && params_say_at_least (cm_result_subkinds m) (cm_result_subkinds m')
   && Bool.eqb (cm_is_tupled m) (cm_is_tupled m')
   && Bool.eqb (cm_is_stub m) (cm_is_stub m')
-  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m')
+  && newer_version_of_eqb (cm_newer_version_of m) (cm_newer_version_of m')
   && Bool.eqb (cm_is_my_closure_used m) (cm_is_my_closure_used m').
 
 (* ======================================================================== *)

@@ -38,6 +38,8 @@ From OxCamlFlambda2 Require FlambdaNameAbstractionSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2 Require FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2 Require Import FlambdaSubkindProofs.
+From OxCamlFlambda2 Require Import FlambdaStateProofs
+  FlambdaHeapExecNamedProofs.
 From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
   FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.
@@ -112,7 +114,7 @@ Definition use_partial : expr :=
 Definition program : expr :=
   Let_static
     [Bind_code get_code_id get_code;
-     Bind_symbol get_symbol (Static_const_set_of_closures get_code_id [])]
+     Bind_symbol get_symbol (Static_const_closure_of_code get_code_id [])]
     (Let r Value
        (Prim (Heap (Make_block_with_identity Cell_mutable 0))
           [Const (Tagged_immediate 7)])
@@ -210,22 +212,6 @@ Ltac break_innermost :=
     | _ => destruct x eqn:?
     end
   end.
-
-(* The executor of the machine of FlambdaSemanticsSpec.v is the one
-   of this file, with the read record given back as it came. *)
-Lemma exec_named_heap_exec_named (statics : static_env) (h : heap)
-    (rd : read_record) (vars : env) (d : named) :
-  exec_named statics h rd vars d
-  = option_map (fun r : value * heap => (fst r, snd r, rd))
-      (heap_exec_named statics h vars d).
-Proof.
-  destruct d as [s | p args | code slots | fslot decls slots | slot closure
-    | pfrom slot closure | move_from move_to closure];
-    unfold exec_named, heap_exec_named;
-    try (destruct (eval_named _ _ _); reflexivity).
-  destruct (eval_simples vars args) as [vs | ]; [ | reflexivity ].
-  simpl. destruct (exec_prim statics h p vs) as [[v h'] | ]; reflexivity.
-Qed.
 
 Lemma heap_exec_named_evolves (statics : static_env) (h h' : heap) (vars : env)
     (d : named) (v : value) :
@@ -451,7 +437,10 @@ Proof.
   unfold forget_heap. simpl.
   destruct e
     as [x x_kind d body | xs decls slots body | bindings body | k handler body
-       | handlers body | ap | ac | scrutinee arms | ]; simpl.
+       | handlers body | ap | ac | scrutinee arms | ]; simpl;
+    unfold rule_let, rule_let_set_of_closures, rule_let_static,
+        rule_let_cont_non_recursive, rule_let_cont_recursive, rule_apply,
+        rule_apply_cont, rule_switch, rule_invalid.
   - destruct d; try discriminate; intros _; unfold exec_named; simpl;
       repeat (break_innermost; simpl; auto).
   - intros _. destruct decls as [ | decl decls]; [ exact I | ].
@@ -3828,44 +3817,6 @@ Proof.
   intros Hmono Hneeded Henv x v Hx Hv.
   destruct (Henv x v (Hneeded x Hx) Hv) as (v' & Hv' & Hrelated).
   exists v'. auto.
-Qed.
-
-(* Induction on a continuation, through the continuations it holds. *)
-Lemma cont_value_induction (P : cont_value -> Prop) :
-  (∀ (handler : continuation_handler) (vars : env)
-     (conts : list (continuation * cont_value))
-     (recursive : list (continuation * continuation_handler)),
-    Forall (fun b => P (snd b)) conts ->
-    P (Closure handler vars conts recursive)) ->
-  (∀ k : continuation, P (Outer k)) ->
-  (∀ (c : cont_value) (extra : list value), P c -> P (Extra_args c extra)) ->
-  (∀ (remaining : list value) (remaining_arity return_arity : arity)
-     (return_to exn_to : cont_value),
-    P return_to ->
-    P exn_to ->
-    P (Over_application remaining remaining_arity return_arity return_to
-         exn_to)) ->
-  (∀ (kinds : list flambda_kind) (return_to : cont_value),
-    P return_to -> P (Return_at kinds return_to)) ->
-  ∀ c : cont_value, P c.
-Proof.
-  intros Hclosure Houter Hextra Hover Hreturn. fix IH 1.
-  intros [handler vars conts recursive | k | c extra
-         | remaining remaining_arity return_arity return_to exn_to
-         | kinds return_to].
-  - apply Hclosure.
-    exact
-      ((fix go (conts : list (continuation * cont_value))
-          : Forall (fun b => P (snd b)) conts :=
-          match conts with
-          | [] => Forall_nil _
-          | b :: conts => Forall_cons _ (IH (snd b)) (go conts)
-          end)
-         conts).
-  - apply Houter.
-  - apply Hextra. apply IH.
-  - apply Hover; apply IH.
-  - apply Hreturn. apply IH.
 Qed.
 
 Lemma Forall2_impl_Forall {A B : Type} (R R1 : A -> B -> Prop) (l : list A)

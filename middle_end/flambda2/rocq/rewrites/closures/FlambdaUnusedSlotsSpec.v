@@ -99,8 +99,8 @@ Definition keep_slots {A : Type} (dropped : list value_slot)
 Definition drop_slots_static_const (dropped : list value_slot)
     (const : static_const) : static_const :=
   match const with
-  | Static_const_set_of_closures code value_slots =>
-    Static_const_set_of_closures code (keep_slots dropped value_slots)
+  | Static_const_closure_of_code code value_slots =>
+    Static_const_closure_of_code code (keep_slots dropped value_slots)
   | Static_const_closure_of_set slot closure_symbols function_decls
       value_slots =>
     Static_const_closure_of_set slot closure_symbols function_decls
@@ -158,9 +158,9 @@ with drop_slots_code (dropped : list value_slot) (c : code) : code :=
 Definition named_projects_none (dropped : list value_slot) (d : named)
     : bool :=
   match d with
-  | Project_value_slot slot _ | Project_value_slot_from _ slot _ =>
+  | Project_value_slot_any slot _ | Project_value_slot_from _ slot _ =>
     negb (among slot dropped)
-  | Simple _ | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Simple _ | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.

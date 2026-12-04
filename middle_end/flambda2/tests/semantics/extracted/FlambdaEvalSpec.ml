@@ -1,5 +1,6 @@
 open Datatypes
 open FlambdaHeapSpec
+open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaPrimitiveSpec
@@ -49,7 +50,7 @@ let eval_named statics vars = function
     match eval_simples vars args with
     | Some vs -> eval_prim statics p vs
     | None -> None)
-  | Set_of_closures (code, value_slots) -> (
+  | Closure_of_code (code, value_slots) -> (
     match eval_value_slots vars value_slots with
     | Some vs -> Some (Value_closure (code, vs))
     | None -> None)
@@ -60,7 +61,7 @@ let eval_named statics vars = function
       | Some vs -> Some (Value_closure_of_set (slot, function_decls, vs))
       | None -> None)
     | None -> None)
-  | Project_value_slot (slot, closure) -> (
+  | Project_value_slot_any (slot, closure) -> (
     match eval_simple vars closure with
     | Some v -> (
       match closure_of statics v with
@@ -97,7 +98,7 @@ let exec_named statics hp rd vars defining_expr =
     option **)
 
 let eval_static_const vars = function
-  | Static_const_set_of_closures (code, value_slots) -> (
+  | Static_const_closure_of_code (code, value_slots) -> (
     match eval_value_slots vars value_slots with
     | Some vs -> Some (Static_closure (code, vs))
     | None -> None)
@@ -209,3 +210,66 @@ let set_closure_values function_decls value_slots =
       let slot, _ = pat in
       Value_closure_of_set (slot, function_decls, value_slots))
     function_decls
+
+(** val rule_let : variable -> flambda_kind -> named -> expr -> env -> cont_env
+    -> static_env -> heap -> read_record -> step_result **)
+
+let rule_let x kind defining_expr body vars conts statics hp rd =
+  match exec_named statics hp rd vars defining_expr with
+  | Some p ->
+    let p0, rd' = p in
+    let v, hp' = p0 in
+    if kind_eqb (kind_of_value v) kind
+    then
+      Step
+        { state_expr = body;
+          state_vars = (x, v) :: vars;
+          state_conts = conts;
+          state_statics = statics;
+          state_heap = hp';
+          state_reads = rd'
+        }
+    else Undefined
+  | None -> Undefined
+
+(** val rule_let_set_of_closures : variable list -> (function_slot * code_id)
+    list -> (value_slot * simple) list -> expr -> env -> cont_env -> static_env
+    -> heap -> read_record -> step_result **)
+
+let rule_let_set_of_closures bound_vars function_decls value_slots body vars
+    conts statics hp rd =
+  match function_decls with
+  | [] -> Undefined
+  | _ :: _ -> (
+    match eval_value_slots vars value_slots with
+    | Some vs -> (
+      match
+        bind_params bound_vars (set_closure_values function_decls vs) vars
+      with
+      | Some vars' ->
+        Step
+          { state_expr = body;
+            state_vars = vars';
+            state_conts = conts;
+            state_statics = statics;
+            state_heap = hp;
+            state_reads = rd
+          }
+      | None -> Undefined)
+    | None -> Undefined)
+
+(** val rule_let_static : static_binding list -> expr -> env -> cont_env ->
+    static_env -> heap -> read_record -> step_result **)
+
+let rule_let_static bindings body vars conts statics hp rd =
+  match eval_static_bindings vars bindings statics with
+  | Some statics' ->
+    Step
+      { state_expr = body;
+        state_vars = vars;
+        state_conts = conts;
+        state_statics = statics';
+        state_heap = hp;
+        state_reads = rd
+      }
+  | None -> Undefined

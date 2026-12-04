@@ -61,7 +61,10 @@
    file holds, in this order:
    - [eval_callee], [call_function], [call_no_callee]: the call that an
      [Apply] makes, of the shape that FlambdaCallSpec.v gives it;
-   - [step]: one step, with one arm for each form of [expr]. A state
+   - [rule_apply] and [rule_invalid]: the rules of [Apply] and [Invalid];
+   - [step]: one step, with one arm for each form of [expr], each arm the
+     rule of that form (the rules of the other forms are at the ends of
+     FlambdaEvalSpec.v and FlambdaControlFlowSpec.v). A state
      steps to a state ([Step]), to a way out of the unit ([Exit]), or
      has no step ([Undefined]);
    - [run]: at most a given number of steps;
@@ -133,138 +136,70 @@ Definition call_no_callee (kind : call_kind) (vs : list value)
     (shape_of_no_callee_call statics kind vs args_arity) return_arity
     return_to exn_to statics hp rd.
 
-(* CR mshinwell: a [Let] of a value of another kind than the one it
-   gives its variable is undefined, and so is a handler applied to
-   values of other kinds than those of its parameters
-   ([apply_cont_value]). It is not certain that this is right. The
-   compiler stops on a term in which it sees such a mismatch, so
-   Simplify never turns one into [Invalid], and no well-typed program is
-   known to produce one: nothing in the compiler says what such a term
-   means. The other reading is that the kind a binder gives has no
-   effect on execution; then nothing says that a variable holds a value
-   of its kind, and the rewrites that remove a binding need not test
-   kinds (FlambdaNormaliseSpec.v).
-   Not tested under either reading: the kind of a field of a static
-   block or of a value slot, where it is stored (the fields of a block
-   that a primitive makes are tested, as arguments of the primitive:
-   FlambdaPrimitiveSpec.eval_variadic_primitive); the kinds of the
-   values that the term itself gives to a way out of it; and the extra
-   arguments of the exception continuation of a call, against the
-   kinds that the call gives them. The handler that an exception
-   reaches with the extra arguments tests them against its own kinds.
-   The values that code returns are tested against the return arity of
-   the call that runs it ([call_code]; decision D81), which is
-   compared with the result arity of the code as two annotations, and
-   then by the handler that they return to, against its own kinds.
-   Decision D10. *)
+(* An [Apply]: the callee, where the call names one, the arguments and
+   the extra arguments of the exception continuation are evaluated, and
+   the two continuations resolved; then the call runs ([call_function],
+   or [call_no_callee] for a call with no callee). This rule is here and
+   not in FlambdaCallSpec.v because the return of a partial application
+   applies a continuation (FlambdaControlFlowSpec.v). *)
+Definition rule_apply (ap : apply_expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
+  match ap_callee ap with
+  | Some callee_simple =>
+    match
+      eval_simple vars callee_simple, eval_simples vars (ap_args ap),
+      eval_simples vars (exn_extra_simples ap)
+    with
+    | Some callee, Some vs, Some extra =>
+      call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
+        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+        statics hp rd
+    | _, _, _ => Undefined
+    end
+  | None =>
+    match
+      eval_simples vars (ap_args ap),
+      eval_simples vars (exn_extra_simples ap)
+    with
+    | Some vs, Some extra =>
+      call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
+        (ap_return_arity ap) (resolve (ap_continuation ap) conts)
+        (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
+        statics hp rd
+    | _, _ => Undefined
+    end
+  end.
 
-(* CR mshinwell: a [Let_set_of_closures] that has not as many variables
-   as its set has functions, or whose set has no function, is undefined
-   (in [step], the test that [function_decls] is not empty, and
-   [bind_params], which gives nothing where the two lists differ in
-   length). The compiler has no check of the number where the [Let] is
-   built ([Let_expr.create], terms/flambda.ml, checks the constructors
-   only), and pairs the variables with the function slots in order where
-   it reads the [Let] ([List.fold_left2] in
-   simplify/simplify_set_of_closures.ml and in
-   to_cmm/to_cmm_set_of_closures.ml), which fails where the lengths
-   differ; a pattern with no variable cannot be built
-   ([Bound_pattern.set_of_closures]). The other choice is to bind as many
-   variables as there are closures for and to go on.
-   FlambdaWellFormedSpec.well_formed_unit refuses a unit that has such a
-   binding (row 15 of the table of requests/C0-well-formed.md). Decision
-   D82. *)
+(* [Invalid] has no step: reaching it is undefined behaviour. *)
+Definition rule_invalid : step_result := Undefined.
 
-(* CR mshinwell: a [Let_set_of_closures] that binds one variable twice
-   binds it to the later of its closures ([bind_params] binds the
-   variables in order, so a later one hides an earlier one), as a handler
-   that has one parameter twice binds it to the later argument. The other
-   choice is that such a binding is undefined. No term of the compiler is
-   known to have one, and nothing in the compiler was found that checks
-   it; FlambdaWellFormedSpec.well_formed_unit refuses a unit that has one
-   (FlambdaBindersSpec.binders_distinct). Decision D82. *)
-
+(* One step of the machine: the rule of the form of the term that the
+   state is to run. The rules of [Let], [Let_set_of_closures] and
+   [Let_static] are in FlambdaEvalSpec.v; those of [Let_cont],
+   [Apply_cont] and [Switch] in FlambdaControlFlowSpec.v; those of
+   [Apply] and [Invalid] just above. *)
 Definition step (s : state) : step_result :=
   match s with
   | State (Let x kind defining_expr body) vars conts statics hp rd =>
-    match exec_named statics hp rd vars defining_expr with
-    | Some (v, hp', rd') =>
-      if kind_eqb (kind_of_value v) kind
-      then Step (State body ((x, v) :: vars) conts statics hp' rd')
-      else Undefined
-    | None => Undefined
-    end
+    rule_let x kind defining_expr body vars conts statics hp rd
   | State (Let_set_of_closures bound_vars function_decls value_slots body)
       vars conts statics hp rd =>
-    match function_decls, eval_value_slots vars value_slots with
-    | _ :: _, Some vs =>
-      match
-        bind_params bound_vars (set_closure_values function_decls vs) vars
-      with
-      | Some vars' => Step (State body vars' conts statics hp rd)
-      | None => Undefined
-      end
-    | [], _ | _, None => Undefined
-    end
+    rule_let_set_of_closures bound_vars function_decls value_slots body vars
+      conts statics hp rd
   | State (Let_static bindings body) vars conts statics hp rd =>
-    match eval_static_bindings vars bindings statics with
-    | Some statics' => Step (State body vars conts statics' hp rd)
-    | None => Undefined
-    end
+    rule_let_static bindings body vars conts statics hp rd
   | State (Let_cont_non_recursive k h body) vars conts statics hp rd =>
-    Step (State body vars ((k, Closure h vars conts []) :: conts) statics hp rd)
+    rule_let_cont_non_recursive k h body vars conts statics hp rd
   | State (Let_cont_recursive handlers body) vars conts statics hp rd =>
-    if handlers_bind_statics handlers then Undefined
-    else
-      Step
-        (State body vars (rec_closures handlers vars conts ++ conts) statics hp
-           rd)
+    rule_let_cont_recursive handlers body vars conts statics hp rd
   | State (Apply ap) vars conts statics hp rd =>
-    match ap_callee ap with
-    | Some callee_simple =>
-      match
-        eval_simple vars callee_simple, eval_simples vars (ap_args ap),
-        eval_simples vars (exn_extra_simples ap)
-      with
-      | Some callee, Some vs, Some extra =>
-        call_function callee (ap_call_kind ap) vs (ap_args_arity ap)
-          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
-          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-          statics hp rd
-      | _, _, _ => Undefined
-      end
-    | None =>
-      match
-        eval_simples vars (ap_args ap),
-        eval_simples vars (exn_extra_simples ap)
-      with
-      | Some vs, Some extra =>
-        call_no_callee (ap_call_kind ap) vs (ap_args_arity ap)
-          (ap_return_arity ap) (resolve (ap_continuation ap) conts)
-          (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
-          statics hp rd
-      | _, _ => Undefined
-      end
-    end
+    rule_apply ap vars conts statics hp rd
   | State (Apply_cont ac) vars conts statics hp rd =>
-    match eval_simples vars (ac_args ac) with
-    | Some vs => apply_continuation (ac_continuation ac) vs conts statics hp rd
-    | None => Undefined
-    end
+    rule_apply_cont ac vars conts statics hp rd
   | State (Switch scrutinee arms) vars conts statics hp rd =>
-    match eval_simple vars scrutinee with
-    | Some v =>
-      match naked_immediate_of_value v with
-      | Some i =>
-        match find_arm i arms with
-        | Some ac => Step (State (Apply_cont ac) vars conts statics hp rd)
-        | None => Undefined
-        end
-      | None => Undefined
-      end
-    | None => Undefined
-    end
-  | State Invalid _ _ _ _ _ => Undefined
+    rule_switch scrutinee arms vars conts statics hp rd
+  | State Invalid _ _ _ _ _ => rule_invalid
   end.
 
 (* At most [fuel] steps: the state reached, or how execution ended. *)

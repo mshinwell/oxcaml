@@ -160,11 +160,11 @@ Import ListNotations.
    was. *)
 Definition copy_named (ids : list (code_id * code_id)) (d : named) : named :=
   match d with
-  | Set_of_closures code value_slots =>
-    Set_of_closures (copy_of ids code) value_slots
+  | Closure_of_code code value_slots =>
+    Closure_of_code (copy_of ids code) value_slots
   | Closure_of_set slot function_decls value_slots =>
     Closure_of_set slot (copy_decls ids function_decls) value_slots
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     d
   end.
@@ -386,8 +386,8 @@ Definition let_copied_unit (code_bindings : list static_binding)
     (first second : code_id) (kind : call_kind) (exits_with : simple)
     : expr :=
   Let_static code_bindings
-    (Let first_made Value (Set_of_closures first [])
-       (Let second_made Value (Set_of_closures second [])
+    (Let first_made Value (Closure_of_code first [])
+       (Let second_made Value (Closure_of_code second [])
           (Let_cont_non_recursive returned
              (Handler [result] (make_handler_metadata [Value])
                 (Apply_cont (Apply_cont_expr done [exits_with] None)))

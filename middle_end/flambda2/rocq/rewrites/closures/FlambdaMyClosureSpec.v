@@ -158,10 +158,10 @@ with bind_my_closure (known : list (code_id * symbol)) (id : code_id)
    [id]. *)
 Definition named_makes_no_closure_of (id : code_id) (d : named) : bool :=
   match d with
-  | Set_of_closures code _ => negb (Pos.eqb code id)
+  | Closure_of_code code _ => negb (Pos.eqb code id)
   | Closure_of_set _ function_decls _ =>
     negb (among id (map snd function_decls))
-  | Simple _ | Prim _ _ | Project_value_slot _ _
+  | Simple _ | Prim _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     true
   end.
@@ -171,7 +171,7 @@ Definition named_makes_no_closure_of (id : code_id) (d : named) : bool :=
 Definition static_closure_of_is (id : code_id) (s sym : symbol)
     (const : static_const) : bool :=
   match const with
-  | Static_const_set_of_closures code _ =>
+  | Static_const_closure_of_code code _ =>
     negb (Pos.eqb code id) || Pos.eqb sym s
   | Static_const_closure_of_set slot _ function_decls _ =>
     match lookup slot function_decls with

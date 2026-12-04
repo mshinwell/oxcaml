@@ -29,12 +29,12 @@ let value_slots_statics_in_scope syms value_slots =
 let named_statics_in_scope syms ids = function
   | Simple s -> simple_statics_in_scope syms s
   | Prim (_, args) -> simples_statics_in_scope syms args
-  | Set_of_closures (code0, value_slots) ->
+  | Closure_of_code (code0, value_slots) ->
     among code0 ids && value_slots_statics_in_scope syms value_slots
   | Closure_of_set (_, function_decls, value_slots) ->
     all_among (map snd function_decls) ids
     && value_slots_statics_in_scope syms value_slots
-  | Project_value_slot (_, closure) -> simple_statics_in_scope syms closure
+  | Project_value_slot_any (_, closure) -> simple_statics_in_scope syms closure
   | Project_value_slot_from (_, _, closure) ->
     simple_statics_in_scope syms closure
   | Project_function_slot (_, _, closure) ->
@@ -44,7 +44,7 @@ let named_statics_in_scope syms ids = function
     static_const -> bool **)
 
 let static_const_statics_in_scope syms ids = function
-  | Static_const_set_of_closures (code0, value_slots) ->
+  | Static_const_closure_of_code (code0, value_slots) ->
     among code0 ids && value_slots_statics_in_scope syms value_slots
   | Static_const_closure_of_set (_, closure_symbols, function_decls, value_slots)
     ->
@@ -83,7 +83,7 @@ let apply_cont_statics_in_scope syms ac =
 (** val is_closure_const : static_const -> bool **)
 
 let is_closure_const = function
-  | Static_const_set_of_closures (_, _) -> true
+  | Static_const_closure_of_code (_, _) -> true
   | Static_const_closure_of_set (_, _, _, _) -> true
   | _ -> false
 

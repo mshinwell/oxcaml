@@ -414,11 +414,11 @@ Definition named_lifetime (cs : check_state) (defining_expr : named)
   | Prim (Binary (Array_load _ _ _)) args =>
     shortest cs (map (lifetime_of cs) args)
   | Prim _ _ => Forever
-  | Project_value_slot _ closure
+  | Project_value_slot_any _ closure
   | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     lifetime_of cs closure
-  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
+  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
     shortest cs (map (fun '(_, s) => lifetime_of cs s) value_slots)
   end.
 
@@ -722,7 +722,7 @@ Definition call_result (cert : certificate) (codes : list (code_id * code))
 (* The code of the closures that a [Let] makes. *)
 Definition closure_code (defining_expr : named) : list code_id :=
   match defining_expr with
-  | Set_of_closures code _ => [code]
+  | Closure_of_code code _ => [code]
   | Closure_of_set _ function_decls _ => map snd function_decls
   | _ => []
   end.

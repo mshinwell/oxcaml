@@ -151,12 +151,13 @@ Definition named_eqb (vm : name_map) (d d' : named) : bool :=
   match d, d' with
   | Simple s, Simple s' => simple_eqb vm s s'
   | Prim p args, Prim p' args' => prim_eqb p p' && simples_eqb vm args args'
-  | Set_of_closures code slots, Set_of_closures code' slots' =>
+  | Closure_of_code code slots, Closure_of_code code' slots' =>
     Pos.eqb code code' && value_slots_eqb vm slots slots'
   | Closure_of_set slot decls slots, Closure_of_set slot' decls' slots' =>
     Pos.eqb slot slot' && names_eqb decls decls'
     && value_slots_eqb vm slots slots'
-  | Project_value_slot slot closure, Project_value_slot slot' closure' =>
+  | Project_value_slot_any slot closure,
+    Project_value_slot_any slot' closure' =>
     Pos.eqb slot slot' && simple_eqb vm closure closure'
   | Project_value_slot_from project_from slot closure,
     Project_value_slot_from project_from' slot' closure' =>
@@ -172,8 +173,8 @@ Definition named_eqb (vm : name_map) (d d' : named) : bool :=
 Definition static_const_eqb (vm : name_map) (const const' : static_const)
     : bool :=
   match const, const' with
-  | Static_const_set_of_closures code slots,
-    Static_const_set_of_closures code' slots' =>
+  | Static_const_closure_of_code code slots,
+    Static_const_closure_of_code code' slots' =>
     Pos.eqb code code' && value_slots_eqb vm slots slots'
   | Static_const_closure_of_set slot symbols decls slots,
     Static_const_closure_of_set slot' symbols' decls' slots' =>

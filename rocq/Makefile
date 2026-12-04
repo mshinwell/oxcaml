@@ -67,7 +67,8 @@ FLAMBDA2_FOLDERS := terms semantics wellformed heap regions/machine \
   regions/erasure regions/check regions/ends nominal rewrites/common \
   rewrites/calls rewrites/closures rewrites/statics rewrites/lifting \
   rewrites/continuations rewrites/switches rewrites/params rewrites/loops \
-  rewrites/unboxing rewrites/lets validation/checks validation/names
+  rewrites/unboxing rewrites/lets validation/checks validation/names \
+  deprecated/heap-prototype
 FLAMBDA2_TYPES_FOLDERS := types/grammar types/env types/aliases types/meet \
   types/join types/provers types/naive simplify
 
@@ -234,14 +235,16 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/statics/FlambdaGroupsUpSpec.v \
   rewrites/common/FlambdaGuardScopeProofs.v \
   rewrites/common/FlambdaGuardScopeSpec.v \
-  nominal/FlambdaHeapEquivarianceProofs.v \
-  nominal/FlambdaHeapEquivarianceSpec.v \
+  deprecated/heap-prototype/FlambdaHeapEquivarianceProofs.v \
+  deprecated/heap-prototype/FlambdaHeapEquivarianceSpec.v \
+  semantics/FlambdaHeapExecNamedProofs.v \
+  semantics/FlambdaHeapExecNamedSpec.v \
   semantics/FlambdaHeapExtendsProofs.v \
   semantics/FlambdaHeapExtendsSpec.v \
   semantics/FlambdaHeapLawsProofs.v \
   semantics/FlambdaHeapLawsSpec.v \
-  heap/FlambdaHeapMachineProofs.v \
-  heap/FlambdaHeapMachineSpec.v \
+  deprecated/heap-prototype/FlambdaHeapMachineProofs.v \
+  deprecated/heap-prototype/FlambdaHeapMachineSpec.v \
   heap/FlambdaHeapFreeProofs.v \
   heap/FlambdaHeapFreeSpec.v \
   semantics/FlambdaHeapSpec.v \
@@ -266,6 +269,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/names/FlambdaKeepsScopeProofs.v \
   validation/names/FlambdaKeepsScopeSpec.v \
   terms/FlambdaKindModel.v \
+  deprecated/heap-prototype/FlambdaKnownArityHeapMachineProofs.v \
+  deprecated/heap-prototype/FlambdaKnownArityHeapMachineSpec.v \
   semantics/FlambdaKnownArityProofs.v \
   semantics/FlambdaKnownAritySpec.v \
   rewrites/closures/FlambdaKnownClosuresProofs.v \
@@ -325,6 +330,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/calls/FlambdaNeverReturnsScopeProofs.v \
   rewrites/calls/FlambdaNeverReturnsScopeSpec.v \
   rewrites/calls/FlambdaNeverReturnsSpec.v \
+  deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineProofs.v \
+  deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineSpec.v \
   heap/FlambdaNoArrayValueObserversProofs.v \
   heap/FlambdaNoArrayValueObserversSpec.v \
   heap/FlambdaNoArrayValueProofs.v \
@@ -474,6 +481,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaSpineWalkNamesSpec.v \
   rewrites/common/FlambdaSpineWalkProofs.v \
   rewrites/common/FlambdaSpineWalkSpec.v \
+  semantics/FlambdaStateProofs.v \
   semantics/FlambdaStateSpec.v \
   nominal/FlambdaStateSupportProofs.v \
   nominal/FlambdaStateSupportSpec.v \

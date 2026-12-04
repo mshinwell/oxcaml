@@ -99,7 +99,7 @@
    was not, which the statements here, of refinements, allow.
 
    Likewise the closure of a set of one function whose function slot
-   is not named ([Set_of_closures], to [Static_const_set_of_closures]):
+   is not named ([Closure_of_code], to [Static_const_closure_of_code]):
    the test tool still converts a unit that has only such sets to these
    forms.
 
@@ -397,8 +397,8 @@ Definition lift_named (target : lift_to) (d : named)
     Some ([Bind_symbol s (Static_const_immutable_value_array elements)], s)
   | Lift_to_symbol s, Prim (Unary (Box_number _)) [contents] =>
     Some ([Bind_symbol s (Static_const_boxed_number contents)], s)
-  | Lift_to_symbol s, Set_of_closures code value_slots =>
-    Some ([Bind_symbol s (Static_const_set_of_closures code value_slots)], s)
+  | Lift_to_symbol s, Closure_of_code code value_slots =>
+    Some ([Bind_symbol s (Static_const_closure_of_code code value_slots)], s)
   | Lift_to_closure_symbols closure_symbols,
     Closure_of_set slot function_decls value_slots =>
     match lookup slot closure_symbols with

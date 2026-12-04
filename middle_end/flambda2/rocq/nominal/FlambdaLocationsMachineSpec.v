@@ -63,7 +63,7 @@
    write are those of FlambdaHeapSpec.exec_prim, and [step] runs them
    in a [Let] (FlambdaEvalSpec.exec_named); every other step
    leaves the heap as it is. What a [Let] runs is
-   FlambdaHeapMachineSpec.heap_exec_named with the read record of
+   FlambdaHeapExecNamedSpec.heap_exec_named with the read record of
    the state given back as it came, and the two statements about it
    here ([heap_exec_named_permuted_statement],
    [heap_exec_named_keeps_locations_bound_statement]) are what the
@@ -93,7 +93,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaHeapSpec
-  FlambdaHeapMachineSpec FlambdaLocationsSpec FlambdaLocationsPrimitiveSpec.
+  FlambdaHeapExecNamedSpec FlambdaLocationsSpec FlambdaLocationsPrimitiveSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 
@@ -177,7 +177,7 @@ Definition behaves_permuted_statement : Prop :=
 (* What a [Let] runs                                                        *)
 (* ======================================================================== *)
 
-(* FlambdaHeapMachineSpec.heap_exec_named: a primitive is
+(* FlambdaHeapExecNamedSpec.heap_exec_named: a primitive is
    FlambdaHeapSpec.exec_prim on the heap, and anything else is
    FlambdaEvalSpec.eval_named with the heap as it came. What a
    [Let] of the machine runs (FlambdaEvalSpec.exec_named) is

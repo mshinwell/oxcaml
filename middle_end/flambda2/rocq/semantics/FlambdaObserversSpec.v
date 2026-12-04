@@ -208,7 +208,7 @@ Definition deleted_code_no_observer_statement : Prop :=
   let d : code_id := 1%positive in
   let body :=
     Let_static [Bind_deleted_code d]
-      (Let 1%positive Value (Set_of_closures d []) Invalid)
+      (Let 1%positive Value (Closure_of_code d []) Invalid)
   in
   let c := Closure (Handler [] (make_handler_metadata []) body) [] [] [] in
   expr_statics_in_scope [] [] body = true

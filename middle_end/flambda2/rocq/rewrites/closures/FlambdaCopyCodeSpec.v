@@ -138,8 +138,8 @@ Definition copy_decls (ids : list (code_id * code_id))
 Definition copy_static_const (ids : list (code_id * code_id))
     (const : static_const) : static_const :=
   match const with
-  | Static_const_set_of_closures code value_slots =>
-    Static_const_set_of_closures (copy_of ids code) value_slots
+  | Static_const_closure_of_code code value_slots =>
+    Static_const_closure_of_code (copy_of ids code) value_slots
   | Static_const_closure_of_set slot closure_symbols function_decls
       value_slots =>
     Static_const_closure_of_set slot closure_symbols
@@ -419,8 +419,8 @@ Definition copied_unit (code_bindings : list static_binding)
     (first second : code_id) : expr :=
   Let_static
     (code_bindings
-     ++ [Bind_symbol first_closure (Static_const_set_of_closures first []);
-         Bind_symbol second_closure (Static_const_set_of_closures second [])])
+     ++ [Bind_symbol first_closure (Static_const_closure_of_code first []);
+         Bind_symbol second_closure (Static_const_closure_of_code second [])])
     (Apply
        (Apply_expr (Some (Symbol second_closure)) (Direct second)
           [Const (Tagged_immediate 0)] done exn [] copied_arity

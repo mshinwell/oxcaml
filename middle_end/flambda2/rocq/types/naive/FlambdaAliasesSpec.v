@@ -130,20 +130,20 @@ Definition canonical_project (tenv : typing_env) (slot : value_slot)
   | Some (_, slots) =>
     match lookup slot slots with
     | Some contents => Simple contents
-    | None => Project_value_slot slot closure
+    | None => Project_value_slot_any slot closure
     end
-  | None => Project_value_slot slot closure
+  | None => Project_value_slot_any slot closure
   end.
 
 Definition canonical_named (tenv : typing_env) (d : named) : named :=
   match d with
   | Simple s => Simple (canonical_simple tenv s)
   | Prim p args => Prim p (map (canonical_simple tenv) args)
-  | Set_of_closures code slots =>
-    Set_of_closures code (canonical_value_slots tenv slots)
+  | Closure_of_code code slots =>
+    Closure_of_code code (canonical_value_slots tenv slots)
   | Closure_of_set slot decls slots =>
     Closure_of_set slot decls (canonical_value_slots tenv slots)
-  | Project_value_slot slot closure =>
+  | Project_value_slot_any slot closure =>
     canonical_project tenv slot (canonical_simple tenv closure)
   | Project_value_slot_from project_from slot closure =>
     Project_value_slot_from project_from slot (canonical_simple tenv closure)
@@ -154,8 +154,8 @@ Definition canonical_named (tenv : typing_env) (d : named) : named :=
 Definition canonical_static_const (tenv : typing_env) (const : static_const)
     : static_const :=
   match const with
-  | Static_const_set_of_closures code slots =>
-    Static_const_set_of_closures code (canonical_value_slots tenv slots)
+  | Static_const_closure_of_code code slots =>
+    Static_const_closure_of_code code (canonical_value_slots tenv slots)
   | Static_const_closure_of_set slot symbols decls slots =>
     Static_const_closure_of_set slot symbols decls
       (canonical_value_slots tenv slots)
@@ -222,13 +222,13 @@ Definition typing_env_under_let (tenv : typing_env) (x : variable) (d : named)
     if var_in_simple x s
     then drop_var x tenv
     else (x, Equals s) :: drop_var x tenv
-  | Set_of_closures code slots =>
+  | Closure_of_code code slots =>
     if var_in_value_slots x slots
     then drop_var x tenv
     else (x, Closure_of code slots) :: drop_var x tenv
   | Prim (Heap (Block_set _ _ _ | Array_set _ _)) _ =>
     (x, Equals (Const (Tagged_immediate 0))) :: drop_var x tenv
-  | Prim _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
+  | Prim _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     drop_var x tenv
   end.

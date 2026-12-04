@@ -24,18 +24,18 @@ let free_variables_of_value_slots value_slots =
 let free_variables_of_named = function
   | Simple s -> free_variables_of_simple s
   | Prim (_, args) -> free_variables_of_simples args
-  | Set_of_closures (_, value_slots) ->
+  | Closure_of_code (_, value_slots) ->
     free_variables_of_value_slots value_slots
   | Closure_of_set (_, _, value_slots) ->
     free_variables_of_value_slots value_slots
-  | Project_value_slot (_, closure) -> free_variables_of_simple closure
+  | Project_value_slot_any (_, closure) -> free_variables_of_simple closure
   | Project_value_slot_from (_, _, closure) -> free_variables_of_simple closure
   | Project_function_slot (_, _, closure) -> free_variables_of_simple closure
 
 (** val free_variables_of_static_const : static_const -> variable list **)
 
 let free_variables_of_static_const = function
-  | Static_const_set_of_closures (_, value_slots) ->
+  | Static_const_closure_of_code (_, value_slots) ->
     free_variables_of_value_slots value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) ->
     free_variables_of_value_slots value_slots

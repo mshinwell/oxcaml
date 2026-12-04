@@ -432,7 +432,7 @@ Definition try_around_call (installed : bool) : expr :=
           (Apply_cont
              (Apply_cont_expr exn [Const (Tagged_immediate 0%Z)]
                 (Some (Pop exn (Some No_trace))))))]
-    (Let f Value (Set_of_closures id [])
+    (Let f Value (Closure_of_code id [])
        (Let_cont_non_recursive handler
           (Handler [x]
              (if installed then make_exn_handler_metadata [Value]

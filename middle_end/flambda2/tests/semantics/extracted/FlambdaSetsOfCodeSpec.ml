@@ -11,7 +11,7 @@ type set_made = (function_slot * code_id) list * (value_slot * simple) list
 (** val named_sets_made : named -> set_made list **)
 
 let named_sets_made = function
-  | Set_of_closures (code0, value_slots) ->
+  | Closure_of_code (code0, value_slots) ->
     ((unnamed_function_slot, code0) :: [], value_slots) :: []
   | Closure_of_set (_, function_decls, value_slots) ->
     (function_decls, value_slots) :: []
@@ -20,7 +20,7 @@ let named_sets_made = function
 (** val static_const_sets_made : static_const -> set_made list **)
 
 let static_const_sets_made = function
-  | Static_const_set_of_closures (code0, value_slots) ->
+  | Static_const_closure_of_code (code0, value_slots) ->
     ((unnamed_function_slot, code0) :: [], value_slots) :: []
   | Static_const_closure_of_set (_, _, function_decls, value_slots) ->
     (function_decls, value_slots) :: []

@@ -333,7 +333,7 @@ Definition total_const (const : static_const) : bool :=
     | Some _ => true
     | None => false
     end
-  | Static_const_set_of_closures _ _ | Static_const_block _ _
+  | Static_const_closure_of_code _ _ | Static_const_block _ _
   | Static_const_boxed_number _ | Static_const_immutable_string _
   | Static_const_immutable_value_array _ =>
     true

@@ -1364,8 +1364,8 @@ let convert_value_slots (slots : Simple.t Value_slot.Map.t) =
    put a closure at another function slot than the one from which its code
    projects was validated (labels C2-22 and X4-3).
 
-   What this file does below with [Set_of_closures], [Project_value_slot] and
-   [Static_const_set_of_closures] of the model is for terms in the first
+   What this file does below with [Closure_of_code], [Project_value_slot_any]
+   and [Static_const_closure_of_code] of the model is for terms in the first
    presentation, and no conversion makes one.
 
    CR mshinwell: the first presentation is to be deleted from the model, and
@@ -3649,14 +3649,14 @@ let print_named ppf (d : Model.named) =
   | Simple s -> print_simple ppf s
   | Prim (p, args) ->
     Format.fprintf ppf "@[<hov 2>%a@ (%a)@]" print_prim p print_simples args
-  | Set_of_closures (code, slots) ->
+  | Closure_of_code (code, slots) ->
     Format.fprintf ppf "@[<hov 2>closure %s@ {%a}@]" (shown_code_id code)
       print_value_slots slots
   | Closure_of_set (slot, function_decls, slots) ->
     Format.fprintf ppf "@[<hov 2>closure %s of@ {%a}@ {%a}@]"
       (shown_function_slot slot) print_function_decls function_decls
       print_value_slots slots
-  | Project_value_slot (slot, closure) ->
+  | Project_value_slot_any (slot, closure) ->
     Format.fprintf ppf "%a.%s" print_simple closure
       (shown_value_slot ~projected:true slot)
   | Project_value_slot_from (project_from, slot, closure) ->
@@ -3752,7 +3752,7 @@ and print_binding ppf (binding : Model.static_binding) =
     if Hashtbl.mem c_functions_by_id (int_of_positive id)
     then Format.fprintf ppf "%s, declared with no code" (shown_code_id id)
     else Format.fprintf ppf "%s deleted" (shown_code_id id)
-  | Bind_symbol (sym, Static_const_set_of_closures (code, slots)) ->
+  | Bind_symbol (sym, Static_const_closure_of_code (code, slots)) ->
     Format.fprintf ppf "@[<hov 2>%s = closure %s@ {%a}@]" (shown_symbol sym)
       (shown_code_id code) print_value_slots slots
   | Bind_symbol
@@ -3805,12 +3805,12 @@ let static_names (e : Model.expr) :
     | Let (_, _, d, body) ->
       (match d with
       | Simple s
-      | Project_value_slot (_, s)
+      | Project_value_slot_any (_, s)
       | Project_value_slot_from (_, _, s)
       | Project_function_slot (_, _, s) ->
         in_simple owner s
       | Prim (_, args) -> in_simples owner args
-      | Set_of_closures (code, slots) ->
+      | Closure_of_code (code, slots) ->
         refer owner (Code_name code);
         in_slots owner slots
       | Closure_of_set (_, decls, slots) ->
@@ -3833,7 +3833,7 @@ let static_names (e : Model.expr) :
             bound := Symbol_name sym :: !bound;
             let owner = Some (Symbol_name sym) in
             match const with
-            | Static_const_set_of_closures (code, slots) ->
+            | Static_const_closure_of_code (code, slots) ->
               refer owner (Code_name code);
               in_slots owner slots
             | Static_const_closure_of_set (_, symbols, function_decls, slots) ->
@@ -3894,9 +3894,9 @@ let static_blocks (e : Model.expr) =
     | Let (x, _, d, body) ->
       (match d with
       | Prim (Variadic (Make_block (Block_kind_values _)), _)
-      | Set_of_closures _ | Closure_of_set _ ->
+      | Closure_of_code _ | Closure_of_set _ ->
         made := x :: !made
-      | Prim _ | Simple _ | Project_value_slot _ | Project_value_slot_from _
+      | Prim _ | Simple _ | Project_value_slot_any _ | Project_value_slot_from _
       | Project_function_slot _ ->
         ());
       in_expr body
@@ -3988,8 +3988,8 @@ let let_copies_guess (before : Model.expr) (after : Model.expr) =
   let decls_of (d : Model.named) =
     match d with
     | Closure_of_set (_, decls, _) -> Some decls
-    | Set_of_closures (code, _) -> Some [Numbers.Coq_xH, code]
-    | Simple _ | Prim _ | Project_value_slot _ | Project_value_slot_from _
+    | Closure_of_code (code, _) -> Some [Numbers.Coq_xH, code]
+    | Simple _ | Prim _ | Project_value_slot_any _ | Project_value_slot_from _
     | Project_function_slot _ ->
       None
   in
@@ -4141,9 +4141,9 @@ let let_sets_newly_coded (before : Model.expr) (after : Model.expr) =
       (match d with
         | Closure_of_set (_, decls, _) ->
           List.exists (fun (_, code) -> fresh code) decls
-        | Set_of_closures (code, _) -> fresh code
-        | Simple _ | Prim _ | Project_value_slot _ | Project_value_slot_from _
-        | Project_function_slot _ ->
+        | Closure_of_code (code, _) -> fresh code
+        | Simple _ | Prim _ | Project_value_slot_any _
+        | Project_value_slot_from _ | Project_function_slot _ ->
           false)
       || in_term body
     | Let_set_of_closures (_, _, _, body) -> in_term body
@@ -4547,7 +4547,7 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
       match e with
       | Let (_, _, d, body) ->
         (match d with
-        | Closure_of_set (_, _, slots) | Set_of_closures (_, slots) ->
+        | Closure_of_set (_, _, slots) | Closure_of_code (_, slots) ->
           of_slots slots
         | _ -> ());
         in_term body
@@ -4563,7 +4563,7 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
             | Bind_symbol
                 ( _,
                   ( Static_const_closure_of_set (_, _, _, slots)
-                  | Static_const_set_of_closures (_, slots) ) ) ->
+                  | Static_const_closure_of_code (_, slots) ) ) ->
               of_slots slots
             | Bind_deleted_code _ | Bind_symbol _ -> ())
           bindings;
@@ -4684,12 +4684,12 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
          after the lifting. Nothing is believed of this: the validation checks
          the lifting; whatever is guessed, the verdict is the validation's. *)
       (match d with
-      | Set_of_closures (code, slots) when plain_slots slots -> (
+      | Closure_of_code (code, slots) when plain_slots slots -> (
         match
           match
             take path (fun (const : Model.static_const) ->
                 match const with
-                | Static_const_set_of_closures (code', slots') ->
+                | Static_const_closure_of_code (code', slots') ->
                   code = code'
                   && List.for_all (fun slot' -> List.mem slot' slots) slots'
                 | _ -> false)
@@ -4701,12 +4701,12 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
             match
               take path (fun (const : Model.static_const) ->
                   match const with
-                  | Static_const_set_of_closures (code', slots') ->
+                  | Static_const_closure_of_code (code', slots') ->
                     (not (List.mem code' code_bound_before))
                     && List.for_all (fun slot' -> List.mem slot' slots) slots'
                   | _ -> false)
             with
-            | Some (sym, Static_const_set_of_closures (code', _)) as taken ->
+            | Some (sym, Static_const_closure_of_code (code', _)) as taken ->
               copy [code, code'] [sym];
               taken
             | taken -> taken)
@@ -4825,12 +4825,12 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
       (match d with
       | Simple ((Symbol _ | Const _) as known) ->
         known_simples := (x, known) :: !known_simples
-      | Set_of_closures (code, slots) -> (
+      | Closure_of_code (code, slots) -> (
         match
           match
             take path (fun (const : Model.static_const) ->
                 match const with
-                | Static_const_set_of_closures (code', _) -> code = code'
+                | Static_const_closure_of_code (code', _) -> code = code'
                 | _ -> false)
           with
           | Some _ as taken -> taken
@@ -4840,12 +4840,12 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
             match
               take path (fun (const : Model.static_const) ->
                   match const with
-                  | Static_const_set_of_closures (code', slots') ->
+                  | Static_const_closure_of_code (code', slots') ->
                     (not (List.mem code' code_bound_before))
                     && slots_agree slots slots'
                   | _ -> false)
             with
-            | Some (sym, Static_const_set_of_closures (code', _)) as taken ->
+            | Some (sym, Static_const_closure_of_code (code', _)) as taken ->
               copy [code, code'] [sym];
               taken
             | taken -> taken)
@@ -5086,7 +5086,7 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
       (fun (sym, (const : Model.static_const)) ->
         let code =
           match const with
-          | Static_const_set_of_closures (code, _) -> Some code
+          | Static_const_closure_of_code (code, _) -> Some code
           | Static_const_closure_of_set (slot, _, decls, _) ->
             List.assoc_opt slot decls
           | Static_const_block _ | Static_const_boxed_number _
@@ -5182,7 +5182,7 @@ let lifting_guess ~unit ~(banned : (Lift.path * Model.symbol) list) ~around
     | ( Prim (Unary (Box_number _), [contents]),
         Static_const_boxed_number contents' ) ->
       fields_agree [contents] [contents']
-    | Set_of_closures (code, slots), Static_const_set_of_closures (code', slots')
+    | Closure_of_code (code, slots), Static_const_closure_of_code (code', slots')
       ->
       code = code'
       && List.map fst slots = List.map fst slots'
@@ -5403,7 +5403,7 @@ let unused_slots_guess (before : Model.expr) (after : Model.expr) :
       List.concat_map
         (fun (binding : Model.static_binding) ->
           match binding with
-          | Bind_symbol (_, Static_const_set_of_closures (_, slots))
+          | Bind_symbol (_, Static_const_closure_of_code (_, slots))
           | Bind_symbol (_, Static_const_closure_of_set (_, _, _, slots)) ->
             List.map fst slots
           | Bind_symbol
@@ -5436,7 +5436,7 @@ let rec code_id_used (id : Model.code_id) (e : Model.expr) =
     | Bind_code (bound, Code (_, _, _, _, _, body)) ->
       bound = id || code_id_used id body
     | Bind_deleted_code _ -> false
-    | Bind_symbol (_, Static_const_set_of_closures (code, _)) -> code = id
+    | Bind_symbol (_, Static_const_closure_of_code (code, _)) -> code = id
     | Bind_symbol (_, Static_const_closure_of_set (_, _, function_decls, _)) ->
       List.exists (fun (_, code) -> code = id) function_decls
     | Bind_symbol
@@ -5447,7 +5447,7 @@ let rec code_id_used (id : Model.code_id) (e : Model.expr) =
       false
   in
   match e with
-  | Let (_, _, Set_of_closures (code, _), body) ->
+  | Let (_, _, Closure_of_code (code, _), body) ->
     code = id || code_id_used id body
   | Let (_, _, Closure_of_set (_, function_decls, _), body)
   | Let_set_of_closures (_, function_decls, _, body) ->
@@ -5456,8 +5456,8 @@ let rec code_id_used (id : Model.code_id) (e : Model.expr) =
   | Let
       ( _,
         _,
-        ( Simple _ | Prim _ | Project_value_slot _ | Project_value_slot_from _
-        | Project_function_slot _ ),
+        ( Simple _ | Prim _ | Project_value_slot_any _
+        | Project_value_slot_from _ | Project_function_slot _ ),
         body ) ->
     code_id_used id body
   | Let_static (bindings, body) ->
@@ -6052,11 +6052,11 @@ let make_prefix_refusing ~(refused : int list) ~(found : int list ref)
           | Some (Var _ | Const _) | None -> ())
         | Some _ | None -> ())
       | Prim (_, args) -> in_simples args
-      | Project_value_slot (_, s)
+      | Project_value_slot_any (_, s)
       | Project_value_slot_from (_, _, s)
       | Project_function_slot (_, _, s) ->
         in_simple s
-      | Set_of_closures (code, slots) ->
+      | Closure_of_code (code, slots) ->
         ask_code code;
         in_slots slots
       | Closure_of_set (_, function_decls, slots) ->
@@ -6074,7 +6074,7 @@ let make_prefix_refusing ~(refused : int list) ~(found : int list ref)
           | Bind_code (_, Code (_, _, _, _, _, body)) ->
             in_unread (fun () -> in_expr body)
           | Bind_deleted_code _ -> ()
-          | Bind_symbol (_, Static_const_set_of_closures (code, slots)) ->
+          | Bind_symbol (_, Static_const_closure_of_code (code, slots)) ->
             ask_code code;
             in_slots slots
           | Bind_symbol
@@ -6497,7 +6497,7 @@ let print_prefix (prefix : prefix) =
                       counts
                   in
                   match const with
-                  | Static_const_set_of_closures _
+                  | Static_const_closure_of_code _
                   | Static_const_closure_of_set _ ->
                     incr closures
                   | Static_const_block _ | Static_const_boxed_number _

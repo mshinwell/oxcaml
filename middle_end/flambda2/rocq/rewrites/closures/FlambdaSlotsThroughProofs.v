@@ -173,7 +173,7 @@ Proof.
                 | slot function_decls value_slots | slot closure
                 | project_from slot closure | move_from move_to closure];
     simpl; try exact Hwithout.
-  - (* Set_of_closures *)
+  - (* Closure_of_code *)
     simpl in Heval.
     destruct (eval_value_slots vars value_slots) as [slot_values | ] eqn:Hvs;
       [ | discriminate].

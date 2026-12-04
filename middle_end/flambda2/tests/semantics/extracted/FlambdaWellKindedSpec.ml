@@ -80,11 +80,11 @@ let kind_of_named slots kinds = function
     match kinds_of_simples kinds args with
     | Some _ -> Some (prim_result_kind p)
     | None -> None)
-  | Set_of_closures (_, value_slots) ->
+  | Closure_of_code (_, value_slots) ->
     if value_slots_well_kinded slots kinds value_slots then Some Value else None
   | Closure_of_set (_, _, value_slots) ->
     if value_slots_well_kinded slots kinds value_slots then Some Value else None
-  | Project_value_slot (slot, closure) -> (
+  | Project_value_slot_any (slot, closure) -> (
     match kind_of_simple kinds closure with
     | Some _ -> lookup slot slots
     | None -> None)
@@ -101,7 +101,7 @@ let kind_of_named slots kinds = function
     bool **)
 
 let static_const_well_kinded slots kinds = function
-  | Static_const_set_of_closures (_, value_slots) ->
+  | Static_const_closure_of_code (_, value_slots) ->
     value_slots_well_kinded slots kinds value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) ->
     value_slots_well_kinded slots kinds value_slots

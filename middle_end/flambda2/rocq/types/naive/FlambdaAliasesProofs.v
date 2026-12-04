@@ -152,7 +152,7 @@ Lemma canonical_project_sound (tenv : typing_env) (vars : env)
     (statics : static_env) (slot : value_slot) (closure : simple) :
   env_satisfies tenv vars ->
   eval_named statics vars (canonical_project tenv slot closure)
-  = eval_named statics vars (Project_value_slot slot closure).
+  = eval_named statics vars (Project_value_slot_any slot closure).
 Proof.
   intros Hsat. unfold canonical_project.
   destruct (closure_of_simple tenv closure) as [[code slots] | ] eqn:Hclosure;

@@ -53,7 +53,7 @@
    variable that a [Let] binds to a closure. [use_known_closures] does
    them for a symbol. It goes through a term keeping, for the symbols
    that the [Let_static]s passed bind to closures, what they are bound
-   to ([known_closures]). A [Let] of [Project_value_slot slot (Symbol s)]
+   to ([known_closures]). A [Let] of [Project_value_slot_any slot (Symbol s)]
    or [Project_value_slot_from project_from slot (Symbol s)], with [s]
    known to be a closure that has the slot and, for the second, that is
    at [project_from], becomes a [Let] of what the slot holds
@@ -108,7 +108,7 @@ Definition static_closure_made (binding : static_binding)
     : list (symbol * static_const) :=
   match binding with
   | Bind_symbol s
-      ((Static_const_set_of_closures _ _
+      ((Static_const_closure_of_code _ _
        | Static_const_closure_of_set _ _ _ _) as const) =>
     [(s, const)]
   | Bind_symbol _
@@ -152,7 +152,7 @@ Fixpoint forget_slot_vars (xs : list variable) (known : known_closures)
 Definition static_closure_slots (const : static_const)
     : option (function_slot * list (value_slot * simple)) :=
   match const with
-  | Static_const_set_of_closures _ slots =>
+  | Static_const_closure_of_code _ slots =>
     Some (unnamed_function_slot, slots)
   | Static_const_closure_of_set slot _ _ slots => Some (slot, slots)
   | Static_const_block _ _ | Static_const_boxed_number _
@@ -188,7 +188,7 @@ Definition slot_read (known : known_closures)
    the slot holds. *)
 Definition read_slot_named (known : known_closures) (d : named) : named :=
   match d with
-  | Project_value_slot slot closure =>
+  | Project_value_slot_any slot closure =>
     match slot_read known None slot closure with
     | Some contents => Simple contents
     | None => d
@@ -198,7 +198,7 @@ Definition read_slot_named (known : known_closures) (d : named) : named :=
     | Some contents => Simple contents
     | None => d
     end
-  | Simple _ | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Simple _ | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ _ _
   | Project_function_slot _ _ _ =>
     d
   end.
@@ -207,7 +207,7 @@ Definition read_slot_named (known : known_closures) (d : named) : named :=
    function slot it is at. *)
 Definition static_closure_code (const : static_const) : option code_id :=
   match const with
-  | Static_const_set_of_closures code _ => Some code
+  | Static_const_closure_of_code code _ => Some code
   | Static_const_closure_of_set slot _ function_decls _ =>
     lookup slot function_decls
   | Static_const_block _ _ | Static_const_boxed_number _

@@ -31,3 +31,43 @@ val apply_continuation :
   heap ->
   read_record ->
   step_result
+
+val rule_let_cont_non_recursive :
+  continuation ->
+  continuation_handler ->
+  expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_let_cont_recursive :
+  (continuation * continuation_handler) list ->
+  expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_apply_cont :
+  apply_cont ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_switch :
+  simple ->
+  (coq_Z * apply_cont) list ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result

@@ -1,5 +1,6 @@
 open Datatypes
 open FlambdaHeapSpec
+open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaPrimitiveSpec
@@ -42,3 +43,37 @@ val bind_params : variable list -> value list -> env -> env option
 
 val set_closure_values :
   (function_slot * code_id) list -> (value_slot * value) list -> value list
+
+val rule_let :
+  variable ->
+  flambda_kind ->
+  named ->
+  expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_let_set_of_closures :
+  variable list ->
+  (function_slot * code_id) list ->
+  (value_slot * simple) list ->
+  expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result
+
+val rule_let_static :
+  static_binding list ->
+  expr ->
+  env ->
+  cont_env ->
+  static_env ->
+  heap ->
+  read_record ->
+  step_result

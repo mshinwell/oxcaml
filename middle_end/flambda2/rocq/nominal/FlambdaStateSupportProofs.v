@@ -210,11 +210,11 @@ Proof.
              (simple_supported s)).
   - exact (supported1 _ rename_named (Prim p) args (fun r => eq_refl)
              (simples_supported args)).
-  - exact (supported1 _ rename_named (Set_of_closures code) slots
+  - exact (supported1 _ rename_named (Closure_of_code code) slots
              (fun r => eq_refl) (value_slots_supported slots)).
   - exact (supported1 _ rename_named (Closure_of_set slot decls) slots
              (fun r => eq_refl) (value_slots_supported slots)).
-  - exact (supported1 _ rename_named (Project_value_slot slot) closure
+  - exact (supported1 _ rename_named (Project_value_slot_any slot) closure
              (fun r => eq_refl) (simple_supported closure)).
   - exact (supported1 _ rename_named (Project_value_slot_from from slot)
              closure (fun r => eq_refl) (simple_supported closure)).
@@ -230,7 +230,7 @@ Proof.
     as [ code slots | slot symbols decls slots | tag fields | contents
        | bytes | elements ].
   - exact (supported1 _ rename_static_const
-             (Static_const_set_of_closures code) slots (fun r => eq_refl)
+             (Static_const_closure_of_code code) slots (fun r => eq_refl)
              (value_slots_supported slots)).
   - exact (supported1 _ rename_static_const
              (Static_const_closure_of_set slot symbols decls) slots

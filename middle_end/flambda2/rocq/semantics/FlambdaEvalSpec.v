@@ -24,12 +24,17 @@
    the static constants and bindings ([eval_static_const],
    [eval_static_bindings]) and which static names a term binds
    ([binding_binds], [binds_statics], [handlers_bind_statics]);
-   [bind_params]; and [set_closure_values], the closures that a
-   [Let_set_of_closures] binds. The compiler has no machine: these are
+   [bind_params]; [set_closure_values], the closures that a
+   [Let_set_of_closures] binds; and the rules of [Let],
+   [Let_set_of_closures] and [Let_static] ([rule_let],
+   [rule_let_set_of_closures], [rule_let_static]), the arms of [step] for
+   those forms, given names. The compiler has no machine: these are
    the model's own.
 
-   Every definition of this file was moved here, with its comments and
-   unchanged, from FlambdaSemanticsSpec.v as it was before the split, and
+   Every definition of this file but the three rules at its end was moved
+   here, with its comments and unchanged, from FlambdaSemanticsSpec.v as it
+   was before the split (the three CRs above the rules stood before
+   [step]), and
    the header above is retained from that file. The account of the whole
    machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
@@ -92,7 +97,7 @@ Fixpoint eval_value_slots (vars : env)
 
 (* CR mshinwell: the projection of a value slot from what is not a closure,
    or from a closure that has not got the slot, is undefined (the cases
-   [Project_value_slot] and [Project_value_slot_from] of [eval_named]).
+   [Project_value_slot_any] and [Project_value_slot_from] of [eval_named]).
    Simplify makes such a projection [Invalid] where the type of the
    closure shows it. Not certain: whether a term that the compiler builds
    can project, in code that runs, a slot that the closure has not got.
@@ -105,14 +110,14 @@ Definition eval_named (statics : static_env) (vars : env)
   | Prim p args =>
     let* vs := eval_simples vars args in
     eval_prim statics p vs
-  | Set_of_closures code value_slots =>
+  | Closure_of_code code value_slots =>
     let* vs := eval_value_slots vars value_slots in
     Some (Value_closure code vs)
   | Closure_of_set slot function_decls value_slots =>
     let* _ := lookup slot function_decls in
     let* vs := eval_value_slots vars value_slots in
     Some (Value_closure_of_set slot function_decls vs)
-  | Project_value_slot slot closure =>
+  | Project_value_slot_any slot closure =>
     let* v := eval_simple vars closure in
     let* called := closure_of statics v in
     lookup slot (snd called)
@@ -137,8 +142,8 @@ Definition exec_named (statics : static_env) (hp : heap)
     let* vs := eval_simples vars args in
     let* '(v, hp') := exec_prim statics hp p vs in
     Some (v, hp', rd)
-  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     let* v := eval_named statics vars defining_expr in
     Some (v, hp, rd)
@@ -151,7 +156,7 @@ Definition exec_named (statics : static_env) (hp : heap)
 Definition eval_static_const (vars : env) (const : static_const)
     : option statically_allocated_value :=
   match const with
-  | Static_const_set_of_closures code value_slots =>
+  | Static_const_closure_of_code code value_slots =>
     let* vs := eval_value_slots vars value_slots in
     Some (Static_closure code vs)
   | Static_const_closure_of_set slot closure_symbols function_decls
@@ -263,3 +268,104 @@ Definition set_closure_values (function_decls : list (function_slot * code_id))
   map
     (fun '(slot, _) => Value_closure_of_set slot function_decls value_slots)
     function_decls.
+
+
+(* ======================================================================== *)
+(* The rules of [Let], [Let_set_of_closures] and [Let_static]              *)
+(* ======================================================================== *)
+
+(* The arms of [step] (FlambdaSemanticsSpec.v) for these three forms. *)
+
+(* CR mshinwell: a [Let] of a value of another kind than the one it
+   gives its variable is undefined, and so is a handler applied to
+   values of other kinds than those of its parameters
+   ([apply_cont_value]). It is not certain that this is right. The
+   compiler stops on a term in which it sees such a mismatch, so
+   Simplify never turns one into [Invalid], and no well-typed program is
+   known to produce one: nothing in the compiler says what such a term
+   means. The other reading is that the kind a binder gives has no
+   effect on execution; then nothing says that a variable holds a value
+   of its kind, and the rewrites that remove a binding need not test
+   kinds (FlambdaNormaliseSpec.v).
+   Not tested under either reading: the kind of a field of a static
+   block or of a value slot, where it is stored (the fields of a block
+   that a primitive makes are tested, as arguments of the primitive:
+   FlambdaPrimitiveSpec.eval_variadic_primitive); the kinds of the
+   values that the term itself gives to a way out of it; and the extra
+   arguments of the exception continuation of a call, against the
+   kinds that the call gives them. The handler that an exception
+   reaches with the extra arguments tests them against its own kinds.
+   The values that code returns are tested against the return arity of
+   the call that runs it ([call_code]; decision D81), which is
+   compared with the result arity of the code as two annotations, and
+   then by the handler that they return to, against its own kinds.
+   Decision D10. *)
+
+(* A [Let]: its defining expression is run on the heap ([exec_named]),
+   and its value, which must be of the kind that the [Let] gives its
+   variable, is bound to the variable; then the body runs. *)
+Definition rule_let (x : variable) (kind : flambda_kind)
+    (defining_expr : named) (body : expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
+  match exec_named statics hp rd vars defining_expr with
+  | Some (v, hp', rd') =>
+    if kind_eqb (kind_of_value v) kind
+    then Step (State body ((x, v) :: vars) conts statics hp' rd')
+    else Undefined
+  | None => Undefined
+  end.
+
+(* CR mshinwell: a [Let_set_of_closures] that has not as many variables
+   as its set has functions, or whose set has no function, is undefined
+   (in [step], the test that [function_decls] is not empty, and
+   [bind_params], which gives nothing where the two lists differ in
+   length). The compiler has no check of the number where the [Let] is
+   built ([Let_expr.create], terms/flambda.ml, checks the constructors
+   only), and pairs the variables with the function slots in order where
+   it reads the [Let] ([List.fold_left2] in
+   simplify/simplify_set_of_closures.ml and in
+   to_cmm/to_cmm_set_of_closures.ml), which fails where the lengths
+   differ; a pattern with no variable cannot be built
+   ([Bound_pattern.set_of_closures]). The other choice is to bind as many
+   variables as there are closures for and to go on.
+   FlambdaWellFormedSpec.well_formed_unit refuses a unit that has such a
+   binding (row 15 of the table of requests/C0-well-formed.md). Decision
+   D82. *)
+
+(* CR mshinwell: a [Let_set_of_closures] that binds one variable twice
+   binds it to the later of its closures ([bind_params] binds the
+   variables in order, so a later one hides an earlier one), as a handler
+   that has one parameter twice binds it to the later argument. The other
+   choice is that such a binding is undefined. No term of the compiler is
+   known to have one, and nothing in the compiler was found that checks
+   it; FlambdaWellFormedSpec.well_formed_unit refuses a unit that has one
+   (FlambdaBindersSpec.binders_distinct). Decision D82. *)
+
+(* A [Let_set_of_closures]: the set must have a function; each variable
+   is bound to the closure of the set at the function slot of the same
+   position ([set_closure_values], [bind_params]); then the body runs. *)
+Definition rule_let_set_of_closures (bound_vars : list variable)
+    (function_decls : list (function_slot * code_id))
+    (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
+    (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) : step_result :=
+  match function_decls, eval_value_slots vars value_slots with
+  | _ :: _, Some vs =>
+    match
+      bind_params bound_vars (set_closure_values function_decls vs) vars
+    with
+    | Some vars' => Step (State body vars' conts statics hp rd)
+    | None => Undefined
+    end
+  | [], _ | _, None => Undefined
+  end.
+
+(* A [Let_static]: its bindings are added to the static environment
+   ([eval_static_bindings]); then the body runs. *)
+Definition rule_let_static (bindings : list static_binding) (body : expr)
+    (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) : step_result :=
+  match eval_static_bindings vars bindings statics with
+  | Some statics' => Step (State body vars conts statics' hp rd)
+  | None => Undefined
+  end.

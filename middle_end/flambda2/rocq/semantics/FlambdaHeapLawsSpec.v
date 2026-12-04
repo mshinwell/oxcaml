@@ -106,8 +106,8 @@ Definition prim_reads_heap (p : prim) : bool :=
 Definition named_reads_heap (d : named) : bool :=
   match d with
   | Prim p _ => prim_reads_heap p
-  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     false
   end.
@@ -121,7 +121,7 @@ Definition named_changes_heap (d : named) : bool :=
   match d with
   | Prim (Heap _) _ => true
   | Prim (Unary _ | Binary _ | Variadic _ | Region_primitive _) _ | Simple _
-  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
+  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     false
   end.
@@ -262,8 +262,8 @@ Definition at_most_generative_effects (p : prim) : bool :=
 Definition named_at_most_generative_effects (d : named) : bool :=
   match d with
   | Prim p _ => at_most_generative_effects p
-  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.
@@ -279,8 +279,8 @@ Definition named_has_no_effects (d : named) : bool :=
     | No_effects => true
     | Only_generative_effects _ | Arbitrary_effects => false
     end
-  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.
@@ -296,8 +296,8 @@ Definition named_stable (d : named) : bool :=
     | No_effects, No_coeffects => true
     | _, _ => false
     end
-  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.

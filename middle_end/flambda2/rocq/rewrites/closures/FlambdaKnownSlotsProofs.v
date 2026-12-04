@@ -103,8 +103,8 @@ Qed.
 Definition named_slots_checked (d : named) : list (value_slot * simple) :=
   match d with
   | Closure_of_set _ [] _ => []
-  | Simple _ | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ (_ :: _) _
-  | Project_value_slot _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ (_ :: _) _
+  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     named_slots_made d
   end.

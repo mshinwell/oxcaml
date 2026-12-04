@@ -128,7 +128,7 @@ let stated_of_named s = function
       | Make_mutable_array _ -> not_null
       | _ -> any_value)
     | Region_primitive _ -> any_value)
-  | Project_value_slot (_, _) -> any_value
+  | Project_value_slot_any (_, _) -> any_value
   | Project_value_slot_from (_, _, _) -> any_value
   | _ -> not_null
 

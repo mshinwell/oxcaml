@@ -348,7 +348,7 @@ Proof.
     apply add_equal_respected; [ exact Haliases | ].
     simpl. rewrite Pos.eqb_refl, (eval_simple_bind vars x v s Hfree).
     symmetry. exact Hd.
-  - (* Set_of_closures *)
+  - (* Closure_of_code *)
     destruct (var_in_value_slots x slots) eqn:Hfree; [ exact Hbound | ].
     destruct Hbound as (Haliases & Hclosures & Hstatics).
     split; [ exact Haliases | split; [ | exact Hstatics ] ].
@@ -532,7 +532,7 @@ Lemma canonical_project_sound (known : Known.t) (vars : env)
     (statics : static_env) (slot : value_slot) (closure : simple) :
   known_respected known statics vars ->
   eval_named statics vars (canonical_project known slot closure)
-  = eval_named statics vars (Project_value_slot slot closure).
+  = eval_named statics vars (Project_value_slot_any slot closure).
 Proof.
   intros Hrespected. unfold canonical_project.
   destruct (Known.find_closure known closure) as [c | ] eqn:Hclosure;

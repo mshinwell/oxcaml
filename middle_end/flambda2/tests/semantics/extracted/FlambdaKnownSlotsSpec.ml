@@ -21,14 +21,14 @@ let closed_slots known = forallb (fun entry -> closed_simple (snd entry)) known
 (** val named_slots_made : named -> (value_slot * simple) list **)
 
 let named_slots_made = function
-  | Set_of_closures (_, value_slots) -> value_slots
+  | Closure_of_code (_, value_slots) -> value_slots
   | Closure_of_set (_, _, value_slots) -> value_slots
   | _ -> []
 
 (** val static_const_slots_made : static_const -> (value_slot * simple) list **)
 
 let static_const_slots_made = function
-  | Static_const_set_of_closures (_, value_slots) -> value_slots
+  | Static_const_closure_of_code (_, value_slots) -> value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) -> value_slots
   | _ -> []
 
@@ -134,7 +134,7 @@ and code_slots_as known = function
 
 let read_slot known syms d =
   match d with
-  | Project_value_slot (slot, _) -> (
+  | Project_value_slot_any (slot, _) -> (
     match lookup slot known with
     | Some a -> if simple_statics_in_scope syms a then Simple a else d
     | None -> d)

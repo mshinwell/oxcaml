@@ -77,7 +77,7 @@
    unit, in code and in handlers too, with the reads made so far
    ([reads_made]: a class, and the variable that a [Let] bound to a
    read of a place of that class). A read is a [Let] of
-   [Project_value_slot] or
+   [Project_value_slot_any] or
    [Project_value_slot_from] of a symbol, or of a [Block_load] that is
    not marked [Mutable] of a symbol ([read_of]). A read of a place
    whose class has been read becomes a [Let] of the variable of that
@@ -243,7 +243,7 @@ Definition place_held (const : static_const) (p : static_place)
     : option simple :=
   match p, const with
   | Place_slot slot,
-    (Static_const_set_of_closures _ value_slots
+    (Static_const_closure_of_code _ value_slots
     | Static_const_closure_of_set _ _ _ value_slots) =>
     lookup slot value_slots
   | Place_field field, Static_const_block _ fields =>
@@ -268,7 +268,7 @@ Definition place_value (allocated : statically_allocated_value)
    closure, the fields of a block. *)
 Definition const_places (const : static_const) : list static_place :=
   match const with
-  | Static_const_set_of_closures _ value_slots
+  | Static_const_closure_of_code _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     map (fun slot => Place_slot (fst slot)) value_slots
   | Static_const_block _ fields =>
@@ -440,7 +440,7 @@ with code_groups_hold (held : held_places) (c : code) : bool :=
    the load is not marked [Mutable]. *)
 Definition read_of (d : named) : option (symbol * static_place) :=
   match d with
-  | Project_value_slot slot (Symbol s)
+  | Project_value_slot_any slot (Symbol s)
   | Project_value_slot_from _ slot (Symbol s) =>
     Some (s, Place_slot slot)
   | Prim (Unary (Block_load _ (Immutable | Immutable_unique) field))
@@ -814,7 +814,7 @@ Let slot : value_slot := 1%positive.
 Definition example_arity : arity := [Singleton Value].
 
 Definition example_slot_read : named :=
-  Project_value_slot slot (Symbol closure).
+  Project_value_slot_any slot (Symbol closure).
 
 Definition example_field_read : named :=
   Prim
@@ -843,7 +843,7 @@ Definition example_unit (c : code) (slots : list (value_slot * simple))
     (Let y Value (Simple (Const (Tagged_immediate 2)))
        (Let_static
           [Bind_code reader c;
-           Bind_symbol closure (Static_const_set_of_closures reader slots);
+           Bind_symbol closure (Static_const_closure_of_code reader slots);
            Bind_symbol block (Static_const_block 0 [in_field])]
           body)).
 
@@ -893,7 +893,7 @@ Definition share_static_reads_two_groups_statement : Prop :=
       (Let_static
          [Bind_code reader (example_code example_field_read);
           Bind_symbol closure
-            (Static_const_set_of_closures reader [(slot, Var x)])]
+            (Static_const_closure_of_code reader [(slot, Var x)])]
          (Let_static [Bind_symbol block (Static_const_block 0 [Var x])]
             example_exit))
   in

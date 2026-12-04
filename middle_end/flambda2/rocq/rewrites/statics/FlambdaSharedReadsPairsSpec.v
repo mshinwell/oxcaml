@@ -97,7 +97,7 @@ Definition pair_field_read : named :=
 Definition pair_code (second : named) : code :=
   Code [arg] my_closure ret exn
     (make_code_metadata [Singleton Value] [Singleton Value; Singleton Value])
-    (Let first_read Value (Project_value_slot slot (Symbol closure))
+    (Let first_read Value (Project_value_slot_any slot (Symbol closure))
        (Let second_read Value second
           (Apply_cont
              (Apply_cont_expr ret [Var first_read; Var second_read] None)))).
@@ -113,7 +113,7 @@ Definition pair_unit (second : named) (in_field : simple) : expr :=
        (Let_static
           [Bind_code reader (pair_code second);
            Bind_symbol closure
-             (Static_const_set_of_closures reader [(slot, Var x)]);
+             (Static_const_closure_of_code reader [(slot, Var x)]);
            Bind_symbol block
              (Static_const_block 0 [in_field; Symbol closure])]
           (Apply

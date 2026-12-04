@@ -52,6 +52,8 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
   `middle_end/flambda2/rocq/semantics/FlambdaControlFlowSpec.v` (the state, the
   evaluation, the calls and the rules of control flow of the machine, moved
   out of `FlambdaSemanticsSpec.v`)
+- `middle_end/flambda2/rocq/semantics/FlambdaStateProofs.v` (the induction
+  on a continuation, moved out of the prototype of the heap)
 - the signature of `eval_prim` (`FlambdaPrimitiveSpec.v`) and the statements of
   the laws of the primitives (`FlambdaPrimitiveLawsSpec.v`), both in
   `middle_end/flambda2/rocq/semantics/`. The files are C1's, and a primitive is
@@ -291,10 +293,12 @@ design out; that is the request, not the change.
     `middle_end/flambda2/rocq/semantics/FlambdaHeapLawsProofs.v` (the primitives of
     the heap, their effects and coeffects, closed memories; they come
     before the semantics)
-  - `middle_end/flambda2/rocq/heap/FlambdaHeapMachineSpec.v` and
-    `middle_end/flambda2/rocq/heap/FlambdaHeapMachineProofs.v` (the
-    prototype: a machine that runs those primitives, beside the machine
-    that exists; `FlambdaHeapEquivariance*` are N1's)
+  - `middle_end/flambda2/rocq/deprecated/heap-prototype/FlambdaHeapMachine*`
+    (the prototype: a machine that runs those primitives, beside the
+    machine that exists; `FlambdaHeapEquivariance*` are N1's)
+  - `middle_end/flambda2/rocq/semantics/FlambdaHeapExecNamed*` (what a
+    named expression does on a heap, without the read record: moved,
+    unchanged, from the prototype)
   - `middle_end/flambda2/rocq/semantics/FlambdaContextMemoryProofs.v` (a handler
     that refines another where it is entered, under a condition on the
     static environment, the heap and the read record that a step and
@@ -339,6 +343,9 @@ design out; that is the request, not the change.
     call of known arity comes to: the call of unknown arity where it is
     a full call of code that is not tupled, undefined elsewhere;
     decisions D58 and D59)
+  - `middle_end/flambda2/rocq/**/FlambdaKnownArityHeapMachine*` (the
+    statement of that on the prototype of the heap, moved, unchanged,
+    from those files)
   - `middle_end/flambda2/tests/tools/flknownaritylists.ml` and the
     directory `middle_end/flambda2/tests/semantics/known_arity_lists/`
     (controls of what the test tool does with the list of code ids of
@@ -804,7 +811,7 @@ tool), delegated by the orchestrator, and:
 - `middle_end/flambda2/rocq/semantics/FlambdaExtcall*` (what some C functions
   of the runtime compute, as a table that nothing uses; whoever owns
   calls of C functions once they have a meaning)
-- `middle_end/flambda2/rocq/heap/FlambdaNoArrayValue*` (what the immutable
+- `middle_end/flambda2/rocq/**/FlambdaNoArrayValue*` (what the immutable
   array as a value leaves as it was: the states that hold none stay
   so, and the relations of the heap and of the lifting relate, where
   none is held, what they related; and, in
@@ -910,9 +917,9 @@ Owner: N1.
 - `middle_end/flambda2/rocq/nominal/FlambdaNominalInstances*`
 - `middle_end/flambda2/rocq/nominal/FlambdaCanonicalFreeNames*`
 - `middle_end/flambda2/rocq/nominal/FlambdaStateSupport*`
-- `middle_end/flambda2/rocq/nominal/FlambdaHeapEquivariance*` (N1's, though the
-  name matches the pattern of the heap's files: the renamings of
-  variables and continuations on the machine with a heap)
+- `middle_end/flambda2/rocq/deprecated/heap-prototype/FlambdaHeapEquivariance*`
+  (N1's, though the name matches the pattern of the heap's files: the
+  renamings of variables and continuations on the machine with a heap)
 - `middle_end/flambda2/rocq/nominal/FlambdaLocations*` (the locations of the
   heap as a sort of names: the action of their permutations, and the
   primitives and the machine under it; by agreement with the heap's

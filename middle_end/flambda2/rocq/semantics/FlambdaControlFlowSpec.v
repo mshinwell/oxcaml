@@ -25,15 +25,20 @@
    In this order: [resolve], what the name of a continuation stands for in
    a state; [rec_closures], the closures of the handlers of a recursive
    [Let_cont]; [find_arm] and [naked_immediate_of_value], for a [Switch];
-   and [apply_cont_value] and [apply_continuation]. The compiler has no
+   [apply_cont_value] and [apply_continuation]; and the rules of the two
+   forms of [Let_cont], of [Apply_cont] and of [Switch]
+   ([rule_let_cont_non_recursive], [rule_let_cont_recursive],
+   [rule_apply_cont], [rule_switch]), the arms of [step] for those forms,
+   given names. The compiler has no
    machine: these are the model's own. wellformed/FlambdaTrapSpec.v has
    the second machine, which goes by a stack of exception handlers, and
    the statement that the two agree on a unit run on its own that passes
    the check of traps and whose binders are distinct
    ([stack_agrees_statement]).
 
-   Every definition of this file was moved here, with its comments and
-   unchanged, from FlambdaSemanticsSpec.v as it was before the split, and
+   Every definition of this file but the four rules at its end was moved
+   here, with its comments and unchanged, from FlambdaSemanticsSpec.v as it
+   was before the split, and
    the header above is retained from that file. The account of the whole
    machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
@@ -150,3 +155,59 @@ Definition apply_continuation (k : continuation) (vs : list value)
     (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record) : step_result :=
   apply_cont_value (resolve k conts) vs statics hp rd.
+
+(* ======================================================================== *)
+(* The rules of [Let_cont], [Apply_cont] and [Switch]                       *)
+(* ======================================================================== *)
+
+(* The arms of [step] (FlambdaSemanticsSpec.v) for these forms. *)
+
+(* A non-recursive [Let_cont]: its continuation is bound to the closure of
+   its handler under the environments of here; then the body runs. *)
+Definition rule_let_cont_non_recursive (k : continuation)
+    (h : continuation_handler) (body : expr) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
+  Step (State body vars ((k, Closure h vars conts []) :: conts) statics hp rd).
+
+(* A recursive [Let_cont]: each of its continuations is bound to the
+   closure of its handler, with all the handlers of the group in scope in
+   each ([rec_closures]); then the body runs. It is undefined if one of
+   the handlers binds something static ([handlers_bind_statics]). *)
+Definition rule_let_cont_recursive
+    (handlers : list (continuation * continuation_handler)) (body : expr)
+    (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) : step_result :=
+  if handlers_bind_statics handlers then Undefined
+  else
+    Step
+      (State body vars (rec_closures handlers vars conts ++ conts) statics hp
+         rd).
+
+(* An [Apply_cont]: what its continuation stands for is applied to the
+   values of its arguments ([apply_continuation]). Its trap action is not
+   executed. *)
+Definition rule_apply_cont (ac : apply_cont) (vars : env) (conts : cont_env)
+    (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
+  match eval_simples vars (ac_args ac) with
+  | Some vs => apply_continuation (ac_continuation ac) vs conts statics hp rd
+  | None => Undefined
+  end.
+
+(* A [Switch]: the scrutinee must be a naked immediate, and the arm of
+   that value is taken, as an [Apply_cont]; where no arm has it, the
+   [Switch] is undefined. *)
+Definition rule_switch (scrutinee : simple) (arms : list (Z * apply_cont))
+    (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
+    (rd : read_record) : step_result :=
+  match eval_simple vars scrutinee with
+  | Some v =>
+    match naked_immediate_of_value v with
+    | Some i =>
+      match find_arm i arms with
+      | Some ac => Step (State (Apply_cont ac) vars conts statics hp rd)
+      | None => Undefined
+      end
+    | None => Undefined
+    end
+  | None => Undefined
+  end.

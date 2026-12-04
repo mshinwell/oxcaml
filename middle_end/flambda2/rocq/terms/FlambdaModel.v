@@ -283,8 +283,11 @@ Inductive simple : Type :=
   | Symbol (s : symbol)
   | Const (c : const).
 
-(* [Flambda.named]. A [Set_of_closures] has one function, given by its
-   code, and the values of its value slots.
+(* [Flambda.named]. A [Closure_of_code] is the closure of one code, with
+   no set of closures around it and no function slot named; it is not
+   the compiler's [Set_of_closures], which is a whole set. It has the
+   values of its value slots, and [Project_value_slot_any] reads one of
+   them from a closure whatever function slot it is at.
 
    [Closure_of_set] is the closure at [slot] of a new set of closures
    ([Set_of_closures.t]): [function_decls] are its functions, the code of
@@ -297,12 +300,12 @@ Inductive simple : Type :=
 Inductive named : Type :=
   | Simple (s : simple)
   | Prim (p : prim) (args : list simple)
-  | Set_of_closures (code : code_id)
+  | Closure_of_code (code : code_id)
       (value_slots : list (value_slot * simple))
   | Closure_of_set (slot : function_slot)
       (function_decls : list (function_slot * code_id))
       (value_slots : list (value_slot * simple))
-  | Project_value_slot (slot : value_slot) (closure : simple)
+  | Project_value_slot_any (slot : value_slot) (closure : simple)
   | Project_value_slot_from (project_from : function_slot)
       (slot : value_slot) (closure : simple)
   | Project_function_slot (move_from move_to : function_slot)
@@ -314,12 +317,16 @@ Inductive named : Type :=
    is the compiler's [Immutable_value_array], of its elements: the
    constant has no array kind.
 
+   [Static_const_closure_of_code] is the closure of one code with no set,
+   as [Closure_of_code] is; the compiler's [Static_const.Set_of_closures]
+   is a whole set.
+
    [Static_const_closure_of_set] is the closure at [slot] of a static set
    of closures; [closure_symbols] are the symbols that the closures of the
    set are bound to ([Bound_static.Pattern.Set_of_closures]), this one
    included. *)
 Inductive static_const : Type :=
-  | Static_const_set_of_closures (code : code_id)
+  | Static_const_closure_of_code (code : code_id)
       (value_slots : list (value_slot * simple))
   | Static_const_closure_of_set (slot : function_slot)
       (closure_symbols : list (function_slot * symbol))
@@ -358,7 +365,7 @@ Inductive raise_kind : Type :=
    expects to be the one named. *)
 Inductive trap_action : Type :=
   | Push (exn_handler : continuation)
-  | Pop (exn_handler : continuation) (kind : option raise_kind).
+  | Pop (exn_handler : continuation) (raise_kind : option raise_kind).
 
 (* [Apply_cont_expr.t]. An [Apply_cont] whose trap action pops the
    continuation that it applies is a raise ([Apply_cont_expr.is_raise]):
@@ -652,7 +659,7 @@ Definition stub_code_metadata (m : code_metadata) : code_metadata :=
 
 (* Whether two codes state the same older version, or neither states
    one. *)
-Definition older_version_eqb (older older' : option code_id) : bool :=
+Definition newer_version_of_eqb (older older' : option code_id) : bool :=
   match older, older' with
   | Some id, Some id' => Pos.eqb id id'
   | None, None => true
@@ -666,7 +673,7 @@ Definition code_metadata_eqb (m m' : code_metadata) : bool :=
   && param_subkinds_eqb (cm_result_subkinds m) (cm_result_subkinds m')
   && Bool.eqb (cm_is_tupled m) (cm_is_tupled m')
   && Bool.eqb (cm_is_stub m) (cm_is_stub m')
-  && older_version_eqb (cm_newer_version_of m) (cm_newer_version_of m')
+  && newer_version_of_eqb (cm_newer_version_of m) (cm_newer_version_of m')
   && Bool.eqb (cm_is_my_closure_used m) (cm_is_my_closure_used m').
 
 (* [Flambda.expr], [Flambda.continuation_handler],

@@ -27,7 +27,7 @@ let value_slots_plain slots =
 (** val static_const_total : static_const -> bool **)
 
 let static_const_total = function
-  | Static_const_set_of_closures (_, slots) -> value_slots_plain slots
+  | Static_const_closure_of_code (_, slots) -> value_slots_plain slots
   | Static_const_closure_of_set (slot, _, decls, slots) -> (
     match lookup slot decls with
     | Some _ -> value_slots_plain slots

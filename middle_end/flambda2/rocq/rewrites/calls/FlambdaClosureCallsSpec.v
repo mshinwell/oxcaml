@@ -46,7 +46,7 @@
    that a [Let_static] in sight binds to a closure, and
    FlambdaAliasesSpec.follow_aliases for a variable that a
    [Let] binds to the closure of a set of one function with no function
-   slot named ([Set_of_closures]). [call_made_closures] does it for a
+   slot named ([Closure_of_code]). [call_made_closures] does it for a
    variable that a [Let] binds to a closure at a function slot of a set
    ([Closure_of_set]). It goes through a term keeping, for the variables
    in scope that are known to be such closures, the function slot that
@@ -132,7 +132,7 @@ Definition closure_made (known : made_closures) (d : named)
     | None => None
     end
   | Project_function_slot _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Set_of_closures _ _ | Project_value_slot _ _
+  | Closure_of_code _ _ | Project_value_slot_any _ _
   | Project_value_slot_from _ _ _ =>
     None
   end.

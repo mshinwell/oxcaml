@@ -125,17 +125,17 @@ type simple =
 type named =
   | Simple of simple
   | Prim of prim * simple list
-  | Set_of_closures of code_id * (value_slot * simple) list
+  | Closure_of_code of code_id * (value_slot * simple) list
   | Closure_of_set of
       function_slot
       * (function_slot * code_id) list
       * (value_slot * simple) list
-  | Project_value_slot of value_slot * simple
+  | Project_value_slot_any of value_slot * simple
   | Project_value_slot_from of function_slot * value_slot * simple
   | Project_function_slot of function_slot * function_slot * simple
 
 type static_const =
-  | Static_const_set_of_closures of code_id * (value_slot * simple) list
+  | Static_const_closure_of_code of code_id * (value_slot * simple) list
   | Static_const_closure_of_set of
       function_slot
       * (function_slot * symbol) list
@@ -226,9 +226,9 @@ let simple_eq_dec s s' =
 
 let static_const_eq_dec const0 const' =
   match const0 with
-  | Static_const_set_of_closures (code0, value_slots) -> (
+  | Static_const_closure_of_code (code0, value_slots) -> (
     match const' with
-    | Static_const_set_of_closures (code1, value_slots0) ->
+    | Static_const_closure_of_code (code1, value_slots0) ->
       if Pos.eq_dec code0 code1
       then
         list_eq_dec
@@ -452,9 +452,9 @@ let stub_code_metadata m =
     cm_is_my_closure_used = m.cm_is_my_closure_used
   }
 
-(** val older_version_eqb : code_id option -> code_id option -> bool **)
+(** val newer_version_of_eqb : code_id option -> code_id option -> bool **)
 
-let older_version_eqb older older' =
+let newer_version_of_eqb older older' =
   match older with
   | Some id -> ( match older' with Some id' -> Pos.eqb id id' | None -> false)
   | None -> ( match older' with Some _ -> false | None -> true)
@@ -468,7 +468,7 @@ let code_metadata_eqb m m' =
      && param_subkinds_eqb m.cm_result_subkinds m'.cm_result_subkinds)
     && eqb m.cm_is_tupled m'.cm_is_tupled)
    && eqb m.cm_is_stub m'.cm_is_stub)
-  && older_version_eqb m.cm_newer_version_of m'.cm_newer_version_of)
+  && newer_version_of_eqb m.cm_newer_version_of m'.cm_newer_version_of)
   && eqb m.cm_is_my_closure_used m'.cm_is_my_closure_used
 
 type expr =
