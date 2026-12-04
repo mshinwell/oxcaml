@@ -124,6 +124,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaAlphaFreshSpec.v \
   nominal/FlambdaAlphaGroupProofs.v \
   nominal/FlambdaAlphaGroupSpec.v \
+  nominal/FlambdaAlphaObserversProofs.v \
+  nominal/FlambdaAlphaObserversSpec.v \
   nominal/FlambdaAlphaProofs.v \
   nominal/FlambdaAlphaSpec.v \
   semantics/FlambdaApplyProofs.v \
@@ -163,6 +165,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaCodeVersionsSpec.v \
   nominal/FlambdaCompareAlphaProofs.v \
   nominal/FlambdaCompareAlphaSpec.v \
+  nominal/FlambdaCompareAnyVersionProofs.v \
   nominal/FlambdaCompareConverseProofs.v \
   nominal/FlambdaCompareConverseSpec.v \
   nominal/FlambdaCompareOrderLawsProofs.v \
@@ -217,6 +220,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaExtcallSpec.v \
   rewrites/closures/FlambdaFloatCodeProofs.v \
   rewrites/closures/FlambdaFloatCodeSpec.v \
+  rewrites/closures/FlambdaForgetVersionsProofs.v \
+  rewrites/closures/FlambdaForgetVersionsSpec.v \
   rewrites/continuations/FlambdaForwardArmProofs.v \
   rewrites/continuations/FlambdaForwardArmSpec.v \
   rewrites/continuations/FlambdaForwardJumpsProofs.v \
